@@ -1,6 +1,6 @@
 # 003: The coding agent, proven by making Life in Pixels
 
-**Status:** approved · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
 
 ## Problem
 The platform can install and run a mini-app safely, but someone still has to write that mini-app by hand. The idea only works if a person can describe what they want and get a working app back.
@@ -31,6 +31,8 @@ If it can't finish, you see which check failed, in plain words, with what it cos
 - A change to what the app stores or to its tools turns assistant access off until you turn it on again. Stage 1 already works this way.
 
 ## Acceptance criteria
+
+None are ticked yet, because no real AI has run. On 2026-12-22 the builder passed 115 tests and the gateway 118. In the Android 17 emulator, a sample app made by hand for testing was installed, saved a day, took assistant changes while closed, and kept its data and access through an update.
 
 **Making an app**
 - [ ] A one-sentence description produces a signed Life in Pixels that installs through the stage 1 Library.
