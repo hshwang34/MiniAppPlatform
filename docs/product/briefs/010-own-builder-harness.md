@@ -2,7 +2,7 @@
 
 **Status:** draft · **Owner:** PM · **PR:** none · **Updated:** 2026-12-23
 
-The owner chose two things on 2026-12-23: build on [Pi](https://github.com/earendil-works/pi), an open-source agent toolkit, instead of writing our own loop, and let people bring their own AI keys from several services. The first part, the mockup conversation, is built and tested with prepared AI replies. **No real AI has been used with it yet.** An earlier version of this brief planned a loop written from scratch. It is in this file's history.
+The owner chose two things on 2026-12-23: build on [Pi](https://github.com/earendil-works/pi), an open-source agent toolkit, instead of writing our own loop, and let people bring their own AI keys from several services. The first part, the mockup conversation, is built. **A first trial with real Claude models worked**, and its results are in part 4. OpenAI and Google have not been tried. An earlier version of this brief planned a loop written from scratch. It is in this file's history.
 
 ## Problem
 People find out what they want by reacting to something. Today Studio lets them react once: it draws two or three layouts, and picking one starts the full build. Three things are missing:
@@ -97,7 +97,31 @@ Before a request leaves, the most it can cost is set aside, for every service in
 
 **Keys** stay in the builder on the person's computer. Each goes only to its own service. They are taken out of the environment at the start, and are never in a saved conversation. *Proposed:* later the computer's own keychain stores them, and the phone never sees them.
 
-## 4. The full build
+## 4. The first trial with real AI
+
+On 2026-12-23, three made-up ideas each got a first request, a change to the look and a change to how the app works. The words were written before the trial. Everything together cost $1.22. The mockups were judged by the AI that built this, not by the owner or by users.
+
+| Idea | Model | First mockups | Changes | Cost |
+|---|---|---|---|---|
+| A year in moods | Claude Opus 5.6 | 39 s | 20 s, 35 s | $0.30 |
+| Keeping plants alive | Claude Opus 5.6 | 36 s | 12 s, 15 s | $0.20 |
+| Shared groceries | Claude Opus 5.6 | 66 s | 15 s, 9 s | $0.29 |
+| A year in moods, after the fixes below | Claude Opus 5.6 | 98 s | 14 s | $0.37 |
+| Shared groceries, after the fixes | Claude Sonnet 5.6 | 19 s | 11 s, 2 s | $0.07 |
+| Shared groceries, after the fixes | Claude Haiku 5.5 | 44 s | 10 s, 9 s | $0.01 |
+
+**What worked.** All 17 rounds that ran gave a useful answer, and 16 of them took one request. In the other, Haiku used something that isn't allowed, heard why, and fixed it. The mockups of one idea really differ. When asked for a notification, which these apps can't send, the AI said so and showed a warning inside the app.
+
+**What we fixed.**
+- After a change, the description of a version could be wrong, because the AI had no way to update it. The full build reads that text too.
+- The AI didn't know the date and drew 2025. Each message now says what day it is.
+- Some days in the year picture had two colors. The instructions now forbid that. The next first round was right, but took 98 seconds. One run can't show whether the new line caused that.
+
+**How the models compare**, from one idea each. Opus made the most finished designs, and its example amounts added up. Sonnet was quicker and cost about a quarter as much, but it was plain and its amounts didn't add up. Haiku cost almost nothing, but it drew checkboxes that can't be tapped and got some weekdays wrong.
+
+**What this means.** Changes are quick enough. The first mockups are not: 36 to 98 seconds with Opus. *Proposed:* show each mockup as soon as it is finished, instead of all of them at the end.
+
+## 5. The full build
 
 It still uses the Claude Agent SDK. Submitting gives it the agreed list as its plan, and the HTML and CSS of every screen. Two steps are missing: Studio has to use the new conversation, and the build has to work with other services.
 
@@ -105,20 +129,20 @@ It still uses the Claude Agent SDK. Submitting gives it the agreed list as its p
 
 **The comparison** gives both the same 10 descriptions, from a water counter to splitting shared costs, with the same limits and checks. We compare apps that pass, repairs, cost, time, and whether the owner would use them without knowing which is which. 20 builds would cost about $17 to $30 *(calculated)*. Nothing runs until the owner approves an amount.
 
-## 5. Build order
+## 6. Build order
 
 | Step | What | State |
 |---|---|---|
 | 1 | Pi, several keys, and one money limit for all | **Done**, with prepared replies |
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
-| 3 | A trial with real AI, from the command line, to judge quality and speed | Needs a key and an approved amount |
+| 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude.** OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
 | 5 | The full build on Pi, for people without a Claude key | After 3 |
 | 6 | The comparison, then a decision about the SDK | Needs an approved amount |
 
 Step 3 comes before step 4 on purpose. If the mockups aren't good or quick enough, it is cheaper to find out before changing the phone app.
 
-Teaching the assistant (part 6) is a second track in code that every agent shares:
+Teaching the assistant (part 7) is a second track in code that every agent shares:
 
 | Step | What we build | What you can run at the end |
 |---|---|---|
@@ -148,11 +172,11 @@ Checked with prepared replies, not real AI:
 - [x] A submitted mockup is accepted as a plan by the full build.
 
 With real AI:
-- [ ] Most changes appear in under 30 seconds *(Proposed target)*.
+- [x] Most changes appear in under 30 seconds *(Proposed target)*. In the trial, 10 of 11 were answered in time, and the slowest took 35 seconds.
 - [ ] The owner gets from an idea to "yes, that one" with each of the three services.
 - [ ] The finished app looks and behaves like the mockup that was submitted.
 
-For teaching the assistant (part 6):
+For teaching the assistant (part 7):
 - [ ] A new app without search words, or without two test requests for each tool, doesn't pass.
 - [ ] A test request copied from a search word is refused, and so is changing or removing one from the plan.
 - [ ] Prepared replies fix a miss after one message from the check.
@@ -160,7 +184,7 @@ For teaching the assistant (part 6):
 - [ ] No test request is in a signed package.
 
 ## Out of scope
-- The assistant's own agent and its search. The words it searches are in part 6.
+- The assistant's own agent and its search. The words it searches are in part 7.
 - Models on the phone or on the person's own computer. Pi can use them through tools such as Ollama, but they need their own trial.
 - Several agents working together, a shell, or web access.
 
@@ -172,7 +196,7 @@ About shaping an app:
    → *Answer:*
 2. **What happens to a request made after Submit, while the app is being built?** Options: A (it waits and becomes the first change afterwards), B (the build stops and goes back to mockups). **Recommendation:** A, with a Stop button for B.
    → *Answer:*
-3. **How much may the mockups of one app cost at most?** **Recommendation:** $2, and show the running total. Adjust it after the first trial.
+3. **How much may the mockups of one app cost at most?** **Recommendation:** $2, and show the running total. In the trial, three rounds cost at most $0.30, so $2 leaves room for about 15 or more.
    → *Answer:*
 
 About the full build, not urgent until step 5:
@@ -181,12 +205,12 @@ About the full build, not urgent until step 5:
    → *Answer:*
 5. **What does the AI see after a failed check?** Options: A (the list of problems), B (the list, marked as fixed, still there or new). **Recommendation:** B.
    → *Answer:*
-6. **Who writes the test requests for the assistant?** Part 6 explains what they are for. Options: A (the same AI, before it writes the tools), B (the same AI, together with the tools), C (a second, cheaper model that sees only the plan and the tools). **Recommendation:** A, then compare it once with C to see how much A flatters us.
+6. **Who writes the test requests for the assistant?** Part 7 explains what they are for. Options: A (the same AI, before it writes the tools), B (the same AI, together with the tools), C (a second, cheaper model that sees only the plan and the tools). **Recommendation:** A, then compare it once with C to see how much A flatters us.
    → *Answer:*
 
 Three earlier choices are settled by using Pi or by the mockup conversation: the whole history is kept, the conversation and versions are saved after each round, and changes are exact replacements.
 
-## 6. Teaching the assistant
+## 7. Teaching the assistant
 
 The builder makes apps, and the assistant uses their tools. With 100 apps there may be 2,000 tools, so the assistant first searches and shows its model about five. A tool that isn't found might as well not exist. The builder knows best what an app is for, so it writes the words for that search.
 
@@ -297,9 +321,10 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - **Private words in a package.** A search word could repeat a name from the person's request, and packages can be shared. The instructions forbid it, but our code can't recognize every name.
 
 ## Not checked yet
-- Anything with real AI: quality, speed, cost, and whether each service accepts our tools.
+- OpenAI and Google with real requests, photos with real AI, and conversations longer than three rounds.
+- The full build from a submitted mockup.
 - How a mockup feels on a phone. It has been drawn and tapped only in Chrome on a computer.
-- Whether the builder's keyword search predicts what the assistant will find. The trial in part 6 used one made-up app.
+- Whether the builder's keyword search predicts what the assistant will find. The trial in part 7 used one made-up app.
 
 ## Sources
 - Pi: [project](https://github.com/earendil-works/pi), [AI services](https://github.com/earendil-works/pi/tree/main/packages/ai), [loop](https://github.com/earendil-works/pi/tree/main/packages/agent)
