@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -44,23 +45,31 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
             }.toString()
         } catch (e: Refusal) {
             error(id, REFUSED, e.message, e.code.name)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // For example a full disk. Details stay out of the reply.
+            error(id, INTERNAL_ERROR, "The platform could not finish this request.")
         }
     }
 
     private suspend fun run(method: String, params: JsonObject): JsonElement? = when (method) {
         "records/list" -> {
-            val records = session.list(params.requireText("type"), params.number("limit")?.toInt() ?: 50)
+            val records = session.reader.list(params.requireText("type"), params.number("limit")?.toInt() ?: 50)
             buildJsonObject { putJsonArray("records") { records.forEach { add(it.toJson()) } } }
         }
-        "records/get" -> session.get(params.requireText("id")).toJson()
-        "records/create" -> session.create(params.requireText("type"), params.requireObject("data")).toJson()
-        "records/update" -> session.update(
+        "records/get" -> session.reader.get(params.requireText("id")).toJson()
+        "records/create" -> requireWriter().create(params.requireText("type"), params.requireObject("data")).toJson()
+        "records/update" -> requireWriter().update(
             params.requireText("id"), params.requireNumber("expectedVersion"), params.requireObject("data"),
         ).toJson()
         "records/delete" ->
-            session.delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()
+            requireWriter().delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()
         else -> null
     }
+
+    private fun requireWriter() = session.writer
+        ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
     private fun Record.toJson() = buildJsonObject {
         put("id", id)
@@ -103,6 +112,7 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
         const val MAX_MESSAGE_CHARS = 256 * 1024
         private const val PARSE_ERROR = -32700
         private const val METHOD_NOT_FOUND = -32601
+        private const val INTERNAL_ERROR = -32603
         private const val REFUSED = -32000
     }
 }
@@ -110,12 +120,15 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
 /**
  * One `tools/call` to a page. The call is sent once the page says it is ready, and until the page
  * answers it may use the platform through the same limited session.
+ *
+ * [token] is random, made for this call alone and accepted once, so a late, repeated or guessed
+ * result can never answer another call.
  */
 class ToolCall internal constructor(
     val session: AppSession,
     val tool: Tool,
     private val arguments: JsonObject,
-    private val callId: String,
+    private val token: String,
 ) : MessageHandler {
     private val bridge = ScreenBridge(session)
     private val answer = CompletableDeferred<JsonObject>()
@@ -136,7 +149,7 @@ class ToolCall internal constructor(
             sent = true
             return buildJsonObject {
                 put("jsonrpc", "2.0")
-                put("id", callId)
+                put("id", token)
                 put("method", "tools/call")
                 putJsonObject("params") {
                     put("name", tool.name)
@@ -145,7 +158,7 @@ class ToolCall internal constructor(
             }.toString()
         }
         if ("method" !in message) {
-            if (sent && message.text("id") == callId) answer.complete(message.toToolResult())
+            if (sent && message.text("id") == token) answer.complete(message.toToolResult())
             return null
         }
         return bridge.answer(message)

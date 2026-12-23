@@ -27,7 +27,11 @@ data class Record(
     val data: JsonObject,
     val createdAt: Long,
     val updatedAt: Long,
-)
+) {
+    val sizeBytes: Int get() = data.sizeBytes()
+}
+
+internal fun JsonObject.sizeBytes() = toString().encodeToByteArray().size
 
 enum class ChangeKind { CREATE, UPDATE, DELETE }
 
@@ -57,34 +61,72 @@ data class Receipt(
     val changes: List<RecordChange>,
     val savedAt: Long,
     val undoneAt: Long? = null,
+) {
+    val sizeBytes: Int get() = json.encodeToString(changes).encodeToByteArray().size
+
+    val summary: ReceiptSummary
+        get() = ReceiptSummary(
+            changeId, appId, appName, actor, toolLabel,
+            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt,
+        )
+}
+
+@Serializable
+data class ChangeLabel(val kind: ChangeKind, val typeTitle: String)
+
+/** A receipt without the saved contents, for showing in a list. */
+data class ReceiptSummary(
+    val changeId: String,
+    val appId: String,
+    val appName: String,
+    val actor: Actor,
+    val toolLabel: String?,
+    val changes: List<ChangeLabel>,
+    val savedAt: Long,
+    val undoneAt: Long?,
 )
 
-interface Store {
-    /** Runs [block] alone: no other transaction overlaps it, and an exception undoes all its writes. */
+data class Usage(val count: Int, val bytes: Long)
+
+/** What can be seen inside one consistent view of the data. */
+interface ReadTransaction {
+    suspend fun app(appId: String): InstalledApp?
+    suspend fun appByPackage(packageId: String): InstalledApp?
+    suspend fun apps(): List<InstalledApp>
+    suspend fun access(appId: String): AssistantAccess
+    suspend fun record(appId: String, id: String): Record?
+    /** Newest first. */
+    suspend fun records(appId: String, type: String, limit: Int): List<Record>
+    /** The size of an app's records, as the sum of [Record.sizeBytes]. */
+    suspend fun recordUsage(appId: String): Usage
+    suspend fun receipt(changeId: String): Receipt?
+    /** Newest first. */
+    suspend fun receiptSummaries(limit: Int): List<ReceiptSummary>
+    /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
+    suspend fun receiptUsage(appId: String): Usage
+}
+
+interface Transaction : ReadTransaction {
+    suspend fun putApp(app: InstalledApp)
+    suspend fun setAccess(appId: String, access: AssistantAccess)
+    suspend fun putRecord(record: Record)
+    suspend fun deleteRecord(appId: String, id: String)
+    suspend fun addReceipt(receipt: Receipt)
+    suspend fun deleteOldestReceipt(appId: String)
+    suspend fun markUndone(changeId: String, undoneAt: Long)
+}
+
+/** Data access without any way to write. */
+interface ReadStore {
+    suspend fun <T> read(block: suspend (ReadTransaction) -> T): T
+}
+
+interface Store : ReadStore {
+    /** Runs [block] alone: no other write overlaps it, and an exception undoes all its writes. */
     suspend fun <T> transaction(block: suspend (Transaction) -> T): T
 
-    interface Transaction {
-        suspend fun app(appId: String): InstalledApp?
-        suspend fun appByPackage(packageId: String): InstalledApp?
-        suspend fun apps(): List<InstalledApp>
-        suspend fun putApp(app: InstalledApp)
-
-        suspend fun access(appId: String): AssistantAccess
-        suspend fun setAccess(appId: String, access: AssistantAccess)
-
-        suspend fun record(appId: String, id: String): Record?
-        /** Newest first. */
-        suspend fun records(appId: String, type: String, limit: Int): List<Record>
-        suspend fun countRecords(appId: String): Int
-        suspend fun putRecord(record: Record)
-        suspend fun deleteRecord(appId: String, id: String)
-
-        suspend fun receipt(changeId: String): Receipt?
-        /** Newest first. */
-        suspend fun receipts(limit: Int): List<Receipt>
-        suspend fun addReceipt(receipt: Receipt)
-        suspend fun markUndone(changeId: String, undoneAt: Long)
-    }
+    /** The same data as a separate object, so holding it never gives access to [transaction]. */
+    val readOnly: ReadStore
 }
 
 /** Where installed web files live. */

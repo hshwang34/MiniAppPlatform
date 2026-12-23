@@ -1,62 +1,94 @@
 package dev.miniapp.core
 
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
-
-internal sealed interface SessionMode {
-    /** The person is using the app's own screen. */
-    data object Touch : SessionMode
-
-    /** The assistant called a read-only tool. Every write is refused, whatever the app's code tries. */
-    data object AssistantRead : SessionMode
-
-    /** The assistant called a changing tool. Writes are collected here and none are saved. */
-    class AssistantChange(val staged: MutableList<RecordChange> = mutableListOf()) : SessionMode
-}
 
 /**
  * One running copy of a mini-app. The platform creates it and ties it to one WebView, so the app and
  * its rights come from here and never from anything the app sends.
+ *
+ * @property writer null for a read-only tool, which therefore has no way to write.
  */
 class AppSession internal constructor(
-    private val gateway: Gateway,
-    val app: InstalledApp,
-    private val manifest: Manifest,
-    private val mode: SessionMode,
+    private val scope: AppScope,
+    internal val reader: RecordReader,
+    internal val writer: RecordWriter?,
 ) {
-    @Volatile
-    private var closed = false
+    val app: InstalledApp get() = scope.app
 
     fun close() {
-        closed = true
+        scope.closed = true
+    }
+}
+
+/** What a session may use, shared by its reader and its writer. */
+internal class AppScope(val app: InstalledApp, val manifest: Manifest, val forAssistant: Boolean) {
+    @Volatile
+    var closed = false
+
+    suspend fun requireLive(tx: ReadTransaction) {
+        if (closed) refuse(RefusalCode.SESSION_CLOSED, "${app.name} was closed.")
+        tx.requireRevision(app.appId, app.revision)
+        if (manifest.access.none { it.capability == Manifest.RECORDS }) {
+            refuse(RefusalCode.APP_ACCESS_MISSING, "${app.name} did not ask to save data.")
+        }
     }
 
-    internal suspend fun list(type: String, limit: Int): List<Record> {
+    fun requireType(type: String): DataType = manifest.dataType(type)
+        ?: refuse(RefusalCode.INVALID_INPUT, "${app.name} has no data type called $type.")
+
+    suspend fun requireRecord(tx: ReadTransaction, id: String, expectedVersion: Long? = null): Record {
+        val record = tx.record(app.appId, id)
+            ?: refuse(RefusalCode.RECORD_NOT_FOUND, "This item no longer exists.")
+        if (expectedVersion != null && record.version != expectedVersion) {
+            refuse(RefusalCode.RECORD_CHANGED, "This item has changed since it was opened.")
+        }
+        return record
+    }
+}
+
+/** Reads one app's records. It holds only a [ReadStore], which has no way to write. */
+internal class RecordReader(private val scope: AppScope, private val store: ReadStore) {
+
+    suspend fun list(type: String, limit: Int): List<Record> {
         if (limit !in 1..MAX_LIST) {
             refuse(RefusalCode.INVALID_INPUT, "The limit must be between 1 and $MAX_LIST.")
         }
-        return gateway.store.transaction { tx ->
-            requireRead(tx)
-            tx.records(app.appId, requireType(type).name, limit)
-        }
+        return read { it.records(scope.app.appId, scope.requireType(type).name, limit) }
     }
 
-    internal suspend fun get(id: String): Record = gateway.store.transaction { tx ->
-        requireRead(tx)
-        tx.requireRecord(id)
+    suspend fun get(id: String): Record = read { scope.requireRecord(it, id) }
+
+    private suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = store.read { tx ->
+        scope.requireLive(tx)
+        if (scope.forAssistant && !tx.access(scope.app.appId).read) throw assistantReadOff(scope.app.name)
+        block(tx)
     }
 
-    internal suspend fun create(type: String, data: JsonObject): RecordChange = write { _ ->
+    companion object {
+        const val MAX_LIST = 200
+    }
+}
+
+/** Checks each requested write and turns it into a [RecordChange]. Subclasses decide what happens to it. */
+internal abstract class RecordWriter(
+    protected val scope: AppScope,
+    private val newId: () -> String,
+    private val clock: Clock,
+) {
+    suspend fun create(type: String, data: JsonObject): RecordChange = handle { _ ->
         RecordChange(
             kind = ChangeKind.CREATE,
-            recordId = gateway.newRecordId(),
+            recordId = newId(),
             type = type,
             typeTitle = checkData(type, data).title,
-            after = Snapshot(version = 1, createdAt = gateway.wallMillis(), data),
+            after = Snapshot(version = 1, createdAt = clock.wallMillis(), data),
         )
     }
 
-    internal suspend fun update(id: String, expectedVersion: Long, data: JsonObject): RecordChange = write { tx ->
-        val current = tx.requireRecord(id, expectedVersion)
+    suspend fun update(id: String, expectedVersion: Long, data: JsonObject): RecordChange = handle { tx ->
+        val current = scope.requireRecord(tx, id, expectedVersion)
         RecordChange(
             kind = ChangeKind.UPDATE,
             recordId = id,
@@ -67,70 +99,22 @@ class AppSession internal constructor(
         )
     }
 
-    internal suspend fun delete(id: String, expectedVersion: Long): RecordChange = write { tx ->
-        val current = tx.requireRecord(id, expectedVersion)
+    suspend fun delete(id: String, expectedVersion: Long): RecordChange = handle { tx ->
+        val current = scope.requireRecord(tx, id, expectedVersion)
         RecordChange(
             kind = ChangeKind.DELETE,
             recordId = id,
             type = current.type,
-            typeTitle = manifest.dataType(current.type)?.title ?: current.type,
+            typeTitle = scope.manifest.dataType(current.type)?.title ?: current.type,
             before = current.snapshot(),
         )
     }
 
-    private suspend fun write(plan: suspend (Store.Transaction) -> RecordChange): RecordChange {
-        val change = gateway.store.transaction { tx ->
-            requireLive(tx)
-            when (mode) {
-                SessionMode.Touch -> plan(tx).also { gateway.saveFromTouch(tx, app, it) }
-                SessionMode.AssistantRead ->
-                    refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
-                is SessionMode.AssistantChange -> {
-                    if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-                    if (mode.staged.size >= MAX_STAGED) {
-                        refuse(RefusalCode.LIMIT_REACHED, "One tool call can change at most $MAX_STAGED items.")
-                    }
-                    val planned = plan(tx)
-                    if (mode.staged.any { it.recordId == planned.recordId }) {
-                        refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
-                    }
-                    mode.staged += planned
-                    planned
-                }
-            }
-        }
-        if (mode == SessionMode.Touch) gateway.changed()
-        return change
-    }
-
-    private suspend fun requireRead(tx: Store.Transaction) {
-        requireLive(tx)
-        if (mode != SessionMode.Touch && !tx.access(app.appId).read) throw assistantReadOff(app.name)
-    }
-
-    private suspend fun requireLive(tx: Store.Transaction) {
-        if (closed) refuse(RefusalCode.SESSION_CLOSED, "${app.name} was closed.")
-        tx.requireRevision(app.appId, app.revision)
-        if (manifest.access.none { it.capability == Manifest.RECORDS }) {
-            refuse(RefusalCode.APP_ACCESS_MISSING, "${app.name} did not ask to save data.")
-        }
-    }
-
-    private suspend fun Store.Transaction.requireRecord(id: String, expectedVersion: Long? = null): Record {
-        val record = record(app.appId, id)
-            ?: refuse(RefusalCode.RECORD_NOT_FOUND, "This item no longer exists.")
-        if (expectedVersion != null && record.version != expectedVersion) {
-            refuse(RefusalCode.RECORD_CHANGED, "This item has changed since it was opened.")
-        }
-        return record
-    }
-
-    private fun requireType(type: String): DataType = manifest.dataType(type)
-        ?: refuse(RefusalCode.INVALID_INPUT, "${app.name} has no data type called $type.")
+    protected abstract suspend fun handle(plan: suspend (ReadTransaction) -> RecordChange): RecordChange
 
     private fun checkData(type: String, data: JsonObject): DataType {
-        val dataType = requireType(type)
-        if (data.toString().length > MAX_RECORD_CHARS) {
+        val dataType = scope.requireType(type)
+        if (data.sizeBytes() > MAX_RECORD_BYTES) {
             refuse(RefusalCode.LIMIT_REACHED, "This ${dataType.title} is too large to save.")
         }
         firstProblem(dataType.schema, data)?.let {
@@ -142,8 +126,56 @@ class AppSession internal constructor(
     private fun Record.snapshot() = Snapshot(version, createdAt, data)
 
     companion object {
-        internal const val MAX_LIST = 200
-        internal const val MAX_STAGED = 20
-        internal const val MAX_RECORD_CHARS = 64 * 1024
+        const val MAX_RECORD_BYTES = 64 * 1024
+    }
+}
+
+/** The person is using the app's own screen, so changes are saved straight away. */
+internal class SavingWriter(
+    scope: AppScope,
+    newId: () -> String,
+    clock: Clock,
+    private val store: Store,
+    private val save: suspend (Transaction, RecordChange) -> Unit,
+    private val saved: () -> Unit,
+) : RecordWriter(scope, newId, clock) {
+
+    override suspend fun handle(plan: suspend (ReadTransaction) -> RecordChange): RecordChange =
+        store.transaction { tx ->
+            scope.requireLive(tx)
+            plan(tx).also { save(tx, it) }
+        }.also { saved() }
+}
+
+/** The assistant called a changing tool. Changes are only collected; a [ReadStore] can't save them. */
+internal class StagingWriter(
+    scope: AppScope,
+    newId: () -> String,
+    clock: Clock,
+    private val store: ReadStore,
+) : RecordWriter(scope, newId, clock) {
+    private val lock = Mutex()
+    private val staged = mutableListOf<RecordChange>()
+
+    suspend fun staged(): List<RecordChange> = lock.withLock { staged.toList() }
+
+    override suspend fun handle(plan: suspend (ReadTransaction) -> RecordChange): RecordChange = lock.withLock {
+        if (staged.size >= MAX_STAGED) {
+            refuse(RefusalCode.LIMIT_REACHED, "One tool call can change at most $MAX_STAGED items.")
+        }
+        val change = store.read { tx ->
+            scope.requireLive(tx)
+            if (!tx.access(scope.app.appId).change) throw assistantChangeOff(scope.app.name)
+            plan(tx)
+        }
+        if (staged.any { it.recordId == change.recordId }) {
+            refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
+        }
+        staged += change
+        change
+    }
+
+    companion object {
+        const val MAX_STAGED = 20
     }
 }

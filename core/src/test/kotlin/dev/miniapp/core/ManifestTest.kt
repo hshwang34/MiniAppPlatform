@@ -27,8 +27,11 @@ class ManifestTest {
             "unknown type" to
                 "[${toolText("a", true, """{"type":"object","properties":{"x":{"type":"date"}}}""")}]",
             "endless reference" to "[${toolText("a", true, """{"type":"object","${'$'}ref":"#"}""")}]",
-            "slow pattern" to
-                "[${toolText("a", true, """{"type":"object","properties":{"x":{"type":"string","pattern":"(a+)+"}}}""")}]",
+            "slow pattern" to "[" + toolText(
+                "a",
+                readOnly = true,
+                schema = """{"type":"object","properties":{"x":{"type":"string","pattern":"(a+)+"}}}""",
+            ) + "]",
         )
         for ((reason, tools) in invalid) assertInvalid(reason, manifestText(tools = tools))
     }

@@ -45,7 +45,7 @@ class PackageReader(private val trustedPublicKeys: List<ByteArray>) {
         checkHashes(readHashList(hashes), content)
 
         val manifestText = (content[MANIFEST] ?: missing(MANIFEST)).decodeToString()
-        if (INDEX !in content) missing(INDEX)
+        checkPage(content[INDEX] ?: missing(INDEX))
         return VerifiedPackage(
             manifest = Manifest.parse(manifestText),
             manifestText = manifestText,
@@ -108,6 +108,20 @@ class PackageReader(private val trustedPublicKeys: List<ByteArray>) {
         }
     }
 
+    /**
+     * The page guard that removes WebRTC stops scripts from making frames, but it can't stop frames
+     * written in the page itself. Only this file can become a page, so checking it is enough.
+     */
+    private fun checkPage(bytes: ByteArray) {
+        val text = String(bytes, Charsets.ISO_8859_1)
+        // A UTF-16 mark would make the browser read different text from the text checked here.
+        val otherEncoding = text.startsWith("\u00FE\u00FF") || text.startsWith("\u00FF\u00FE")
+        if (otherEncoding || embeddedPage.containsMatchIn(text)) refuse(
+            RefusalCode.PACKAGE_UNSAFE_PAGE,
+            "This package's page contains another page, which is not allowed.",
+        )
+    }
+
     private fun verifies(key: ByteArray, signature: ByteArray, hashes: ByteArray) = try {
         Ed25519Verify(key).verify(signature, SIGNING_CONTEXT.encodeToByteArray() + hashes)
         true
@@ -132,6 +146,9 @@ class PackageReader(private val trustedPublicKeys: List<ByteArray>) {
 
         private const val MAX_PATH = 200
         private val webPath = Regex("web(/[A-Za-z0-9_][A-Za-z0-9._-]*)+")
+
+        private val embeddedPage =
+            Regex("<(iframe|frame|frameset|fencedframe|portal|object|embed)\\b", RegexOption.IGNORE_CASE)
 
         private fun isAllowedPath(path: String) = path == MANIFEST || path == HASHES || path == SIGNATURE ||
             (path.length <= MAX_PATH && webPath.matches(path))

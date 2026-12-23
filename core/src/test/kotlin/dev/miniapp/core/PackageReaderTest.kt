@@ -75,6 +75,16 @@ class PackageReaderTest {
     }
 
     @Test
+    fun `refuses a page that embeds another page`() {
+        val pages = listOf("<p><IFRAME></iframe>", "<template><iframe/></template>", "<object data=x>", "<embed>")
+            .map(::bytes) + "<p>hi".toByteArray(Charsets.UTF_16)
+        for (page in pages) {
+            val pkg = TestPackage(manifestText(), mapOf("index.html" to page))
+            assertRefused(RefusalCode.PACKAGE_UNSAFE_PAGE, pkg.build(signer))
+        }
+    }
+
+    @Test
     fun `refuses duplicate entries`() {
         val caseOnly = TestPackage(manifestText(), mapOf("index.html" to bytes("a"), "Index.html" to bytes("b")))
         assertRefused(RefusalCode.PACKAGE_DUPLICATE_FILE, caseOnly.build(signer))

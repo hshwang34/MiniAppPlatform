@@ -6,7 +6,11 @@ import dev.miniapp.core.Clock
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
+import dev.miniapp.core.ReadStore
+import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Store
+import dev.miniapp.core.Transaction
+import dev.miniapp.core.Usage
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -43,7 +47,7 @@ class InMemoryStore : Store {
     private val lock = Mutex()
     private var state = State()
 
-    override suspend fun <T> transaction(block: suspend (Store.Transaction) -> T): T = lock.withLock {
+    override suspend fun <T> transaction(block: suspend (Transaction) -> T): T = lock.withLock {
         val before = state
         try {
             block(View())
@@ -53,7 +57,13 @@ class InMemoryStore : Store {
         }
     }
 
-    private inner class View : Store.Transaction {
+    override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = lock.withLock { block(View()) }
+
+    override val readOnly = object : ReadStore {
+        override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = this@InMemoryStore.read(block)
+    }
+
+    private inner class View : Transaction {
         override suspend fun app(appId: String) = state.apps[appId]
         override suspend fun appByPackage(packageId: String) = state.apps.values.find { it.packageId == packageId }
         override suspend fun apps() = state.apps.values.sortedBy { it.name }
@@ -70,7 +80,8 @@ class InMemoryStore : Store {
         override suspend fun records(appId: String, type: String, limit: Int) = state.records.values
             .filter { it.appId == appId && it.type == type }
             .asReversed().sortedByDescending { it.createdAt }.take(limit)
-        override suspend fun countRecords(appId: String) = state.records.keys.count { it.first == appId }
+        override suspend fun recordUsage(appId: String) = state.records.values.filter { it.appId == appId }
+            .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun putRecord(record: Record) {
             state = state.copy(records = state.records + ((record.appId to record.id) to record))
         }
@@ -79,7 +90,13 @@ class InMemoryStore : Store {
         }
 
         override suspend fun receipt(changeId: String) = state.receipts.find { it.changeId == changeId }
-        override suspend fun receipts(limit: Int) = state.receipts.asReversed().take(limit)
+        override suspend fun receiptSummaries(limit: Int) =
+            state.receipts.asReversed().take(limit).map { it.summary }
+        override suspend fun receiptUsage(appId: String) = state.receipts.filter { it.appId == appId }
+            .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
+        override suspend fun deleteOldestReceipt(appId: String) {
+            state = state.copy(receipts = state.receipts - state.receipts.first { it.appId == appId })
+        }
         override suspend fun addReceipt(receipt: Receipt) {
             check(receipt(receipt.changeId) == null)
             state = state.copy(receipts = state.receipts + receipt)

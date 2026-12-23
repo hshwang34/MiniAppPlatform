@@ -12,6 +12,10 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** Runs one tool call in the app's own code, isolated from the app's visible screen. */
 fun interface ToolExecutor {
@@ -33,8 +37,33 @@ data class PendingChange(
 )
 
 sealed interface ToolOutcome {
-    data class Completed(val result: JsonObject) : ToolOutcome
-    data class NeedsConfirmation(val change: PendingChange) : ToolOutcome
+    /** The only part of an outcome the assistant may be given, as an MCP tool result. */
+    val forAssistant: JsonObject
+
+    /** Holds the app's own result. Only used while the assistant may read the app. */
+    data class Completed(val result: JsonObject) : ToolOutcome {
+        override val forAssistant get() = result
+    }
+
+    /** A changing tool finished without changes, and the assistant may not see the app's result. */
+    data object NothingToChange : ToolOutcome {
+        const val MESSAGE = "The tool finished. There was nothing to change."
+        override val forAssistant = platformResult(MESSAGE)
+    }
+
+    /** [change] is the preview for the person. It can hold saved data, so it is not for the assistant. */
+    data class NeedsConfirmation(val change: PendingChange) : ToolOutcome {
+        override val forAssistant get() = platformResult("The change is waiting for the person to confirm it.")
+    }
+}
+
+private fun platformResult(text: String) = buildJsonObject {
+    putJsonArray("content") {
+        addJsonObject {
+            put("type", "text")
+            put("text", text)
+        }
+    }
 }
 
 /**
@@ -43,7 +72,7 @@ sealed interface ToolOutcome {
  * Every rule that guards a write is checked inside the same [Store.transaction] as the write.
  */
 class Gateway(
-    internal val store: Store,
+    private val store: Store,
     private val files: AppFiles,
     private val executor: ToolExecutor,
     private val clock: Clock,
@@ -103,13 +132,13 @@ class Gateway(
         return installed
     }
 
-    suspend fun apps(): List<InstalledApp> = store.transaction { it.apps() }
+    suspend fun apps(): List<InstalledApp> = store.read { it.apps() }
 
-    suspend fun app(appId: String): InstalledApp = store.transaction { it.requireApp(appId) }
+    suspend fun app(appId: String): InstalledApp = store.read { it.requireApp(appId) }
 
     // Assistant access
 
-    suspend fun assistantAccess(appId: String): AssistantAccess = store.transaction { it.access(appId) }
+    suspend fun assistantAccess(appId: String): AssistantAccess = store.read { it.access(appId) }
 
     suspend fun setAssistantAccess(appId: String, access: AssistantAccess) {
         store.transaction { tx ->
@@ -130,24 +159,36 @@ class Gateway(
     /** Opens a session for the visible screen, where the person's own saves happen immediately. */
     suspend fun openScreen(appId: String): AppSession {
         val app = app(appId)
-        return AppSession(this, app, Manifest.parse(app.manifestText), SessionMode.Touch)
+        val scope = AppScope(app, Manifest.parse(app.manifestText), forAssistant = false)
+        val writer = SavingWriter(
+            scope, newId, clock, store,
+            save = { tx, change ->
+                tx.save(app, newId(), Actor.TOUCH, toolLabel = null, changes = listOf(change))
+            },
+            saved = ::changed,
+        )
+        return AppSession(scope, RecordReader(scope, store.readOnly), writer)
     }
 
     // Tools
 
-    /** Runs a tool for the assistant. A changing tool only ever produces a proposal. */
+    /**
+     * Runs a tool for the assistant. A changing tool only ever produces a proposal, and only when it
+     * finishes: after an error, a crash or a time-out its staged changes are dropped with the session.
+     */
     suspend fun callTool(appId: String, toolName: String, arguments: JsonObject): ToolOutcome {
         val app = app(appId)
         val manifest = Manifest.parse(app.manifestText)
         val tool = manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
-        store.transaction { it.requireToolAccess(app, tool) }
+        store.read { it.requireToolAccess(app, tool) }
         firstProblem(tool.inputSchema, arguments)?.let {
             refuse(RefusalCode.INVALID_INPUT, "${tool.label} can't use that input. $it")
         }
 
-        val mode = if (tool.readOnly) SessionMode.AssistantRead else SessionMode.AssistantChange()
-        val session = AppSession(this, app, manifest, mode)
+        val scope = AppScope(app, manifest, forAssistant = true)
+        val writer = if (tool.readOnly) null else StagingWriter(scope, newId, clock, store.readOnly)
+        val session = AppSession(scope, RecordReader(scope, store.readOnly), writer)
         val result = try {
             toolLock.withLock {
                 withTimeout(TOOL_TIMEOUT_MILLIS) { executor.execute(ToolCall(session, tool, arguments, newId())) }
@@ -166,11 +207,15 @@ class Gateway(
             "${app.name} could not finish ${tool.label}. Nothing was saved.",
         )
 
+        val changes = writer?.staged().orEmpty()
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool)
-            val changes = (mode as? SessionMode.AssistantChange)?.staged.orEmpty().toList()
-            if (changes.isEmpty()) return@transaction ToolOutcome.Completed(result)
+            if (changes.isEmpty()) {
+                // The result is written by the app and may hold its data, even if it read none just now.
+                return@transaction if (tx.access(app.appId).read) ToolOutcome.Completed(result)
+                else ToolOutcome.NothingToChange
+            }
             val now = clock.monotonicMillis()
             waiting.values.removeIf { now - it.expiresAt > FORGET_EXPIRED_AFTER_MILLIS }
             val change = PendingChange(
@@ -183,53 +228,70 @@ class Gateway(
                 revision = app.revision,
             )
             waiting[change.changeId] = change
+            while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
             ToolOutcome.NeedsConfirmation(change)
         }
     }
 
-    /** Saves a waiting change. Confirming again returns the first receipt and saves nothing more. */
+    /**
+     * Saves a waiting change. Confirming again returns the first receipt and saves nothing more.
+     *
+     * Saving uses up the waiting entry, and entries are never stored or recreated, so a second save is
+     * impossible even after the receipt has been dropped from the history.
+     */
     suspend fun confirm(changeId: String): Receipt {
-        val receipt = store.transaction { tx ->
-            tx.receipt(changeId)?.let { return@transaction it }
-            val change = waiting[changeId]
-                ?: refuse(RefusalCode.CHANGE_NOT_WAITING, "This change is no longer waiting. Nothing was saved.")
-            change.blockedBy?.let { throw Refusal(it.code, it.message) }
-            if (clock.monotonicMillis() >= change.expiresAt) refuse(
-                RefusalCode.CHANGE_EXPIRED,
-                "This change waited too long and expired. Nothing was saved.",
-            )
-            val app = tx.requireRevision(change.appId, change.revision)
-            if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-            tx.save(app, changeId, Actor.ASSISTANT, change.toolLabel, change.changes)
+        var used: PendingChange? = null
+        val receipt = try {
+            store.transaction { tx ->
+                tx.receipt(changeId)?.let { return@transaction it }
+                val change = waiting[changeId]
+                    ?: refuse(RefusalCode.CHANGE_NOT_WAITING, "This change is not waiting, so nothing was saved now.")
+                change.blockedBy?.let { throw Refusal(it.code, it.message) }
+                if (clock.monotonicMillis() >= change.expiresAt) refuse(
+                    RefusalCode.CHANGE_EXPIRED,
+                    "This change waited too long and expired. Nothing was saved.",
+                )
+                val app = tx.requireRevision(change.appId, change.revision)
+                if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
+                tx.save(app, changeId, Actor.ASSISTANT, change.toolLabel, change.changes).also {
+                    used = change
+                    waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
+                }
+            }
+        } catch (e: Throwable) {
+            used?.let { waiting[changeId] = it } // The save was rolled back.
+            throw e
         }
-        waiting.remove(changeId)
         changed()
         return receipt
     }
 
     suspend fun cancel(changeId: String) {
         store.transaction { tx ->
-            if (tx.receipt(changeId) != null) refuse(
-                RefusalCode.CHANGE_ALREADY_SAVED,
-                "This change was already saved. You can undo it in Activity.",
-            )
+            if (tx.receipt(changeId) != null) throw alreadySaved()
+            waiting[changeId]?.blockedBy?.let { if (it.code == RefusalCode.CHANGE_ALREADY_SAVED) throw alreadySaved() }
             waiting.remove(changeId)
         }
     }
 
     // Activity
 
-    suspend fun activity(limit: Int = 100): List<Receipt> = store.transaction { it.receipts(limit) }
+    suspend fun activity(limit: Int = 100): List<ReceiptSummary> =
+        store.read { it.receiptSummaries(limit) }
 
     /** Reverses a saved change completely, or refuses and changes nothing. */
     suspend fun undo(changeId: String) {
         store.transaction { tx ->
             val receipt = tx.receipt(changeId)
-                ?: refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This change could not be found.")
+                ?: refuse(
+                    RefusalCode.UNDO_NOT_POSSIBLE,
+                    "This change is no longer in the history, so it can't be undone.",
+                )
             if (receipt.undoneAt != null) {
                 refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This change was already undone.")
             }
             val now = clock.wallMillis()
+            val usageBefore = tx.recordUsage(receipt.appId)
             for (change in receipt.changes.asReversed()) {
                 val current = tx.record(receipt.appId, change.recordId)
                 if (current?.version != change.after?.version) refuse(
@@ -250,24 +312,15 @@ class Gateway(
                     )
                 }
             }
+            tx.requireRoom(receipt.appId, receipt.appName, usageBefore)
             tx.markUndone(changeId, now)
         }
         changed()
     }
 
-    // Used by AppSession
+    private fun changed() = _version.update { it + 1 }
 
-    internal suspend fun saveFromTouch(tx: Store.Transaction, app: InstalledApp, change: RecordChange) {
-        tx.save(app, newId(), Actor.TOUCH, toolLabel = null, listOf(change))
-    }
-
-    internal fun changed() = _version.update { it + 1 }
-
-    internal fun newRecordId() = newId()
-
-    internal fun wallMillis() = clock.wallMillis()
-
-    private suspend fun Store.Transaction.save(
+    private suspend fun Transaction.save(
         app: InstalledApp,
         changeId: String,
         actor: Actor,
@@ -275,6 +328,7 @@ class Gateway(
         changes: List<RecordChange>,
     ): Receipt {
         val now = clock.wallMillis()
+        val usageBefore = recordUsage(app.appId)
         for (change in changes) {
             val current = record(app.appId, change.recordId)
             if (current?.version != change.before?.version) refuse(
@@ -285,10 +339,6 @@ class Gateway(
             if (after == null) {
                 deleteRecord(app.appId, change.recordId)
             } else {
-                if (current == null && countRecords(app.appId) >= MAX_RECORDS) refuse(
-                    RefusalCode.LIMIT_REACHED,
-                    "${app.name} has reached its storage limit.",
-                )
                 putRecord(
                     Record(
                         app.appId, change.recordId, change.type, after.version,
@@ -298,24 +348,52 @@ class Gateway(
             }
         }
         val receipt = Receipt(changeId, app.appId, app.name, actor, toolLabel, changes, savedAt = now)
+        if (receipt.sizeBytes > MAX_HISTORY_BYTES) {
+            refuse(RefusalCode.LIMIT_REACHED, "This change is too large to save at once. Nothing was saved.")
+        }
+        requireRoom(app.appId, app.name, usageBefore)
         addReceipt(receipt)
+        // The newest receipt always fits by itself, so this ends before reaching it.
+        while (true) {
+            val history = receiptUsage(app.appId)
+            if (history.count <= MAX_HISTORY && history.bytes <= MAX_HISTORY_BYTES) break
+            deleteOldestReceipt(app.appId)
+        }
         return receipt
+    }
+
+    /** Called after writing. A full app can still make its data smaller. */
+    private suspend fun ReadTransaction.requireRoom(appId: String, appName: String, before: Usage) {
+        val after = recordUsage(appId)
+        val tooMany = after.count > MAX_RECORDS && after.count > before.count
+        val tooLarge = after.bytes > MAX_RECORDS_BYTES && after.bytes > before.bytes
+        if (tooMany || tooLarge) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "$appName has reached its storage limit. Delete something first. Nothing was saved.",
+        )
     }
 
     companion object {
         const val CONFIRM_WITHIN_MILLIS = 60_000L
         const val TOOL_TIMEOUT_MILLIS = 10_000L
+
+        // Limits for each app. Together they bound what one app can store to about 10 MB.
         internal const val MAX_RECORDS = 10_000
+        internal const val MAX_RECORDS_BYTES = 8L * 1024 * 1024
+        internal const val MAX_HISTORY = 200
+        internal const val MAX_HISTORY_BYTES = 2L * 1024 * 1024
+
+        private const val MAX_WAITING = 20
 
         /** Expired changes are kept briefly so a late tap gets the right explanation. */
         private const val FORGET_EXPIRED_AFTER_MILLIS = 600_000L
     }
 }
 
-internal suspend fun Store.Transaction.requireApp(appId: String): InstalledApp =
+internal suspend fun ReadTransaction.requireApp(appId: String): InstalledApp =
     app(appId) ?: refuse(RefusalCode.APP_NOT_FOUND, "This mini-app is not installed.")
 
-internal suspend fun Store.Transaction.requireRevision(appId: String, revision: String): InstalledApp {
+internal suspend fun ReadTransaction.requireRevision(appId: String, revision: String): InstalledApp {
     val app = requireApp(appId)
     if (app.revision != revision) {
         refuse(RefusalCode.APP_UPDATED, "${app.name} was updated. Open it again and retry.")
@@ -323,7 +401,7 @@ internal suspend fun Store.Transaction.requireRevision(appId: String, revision: 
     return app
 }
 
-private suspend fun Store.Transaction.requireToolAccess(app: InstalledApp, tool: Tool) {
+private suspend fun ReadTransaction.requireToolAccess(app: InstalledApp, tool: Tool) {
     requireRevision(app.appId, app.revision)
     val access = access(app.appId)
     if (tool.readOnly) {
@@ -342,3 +420,5 @@ internal fun assistantChangeOff(appName: String) = Refusal(
     RefusalCode.ASSISTANT_CHANGE_OFF,
     "The assistant isn't allowed to change $appName. You can turn this on in Access.",
 )
+
+private fun alreadySaved() = Refusal(RefusalCode.CHANGE_ALREADY_SAVED, "This change was already saved.")

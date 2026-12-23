@@ -17,6 +17,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -32,7 +33,8 @@ class GatewayTest {
 
     /** What the app's code does when a tool is called. */
     private var toolCode: suspend (ToolCall) -> JsonObject = { empty }
-    private val gateway = Gateway(InMemoryStore(), files, { toolCode(it) }, clock)
+    private val store = InMemoryStore()
+    private val gateway = Gateway(store, files, { toolCode(it) }, clock)
 
     // Installing
 
@@ -91,7 +93,7 @@ class GatewayTest {
         val app = install()
         touchCreate(app, "private")
         allow(app, change = true)
-        toolCode = { it.session.list("note", 10); empty }
+        toolCode = { it.session.reader.list("note", 10); empty }
         assertRefused(RefusalCode.ASSISTANT_READ_OFF) { gateway.callTool(app.appId, "add", text("x")) }
     }
 
@@ -103,22 +105,69 @@ class GatewayTest {
         assertRefused(RefusalCode.ASSISTANT_READ_OFF) { gateway.callTool(app.appId, "read", empty) }
     }
 
+    @Test
+    fun `without reading, a changing tool's own words never reach the assistant`() = runTest {
+        val app = install()
+        val secret = buildJsonObject { put("structuredContent", "secret") }
+
+        allow(app, change = true)
+        toolCode = { secret }
+        val outcome = gateway.callTool(app.appId, "add", text("x"))
+        assertEquals(ToolOutcome.NothingToChange, outcome)
+        assertFalse("secret" in outcome.forAssistant.toString())
+
+        toolCode = { it.session.writer!!.create("note", text("secret")); secret }
+        val proposed = gateway.callTool(app.appId, "add", text("x"))
+        assertTrue("the person still sees the preview", "secret" in proposed.toString())
+        assertFalse("secret" in proposed.forAssistant.toString())
+
+        toolCode = { JsonObject(secret + ("isError" to JsonPrimitive(true))) }
+        val refusal = assertRefused(RefusalCode.TOOL_FAILED) { gateway.callTool(app.appId, "add", text("x")) }
+        assertFalse("secret" in refusal.message)
+    }
+
+    @Test
+    fun `turning reading off during a changing tool withholds its result`() = runTest {
+        val app = install()
+        touchCreate(app, "secret")
+        allow(app, read = true, change = true)
+        toolCode = { call ->
+            val read = call.session.reader.list("note", 1).single().data
+            allow(app, change = true)
+            read
+        }
+        assertEquals(ToolOutcome.NothingToChange, gateway.callTool(app.appId, "add", text("x")))
+    }
+
+    @Test
+    fun `with both allowed, a changing tool's result is returned`() = runTest {
+        val app = install()
+        allow(app, read = true, change = true)
+        toolCode = { text("fine") }
+        assertEquals(text("fine"), gateway.callTool(app.appId, "add", text("x")).forAssistant)
+    }
+
     // Tools
 
     @Test
-    fun `a tool marked read-only cannot write`() = runTest {
+    fun `a tool marked read-only gets nothing to write with`() = runTest {
         val app = install()
         val saved = touchCreate(app, "original")
         allow(app, read = true, change = true)
-        val writes = listOf<suspend (AppSession) -> Unit>(
-            { it.create("note", text("sneaky")) },
-            { it.update(saved.recordId, 1, text("sneaky")) },
-            { it.delete(saved.recordId, 1) },
-        )
-        for (write in writes) {
-            toolCode = { write(it.session); empty }
-            assertRefused(RefusalCode.TOOL_READ_ONLY) { gateway.callTool(app.appId, "read", empty) }
+        toolCode = { call ->
+            assertNull(call.session.writer)
+            val id = saved.recordId
+            for (request in listOf(
+                """"records/create","params":{"type":"note","data":{"text":"sneaky"}}""",
+                """"records/update","params":{"id":"$id","expectedVersion":1,"data":{"text":"sneaky"}}""",
+                """"records/delete","params":{"id":"$id","expectedVersion":1}""",
+            )) {
+                val reply = call.onMessage("""{"jsonrpc":"2.0","id":1,"method":$request}""")!!
+                assertTrue(reply, "TOOL_READ_ONLY" in reply)
+            }
+            empty
         }
+        assertTrue(gateway.callTool(app.appId, "read", empty) is ToolOutcome.Completed)
         assertEquals(listOf("original"), texts(app))
     }
 
@@ -139,13 +188,28 @@ class GatewayTest {
         lateinit var session: AppSession
         toolCode = {
             session = it.session
-            session.create("note", text("staged"))
+            session.writer!!.create("note", text("staged"))
             awaitCancellation()
         }
         assertRefused(RefusalCode.TOOL_TIMED_OUT) { gateway.callTool(app.appId, "add", text("x")) }
         assertEquals(Gateway.TOOL_TIMEOUT_MILLIS, testScheduler.currentTime)
-        assertRefused(RefusalCode.SESSION_CLOSED) { session.create("note", text("late")) }
+        assertRefused(RefusalCode.SESSION_CLOSED) { session.writer!!.create("note", text("late")) }
         assertEquals(emptyList<String>(), texts(app))
+    }
+
+    @Test
+    fun `a tool that crashes after staging proposes nothing`() = runTest {
+        val app = install()
+        allow(app, change = true)
+        toolCode = { call ->
+            call.session.writer!!.create("note", text("staged"))
+            call.fail("This mini-app crashed.")
+            call.awaitResult()
+        }
+        assertRefused(RefusalCode.TOOL_FAILED) { gateway.callTool(app.appId, "add", text("x")) }
+        toolCode = { empty }
+        val next = gateway.callTool(app.appId, "add", text("x"))
+        assertTrue("staged changes must not reach the next call", next is ToolOutcome.Completed)
     }
 
     @Test
@@ -153,7 +217,7 @@ class GatewayTest {
         val app = install()
         allow(app, change = true)
         toolCode = {
-            it.session.create("note", text("x"))
+            it.session.writer!!.create("note", text("x"))
             buildJsonObject { put("isError", true) }
         }
         assertRefused(RefusalCode.TOOL_FAILED) { gateway.callTool(app.appId, "add", text("x")) }
@@ -165,13 +229,13 @@ class GatewayTest {
         val saved = touchCreate(app, "a")
         allow(app, read = true, change = true)
         toolCode = { call ->
-            repeat(AppSession.MAX_STAGED + 1) { call.session.create("note", text("x")) }
+            repeat(StagingWriter.MAX_STAGED + 1) { call.session.writer!!.create("note", text("x")) }
             empty
         }
         assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
         toolCode = {
-            it.session.update(saved.recordId, 1, text("b"))
-            it.session.delete(saved.recordId, 1)
+            it.session.writer!!.update(saved.recordId, 1, text("b"))
+            it.session.writer!!.delete(saved.recordId, 1)
             empty
         }
         assertRefused(RefusalCode.INVALID_INPUT) { gateway.callTool(app.appId, "add", text("x")) }
@@ -185,12 +249,12 @@ class GatewayTest {
         val change = propose(app, "new")
         assertEquals("new", change.changes.single().after!!.data["text"]!!.jsonPrimitive.content)
         assertEquals(emptyList<String>(), texts(app))
-        assertEquals(emptyList<Receipt>(), gateway.activity())
+        assertEquals(emptyList<ReceiptSummary>(), gateway.activity())
 
         val receipt = gateway.confirm(change.changeId)
         assertEquals(listOf("new"), texts(app))
         assertEquals(Actor.ASSISTANT, receipt.actor)
-        assertEquals(listOf(receipt), gateway.activity())
+        assertEquals(listOf(receipt.summary), gateway.activity())
     }
 
     @Test
@@ -256,7 +320,7 @@ class GatewayTest {
         val change = propose(app, "x")
         install(versionCode = 2)
         assertRefused(RefusalCode.APP_UPDATED) { gateway.confirm(change.changeId) }
-        assertRefused(RefusalCode.APP_UPDATED) { screen.create("note", text("x")) }
+        assertRefused(RefusalCode.APP_UPDATED) { screen.writer!!.create("note", text("x")) }
     }
 
     @Test
@@ -265,12 +329,12 @@ class GatewayTest {
         val saved = touchCreate(app, "first")
         allow(app, read = true, change = true)
         toolCode = {
-            it.session.create("note", text("also new"))
-            it.session.update(saved.recordId, 1, text("assistant"))
+            it.session.writer!!.create("note", text("also new"))
+            it.session.writer!!.update(saved.recordId, 1, text("assistant"))
             empty
         }
         val outcome = gateway.callTool(app.appId, "add", text("x")) as ToolOutcome.NeedsConfirmation
-        gateway.openScreen(app.appId).update(saved.recordId, 1, text("person"))
+        gateway.openScreen(app.appId).writer!!.update(saved.recordId, 1, text("person"))
         assertRefused(RefusalCode.RECORD_CHANGED) { gateway.confirm(outcome.change.changeId) }
         assertEquals("the whole change is dropped", listOf("person"), texts(app))
     }
@@ -296,7 +360,7 @@ class GatewayTest {
         val change = propose(app, "new")
         gateway.confirm(change.changeId)
         val id = change.changes.single().recordId
-        gateway.openScreen(app.appId).update(id, 1, text("edited"))
+        gateway.openScreen(app.appId).writer!!.update(id, 1, text("edited"))
         assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(change.changeId) }
         assertEquals(listOf("edited"), texts(app))
         assertNull(gateway.activity().last().undoneAt)
@@ -307,19 +371,110 @@ class GatewayTest {
         val app = install()
         val saved = touchCreate(app, "first")
         val screen = gateway.openScreen(app.appId)
-        screen.update(saved.recordId, 1, text("second"))
+        screen.writer!!.update(saved.recordId, 1, text("second"))
         gateway.undo(gateway.activity().first().changeId)
         assertEquals(listOf("first"), texts(app))
 
-        val version = screen.get(saved.recordId).version
-        screen.delete(saved.recordId, version)
+        val version = screen.reader.get(saved.recordId).version
+        screen.writer!!.delete(saved.recordId, version)
         gateway.undo(gateway.activity().first().changeId)
         assertEquals(listOf("first"), texts(app))
-        assertTrue(screen.get(saved.recordId).version > version)
+        assertTrue(screen.reader.get(saved.recordId).version > version)
 
         // The text matches the first save again, but that save's receipt must not match the record.
         assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(gateway.activity().last().changeId) }
     }
+
+    // Storage limits
+
+    @Test
+    fun `repeated edits stay within the history limit`() = runTest {
+        val app = install()
+        val id = touchCreate(app, "0").recordId
+        val writer = gateway.openScreen(app.appId).writer!!
+        for (version in 1L..Gateway.MAX_HISTORY + 50L) writer.update(id, version, text("$version"))
+        assertEquals(Gateway.MAX_HISTORY, historyOf(app).count)
+        assertEquals(1, texts(app).size)
+    }
+
+    @Test
+    fun `large create and delete loops stay within the size limit`() = runTest {
+        val app = install(schema = BIG_NOTES)
+        val writer = gateway.openScreen(app.appId).writer!!
+        repeat(60) {
+            val note = writer.create("note", text("x".repeat(60_000)))
+            writer.delete(note.recordId, 1)
+        }
+        assertTrue(historyOf(app).bytes in 1..Gateway.MAX_HISTORY_BYTES)
+        assertEquals(emptyList<String>(), texts(app))
+    }
+
+    @Test
+    fun `saved data has a size limit, and a full app can still shrink`() = runTest {
+        val app = install(schema = BIG_NOTES)
+        val writer = gateway.openScreen(app.appId).writer!!
+        val saved = mutableListOf<String>()
+        val refusal = assertRefused(RefusalCode.LIMIT_REACHED) {
+            while (true) saved += writer.create("note", text("x".repeat(60_000))).recordId
+        }
+        assertTrue(refusal.message, "storage limit" in refusal.message)
+        val usage = store.read { it.recordUsage(app.appId) }
+        assertEquals(saved.size, usage.count)
+        assertTrue(usage.bytes <= Gateway.MAX_RECORDS_BYTES)
+        writer.delete(saved.first(), 1)
+        writer.create("note", text("fits again"))
+    }
+
+    @Test
+    fun `one change larger than the whole history is refused`() = runTest {
+        val app = install(schema = BIG_NOTES)
+        val screen = gateway.openScreen(app.appId)
+        val ids = List(StagingWriter.MAX_STAGED) {
+            screen.writer!!.create("note", text("a".repeat(60_000))).recordId
+        }
+        allow(app, read = true, change = true)
+        toolCode = { call ->
+            for (id in ids) call.session.writer!!.update(id, 1, text("b".repeat(60_000)))
+            empty
+        }
+        val outcome = gateway.callTool(app.appId, "add", text("x")) as ToolOutcome.NeedsConfirmation
+        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.confirm(outcome.change.changeId) }
+        assertTrue(texts(app).all { it.startsWith("a") })
+    }
+
+    @Test
+    fun `one app filling its history leaves another app's alone`() = runTest {
+        val quiet = install(id = "dev.miniapp.quiet", name = "Quiet")
+        touchCreate(quiet, "first")
+        val busy = install()
+        repeat(Gateway.MAX_HISTORY + 10) { touchCreate(busy, "x") }
+        assertEquals(1, historyOf(quiet).count)
+        gateway.undo(gateway.activity(limit = 1_000).last().changeId)
+        assertEquals(emptyList<String>(), texts(quiet))
+    }
+
+    @Test
+    fun `a change dropped from the history cannot be saved again or undone`() = runTest {
+        val app = install()
+        val change = propose(app, "once")
+        gateway.confirm(change.changeId)
+        val id = change.changes.single().recordId
+        gateway.openScreen(app.appId).writer!!.delete(id, 1)
+        repeat(Gateway.MAX_HISTORY) { touchCreate(app, "x") }
+        assertNull(store.read { it.receipt(change.changeId) })
+
+        assertRefused(RefusalCode.CHANGE_ALREADY_SAVED) { gateway.confirm(change.changeId) }
+        assertRefused(RefusalCode.CHANGE_ALREADY_SAVED) { gateway.cancel(change.changeId) }
+        assertFalse("once" in texts(app))
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(change.changeId) }
+        assertTrue(refusal.message, "no longer in the history" in refusal.message)
+
+        clock.advance(3_600_000)
+        propose(app, "later") // Forgets the finished change.
+        assertRefused(RefusalCode.CHANGE_NOT_WAITING) { gateway.confirm(change.changeId) }
+    }
+
+    private suspend fun historyOf(app: InstalledApp) = store.read { it.receiptUsage(app.appId) }
 
     // Mini-app screens and isolation
 
@@ -338,9 +493,9 @@ class GatewayTest {
         val secret = touchCreate(notes, "secret")
         val screen = gateway.openScreen(other.appId)
         assertEquals(emptyList<String>(), texts(other))
-        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.get(secret.recordId) }
-        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.update(secret.recordId, 1, text("x")) }
-        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.delete(secret.recordId, 1) }
+        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.reader.get(secret.recordId) }
+        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.writer!!.update(secret.recordId, 1, text("x")) }
+        assertRefused(RefusalCode.RECORD_NOT_FOUND) { screen.writer!!.delete(secret.recordId, 1) }
 
         val claim = """{"jsonrpc":"2.0","id":1,"method":"records/list",
             "params":{"type":"note","appId":"${notes.appId}"}}"""
@@ -351,10 +506,10 @@ class GatewayTest {
     @Test
     fun `saves are checked against the app's data types`() = runTest {
         val screen = gateway.openScreen(install().appId)
-        assertRefused(RefusalCode.INVALID_INPUT) { screen.create("unknown", text("x")) }
-        assertRefused(RefusalCode.INVALID_INPUT) { screen.create("note", empty) }
-        assertRefused(RefusalCode.INVALID_INPUT) { screen.create("note", text("x".repeat(101))) }
-        assertRefused(RefusalCode.LIMIT_REACHED) { screen.create("note", text("x".repeat(70_000))) }
+        assertRefused(RefusalCode.INVALID_INPUT) { screen.writer!!.create("unknown", text("x")) }
+        assertRefused(RefusalCode.INVALID_INPUT) { screen.writer!!.create("note", empty) }
+        assertRefused(RefusalCode.INVALID_INPUT) { screen.writer!!.create("note", text("x".repeat(101))) }
+        assertRefused(RefusalCode.LIMIT_REACHED) { screen.writer!!.create("note", text("x".repeat(70_000))) }
     }
 
     @Test
@@ -372,10 +527,12 @@ class GatewayTest {
         access: String? = null,
         tools: String? = null,
         signer: TestSigner = this.signer,
+        schema: Pair<String, String>? = null,
     ): InstalledApp {
         var manifest = manifestText(id, name, versionCode)
         if (access != null) manifest = manifestText(id, name, versionCode, access = access)
         if (tools != null) manifest = manifestText(id, name, versionCode, tools = tools)
+        if (schema != null) manifest = manifest.replace(schema.first, schema.second)
         val bytes = TestPackage(manifest).build(signer)
         return gateway.install(PackageReader(listOf(signer.publicKey)).read(bytes.inputStream()))
     }
@@ -385,25 +542,29 @@ class GatewayTest {
 
     private suspend fun propose(app: InstalledApp, value: String): PendingChange {
         allow(app, read = true, change = true)
-        toolCode = { it.session.create("note", text(value)); empty }
+        toolCode = { it.session.writer!!.create("note", text(value)); empty }
         return (gateway.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change
     }
 
     private suspend fun touchCreate(app: InstalledApp, value: String) =
-        gateway.openScreen(app.appId).create("note", text(value))
+        gateway.openScreen(app.appId).writer!!.create("note", text(value))
 
     private suspend fun texts(app: InstalledApp) = gateway.openScreen(app.appId)
-        .list("note", 100).map { it.data["text"]!!.jsonPrimitive.content }
+        .reader.list("note", 100).map { it.data["text"]!!.jsonPrimitive.content }
 
     private fun text(value: String) = JsonObject(mapOf("text" to JsonPrimitive(value)))
 
-    private suspend fun assertRefused(code: RefusalCode, block: suspend () -> Unit) {
+    private suspend fun assertRefused(code: RefusalCode, block: suspend () -> Unit): Refusal {
         try {
             block()
         } catch (e: Refusal) {
             assertEquals(code, e.code)
-            return
+            return e
         }
-        fail("Expected $code")
+        throw AssertionError("Expected $code")
+    }
+
+    private companion object {
+        val BIG_NOTES = "\"maxLength\": 100" to "\"maxLength\": 100000"
     }
 }
