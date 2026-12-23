@@ -2,11 +2,59 @@
 
 An open-source Android platform where you describe an app, an agent codes it, and one voice agent can use everything you make.
 
-**Status:** design stage. The first feasibility test passed in an emulator. The product is not built yet.
+**Status:** stage 1, the gateway, works in the Android emulator with one hand-made mini-app, Quick Log. There is no AI yet. The coding agent is next.
 
 - [Architecture](architecture/index.html)
 - [Decision log](docs/product/DECISIONS.md)
 - [How we build](docs/product/README.md)
+
+## Build and run
+
+You need JDK 21, Node 20.19 or newer, and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`. The build never downloads SDK packages by itself.
+
+**1. Make your signing key, once.** The private key goes to `.keys/`, which git ignores. Never commit it. Your debug builds trust it as well as the project key in `keys/`.
+
+```sh
+npm ci --prefix tools
+node tools/keygen.mjs
+```
+
+**2. Build and package Quick Log.** The package is written to `build/packages/`.
+
+```sh
+npm ci --prefix miniapps/quick-log
+npm run build --prefix miniapps/quick-log
+node tools/package.mjs miniapps/quick-log
+```
+
+**3. Build and install the Android app.** Do this after step 1, because your public key is built in.
+
+```sh
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb push build/packages/dev.miniapp.quick-log-1.miniapp /sdcard/Download/
+```
+
+Open MiniApps, tap **Install** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access under **Access**.
+
+A release build trusts no key yet, so it cannot install packages.
+
+## Test
+
+```sh
+./gradlew :core:test                          # gateway and package rules, no phone needed
+./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
+```
+
+The second command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
+
+## Layout
+
+- `core/`: package checks and gateway rules, in plain Kotlin
+- `app/`: the Android app
+- `schema/`: the manifest format, shared by the app and the tools
+- `miniapps/quick-log/`: the test mini-app
+- `tools/`: signing key and packaging scripts
 
 ## License
 

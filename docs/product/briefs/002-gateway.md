@@ -1,6 +1,6 @@
 # 002: The gateway, proven with one test mini-app
 
-**Status:** approved · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** done · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
 
 ## Problem
 Generated mini-apps and the voice agent both need to do useful things without free access to the phone or its data. Everything later depends on one trusted route that controls this.
@@ -25,19 +25,21 @@ A mini-app installs from a package and works by touch. A typed command can use t
 - Undo never overwrites a newer change.
 
 ## Acceptance criteria
-- [ ] Quick Log installs from a package file without rebuilding the Android app.
-- [ ] A package with a changed file, a bad signature or an invalid tool list is refused with a clear reason.
-- [ ] An entry saved by touch survives restarting the app.
-- [ ] A command can read the latest entry and propose a new one while Quick Log is closed.
-- [ ] Nothing is saved before confirmation, after Cancel, or after the preview expires.
-- [ ] Confirming twice saves one entry.
-- [ ] Turning off access blocks a change that is already waiting for confirmation.
-- [ ] Undo removes the new entry, and refuses if the entry has changed since.
-- [ ] With a second test app installed, neither app can read the other's data.
-- [ ] A mini-app cannot reach the internet by page load, fetch, WebSocket, image or WebRTC.
-- [ ] A tool that hangs is stopped, and the person sees a clear error.
-- [ ] A home screen shortcut opens Quick Log directly.
-- [ ] In airplane mode, Quick Log opens, saves an entry and shows past entries.
+- [x] Quick Log installs from a package file without rebuilding the Android app.
+- [x] A package with a changed file, a bad signature or an invalid tool list is refused with a clear reason.
+- [x] An entry saved by touch survives restarting the app.
+- [x] A command can read the latest entry and propose a new one while Quick Log is closed.
+- [x] Nothing is saved before confirmation, after Cancel, or after the preview expires.
+- [x] Confirming twice saves one entry.
+- [x] Turning off access blocks a change that is already waiting for confirmation.
+- [x] Undo removes the new entry, and refuses if the entry has changed since.
+- [x] With a second test app installed, neither app can read the other's data.
+- [x] A mini-app cannot reach the internet by page load, fetch, WebSocket, image or WebRTC.
+- [x] A tool that hangs is stopped, and the person sees a clear error.
+- [x] A home screen shortcut opens Quick Log directly.
+- [x] In airplane mode, Quick Log opens, saves an entry and shows past entries.
+
+Checked on 2026-12-22 in the Android 17 emulator: 80 gateway tests and 45 emulator tests, all passing in one run, plus a try by hand. Not yet tested on a real phone. The WebRTC block is a script, not a boundary; today the missing internet permission is what guarantees that nothing gets out.
 
 ## Out of scope
 AI, voice, the coding agent, Studio, camera, location, internet access for mini-apps, and polished visual design.
@@ -58,3 +60,22 @@ None. The product rules above are proposals that approval would accept.
 - Android may stop a hidden WebView when memory is low.
 - WebView features vary by version, so the app must check for them and explain when a phone is unsupported.
 - A development signing key proves a package was not altered, not that its code is safe.
+
+## Engineering decisions
+- **No internet permission.** The Android app does not ask for it, so no mini-app can open a connection. The build fails if a library adds it. This is the only boundary kept by Android itself.
+- **WebRTC guard.** A content security policy does not stop WebRTC, so a script removes it before the app's code runs, and frames that could bring it back are blocked. This is a guard in JavaScript, not a boundary. Before the platform app ever gets internet access, mini-apps need a stronger separation.
+- **Browser storage guard.** The same script removes IndexedDB, the Cache API, the private file system and similar storage, because they would get around the limits below. This is also a guard in JavaScript, not a boundary. Anything stored under a page's origin is deleted when the page closes.
+- **One page at a time.** A script in an endless loop outlives its WebView, so closing a page ends the process that runs it. Pages can share that process, so a tool call pauses an open mini-app screen, which then offers to try again.
+- **Only `/index.html` opens as a page.** Other packaged HTML files are not checked for frames at install.
+- **One origin per app, and a new one per tool call.** A tool cannot pass data to the app's own screen, which would get around confirmation.
+- **Waiting changes stay in memory.** They cannot outlive the app process. Expiry uses a clock the person cannot change.
+- **Read-only tools get no write handle.** Changing tools get one that only collects changes, and those are dropped unless the tool finishes.
+- **Previews show what will be saved, made safe to read.** Invisible, direction and line-break characters appear as a code such as `⟦U+200B⟧`. Joiners stay where emoji and scripts such as Persian and Hindi need them, unless they are the only difference between the old and the new value. Fields show the app's titles, or the keys if two titles look the same.
+- **A proposal must be small enough to check:** 20 items, 60 fields and 10,000 characters. A larger one is refused, never shortened.
+- **Turning access off drops running work,** even if access is on again when the tool finishes.
+- **App-written results need read access.** Without it, the assistant gets a fixed message, because the app could put its data in any text.
+- **Limits per app:** 10,000 records, 8 MB of records, and a history of 200 changes or 2 MB. The oldest history goes first and can then no longer be undone.
+- **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
+- **Updates** need the same signer and a higher version. If the tools, data types or access changed, assistant access turns off.
+- **Confirm needs the whole preview.** The button works only after the end of the list has been on screen. Deletions come first, and a count written by the platform stays beside the buttons.
+- **Not covered yet:** a second app may use the name of an installed one, or letters that look alike.

@@ -227,3 +227,117 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** An app already declares its data types, so the gateway can offer these actions without running generated code. Custom tools still cover everything else. This would follow stage 1.
 
 **Evidence:** [Jenny, ideas only](https://github.com/flagdizero/jenny-android-ai-agent)
+
+## D-019: Send all mini-app web traffic to a dead end
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Page rules and WebView's own network switch did not stop connection hints, a browser feature that connects to a site early. A hostile test app reached a test server this way.
+
+- **Point every WebView at a closed proxy** (recommended): Covers normal web traffic with an Android library feature, but it applies to every web page in the app
+- Rely on the missing internet permission: Already blocks everything today, but that ends when the platform needs the internet
+- Filter hints out of each page: Easy to miss a variant
+
+**Why:** Two layers are safer than one. Live voice will need a stronger separation, because WebRTC is still blocked only by a script.
+
+## D-020: Run one mini-app page at a time
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** A script in an endless loop kept running after its page closed. Ending the process that runs it is the only reliable way to stop it, and pages can share that process.
+
+- **One page at a time, and end its process on close** (recommended): Runaway code always stops, but a tool call pauses the mini-app on screen
+- Let pages run side by side: Smoother, but one broken app can slow or stop the others
+
+**Why:** Safety first for generated code. The basic data tools in D-018 need no page, so most requests will not pause anything.
+
+## D-021: Approve only what was shown in full
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** A mini-app writes the values that the person approves, so it could hide or disguise a change.
+
+- **The platform draws the preview, limits its size and requires reaching the end** (recommended): Hard to mislead, but long changes take more effort and very large ones are refused
+- Shorten long previews: Quicker to read, but it can hide what matters
+- Let the mini-app draw its own preview: Looks nicer, but cannot be trusted
+
+**Why:** Confirmation is the main protection between the assistant and saved data. Deletions come first, and hidden characters are made visible.
+
+## D-022: Use Blue pencil as the design direction
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The platform needs one look for making apps, trusting them and approving what the assistant wants to change. Three directions were drawn with the same eight screens.
+
+- **Blue pencil: anything undecided is drawn in blue and turns solid when approved** (chosen): One rule covers sketches, builds and assistant changes, but blue can't be used for anything else
+- Plain words: the screen is a sentence with words you can tap: Strong for voice and approvals, but harder to scan and translate
+- Clear case: every app has a see-through back showing its data and access: Strong for trust, but harder to keep fast and readable
+
+**Why:** It makes approval easy to see and leaves mini-apps free to look different. Exact colors, sizes and timings stay a draft until tried on a real phone.
+
+## D-023: The platform draws every preview and approval
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** A mini-app that draws its own approval could show one thing and save another.
+
+- **Always drawn by the platform** (chosen): Can't be faked, but approvals look the same in every mini-app
+- Drawn by the mini-app: Fits the app's style, but can't be trusted
+
+**Why:** Approval is the main protection for saved data. D-021 covers how much must be shown.
+
+## D-024: Studio offers two or three layouts before building
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** A person often knows what they want only after seeing options, and a full build takes minutes and costs money.
+
+- **Two or three different layouts first** (chosen): Catches a wrong layout before any code is written, but adds a step
+- Build straight away: Faster when the first guess is right, costly when it is wrong
+
+**Why:** Choosing between pictures is easier than describing a layout. In stage 2, which has no Studio yet, the agent still starts straight away.
+
+## D-025: A failed check asks for one decision
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** When a build can't pass its checks, a list of errors means little to someone who doesn't code.
+
+- **One question with at most two fixes** (chosen): Easy to act on, but hides detail behind a link
+- Show every error: Complete, but only useful to developers
+
+**Why:** The last working version always stays usable, so nobody has to rush.
+
+## D-026: Mini-apps start with the platform's look and can change it
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Mini-apps should look good by default and still be able to look like nothing else.
+
+- **Default look, free to change, accessibility checks required** (chosen): Creative freedom with a floor, but some designs will be refused
+- One fixed look: Consistent, but every app feels the same
+- No default: Most freedom, but uneven quality
+
+**Why:** Customizing is the point of the product, and readable text and usable controls are not optional.
+
+## D-027: Use Instrument Sans in the platform
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The platform needs a typeface that is open source, readable at small sizes and can be bundled for offline use.
+
+- **Instrument Sans** (chosen): Open license and its own character, but adds a font file and needs fallbacks for other alphabets
+- Android's default font: No extra file, but no identity
+
+**Why:** It carries the Blue pencil design with one family. Other languages are still untested.
+
+## D-028: Ignore Android's wallpaper colors in the platform
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Android can tint apps to match the wallpaper. In Blue pencil, blue has a meaning.
+
+- **Fixed platform colors** (chosen): Blue always means a draft, but the platform ignores a personal setting
+- Follow the wallpaper: Feels more personal, but a blue wallpaper would make everything look undecided
+
+**Why:** Approvals must be unmistakable. Light and dark mode still follow the phone.

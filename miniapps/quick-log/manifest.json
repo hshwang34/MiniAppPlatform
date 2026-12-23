@@ -1,0 +1,47 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.quick-log",
+  "name": "Quick Log",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [{ "capability": "records", "reason": "Save the entries you log." }],
+  "dataTypes": [
+    {
+      "name": "entry",
+      "title": "Entry",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "note": { "type": "string", "title": "Note", "minLength": 1, "maxLength": 200 },
+          "value": { "type": "number", "title": "Number" }
+        },
+        "required": ["note", "value"],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "latest_entry",
+      "title": "Latest entry",
+      "description": "Returns the most recent entry.",
+      "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "annotations": { "readOnlyHint": true }
+    },
+    {
+      "name": "add_entry",
+      "title": "Add entry",
+      "description": "Adds a new entry with a short note and a number.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "note": { "type": "string", "title": "Note", "minLength": 1, "maxLength": 200 },
+          "value": { "type": "number", "title": "Number" }
+        },
+        "required": ["note", "value"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false }
+    }
+  ]
+}

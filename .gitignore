@@ -11,3 +11,11 @@ build/
 node_modules/
 *.keystore
 *.jks
+
+# Private signing keys
+.keys/
+*.key
+*.pem
+*.miniapp
+dist/
+!core/src/test/resources/node-signed.miniapp

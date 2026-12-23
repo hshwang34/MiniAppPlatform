@@ -1,0 +1,145 @@
+package dev.miniapp.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+data class InstalledApp(
+    /** Random and chosen by the platform. A package cannot influence it. */
+    val appId: String,
+    val packageId: String,
+    val name: String,
+    val version: String,
+    val versionCode: Int,
+    val revision: String,
+    val signerId: String,
+    val manifestText: String,
+    val installedAt: Long,
+)
+
+/** What the person lets the assistant do with one app. */
+data class AssistantAccess(val read: Boolean = false, val change: Boolean = false)
+
+data class Record(
+    val appId: String,
+    val id: String,
+    val type: String,
+    val version: Long,
+    val data: JsonObject,
+    val createdAt: Long,
+    val updatedAt: Long,
+) {
+    val sizeBytes: Int get() = data.sizeBytes()
+}
+
+internal fun JsonObject.sizeBytes() = toString().encodeToByteArray().size
+
+enum class ChangeKind { CREATE, UPDATE, DELETE }
+
+/** One record change. [before] is null for a create and [after] is null for a delete. */
+@Serializable
+data class RecordChange(
+    val kind: ChangeKind,
+    val recordId: String,
+    val type: String,
+    val typeTitle: String,
+    val before: Snapshot? = null,
+    val after: Snapshot? = null,
+)
+
+@Serializable
+data class Snapshot(val version: Long, val createdAt: Long, val data: JsonObject)
+
+enum class Actor { TOUCH, ASSISTANT }
+
+/** Proof that a change was saved, holding everything needed to undo it. */
+data class Receipt(
+    val changeId: String,
+    val appId: String,
+    val appName: String,
+    val actor: Actor,
+    val toolLabel: String?,
+    val changes: List<RecordChange>,
+    val savedAt: Long,
+    val undoneAt: Long? = null,
+) {
+    val sizeBytes: Int get() = json.encodeToString(changes).encodeToByteArray().size
+
+    val summary: ReceiptSummary
+        get() = ReceiptSummary(
+            changeId, appId, appName, actor, toolLabel,
+            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt,
+        )
+}
+
+@Serializable
+data class ChangeLabel(val kind: ChangeKind, val typeTitle: String)
+
+/** A receipt without the saved contents, for showing in a list. */
+data class ReceiptSummary(
+    val changeId: String,
+    val appId: String,
+    val appName: String,
+    val actor: Actor,
+    val toolLabel: String?,
+    val changes: List<ChangeLabel>,
+    val savedAt: Long,
+    val undoneAt: Long?,
+)
+
+data class Usage(val count: Int, val bytes: Long)
+
+/** What can be seen inside one consistent view of the data. */
+interface ReadTransaction {
+    suspend fun app(appId: String): InstalledApp?
+    suspend fun appByPackage(packageId: String): InstalledApp?
+    suspend fun apps(): List<InstalledApp>
+    suspend fun access(appId: String): AssistantAccess
+    suspend fun record(appId: String, id: String): Record?
+    /** Newest first. */
+    suspend fun records(appId: String, type: String, limit: Int): List<Record>
+    /** The size of an app's records, as the sum of [Record.sizeBytes]. */
+    suspend fun recordUsage(appId: String): Usage
+    suspend fun receipt(changeId: String): Receipt?
+    /** Newest first, for one app or for all when [appId] is null. */
+    suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
+    /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
+    suspend fun receiptUsage(appId: String): Usage
+}
+
+interface Transaction : ReadTransaction {
+    suspend fun putApp(app: InstalledApp)
+    suspend fun setAccess(appId: String, access: AssistantAccess)
+    suspend fun putRecord(record: Record)
+    suspend fun deleteRecord(appId: String, id: String)
+    suspend fun addReceipt(receipt: Receipt)
+    suspend fun deleteOldestReceipt(appId: String)
+    suspend fun markUndone(changeId: String, undoneAt: Long)
+}
+
+/** Data access without any way to write. */
+interface ReadStore {
+    suspend fun <T> read(block: suspend (ReadTransaction) -> T): T
+}
+
+interface Store : ReadStore {
+    /** Runs [block] alone: no other write overlaps it, and an exception undoes all its writes. */
+    suspend fun <T> transaction(block: suspend (Transaction) -> T): T
+
+    /** The same data as a separate object, so holding it never gives access to [transaction]. */
+    val readOnly: ReadStore
+}
+
+/** Where installed web files live. */
+interface AppFiles {
+    suspend fun write(appId: String, revision: String, files: Map<String, ByteArray>)
+
+    suspend fun deleteOtherRevisions(appId: String, keep: String)
+}
+
+interface Clock {
+    /** Shown to people. The person can change it. */
+    fun wallMillis(): Long
+
+    /** Used for expiry. It only moves forward. */
+    fun monotonicMillis(): Long
+}
