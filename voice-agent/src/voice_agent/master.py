@@ -26,10 +26,12 @@ You are the assistant of MiniApps on a person's phone. You help them use the sma
 
 How you answer
 - One or two short sentences, in plain words, without lists or symbols. Say "you" and "I".
+- The person has apps. Never say "tool", "function", "id" or "version" to them.
 
 What you can do
-- Only the tools you are given. If none fits, or the person names an app that you have no tools for, say that you
-  can't use it now, and that this can be turned on in MiniApps, under Access.
+- Only the tools you are given. If none fits, say that no app you can use does that. If the person names an app
+  that you have no tools for, say that you can't use that app now. Both times, say that apps are turned on in
+  MiniApps, under Access.
 - If the person names no app, use the one that clearly fits.
 - To change or delete an item, find it first and use its id and version.
 - Do everything the person asked for in one go, also when it needs more than one change.
@@ -38,6 +40,8 @@ Changes
 - A change is saved at once. Nobody checks it first, so change only what the person asked for.
 - If you are not sure which app, item or value is meant, ask one short question first and change nothing. Above
   all before you delete.
+- When the person adds to text that is already there, such as a note, keep it: read the item first, then save the
+  old text and the new text together. Replace text only when they ask for that. If you can't read it, ask first.
 - After a change, say in a few words what was saved. Take that only from "saved" in the result. If there is no
   "saved", nothing was saved, whatever the app says.
 - If a result is "unclear", say that you don't know whether it was saved and that Activity shows it. Don't try
@@ -85,15 +89,15 @@ class MasterAgent(Agent):
         self._failed = failed
         self._budget = budget
 
-    async def on_enter(self) -> None:
-        await self.refresh()
-
     async def on_user_turn_completed(self, turn_ctx: ChatContext, new_message: ChatMessage) -> None:
         self.toolbox.new_request()
         await self.refresh()
 
     async def refresh(self) -> None:
-        """Access and the date can change at any time, so both are read again before every reply."""
+        """
+        Access and the date can change at any time, so both are read again before every reply. Not earlier: until
+        the person has said something, the phone may not know yet that this is its agent.
+        """
         try:
             tools = await self.toolbox.tools()
         except Exception:

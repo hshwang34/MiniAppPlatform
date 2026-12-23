@@ -109,11 +109,14 @@ class FakePhone:
         #: What each request changed.
         self.saved: dict[str, list[str]] = {}
         self.undone_in: list[str] = []
+        #: How often the agent asked which apps there are.
+        self.listed = 0
         self.answer: dict[str, Any] | None = None
 
         self.others: dict[App, list[dict[str, Any]]] = {}
 
     async def apps(self) -> list[App]:
+        self.listed += 1
         return [*([self.app] if self.offered else []), *self.others]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:

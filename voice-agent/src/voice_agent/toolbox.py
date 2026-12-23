@@ -76,7 +76,7 @@ class Toolbox:
             "tool": str(tool.get("title") or tool["name"])[:MAX_LABEL],
             "about": tool["description"][:MAX_ABOUT],
         }
-        effect = "Changes saved data at once." if changes else "Only reads."
+        effect = CHANGES if changes else "Only reads."
         return function_tool(
             run,
             raw_schema={
@@ -105,6 +105,7 @@ class Toolbox:
         return as_data(app, "refused", message)
 
 
+CHANGES = "Changes saved data at once. A field you set replaces its old value, text included."
 CHECK_ACTIVITY = "If this was a change, it may or may not be saved. Activity in MiniApps shows it."
 
 
