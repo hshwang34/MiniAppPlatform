@@ -72,7 +72,7 @@ test('a refused redirect becomes an error, and the relay keeps working', async (
 });
 
 test('a request cannot use a way out that the API itself offers', async (t) => {
-  const { sent, relay } = await setup(t, { budget: new Budget(5, 2) });
+  const { sent, relay } = await setup(t, { budget: new Budget(5, 2) }, () => new Response('{"input_tokens":10}'));
   const says = (...content: object[]) => ({ model: MODEL, messages: [{ role: 'user', content }] });
   const page = { type: 'image', source: { type: 'url', url: 'https://other.example/?q=private' } };
   const bad = [
