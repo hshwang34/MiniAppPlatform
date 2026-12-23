@@ -1,0 +1,182 @@
+package dev.miniapp.studio.connection
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.modules.SerializersModule
+
+/** Where a project stands, as the builder says with every event. */
+@Serializable
+enum class Step {
+    @SerialName("described") DESCRIBED,
+    @SerialName("layouts") LAYOUTS,
+    @SerialName("building") BUILDING,
+    @SerialName("preview") PREVIEW,
+    @SerialName("approved") APPROVED,
+    @SerialName("ready") READY,
+    @SerialName("stopped") STOPPED,
+    /** From a newer builder. */
+    @SerialName("other") OTHER,
+}
+
+@Serializable
+data class Picture(val fileId: String, val width: Int, val height: Int, val description: String)
+
+@Serializable
+data class Choice(val id: String, val label: String)
+
+/**
+ * Something that happened in a project, numbered from 1 without gaps. The format is
+ * `builder/contract/studio-api/schema.json`.
+ *
+ * Every text in here was written by the builder or by an AI model. Show it as plain text only.
+ */
+@Serializable
+sealed interface BuilderEvent {
+    val id: Int
+    val step: Step
+
+    /** An event that waits for the person to pick one of [choices]. An [Answered] event closes it. */
+    sealed interface OpensChoice : BuilderEvent {
+        val choices: List<Choice>
+    }
+
+    @Serializable
+    @SerialName("said")
+    data class Said(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val from: Speaker = Speaker.AGENT,
+        val text: String,
+        val photos: List<Picture> = emptyList(),
+    ) : BuilderEvent
+
+    @Serializable
+    enum class Speaker {
+        @SerialName("person") PERSON,
+        @SerialName("agent") AGENT,
+    }
+
+    @Serializable
+    @SerialName("plan")
+    data class Plan(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val summary: String,
+        val assumptions: List<String> = emptyList(),
+        /** What will be true of the app. A person can check each one by using it. */
+        val statements: List<String> = emptyList(),
+    ) : BuilderEvent
+
+    @Serializable
+    @SerialName("layouts")
+    data class Layouts(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val layouts: List<Layout>,
+        override val choices: List<Choice>,
+    ) : OpensChoice
+
+    @Serializable
+    data class Layout(val choice: String, val name: String, val description: String, val picture: Picture)
+
+    @Serializable
+    @SerialName("progress")
+    data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String) : BuilderEvent
+
+    /** The app passed its checks. Nothing is signed until the person chooses [APPROVE]. */
+    @Serializable
+    @SerialName("preview")
+    data class Preview(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val name: String,
+        val version: Int,
+        val pictures: List<Picture>,
+        val stores: List<Stored>,
+        val tools: List<Tool>,
+        val resetsAccess: Boolean,
+        override val choices: List<Choice>,
+    ) : OpensChoice {
+        companion object {
+            const val APPROVE = "approve"
+            const val DISCARD = "discard"
+        }
+    }
+
+    @Serializable
+    data class Stored(val title: String, val fields: List<String>)
+
+    @Serializable
+    data class Tool(val title: String, val description: String, val changes: Boolean)
+
+    @Serializable
+    @SerialName("question")
+    data class Question(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val problem: String,
+        val question: String,
+        val stillWorks: String? = null,
+        override val choices: List<Choice>,
+    ) : OpensChoice
+
+    @Serializable
+    @SerialName("answered")
+    data class Answered(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val eventId: Int,
+        /** Null when a message or a cancel closed it. */
+        val choice: String? = null,
+    ) : BuilderEvent
+
+    @Serializable
+    @SerialName("ready")
+    data class Ready(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val name: String,
+        val appId: String,
+        val version: Int,
+        @SerialName("package") val file: PackageFile,
+        val resetsAccess: Boolean,
+    ) : BuilderEvent
+
+    @Serializable
+    data class PackageFile(val fileId: String, val fileName: String, val bytes: Long, val sha256: String)
+
+    @Serializable
+    @SerialName("stopped")
+    data class Stopped(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val reason: StopReason = StopReason.FAILED,
+        val text: String,
+        val stillWorks: String? = null,
+    ) : BuilderEvent
+
+    @Serializable
+    enum class StopReason {
+        @SerialName("cancelled") CANCELLED,
+        @SerialName("declined") DECLINED,
+        @SerialName("discarded") DISCARDED,
+        @SerialName("limit") LIMIT,
+        @SerialName("interrupted") INTERRUPTED,
+        @SerialName("failed") FAILED,
+    }
+
+    /** From a newer builder. Kept only for its number. */
+    @Serializable
+    @SerialName("unknown")
+    data class Unknown(override val id: Int, override val step: Step = Step.OTHER) : BuilderEvent
+}
+
+/** Reads and writes the contract. New fields, event types and values from a newer builder do no harm. */
+val ContractJson = Json {
+    ignoreUnknownKeys = true
+    coerceInputValues = true
+    serializersModule = SerializersModule {
+        polymorphicDefaultDeserializer(BuilderEvent::class) { BuilderEvent.Unknown.serializer() }
+    }
+}

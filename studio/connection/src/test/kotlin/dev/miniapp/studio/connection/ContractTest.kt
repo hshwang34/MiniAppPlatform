@@ -1,0 +1,120 @@
+package dev.miniapp.studio.connection
+
+import dev.miniapp.studio.connection.BuilderEvent.Speaker
+import io.github.optimumcode.json.schema.JsonSchema
+import io.github.optimumcode.json.schema.ValidationError
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Tests this side of the contract against the examples that the builder service is tested with. */
+class ContractTest {
+    private val folder = File(checkNotNull(System.getProperty("studio.contract")))
+    private val schema = File(folder, "schema.json").readText().let(ContractJson::parseToJsonElement).jsonObject
+    private val examples = File(folder, "examples.json").readText().let(ContractJson::parseToJsonElement).jsonObject
+    private val events = examples.getValue("events").jsonArray
+
+    private fun assertFits(type: String, body: JsonElement) {
+        val part = buildJsonObject {
+            put("\$defs", schema.getValue("\$defs"))
+            put("\$ref", "#/\$defs/$type")
+        }
+        val errors = mutableListOf<ValidationError>()
+        assertTrue("$type: $errors", JsonSchema.fromJsonElement(part).validate(body, errors::add))
+    }
+
+    @Test
+    fun `every example event is understood`() {
+        val read = events.map { ContractJson.decodeFromJsonElement(BuilderEvent.serializer(), it) }
+        assertEquals(events.map { it.jsonObject.getValue("id").jsonPrimitive.int }, read.map { it.id })
+        for (event in read) {
+            assertTrue("$event", event !is BuilderEvent.Unknown && event.step != Step.OTHER)
+        }
+        assertEquals(Speaker.PERSON, (read.first() as BuilderEvent.Said).from)
+        // Kept on the phone in the same shape.
+        for (event in read) {
+            val again = ContractJson.encodeToString(BuilderEvent.serializer(), event)
+            assertEquals(event, ContractJson.decodeFromString(BuilderEvent.serializer(), again))
+        }
+    }
+
+    @Test
+    fun `events, steps and fields from a newer builder do no harm`() {
+        val newer = """{"type":"applause","id":7,"step":"celebrating","volume":11}"""
+        assertEquals(BuilderEvent.Unknown(7, Step.OTHER), ContractJson.decodeFromString<BuilderEvent>(newer))
+    }
+
+    @Test
+    fun `every request matches the examples and the schema`() {
+        MockWebServer().use { server ->
+            server.start()
+            val connection = HttpBuilderConnection("http://127.0.0.1:${server.port}") { "token" }
+            var tried = 0
+            for (example in examples.getValue("exchanges").jsonArray.map { it.jsonObject }) {
+                val line = example.getValue("request").jsonPrimitive.content
+                val response = example.getValue("response").jsonObject.getValue("body")
+                val status = example.getValue("status").jsonPrimitive.int
+                val body = example["body"]?.jsonObject
+                val sent = body?.getValue("body")?.jsonObject
+                fun text(name: String) = sent!!.getValue(name).jsonPrimitive.content
+                val project = line.split('/').getOrNull(3).orEmpty()
+                val call: (suspend () -> Any)? = when {
+                    line == "POST /v1/projects" -> ({ connection.start(text("requestId"), text("text")) })
+                    line.endsWith("/messages") -> ({
+                        val photos = sent!!["photos"]?.jsonArray.orEmpty().map { Photo(byteArrayOf(1)) }
+                        connection.say(project, text("requestId"), text("text"), photos)
+                    })
+                    line.endsWith("/choices") -> ({
+                        connection.choose(project, text("requestId"), sent!!.getValue("eventId").jsonPrimitive.int, text("choice"))
+                    })
+                    line.endsWith("/cancel") -> ({ connection.cancel(project, text("requestId")) })
+                    line == "GET /v1/projects" -> ({ connection.projects() })
+                    line.startsWith("GET /v1/projects/") -> ({ connection.project(project) })
+                    else -> null
+                }
+                if (call == null) continue
+                tried++
+                server.enqueue(MockResponse(status, body = response.toString()))
+                val problem = runBlocking { runCatching { call() }.exceptionOrNull() }
+                assertEquals(line, status >= 400, problem is BuilderProblem)
+
+                val request = server.takeRequest()
+                assertEquals(line, request.requestLine.removeSuffix(" HTTP/1.1"))
+                if (sent == null) continue
+                val really = ContractJson.parseToJsonElement(request.body!!.utf8()).jsonObject
+                assertFits(body.getValue("is").jsonPrimitive.content, really)
+                // The example's photo is a different one.
+                assertEquals(JsonObject(sent - "photos"), JsonObject(really - "photos"))
+            }
+            assertTrue("Only $tried examples were tried", tried >= 9)
+        }
+    }
+
+    @Test
+    fun `the example stream is read`() {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(
+                MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
+                    .body(examples.getValue("stream").jsonPrimitive.content).build(),
+            )
+            val connection = HttpBuilderConnection("http://127.0.0.1:${server.port}") { "token" }
+            val event = runBlocking { connection.events("p_1", 5).first() }
+            assertEquals(6, event.id)
+            assertTrue(event is BuilderEvent.Progress)
+        }
+    }
+}
