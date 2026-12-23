@@ -26,6 +26,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 
 data class Words(val id: String, val mine: Boolean, val text: String, val settled: Boolean)
 
@@ -66,6 +67,7 @@ class Conversation(
     private val lines: VoiceLines,
     private val askForPass: suspend () -> Pass,
     private val onQuiet: () -> Unit,
+    private val today: () -> LocalDate = LocalDate::now,
 ) {
     private val _state = MutableStateFlow(PanelState())
     val state: StateFlow<PanelState> = _state.asStateFlow()
@@ -254,6 +256,8 @@ class Conversation(
         fun text(name: String) = input.getValue(name).jsonPrimitive.content
         return when (method) {
             LIST_APPS -> buildJsonObject {
+                // The person's own date. The computer can be in another time zone.
+                put("today", today().toString())
                 put("apps", buildJsonArray {
                     for (app in door.apps().apps) add(buildJsonObject { put("appId", app.appId); put("name", app.name) })
                 })

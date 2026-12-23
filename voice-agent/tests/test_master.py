@@ -169,3 +169,13 @@ async def test_everything_from_an_app_reaches_the_model_as_one_marked_value(phon
         await talk.ask("Find coffee")
         output = next(i for i in talk.session.history.items if i.type == "function_call_output")
         assert json.loads(output.output)["mini-app"] == hostile
+
+
+async def test_it_knows_the_date_on_the_phone(phone):
+    async with Talk(phone) as talk:
+        await talk.ask("find coffee")
+        assert "Today is Monday, January 5, 2026." in talk.agent.instructions
+        phone.today = date(2026, 1, 6)
+        await talk.ask("find coffee")
+        assert "Today is Tuesday, January 6, 2026." in talk.agent.instructions
+        assert "Monday" not in talk.agent.instructions

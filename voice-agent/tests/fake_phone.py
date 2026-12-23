@@ -1,6 +1,7 @@
 """A phone with one app, that keeps the platform's promises about access and approval."""
 
 import json
+from datetime import date
 from typing import Any
 
 from voice_agent.phone import App
@@ -74,6 +75,7 @@ SET = {
 class FakePhone:
     def __init__(self, name: str = "Quick Log"):
         self.app = App("a1", name)
+        self.today: date | None = date(2026, 1, 5)
         self.offered = [FIND, CHANGE, ADD]
         self.records: list[dict[str, Any]] = [
             {"id": "r1", "version": 1, "data": {"note": "coffee", "value": 1}},

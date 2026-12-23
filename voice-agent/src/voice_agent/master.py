@@ -2,6 +2,7 @@
 
 import logging
 from collections.abc import Awaitable, Callable
+from datetime import date
 
 from livekit.agents import (
     Agent,
@@ -50,6 +51,11 @@ SOMETHING_FAILED = (
 LIMIT_USED_UP = "I've used up my requests for this run, so I stopped. Start the agent again to go on."
 
 
+def instructions_for(today: date | None) -> str:
+    # Only the day and not the time, so that Claude's cache of the instructions lasts.
+    return INSTRUCTIONS + (f"\nToday is {today:%A, %B} {today.day}, {today.year}.\n" if today else "")
+
+
 async def _nobody(_failed: bool) -> None: ...
 
 
@@ -66,6 +72,7 @@ class MasterAgent(Agent):
         budget: Budget | None = None,
     ):
         super().__init__(instructions=INSTRUCTIONS)
+        self._phone = phone
         self.toolbox = Toolbox(phone, self._say)
         self._failed = failed
         self._budget = budget
@@ -83,13 +90,16 @@ class MasterAgent(Agent):
         await self.refresh()
 
     async def refresh(self) -> None:
-        """Access can change at any time, so the tools are read again before every reply."""
+        """Access and the date can change at any time, so both are read again before every reply."""
         try:
             tools = await self.toolbox.tools()
         except Exception:
             logger.exception("The tool list could not be read")
             tools = []
         await self.update_tools(tools)
+        instructions = instructions_for(self._phone.today)
+        if instructions != self.instructions:
+            await self.update_instructions(instructions)
 
     async def typed(self, text: str) -> None:
         await self.session.interrupt()

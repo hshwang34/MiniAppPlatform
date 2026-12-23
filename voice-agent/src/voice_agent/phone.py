@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Protocol
 
 from livekit import rtc
@@ -26,6 +27,9 @@ class App:
 
 
 class Phone(Protocol):
+    #: The person's own date, as of the last call of ``apps``. None if the phone did not say.
+    today: date | None
+
     async def apps(self) -> list[App]:
         """Only the apps that the assistant may use."""
 
@@ -42,6 +46,7 @@ class RoomPhone:
     def __init__(self, room: rtc.Room, identity: str):
         self._room = room
         self._identity = identity
+        self.today: date | None = None
 
     async def _ask(self, method: str, **payload: Any) -> dict[str, Any]:
         answer = await self._room.local_participant.perform_rpc(
@@ -53,7 +58,9 @@ class RoomPhone:
         return json.loads(answer)
 
     async def apps(self) -> list[App]:
-        return [App(app["appId"], app["name"]) for app in (await self._ask(LIST_APPS))["apps"]]
+        answer = await self._ask(LIST_APPS)
+        self.today = date.fromisoformat(answer["today"]) if "today" in answer else None
+        return [App(app["appId"], app["name"]) for app in answer["apps"]]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
         return (await self._ask(LIST_TOOLS, appId=app.app_id))["tools"]
