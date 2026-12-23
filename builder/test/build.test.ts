@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
@@ -163,10 +163,4 @@ test('the builder keeps its environment out of the build', async (t) => {
   });
   assert.match(problems, /ENV /);
   assert.ok(!problems.includes(SECRET));
-});
-
-test('the copied page rules and schema come from one recorded commit', async () => {
-  const source = JSON.parse(await readFile(join(import.meta.dirname, '../contract/stage1/source.json'), 'utf8'));
-  assert.equal(source.status, 'provisional');
-  assert.match(source.commit, /^[0-9a-f]{7,}$/);
 });

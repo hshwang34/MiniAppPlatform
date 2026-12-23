@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Ajv2020, type ValidateFunction } from 'ajv/dist/2020.js';
 import { z } from 'zod';
@@ -6,7 +6,7 @@ import { z } from 'zod';
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type JsonObject = { [key: string]: Json };
 
-/** The JSON Schema keywords stage 1 allows. */
+/** The JSON Schema keywords the platform allows. */
 export interface ValueSchema {
   type: 'object' | 'array' | 'string' | 'number' | 'integer' | 'boolean';
   title?: string;
@@ -66,10 +66,8 @@ const appShape = z.strictObject({
   examples: z.record(z.string(), z.array(z.record(z.string(), z.unknown()))),
 });
 
-const provisional = join(import.meta.dirname, '../contract/stage1');
-const shared = join(import.meta.dirname, '../../schema/manifest.schema.json');
-/** The platform's own schema once it is in this repository, and until then a copy of stage 1's draft. */
-export const schemaPath = existsSync(shared) ? shared : join(provisional, 'manifest.schema.json');
+/** The platform's own schema, which the Android app and the signing tool also use. */
+export const schemaPath = join(import.meta.dirname, '../../schema/manifest.schema.json');
 
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 const validateManifest = ajv.compile(JSON.parse(readFileSync(schemaPath, 'utf8')));
@@ -88,7 +86,7 @@ const describe = (validate: ValidateFunction) => {
   return `${error.instancePath || 'It'} ${error.message}${extra === undefined ? '' : `: ${[extra].flat().join(', ')}`}`;
 };
 
-/** Labels a person could take for each other. Follows stage 1's `looksTwice`. */
+/** Labels a person could take for each other. Follows VisibleText.kt. */
 export function looksTwice(labels: string[]): boolean {
   const seen = labels.map((label) => label.normalize('NFKC')
     .replace(/\p{Zs}/gu, ' ').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/gu, '')

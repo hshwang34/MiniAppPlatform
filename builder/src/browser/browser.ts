@@ -6,7 +6,7 @@ import { chromium, type Browser, type BrowserServer, type Page } from 'playwrigh
 import type { Web } from '../build.ts';
 import type { Session } from '../gateway/fake.ts';
 
-const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/stage1/page-rules.json'), 'utf8')) as {
+const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/page-rules.json'), 'utf8')) as {
   headers: Record<string, string>; startScript: string;
 };
 const TYPES: Record<string, string> = {

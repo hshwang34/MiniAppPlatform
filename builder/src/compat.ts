@@ -68,7 +68,7 @@ function narrower(old: ValueSchema, now: ValueSchema, place: string, problems: s
   }
 }
 
-/** Stage 1 turns assistant access off when any of these change, and the person should hear that first. */
+/** The gateway turns assistant access off when any of these change, and the person should hear that first. */
 export function resetsAssistantAccess(before: Manifest, after: Manifest): boolean {
   const seen = (m: Manifest) => stable([m.access, m.dataTypes, m.tools]);
   return seen(before) !== seen(after);

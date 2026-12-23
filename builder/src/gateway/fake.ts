@@ -2,19 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { firstProblem, toolLabel, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
 
 /**
- * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows stage 1's
- * draft, and `contract/bridge-examples.json` checks that the two still agree.
+ * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows
+ * `core/`: a test compares the limits, and `contract/bridge-examples.json` is there for both to pass.
  *
- * `cursor` and `nextCursor` in `records/list` are proposed and not in stage 1 yet.
+ * `cursor` and `nextCursor` in `records/list` are proposed and not in `core/` yet, so for now a real app sees only the newest 200.
  */
 export interface SavedRecord { id: string; type: string; version: number; createdAt: number; updatedAt: number; data: JsonObject }
 export interface Change { kind: 'create' | 'update' | 'delete'; id: string; type: string; before?: JsonObject; after?: JsonObject; expectedVersion?: number }
 export interface ToolOutcome { text: string; result: JsonObject; changes: Change[] }
 
 export const TOOL_TIMEOUT_MS = 10_000;
-const MAX_LIST = 200, MAX_STAGED = 20, MAX_RECORDS = 10_000;
-const MAX_RECORD_BYTES = 64 * 1024, MAX_ALL_BYTES = 8 * 1024 * 1024, MAX_MESSAGE = 256 * 1024;
-const MAX_PREVIEW_FIELDS = 60, MAX_PREVIEW_CHARS = 10_000;
+export const LIMITS = {
+  MAX_LIST: 200, MAX_STAGED: 20, MAX_RECORDS: 10_000, MAX_RECORD_BYTES: 64 * 1024, MAX_RECORDS_BYTES: 8 * 1024 * 1024,
+  MAX_MESSAGE_CHARS: 256 * 1024, MAX_PREVIEW_FIELDS: 60, MAX_PREVIEW_CHARS: 10_000,
+};
+const { MAX_LIST, MAX_STAGED, MAX_RECORDS, MAX_RECORD_BYTES, MAX_RECORDS_BYTES, MAX_MESSAGE_CHARS, MAX_PREVIEW_FIELDS, MAX_PREVIEW_CHARS } = LIMITS;
 
 export class Refusal extends Error {
   readonly reason: string;
@@ -88,7 +90,7 @@ export class FakeGateway {
   private save(changes: Change[]) {
     const added = changes.filter((c) => c.kind === 'create').length;
     const growth = changes.reduce((sum, c) => sum + (c.after ? size(c.after) : 0) - (c.before ? size(c.before) : 0), 0);
-    if ((added && this.saved.size + added > MAX_RECORDS) || (growth > 0 && this.bytes + growth > MAX_ALL_BYTES)) {
+    if ((added && this.saved.size + added > MAX_RECORDS) || (growth > 0 && this.bytes + growth > MAX_RECORDS_BYTES)) {
       refuse('LIMIT_REACHED', `${this.manifest.name} has no room for more. Nothing was saved.`);
     }
     for (const change of changes) {
@@ -234,7 +236,7 @@ export class ToolSession extends Session {
       const tooMuch = (what: string) => { throw this.tooMuch = new Refusal('LIMIT_REACHED', `${this.name} ${what} Nothing was saved.`); };
       if (changes.length >= MAX_STAGED) tooMuch(`tried to change more than ${MAX_STAGED} items at once.`);
       if (changes.some((c) => c.id === change.id)) refuse('INVALID_INPUT', 'One tool call can change each item only once.');
-      // Close to stage 1's count, which uses the field titles shown to the person.
+      // Close to ChangePreview.kt, which uses the field titles shown to the person.
       for (const key of new Set([...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})])) {
         fields++;
         chars += key.length + shown(change.before?.[key]) + shown(change.after?.[key]);
@@ -284,7 +286,7 @@ const isObject = (value: unknown): value is JsonObject => typeof value === 'obje
 const reply = (id: Json, rest: object) => JSON.stringify({ jsonrpc: '2.0', id, ...rest });
 
 function parse(text: string): JsonObject | undefined {
-  if (text.length > MAX_MESSAGE) return undefined;
+  if (text.length > MAX_MESSAGE_CHARS) return undefined;
   try {
     const value: unknown = JSON.parse(text);
     return isObject(value) ? value : undefined;

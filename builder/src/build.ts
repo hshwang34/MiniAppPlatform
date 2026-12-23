@@ -68,8 +68,9 @@ function tidy(output: string, app: string) {
     .replaceAll(nodeHome, '<node>').replace(/\u001b\[[0-9;]*m/g, '').trim().split('\n').slice(0, 40).join('\n').slice(0, 4000);
 }
 
-// Stage 1's PackageReader refuses anything beyond these.
-const MAX_PACKAGE = 10 * 1024 * 1024, MAX_FILE = 5 * 1024 * 1024, MAX_CONTENT = 20 * 1024 * 1024, MAX_FILES = 500;
+// PackageReader.kt refuses anything beyond these.
+export const PACKAGE_LIMITS = { MAX_PACKAGE_BYTES: 10 * 1024 * 1024, MAX_FILE_BYTES: 5 * 1024 * 1024, MAX_CONTENT_BYTES: 20 * 1024 * 1024, MAX_FILES: 500 };
+const { MAX_PACKAGE_BYTES, MAX_FILE_BYTES, MAX_CONTENT_BYTES, MAX_FILES } = PACKAGE_LIMITS;
 const WEB_PATH = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
 const EMBEDDED_PAGE = /<(iframe|frame|frameset|fencedframe|portal|object|embed)\b/i;
 
@@ -83,15 +84,16 @@ async function readWeb(out: string): Promise<{ web?: Web; problems: Problem[] }>
     const full = join(entry.parentPath, entry.name);
     const path = relative(out, full);
     if (!entry.isFile() || !WEB_PATH.test(path) || path.length > 190) { refuse(`The build made ${path}, which a package can't hold.`); continue; }
+    if ([...web.keys()].some((other) => other.toLowerCase() === path.toLowerCase())) refuse(`The build made ${path} twice with different capitals.`);
     const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
     const bytes = await file.readFile().finally(() => file.close());
-    if (bytes.length > MAX_FILE) refuse(`${path} is larger than 5 MB.`);
+    if (bytes.length > MAX_FILE_BYTES) refuse(`${path} is larger than 5 MB.`);
     content += bytes.length;
     packed += deflateRawSync(bytes).length;
     web.set(path, bytes);
   }
   if (web.size > MAX_FILES - 3) refuse('The build made too many files.');
-  if (content > MAX_CONTENT || packed > MAX_PACKAGE - 200_000) refuse('The built app is too large. A package can hold 10 MB.');
+  if (content > MAX_CONTENT_BYTES || packed > MAX_PACKAGE_BYTES - 200_000) refuse('The built app is too large. A package can hold 10 MB.');
   const index = web.get('index.html');
   if (!index) refuse('The build made no index.html.');
   else if (EMBEDDED_PAGE.test(index.toString('latin1'))) refuse('The page contains another page, which is not allowed.');
