@@ -1,6 +1,6 @@
 # 003: The coding agent, proven by making Life in Pixels
 
-**Status:** draft · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** approved · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
 
 ## Problem
 The platform can install and run a mini-app safely, but someone still has to write that mini-app by hand. The idea only works if a person can describe what they want and get a working app back.
@@ -65,23 +65,23 @@ If it can't finish, you see which check failed, in plain words, with what it cos
 - Running the agent on a server, or for several people at once.
 - Changing the type of data already saved, such as turning a mood word into a number.
 
-## Open product questions
+## Product questions, answered
 1. **How much may one app cost to make?** Options: A ($2 limit, some apps will stop unfinished), B ($5 limit), C (no limit). **Recommendation:** B. We estimate about $1.50 for a typical app and about $4.60 for a hard one. These are calculations, not measurements. The last reply can go slightly over the limit.
-   → *Answer:*
+   → *Answer (2026-12-22):* B, a $5 limit per app.
 2. **How much may stage 2 spend in total?** Options: A ($40, fewer test runs), B ($75), C ($150). **Recommendation:** B, set as a spending limit in the AI account itself, so a bug in our code can't get around it.
-   → *Answer:*
+   → *Answer (2026-12-22):* B, $75 for the stage, set as a limit in the AI account.
 3. **Which AI model should write the apps?** Options: A (Claude Opus 5.6), B (Claude Sonnet 5.6, half the price). **Recommendation:** Start with A, then run the same test descriptions on B. Switch if the results are as good.
-   → *Answer:*
+   → *Answer (2026-12-22):* A, Claude Opus 5.6 first, then compare Claude Sonnet 5.6 on the same descriptions.
 4. **What happens when part of a request isn't possible yet?** Options: A (offer the closest version and wait for a yes), B (make the closest version without asking), C (just say no). **Recommendation:** A, because it never surprises you and can still lead to an app.
-   → *Answer:*
+   → *Answer (2026-12-22):* A, offer the closest version and wait for a yes.
 5. **Should the agent wait for approval before a normal request?** Options: A (start straight away and list its assumptions), B (always wait for you to approve the plan). **Recommendation:** A, because changing an app afterwards is easy. Stage 4 can revisit this for chat.
-   → *Answer:*
+   → *Answer (2026-12-22):* A, start straight away and list the assumptions.
 6. **What if a change can't keep saved data safely?** Options: A (refuse and suggest adding something new beside the old), B (convert the saved data automatically), C (start empty after a warning). **Recommendation:** A for now. Conversion needs a backup and a preview to be safe, so it deserves its own brief.
-   → *Answer:*
+   → *Answer (2026-12-22):* A, refuse and suggest adding something new beside the old.
 7. **What should the agent decline to make?** Options: A (only what the AI provider's rules forbid), B (those, plus apps that imitate another company's sign-in, collect passwords or card numbers, or secretly monitor someone). **Recommendation:** B.
-   → *Answer:*
+   → *Answer (2026-12-22):* B, the provider's rules plus the extra cases listed.
 8. **Should the generated example apps be published in the repository?** Options: A (yes, with the description, the cost and the check results), B (no). **Recommendation:** A, because it is the clearest proof that the platform made them.
-   → *Answer:*
+   → *Answer (2026-12-22):* A, publish them with the description, cost and check results.
 
 ## Engineering decisions (filled in by the lead while building)
 - The technical plan is in [plans/003-coding-agent.md](../plans/003-coding-agent.md).
