@@ -33,6 +33,8 @@ android {
         // Used only by instrumentation tests. See src/isolation/AndroidManifest.xml.
         create("isolation") {
             initWith(getByName("debug"))
+            // Installs beside the real app and never in place of it.
+            applicationIdSuffix = ".isolation"
             matchingFallbacks += "debug"
         }
     }
@@ -102,7 +104,12 @@ androidComponents {
         val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
             manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         }
-        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(check) }
+        // Every way to an installable file goes through one of these.
+        val producers = setOf(
+            "package$name", "assemble$name", "install$name", "package${name}Bundle", "bundle$name",
+            "package${name}UniversalApk",
+        )
+        tasks.matching { it.name in producers }.configureEach { dependsOn(check) }
     }
 }
 
@@ -126,6 +133,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
 
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test)
     androidTestImplementation(testFixtures(project(":core")))
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
