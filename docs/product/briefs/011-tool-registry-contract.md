@@ -19,7 +19,8 @@ ask for it, or which other tool it is easily confused with.
 4. The phone adds the app to the **registry**: an index made from the manifests of installed apps. It can always be
    made again from them. An update replaces the app's entries, and removing the app removes them.
 5. For each request the assistant searches the registry, but only among apps that the person lets it use. The model
-   sees about five tools, or none, and asks when two are close.
+   sees about five tools, or none, and asks when two are close. A shared change or delete tool needs the item's id
+   from the find tool, so the find tool of the same data type always comes with it and counts as one of the five.
 6. The gateway checks the call, as it does today. The registry finds tools. It never gives permission.
 
 ## What the builder writes
@@ -30,21 +31,38 @@ New fields, proposed names. All other fields stay as they are in `schema/manifes
 |---|---|---|---|
 | `about` | the app | One sentence: what the app is for | 160 characters |
 | `alsoCalled` | a data type | Other words for the item, such as "mood" for a day entry | 8, of 40 characters |
-| `asks` | a tool, and each basic action of a data type | Ways a person would ask for it | 3 to 6, of 120 characters |
+| `asks` | a tool | Ways a person would ask for it | 3, or up to 6 after a miss, of 120 characters |
+| `asks` | a data type | The same for each shared action it offers: `{ "find": [...], "add": [...] }` | the same |
 
 Rules for the words:
 
 - Use the shared find, add, change and delete tools whenever they fit. Write a special tool only for something they
   can't do. This keeps the number of different tools small.
 - One tool does one thing. The description says what it does, and when another tool of the app is the right one.
-- `asks` are varied and natural. Some don't name the app. None contains real saved data.
+- `asks` are varied and natural. Some don't name the app. None contains real saved data, a person's name, or words
+  from the person's own request that identify somebody, because a package can be shared.
+- They are in the language of the person's request. `alsoCalled` may add words in another language.
+- Each is one line without invisible characters, and no two tools of an app have the same one.
+- They are not the `examples` of the app's description. Those are made-up items, not requests.
 - A field has a title and a description that say what goes in it. Use a list of choices where there is one.
+
+## What is searched
+
+The app's name and `about`, the title and description of each tool, the title and `alsoCalled` of each data type, the
+titles of fields, their lists of choices, and `asks`. Choices matter: "sad" may be a choice in a mood app.
 
 ## What the builder checks
 
-- **Within the app:** each test request finds the right tool among all tools of this app.
+- **Within the app:** the right tool is one of the first two for each test request. Among five would prove nothing,
+  because a small app has only five.
+- **Among other apps:** it is one of the first five, together with a fixed, public set of other apps.
+- A test request may have two right tools: "yesterday was good" can add a day or change it.
 - **Test requests are not in the manifest and never copied from `asks`.** Otherwise the test only proves that a
-  sentence matches itself. There are at least two for each tool, and two that the app can't do.
+  sentence matches itself. There are at least two for each tool.
+- **Two more ask for something the app can't do.** The builder only writes these. A word search nearly always finds
+  something, so whether the assistant rightly does nothing is measured with the model.
+- **A miss goes back to the builder** with the reason, at most twice. What still misses is reported, and doesn't stop
+  the app.
 - **Against the person's other apps:** this happens on the phone, because the builder must not learn which other
   apps somebody has. If a new tool is too close to an existing one, the person is told, and the assistant asks which
   app is meant. It doesn't stop the app from being installed.
@@ -58,7 +76,16 @@ An app could fill its words with every topic, to be found for everything, or wri
 - An app gets no better place for having more words. Only its best match counts.
 - A tool that was found still needs the person's permission, and every change can still be undone.
 
-## Older apps
+## Permission stays when only words change
+
+The phone turns the assistant's access off when an update changes a tool or a data type. `asks` and `alsoCalled` are
+left out of that comparison, or every better word would turn access off. Everything the model sees still counts,
+and so does `about` if the model is shown it.
+
+## Older apps and older phones
+
+The phone refuses fields that it doesn't know. So it learns the new ones first, and the builder writes them only after
+that version is out.
 
 The new fields are optional in the format, so apps made before still install. Their entries use the name, title and
 description, and are found less well. The builder must always write them for a new app.
@@ -74,8 +101,19 @@ The same three numbers, for every change on either side:
 A miss in 1 is usually fixed by the builder's words or by the search. A miss in 2 is fixed by clearer descriptions or
 a better model. A miss in 3 is fixed by clearer fields, or by letting code work out the value.
 
+## Shared test cases
+
+The builder and the phone each have their own search. One file of made-up apps, requests and right tools is run by
+both, like `contract/bridge-examples.json`, so that they can't drift apart.
+
+## Who writes the words again
+
+The same build that changes the app. All its test requests run on every change, because the word search is free.
+Claude writes again only the words of new or changed tools, and of misses.
+
 ## Open questions
 
-- Do `asks` help the search enough to be worth the extra writing? Measure with and without them.
-- Are the names of the new fields right? They can't be changed easily after apps exist.
-- Who writes the words again when an app is changed in Studio: the same build, always, or only when tools changed?
+- Do `asks` help enough? One small trial is a hint: with one made-up app and 10 requests, the right tool was one of
+  the first two for 4 without `asks` and `alsoCalled`, and for 8 with them. Measure each of the two by itself.
+- Does the model see `about`?
+- Is the word search of Android's own database good enough, and is it in every Android version we support?
