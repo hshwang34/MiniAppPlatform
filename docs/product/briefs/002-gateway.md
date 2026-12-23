@@ -12,10 +12,10 @@ People who use mini-apps, and the coding agent that will later write them.
 A mini-app installs from a package and works by touch. A typed command can use the same app while it is closed. The person approves the assistant's changes and can undo them.
 
 ## What you'll see
-1. **Library:** a list with one app, Quick Log, and an Install button.
+1. **Your apps:** the home screen, with a tile for Quick Log and a button to install a mini-app. Command and Activity open from here.
 2. **Quick Log:** save a short note with a number, and see past entries. This is a hand-made test app, not a product feature.
-3. **Access screen:** what the app can use, and whether the assistant may read it or propose changes.
-4. **Command box:** choose a tool, enter its inputs and run it. This stands in for the voice agent, with no AI yet.
+3. **Access screen:** what the app can use, and whether the assistant may read it or suggest changes.
+4. **Command screen:** choose a tool, enter its inputs and run it. This stands in for the voice agent, with no AI yet.
 5. **Activity:** recent changes, who made them, and Undo.
 
 ## Product rules
@@ -29,7 +29,7 @@ A mini-app installs from a package and works by touch. A typed command can use t
 - [x] A package with a changed file, a bad signature or an invalid tool list is refused with a clear reason.
 - [x] An entry saved by touch survives restarting the app.
 - [x] A command can read the latest entry and propose a new one while Quick Log is closed.
-- [x] Nothing is saved before confirmation, after Cancel, or after the preview expires.
+- [x] Nothing is saved before confirmation, after declining, or after the preview expires.
 - [x] Confirming twice saves one entry.
 - [x] Turning off access blocks a change that is already waiting for confirmation.
 - [x] Undo removes the new entry, and refuses if the entry has changed since.
@@ -42,7 +42,7 @@ A mini-app installs from a package and works by touch. A typed command can use t
 Checked on 2026-12-22 in the Android 17 emulator: 80 gateway tests and 45 emulator tests, all passing in one run, plus a try by hand. Not yet tested on a real phone. The WebRTC block is a script, not a boundary; today the missing internet permission is what guarantees that nothing gets out.
 
 ## Out of scope
-AI, voice, the coding agent, Studio, camera, location, internet access for mini-apps, and polished visual design.
+AI, voice, the coding agent, Studio, camera, location, and internet access for mini-apps. The visual design followed after stage 1.
 
 ## Engineering plan
 - **Package:** a signed zip with web files, file hashes and a manifest. The manifest holds the name, version, access requests, data types and tools.
@@ -77,5 +77,9 @@ None. The product rules above are proposals that approval would accept.
 - **Limits per app:** 10,000 records, 8 MB of records, and a history of 200 changes or 2 MB. The oldest history goes first and can then no longer be undone.
 - **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
 - **Updates** need the same signer and a higher version. If the tools, data types or access changed, assistant access turns off.
-- **Confirm needs the whole preview.** The button works only after the end of the list has been on screen. Deletions come first, and a count written by the platform stays beside the buttons.
+- **Approving needs the whole preview.** The button works only after the end of the list has been on screen. Deletions come first, and a count written by the platform stays beside the buttons at every text size.
+- **Blue pencil design, D-022 to D-028.** Only the frame around a waiting change and its approve button are blue. The button says what it does, such as "Add to Quick Log" and "Don't add". Changes of different kinds say "Save 3 changes to Quick Log".
+- **One source for colors.** The build makes the app's colors, type and spacing from `docs/design/tokens.json`.
+- **Tiles** show the name and how many items are saved. A picture has to come from the mini-app, which can't supply one yet.
+- **Font:** Instrument Sans is the unmodified Latin subset from `docs/design/fonts`, unpacked from WOFF2 because Android can't read that format. Other alphabets use the phone's own font.
 - **Not covered yet:** a second app may use letters from another alphabet that look like an installed app's name. Since 004, a name that is the same apart from capitals, spaces or hidden characters is refused.

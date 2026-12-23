@@ -13,7 +13,7 @@ People who talk to the assistant about their mini-apps, and the coding agent, wh
 
 ## What you'll see
 1. **Command screen:** each app has a row of basic tools, and a separate row with the app's own tools.
-2. **Find:** results appear as cards with a Change and a Delete button, and Next page when there are more.
+2. **Find:** results appear as cards with a Change and a Delete button, and Next page when there are more. Changing a filter takes Next page away, because it belongs to the old search.
 3. **An open mini-app:** shows a change made by the assistant as soon as it is confirmed or undone.
 
 ## Product rules
@@ -38,7 +38,7 @@ People who talk to the assistant about their mini-apps, and the coding agent, wh
 - [ ] Packages made before this change still install and work.
 
 ## Out of scope
-AI and voice, searching across apps, totals and averages, several items in one basic tool call, searching inside lists and groups, and visual design.
+AI and voice, searching across apps, totals and averages, several items in one basic tool call, and searching inside lists and groups.
 
 ## Open product questions
 None. Proposed decisions are listed in the build report.
