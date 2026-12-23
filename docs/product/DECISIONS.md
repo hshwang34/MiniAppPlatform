@@ -393,6 +393,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Context:** Voice and Studio need internet access, and today mini-apps are blocked because the platform has none.
 
 - **A companion app with internet and microphone, joined to the platform by signature** (recommended): Android keeps blocking mini-apps, but there are two apps to install
+- One app that denies internet to the mini-app process: Only one app to install, but the block sits inside the process it protects
 - One app, with mini-app traffic blocked by our own code: Simpler to install, but one mistake could let a mini-app send saved data out
 
-**Why:** The strongest protection is the one Android already gives. The voice work will test this first.
+**Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app.
