@@ -11,19 +11,16 @@ internal class Duplicate(private val type: DataType, private val saved: Record?)
     val reason: String
         get() {
             val fields = type.unique.map { visibleText(type.properties[it]?.get("title").textOrNull() ?: it) }
-            return "There is already a ${type.title} with the same ${fields.joinToString(" and ")}."
+            return "Another ${type.title} already has the same ${fields.joinToString(" and ")}."
         }
 
-    /** @param tellPerson false when even [Refusal.message] may end up with an assistant that can't read. */
-    fun refusal(appName: String, mayRead: Boolean, tellPerson: Boolean): Refusal {
-        val hidden = "This ${type.title} was not accepted, and nothing was saved. The assistant can't be told why " +
-            "without read access to $appName. You can turn this on in Access."
-        val shown = "$reason Nothing was saved."
+    /** @param mayRead whether the assistant may know that this item exists. */
+    fun refusal(mayRead: Boolean): Refusal {
+        val message = "$reason Nothing was saved."
         val which = saved?.let { " It is the item ${it.id}, version ${it.version}. Offer to change that one." }.orEmpty()
         return Refusal(
-            if (tellPerson) RefusalCode.ITEM_EXISTS else RefusalCode.ITEM_REFUSED,
-            if (tellPerson) shown else hidden,
-            forAssistant = if (mayRead) shown + which else hidden,
+            RefusalCode.ITEM_EXISTS, message,
+            forAssistant = if (mayRead) message + which else Refusal.NOT_APPROVED,
         )
     }
 }

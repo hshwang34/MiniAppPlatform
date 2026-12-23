@@ -18,6 +18,7 @@ import org.junit.Test
 /** A data type can say that no two items may share a value, such as one mood for each day. */
 class UniqueItemsTest {
     private val signer = TestSigner()
+    private var day = ""
     private var toolCode: suspend (ToolCall) -> JsonObject = { JsonObject(emptyMap()) }
     private val gateway = Gateway(InMemoryStore(), FakeFiles(), { toolCode(it) }, FakeClock())
 
@@ -44,7 +45,7 @@ class UniqueItemsTest {
         val app = install()
         val first = save(app, "2026-01-01")
         val refusal = assertRefused(RefusalCode.ITEM_EXISTS) { save(app, "2026-01-01") }
-        assertEquals("There is already a Mood with the same Day. Nothing was saved.", refusal.message)
+        assertEquals("Another Mood already has the same Day. Nothing was saved.", refusal.message)
         val second = save(app, "2026-01-02")
         assertRefused(RefusalCode.ITEM_EXISTS) { edit(app, second, 1, "2026-01-01") }
         edit(app, first, 1, "2026-01-01", score = 5)
@@ -94,23 +95,56 @@ class UniqueItemsTest {
     }
 
     @Test
-    fun `an assistant that may not read only learns that the item was refused`() = runTest {
+    fun `without read access the assistant can't tell whether a value is taken`() = runTest {
         val app = install()
         allow(app, read = false)
         val id = save(app, "2026-01-01")
+        val appSaw = mutableListOf<String>()
         toolCode = { call ->
-            // Even code that hands on everything it was told can't pass it to the assistant.
-            val told = runCatching { call.session.writer!!.create("mood", mood("2026-01-01")) }.exceptionOrNull() as Refusal
-            assertEquals(RefusalCode.ITEM_REFUSED, told.code)
-            JsonObject(mapOf("isError" to JsonPrimitive(true), "text" to JsonPrimitive(told.message)))
+            val made = call.session.writer!!.create("mood", mood(day))
+            appSaw += "${made.kind} ${made.type} ${made.after!!.version} ${made.before}"
+            JsonObject(mapOf("text" to JsonPrimitive("Anything the app may say")))
         }
         for (tool in listOf("add-mood", "add")) {
-            val input = if (tool == "add") JsonObject(emptyMap()) else mood("2026-01-01")
-            val refusal = assertRefused(RefusalCode.ITEM_REFUSED) { gateway.callTool(app.appId, tool, input) }
-            for (text in listOf(refusal.message, refusal.forAssistant)) {
-                assertTrue(text, listOf(id, "already", "same", "Day", "2026").none { it in text })
+            val (taken, free) = listOf("2026-01-01", "2026-01-02").map {
+                day = it
+                val input = if (tool == "add") JsonObject(emptyMap()) else mood(it)
+                gateway.callTool(app.appId, tool, input) as ToolOutcome.NeedsConfirmation
             }
+            assertEquals(free.forAssistant, taken.forAssistant)
+            assertEquals(free.change.changeId.length, taken.change.changeId.length)
+            assertEquals(free.change.expiresAt, taken.change.expiresAt)
+
+            // Only the person is told, on the approval.
+            assertNull(free.change.conflict)
+            assertEquals("Another Mood already has the same Day.", taken.change.conflict)
+            assertTrue(listOf("already", id).none { it in taken.forAssistant.toString() })
+
+            val refusal = assertRefused(RefusalCode.ITEM_EXISTS) { gateway.confirm(taken.change.changeId) }
+            assertEquals(Refusal.NOT_APPROVED, refusal.forAssistant)
+            gateway.cancel(taken.change.changeId)
         }
+        assertEquals("The app's own code can't tell either", 1, appSaw.toSet().size)
+        assertEquals(1, gateway.activity().size)
+    }
+
+    @Test
+    fun `without read access, changing an item to a taken value looks the same too`() = runTest {
+        val app = install()
+        allow(app, read = false)
+        save(app, "2026-01-01")
+        val id = save(app, "2026-01-02")
+        toolCode = {
+            it.session.writer!!.update(id, 1, mood(day))
+            JsonObject(emptyMap())
+        }
+        val (taken, free) = listOf("2026-01-01", "2026-01-03").map {
+            day = it
+            gateway.callTool(app.appId, "add", JsonObject(emptyMap())) as ToolOutcome.NeedsConfirmation
+        }
+        assertEquals(free.forAssistant, taken.forAssistant)
+        assertNull(free.change.conflict)
+        assertTrue("already" in taken.change.conflict!!)
     }
 
     @Test
@@ -174,12 +208,18 @@ class UniqueItemsTest {
         val app = install()
         allow(app, read = false)
         val waiting = (add(app, "2026-01-01") as ToolOutcome.NeedsConfirmation).change
+        assertNull(waiting.conflict)
         val id = save(app, "2026-01-01")
         val refusal = assertRefused(RefusalCode.ITEM_EXISTS) { gateway.confirm(waiting.changeId) }
         assertTrue("The person is told why", "already" in refusal.message)
-        assertTrue(refusal.forAssistant, "already" !in refusal.forAssistant && id !in refusal.forAssistant)
+        assertEquals(Refusal.NOT_APPROVED, refusal.forAssistant)
         assertEquals(listOf("2026-01-01"), days(app))
         assertEquals(1, gateway.activity().size)
+
+        // The person can make room and approve after all.
+        gateway.openScreen(app.appId).writer!!.delete(id, 1)
+        gateway.confirm(waiting.changeId)
+        assertEquals(listOf("2026-01-01"), days(app))
     }
 
     @Test
@@ -190,7 +230,7 @@ class UniqueItemsTest {
         val deletion = gateway.activity().first().changeId
         val second = save(app, "2026-01-01")
         val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(deletion) }
-        assertTrue(refusal.message, "already a Mood with the same Day" in refusal.message)
+        assertTrue(refusal.message, "Another Mood already has the same Day" in refusal.message)
         assertEquals(1, days(app).size)
         assertNull(gateway.activity().first { it.changeId == deletion }.undoneAt)
 

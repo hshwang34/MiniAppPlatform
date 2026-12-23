@@ -258,9 +258,11 @@ internal class StagingWriter(
                 if (staged.any { it.recordId == change.recordId }) {
                     refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
                 }
+                // Without read access, a different answer here would let an assistant try out what is saved
+                // while the person sees nothing. Then only the approval says it. See [PendingChange.conflict].
+                if (!tx.access(scope.app.appId).read) return@also
                 val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest, staged + change) ?: return@also
-                val mayRead = tx.access(scope.app.appId).read
-                throw duplicate.refusal(scope.app.name, mayRead, tellPerson = mayRead).also { itemExists = it }
+                throw duplicate.refusal(mayRead = true).also { itemExists = it }
             }
         }
         val preview = change.preview(scope.manifest.dataType(change.type))

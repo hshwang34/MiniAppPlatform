@@ -172,7 +172,7 @@ test('a unique value holds when a change is confirmed, and older duplicates can 
   const waiting = gateway.openTool(tool(false), {});
   ask(waiting, 'records/create', { type: 'weight', data: weight('2026-01-01') });
   gateway.seed('weight', [weight('2026-01-01'), weight('2026-01-01')]);
-  assert.throws(() => gateway.confirm(waiting.changes), { reason: 'ITEM_EXISTS', message: 'There is already a Weight with the same day. Nothing was saved.' });
+  assert.throws(() => gateway.confirm(waiting.changes), { reason: 'ITEM_EXISTS', message: 'Another Weight already has the same day. Nothing was saved.' });
   const [one, two] = gateway.all('weight');
   const page = gateway.openScreen();
   assert.ok(ask(page, 'records/update', { id: one!.id, expectedVersion: 1, data: weight('2026-01-01', 71) }).result);

@@ -32,8 +32,6 @@ enum class RefusalCode {
     RECORD_CHANGED,
     /** Another item already has the values that must be unique. */
     ITEM_EXISTS,
-    /** The same, for an assistant that may not read the app and so must not learn more. */
-    ITEM_REFUSED,
     CHANGE_NOT_WAITING,
     CHANGE_EXPIRED,
     CHANGE_ALREADY_SAVED,
@@ -44,6 +42,7 @@ enum class RefusalCode {
 /**
  * A refused request.
  *
+ * @property code for the platform and the app's own screen. It can reveal saved data, so an assistant never gets it.
  * @property message written for the person using the phone.
  * @property forAssistant the only part an assistant may be given. It can say more or less than [message].
  */
@@ -52,6 +51,11 @@ class Refusal(
     override val message: String,
     cause: Throwable? = null,
     val forAssistant: String = message,
-) : Exception(message, cause)
+) : Exception(message, cause) {
+    companion object {
+        /** All an assistant hears about a change that was not saved, whether the person declined it or could not approve it. */
+        const val NOT_APPROVED = "The change was not approved. Nothing was saved."
+    }
+}
 
 internal fun refuse(code: RefusalCode, message: String): Nothing = throw Refusal(code, message)

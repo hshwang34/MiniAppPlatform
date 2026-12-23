@@ -107,7 +107,7 @@ export class FakeGateway {
       const others = this.all(type.name).filter((r) => !ofType.some((c) => c.id === r.id));
       if (made.some((key, i) => taken.has(key) && made.indexOf(key) !== i) || others.some((r) => taken.has(uniqueKey(type, r.data)))) {
         const fields = type.unique.map((name) => type.schema.properties?.[name]?.title ?? name).join(' and ');
-        refuse('ITEM_EXISTS', `There is already a ${type.title} with the same ${fields}. Nothing was saved.`);
+        refuse('ITEM_EXISTS', `Another ${type.title} already has the same ${fields}. Nothing was saved.`);
       }
     }
   }

@@ -39,6 +39,11 @@ data class PendingChange(
     val expiresAt: Long,
     internal val revision: String,
     internal val blockedBy: Refusal? = null,
+    /**
+     * Why this can't be saved as things are now, for the approval screen. Like the rest of this class, it is
+     * not for the assistant, which only hears that the change is waiting and later that it was not approved.
+     */
+    val conflict: String? = null,
 )
 
 sealed interface ToolOutcome {
@@ -265,7 +270,7 @@ class Gateway(
                     tx.requireToolAccess(app, tool, needsRead)
                     tx.access(appId).read && (timesOff[appId] ?: TimesOff()).read == offBefore.read
                 }
-                if (mayTell || exists.code == RefusalCode.ITEM_REFUSED) throw exists
+                if (mayTell) throw exists
             }
             refuse(RefusalCode.TOOL_FAILED, "${app.name} could not finish ${tool.label}. Nothing was saved.")
         }
@@ -297,6 +302,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
+                conflict = tx.findDuplicate(app.appId, manifest, changes)?.reason,
             )
             waiting[change.changeId] = change
             while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
@@ -432,7 +438,7 @@ class Gateway(
             }
         }
         findDuplicate(app.appId, manifest, changes)?.let {
-            throw it.refusal(app.name, mayRead = access(app.appId).read, tellPerson = true)
+            throw it.refusal(mayRead = access(app.appId).read)
         }
         val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {
