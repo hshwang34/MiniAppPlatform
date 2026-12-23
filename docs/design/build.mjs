@@ -1,5 +1,5 @@
 // Builds the self-contained mockup pages and tokens.css, and checks token contrast. Run: node docs/design/build.mjs
-import { readFileSync as read, writeFileSync as write } from 'node:fs';
+import { readFileSync as read, writeFileSync as write, readdirSync } from 'node:fs';
 const at = p => new URL(p, import.meta.url), src = f => read(at(`src/${f}`), 'utf8');
 const font = (name, file, extra) => `@font-face{font-family:"${name}";src:url(data:font/woff2;base64,${read(at(`fonts/${file}.woff2`)).toString('base64')}) format("woff2");${extra};font-display:swap}\n`;
 const fonts = font('Instrument Sans', 'instrument-sans', 'font-weight:400 700;font-stretch:75% 100%') + font('Funnel Display', 'funnel-display', 'font-weight:300 800') + font('Geist', 'geist', 'font-weight:100 900');
@@ -52,3 +52,11 @@ for (const page of ['index', 'flow']) {
   for (const [k, v] of Object.entries(parts)) html = html.replace(k, () => v);
   write(at(`${page}.html`), html.replace('\n', '\n' + note));
 }
+
+// The gallery page also carries the real built Life in Pixels (life-in-pixels/) and pictures of it.
+const lip = f => read(at(`life-in-pixels/${f}`), 'utf8');
+const img = Object.fromEntries(readdirSync(at('life-in-pixels/')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), `data:image/webp;base64,${read(at(`life-in-pixels/${f}`)).toString('base64')}`]));
+const G = { '/*FONTS*/': fonts.split('\n')[0], '/*CSS*/': ['base', 'a', 'page', 'gallery'].map(f => src(f + '.css')).join('\n').replace('/*TOKENS_A*/', () => tokensA), '/*LIPCSS*/': lip('app.css'), '/*LIPJS*/': lip('app.js'), '/*LICENSES*/': lip('LICENSES.md').replaceAll('--', '- -'), '/*IMG*/': JSON.stringify(img), '/*JS*/': "const meter = " + src('a.js').match(/const meter = (.*)/)[1] + '\n' + ['art', 'gallery-host', 'gallery-art', 'gallery', 'gallery-page'].map(f => src(f + '.js')).join('\n') };
+let gallery = src('gallery.src.html');
+for (const [k, v] of Object.entries(G)) gallery = gallery.replace(k, () => v);
+write(at('gallery.html'), gallery.replace('\n', '\n' + note));

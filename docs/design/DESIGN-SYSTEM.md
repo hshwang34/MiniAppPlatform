@@ -80,6 +80,20 @@ With reduced motion, the final state appears at once. No sounds by default. Thes
 | **Assistant panel** | Bottom sheet over any app. What it heard, then the draft. If access is off, it says so and links to the setting. |
 | **Access switches** | "Can read" and "Can suggest changes" are separate, and both start off. |
 
+## Gallery (proposed)
+
+| Component | Rules |
+|---|---|
+| **Entry box** | First on the screen and always in reach while the gallery scrolls. One tap to type, add a photo or dictate. |
+| **Grid pin** | A 4 dp dot in `control` where the gallery's rows and columns cross. Decoration, so screen readers skip it. |
+| **App card** | The app's own picture, its name, and one question it can answer, in quotes. The whole card is one button. The card's outline is the only platform colour on the picture. |
+| **App page** | Pictures, one sentence, questions to ask, what it keeps. "Try it" and "Make it yours" stay at the bottom. Things the assistant would change say "You approve it first". |
+| **Trial** | The real app on sample days, with a line that says nothing is kept. Suggested changes use the normal change preview. |
+| **Copy** | Starts empty, with its own data and assistant access off. The original never changes. |
+| **Change to a copy** | The existing parts are shown in their own colours. Only the new part is a draft. |
+
+At large text the grid becomes one column. A card already copied says "You have a copy", and its page offers "Open yours" first.
+
 ## Mini-apps
 
 A mini-app should feel at home without looking like the platform. The React starter template imports `tokens.css` and may override colour, type and shape inside its own frame.
