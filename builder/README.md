@@ -46,7 +46,15 @@ Then open MiniApps on the phone, tap **Install** and choose the package from Dow
 npm run serve
 ```
 
-It needs your signing key and listens only on this computer. It prints its address and where to find the pairing token. Studio sends that token with every request. Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
+It needs your signing key and listens only on this computer. When it starts, it shows a pairing code to type or paste into Studio once. Studio uses the code to check that it really talks to this service before it sends anything, and then accepts only this service's certificate. Anyone with the code can use the service, so don't share that output. The code and the certificate's private key are in `.studio/pairing.json`, which only you can read.
+
+If someone else may have the code, make a new one. This ends the old pairing at once, also while the service runs:
+
+```bash
+npm run app -- new-code
+```
+
+Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
 
 The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for each app or change.
 

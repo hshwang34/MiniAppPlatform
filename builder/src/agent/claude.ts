@@ -76,6 +76,8 @@ export class ClaudeAgent implements CodingAgent {
           strictMcpConfig: true, settingSources: [],
           pathToClaudeCodeExecutable: join(program(), 'claude'),
           env: {
+            // The sandbox hides the computer's own setting, and the program would tell Claude the date in UTC.
+            TZ: Intl.DateTimeFormat().resolvedOptions().timeZone,
             PATH: '/usr/bin:/bin', HOME: state, TMPDIR: tmp, CLAUDE_CODE_TMPDIR: tmp, CLAUDE_CONFIG_DIR: state,
             ANTHROPIC_BASE_URL: `http://127.0.0.1:${relay.port}`, ANTHROPIC_API_KEY: token,
             CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(MAX_TOKENS),
@@ -156,8 +158,13 @@ const hostTool = ({ name, description, input, run }: HostTool) => tool(name, des
   };
 });
 
-/** Host tools report their own progress. */
+/** For the person, so no file names. Host tools report their own progress. */
 function doing(name: string, input: unknown): string {
   const path = (input as { file_path?: unknown } | null)?.file_path;
-  return ['Write', 'Edit'].includes(name) && typeof path === 'string' ? `Writing ${basename(path)}` : '';
+  if (!['Write', 'Edit'].includes(name) || typeof path !== 'string') return '';
+  const file = basename(path);
+  if (file === 'app.json') return 'Deciding what the app saves';
+  if (file === 'scenario.json') return 'Writing down how to try it out';
+  if (file === 'tools.ts') return 'Working on what the assistant can do';
+  return file.endsWith('.css') ? 'Working on how it looks' : file.endsWith('.tsx') ? 'Working on the screen' : 'Working on the app';
 }
