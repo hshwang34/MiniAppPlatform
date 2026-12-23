@@ -119,6 +119,25 @@ All 563 development requests, all apps on the phone, the test set's texts, both 
 - Without example requests the picture is the same, 20 points lower: 60.6% at once, 64.1% at most.
 - What routing may still give is not measured here: a shorter and tidier list for a small model to choose from.
 
+## What was measured: what to store about an app (`app_cards.py`)
+
+The routing above knew each app only by its name and one sentence. With more stored about the app, the right apps
+are found more often. The 35 rewritten apps alone on the phone, 287 requests, every needed app among the first three:
+
+| Stored for each app | Vectors | Meaning | With keywords |
+|---|---|---|---|
+| Name and purpose | 1 | 72.5% | 67.6% |
+| Name, purpose and "use it when" | 1 | 71.4% | 72.8% |
+| Purpose and what it holds, one text | 1 | 77.4% | 81.2% |
+| The same, with the titles of its tools | 1 | 78.0% | 85.4% |
+| Purpose, and each thing it holds apart | 5 | 79.8% | 82.2% |
+| Purpose and all tags of its tools, one text | 1 | 74.2% | 87.8% |
+| Purpose, and one vector for what each tool does | 33 | 84.3% | 79.8% |
+
+So an app should be stored with what it holds and what it can do, not with its purpose alone: 68% becomes 85% to
+88%. Whether routing with such a card then beats one search over all tools is not measured yet; the routing table
+above used the short card.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools
@@ -140,6 +159,7 @@ one place on the list for a whole data type, a second search for a second action
 - `brief-v1.md`, `v1/<app>.json`: the draft rules for example requests, and what the writers wrote.
 - `brief-v2.md`, `v2/<app>.json`: the same for the four description fields.
 - `routing.py`: the app first, then its tools.
+- `app_cards.py`: what to store about an app for that.
 - `check.py`: checks those files against the apps.
 - `compare.py`: the measurement. Keyword search runs alone. For the search by meaning, set `MINIAPP_SEARCH` to the
   folder of `phone-agent/search` and run it with that folder's Python environment.
