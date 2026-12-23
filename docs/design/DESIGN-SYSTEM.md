@@ -1,6 +1,6 @@
 # Draft design system: Blue pencil
 
-**Status:** draft for the recommended direction. Do not build on it until a direction is chosen.
+**Status:** Blue pencil is the chosen direction. The rule below is settled. Values, components and timings are a first draft, to be adjusted after testing on a real phone.
 
 ## The rule
 
