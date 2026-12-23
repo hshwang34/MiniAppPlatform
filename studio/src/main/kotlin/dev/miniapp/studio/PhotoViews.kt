@@ -19,12 +19,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.Support
 
 /** Opens the system's photo picker, which hands over only what the person picks. No permission is needed. */
 @Composable
 internal fun AddPhotosButton(enabled: Boolean, onPicked: (List<Uri>) -> Unit) {
     val pick = rememberLauncherForActivityResult(PickMultipleVisualMedia(MAX_PHOTOS), onPicked)
-    IconAction(R.drawable.ic_studio_photo, "Add photos", enabled) {
+    SwitchableIcon(R.drawable.ic_studio_photo, "Add photos", enabled) {
         pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
     }
 }

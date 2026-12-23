@@ -12,20 +12,28 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
 /**
- * What the platform does for Studio. The signature check, the package rules, the question to the person and
+ * What the platform does for Studio, which lives in another app. The signature check, the package rules, the question to the person and
  * installing all belong to the platform. Studio only hands over a package and hears what became of it.
  */
 interface AppInstaller {
-    /** The mini-apps on this phone, or null when the platform can't be asked right now. */
-    suspend fun installed(): List<InstalledApp>?
+    /**
+     * Only about one app, so that Studio never learns which others a person has.
+     *
+     * @return null when it isn't on this phone. Throws when the platform can't be asked right now.
+     */
+    suspend fun installed(packageId: String): InstalledApp?
 
     /**
      * Has the platform check the package and ask the person, and waits for the answer. The platform must refuse
      * a package that is not [FinishedApp.packageId] in [FinishedApp.version].
      *
-     * Throw an exception only when it isn't known what happened, for example because the platform stopped.
+     * Throws only when it isn't known what happened, for example because the platform stopped. Studio then asks
+     * [installed].
      */
     suspend fun install(app: FinishedApp): InstallOutcome
+
+    /** Opens it in the platform. Returns false when it isn't there. Throws when the platform can't be asked. */
+    suspend fun open(packageId: String): Boolean
 }
 
 /** @param packageId and [version] are what the person approved in Studio. The package itself is unchecked. */
@@ -64,10 +72,17 @@ class Studio(
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** Apps can be installed or removed without Studio, and Studio can stop while the platform installs. */
+    /**
+     * Apps can be installed or removed without Studio, and either app can stop while the platform installs.
+     * Throws when the platform can't be asked.
+     */
     internal suspend fun refreshInstalled() {
-        val apps = installer.installed() ?: return
-        for (project in store.all.first()) store.update(project.key) { it.withInstalled(apps) }
+        for (project in store.all.first()) {
+            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId)
+            if (ids.isEmpty()) continue
+            val answers = ids.associateWith { installer.installed(it) }
+            store.update(project.key) { it.withInstalled(answers) }
+        }
     }
 }
 

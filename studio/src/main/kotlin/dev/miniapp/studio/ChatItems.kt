@@ -41,6 +41,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.miniapp.design.Heading
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Support
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
@@ -51,12 +55,11 @@ internal fun ChatItemView(
     model: StudioModel,
     project: Project,
     install: InstallState,
-    onOpenApp: (String) -> Unit,
 ) = when (item) {
     is ChatItem.FromPerson -> FromPerson(item, model)
     is ChatItem.FromBuilder -> CompositionLocalProvider(
         LocalStandIn provides (item.event.id <= project.scriptedUpTo),
-    ) { Event(item, model, project, install, onOpenApp) }
+    ) { Event(item, model, project, install) }
 }
 
 /** True for what a stand-in wrote, also after real AI has taken over the project. */
@@ -68,14 +71,13 @@ private fun Event(
     model: StudioModel,
     project: Project,
     install: InstallState,
-    onOpenApp: (String) -> Unit,
 ) = when (val event = item.event) {
     is BuilderEvent.Said -> FromBuilder { PlainText(event.text) }
     is BuilderEvent.Plan -> Plan(event)
     is BuilderEvent.Layouts -> Layouts(event, item, model)
     is BuilderEvent.Question -> Question(event, item, model)
     is Preview -> PreviewCard(event, item, model)
-    is BuilderEvent.Ready -> Ready(event, item, model, project, install, onOpenApp)
+    is BuilderEvent.Ready -> Ready(event, item, model, project, install)
     is BuilderEvent.Stopped -> FromBuilder {
         PlainText(event.text)
         event.stillWorks?.let { PlainText(it) }
@@ -246,23 +248,23 @@ private fun Ready(
     model: StudioModel,
     project: Project,
     install: InstallState,
-    onOpenApp: (String) -> Unit,
 ) {
     val installed = project.installed
     if (!item.newest) {
         Support("Version ${event.version} was made.")
         return
     }
-    Panel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+    SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (installed != null && installed.version >= event.version) {
             Heading("It's ready")
             Text("${installed.name}, version ${installed.version}, is on this phone.")
             if ((install as? InstallState.Done)?.accessTurnedOff == true) {
                 Text("The assistant's access was turned off, because the app changed. You can turn it on again.")
             }
-            QuietButton("Open ${installed.name}", onClick = { onOpenApp(installed.packageId) })
+            if (install is InstallState.Failed) Text(install.message)
+            QuietButton("Open ${installed.name}", onClick = { model.openApp() })
             Support("To change it, write what you want below.")
-            return@Panel
+            return@SpacedPanel
         }
         Heading("Your app is made")
         if (event.id <= project.scriptedUpTo) Text("It is a prepared practice app. It wasn't made from your words.")

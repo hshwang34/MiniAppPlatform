@@ -62,11 +62,12 @@ internal data class Project(
             (installed == null || installed.packageId == ready.appId)
     }
 
-    /** What is really on the phone, which can differ from what this project last heard. */
-    fun withInstalled(apps: List<InstalledApp>): Project {
-        val arrived = apps.find { it.packageId == handedOver?.packageId && it.version == handedOver.version }
+    /** What is really on the phone, which can differ from what this project last heard. Only [answers] count. */
+    fun withInstalled(answers: Map<String, InstalledApp?>): Project {
+        val arrived = handedOver?.let { answers[it.packageId] }?.takeIf { it.version == handedOver.version }
         if (arrived != null) return copy(installed = arrived, handedOver = null)
-        return if (installed == null) this else copy(installed = apps.find { it.packageId == installed.packageId })
+        return if (installed == null || installed.packageId !in answers) this
+        else copy(installed = answers[installed.packageId])
     }
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */

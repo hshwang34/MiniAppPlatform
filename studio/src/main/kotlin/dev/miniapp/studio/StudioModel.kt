@@ -210,7 +210,7 @@ internal class StudioModel(
         if (!project.allows(ready)) {
             return InstallState.Failed("This is not the draft that you approved. Nothing was installed.")
         }
-        val there = askPlatform { studio.installer.installed() }?.find { it.packageId == ready.appId }
+        val there = askPlatform { studio.installer.installed(ready.appId) }
         if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
 
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
@@ -237,6 +237,16 @@ internal class StudioModel(
                 if (store.read(key).handedOver == null) InstallState.Idle
                 else InstallState.Failed("The platform didn't answer. Look at your apps before you try again.")
             }
+        }
+    }
+
+    fun openApp() {
+        val app = project.value?.installed ?: return
+        viewModelScope.launch {
+            val opened = askPlatform { studio.installer.open(app.packageId) }
+            // It may have been removed. The project then offers to install it again.
+            if (opened == false) askPlatform { studio.refreshInstalled() }
+            if (opened == null) install.value = InstallState.Failed("The platform didn't answer. Try again.")
         }
     }
 

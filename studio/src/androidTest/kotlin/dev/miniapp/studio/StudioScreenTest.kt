@@ -81,7 +81,19 @@ class StudioScreenTest {
         waitFor("The assistant's access was turned off")
         assertEquals(listOf(1, 2), installer.asked)
         tap("Open Checked name")
-        assertEquals(listOf(ScriptedBuilder.APP_ID), opened)
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.opened.isNotEmpty() }
+        assertEquals(listOf(ScriptedBuilder.APP_ID), installer.opened)
+        // It never asks what else is on the phone.
+        assertEquals(setOf(ScriptedBuilder.APP_ID), installer.askedAbout)
+    }
+
+    @Test
+    fun anAppThatWasRemovedCanBeInstalledAgain() = with(show()) {
+        make("My year")
+        installer.apps = emptyList()
+        tap("Open Checked name")
+        waitFor("Check and install")
+        assertEquals(emptyList<String>(), installer.opened)
     }
 
     private fun StudioHost.approve() {

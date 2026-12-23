@@ -33,7 +33,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import java.io.IOException
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.PlatformTheme
+import dev.miniapp.design.Support
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 
 @Serializable private data object HomeRoute
@@ -43,17 +46,18 @@ import kotlinx.serialization.Serializable
  * All of Studio, for the app that holds it to put on a screen.
  *
  * @param onExit leaves Studio.
- * @param onOpenApp opens an installed mini-app in the platform, by its package ID.
  */
 @Composable
-fun StudioApp(studio: Studio, onExit: () -> Unit, onOpenApp: (packageId: String) -> Unit) {
+fun StudioApp(studio: Studio, onExit: () -> Unit) = PlatformTheme {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(studio, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
                 studio.refreshInstalled()
-            } catch (_: IOException) {
-                // Storage is full. The chat says so when it matters.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The platform can't be asked, or storage is full. The chat says so when it matters.
             }
         }
     }
@@ -63,7 +67,7 @@ fun StudioApp(studio: Studio, onExit: () -> Unit, onOpenApp: (packageId: String)
             StudioHome(studio, onExit) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
         }
         composable<ProjectRoute> {
-            StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.popBackStack(HomeRoute, false) }, onOpenApp)
+            StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.popBackStack(HomeRoute, false) })
         }
     }
 }

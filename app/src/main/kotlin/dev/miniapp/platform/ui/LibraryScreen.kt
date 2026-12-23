@@ -44,6 +44,7 @@ import dev.miniapp.core.PackageReader
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support

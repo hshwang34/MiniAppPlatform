@@ -83,18 +83,20 @@ class ConversationTest {
     fun `what is on the phone is what the platform says`() {
         val one = InstalledApp("a.b", "Year", 1)
         val project = project(said).copy(installed = one)
-        assertEquals(one.copy(version = 2), project.withInstalled(listOf(one.copy(version = 2))).installed)
-        assertNull(project.withInstalled(emptyList()).installed)
+        assertEquals(one.copy(version = 2), project.withInstalled(mapOf("a.b" to one.copy(version = 2))).installed)
+        assertNull(project.withInstalled(mapOf("a.b" to null)).installed)
+        // Not asked about, so nothing is known.
+        assertEquals(one, project.withInstalled(emptyMap()).installed)
         // An app from elsewhere is not this project's.
-        assertNull(project(said).withInstalled(listOf(one)).installed)
+        assertNull(project(said).withInstalled(mapOf("a.b" to one)).installed)
     }
 
     @Test
     fun `an install that finished while Studio was gone is recognised, and only that one`() {
         val project = project(said).copy(handedOver = HandedOver("a.b", 2))
         val old = InstalledApp("a.b", "Year", 1)
-        assertNull(project.withInstalled(listOf(old)).installed)
-        val arrived = project.withInstalled(listOf(old.copy(version = 2)))
+        assertNull(project.withInstalled(mapOf("a.b" to old)).installed)
+        val arrived = project.withInstalled(mapOf("a.b" to old.copy(version = 2)))
         assertEquals(2, arrived.installed?.version)
         assertNull(arrived.handedOver)
     }

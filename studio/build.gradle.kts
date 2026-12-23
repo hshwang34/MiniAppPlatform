@@ -102,6 +102,7 @@ tasks.withType<Test>().configureEach {
 dependencies {
     api(project(":studio:connection"))
     implementation(project(":core"))
+    implementation(project(":design"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

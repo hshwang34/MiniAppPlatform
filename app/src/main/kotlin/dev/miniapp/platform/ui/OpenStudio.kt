@@ -19,4 +19,4 @@ internal fun Context.openStudio(): Boolean = try {
     false
 }
 
-internal fun studioIntent(): Intent = Intent("dev.miniapp.action.STUDIO").setPackage("dev.miniapp.assistant")
+internal fun studioIntent(): Intent = Intent("dev.miniapp.action.STUDIO").setPackage("dev.miniapp.companion")

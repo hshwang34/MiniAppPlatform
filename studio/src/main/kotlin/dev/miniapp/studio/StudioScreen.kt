@@ -45,16 +45,20 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.miniapp.design.Heading
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.SmallButton
+import dev.miniapp.design.Support
 import dev.miniapp.studio.connection.BuilderEvent
 
 /**
  * The chat for one project.
  *
  * @param projectKey a new one from [ProjectStore.newKey], or that of a project.
- * @param onOpenApp opens an installed mini-app by its package ID.
  */
 @Composable
-internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit) {
     val connection = studio.connection
     if (connection == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -71,7 +75,7 @@ internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit
     val model = viewModel(key = "studio-$projectKey") { StudioModel(studio, connection, projectKey) }
     val context = LocalContext.current.applicationContext
     val dictation = remember(studio) { studio.dictation(context) }
-    StudioChat(model, dictation, onBack, onOpenApp)
+    StudioChat(model, dictation, onBack)
 }
 
 @Composable
@@ -79,7 +83,6 @@ internal fun StudioChat(
     model: StudioModel,
     dictation: Dictation,
     onBack: () -> Unit,
-    onOpenApp: (String) -> Unit,
 ) {
     // Blank for the moment that it takes to read the project.
     val project = model.project.collectAsStateWithLifecycle().value ?: return
@@ -91,7 +94,7 @@ internal fun StudioChat(
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.imePadding()) {
             TopBar(if (conversation.items.isEmpty()) "New app" else project.title, scripted, onBack)
-            Thread(model, project, conversation, install, onOpenApp, Modifier.weight(1f))
+            Thread(model, project, conversation, install, Modifier.weight(1f))
             Composer(model, dictation, conversation, project.draft.photos, scripted)
         }
     }
@@ -117,7 +120,6 @@ private fun Thread(
     project: Project,
     conversation: Conversation,
     install: InstallState,
-    onOpenApp: (String) -> Unit,
     modifier: Modifier,
 ) {
     val list = rememberLazyListState()
@@ -133,14 +135,14 @@ private fun Thread(
     ) {
         if (count == 0) item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Heading("What do you want to make?", MaterialTheme.typography.headlineLarge)
+                Heading("What do you want to make?", style = MaterialTheme.typography.headlineLarge)
                 Text("Describe it in your own words. A photo of something you already use helps.")
             }
         }
-        items(conversation.items, key = { it.id }) { ChatItemView(it, model, project, install, onOpenApp) }
+        items(conversation.items, key = { it.id }) { ChatItemView(it, model, project, install) }
         if (conversation.working != null) item("working") { Working(conversation, model::stop) }
         if (project.gone) item("gone") {
-            Panel {
+            SpacedPanel {
                 Text("Your computer no longer has this project, so it can't be changed here.")
                 Text(
                     if (project.installed != null) "The app you installed still works." +
@@ -207,7 +209,7 @@ private fun Composer(
                 Alignment.CenterVertically,
             ) {
                 Support(why.words, Modifier.weight(1f))
-                SmallButton("Dismiss") { model.sync.notice.value = null }
+                SmallButton("Dismiss", onClick = { model.sync.notice.value = null })
             }
         }
         val dictating by dictation.state.collectAsStateWithLifecycle()
@@ -226,7 +228,7 @@ private fun Composer(
             AddPhotosButton(enabled = !adding && photos.size < MAX_PHOTOS) { model.addPhotos(it, resolver) }
             DictateButton(dictation, model::addWords)
             Box(Modifier.weight(1f))
-            IconAction(
+            SwitchableIcon(
                 R.drawable.ic_studio_send, "Send",
                 enabled = conversation.canWrite && hasWords && !adding, onClick = model::send,
             )

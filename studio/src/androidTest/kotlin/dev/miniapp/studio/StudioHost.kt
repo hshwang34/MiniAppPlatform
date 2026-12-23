@@ -9,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
 import androidx.core.app.ActivityOptionsCompat
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -35,6 +34,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.design.PlatformTheme
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.Closeable
@@ -54,7 +54,17 @@ class FakeInstaller : AppInstaller {
     var apps = emptyList<InstalledApp>()
     val asked = mutableListOf<Int>()
 
-    override suspend fun installed() = apps
+    /** Every package that Studio asked about. */
+    val askedAbout = mutableSetOf<String>()
+    val opened = mutableListOf<String>()
+
+    override suspend fun installed(packageId: String): InstalledApp? {
+        askedAbout += packageId
+        return apps.find { it.packageId == packageId }
+    }
+
+    override suspend fun open(packageId: String) =
+        apps.any { it.packageId == packageId }.also { if (it) opened += packageId }
 
     override suspend fun install(app: FinishedApp): InstallOutcome {
         check(app.bytes.decodeToString() == "package ${app.version}")
@@ -134,7 +144,6 @@ class StudioHost(
         InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "studio-${UUID.randomUUID()}",
     )
     val installer = FakeInstaller()
-    val opened = mutableListOf<String>()
     internal val dictation = FakeDictation()
     val system = SystemAnswers()
 
@@ -154,11 +163,11 @@ class StudioHost(
             LocalDensity provides Density(density.density, fontScale),
             LocalActivityResultRegistryOwner provides system,
         ) {
-            MaterialTheme {
+            PlatformTheme {
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
-                        if (home) StudioApp(session.studio, onExit = { exits++ }, onOpenApp = { opened += it })
-                        else StudioScreen(session.studio, key, onBack = {}, onOpenApp = { opened += it })
+                        if (home) StudioApp(session.studio, onExit = { exits++ })
+                        else StudioScreen(session.studio, key, onBack = {})
                     }
                 }
             }
