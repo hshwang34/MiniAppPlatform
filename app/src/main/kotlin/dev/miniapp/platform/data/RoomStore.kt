@@ -6,6 +6,7 @@ import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.ChangeLabel
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReadStore
 import dev.miniapp.core.ReadTransaction
@@ -18,6 +19,7 @@ import dev.miniapp.core.Tile
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.Transaction
+import dev.miniapp.core.UndoneBy
 import dev.miniapp.core.Usage
 import dev.miniapp.core.UsedTool
 import javax.inject.Inject
@@ -71,7 +73,9 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun receiptsOf(requestId: String) = dao.receiptsOf(requestId).map { it.toReceipt() }
     override suspend fun receiptsNotUndone(appId: String) = dao.receiptsNotUndone(appId).map { it.toReceipt() }
     override suspend fun lastRequested() = dao.lastRequested()?.toReceipt()
-    override suspend fun undoneByAssistantSince(since: Long) = dao.undoneByAssistantSince(since)
+    override suspend fun undoneSince(by: UndoneBy, since: Long) = dao.undoneSince(by.name, since)
+    override suspend fun requestedKindsSince(since: Long) = dao.requestedLabelsSince(since)
+        .flatMap { Json.decodeFromString<List<ChangeLabel>>(it) }.map { it.kind }
     override suspend fun requestedSince(since: Long) = dao.requestedSince(since).toUsage()
     override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
 
@@ -150,6 +154,6 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         dao.deleteOldestReceipt(appId)
     }
 
-    override suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean) =
-        dao.markUndone(changeId, undoneAt, byAssistant)
+    override suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy?) =
+        dao.markUndone(changeId, undoneAt, by?.name)
 }

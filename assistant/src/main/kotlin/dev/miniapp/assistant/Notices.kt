@@ -50,8 +50,13 @@ class Notices(
     private val _shown = MutableStateFlow<Notice?>(null)
     val shown: StateFlow<Notice?> = _shown.asStateFlow()
 
+    /** Whether an undo is waiting for the platform. The window must stay for that, because it may be refused. */
+    private val _undoing = MutableStateFlow(false)
+    val undoing: StateFlow<Boolean> = _undoing.asStateFlow()
+
+    /** A refused undo that something newer covers. The person must learn of it, so it comes after that. */
+    private var refused: Notice? = null
     private var going: Job? = null
-    private var undoing = false
     private var held = false
 
     fun show(notice: DoorNotice) = show(
@@ -63,6 +68,7 @@ class Notices(
 
     private fun show(notice: Notice) {
         held = false
+        _shown.value?.takeIf { it.kind == Notice.Kind.NOT_UNDONE }?.let { refused = it }
         _shown.value = notice
         startClock()
     }
@@ -72,7 +78,16 @@ class Notices(
 
     fun dismiss() {
         going?.cancel()
+        val next = refused
+        refused = null
         _shown.value = null
+        if (next != null) show(next)
+    }
+
+    /** Nothing can be shown any more. */
+    fun clear() {
+        refused = null
+        dismiss()
     }
 
     /** The clock stops while a finger is on the notice, and starts again after that. */
@@ -86,31 +101,35 @@ class Notices(
         going?.cancel()
         val notice = _shown.value ?: return
         // It must not go away while the platform works on it.
-        if (notice.stays || undoing) return
+        if (notice.stays || _undoing.value) return
         val time = atLeast(if (notice.kind == Notice.Kind.UNDONE) NoticeTimes.UNDONE_MILLIS else NoticeTimes.SAVED_MILLIS)
             ?: return
         going = scope.launch {
             delay(time)
-            _shown.value = null
+            dismiss()
         }
     }
 
     fun undo() {
         val request = _shown.value?.undoes ?: return
-        if (undoing) return
-        undoing = true
+        if (_undoing.value) return
+        _undoing.value = true
         going?.cancel()
         scope.launch {
             val result = undo(request)
-            undoing = false
-            // Something newer may be on it by now.
-            if (_shown.value?.undoes != request) {
-                startClock()
-                return@launch
-            }
             val notice = result.notice
-            if (result.status == DoorStatus.DONE && notice != null) show(notice)
-            else show(Notice("Couldn't undo", result.message ?: UNKNOWN, Notice.Kind.NOT_UNDONE))
+            val failure = Notice("Couldn't undo", result.message ?: UNKNOWN, Notice.Kind.NOT_UNDONE)
+                .takeUnless { result.status == DoorStatus.DONE && notice != null }
+            val shown = _shown.value
+            // The person may have asked for something else, or something newer may be on it by now.
+            val covered = shown != null && shown.undoes != request
+            if (covered) refused = failure ?: refused
+            _undoing.value = false
+            when {
+                covered -> startClock()
+                failure != null -> show(failure)
+                shown != null -> show(notice!!)
+            }
         }
     }
 

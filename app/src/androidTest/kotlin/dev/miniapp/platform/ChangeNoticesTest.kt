@@ -107,16 +107,29 @@ class ChangeNoticesTest {
     fun anUndoByTheAssistantIsShownToo() = runBlocking<Unit> {
         val quickLog = install()
         add(quickLog, "Tea", "request-1")
-        app.door().undoLast("request-2", object : Caller {
-            override val alive = true
-            override fun result(result: DoorResult) = Unit
-        })
-        waitUntil { notices().singleOrNull()?.tag == "request-2" }
+        undoLast("undoing-once")
+        waitUntil { notices().singleOrNull()?.id == ChangeNotices.UNDONE_ID }
         val notice = notices().single().notification
         assertEquals("Entry “Tea” is gone again, in Quick Log", notice.extras.getString(Notification.EXTRA_TEXT))
         assertEquals(null, notice.actions)
         assertEquals("The assistant changed something", notice.publicVersion.extras.getString(Notification.EXTRA_TITLE))
     }
+
+    @Test
+    fun undosNeverReplaceEachOthersNotices() = runBlocking<Unit> {
+        val quickLog = install()
+        repeat(5) { add(quickLog, "Tea $it", "request-$it") }
+        // An assistant can use an id again.
+        for (id in listOf("undoing-a", "undoing-b", "undoing-a", "undoing-b", "undoing-a")) undoLast(id)
+        waitUntil { notices().size == 5 && notices().all { it.id == ChangeNotices.UNDONE_ID } }
+        val words = notices().map { it.notification.extras.getString(Notification.EXTRA_TEXT) }.toSet()
+        assertEquals(List(5) { "Entry “Tea $it” is gone again, in Quick Log" }.toSet(), words)
+    }
+
+    private suspend fun undoLast(request: String) = app.door().undoLast(request, object : Caller {
+        override val alive = true
+        override fun result(result: DoorResult) = assertEquals("$result", DoorStatus.DONE, result.status)
+    })
 
     private suspend fun install(): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())).also {

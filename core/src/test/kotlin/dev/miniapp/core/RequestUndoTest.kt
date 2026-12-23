@@ -329,12 +329,61 @@ class RequestUndoTest {
         assertEquals(12 - 3 - Gateway.MAX_ASSISTANT_UNDOS, left)
         val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest(during = "undo-more") }
         assertTrue(refusal.message, "in Activity" in refusal.message)
-        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest(only = "request-3") }
         assertEquals(left, records(app).size)
         gateway.undoRequest("request-3")
         clock.advance(Gateway.REQUESTED_WITHIN_MILLIS + 1)
         gateway.undoLastRequest(during = "undo-later")
         assertEquals(left - 2, records(app).size)
+    }
+
+    @Test
+    fun `undo in the notice has its own limit, with words for the person`() = runTest {
+        val app = install()
+        repeat(18) { n -> request(app, "request-$n") { it.create("note", text("$n")) } }
+        repeat(Gateway.MAX_ASSISTANT_UNDOS) { gateway.undoLastRequest(during = "undo-now-$it") }
+        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest() }
+        // 17 to 13 are undone.
+        repeat(Gateway.MAX_NOTICE_UNDOS) { gateway.undoLastRequest(only = "request-${12 - it}") }
+        val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest(only = "request-2") }
+        assertEquals("Too many undos in a short time. Open Activity to undo more.", refusal.message)
+        assertEquals(refusal.message, refusal.forAssistant)
+        assertEquals(3, records(app).size)
+        gateway.undoRequest("request-2")
+        clock.advance(Gateway.REQUESTED_WITHIN_MILLIS + 1)
+        gateway.undoLastRequest(only = "request-1")
+        assertEquals(1, records(app).size)
+    }
+
+    @Test
+    fun `at most a hundred items in a short time`() = runTest {
+        val app = install()
+        repeat(4) { n -> request(app, "request-$n") { w -> repeat(20) { w.create("note", text("$n $it")) } } }
+        request(app, "request-last") { w -> repeat(19) { w.create("note", text("last $it")) } }
+        val refusal = assertRefused(RefusalCode.LIMIT_REACHED) {
+            request(app, "request-over") { w -> repeat(2) { w.create("note", text("over $it")) } }
+        }
+        assertTrue(refusal.message, "was not saved" in refusal.message)
+        assertEquals("nothing of it", 99, records(app).size)
+        request(app, "request-fits") { it.create("note", text("fits")) }
+        assertRefused(RefusalCode.LIMIT_REACHED) { request(app, "request-over") { it.create("note", text("over")) } }
+        assertEquals(100, records(app).size)
+        clock.advance(Gateway.REQUESTED_WITHIN_MILLIS + 1)
+        request(app, "request-later") { it.create("note", text("later")) }
+    }
+
+    @Test
+    fun `at most forty deletions in a short time, also when they are undone`() = runTest {
+        val app = install()
+        val ids = List(45) { touch(app, "note $it") }
+        for (part in ids.take(40).chunked(20)) request(app, "request-${part[0]}") { w -> for (id in part) w.delete(id, 1) }
+        assertRefused(RefusalCode.LIMIT_REACHED) { request(app, "request-over") { it.delete(ids[40], 1) } }
+        assertEquals(5, records(app).size)
+        gateway.undoLastRequest()
+        assertRefused(RefusalCode.LIMIT_REACHED) { request(app, "request-over") { it.delete(ids[40], 1) } }
+        // Other changes can go on, and so can the person.
+        request(app, "request-add") { it.create("note", text("new")) }
+        gateway.openScreen(app.appId).writer!!.delete(ids[40], 1)
+        assertEquals(25, records(app).size)
     }
 
     @Test

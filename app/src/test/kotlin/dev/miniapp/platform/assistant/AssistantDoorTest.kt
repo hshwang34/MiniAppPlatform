@@ -48,11 +48,11 @@ class AssistantDoorTest {
         var locked = false
         val notices = mutableListOf<Pair<String, String>>()
         val gateway = Gateway(store, FakeFiles(), { toolCode(it) }, clock)
-        val undone = mutableListOf<Pair<String, String>>()
+        val undone = mutableListOf<String>()
         val door = AssistantDoor(
             gateway, { locked },
             notice = { request, all -> notices += request to all.joinToString(". ") { it.inWords() } },
-            undone = { request, all -> undone += request to all.asNotice(undone = true) { true }.title },
+            undone = { all -> undone += all.asNotice(undone = true) { true }.title },
         )
 
         suspend fun install(
@@ -305,7 +305,7 @@ class AssistantDoorTest {
         platform.undo("request-4")
         platform.undoShown("request-2")
         assertEquals(
-            listOf("request-4" to "Note “coffee” is gone again", "request-2" to "Note “milk” is gone again"),
+            listOf("Note “coffee” is gone again", "Note “milk” is gone again"),
             platform.undone,
         )
     }

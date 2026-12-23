@@ -54,6 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** Makes this app a choice for the phone's assistant. It does nothing until the panel is opened. */
@@ -115,7 +116,10 @@ class PanelSession(private val service: PanelService) :
         setTheme(R.style.Theme_Assistant_Panel)
         super.onCreate()
         savedState.performRestore(null)
-        scope.launch { notices.shown.collect { if (it == null && noticeOnly) hide() } }
+        scope.launch {
+            combine(notices.shown, notices.undoing) { shown, undoing -> shown == null && !undoing }
+                .collect { over -> if (over && noticeOnly) hide() }
+        }
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
     }
 
@@ -175,7 +179,7 @@ class PanelSession(private val service: PanelService) :
      */
     private fun leave() {
         conversation.close()
-        if (notices.shown.value == null) hide() else onlyNotice(true)
+        if (notices.shown.value == null && !notices.undoing.value) hide() else onlyNotice(true)
     }
 
     private fun onlyNotice(yes: Boolean) {
@@ -203,7 +207,8 @@ class PanelSession(private val service: PanelService) :
         if (!noticeOnly) return
         outInsets.contentInsets.setEmpty()
         outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION
-        outInsets.touchableRegion.set(noticePlace)
+        if (notices.shown.value == null) outInsets.touchableRegion.setEmpty()
+        else outInsets.touchableRegion.set(noticePlace)
     }
 
     override fun onBackPressed() = leave()
@@ -223,7 +228,7 @@ class PanelSession(private val service: PanelService) :
 
     /** Nobody may go on listening or reading aloud on a phone that was put away. */
     private fun end() {
-        notices.dismiss()
+        notices.clear()
         conversation.close()
         hide()
     }
@@ -236,7 +241,7 @@ class PanelSession(private val service: PanelService) :
         watchesScreen = false
         conversation.close()
         noticeOnly = false
-        notices.dismiss()
+        notices.clear()
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
     }
 

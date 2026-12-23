@@ -101,8 +101,12 @@ internal fun PanelSheet(
                 Icon(painterResource(R.drawable.ic_close), "Close")
             }
         }
-        if (state.words.isNotEmpty()) Said(state.words)
-        notice()
+        // Measured after everything below it, so the text box always has its full height. In here the notice comes
+        // first, and the conversation gets what is left. Only a notice with very large text scrolls.
+        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.words.isNotEmpty()) Said(state.words, Modifier.weight(1f, fill = false))
+            Box(Modifier.verticalScroll(rememberScrollState())) { notice() }
+        }
         val problem = state.problem
         if (problem != null) {
             ProblemHelp(problem, actions)
@@ -214,11 +218,11 @@ private fun DrawScope.squares(color: Color, stage: Stage, beat: Float, line: Flo
 }
 
 @Composable
-private fun Said(words: List<Words>) {
+private fun Said(words: List<Words>, modifier: Modifier) {
     val scroll = rememberScrollState()
     LaunchedEffect(words, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(scroll),
+        modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (one in words) {

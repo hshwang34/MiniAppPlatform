@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -104,6 +105,7 @@ class NoticesTest {
     @Test fun `a newer change that comes during an undo keeps its own notice and time`() = runTest {
         val notices = notices()
         door.slow = CompletableDeferred()
+        door.answer = DoorResult(DoorStatus.DONE, notice = DoorNotice("3 Days are back", "in Mood Year", false))
         notices.show(deleted)
         notices.undo()
         notices.show(added)
@@ -111,6 +113,55 @@ class NoticesTest {
         advanceTimeBy(9_000)
         assertEquals("Added Entry", notices.shown.value?.title)
         advanceTimeBy(1_100)
+        assertNull(notices.shown.value)
+    }
+
+    @Test fun `a refusal is seen even if the person has asked for something else`() = runTest {
+        val notices = notices()
+        door.slow = CompletableDeferred()
+        door.answer = DoorResult(DoorStatus.REFUSED, message = "It has changed since.")
+        notices.show(deleted)
+        notices.undo()
+        notices.newTask()
+        assertNull(notices.shown.value)
+        assertTrue("the window has to wait", notices.undoing.value)
+        door.slow!!.complete(Unit)
+        assertEquals("It has changed since.", notices.shown.value?.place)
+        assertFalse(notices.undoing.value)
+
+        // What the new task saved can be undone at once, and the refusal comes back after it.
+        notices.show(added)
+        assertEquals("Added Entry", notices.shown.value?.title)
+        advanceTimeBy(10_001)
+        assertEquals("Couldn't undo", notices.shown.value?.title)
+        advanceTimeBy(10_001)
+        assertNull(notices.shown.value)
+    }
+
+    @Test fun `a refusal waits for a newer notice, and nothing is left after the end`() = runTest {
+        val notices = notices()
+        door.slow = CompletableDeferred()
+        door.answer = DoorResult(DoorStatus.REFUSED, message = "It has changed since.")
+        notices.show(deleted)
+        notices.undo()
+        notices.show(added)
+        door.slow!!.complete(Unit)
+        assertEquals("Added Entry", notices.shown.value?.title)
+        notices.dismiss()
+        assertEquals("Couldn't undo", notices.shown.value?.title)
+        notices.show(added)
+        notices.clear()
+        assertNull(notices.shown.value)
+    }
+
+    @Test fun `an undo that worked says nothing after the person went on`() = runTest {
+        val notices = notices()
+        door.slow = CompletableDeferred()
+        door.answer = DoorResult(DoorStatus.DONE, notice = DoorNotice("3 Days are back", "in Mood Year", false))
+        notices.show(deleted)
+        notices.undo()
+        notices.newTask()
+        door.slow!!.complete(Unit)
         assertNull(notices.shown.value)
     }
 

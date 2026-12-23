@@ -21,6 +21,7 @@ import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.Transaction
+import dev.miniapp.core.UndoneBy
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
@@ -135,7 +136,7 @@ class RoomStoreTest {
             file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
             file.execSQL("ALTER TABLE receipts DROP COLUMN requestId")
             file.execSQL("ALTER TABLE receipts DROP COLUMN incomplete")
-            file.execSQL("ALTER TABLE receipts DROP COLUMN undoneByAssistant")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN undoneBy")
             if (version < 3) file.execSQL("DROP TABLE tiles")
             if (version < 2) file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
             file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
@@ -191,15 +192,34 @@ class RoomStoreTest {
 
         store.transaction { it.deleteOldestReceipt("a") }
         assertEquals(listOf(parts[1].copy(incomplete = true)), store.read { it.receiptsOf("request-1") })
-        assertEquals(0, store.read { it.undoneByAssistantSince(0) })
-        store.transaction { it.markUndone("b1", 9, byAssistant = true) }
-        assertEquals(1, store.read { it.undoneByAssistantSince(9) })
-        assertEquals(0, store.read { it.undoneByAssistantSince(10) })
+        store.transaction { it.markUndone("b1", 9) }
         assertNull(store.read { it.lastRequested() })
         assertEquals("undone or not", 1, store.read { it.requestedSince(5) }.count)
         // One without a request marks nothing.
         store.transaction { it.deleteOldestReceipt("a") }
         assertEquals(1, store.read { it.receiptsOf("request-1") }.size)
+    }
+
+    @Test
+    fun requestsAreCountedOnceHoweverManyPartsTheyHave() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        fun part(app: String, id: String, request: String) =
+            receipt(app, id).copy(actor = Actor.ASSISTANT, requestId = request, savedAt = 5)
+        val parts = listOf(part("a", "a1", "request-1"), part("b", "b1", "request-1"), part("a", "a2", "request-2"))
+        store.transaction { tx ->
+            for (one in parts) tx.addReceipt(one)
+            tx.addReceipt(receipt("a", "touch"))
+        }
+        assertEquals(parts.flatMap { it.changes }.map { it.kind }, store.read { it.requestedKindsSince(5) })
+        assertEquals(emptyList<ChangeKind>(), store.read { it.requestedKindsSince(6) })
+        store.transaction { tx -> for (id in listOf("a1", "b1")) tx.markUndone(id, 9, UndoneBy.ASSISTANT) }
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.ASSISTANT, 9) })
+        store.transaction { it.markUndone("a2", 9, UndoneBy.NOTICE) }
+        store.transaction { it.markUndone("touch", 9) }
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.ASSISTANT, 9) })
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.NOTICE, 9) })
+        assertEquals(0, store.read { it.undoneSince(UndoneBy.ASSISTANT, 10) })
     }
 
     @Test

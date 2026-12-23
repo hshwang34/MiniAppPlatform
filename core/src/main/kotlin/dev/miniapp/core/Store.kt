@@ -103,6 +103,15 @@ data class ReceiptSummary(
     val requestId: String? = null,
 )
 
+/** The ways to undo that go through the assistant's app. Each has its own limit. */
+enum class UndoneBy {
+    /** The assistant was asked to. */
+    ASSISTANT,
+
+    /** The button in the assistant's own notice. The platform can't tell a tap there from code in that app. */
+    NOTICE,
+}
+
 data class Usage(val count: Int, val bytes: Long)
 
 /** What can be seen inside one consistent view of the data. */
@@ -136,8 +145,10 @@ interface ReadTransaction {
     suspend fun lastRequested(): Receipt?
     /** The size of what requests saved since [since], undone or not, in every app. */
     suspend fun requestedSince(since: Long): Usage
-    /** How many requests the assistant undid since [since]. */
-    suspend fun undoneByAssistantSince(since: Long): Int
+    /** What the same requests did, one entry for each item. */
+    suspend fun requestedKindsSince(since: Long): List<ChangeKind>
+    /** How many requests were undone through [by] since [since]. */
+    suspend fun undoneSince(by: UndoneBy, since: Long): Int
     /** Differs after every save and undo in this app. */
     suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
@@ -157,7 +168,7 @@ interface Transaction : ReadTransaction {
     suspend fun putChanges(receipt: Receipt)
     /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
-    suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean = false)
+    suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy? = null)
 }
 
 /** Data access without any way to write. */

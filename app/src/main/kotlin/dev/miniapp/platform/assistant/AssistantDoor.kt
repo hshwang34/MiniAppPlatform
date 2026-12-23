@@ -47,7 +47,7 @@ class AssistantDoor(
     private val gateway: Gateway,
     private val isLocked: () -> Boolean,
     private val notice: (requestId: String, changes: List<SavedChanges>) -> Unit,
-    private val undone: (requestId: String, changes: List<SavedChanges>) -> Unit,
+    private val undone: (changes: List<SavedChanges>) -> Unit,
 ) {
     /** The request that undid something last. */
     private val undoneIn = AtomicReference<String>()
@@ -146,19 +146,19 @@ class AssistantDoor(
             // A loop in the assistant must not walk back through the whole history.
             undoneIn.getAndSet(requestId) == requestId ->
                 refused("ONE_UNDO", "One request can undo only one earlier request. The person can ask again.")
-            else -> undo(requestId) { gateway.undoLastRequest(during = requestId) }
+            else -> undo { gateway.undoLastRequest(during = requestId) }
         }
     }
 
     /** From the notice in the assistant's own window. The agent can't ask for this. */
     suspend fun undoShown(requestId: String, caller: Caller) = answer(caller) {
-        if (isLocked()) locked() else undo(requestId) { gateway.undoLastRequest(only = requestId) }
+        if (isLocked()) locked() else undo { gateway.undoLastRequest(only = requestId) }
     }
 
-    private suspend fun undo(requestId: String, block: suspend () -> List<SavedChanges>): DoorResult = try {
+    private suspend fun undo(block: suspend () -> List<SavedChanges>): DoorResult = try {
         withContext(NonCancellable) {
             val changes = block()
-            undone(requestId, changes)
+            undone(changes)
             changed(changes).copy(notice = noticeFor(changes, undoes = null))
         }
     } catch (e: Refusal) {

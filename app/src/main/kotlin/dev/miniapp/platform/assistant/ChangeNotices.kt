@@ -20,6 +20,7 @@ import dev.miniapp.core.SavedChanges
 import dev.miniapp.core.asNotice
 import dev.miniapp.platform.R
 import dev.miniapp.platform.Shortcuts
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -57,9 +58,10 @@ class ChangeNotices @Inject constructor(
     }
 
     /** What was undone for the assistant. It has no button, because an undo can't be undone. */
-    fun showUndone(requestId: String, changes: List<SavedChanges>) {
+    fun showUndone(changes: List<SavedChanges>) {
         val words = changes.asNotice(undone = true) { true }
-        post(requestId, "Undone", "${words.title}, ${words.place}", UNDONE_ID) {}
+        // Never a name that the assistant chose. It could use one twice, and the second notice would replace the first.
+        post(UUID.randomUUID().toString(), "Undone", "${words.title}, ${words.place}", UNDONE_ID) {}
     }
 
     fun undo(requestId: String) = scope.launch {

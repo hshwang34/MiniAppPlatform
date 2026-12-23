@@ -88,8 +88,8 @@ data class ReceiptRow(
     val requestId: String? = null,
     /** Since version 4. */
     @ColumnInfo(defaultValue = "0") val incomplete: Boolean = false,
-    /** Since version 4. Only how many there were recently matters, for a limit. */
-    @ColumnInfo(defaultValue = "0") val undoneByAssistant: Boolean = false,
+    /** Since version 4. Null if it was undone in the platform itself, or not at all. */
+    val undoneBy: String? = null,
 )
 
 /** A [ReceiptRow] without the saved contents. */
@@ -211,11 +211,14 @@ interface PlatformDao {
     @Query("DELETE FROM receipts WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId)")
     suspend fun deleteOldestReceipt(appId: String)
 
-    @Query("UPDATE receipts SET undoneAt = :undoneAt, undoneByAssistant = :byAssistant WHERE changeId = :changeId")
-    suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean)
+    @Query("UPDATE receipts SET undoneAt = :undoneAt, undoneBy = :by WHERE changeId = :changeId")
+    suspend fun markUndone(changeId: String, undoneAt: Long, by: String?)
 
-    @Query("SELECT COUNT(DISTINCT requestId) FROM receipts WHERE undoneByAssistant AND undoneAt >= :since")
-    suspend fun undoneByAssistantSince(since: Long): Int
+    @Query("SELECT COUNT(DISTINCT requestId) FROM receipts WHERE undoneBy = :by AND undoneAt >= :since")
+    suspend fun undoneSince(by: String, since: Long): Int
+
+    @Query("SELECT labels FROM receipts WHERE requestId IS NOT NULL AND savedAt >= :since")
+    suspend fun requestedLabelsSince(since: Long): List<String>
 }
 
 /**

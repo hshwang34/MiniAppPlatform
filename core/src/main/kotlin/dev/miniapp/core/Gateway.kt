@@ -451,13 +451,18 @@ class Gateway(
      */
     suspend fun undoLastRequest(
         only: String? = null, during: String? = null,
-    ): List<SavedChanges> = undoing(byAssistant = true) { tx ->
+    ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
         if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
                 "The person can ask for it again.",
         )
-        if (tx.undoneByAssistantSince(clock.wallMillis() - REQUESTED_WITHIN_MILLIS) >= MAX_ASSISTANT_UNDOS) refuse(
+        val since = clock.wallMillis() - REQUESTED_WITHIN_MILLIS
+        if (only != null && tx.undoneSince(UndoneBy.NOTICE, since) >= MAX_NOTICE_UNDOS) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "Too many undos in a short time. Open Activity to undo more.",
+        )
+        if (only == null && tx.undoneSince(UndoneBy.ASSISTANT, since) >= MAX_ASSISTANT_UNDOS) refuse(
             RefusalCode.LIMIT_REACHED,
             "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
                 "The person can undo more in Activity.",
@@ -478,7 +483,7 @@ class Gateway(
         receipt.requestId?.let { id -> receiptsOf(id).filter { it.undoneAt == null } } ?: listOf(receipt)
 
     private suspend fun undoing(
-        byAssistant: Boolean = false, find: suspend (ReadTransaction) -> List<Receipt>,
+        by: UndoneBy? = null, find: suspend (ReadTransaction) -> List<Receipt>,
     ): List<SavedChanges> {
         val undone = store.transaction { tx ->
             val receipts = find(tx)
@@ -487,7 +492,7 @@ class Gateway(
                 "Part of this is no longer in the history, so it can't be undone.",
             )
             val now = clock.wallMillis()
-            for (receipt in receipts) tx.markUndone(receipt.changeId, now, byAssistant)
+            for (receipt in receipts) tx.markUndone(receipt.changeId, now, by)
             for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
             // Read back and not worked out, so that it is what is really saved.
             tx.inWords(receipts).map { app ->
@@ -648,7 +653,10 @@ class Gateway(
         val since = receipt.savedAt - REQUESTED_WITHIN_MILLIS
         val recent = requestedSince(since)
         duplicates.removeAll { it < since }
-        if (recent.count + duplicates.size >= MAX_REQUESTED || recent.bytes + receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
+        val kinds = requestedKindsSince(since) + receipt.changes.map { it.kind }
+        val tooMany = recent.count + duplicates.size >= MAX_REQUESTED || kinds.size > MAX_REQUESTED_ITEMS ||
+            kinds.count { it == ChangeKind.DELETE } > MAX_REQUESTED_DELETIONS
+        if (tooMany || recent.bytes + receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
             RefusalCode.LIMIT_REACHED,
             "The assistant has changed a lot in a short time, so it has to stop. This change was not saved. " +
                 "It can go on in a few minutes.",
@@ -672,8 +680,17 @@ class Gateway(
 
         // For what the assistant saves without anyone looking, in all apps together.
         const val MAX_REQUESTED = 20
-        /** Requests that it can undo in the same time. An undo can't be undone. The person's own undos don't count. */
+        const val MAX_REQUESTED_ITEMS = 100
+        const val MAX_REQUESTED_DELETIONS = 40
+
+        /** Requests that the assistant can undo in the same time, because an undo can't be undone. */
         const val MAX_ASSISTANT_UNDOS = 5
+
+        /**
+         * The same for Undo in the assistant's own notice. It is meant for the person, but the platform has only that
+         * app's word for it. Undo in the platform itself, in Activity and in its notification, is not limited.
+         */
+        const val MAX_NOTICE_UNDOS = 10
         internal const val MAX_REQUESTED_BYTES = 512L * 1024
         const val REQUESTED_WITHIN_MILLIS = 600_000L
         private val REQUEST_ID = Regex("[A-Za-z0-9-]{8,64}")

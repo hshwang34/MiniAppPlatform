@@ -13,6 +13,7 @@ import dev.miniapp.core.Store
 import dev.miniapp.core.Tile
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
+import dev.miniapp.core.UndoneBy
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -43,7 +44,7 @@ class InMemoryStore : Store {
         val apps: Map<String, InstalledApp> = emptyMap(),
         val access: Map<String, AssistantAccess> = emptyMap(),
         val changesTurnedOff: List<String> = emptyList(),
-        val undoneByAssistant: Set<String> = emptySet(),
+        val undoneBy: Map<String, UndoneBy?> = emptyMap(),
         val tiles: List<Tile> = emptyList(),
         val records: Map<Pair<String, String>, Record> = emptyMap(),
         val receipts: List<Receipt> = emptyList(),
@@ -147,11 +148,13 @@ class InMemoryStore : Store {
                 },
             )
         }
-        override suspend fun undoneByAssistantSince(since: Long) = state.receipts
-            .filter { it.changeId in state.undoneByAssistant && it.undoneAt!! >= since }.distinctBy { it.requestId }.size
-        override suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean) {
+        override suspend fun requestedKindsSince(since: Long) =
+            state.receipts.filter { it.requestId != null && it.savedAt >= since }.flatMap { it.changes }.map { it.kind }
+        override suspend fun undoneSince(by: UndoneBy, since: Long) = state.receipts
+            .filter { state.undoneBy[it.changeId] == by && it.undoneAt!! >= since }.distinctBy { it.requestId }.size
+        override suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy?) {
             state = state.copy(
-                undoneByAssistant = if (byAssistant) state.undoneByAssistant + changeId else state.undoneByAssistant,
+                undoneBy = state.undoneBy + (changeId to by),
                 receipts = state.receipts.map { if (it.changeId == changeId) it.copy(undoneAt = undoneAt) else it },
             )
         }
