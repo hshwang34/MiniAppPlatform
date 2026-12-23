@@ -25,9 +25,12 @@ export interface Look {
   calm?: boolean;
 }
 
-// Runs before the platform's own start script, as the real bridge is there first too.
+// Runs before the platform's own start script, as the real bridge is there first too. The app gets no other
+// way to send. This keeps an app to what works on the phone. It is not a security boundary: Chrome's sandbox,
+// the closed network and the empty profile are what hold a hostile app.
 const BRIDGE = `(() => {
   const send = window.__miniappSend;
+  delete window.__miniappSend;
   window.miniappHost = { onmessage: null, postMessage(text) { send(String(text)); } };
 })();`;
 
@@ -44,13 +47,33 @@ export class AppBrowser {
     this.home = home;
   }
 
+  /**
+   * Tries again when Chrome fails to start. On a Mac, Chrome runs from a temporary copy of itself, and a start
+   * can crash when another Chrome closes and removes its copy at that moment.
+   */
   static async launch(): Promise<AppBrowser> {
     const home = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-browser-'));
+    for (let tries = 1; ; tries++) {
+      try {
+        return await AppBrowser.start(home);
+      } catch (error) {
+        if (tries === 3) {
+          await rm(home, { recursive: true, force: true, maxRetries: 5 });
+          throw error;
+        }
+        await pause(500);
+      }
+    }
+  }
+
+  private static async start(home: string): Promise<AppBrowser> {
     const server = await chromium.launchServer({
       ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' }),
       headless: true,
       // Playwright turns this off unless asked.
       chromiumSandbox: true,
+      // Otherwise Playwright ends the whole builder on a signal, before it can clean up and write its report.
+      handleSIGINT: false, handleSIGTERM: false, handleSIGHUP: false,
       // The builder's environment may hold keys.
       env: { PATH: '/usr/bin:/bin', HOME: home, TMPDIR: home },
       // As on the phone, everything that gets past the page rules meets a closed port.

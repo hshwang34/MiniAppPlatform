@@ -22,9 +22,11 @@ test('a slow or cancelled program ends with everything it started', async (t) =>
   assert.ok(!existsSync(join(folder, 'slow')) && !existsSync(join(folder, 'stopped')));
 });
 
-test('closing the terminal ends the browser too', async () => {
+for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) test(`${signal} ends the browser too, after the builder's own cleanup`, async () => {
   const builder = join(import.meta.dirname, '..');
   const cli = spawn(process.execPath, ['src/cli.ts', 'check', 'test/apps/books'], { cwd: builder });
+  let output = '';
+  for (const stream of [cli.stdout, cli.stderr]) stream.on('data', (data) => { output += data; });
   const ended = once(cli, 'exit');
   const everything = () => execFileSync('/bin/ps', ['-Ao', 'pid=,ppid=,command=']).toString().trim().split('\n')
     .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)!).map(([, pid, parent, command]) => ({ pid: Number(pid), parent: Number(parent), command: command! }));
@@ -33,9 +35,10 @@ test('closing the terminal ends the browser too', async () => {
   for (const until = Date.now() + 20_000; !browser.length && Date.now() < until; browser = chrome()) await new Promise((done) => setTimeout(done, 100));
   assert.ok(browser.length, 'the browser started');
   const helpers = everything().filter((p) => p.parent === browser[0]!.pid).map((p) => p.pid);
-  cli.kill('SIGHUP');
+  cli.kill(signal);
   const [code] = await ended;
-  assert.equal(code, 1);
+  assert.equal(code, 1, output);
+  assert.match(output, /Stopped\.\nFailed after: rules/, 'the result was still written');
   await new Promise((done) => setTimeout(done, 500));
   const left = everything().filter((p) => [browser[0]!.pid, ...helpers].includes(p.pid));
   assert.deepEqual(left, []);

@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { after, test } from 'node:test';
+import { dirname } from 'node:path';
+import { run } from '../src/process.ts';
+import { closeSandbox, prepareSandbox } from '../src/sandbox.ts';
+import { tempFolder } from './helpers.ts';
+
+after(closeSandbox);
+
+test('a sandboxed program cannot read another terminal, and has the devices it needs', async (t) => {
+  // `script` opens a new terminal, standing in for one the person has open.
+  const terminal = spawn('/usr/bin/script', ['-q', '/dev/null', '/bin/sh', '-c', 'tty; sleep 30'], { stdio: ['ignore', 'pipe', 'ignore'] });
+  t.after(() => terminal.kill('SIGKILL'));
+  const path = await new Promise<string>((done) => {
+    let text = '';
+    terminal.stdout.on('data', (data) => { text += data; const found = /\/dev\/ttys\d+/.exec(text); if (found) done(found[0]); });
+  });
+  const folder = await tempFolder(t);
+  const script = `
+    const { openSync, closeSync, readSync, writeSync, readdirSync, constants: c } = require('node:fs');
+    const attempt = (work) => { try { work(); return 'worked'; } catch (error) { return error.code; } };
+    const read = (path) => attempt(() => { const f = openSync(path, 'r'); readSync(f, Buffer.alloc(8)); closeSync(f); });
+    console.log(JSON.stringify({
+      terminal: attempt(() => closeSync(openSync(${JSON.stringify(path)}, c.O_RDONLY | c.O_NONBLOCK | c.O_NOCTTY))),
+      list: attempt(() => readdirSync('/dev')),
+      random: read('/dev/urandom'), zero: read('/dev/zero'), empty: read('/dev/null'),
+      discard: attempt(() => { const f = openSync('/dev/null', 'w'); writeSync(f, 'x'); closeSync(f); }),
+      shell: attempt(() => require('node:child_process').execFileSync('/bin/bash', ['-c', 'cat <(echo x) 2>/dev/null >/dev/null'])),
+    }));`;
+  const command = { argv: [process.execPath, '-e', script], cwd: folder, env: { PATH: '/usr/bin:/bin', HOME: folder } };
+  const open = await run(command, { timeoutMs: 20_000 });
+  const works = { random: 'worked', zero: 'worked', empty: 'worked', discard: 'worked', shell: 'worked' };
+  assert.deepEqual(JSON.parse(open.output), { terminal: 'worked', list: 'worked', ...works }, 'control: the attempts work without the sandbox');
+  const sandboxed = await prepareSandbox({ read: [dirname(dirname(process.execPath))], write: [folder] }, folder);
+  const held = await run(sandboxed(command), { timeoutMs: 20_000 });
+  assert.deepEqual(JSON.parse(held.output), { terminal: 'EPERM', list: 'EPERM', ...works });
+});

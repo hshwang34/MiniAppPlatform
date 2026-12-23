@@ -11,8 +11,10 @@ export interface Access {
 
 // What macOS programs need to start. None of it is personal.
 const SYSTEM = [
-  '/usr/lib', '/usr/share', '/usr/bin', '/bin', '/System/Library', '/System/Volumes/Preboot/Cryptexes', '/System/Cryptexes', '/dev',
+  '/usr/lib', '/usr/share', '/usr/bin', '/bin', '/System/Library', '/System/Volumes/Preboot/Cryptexes', '/System/Cryptexes',
   '/private/etc/ssl', '/private/var/db/timezone', '/private/var/db/dyld', '/private/var/select', '/Library/Preferences/Logging',
+  // Not all of /dev, which would include the person's other terminals.
+  '/dev/null', '/dev/zero', '/dev/random', '/dev/urandom', '/dev/fd', '/dev/dtracehelper',
 ];
 const literal = (path: string) => ({ path, literal: true as const });
 const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;

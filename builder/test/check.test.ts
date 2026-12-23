@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { AppBrowser } from '../src/browser/browser.ts';
@@ -9,7 +10,7 @@ import { FakeGateway } from '../src/gateway/fake.ts';
 import type { AppDescription } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
-import { template, withFiles } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
@@ -148,7 +149,24 @@ describe('checks', { concurrency: 3 }, () => {
     const gateway = new FakeGateway({ formatVersion: 1, id: 'a', name: 'A', version: '1', versionCode: 1, access: [], dataTypes: [], tools: [] });
     const page = await browser.open(new Map([['index.html', Buffer.from('<p>Hi</p>')]]), gateway.openScreen(), { now: '2026-07-15T08:00:00', zone: 'Pacific/Auckland' });
     assert.match(await page.page.evaluate(() => new Date().toString()), /^Wed Jul 15 2026 08:0/);
+    const bridge = () => page.page.evaluate(() => [typeof window.miniappHost, '__miniappSend' in window]);
+    assert.deepEqual(await bridge(), ['object', false], 'only the bridge the phone has too');
+    await page.page.reload();
+    assert.deepEqual(await bridge(), ['object', false]);
     await browser.close();
     assert.equal(seen(), '');
   });
+});
+
+test('a browser that crashes at its start is started again', async (t) => {
+  const folder = await tempFolder(t);
+  const starts = join(folder, 'starts');
+  // Crashes once, then becomes the real browser.
+  const flaky = join(folder, 'flaky');
+  await writeFile(flaky, `#!/bin/sh\necho x >> '${starts}'\n[ $(wc -l < '${starts}') -lt 2 ] && kill -ABRT $$\nexec '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' "$@"\n`, { mode: 0o755 });
+  process.env.MINIAPP_BROWSER = flaky;
+  t.after(() => { delete process.env.MINIAPP_BROWSER; });
+  const browser = await AppBrowser.launch();
+  await browser.close();
+  assert.equal(await readFile(starts, 'utf8'), 'x\nx\n');
 });

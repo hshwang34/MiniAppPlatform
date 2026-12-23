@@ -82,7 +82,7 @@ test('make an app, change it, then go back without losing anything saved since',
       agent: new ScriptedAgent([{ async act(h) { await h.call('submit_plan', PLAN); await h.write(write); } }]),
       accept: async (app) => void await versions.add(app), limits: { repairs: 0 },
     });
-    assert.equal(report.outcome, 'ready', report.message);
+    assert.equal(report.outcome, 'ready', `${report.message} ${JSON.stringify(report.checks.at(-1))}`);
   };
   await make('A book list', files(books));
 
