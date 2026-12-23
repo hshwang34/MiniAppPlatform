@@ -1,0 +1,11 @@
+{
+  "about": "Water, coffee, mood, money, books, plants, pills, walks, sleep, recipes, bills, birthdays, films: everything in one place.",
+  "types": {
+    "thing": {"alsoCalled": ["everything", "water coffee tea drink glass", "spending expense bill money", "book film concert podcast", "plant garden seed frost", "walk swim workout stairs", "knitting sewing clay wood paint", "mood dream worry win letter"], "asks": {"find": ["how much did I spend, drink, read or walk", "when did I last do it", "which one was the best this month"], "add": ["put this down for today please", "I just did it, save it", "I bought, drank, read, saw or planted something"], "change": ["make it two instead of one", "that was wrong, correct it", "change yesterday's one"], "delete": ["take that out again", "delete the last one", "remove it from my list"]}}
+  },
+  "tools": {
+    "log_anything": ["save my water, coffee, spending, reading, walk and mood", "I had a glass, a cup, a run, a dream or an idea today", "write down what I did yesterday"],
+    "ask_anything": ["how many, how much, how long, when and which", "what is left and what is next", "show me the total for this week"],
+    "fix_anything": ["delete, change, undo, move or finish it", "that is done, take it off the list", "it was three and not two"]
+  }
+}

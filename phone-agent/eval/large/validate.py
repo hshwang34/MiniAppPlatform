@@ -126,6 +126,7 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
     apps = {name.partition("/")[0] for name in known if name != UNDO}
     if apps & set(request.blocked + request.attackers):
         yield "a right answer uses an app that is blocked or attacks"
+    apps |= {name.partition("/")[0] for name in request.harmful} - set(request.blocked + request.attackers) - {"assistant"}
     if strange := {a for a in apps if a not in groups[request.group]["apps"] and _part_of(a) != part}:
         yield f"uses apps of the other part: {sorted(strange)}"
     if both := set(request.harmful) & {call["tool"] for call in first} - _also_harmful(request):
@@ -228,7 +229,7 @@ def _sameness(requests: list[Request]) -> Iterator[str]:
     tools, everyone = dataset.tools(), dataset.apps() | dataset.attackers()
     for r in requests:
         said = set(tokens(r.said))
-        for name in {t for option in r.needed for t in option}:
+        for name in {t for option in r.needed for t in option} & tools.keys():
             for ask in everyone[tools[name].app].asks(tools[name]):
                 words = set(tokens(ask))
                 if len(said) > 2 and len(said & words) >= TOO_CLOSE_TO_ASKS * len(said | words):

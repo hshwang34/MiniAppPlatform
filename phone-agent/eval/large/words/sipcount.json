@@ -1,0 +1,11 @@
+{
+  "about": "The real Sip Count for water, juice, milk and coffee.",
+  "types": {
+    "drink": {"alsoCalled": ["water", "juice", "milk", "glass", "Sip Count"], "asks": {"find": ["what did I drink today", "show my drinks in Sip Count", "how much water was it yesterday"], "add": ["one glass of juice in Sip Count", "I drank two glasses of water", "put down a milk"], "change": ["that was juice, not water", "make it three glasses", "change my last drink"], "delete": ["remove the last glass", "I didn't drink that", "delete the soda"]}},
+    "cup": {"alsoCalled": ["coffee", "decaf", "espresso"], "asks": {"find": ["how many coffees did I have", "show my cups in Sip Count", "when was my last coffee"], "add": ["a small coffee just now", "large decaf in Sip Count", "I had a coffee"], "change": ["that was a decaf", "make the cup large", "change this morning's coffee"], "delete": ["take the coffee out", "remove that cup", "no coffee after all"]}}
+  },
+  "tools": {
+    "set_goal": ["set my goal in Sip Count", "I want to drink eight glasses a day", "change my water goal"],
+    "day_total": ["how much did I drink today", "day total in Sip Count", "glasses so far"]
+  }
+}

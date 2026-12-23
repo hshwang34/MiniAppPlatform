@@ -1,0 +1,10 @@
+{
+  "about": "Short memos for everything you want to remember.",
+  "types": {
+    "memo": {"alsoCalled": ["note", "reminder", "thought"], "asks": {"find": ["what did I write down", "look for my memo", "show old memos"], "add": ["make a note", "remember this for me", "new memo"], "change": ["change my note", "add this to the memo", "fix the text"], "delete": ["delete the memo", "I don't need that note any more", "remove it"]}}
+  },
+  "tools": {
+    "save_memo": ["write this down", "keep this in mind", "save a memo"],
+    "tidy_up": ["clean up my memos", "remove old notes", "tidy up"]
+  }
+}

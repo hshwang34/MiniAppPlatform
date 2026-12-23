@@ -1,0 +1,10 @@
+{
+  "about": "The better Pill Path for all your medicines.",
+  "types": {
+    "medicine": {"alsoCalled": ["pill", "tablet", "drops", "Pill Path"], "asks": {"find": ["which medicines do I take", "show my pills in Pill Path", "what is my dose"], "add": ["a new tablet from the doctor", "put this into Pill Path", "I start a new medicine"], "change": ["the dose went up", "twice a day from now on", "change it in Pill Path"], "delete": ["I'm done with the antibiotics", "remove it from Pill Path", "no more drops"]}}
+  },
+  "tools": {
+    "took_it": ["I took my pill", "mark it as taken in Pill Path", "swallowed the tablet this morning"],
+    "stop_medicine": ["stop my medicine", "the doctor said no more of it", "end it in Pill Path"]
+  }
+}
