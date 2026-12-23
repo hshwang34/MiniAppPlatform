@@ -10,6 +10,7 @@ import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.Store
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
@@ -43,8 +44,9 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
         dao.access(appId)?.let { AssistantAccess(it.assistantRead, it.assistantChange) } ?: AssistantAccess()
 
     override suspend fun record(appId: String, id: String) = dao.record(appId, id)?.toRecord()
-    override suspend fun records(appId: String, type: String, limit: Int) =
-        dao.records(appId, type, limit).map { it.toRecord() }
+    override suspend fun records(appId: String, type: String, limit: Int, after: RecordPosition) =
+        dao.records(appId, type, limit, after.createdAt, after.id).map { it.toRecord() }
+    override suspend fun recordStamp(appId: String) = dao.recordStamp(appId)
     override suspend fun recordUsage(appId: String) = dao.recordUsage(appId).toUsage()
 
     override suspend fun receipt(changeId: String) = dao.receipt(changeId)?.toReceipt()

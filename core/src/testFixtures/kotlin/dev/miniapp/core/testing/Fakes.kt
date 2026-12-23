@@ -6,6 +6,7 @@ import dev.miniapp.core.Clock
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.ReadStore
 import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Store
@@ -77,9 +78,12 @@ class InMemoryStore : Store {
         }
 
         override suspend fun record(appId: String, id: String) = state.records[appId to id]
-        override suspend fun records(appId: String, type: String, limit: Int) = state.records.values
-            .filter { it.appId == appId && it.type == type }
-            .asReversed().sortedByDescending { it.createdAt }.take(limit)
+        override suspend fun records(appId: String, type: String, limit: Int, after: RecordPosition) =
+            state.records.values.filter { it.appId == appId && it.type == type }
+                .filter { it.createdAt < after.createdAt || it.createdAt == after.createdAt && it.id < after.id }
+                .sortedWith(compareByDescending<Record> { it.createdAt }.thenByDescending { it.id }).take(limit)
+        override suspend fun recordStamp(appId: String) = state.receipts.filter { it.appId == appId }
+            .let { all -> "${all.lastOrNull()?.changeId}:${all.count { it.undoneAt != null }}" }
         override suspend fun recordUsage(appId: String) = state.records.values.filter { it.appId == appId }
             .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun putRecord(record: Record) {

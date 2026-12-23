@@ -21,6 +21,7 @@ class ToolInputsTest {
     fun `turns typed text into arguments`() {
         val arguments = tool.argumentsFrom(mapOf("note" to "12", "value" to " 1.5 ", "count" to ""))
         assertEquals(mapOf("note" to JsonPrimitive("12"), "value" to JsonPrimitive(1.5)), arguments.toMap())
+        assertEquals("whole numbers stay whole", "45", "${tool.argumentsFrom(mapOf("value" to "45"))["value"]}")
     }
 
     @Test

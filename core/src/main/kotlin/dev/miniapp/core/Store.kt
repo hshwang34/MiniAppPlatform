@@ -95,13 +95,20 @@ interface ReadTransaction {
     suspend fun apps(): List<InstalledApp>
     suspend fun access(appId: String): AssistantAccess
     suspend fun record(appId: String, id: String): Record?
-    /** Newest first. */
-    suspend fun records(appId: String, type: String, limit: Int): List<Record>
+    /** Those after [after], newest first. Records made in the same millisecond are sorted by id. */
+    suspend fun records(
+        appId: String,
+        type: String,
+        limit: Int,
+        after: RecordPosition = RecordPosition.START,
+    ): List<Record>
     /** The size of an app's records, as the sum of [Record.sizeBytes]. */
     suspend fun recordUsage(appId: String): Usage
     suspend fun receipt(changeId: String): Receipt?
     /** Newest first, for one app or for all when [appId] is null. */
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
+    /** Differs after every save and undo in this app. */
+    suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
     suspend fun receiptUsage(appId: String): Usage
 }

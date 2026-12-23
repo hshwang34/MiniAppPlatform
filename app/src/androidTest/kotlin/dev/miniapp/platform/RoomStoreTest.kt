@@ -5,6 +5,7 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.ToolOutcome
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -66,6 +67,38 @@ class RoomStoreTest {
         assertEquals(listOf("a2", "b1"), store.read { it.receiptSummaries(null, 10) }.map { it.changeId })
         assertEquals(listOf("b1"), store.read { it.receiptSummaries("b", 10) }.map { it.changeId })
         assertEquals(receipt("a", "a2"), store.read { it.receipt("a2") })
+    }
+
+    @Test
+    fun recordsPageByTimeAndId() = runBlocking<Unit> {
+        putApp("a")
+        val times = mapOf("1" to 5L, "2" to 5L, "3" to 5L, "4" to 9L, "5" to 1L)
+        store.transaction { tx ->
+            for ((id, time) in times) tx.putRecord(record("a", id).copy(createdAt = time))
+        }
+        val type = record("a", "1").type
+        val seen = mutableListOf<String>()
+        var after = RecordPosition.START
+        while (true) {
+            val page = store.read { it.records("a", type, 2, after) }
+            seen += page.map { it.id }
+            after = page.lastOrNull()?.let { RecordPosition(it.createdAt, it.id) } ?: break
+        }
+        assertEquals(listOf("4", "3", "2", "1", "5"), seen)
+    }
+
+    @Test
+    fun theStampFollowsSavesAndUndoInOneApp() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val stamps = mutableListOf(store.read { it.recordStamp("a") })
+        store.transaction { it.addReceipt(receipt("a", "a1")) }
+        stamps += store.read { it.recordStamp("a") }
+        store.transaction { it.markUndone("a1", 1) }
+        stamps += store.read { it.recordStamp("a") }
+        assertEquals(3, stamps.toSet().size)
+        store.transaction { it.addReceipt(receipt("b", "b1")) }
+        assertEquals(stamps.last(), store.read { it.recordStamp("a") })
     }
 
     @Test

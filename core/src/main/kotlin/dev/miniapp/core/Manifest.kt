@@ -1,9 +1,13 @@
 package dev.miniapp.core
 
+import io.github.optimumcode.json.schema.FormatBehavior
 import io.github.optimumcode.json.schema.JsonSchema
+import io.github.optimumcode.json.schema.JsonSchemaLoader
+import io.github.optimumcode.json.schema.SchemaOption
 import io.github.optimumcode.json.schema.ValidationError
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -19,7 +23,12 @@ data class Manifest(
     val dataTypes: List<DataType>,
     val tools: List<Tool>,
 ) {
-    fun tool(name: String): Tool? = tools.find { it.name == name }
+    internal val basicTools: List<BasicTool> by lazy { BasicTool.of(this) }
+
+    /** Everything the assistant can call: the platform's tools for this app's data, then the app's own. */
+    val offeredTools: List<Tool> get() = basicTools.map { it.tool } + tools
+
+    fun tool(name: String): Tool? = offeredTools.find { it.name == name }
 
     fun dataType(name: String): DataType? = dataTypes.find { it.name == name }
 
@@ -62,7 +71,18 @@ data class Manifest(
 data class AccessRequest(val capability: String, val reason: String)
 
 @Serializable
-data class DataType(val name: String, val title: String, val schema: JsonObject)
+data class DataType(
+    val name: String,
+    val title: String,
+    val schema: JsonObject,
+    /** What the platform may offer for this data without running the app. */
+    val basicTools: Set<BasicAction> = BasicAction.entries.toSet(),
+) {
+    internal val properties: Map<String, JsonObject>
+        get() = (schema["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
+}
+
+enum class ToolProvider { PLATFORM, APP }
 
 /** Follows the MCP tool shape. */
 @Serializable
@@ -72,6 +92,8 @@ data class Tool(
     val description: String,
     val inputSchema: JsonObject,
     val annotations: ToolAnnotations,
+    /** Set by the platform. A package can't claim it. */
+    @Transient val provider: ToolProvider = ToolProvider.APP,
 ) {
     val label: String get() = title ?: annotations.title ?: name
     val readOnly: Boolean get() = annotations.readOnly
@@ -88,7 +110,10 @@ data class ToolAnnotations(
 
 /** Returns a description of the first problem, or null when [value] fits [schema]. */
 internal fun firstProblem(schema: JsonObject, value: JsonElement): String? =
-    firstProblem(JsonSchema.fromJsonElement(schema), value)
+    firstProblem(checkingFormats.fromJsonElement(schema), value)
+
+private val checkingFormats = JsonSchemaLoader.create()
+    .withSchemaOption(SchemaOption.FORMAT_BEHAVIOR_OPTION, FormatBehavior.ANNOTATION_AND_ASSERTION)
 
 private fun firstProblem(schema: JsonSchema, value: JsonElement): String? {
     val errors = mutableListOf<ValidationError>()

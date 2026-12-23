@@ -1,7 +1,11 @@
 package dev.miniapp.core
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /**
@@ -14,8 +18,13 @@ class AppSession internal constructor(
     private val scope: AppScope,
     internal val reader: RecordReader,
     internal val writer: RecordWriter?,
+    /** Emits when someone other than this app's open screen changed the app's data. */
+    internal val changedElsewhere: Flow<Unit> = emptyFlow(),
 ) {
     val app: InstalledApp get() = scope.app
+
+    internal fun requireWriter() = writer
+        ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
     fun close() {
         scope.closed = true
@@ -38,8 +47,13 @@ internal class AppScope(val app: InstalledApp, val manifest: Manifest, val forAs
     fun requireType(type: String): DataType = manifest.dataType(type)
         ?: refuse(RefusalCode.INVALID_INPUT, "${app.name} has no data type called $type.")
 
-    suspend fun requireRecord(tx: ReadTransaction, id: String, expectedVersion: Long? = null): Record {
-        val record = tx.record(app.appId, id)
+    suspend fun requireRecord(
+        tx: ReadTransaction,
+        id: String,
+        expectedVersion: Long? = null,
+        type: String? = null,
+    ): Record {
+        val record = tx.record(app.appId, id)?.takeIf { type == null || it.type == type }
             ?: refuse(RefusalCode.RECORD_NOT_FOUND, "This item no longer exists.")
         if (expectedVersion != null && record.version != expectedVersion) {
             refuse(RefusalCode.RECORD_CHANGED, "This item has changed since it was opened.")
@@ -51,11 +65,30 @@ internal class AppScope(val app: InstalledApp, val manifest: Manifest, val forAs
 /** Reads one app's records. It holds only a [ReadStore], which has no way to write. */
 internal class RecordReader(private val scope: AppScope, private val store: ReadStore) {
 
-    suspend fun list(type: String, limit: Int): List<Record> {
+    /**
+     * Newest first. Read to the end, the pages hold every record that existed all along exactly once,
+     * whatever was added or deleted in between.
+     */
+    suspend fun list(type: String, limit: Int, cursor: String? = null): RecordPage {
         if (limit !in 1..MAX_LIST) {
             refuse(RefusalCode.INVALID_INPUT, "The limit must be between 1 and $MAX_LIST.")
         }
-        return read { it.records(scope.app.appId, scope.requireType(type).name, limit) }
+        val query = "list:${scope.requireType(type).name}"
+        val from = cursor?.let { Cursor.decode(it, query) }
+        return read { tx ->
+            val stamp = tx.stamp(scope.app.appId)
+            val records = tx.records(scope.app.appId, type, limit + 1, from?.position ?: RecordPosition.START)
+            val shown = records.take(limit)
+            val next = if (records.size <= limit) null else shown.last().let {
+                Cursor(query, key = null, it.createdAt, it.id, from?.stamp ?: stamp).encode()
+            }
+            RecordPage(shown, next, changed = from != null && from.stamp != stamp)
+        }
+    }
+
+    /** Looking through a full app takes a moment, so this stays off the caller's thread. */
+    suspend fun find(query: RecordQuery): RecordPage = withContext(Dispatchers.Default) {
+        read { query.run(it, scope.app.appId) }
     }
 
     suspend fun get(id: String): Record = read { scope.requireRecord(it, id) }
@@ -77,14 +110,23 @@ internal abstract class RecordWriter(
     private val newId: () -> String,
     private val clock: Clock,
 ) {
+    private var lastTime = 0L
+
     suspend fun create(type: String, data: JsonObject): RecordChange = handle { _ ->
         RecordChange(
             kind = ChangeKind.CREATE,
             recordId = newId(),
             type = type,
             typeTitle = checkData(type, data).title,
-            after = Snapshot(version = 1, createdAt = clock.wallMillis(), data),
+            after = Snapshot(version = 1, createdAt = nextTime(), data),
         )
+    }
+
+    /** Several records made at once keep their order. */
+    private fun nextTime(): Long {
+        val now = clock.wallMillis()
+        lastTime = if (lastTime - now in 0..MAX_AHEAD_MILLIS) lastTime + 1 else now
+        return lastTime
     }
 
     suspend fun update(id: String, expectedVersion: Long, data: JsonObject): RecordChange = handle { tx ->
@@ -99,8 +141,33 @@ internal abstract class RecordWriter(
         )
     }
 
-    suspend fun delete(id: String, expectedVersion: Long): RecordChange = handle { tx ->
-        val current = scope.requireRecord(tx, id, expectedVersion)
+    /** Changes only the fields in [set] and [remove]. The record must be of the given [type]. */
+    suspend fun change(
+        type: String,
+        id: String,
+        expectedVersion: Long,
+        set: JsonObject,
+        remove: Set<String>,
+    ): RecordChange = handle { tx ->
+        if (set.keys.any { it in remove }) {
+            refuse(RefusalCode.INVALID_INPUT, "A field can't be changed and emptied at the same time.")
+        }
+        val current = scope.requireRecord(tx, id, expectedVersion, type)
+        val data = JsonObject(current.data + set - remove)
+        if (data == current.data) refuse(RefusalCode.INVALID_INPUT, "This would not change anything.")
+        RecordChange(
+            kind = ChangeKind.UPDATE,
+            recordId = id,
+            type = type,
+            typeTitle = checkData(type, data).title,
+            before = current.snapshot(),
+            after = Snapshot(current.version + 1, current.createdAt, data),
+        )
+    }
+
+    /** @param type when given, refuses a record of any other type. */
+    suspend fun delete(id: String, expectedVersion: Long, type: String? = null): RecordChange = handle { tx ->
+        val current = scope.requireRecord(tx, id, expectedVersion, type)
         RecordChange(
             kind = ChangeKind.DELETE,
             recordId = id,
@@ -127,6 +194,7 @@ internal abstract class RecordWriter(
 
     companion object {
         const val MAX_RECORD_BYTES = 64 * 1024
+        private const val MAX_AHEAD_MILLIS = 1_000L
     }
 }
 

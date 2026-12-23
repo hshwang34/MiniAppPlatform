@@ -107,9 +107,17 @@ interface PlatformDao {
 
     @Query(
         "SELECT * FROM records WHERE appId = :appId AND type = :type " +
-            "ORDER BY createdAt DESC, rowid DESC LIMIT :limit",
+            "AND createdAt <= :createdAt AND (createdAt < :createdAt OR id < :id) " +
+            "ORDER BY createdAt DESC, id DESC LIMIT :limit",
     )
-    suspend fun records(appId: String, type: String, limit: Int): List<RecordRow>
+    suspend fun records(appId: String, type: String, limit: Int, createdAt: Long, id: String): List<RecordRow>
+
+    // Every save adds a receipt and every undo marks one, so together these change with the data.
+    @Query(
+        "SELECT COALESCE((SELECT changeId FROM receipts WHERE appId = :appId ORDER BY position DESC LIMIT 1), '') " +
+            "|| ':' || COUNT(undoneAt) FROM receipts WHERE appId = :appId",
+    )
+    suspend fun recordStamp(appId: String): String
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM records WHERE appId = :appId")
     suspend fun recordUsage(appId: String): UsageRow

@@ -40,7 +40,13 @@
         "properties": {
           "name": { "$ref": "#/$defs/identifier" },
           "title": { "$ref": "#/$defs/label" },
-          "schema": { "$ref": "#/$defs/objectSchema" }
+          "schema": { "$ref": "#/$defs/objectSchema" },
+          "basicTools": {
+            "description": "The tools the platform may offer for this data type without running the app. All four by default. Leave some out when only the app's own code knows the rules for this data.",
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "enum": ["find", "add", "change", "delete"] }
+          }
         }
       }
     },
@@ -100,6 +106,10 @@
         "title": { "$ref": "#/$defs/label" },
         "description": { "$ref": "#/$defs/text" },
         "default": true,
+        "format": {
+          "description": "For text only: a day such as 2026-01-31, or a time with its offset such as 2026-01-31T09:00:00Z.",
+          "enum": ["date", "date-time"]
+        },
         "enum": { "type": "array", "minItems": 1, "maxItems": 100 },
         "const": true,
         "minimum": { "type": "number" },

@@ -6,6 +6,9 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -43,7 +46,11 @@ sealed interface ToolOutcome {
     val forAssistant: JsonObject
 
     /** Holds the app's own result. Only used while the assistant may read the app. */
-    data class Completed(val result: JsonObject) : ToolOutcome {
+    data class Completed(
+        val result: JsonObject,
+        /** The same result for the person, when a platform tool found something. */
+        val found: FoundItems? = null,
+    ) : ToolOutcome {
         override val forAssistant get() = result
     }
 
@@ -99,6 +106,9 @@ class Gateway(
     /** Goes up whenever apps, access or saved data change. */
     val version: StateFlow<Int> = _version.asStateFlow()
 
+    /** How often each app's data was changed by anything but its own open screen. */
+    private val changesElsewhere = MutableStateFlow<Map<String, Int>>(emptyMap())
+
     // Installing
 
     suspend fun install(pkg: VerifiedPackage): InstalledApp {
@@ -119,6 +129,7 @@ class Gateway(
                     "This version of ${current.name} is already installed.",
                 )
             }
+            if (manifest.name != current?.name) tx.requireDistinctName(manifest)
             val app = InstalledApp(
                 appId = current?.appId ?: newId(),
                 packageId = manifest.id,
@@ -140,6 +151,16 @@ class Gateway(
         files.deleteOtherRevisions(installed.appId, installed.revision)
         changed()
         return installed
+    }
+
+    private suspend fun ReadTransaction.requireDistinctName(manifest: Manifest) {
+        val other = apps().find { it.packageId != manifest.id && looksTwice(listOf(it.name, manifest.name)) }
+            ?: return
+        refuse(
+            RefusalCode.PACKAGE_NAME_TAKEN,
+            "You already have a different mini-app called ${other.name}. This one was not installed, " +
+                "because its name looks the same.",
+        )
     }
 
     suspend fun apps(): List<InstalledApp> = store.read { it.apps() }
@@ -186,19 +207,24 @@ class Gateway(
             },
             saved = ::changed,
         )
-        return AppSession(scope, RecordReader(scope, store.readOnly), writer)
+        // Only this app's changes, because an app must not notice when another one is used.
+        val changes = changesElsewhere.map { it[appId] ?: 0 }.distinctUntilChanged().drop(1).map { }
+        return AppSession(scope, RecordReader(scope, store.readOnly), writer, changes)
     }
 
     // Tools
 
     /**
-     * Runs a tool for the assistant. A changing tool only ever produces a proposal, and only when it
+     * Runs a tool for the assistant. The platform's own tools run here and never start the app's code.
+     *
+     * A changing tool only ever produces a proposal, and only when it
      * finishes: after an error, a crash or a time-out its staged changes are dropped with the session.
      */
     suspend fun callTool(appId: String, toolName: String, arguments: JsonObject): ToolOutcome {
         val app = app(appId)
         val manifest = Manifest.parse(app.manifestText)
-        val tool = manifest.tool(toolName)
+        val basic = manifest.basicTools.find { it.tool.name == toolName }
+        val tool = basic?.tool ?: manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
         val offBefore = store.transaction {
             it.requireToolAccess(app, tool)
@@ -211,9 +237,11 @@ class Gateway(
         val scope = AppScope(app, manifest, forAssistant = true)
         val writer = if (tool.readOnly) null else StagingWriter(scope, newId, clock, store.readOnly)
         val session = AppSession(scope, RecordReader(scope, store.readOnly), writer)
-        val result = try {
-            toolLock.withLock {
-                withTimeout(TOOL_TIMEOUT_MILLIS) { executor.execute(ToolCall(session, tool, arguments, newId())) }
+        val completed = try {
+            if (basic != null) basic.run(session, arguments) else toolLock.withLock {
+                withTimeout(TOOL_TIMEOUT_MILLIS) {
+                    ToolOutcome.Completed(executor.execute(ToolCall(session, tool, arguments, newId())))
+                }
             }
         } catch (e: TimeoutCancellationException) {
             throw Refusal(
@@ -224,7 +252,7 @@ class Gateway(
         } finally {
             session.close()
         }
-        if ((result["isError"] as? JsonPrimitive)?.content == "true") refuse(
+        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") refuse(
             RefusalCode.TOOL_FAILED,
             "${app.name} could not finish ${tool.label}. Nothing was saved.",
         )
@@ -242,7 +270,7 @@ class Gateway(
             if (changes.isEmpty()) {
                 // The result is written by the app and may hold its data, even if it read none just now.
                 val mayRead = tx.access(app.appId).read && off.read == offBefore.read
-                return@transaction if (mayRead) ToolOutcome.Completed(result) else ToolOutcome.NothingToChange
+                return@transaction if (mayRead) completed else ToolOutcome.NothingToChange
             }
             val now = clock.monotonicMillis()
             waiting.values.removeIf { now - it.expiresAt > FORGET_EXPIRED_AFTER_MILLIS }
@@ -291,6 +319,7 @@ class Gateway(
             used?.let { waiting[changeId] = it } // The save was rolled back.
             throw e
         }
+        used?.let { changedElsewhere(it.appId) }
         changed()
         return receipt
     }
@@ -311,7 +340,7 @@ class Gateway(
 
     /** Reverses a saved change completely, or refuses and changes nothing. */
     suspend fun undo(changeId: String) {
-        store.transaction { tx ->
+        val appId = store.transaction { tx ->
             val receipt = tx.receipt(changeId)
                 ?: refuse(
                     RefusalCode.UNDO_NOT_POSSIBLE,
@@ -344,9 +373,14 @@ class Gateway(
             }
             tx.requireRoom(receipt.appId, receipt.appName, usageBefore)
             tx.markUndone(changeId, now)
+            receipt.appId
         }
+        changedElsewhere(appId)
         changed()
     }
+
+    private fun changedElsewhere(appId: String) =
+        changesElsewhere.update { it + (appId to (it[appId] ?: 0) + 1) }
 
     private fun changed() = _version.update { it + 1 }
 
