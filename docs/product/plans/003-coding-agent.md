@@ -35,7 +35,7 @@ Read from local branch `stage-1-gateway` at `d032015`, then compared with `651de
 2. **One shared source for page rules.** Move the policy headers and start script from Kotlin constants to a resource file that the builder also reads. Until then we keep a copy and a test that compares the two.
 3. **Shared bridge examples.** A JSON file of requests and expected replies, run against both the Kotlin bridge and our fake.
 
-D-018 (basic data tools from the gateway) is not built yet. Until it is, the agent writes every tool. Afterwards the instructions change to "write only custom tools". Nothing else here depends on it.
+All three are done, or covered by a test that compares the copies. The gateway also has its basic data tools now (D-018), so the agent declares its dates and writes a tool only for what the basic ones can't do. If its own tool replaces a basic one, it leaves that one out (D-031, proposed).
 
 ## 2. The generation loop
 
@@ -388,11 +388,11 @@ New code goes in `builder/` (`src/`, `template/`, `evals/`), with shared example
 | 2 | **Interface and ScriptedAgent**, limits, cancelling, run report | Limit and cancel cases pass | **Done** |
 | 3 | **Sandboxed build and file rules** | Hostile build cases pass | **Done** |
 | 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Done**, with the Blue pencil look as the default |
-| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Mostly done.** `core/` doesn't run the shared examples yet |
+| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Done.** Both gateways pass the shared examples |
 | 6 | **Compatibility check, sample data, versions, going back** | Every allowed and refused change is tested | **Done** on the merged format |
 | 7 | **Claude adapter, instructions, plan and review steps** | A small app passes from a prompt | **Yes**, unsigned. Needs the API key. The instructions are written but untested |
 | 8 | **Signing and delivery** | The Kotlin reader accepts a package made by the builder | **Done up to the emulator.** The real reader accepted two packages and refused altered copies |
-| 9 | **Record paging** in the gateway and client | 366 days are read in full by both gateways | No. Best handled by the stage 1 writer |
+| 9 | **Record paging** in the gateway and client | 366 days are read in full by both gateways | **Done** |
 | 10 | **Tune on five prompts** | Results recorded, limits adjusted | No |
 | 11 | **opencode trial** | One small app passes, gaps written down | **Yes**, after 2 to 5 |
 | 12 | **Final test:** all prompts, owner review, emulator | Every acceptance criterion has evidence | No |
@@ -419,7 +419,7 @@ Proposed, for the owner or lead to confirm:
 4. App updates may only add to the data format. Going back publishes old code as a new version.
 5. Generated apps use a fixed set of libraries and never install packages.
 6. Packages reach the emulator through Downloads and the normal Install button.
-7. `records/list` gains paging before the Life in Pixels proof.
+7. `records/list` gains paging before the Life in Pixels proof. (Done)
 8. The key relay passes on only known fields, plain content and tools that run on this computer. The Claude API can itself fetch web addresses and call other servers, which would be a way out of the sandbox.
 9. The builder reads a running agent's folder only through a sandboxed copy. The agent could otherwise swap a folder for a link while its files are being read.
 10. "Today" in every check is a fixed date, tried in two time zones that are both on a different day in UTC.
