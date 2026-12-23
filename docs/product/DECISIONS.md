@@ -448,7 +448,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The owner chose the Board on 2026-12-22 and wants people to change it by pressing a tile, which comes later. Each app's place and size is saved from the start. New apps go to the end, so that nothing moves by itself. Still open: how an app supplies its tile picture, and how an app that is still being made appears.
 
-## D-038: Let each app make its own widget, and run each one in its own process
+## D-039: Let each app make its own widget, and run each one in its own process
 
 **Status:** Proposed · **Date:** 2026-12-22
 

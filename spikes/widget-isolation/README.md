@@ -1,6 +1,6 @@
 # Widget isolation probe (throwaway)
 
-Tests D-038: can several mini-app widgets run on the homepage without affecting each other? Not product code.
+Tests D-039: can several mini-app widgets run on the homepage without affecting each other? Not product code.
 
 ## What it does
 
