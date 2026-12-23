@@ -120,6 +120,7 @@ export class AppPage {
     this.session = session;
     this.origin = origin;
     this.end = end;
+    session.push = (text) => this.deliver(text);
   }
 
   note(problem: string) {
@@ -132,10 +133,13 @@ export class AppPage {
     this.lastMessage = Date.now();
     if (++this.messages > MAX_MESSAGES) return this.note('The app sent too many requests and was stopped.');
     const reply = this.session.receive(text);
-    if (reply === undefined) return;
+    if (reply !== undefined) this.deliver(reply);
+  }
+
+  private deliver(text: string) {
     this.open++;
     // Not awaited: a stuck page would never answer.
-    page.evaluate((data) => window.miniappHost.onmessage?.({ data } as MessageEvent<string>), reply)
+    this.page.evaluate((data) => window.miniappHost.onmessage?.({ data } as MessageEvent<string>), text)
       .catch(() => {}).finally(() => { this.open--; this.lastMessage = Date.now(); });
   }
 

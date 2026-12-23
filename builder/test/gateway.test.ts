@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { FakeGateway, type Session } from '../src/gateway/fake.ts';
+import { FakeGateway, RECORDS_CHANGED, type Session } from '../src/gateway/fake.ts';
 import type { DataType, JsonObject, Manifest, Tool } from '../src/manifest.ts';
 
-interface Exchange { send: object; result?: unknown; error?: { code: number; reason?: string }; allowExtra?: string[] }
+interface Exchange { send: object; result?: unknown; error?: { code: number; reason?: string } }
 const examples = JSON.parse(readFileSync(join(import.meta.dirname, '../contract/bridge-examples.json'), 'utf8')) as {
   dataTypes: DataType[]; sessions: { name: string; as: 'screen' | 'readOnlyTool' | 'changingTool'; exchanges: Exchange[] }[];
 };
@@ -28,7 +28,7 @@ for (const session of examples.sessions) {
       if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fill(v)]));
       return value;
     };
-    const match = (want: unknown, got: unknown, place: string, extra: string[] = []) => {
+    const match = (want: unknown, got: unknown, place: string) => {
       if (want === '*') return assert.notEqual(got, undefined, place);
       if (typeof want === 'string' && want.startsWith('$') && !names.has(want)) return void names.set(want, got);
       if (Array.isArray(want)) {
@@ -36,7 +36,7 @@ for (const session of examples.sessions) {
         return want.forEach((w, i) => match(w, (got as unknown[])[i], `${place}[${i}]`));
       }
       if (want && typeof want === 'object') {
-        const seen = Object.keys(got as object).filter((k) => !extra.includes(k)).sort();
+        const seen = Object.keys(got as object).sort();
         assert.deepEqual(seen, Object.keys(want).sort(), place);
         return Object.entries(want).forEach(([k, w]) => match(w, (got as JsonObject)[k], `${place}.${k}`));
       }
@@ -48,7 +48,7 @@ for (const session of examples.sessions) {
       if (exchange.error) {
         assert.equal(answer.error?.code, exchange.error.code, JSON.stringify(exchange));
         assert.equal(answer.error.data?.reason, exchange.error.reason);
-      } else match(exchange.result, answer.result, `exchange ${i}`, exchange.allowExtra);
+      } else match(exchange.result, answer.result, `exchange ${i}`);
     });
   });
 }
@@ -66,6 +66,7 @@ test('366 days are read in full, newest first, through pages', () => {
     days.push(...result.records.map((r: { data: { day: string } }) => r.data.day));
     cursor = result.nextCursor;
   } while (cursor);
+  assert.equal(days.length, 366);
   assert.equal(new Set(days).size, 366);
   assert.equal(days[0], '2028-12-31');
   assert.equal(days.at(-1), '2028-01-01');
@@ -116,6 +117,42 @@ test('a proposed edit is refused if the item changed in the meantime, and only a
   const { changes } = await page.outcome();
   ask(gateway.openScreen(), 'records/update', { id: item!.id, expectedVersion: 1, data: { ...item!.data, day: '2026-02-02' } });
   assert.throws(() => gateway.confirm(changes), { reason: 'RECORD_CHANGED' });
+});
+
+test("an app's records.all gives all 366 items once, even when one is added on the way", async () => {
+  const gateway = new FakeGateway(manifest);
+  gateway.seed('mood', Array.from({ length: 366 }, () => mood(1).data));
+  const page = gateway.openScreen();
+  let asked = 0;
+  const host = {
+    onmessage: null as null | ((event: { data: string }) => void),
+    postMessage(text: string) {
+      const reply = page.receive(text);
+      if (++asked === 2) gateway.confirm([{ kind: 'create', id: 'new', type: 'mood', after: mood(2).data }]);
+      if (reply) queueMicrotask(() => host.onmessage!({ data: reply }));
+    },
+  };
+  Object.assign(globalThis, { window: { miniappHost: host } });
+  const { connect, records } = await import(new URL('../template/src/kit/host.ts', import.meta.url).href);
+  connect({});
+  const all: { id: string }[] = await records.all('mood');
+  assert.equal(all.length, 367);
+  assert.equal(new Set(all.map((r) => r.id)).size, 367);
+  assert.equal(all[0]!.id, 'new');
+  assert.equal(page.reads, 4, 'it started again');
+});
+
+test('only an open screen hears about changes it did not make', () => {
+  const gateway = new FakeGateway(manifest);
+  const [open, closed] = [gateway.openScreen(), gateway.openScreen()];
+  const heard: string[] = [];
+  open.push = (text) => heard.push(text);
+  closed.push = () => assert.fail('closed');
+  closed.closed = true;
+  ask(open, 'records/create', mood(1));
+  assert.deepEqual(heard, []);
+  gateway.confirm([{ kind: 'create', id: 'a', type: 'mood', after: mood(2).data }]);
+  assert.deepEqual(heard, [RECORDS_CHANGED]);
 });
 
 test('size limits and unreadable messages', () => {

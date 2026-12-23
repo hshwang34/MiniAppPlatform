@@ -3,20 +3,21 @@ import { firstProblem, toolLabel, type Json, type JsonObject, type Manifest, typ
 
 /**
  * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows
- * `core/`: a test compares the limits, and `contract/bridge-examples.json` is there for both to pass.
- *
- * `cursor` and `nextCursor` in `records/list` are proposed and not in `core/` yet, so for now a real app sees only the newest 200.
+ * `core/`: a test compares the limits, and both must pass `contract/bridge-examples.json`. The platform's
+ * basic data tools are not here, because they never start the app.
  */
 export interface SavedRecord { id: string; type: string; version: number; createdAt: number; updatedAt: number; data: JsonObject }
-export interface Change { kind: 'create' | 'update' | 'delete'; id: string; type: string; before?: JsonObject; after?: JsonObject; expectedVersion?: number }
+export interface Change { kind: 'create' | 'update' | 'delete'; id: string; type: string; createdAt?: number; before?: JsonObject; after?: JsonObject; expectedVersion?: number }
 export interface ToolOutcome { text: string; result: JsonObject; changes: Change[] }
 
 export const TOOL_TIMEOUT_MS = 10_000;
 export const LIMITS = {
   MAX_LIST: 200, MAX_STAGED: 20, MAX_RECORDS: 10_000, MAX_RECORD_BYTES: 64 * 1024, MAX_RECORDS_BYTES: 8 * 1024 * 1024,
-  MAX_MESSAGE_CHARS: 256 * 1024, MAX_PREVIEW_FIELDS: 60, MAX_PREVIEW_CHARS: 10_000,
+  MAX_CHARS: 4096, MAX_MESSAGE_CHARS: 256 * 1024, MAX_PREVIEW_FIELDS: 60, MAX_PREVIEW_CHARS: 10_000,
 };
-const { MAX_LIST, MAX_STAGED, MAX_RECORDS, MAX_RECORD_BYTES, MAX_RECORDS_BYTES, MAX_MESSAGE_CHARS, MAX_PREVIEW_FIELDS, MAX_PREVIEW_CHARS } = LIMITS;
+const { MAX_LIST, MAX_STAGED, MAX_RECORDS, MAX_RECORD_BYTES, MAX_RECORDS_BYTES, MAX_CHARS, MAX_MESSAGE_CHARS, MAX_PREVIEW_FIELDS, MAX_PREVIEW_CHARS } = LIMITS;
+/** Tells the page to read its data again. */
+export const RECORDS_CHANGED = '{"jsonrpc":"2.0","method":"notifications/records/changed"}';
 
 export class Refusal extends Error {
   readonly reason: string;
@@ -30,10 +31,13 @@ const size = (data: JsonObject) => Buffer.byteLength(JSON.stringify(data));
 
 export class FakeGateway {
   readonly manifest: Manifest;
-  /** Oldest first. */
   private readonly saved = new Map<string, SavedRecord>();
   private bytes = 0;
   private readonly now: () => number;
+  private lastTime = 0;
+  private readonly screens: Session[] = [];
+  /** Goes up with every change. */
+  stamp = 0;
 
   constructor(manifest: Manifest, options: { now?: () => number } = {}) {
     this.manifest = manifest;
@@ -41,20 +45,23 @@ export class FakeGateway {
   }
 
   /** Puts in records as an older version of the app may have left them, so they are not checked. */
-  seed(type: string, items: JsonObject[], createdAt: (index: number) => number = () => this.now()) {
+  seed(type: string, items: JsonObject[], createdAt: (index: number) => number = () => this.time()) {
     items.forEach((data, i) => {
       const at = createdAt(i);
       this.put({ id: randomUUID(), type, version: 1, createdAt: at, updatedAt: at, data });
     });
   }
 
+  /** Newest first, and by ID when two have the same time. */
   all(type?: string): SavedRecord[] {
     return [...this.saved.values()].filter((r) => type === undefined || r.type === type)
-      .map((r, i) => ({ r, i })).sort((a, b) => b.r.createdAt - a.r.createdAt || b.i - a.i).map(({ r }) => r);
+      .sort((a, b) => b.createdAt - a.createdAt || (a.id < b.id ? 1 : -1));
   }
 
   openScreen(): Session {
-    return new Session(this, (change) => this.save([change]));
+    const screen = new Session(this, (change) => this.save([change]));
+    this.screens.push(screen);
+    return screen;
   }
 
   openTool(tool: Tool, input: JsonObject): ToolSession {
@@ -71,14 +78,21 @@ export class FakeGateway {
       }
     }
     this.save(changes);
+    this.changedElsewhere();
+  }
+
+  /** An open screen hears about changes it did not make itself. */
+  changedElsewhere() {
+    for (const screen of this.screens) if (!screen.closed) screen.push?.(RECORDS_CHANGED);
   }
 
   record(id: string): SavedRecord | undefined {
     return this.saved.get(id);
   }
 
+  /** Never the same twice, so items saved at once keep their order. */
   time() {
-    return this.now();
+    return this.lastTime = Math.max(this.now(), this.lastTime + 1);
   }
 
   private put(record: SavedRecord) {
@@ -93,6 +107,7 @@ export class FakeGateway {
     if ((added && this.saved.size + added > MAX_RECORDS) || (growth > 0 && this.bytes + growth > MAX_RECORDS_BYTES)) {
       refuse('LIMIT_REACHED', `${this.manifest.name} has no room for more. Nothing was saved.`);
     }
+    this.stamp++;
     for (const change of changes) {
       const old = this.saved.get(change.id);
       if (change.kind === 'delete') {
@@ -100,7 +115,7 @@ export class FakeGateway {
         this.bytes -= size(old!.data);
       } else {
         const at = this.now();
-        this.put({ id: change.id, type: change.type, version: (old?.version ?? 0) + 1, createdAt: old?.createdAt ?? at, updatedAt: at, data: change.after! });
+        this.put({ id: change.id, type: change.type, version: (old?.version ?? 0) + 1, createdAt: old?.createdAt ?? change.createdAt ?? this.time(), updatedAt: at, data: change.after! });
       }
     }
   }
@@ -113,6 +128,10 @@ export class Session {
   private readonly handle: ((change: Change) => void) | undefined;
   /** Every refusal the page caused, for the checks. */
   readonly refusals: Refusal[] = [];
+  /** How often the page asked for saved data. */
+  reads = 0;
+  /** Sends the page a message it did not ask for. Set by whoever shows the page. */
+  push?: (text: string) => void;
 
   constructor(gateway: FakeGateway, handle: ((change: Change) => void) | undefined) {
     this.gateway = gateway;
@@ -142,12 +161,15 @@ export class Session {
     const object = (name: string) => (isObject(params[name]) ? params[name] : refuse('INVALID_INPUT', `"${name}" must be an object.`)) as JsonObject;
     switch (method) {
       case 'records/list': return this.list(text('type'), params.limit === undefined ? 50 : whole('limit'), params.cursor);
-      case 'records/get': return { ...this.need(text('id')) };
+      case 'records/get': {
+        this.reads++;
+        return { ...this.need(text('id')) };
+      }
       case 'records/create': {
         this.needWriter();
         const type = text('type'), data = object('data');
         this.checkData(type, data);
-        return this.change({ kind: 'create', id: randomUUID(), type, after: data });
+        return this.change({ kind: 'create', id: randomUUID(), type, createdAt: this.gateway.time(), after: data });
       }
       case 'records/update': {
         this.needWriter();
@@ -174,15 +196,17 @@ export class Session {
     if (limit < 1 || limit > MAX_LIST) refuse('INVALID_INPUT', `The limit must be between 1 and ${MAX_LIST}.`);
     this.live();
     this.typeOf(type);
-    const all = this.gateway.all(type);
-    let from = 0;
-    if (cursor !== undefined) {
-      from = all.findIndex((r) => r.id === cursor) + 1;
-      if (from === 0) refuse('INVALID_INPUT', 'This list has changed. Load it again.');
-    }
-    const records = all.slice(from, from + limit);
-    const more = from + limit < all.length;
-    return { records: records.map((r) => ({ ...r })), ...(more ? { nextCursor: records.at(-1)!.id } : {}) };
+    this.reads++;
+    const { stamp } = this.gateway;
+    const from = cursor === undefined || cursor === null ? undefined : readCursor(cursor, type);
+    // By position and not by count, so that adding and deleting in the meantime skips and repeats nothing.
+    const rest = this.gateway.all(type).filter((r) => !from || r.createdAt < from.createdAt || (r.createdAt === from.createdAt && r.id < from.id));
+    const records = rest.slice(0, limit), last = records.at(-1);
+    return {
+      records: records.map((r) => ({ ...r })),
+      ...(rest.length > limit ? { nextCursor: writeCursor({ type, createdAt: last!.createdAt, id: last!.id, stamp: from?.stamp ?? stamp }) } : {}),
+      ...(from && from.stamp !== stamp ? { changed: true } : {}),
+    };
   }
 
   private need(id: string, expectedVersion?: number): SavedRecord {
@@ -213,7 +237,7 @@ export class Session {
     this.handle!(change);
     if (!change.after) return { id: change.id, type: change.type };
     const old = change.kind === 'update' ? this.gateway.record(change.id) : undefined;
-    return { id: change.id, type: change.type, version: (change.expectedVersion ?? 0) + 1, createdAt: old?.createdAt ?? this.gateway.time(), data: change.after };
+    return { id: change.id, type: change.type, version: (change.expectedVersion ?? 0) + 1, createdAt: old?.createdAt ?? change.createdAt!, data: change.after };
   }
 }
 
@@ -279,6 +303,18 @@ export class ToolSession extends Session {
     else if (result.isError === true) this.fail('TOOL_FAILED', `could not finish ${toolLabel(this.tool)}: ${text.slice(0, 300)}.`);
     else this.answered.resolve({ text, result, changes: this.changes });
   }
+}
+
+interface Cursor { type: string; createdAt: number; id: string; stamp: number }
+const writeCursor = (cursor: Cursor) => Buffer.from(JSON.stringify(cursor)).toString('base64url');
+
+function readCursor(value: Json, type: string): Cursor {
+  const cursor = typeof value === 'string' && value.length <= MAX_CHARS ? parse(Buffer.from(value, 'base64url').toString()) : undefined;
+  if (typeof cursor?.createdAt !== 'number' || typeof cursor.id !== 'string' || typeof cursor.stamp !== 'number') {
+    return refuse('INVALID_INPUT', 'This cursor is not valid. Start from the beginning.');
+  }
+  if (cursor.type !== type) refuse('INVALID_INPUT', 'This cursor belongs to a different request. Start from the beginning.');
+  return cursor as unknown as Cursor;
 }
 
 const shown = (value: Json | undefined) => (value === undefined ? 0 : typeof value === 'string' ? value.length : JSON.stringify(value).length);

@@ -44,6 +44,7 @@ interface Message {
 
 const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 let handlers: Tools = {};
+const listeners = new Set<() => void>();
 let nextId = 1;
 
 function send(message: object) {
@@ -76,6 +77,7 @@ async function runTool(message: Message) {
 function receive(event: MessageEvent<string>) {
   const message = JSON.parse(event.data) as Message;
   if (message.method === 'tools/call') return void runTool(message);
+  if (message.method === 'notifications/records/changed') return listeners.forEach((listener) => listener());
   const entry = waiting.get(Number(message.id));
   if (!entry) return;
   waiting.delete(Number(message.id));
@@ -90,25 +92,48 @@ export function connect(tools: Tools) {
   send({ method: 'notifications/initialized' });
 }
 
+/**
+ * Calls the listener when the assistant or an undo changed this app's data, but not for the app's own saves.
+ * Returns a function that stops it, so it fits in an effect: `useEffect(() => onRecordsChanged(load), [])`.
+ */
+export function onRecordsChanged(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
 /** Turns text into a tool result. `data` is optional extra detail for the assistant. */
 export const answer = (text: string, data?: Record<string, unknown>): ToolResult =>
   ({ content: [{ type: 'text', text }], ...(data ? { structuredContent: data } : {}) });
 
-interface Page<T> { records: Saved<T>[]; nextCursor?: string }
+interface Page<T> {
+  records: Saved<T>[];
+  nextCursor?: string;
+  /** True when the app's data changed since the first page. */
+  changed?: boolean;
+}
+
+const ATTEMPTS = 3;
 
 export const records = {
   /** The newest items, at most 200. */
   list: async <T>(type: string, limit = 50) => (await request<Page<T>>('records/list', { type, limit })).records,
-  /** Every item, newest first. */
+  /**
+   * Every item, newest first. Starts again if something changes on the way. After three tries it returns
+   * what it has: each item that was there all along, once.
+   */
   async all<T>(type: string): Promise<Saved<T>[]> {
-    const found: Saved<T>[] = [];
-    let cursor: string | undefined;
-    do {
-      const page: Page<T> = await request('records/list', { type, limit: 200, ...(cursor ? { cursor } : {}) });
-      found.push(...page.records);
-      cursor = page.nextCursor;
-    } while (cursor);
-    return found;
+    for (let attempt = 1; ; attempt++) {
+      const found: Saved<T>[] = [];
+      let cursor: string | undefined;
+      let changed = false;
+      do {
+        const page: Page<T> = await request('records/list', { type, limit: 200, ...(cursor ? { cursor } : {}) });
+        found.push(...page.records);
+        cursor = page.nextCursor;
+        changed = page.changed ?? false;
+      } while (cursor && !(changed && attempt < ATTEMPTS));
+      if (!changed || attempt === ATTEMPTS) return found;
+    }
   },
   get: <T>(id: string) => request<Saved<T>>('records/get', { id }),
   create: <T>(type: string, data: T) => request<Pick<Saved<T>, 'id' | 'type' | 'version'>>('records/create', { type, data }),

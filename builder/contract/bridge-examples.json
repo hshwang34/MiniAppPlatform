@@ -1,12 +1,11 @@
 {
-  "about": "Requests a mini-app page may send and what the platform must answer. The fake gateway and the Kotlin gateway should both pass these. '$name' in a reply saves a value, and in a request uses it. '*' accepts any value.",
-  "status": "provisional",
+  "about": "Requests a mini-app page may send and what the platform must answer. The fake gateway and the Kotlin gateway both run these. '$name' in a reply saves a value, and in a request uses it. '*' accepts any value.",
   "dataTypes": [
     {
       "name": "mood", "title": "Mood",
       "schema": {
         "type": "object", "additionalProperties": false, "required": ["day", "mood"],
-        "properties": { "day": { "type": "string", "minLength": 10, "maxLength": 10 }, "mood": { "enum": ["good", "bad"], "type": "string" } }
+        "properties": { "seen": { "type": "string", "format": "date-time" }, "day": { "type": "string", "format": "date" }, "mood": { "enum": ["good", "bad"], "type": "string" } }
       }
     }
   ],
@@ -17,7 +16,7 @@
         { "send": { "method": "records/list", "params": { "type": "mood" } }, "result": { "records": [] } },
         { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "result": { "id": "$first", "type": "mood", "version": 1, "createdAt": "*", "data": { "day": "2026-01-01", "mood": "good" } } },
         { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-02", "mood": "bad" } } }, "result": { "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "data": "*" } },
-        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1 } }, "result": { "records": [{ "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-02", "mood": "bad" } }] }, "allowExtra": ["nextCursor"] },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1 } }, "result": { "records": [{ "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-02", "mood": "bad" } }], "nextCursor": "$ignored" } },
         { "send": { "method": "records/update", "params": { "id": "$first", "expectedVersion": 1, "data": { "day": "2026-01-01", "mood": "bad" } } }, "result": { "id": "$first", "type": "mood", "version": 2, "createdAt": "*", "data": "*" } },
         { "send": { "method": "records/update", "params": { "id": "$first", "expectedVersion": 1, "data": { "day": "2026-01-01", "mood": "good" } } }, "error": { "code": -32000, "reason": "RECORD_CHANGED" } },
         { "send": { "method": "records/get", "params": { "id": "$first" } }, "result": { "id": "$first", "type": "mood", "version": 2, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-01", "mood": "bad" } } },
@@ -35,7 +34,33 @@
         { "send": { "method": "records/list", "params": { "type": "mood", "limit": 0 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
         { "send": { "method": "records/list", "params": { "type": "mood", "limit": 201 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
         { "send": { "method": "records/get", "params": { "id": 7 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "cursor": "made up" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "cursor": 1 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
         { "send": { "method": "files/read", "params": {} }, "error": { "code": -32601 } }
+      ]
+    },
+    {
+      "name": "dates and times are checked", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2028-02-29", "mood": "good", "seen": "2028-02-29T23:30:00+13:00" } } }, "result": { "id": "$leap", "type": "mood", "version": 1, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-02-29", "mood": "good" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "29 February", "mood": "good" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good", "seen": "2026-01-01T09:00:00" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good", "seen": "2026-01-01 09:00:00Z" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good", "seen": "2026-01-01T25:00:00Z" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } }
+      ]
+    },
+    {
+      "name": "pages follow each other, whatever is saved in between", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "result": "*" },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-02", "mood": "good" } } }, "result": "*" },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-03", "mood": "good" } } }, "result": "*" },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1 } }, "result": { "records": [{ "id": "$third", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-03", "mood": "good" } }], "nextCursor": "$one" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1, "cursor": "$one" } }, "result": { "records": [{ "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-02", "mood": "good" } }], "nextCursor": "$two" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-04", "mood": "bad" } } }, "result": "*" },
+        { "send": { "method": "records/delete", "params": { "id": "$second", "expectedVersion": 1 } }, "result": "*" },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1, "cursor": "$two" } }, "result": { "records": [{ "id": "$first", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-01", "mood": "good" } }], "changed": true } }
       ]
     },
     {
