@@ -1,0 +1,482 @@
+{
+  "about": "`is` names the part of schema.json that `body` follows. `events` is one project's whole history in order: made, changed once, then cancelled at a question. Everything in `invalid` must be refused.",
+  "exchanges": [
+    {
+      "name": "check the connection",
+      "request": "GET /v1/status",
+      "status": 200,
+      "response": {
+        "is": "status",
+        "body": {
+          "service": "miniapp-builder",
+          "apiVersion": 1,
+          "agent": "scripted",
+          "maxRequestBytes": 17825792
+        }
+      }
+    },
+    {
+      "name": "start an app",
+      "request": "POST /v1/projects",
+      "body": {
+        "is": "startProject",
+        "body": {
+          "requestId": "req-00000001",
+          "text": "Track my mood every day and show the whole year"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_1f0c9a7be2d43586",
+          "lastEventId": 1
+        }
+      }
+    },
+    {
+      "name": "pick a layout",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/choices",
+      "body": {
+        "is": "choose",
+        "body": {
+          "requestId": "req-00000002",
+          "eventId": 4,
+          "choice": "layout-1"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_1f0c9a7be2d43586",
+          "lastEventId": 5
+        }
+      }
+    },
+    {
+      "name": "approve the preview",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/choices",
+      "body": {
+        "is": "choose",
+        "body": {
+          "requestId": "req-00000003",
+          "eventId": 7,
+          "choice": "approve"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_1f0c9a7be2d43586",
+          "lastEventId": 8
+        }
+      }
+    },
+    {
+      "name": "read one project",
+      "request": "GET /v1/projects/p_1f0c9a7be2d43586",
+      "status": 200,
+      "response": {
+        "is": "project",
+        "body": {
+          "id": "p_1f0c9a7be2d43586",
+          "name": "Year of moods",
+          "step": "ready",
+          "running": false,
+          "openEventId": null,
+          "lastEventId": 9,
+          "appId": "dev.miniapp.made.a1b2c3d4e5f6",
+          "version": 1,
+          "createdAt": "2026-12-22T09:01:00Z",
+          "updatedAt": "2026-12-22T09:09:00Z"
+        }
+      }
+    },
+    {
+      "name": "list projects",
+      "request": "GET /v1/projects",
+      "status": 200,
+      "response": {
+        "is": "projectList",
+        "body": {
+          "projects": [
+            {
+              "id": "p_1f0c9a7be2d43586",
+              "name": "Year of moods",
+              "step": "ready",
+              "running": false,
+              "openEventId": null,
+              "lastEventId": 9,
+              "appId": "dev.miniapp.made.a1b2c3d4e5f6",
+              "version": 1,
+              "createdAt": "2026-12-22T09:01:00Z",
+              "updatedAt": "2026-12-22T09:09:00Z"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ask for a change with a photo",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/messages",
+      "body": {
+        "is": "sendMessage",
+        "body": {
+          "requestId": "req-00000004",
+          "text": "Use bigger numbers",
+          "photos": [
+            {
+              "type": "image/png",
+              "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+            }
+          ]
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_1f0c9a7be2d43586",
+          "lastEventId": 10
+        }
+      }
+    },
+    {
+      "name": "say something while it works",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/messages",
+      "body": {
+        "is": "sendMessage",
+        "body": {
+          "requestId": "req-00000005",
+          "text": "Make it green"
+        }
+      },
+      "status": 409,
+      "response": {
+        "is": "error",
+        "body": {
+          "error": {
+            "code": "busy",
+            "message": "This project is being worked on. Cancel first."
+          }
+        }
+      }
+    },
+    {
+      "name": "cancel",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/cancel",
+      "body": {
+        "is": "cancel",
+        "body": {
+          "requestId": "req-00000006"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_1f0c9a7be2d43586",
+          "lastEventId": 13
+        }
+      }
+    },
+    {
+      "name": "answer a choice that is closed",
+      "request": "POST /v1/projects/p_1f0c9a7be2d43586/choices",
+      "body": {
+        "is": "choose",
+        "body": {
+          "requestId": "req-00000007",
+          "eventId": 11,
+          "choice": "fix-1"
+        }
+      },
+      "status": 409,
+      "response": {
+        "is": "error",
+        "body": {
+          "error": {
+            "code": "choice_closed",
+            "message": "This choice is no longer open."
+          }
+        }
+      }
+    },
+    {
+      "name": "a missing or wrong token",
+      "request": "GET /v1/projects",
+      "status": 401,
+      "response": {
+        "is": "error",
+        "body": {
+          "error": {
+            "code": "unauthorized",
+            "message": "Pair this phone again."
+          }
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "said",
+      "id": 1,
+      "at": "2026-12-22T09:01:00Z",
+      "step": "described",
+      "from": "person",
+      "text": "Track my mood every day and show the whole year"
+    },
+    {
+      "type": "progress",
+      "id": 2,
+      "at": "2026-12-22T09:02:00Z",
+      "step": "described",
+      "text": "Thinking about your app"
+    },
+    {
+      "type": "plan",
+      "id": 3,
+      "at": "2026-12-22T09:03:00Z",
+      "step": "described",
+      "summary": "A mood diary with one mood for each day and a picture of the year.",
+      "assumptions": [
+        "Five moods"
+      ],
+      "statements": [
+        "You can pick a mood for today",
+        "The year shows every saved day",
+        "You can change a past day"
+      ]
+    },
+    {
+      "type": "layouts",
+      "id": 4,
+      "at": "2026-12-22T09:04:00Z",
+      "step": "layouts",
+      "layouts": [
+        {
+          "choice": "layout-1",
+          "name": "Year first",
+          "description": "The whole year at the top, today below it.",
+          "picture": {
+            "fileId": "f_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "width": 412,
+            "height": 915,
+            "description": "A grid of the year above five mood buttons"
+          }
+        },
+        {
+          "choice": "layout-2",
+          "name": "Today first",
+          "description": "A large question for today. The year is one tap away.",
+          "picture": {
+            "fileId": "f_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "width": 412,
+            "height": 915,
+            "description": "Five large mood buttons and a link to the year"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "layout-1",
+          "label": "Year first"
+        },
+        {
+          "id": "layout-2",
+          "label": "Today first"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 5,
+      "at": "2026-12-22T09:05:00Z",
+      "step": "building",
+      "eventId": 4,
+      "choice": "layout-1"
+    },
+    {
+      "type": "progress",
+      "id": 6,
+      "at": "2026-12-22T09:06:00Z",
+      "step": "building",
+      "text": "Checking the app"
+    },
+    {
+      "type": "preview",
+      "id": 7,
+      "at": "2026-12-22T09:07:00Z",
+      "step": "preview",
+      "name": "Year of moods",
+      "version": 1,
+      "pictures": [
+        {
+          "fileId": "f_cccccccccccccccccccccccccccccccc",
+          "width": 412,
+          "height": 915,
+          "description": "The first screen with a year of moods"
+        }
+      ],
+      "stores": [
+        {
+          "title": "Mood",
+          "fields": [
+            "Day",
+            "Mood"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "title": "Add Mood",
+          "description": "Adds an entry to Mood.",
+          "changes": true
+        }
+      ],
+      "resetsAccess": false,
+      "choices": [
+        {
+          "id": "approve",
+          "label": "Use this app"
+        },
+        {
+          "id": "discard",
+          "label": "Don't keep it"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 8,
+      "at": "2026-12-22T09:08:00Z",
+      "step": "approved",
+      "eventId": 7,
+      "choice": "approve"
+    },
+    {
+      "type": "ready",
+      "id": 9,
+      "at": "2026-12-22T09:09:00Z",
+      "step": "ready",
+      "name": "Year of moods",
+      "appId": "dev.miniapp.made.a1b2c3d4e5f6",
+      "version": 1,
+      "package": {
+        "fileId": "f_dddddddddddddddddddddddddddddddd",
+        "fileName": "year-of-moods-1.miniapp",
+        "bytes": 184320,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "resetsAccess": false
+    },
+    {
+      "type": "said",
+      "id": 10,
+      "at": "2026-12-22T09:10:00Z",
+      "step": "described",
+      "from": "person",
+      "text": "Use bigger numbers",
+      "photos": [
+        {
+          "fileId": "f_eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "width": 412,
+          "height": 915,
+          "description": "Photo 1"
+        }
+      ]
+    },
+    {
+      "type": "question",
+      "id": 11,
+      "at": "2026-12-22T09:11:00Z",
+      "step": "building",
+      "problem": "Some buttons are too small to tap.",
+      "question": "What should I do?",
+      "stillWorks": "The version you have now still works.",
+      "choices": [
+        {
+          "id": "fix-1",
+          "label": "Try again"
+        },
+        {
+          "id": "fix-2",
+          "label": "Use a simpler layout"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 12,
+      "at": "2026-12-22T09:12:00Z",
+      "step": "stopped",
+      "eventId": 11,
+      "choice": null
+    },
+    {
+      "type": "stopped",
+      "id": 13,
+      "at": "2026-12-22T09:13:00Z",
+      "step": "stopped",
+      "reason": "cancelled",
+      "text": "You stopped this run. Nothing was installed.",
+      "stillWorks": "The version you have now still works."
+    }
+  ],
+  "stream": "id: 6\nevent: progress\ndata: {\"type\":\"progress\",\"id\":6,\"at\":\"2026-12-22T09:06:00Z\",\"step\":\"building\",\"text\":\"Checking the app\"}\n\n",
+  "invalid": [
+    {
+      "is": "startProject",
+      "body": {
+        "text": "No request ID"
+      }
+    },
+    {
+      "is": "startProject",
+      "body": {
+        "requestId": "req-00000001",
+        "text": ""
+      }
+    },
+    {
+      "is": "startProject",
+      "body": {
+        "requestId": "req-00000001",
+        "text": "x",
+        "photos": [
+          {
+            "type": "image/svg+xml",
+            "data": "AAAA"
+          }
+        ]
+      }
+    },
+    {
+      "is": "sendMessage",
+      "body": {
+        "requestId": "req-00000001",
+        "text": "x",
+        "approve": true
+      }
+    },
+    {
+      "is": "choose",
+      "body": {
+        "requestId": "req-00000001",
+        "eventId": 0,
+        "choice": "approve"
+      }
+    },
+    {
+      "is": "event",
+      "body": {
+        "type": "ready",
+        "id": 1,
+        "at": "2026-12-22T09:01:00Z",
+        "step": "ready"
+      }
+    }
+  ]
+}

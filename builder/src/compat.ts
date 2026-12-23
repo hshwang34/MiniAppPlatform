@@ -2,7 +2,8 @@ import { firstProblem, type DataType, type JsonObject, type Manifest, type Value
 
 /**
  * Everything saved by an earlier version must stay valid, because the platform never converts saved items.
- * So a new version may only add: a type, an optional field, more choices or a wider range.
+ * So a new version may only add: a type, an optional field, more choices or a wider range. It may also add or
+ * drop `unique`, because the platform keeps older duplicates and lets people edit them.
  */
 export function incompatibilities(before: DataType[], after: DataType[], saved: Record<string, JsonObject[]> = {}): string[] {
   const problems: string[] = [];
@@ -72,7 +73,7 @@ function narrower(old: ValueSchema, now: ValueSchema, place: string, problems: s
 
 /** The gateway turns assistant access off when any of these change, and the person should hear that first. */
 export function resetsAssistantAccess(before: Manifest, after: Manifest): boolean {
-  const types = (m: Manifest) => m.dataTypes.map((t) => ({ ...t, basicTools: [...t.basicTools ?? ['add', 'change', 'delete', 'find']].sort() }));
+  const types = (m: Manifest) => m.dataTypes.map((t) => ({ ...t, unique: [...t.unique ?? []].sort(), basicTools: [...t.basicTools ?? ['add', 'change', 'delete', 'find']].sort() }));
   const seen = (m: Manifest) => stable([m.access, types(m), m.tools]);
   return seen(before) !== seen(after);
 }

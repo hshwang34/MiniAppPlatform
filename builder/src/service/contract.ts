@@ -1,0 +1,59 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Ajv2020 } from 'ajv/dist/2020.js';
+
+// These follow contract/studio-api/schema.json. A test checks every answer and event against it.
+export type Step = 'described' | 'layouts' | 'building' | 'preview' | 'approved' | 'ready' | 'stopped';
+export type StopReason = 'cancelled' | 'declined' | 'discarded' | 'limit' | 'interrupted' | 'failed';
+export interface Picture { fileId: string; width: number; height: number; description: string }
+export interface Choice { id: string; label: string }
+export type EventBody =
+  | { type: 'said'; from: 'person' | 'agent'; text: string; photos?: Picture[] }
+  | { type: 'plan'; summary: string; assumptions: string[]; statements: string[] }
+  | { type: 'layouts'; layouts: { choice: string; name: string; description: string; picture: Picture }[]; choices: Choice[] }
+  | { type: 'progress'; text: string }
+  | {
+      type: 'preview'; name: string; version: number; pictures: Picture[]; stores: { title: string; fields: string[] }[];
+      tools: { title: string; description: string; changes: boolean }[]; resetsAccess: boolean; choices: Choice[];
+    }
+  | { type: 'question'; problem: string; question: string; stillWorks: string | null; choices: Choice[] }
+  | { type: 'answered'; eventId: number; choice: string | null }
+  | {
+      type: 'ready'; name: string; appId: string; version: number; resetsAccess: boolean;
+      package: { fileId: string; fileName: string; bytes: number; sha256: string };
+    }
+  | { type: 'stopped'; reason: StopReason; text: string; stillWorks: string | null };
+export type StudioEvent = { id: number; at: string; step: Step } & EventBody;
+
+export interface Project {
+  id: string; name: string; step: Step; running: boolean; openEventId: number | null; lastEventId: number;
+  appId: string | null; version: number | null; createdAt: string; updatedAt: string;
+}
+
+export interface PhotoInput { type: 'image/jpeg' | 'image/png' | 'image/webp'; data: string }
+export interface Said { requestId: string; text: string; photos?: PhotoInput[] }
+export interface Choose { requestId: string; eventId: number; choice: string }
+export interface Accepted { projectId: string; lastEventId: number }
+
+export const STATUS_OF = {
+  bad_request: 400, unauthorized: 401, forbidden: 403, not_found: 404, busy: 409, choice_closed: 409, request_reused: 409,
+  too_large: 413, too_many: 429, internal: 500,
+} as const;
+
+export class ApiError extends Error {
+  readonly code: keyof typeof STATUS_OF;
+  constructor(code: keyof typeof STATUS_OF, message: string) {
+    super(message);
+    this.code = code;
+  }
+}
+
+const schema = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/studio-api/schema.json'), 'utf8'));
+// The date format appears only in what the service sends.
+const ajv = new Ajv2020({ allowUnionTypes: true, validateFormats: false }).addSchema(schema, 'api');
+
+/** Checks a request against the same schema that Studio uses. */
+export function parse<T>(kind: 'startProject' | 'sendMessage' | 'choose' | 'cancel', body: unknown): T {
+  if (!ajv.validate(`api#/$defs/${kind}`, body)) throw new ApiError('bad_request', ajv.errorsText(undefined, { dataVar: 'body' }).slice(0, 300));
+  return body as T;
+}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash, createPublicKey, verify } from 'node:crypto';
-import { chmod, copyFile, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { test, type TestContext } from 'node:test';
 import { unzipSync } from 'fflate';
@@ -9,19 +9,7 @@ import type { CheckedApp } from '../src/checks.ts';
 import { findAdb, packageVersion, sendToPhone } from '../src/deliver.ts';
 import { describeApp } from '../src/manifest.ts';
 import { newAppId, Versions } from '../src/versions.ts';
-import { tempFolder, template } from './helpers.ts';
-
-const project = join(import.meta.dirname, '../..');
-
-/** A copy of the project's signing tools with a throwaway key, so the real key is never touched. */
-async function tools(t: TestContext) {
-  const root = await tempFolder(t);
-  await mkdir(join(root, 'tools'));
-  await mkdir(join(root, 'schema'));
-  for (const path of ['tools/package.mjs', 'tools/keygen.mjs', 'schema/manifest.schema.json']) await copyFile(join(project, path), join(root, path));
-  await symlink(join(import.meta.dirname, '../node_modules'), join(root, 'node_modules'));
-  return root;
-}
+import { signingTools, tempFolder, template } from './helpers.ts';
 
 async function finished(t: TestContext) {
   const folder = await tempFolder(t);
@@ -33,7 +21,7 @@ async function finished(t: TestContext) {
 }
 
 test('a finished version becomes a signed package holding exactly the checked files', async (t) => {
-  const [root, { folder, versions, version }] = await Promise.all([tools(t), finished(t)]);
+  const [root, { folder, versions, version }] = await Promise.all([signingTools(t, false), finished(t)]);
   await assert.rejects(packageVersion(versions, version, root), /No signing key yet/);
   execFileSync(process.execPath, [join(root, 'tools/keygen.mjs')], { stdio: 'ignore' });
 

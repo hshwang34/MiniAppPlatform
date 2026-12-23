@@ -406,6 +406,19 @@ class ScreenTest {
         waitFor("Probe took too long and was stopped. Nothing was saved.", scroll = true)
     }
 
+    @Test
+    fun aValueThatIsTakenCanOnlyBeClosed() {
+        val confirmed = AtomicInteger()
+        val cancelled = AtomicInteger()
+        val conflict = "Another Entry already has the same Day."
+        showSheet("Walk", 60_000, confirmed, cancelled, conflict = conflict)
+        waitFor("$conflict This can't be saved.")
+        assertEquals(0, compose.onAllNodesWithText("Add to Test").size())
+        click("Close")
+        compose.waitUntil(TIMEOUT) { cancelled.get() == 1 }
+        assertEquals(0, confirmed.get())
+    }
+
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {
         proposeEntry(note = "Walk")
         close()
@@ -444,12 +457,13 @@ class ScreenTest {
         cancelled: AtomicInteger = AtomicInteger(),
         appName: String = "Test",
         fields: Int = 1,
+        conflict: String? = null,
     ) {
         val shown = List(fields) { i ->
             PreviewField("Note $i", before = null, after = PreviewValue(ValueKind.TEXT, text), changed = true)
         }
         val preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", shown))
-        val change = pending(preview, appName, expiresIn)
+        val change = pending(preview, appName, expiresIn).copy(conflict = conflict)
         launch()
         scenario!!.onActivity { activity ->
             activity.setContent {
@@ -458,7 +472,7 @@ class ScreenTest {
                 }
             }
         }
-        waitFor("Add to $appName")
+        waitFor(if (conflict == null) "Add to $appName" else "Close")
     }
 
     private fun pending(preview: List<ChangePreview>, appName: String = "Test", expiresIn: Long = 60_000) =

@@ -1,10 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
+import { connect } from 'node:net';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
 import { AppChecker } from './check.ts';
 import type { Checked } from './checks.ts';
 import { findAdb, packageVersion, sendToPhone } from './deliver.ts';
 import { closeSandbox } from './sandbox.ts';
+import { PORT } from './service/server.ts';
+import { Store } from './service/store.ts';
 import { collect } from './source.ts';
 import { newAppId, Versions } from './versions.ts';
 
@@ -15,7 +18,10 @@ const HELP = `Use: npm run app -- <command>
   back <id> <number>                    Bring back an older version as a new one
   package <id> [--version <number>]     Sign a finished version
   send <id> [--version <number>] [--device <serial>]
-                                        Sign it and put it in the phone's Downloads`;
+                                        Sign it and put it in the phone's Downloads
+  projects                              List the projects made with Studio
+  delete-project <id>                   Delete one for good, with its conversation, photos and pictures.
+                                        Finished versions of the app stay`;
 
 const { positionals: [command, target, extra], values } = parseArgs({
   allowPositionals: true,
@@ -52,19 +58,26 @@ const pick = async () => {
   return version;
 };
 
+const studio = () => Store.open(join(import.meta.dirname, '../.studio'));
+/** A running service holds its projects in memory and would write a deleted one again. */
+const serviceRuns = () => new Promise<boolean>((done) => {
+  const socket = connect(PORT, '127.0.0.1', () => { socket.destroy(); done(true); });
+  socket.on('error', () => done(false));
+});
+
 try {
-  if (!target) throw new Error(HELP);
+  if (!target && command !== 'projects') throw new Error(HELP);
   switch (command) {
-    case 'check': show(await check(target, new AppChecker({ identity: { id: 'dev.miniapp.made.check', versionCode: 1 } }))); break;
+    case 'check': show(await check(target!, new AppChecker({ identity: { id: 'dev.miniapp.made.check', versionCode: 1 } }))); break;
     case 'add': {
       if (values.app && !(await versions.latest(values.app))) throw new Error(`There is no app ${values.app}.`);
-      const result = await check(target, await versions.checker(values.app ?? newAppId()));
+      const result = await check(target!, await versions.checker(values.app ?? newAppId()));
       show(result);
       if (result.app) kept(await versions.add(result.app));
       break;
     }
     case 'back': {
-      const { checked, version } = await versions.goBack(target, Number(extra), stop.signal);
+      const { checked, version } = await versions.goBack(target!, Number(extra), stop.signal);
       show(checked);
       if (version) kept(version);
       break;
@@ -77,6 +90,14 @@ try {
       console.log(`Sent to ${device}. On the phone, open MiniApps, tap Install and choose ${file.split('/').at(-1)} from Downloads.`);
       break;
     }
+    case 'projects':
+      for (const { project } of (await studio()).all()) console.log(`${project.id}  ${project.createdAt.slice(0, 10)}  ${project.name}`);
+      break;
+    case 'delete-project':
+      if (await serviceRuns()) throw new Error('Stop the service first (Control-C where it runs), then try again.');
+      await (await studio()).remove(target!);
+      console.log(`Deleted ${target} with its photos.`);
+      break;
     default: throw new Error(HELP);
   }
 } catch (error) {

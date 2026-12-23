@@ -8,7 +8,7 @@ import { readScenarios, showStep, takeStep, type Scenario, type Step } from './b
 import type { Checked, Checker, Shot } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
-import { describeApp, newAppProblems, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
+import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
 import { leastItem, manyFrom, sampleValue, toolInput } from './samples.ts';
 import type { Problem, Source } from './source.ts';
 
@@ -135,7 +135,7 @@ class Trial {
   }
 
   private many(): Saved {
-    return Object.fromEntries(Object.entries(this.examples).map(([type, items]) => [type, manyFrom(items)]));
+    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => [name, manyFrom(items, this.manifest.dataTypes.find((t) => t.name === name))]));
   }
 
   private async screen(gateway: FakeGateway, look: Look, work: (page: AppPage) => Promise<string[]>): Promise<string[]> {
@@ -175,11 +175,11 @@ class Trial {
     ])).flat();
   }
 
-  /** The platform's Add and Change tools follow the data type but not the app's own habits, such as one item a day. */
+  /** The platform's Add and Change tools follow the data type but not the app's own habits, such as one item a day without `unique`. */
   private addedByAssistant(): Saved {
-    return Object.fromEntries(this.manifest.dataTypes.filter((t) => ['add', 'change'].some((a) => t.basicTools?.includes(a as 'add') ?? true)).map(({ name, schema }) => {
-      const full = sampleValue(schema) as JsonObject;
-      return [name, [leastItem(schema), full, full]];
+    return Object.fromEntries(this.manifest.dataTypes.filter((t) => ['add', 'change'].some((a) => t.basicTools?.includes(a as 'add') ?? true)).map((type) => {
+      const full = sampleValue(type.schema, type.unique ? 1 : 0) as JsonObject;
+      return [type.name, withoutDuplicates(type, [leastItem(type.schema), full, full])];
     }));
   }
 

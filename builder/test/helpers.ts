@@ -1,4 +1,5 @@
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
+import { copyFile, mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { TestContext } from 'node:test';
@@ -14,3 +15,16 @@ export const template = async (): Promise<Source> => (await collect(join(import.
 
 export const withFiles = (source: Source, files: Record<string, string>): Source =>
   new Map([...source, ...Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const)]);
+
+const project = join(import.meta.dirname, '../..');
+
+/** A copy of the project's signing tools, so the real key is never touched. */
+export async function signingTools(t: TestContext, key = true) {
+  const root = await tempFolder(t);
+  await mkdir(join(root, 'tools'));
+  await mkdir(join(root, 'schema'));
+  for (const path of ['tools/package.mjs', 'tools/keygen.mjs', 'schema/manifest.schema.json']) await copyFile(join(project, path), join(root, path));
+  await symlink(join(import.meta.dirname, '../node_modules'), join(root, 'node_modules'));
+  if (key) execFileSync(process.execPath, [join(root, 'tools/keygen.mjs')], { stdio: 'ignore' });
+  return root;
+}

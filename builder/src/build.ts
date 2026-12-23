@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { cp, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, open, opendir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import type { Manifest } from './manifest.ts';
@@ -74,21 +74,36 @@ const { MAX_PACKAGE_BYTES, MAX_FILE_BYTES, MAX_CONTENT_BYTES, MAX_FILES } = PACK
 const WEB_PATH = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
 const EMBEDDED_PAGE = /<(iframe|frame|frameset|fencedframe|portal|object|embed)\b/i;
 
-async function readWeb(out: string): Promise<{ web?: Web; problems: Problem[] }> {
+/** Sizes are checked before anything is read, because a hostile build can claim a file of any size. */
+export async function readWeb(out: string, onRead: (bytes: number) => void = () => {}): Promise<{ web?: Web; problems: Problem[] }> {
   const web: Web = new Map();
   const problems: Problem[] = [];
   const refuse = (message: string) => void problems.push({ group: 'build', message });
   let content = 0, packed = 0;
-  for (const entry of await readdir(out, { recursive: true, withFileTypes: true })) {
+  let entries = 0;
+  for await (const entry of await opendir(out, { recursive: true })) {
+    if (++entries > MAX_FILES) { refuse('The build made too many files.'); break; }
     if (entry.isDirectory()) continue;
     const full = join(entry.parentPath, entry.name);
     const path = relative(out, full);
     if (!entry.isFile() || !WEB_PATH.test(path) || path.length > 190) { refuse(`The build made ${path}, which a package can't hold.`); continue; }
     if ([...web.keys()].some((other) => other.toLowerCase() === path.toLowerCase())) refuse(`The build made ${path} twice with different capitals.`);
     const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
-    const bytes = await file.readFile().finally(() => file.close());
-    if (bytes.length > MAX_FILE_BYTES) refuse(`${path} is larger than 5 MB.`);
-    content += bytes.length;
+    let bytes: Buffer;
+    try {
+      const { size } = await file.stat();
+      if (size > MAX_FILE_BYTES) { refuse(`${path} is larger than 5 MB.`); continue; }
+      content += size;
+      if (content > MAX_CONTENT_BYTES) break;
+      // Never more than was announced, even if something still adds to the file.
+      bytes = Buffer.alloc(size);
+      let at = 0;
+      for (let got = 1; got && at < size; at += got) got = (await file.read(bytes, at, size - at, at)).bytesRead;
+      bytes = bytes.subarray(0, at);
+      onRead(at);
+    } finally {
+      await file.close();
+    }
     packed += deflateRawSync(bytes).length;
     web.set(path, bytes);
   }
