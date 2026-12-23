@@ -182,6 +182,7 @@ androidComponents {
 room3 { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
+    implementation(project(":assistant:door"))
     implementation(project(":core"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
@@ -198,6 +199,11 @@ dependencies {
     implementation(libs.tink.android)
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
+
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.tink.jvm)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test)

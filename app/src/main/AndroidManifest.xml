@@ -2,6 +2,18 @@
 <!-- INTERNET is left out on purpose: without it no mini-app can open a network connection. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Lets the approval screen hide windows that other apps draw on top. -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+
+    <!-- Only the companion app, signed with the same key, gets this. CallerCheck tests the caller again. -->
+    <permission
+        android:name="${applicationId}.permission.USE_ASSISTANT_DOOR"
+        android:protectionLevel="signature" />
+
+    <queries>
+        <package android:name="dev.miniapp.assistant" />
+    </queries>
+
     <application
         android:name=".PlatformApp"
         android:allowBackup="false"
@@ -27,5 +39,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <service
+            android:name=".assistant.AssistantDoorService"
+            android:exported="true"
+            android:permission="${applicationId}.permission.USE_ASSISTANT_DOOR" />
+
+        <!-- A task of its own, so that it opens over any app and leaves nothing in the list of recent apps. -->
+        <activity
+            android:name=".assistant.ApprovalActivity"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Platform.Approval" />
     </application>
 </manifest>

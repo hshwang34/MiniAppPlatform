@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MiniAppPlatform"
-include(":core", ":app")
+include(":core", ":app", ":assistant:door")
