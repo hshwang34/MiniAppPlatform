@@ -1,0 +1,97 @@
+package dev.miniapp.core
+
+import io.github.optimumcode.json.schema.JsonSchema
+import io.github.optimumcode.json.schema.ValidationError
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+
+@Serializable
+data class Manifest(
+    val formatVersion: Int,
+    val id: String,
+    val name: String,
+    val version: String,
+    val versionCode: Int,
+    val access: List<AccessRequest>,
+    val dataTypes: List<DataType>,
+    val tools: List<Tool>,
+) {
+    fun tool(name: String): Tool? = tools.find { it.name == name }
+
+    fun dataType(name: String): DataType? = dataTypes.find { it.name == name }
+
+    /** True when nothing the person agreed to has changed. */
+    internal fun asksForSameAs(other: Manifest) =
+        access == other.access && dataTypes == other.dataTypes && tools == other.tools
+
+    companion object {
+        const val RECORDS = "records"
+        private const val MAX_CHARS = 256 * 1024
+
+        private val format: JsonSchema by lazy {
+            val stream = checkNotNull(Manifest::class.java.getResourceAsStream("/manifest.schema.json"))
+            JsonSchema.fromDefinition(stream.use { it.readBytes().decodeToString() })
+        }
+
+        fun parse(text: String): Manifest {
+            val element = SafeJson.parseObject(text, MAX_CHARS) ?: invalid("it is not readable JSON")
+            firstProblem(format, element)?.let { invalid(it) }
+            val manifest = json.decodeFromJsonElement<Manifest>(element)
+            if (manifest.tools.distinctBy { it.name }.size != manifest.tools.size) {
+                invalid("two tools have the same name")
+            }
+            if (manifest.dataTypes.distinctBy { it.name }.size != manifest.dataTypes.size) {
+                invalid("two data types have the same name")
+            }
+            return manifest
+        }
+
+        private fun invalid(reason: String): Nothing = refuse(
+            RefusalCode.PACKAGE_BAD_MANIFEST,
+            "This package's description or tool list is not valid: $reason.",
+        )
+    }
+}
+
+@Serializable
+data class AccessRequest(val capability: String, val reason: String)
+
+@Serializable
+data class DataType(val name: String, val title: String, val schema: JsonObject)
+
+/** Follows the MCP tool shape. */
+@Serializable
+data class Tool(
+    val name: String,
+    val title: String? = null,
+    val description: String,
+    val inputSchema: JsonObject,
+    val annotations: ToolAnnotations,
+) {
+    val label: String get() = title ?: annotations.title ?: name
+    val readOnly: Boolean get() = annotations.readOnly
+}
+
+@Serializable
+data class ToolAnnotations(
+    val title: String? = null,
+    @SerialName("readOnlyHint") val readOnly: Boolean,
+    @SerialName("destructiveHint") val destructive: Boolean? = null,
+    @SerialName("idempotentHint") val idempotent: Boolean? = null,
+    @SerialName("openWorldHint") val openWorld: Boolean? = null,
+)
+
+/** Returns a description of the first problem, or null when [value] fits [schema]. */
+internal fun firstProblem(schema: JsonObject, value: JsonElement): String? =
+    firstProblem(JsonSchema.fromJsonElement(schema), value)
+
+private fun firstProblem(schema: JsonSchema, value: JsonElement): String? {
+    val errors = mutableListOf<ValidationError>()
+    if (schema.validate(value, errors::add)) return null
+    val error = errors.firstOrNull() ?: return "it does not match the expected format"
+    val place = error.objectPath.toString()
+    return if (place.isEmpty()) error.message else "$place: ${error.message}"
+}

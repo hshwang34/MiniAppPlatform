@@ -1,0 +1,41 @@
+package dev.miniapp.core
+
+enum class RefusalCode {
+    PACKAGE_DAMAGED,
+    PACKAGE_TOO_LARGE,
+    PACKAGE_UNSAFE_PATH,
+    PACKAGE_DUPLICATE_FILE,
+    PACKAGE_UNLISTED_FILE,
+    PACKAGE_MISSING_FILE,
+    PACKAGE_CHANGED_FILE,
+    PACKAGE_BAD_SIGNATURE,
+    PACKAGE_BAD_MANIFEST,
+    PACKAGE_OLDER_VERSION,
+    PACKAGE_SAME_VERSION,
+    PACKAGE_OTHER_SIGNER,
+    APP_NOT_FOUND,
+    APP_UPDATED,
+    APP_ACCESS_MISSING,
+    ASSISTANT_READ_OFF,
+    ASSISTANT_CHANGE_OFF,
+    TOOL_NOT_FOUND,
+    TOOL_READ_ONLY,
+    TOOL_TIMED_OUT,
+    TOOL_FAILED,
+    SESSION_CLOSED,
+    INVALID_INPUT,
+    LIMIT_REACHED,
+    RECORD_NOT_FOUND,
+    RECORD_CHANGED,
+    CHANGE_NOT_WAITING,
+    CHANGE_EXPIRED,
+    CHANGE_ALREADY_SAVED,
+    UNDO_NOT_POSSIBLE,
+    PHONE_UNSUPPORTED,
+}
+
+/** A refused request. [message] is written for the person using the phone. */
+class Refusal(val code: RefusalCode, override val message: String, cause: Throwable? = null) :
+    Exception(message, cause)
+
+internal fun refuse(code: RefusalCode, message: String): Nothing = throw Refusal(code, message)
