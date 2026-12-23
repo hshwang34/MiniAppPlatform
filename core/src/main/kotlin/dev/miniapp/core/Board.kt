@@ -37,3 +37,14 @@ internal fun arrange(saved: List<Tile>, apps: List<InstalledApp>): List<Tile> {
         Tile(appId, if (kept.isEmpty() && index == 0) TileSize.WIDE else TileSize.SMALL)
     }
 }
+
+/** Puts one app at place [to], counted from 0 without that app. A place beyond either end means that end. */
+internal fun move(tiles: List<Tile>, appId: String, to: Int): List<Tile> {
+    val tile = tiles.first { it.appId == appId }
+    val others = tiles - tile
+    val place = to.coerceIn(0, others.size)
+    return others.take(place) + tile + others.drop(place)
+}
+
+internal fun resize(tiles: List<Tile>, appId: String, size: TileSize): List<Tile> =
+    tiles.map { if (it.appId == appId) it.copy(size = size) else it }

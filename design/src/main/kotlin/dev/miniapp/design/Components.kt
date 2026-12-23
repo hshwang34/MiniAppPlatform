@@ -90,8 +90,9 @@ fun WideButton(
 
 /** A small action beside something else. [description] tells a screen reader what it belongs to. */
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit, description: String? = null) = TextButton(
+fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) = TextButton(
     onClick = onClick,
+    enabled = enabled,
     modifier = Modifier.heightIn(min = Size.TOUCH.dp)
         .semantics { if (description != null) contentDescription = description },
     shape = MaterialTheme.shapes.small,

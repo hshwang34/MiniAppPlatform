@@ -183,6 +183,20 @@ class Gateway(
         }
     }
 
+    /** For the person only. The assistant and mini-apps have no way to change the board. */
+    suspend fun moveTile(appId: String, to: Int) = updateBoard(appId) { move(it, appId, to) }
+
+    suspend fun resizeTile(appId: String, size: TileSize) = updateBoard(appId) { resize(it, appId, size) }
+
+    /** Starts from the board as it is saved now, so an app installed in the meantime keeps its tile. */
+    private suspend fun updateBoard(appId: String, update: (List<Tile>) -> List<Tile>) {
+        store.transaction { tx ->
+            tx.requireApp(appId)
+            tx.setTiles(update(arrange(tx.tiles(), tx.apps())))
+        }
+        changed()
+    }
+
     // Assistant access
 
     suspend fun assistantAccess(appId: String): AssistantAccess = store.read { it.access(appId) }

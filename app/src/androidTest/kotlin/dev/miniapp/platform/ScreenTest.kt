@@ -30,6 +30,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -281,6 +282,91 @@ class ScreenTest {
     }
 
     @Test
+    fun holdingATileArrangesTheBoardWithoutDragging() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
+        waitFor("Sound Diary, 2 of 3, small")
+        // The app has not opened, and taps now select.
+        compose.onNodeWithText("Arrange").assertIsDisplayed()
+        click("Earlier")
+        waitFor("Sound Diary, 1 of 3, small")
+        compose.onNodeWithText("Earlier").assertIsNotEnabled()
+        click("Wide")
+        waitFor("Sound Diary, 1 of 3, wide")
+        assertEquals(listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL), tiles())
+        assertTrue(tile("Sound Diary").bottom < tile(BOARD[0]).top)
+
+        click(BOARD[2])
+        waitFor("${BOARD[2]}, 3 of 3, small")
+        compose.onNodeWithText("Later").assertIsNotEnabled()
+        click("Undo")
+        waitFor("Sound Diary")
+        click("Undo")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Undo").size() == 0 }
+        assertEquals(BOARD, tiles().map { it.first })
+        assertEquals(listOf(TileSize.WIDE, TileSize.SMALL, TileSize.SMALL), tiles().map { it.second })
+
+        // Back leaves arranging, not the platform.
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        waitFor("Your apps")
+        compose.onNodeWithText("Make an app").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenReaderCanArrangeFromTheTileItself() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        fun node() = compose.onNode(hasText("Sound Diary") and hasClickAction()).fetchSemanticsNode()
+        fun act(label: String) {
+            val actions = node().config[SemanticsActions.CustomActions]
+            compose.runOnUiThread { actions.single { it.label == label }.action() }
+        }
+        val id = node().id
+        act("Move later")
+        waitFor("Sound Diary, 3 of 3, small")
+        // The same node, so the screen reader is still on this tile and not on the one that took its place.
+        assertEquals(id, node().id)
+        assertEquals(listOf("Move earlier", "Make wide"), node().config[SemanticsActions.CustomActions].map { it.label })
+        act("Make wide")
+        waitFor("Sound Diary, 3 of 3, wide")
+        assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
+        assertEquals(id, node().id)
+    }
+
+    @Test
+    fun quickTapsMoveATileOnceEach() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        click("Arrange")
+        click(BOARD[0])
+        waitFor("${BOARD[0]}, 1 of 3, wide")
+        val later = compose.onNode(hasText("Later") and hasClickAction()).fetchSemanticsNode()
+        compose.runOnUiThread { repeat(2) { later.config[SemanticsActions.OnClick].action!!() } }
+        waitFor("${BOARD[0]}, 3 of 3, wide")
+        assertEquals(listOf("Sound Diary", BOARD[2], BOARD[0]), tiles().map { it.first })
+    }
+
+    @Test
+    fun aTileMovedFarStaysInViewAfterArranging() = runBlocking<Unit> {
+        val names = (1..14).map { "App $it" }
+        fillBoard(names)
+        launch()
+        click("Arrange")
+        click("App 1")
+        repeat(13) {
+            click("Later")
+            waitFor("App 1, ${it + 2} of 14, wide")
+        }
+        compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
+        click("Done")
+        waitFor("Make an app")
+        compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
+    }
+
+    @Test
     fun aNarrowScreenGivesEveryTileTheWholeWidth() {
         // The density that makes this screen 320dp wide, where two small tiles would be too narrow.
         val density = context.resources.displayMetrics.widthPixels * 160 / 320
@@ -304,6 +390,16 @@ class ScreenTest {
             val (first, second) = BOARD.map(::tile)
             assertEquals(first.left to first.right, second.left to second.right)
             assertTrue(first.bottom < second.top)
+
+            click("Arrange")
+            click(BOARD[0])
+            for (button in listOf("Earlier", "Later", "Done")) {
+                compose.onNodeWithText(button).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            }
+            // Both sizes look the same here.
+            assertEquals(0, compose.onAllNodesWithText("Small").size())
+            click("Later")
+            waitFor("${BOARD[0]}, 2 of 3")
         }
     }
 
@@ -508,12 +604,14 @@ class ScreenTest {
         gateway.install(fixtures.reader.read(fixtures.packageOf(name).inputStream()))
 
     /** Only names, because the board shows an app without running it. */
-    private suspend fun fillBoard() = RoomStore(app.database()).transaction { tx ->
-        for (name in BOARD) {
+    private suspend fun fillBoard(names: List<String> = BOARD) = RoomStore(app.database()).transaction { tx ->
+        for (name in names) {
             tx.putApp(InstalledApp(name, "test.$name", name, "1", 1, "r1", "s", "{}", 0))
         }
-        tx.setTiles(BOARD.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
+        tx.setTiles(names.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
     }
+
+    private suspend fun tiles() = gateway.board().map { it.app.name to it.size }
 
     private fun tile(name: String) =
         compose.onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot

@@ -8,6 +8,7 @@ import dev.miniapp.core.testing.TestSigner
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
 import org.junit.Test
 
 class BoardTest {
@@ -47,6 +48,54 @@ class BoardTest {
     }
 
     @Test
+    fun `a tile moves to a place, and beyond an end means that end`() = runTest {
+        for (id in listOf("a", "b", "c")) install(id)
+        suspend fun moved(name: String, to: Int): String {
+            gateway.moveTile(idOf(name), to)
+            return board().joinToString("") { it.first }
+        }
+        assertEquals("bac", moved("a", 1))
+        assertEquals("bac", moved("a", 1))
+        assertEquals("cba", moved("c", 0))
+        assertEquals("cab", moved("b", 99))
+        assertEquals("bca", moved("b", -5))
+        // Sizes go along with their tiles.
+        assertEquals(listOf("b" to TileSize.SMALL, "c" to TileSize.SMALL, "a" to TileSize.WIDE), board())
+    }
+
+    @Test
+    fun `a new size changes one tile and no place`() = runTest {
+        for (id in listOf("a", "b", "c")) install(id)
+        gateway.resizeTile(idOf("b"), TileSize.WIDE)
+        gateway.resizeTile(idOf("a"), TileSize.SMALL)
+        assertEquals(listOf("a" to TileSize.SMALL, "b" to TileSize.WIDE, "c" to TileSize.SMALL), board())
+    }
+
+    @Test
+    fun `an app installed between two steps keeps its tile`() = runTest {
+        for (id in listOf("a", "b")) install(id)
+        gateway.moveTile(idOf("b"), 0)
+        install("c")
+        gateway.moveTile(idOf("a"), 0)
+        assertEquals(listOf("a", "b", "c"), board().map { it.first })
+    }
+
+    @Test
+    fun `an unknown app changes nothing`() = runTest {
+        install("a")
+        val before = store.read { it.tiles() }
+        for (change in listOf<suspend () -> Unit>({ gateway.moveTile("x", 0) }, { gateway.resizeTile("x", TileSize.SMALL) })) {
+            try {
+                change()
+                fail("Expected a refusal")
+            } catch (_: Refusal) {
+                // Expected.
+            }
+        }
+        assertEquals(before, store.read { it.tiles() })
+    }
+
+    @Test
     fun `rows keep the order, and a tile is never wider than the board`() {
         val sizes = listOf(TileSize.WIDE, TileSize.SMALL, TileSize.WIDE, TileSize.SMALL, TileSize.SMALL)
         val board = sizes.mapIndexed { i, size -> BoardApp(app("$i"), size, 0) }
@@ -63,6 +112,8 @@ class BoardTest {
     }
 
     private fun app(id: String) = InstalledApp(id, "dev.miniapp.$id", id, "1", 1, "r1", "s", "{}", 0)
+
+    private suspend fun idOf(name: String) = gateway.apps().single { it.name == name }.appId
 
     private suspend fun board() = gateway.board().map { it.app.name to it.size }
 }
