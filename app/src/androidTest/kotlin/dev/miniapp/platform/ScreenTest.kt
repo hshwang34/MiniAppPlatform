@@ -66,6 +66,7 @@ import dev.miniapp.design.LightColors
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
+import dev.miniapp.platform.ui.studioIntent
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -76,6 +77,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +105,14 @@ class ScreenTest {
     fun close() {
         scenario?.close()
         fixtures.close()
+    }
+
+    @Test
+    fun withoutTheCompanionMakingAnAppSaysWhatIsMissing() {
+        assumeTrue("The companion is installed", context.packageManager.resolveActivity(studioIntent(), 0) == null)
+        launch()
+        click("Make an app")
+        waitFor("Making apps needs the companion app")
     }
 
     @Test

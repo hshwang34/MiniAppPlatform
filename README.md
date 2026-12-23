@@ -37,21 +37,26 @@ adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 
 Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
 
+**Make an app** opens Studio in the companion app, which is not finished yet. Until a computer can be paired, Studio offers a demo with prepared answers. A message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+
 A release build trusts no key yet, so it cannot install packages.
 
 ## Test
 
 ```sh
 ./gradlew :core:test                          # gateway and package rules, no phone needed
+./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio, no phone needed
+./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
 ./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
 ```
 
-The second command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
+The last command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
 
 ## Layout
 
 - `core/`: package checks and gateway rules, in plain Kotlin
 - `app/`: the Android app
+- `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing

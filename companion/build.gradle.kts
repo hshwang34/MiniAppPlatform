@@ -31,6 +31,8 @@ dependencies {
     implementation(project(":assistant"))
     implementation(project(":assistant:door"))
     implementation(project(":design"))
+    implementation(project(":studio"))
+    implementation(project(":studio:http"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

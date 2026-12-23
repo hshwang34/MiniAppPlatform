@@ -21,8 +21,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -39,6 +43,7 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
@@ -90,6 +95,8 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val apps by model.apps.collectAsStateWithLifecycle()
     val installing by model.installing.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var studioMissing by rememberSaveable { mutableStateOf(false) }
     // Package files have no registered type, so the picker shows every file.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
@@ -102,11 +109,14 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
         home = true,
         actions = { IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
         bottom = {
-            MainButton(
-                if (installing) "Installing…" else "Install a mini-app",
-                onClick = { picker.launch(arrayOf("*/*")) },
-                enabled = !installing,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+                MainButton("Make an app", onClick = { studioMissing = !context.openStudio() })
+                QuietButton(
+                    if (installing) "Installing…" else "Install a mini-app",
+                    onClick = { picker.launch(arrayOf("*/*")) },
+                    enabled = !installing,
+                )
+            }
         },
     ) { padding ->
         LazyVerticalGrid(
@@ -115,6 +125,9 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
             horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
+            if (studioMissing) wide {
+                ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
+            }
             if (problem != null) wide { ProblemCard(problem, model::dismissProblem) }
             if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Install one from a .miniapp file.") }
             items(apps.orEmpty(), key = { it.app.appId }) { item ->

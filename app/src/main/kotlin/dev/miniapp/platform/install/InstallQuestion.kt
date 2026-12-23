@@ -4,7 +4,7 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Refusal
 import dev.miniapp.studio.door.InstallResult
 import dev.miniapp.studio.door.StudioAnswer
-import dev.miniapp.studio.door.StudioApp
+import dev.miniapp.studio.door.KnownApp
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -84,4 +84,4 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
     private fun refused(message: String) = StudioAnswer(InstallResult.REFUSED, message = message)
 }
 
-internal fun InstalledApp.forStudio() = StudioApp(packageId, name, versionCode)
+internal fun InstalledApp.forStudio() = KnownApp(packageId, name, versionCode)

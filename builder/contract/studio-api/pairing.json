@@ -1,0 +1,157 @@
+{
+  "about": "Test vectors for the pairing rules in README.md. The codes are only examples. `certificates` are DER in base64; their private keys were thrown away. In `hello`, `certificate` is the one the phone saw on the connection, and `proof` is what it was answered.",
+  "codes": {
+    "accepted": [
+      {
+        "name": "as shown",
+        "typed": "KVN V6B 6NH 0X5 ARW E8G YMG M2J 6S7",
+        "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7"
+      },
+      {
+        "name": "without groups",
+        "typed": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+        "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7"
+      },
+      {
+        "name": "small letters and hyphens",
+        "typed": "kvn-v6b-6nh-0x5-arw-e8g-ymg-m2j-6s7",
+        "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7"
+      },
+      {
+        "name": "other dashes, a tab, a line break and a fixed space",
+        "typed": "\tKVN\u2013V6B\u20136NH\u20130X5\u2013ARW\u2013\u00a0E8G\u2013YMG\u2013M2J\u20136S7\r\n",
+        "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7"
+      },
+      {
+        "name": "O for 0 and I for 1",
+        "typed": "OI0ME70MZS3JVVB8S6G8NBVP4V8",
+        "token": "010ME70MZS3JVVB8S6G8NBVP4V8"
+      },
+      {
+        "name": "o for 0 and l for 1",
+        "typed": "ol0me70mzs3jvvb8s6g8nbvp4v8",
+        "token": "010ME70MZS3JVVB8S6G8NBVP4V8"
+      },
+      {
+        "name": "i for 1",
+        "typed": "0i0ME70MZS3JVVB8S6G8NBVP4V8",
+        "token": "010ME70MZS3JVVB8S6G8NBVP4V8"
+      }
+    ],
+    "refused": [
+      {
+        "name": "one wrong character",
+        "typed": "KVN V6B 6PH 0X5 ARW E8G YMG M2J 6S7",
+        "problem": "check"
+      },
+      {
+        "name": "a wrong check character",
+        "typed": "KVN V6B 6NH 0X5 ARW E8G YMG M2J 6S8",
+        "problem": "check"
+      },
+      {
+        "name": "two neighbours swapped",
+        "typed": "VKN V6B 6NH 0X5 ARW E8G YMG M2J 6S7",
+        "problem": "check"
+      },
+      {
+        "name": "one missing",
+        "typed": "KVNV6B6NH0X5ARWE8GYMGM2J6S",
+        "problem": "length"
+      },
+      {
+        "name": "one too many",
+        "typed": "KVNV6B6NH0X5ARWE8GYMGM2J6S70",
+        "problem": "length"
+      },
+      {
+        "name": "nothing",
+        "typed": " ",
+        "problem": "length"
+      },
+      {
+        "name": "the letter U",
+        "typed": "UVNV6B6NH0X5ARWE8GYMGM2J6S7",
+        "problem": "character"
+      },
+      {
+        "name": "a Turkish capital i",
+        "typed": "\u0130VNV6B6NH0X5ARWE8GYMGM2J6S7",
+        "problem": "character"
+      },
+      {
+        "name": "a digit from another script",
+        "typed": "\u0661VNV6B6NH0X5ARWE8GYMGM2J6S7",
+        "problem": "character"
+      }
+    ]
+  },
+  "certificates": {
+    "service": {
+      "der": "MIIBXzCCAQagAwIBAgIQS7iu36wqLQQ6boVuvwpzozAKBggqhkjOPQQDAjAaMRgwFgYDVQQDEw9taW5pYXBwLWJ1aWxkZXIwIBcNMjYwMTAxMDAwMDAwWhgPMjA1NjAxMDEwMDAwMDBaMBoxGDAWBgNVBAMTD21pbmlhcHAtYnVpbGRlcjBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABFT4++5J8Bo609v/goKAkTWfVqTcjKCpOt39szxKJmmLUQtFFmm2HatkWYwOG2jfy/or+W1BKJBPi5rWTkRFeyyjLDAqMAwGA1UdEwEB/wQCMAAwGgYDVR0RBBMwEYcEfwAAAYIJbG9jYWxob3N0MAoGCCqGSM49BAMCA0cAMEQCIBlR226uw0lblPNh4ZeyPabJzpnTiJgBiBWw6ZmRvk19AiAoWB/NNm+Uesr/W3fuPBSwHltaMVaPguoxkZ2p7ZlDqA==",
+      "fingerprint": "nZF0rPw8tjA8r311CIEFqtbL1_8kdR9uWpbpZmWNh2Q"
+    },
+    "impostor": {
+      "der": "MIIBYjCCAQegAwIBAgIRAOT7dvMoOkF7oQfuOJFbaOcwCgYIKoZIzj0EAwIwGjEYMBYGA1UEAxMPbWluaWFwcC1idWlsZGVyMCAXDTI2MDEwMTAwMDAwMFoYDzIwNTYwMTAxMDAwMDAwWjAaMRgwFgYDVQQDEw9taW5pYXBwLWJ1aWxkZXIwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAR5m36qmS/iqfxOfZy0d4Sj6JNuTCe7VOoFgfecsyenOpgVLZ2Rzio81r+TOexJnfieyuAsMoWKGjwmP1X16yrKoywwKjAMBgNVHRMBAf8EAjAAMBoGA1UdEQQTMBGHBH8AAAGCCWxvY2FsaG9zdDAKBggqhkjOPQQDAgNJADBGAiEAms9ZbUdt4uXu82r7+TKKfUtf9dwRdexr00GEHdUp6GwCIQC2ODsWExAlLlC+HrxeksddT/b47SJ2HxbBxmBjibaWGw==",
+      "fingerprint": "ddNYVBfgijGS1ewXZUtFOh0gIX6Xirkgaof7mpcFPVU"
+    }
+  },
+  "hello": [
+    {
+      "name": "the real service",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0",
+      "certificate": "service",
+      "proof": "Z7wDLlcWCNDx5vVhbYAohjTOkUXJYU14DtnELMRdh7M",
+      "accept": true
+    },
+    {
+      "name": "another nonce",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "HDFNt50gP1eCRom6JkVyzbnEa8zsEFkrfTVqtDf1-cw",
+      "certificate": "service",
+      "proof": "qFCNbygod_jwnLt491XkklVZWYB2TY5mUWVbncYfgXk",
+      "accept": true
+    },
+    {
+      "name": "relay: an impostor passes on the proof of the real service",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0",
+      "certificate": "impostor",
+      "proof": "Z7wDLlcWCNDx5vVhbYAohjTOkUXJYU14DtnELMRdh7M",
+      "accept": false
+    },
+    {
+      "name": "replay: a proof for an earlier nonce",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "HDFNt50gP1eCRom6JkVyzbnEa8zsEFkrfTVqtDf1-cw",
+      "certificate": "service",
+      "proof": "Z7wDLlcWCNDx5vVhbYAohjTOkUXJYU14DtnELMRdh7M",
+      "accept": false
+    },
+    {
+      "name": "a proof made with another code",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0",
+      "certificate": "service",
+      "proof": "tVHzR5ZKuAxlgqLFuxvYdMmEHZB7AQxfogJhrn9BW-o",
+      "accept": false
+    },
+    {
+      "name": "a proof that does not cover the certificate",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0",
+      "certificate": "service",
+      "proof": "1ci8EC_cMZ0_aSmWy6Yd9HXktX3mbNZ52jbzz8k-vsg",
+      "accept": false
+    },
+    {
+      "name": "a proof that was cut off",
+      "token": "KVNV6B6NH0X5ARWE8GYMGM2J6S7",
+      "nonce": "2r-tHb7O8xo1FwnwZIpA8aUlvSLV_mOprWQ3d70JXq0",
+      "certificate": "service",
+      "proof": "Z7wDLlcWCNDx5vVhbYAohjTOkUXJYU14DtnELMRdh7",
+      "accept": false
+    }
+  ]
+}

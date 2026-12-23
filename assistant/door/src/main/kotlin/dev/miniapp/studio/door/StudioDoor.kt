@@ -28,7 +28,7 @@ object StudioDoor {
 
 /** @property version the number that goes up with every version of the package. */
 @Serializable
-data class StudioApp(val packageId: String, val name: String, val version: Int)
+data class KnownApp(val packageId: String, val name: String, val version: Int)
 
 @Serializable
 enum class InstallResult {
@@ -41,7 +41,7 @@ enum class InstallResult {
 @Serializable
 data class StudioAnswer(
     val result: InstallResult,
-    val app: StudioApp? = null,
+    val app: KnownApp? = null,
     val accessTurnedOff: Boolean = false,
     /** Why it was refused, in the platform's words for the person. */
     val message: String? = null,

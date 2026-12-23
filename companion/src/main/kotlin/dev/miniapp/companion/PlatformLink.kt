@@ -13,7 +13,7 @@ import dev.miniapp.assistant.door.Door
 import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.studio.door.IStudioDoor
 import dev.miniapp.studio.door.StudioAnswer
-import dev.miniapp.studio.door.StudioApp
+import dev.miniapp.studio.door.KnownApp
 import dev.miniapp.studio.door.StudioDoor
 import java.io.File
 import java.util.UUID
@@ -67,8 +67,8 @@ class PlatformLink(private val context: Context) {
         e.problem
     }
 
-    suspend fun installed(packageId: String): StudioApp? =
-        ask { it.installed(packageId) }?.let { Door.json.decodeFromString<StudioApp>(it) }
+    suspend fun installed(packageId: String): KnownApp? =
+        ask { it.installed(packageId) }?.let { Door.json.decodeFromString<KnownApp>(it) }
 
     /**
      * Hands the package over and waits while the platform checks it and asks the person. When this throws, it

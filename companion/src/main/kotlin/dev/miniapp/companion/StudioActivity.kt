@@ -32,12 +32,14 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
+import dev.miniapp.studio.StudioApp
 import dev.miniapp.studio.door.StudioDoor
 import kotlinx.coroutines.launch
 
 /** Where Studio lives. Only the platform can start it, and nothing in its intent is looked at. */
 class StudioActivity : ComponentActivity(), StudioScreen {
-    private val platform get() = (application as CompanionApp).platform
+    private val app get() = application as CompanionApp
+    private val platform get() = app.platform
     private var checked by mutableStateOf(false)
     private var problem by mutableStateOf<PlatformProblem?>(null)
 
@@ -51,19 +53,17 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         enableEdgeToEdge()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                problem = platform.problem()
+                // A platform that is only slow must not close what the person is working on.
+                problem = platform.problem().takeUnless { it == PlatformProblem.STOPPED }
                 checked = true
             }
         }
         setContent {
-            PlatformTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    val now = problem
-                    // Before the first check, someone else's app could still be what opened this.
-                    if (now != null) Message("Studio can't open", now.sentence)
-                    // Replaced by StudioApp when the studio library is here.
-                    else if (checked) Message("Studio", "Studio is not in this build yet.")
-                }
+            val now = problem
+            // Before the first check, someone else's app could still be what opened this.
+            if (now == null && checked) StudioApp(app.studio, onExit = ::finish)
+            else PlatformTheme {
+                Surface(Modifier.fillMaxSize()) { if (now != null) Message("Studio can't open", now.sentence) }
             }
         }
     }
