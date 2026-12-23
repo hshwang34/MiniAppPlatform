@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { after, describe, test } from 'node:test';
 import { AppBrowser } from '../src/browser/browser.ts';
 import { AppChecker, type CheckerOptions } from '../src/check.ts';
+import { explain } from '../src/explain.ts';
 import { FakeGateway } from '../src/gateway/fake.ts';
 import type { AppDescription } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
@@ -56,7 +57,15 @@ describe('checks', { concurrency: 3 }, () => {
     ['forgets to write a tool', change('src/tools.ts', 'async add_book', 'async other'), /\[scenario\].*callTool add_book.*could not finish/],
     ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /48 by 48/],
     ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /wider than the screen/],
-    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /\[layout\].*contrast/],
+    ['has text that is too pale', change('src/App.tsx', '      <Card>', '      <p style={{ color: "#999", background: "#aaa" }}>Pale</p>\n      <Card>'), /contrast/],
+    ['has a field without a visible edge', change('src/App.tsx', '<TextField label="Title"', '<TextField style={{ borderColor: "transparent" }} label="Title"'), /edge of input.*too pale/],
+    ['hides small cells in a grid', change('src/App.tsx', '      <Card>', '      <div role="grid"><div role="row"><div role="gridcell"><button>1</button></div></div></div>\n      <Card>'), /48 by 48/],
+    ['lies about its sizes', change('src/App.tsx', '  useEffect(() => void load(), []);\n', "  useEffect(() => { void load(); Element.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100); document.body.insertAdjacentElement('beforeend', document.createElement('button'))!.textContent = '+'; }, []);\n"), /button "\+" is \d+ by \d+/],
+    ['covers its button', change('src/App.tsx', '      <Card>', '      <div style={{ position: "fixed", inset: 0, opacity: 0.02 }}>Cover</div>\n      <Card>'), /can't be tapped/],
+    ['cuts off large text', change('src/App.tsx', '      <Card>', '      <p style={{ height: 30, overflow: "hidden" }}>Fits only when small</p>\n      <Card>'), /with 200% text: The text of p "Fits only when small" is cut off/],
+    ['ignores dark mode', { ...change('src/App.tsx', "import { Button", "import './look.css';\nimport { Button"), 'src/look.css': ':root { --board: #fff !important; --sheet: #fff !important; --ink: #000 !important; --ink-soft: #333 !important; --control: #555 !important; }' }, /doesn't follow the phone's dark mode/],
+    ['keeps moving', atStart("document.querySelector('h1')!.animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 500, iterations: Infinity });"), /asks for no motion/],
+    ['chooses pale colors of its own', { 'src/App.tsx': text('src/App.tsx').replace('import { Button', "import './look.css';\nimport { Button").replace('      <Card>', '      <p className="bg-accent text-on-accent">Hi</p>\n      <Card>'), 'src/look.css': ':root { --accent: #ccc; }' }, /\[(scenario|layout)\].*contrast/],
     ['claims something that is not on the screen', change('scenario.json', '400 books', '401 books'), /\[scenario\].*"401 books" is not on the screen/],
     ['has a scenario that skips a changing tool', change('scenario.json', '{ "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },', ''), /\[rules\].*add_book proposes a change/],
   ];
@@ -65,6 +74,8 @@ describe('checks', { concurrency: 3 }, () => {
       const result = await check(files);
       assert.ok(!result.passed && !result.app);
       assert.match(result.text, expected);
+      assert.ok(explain(result.problems).fixes.length <= 2);
+      if (/pale|large text/.test(name)) assert.match(explain(result.problems).problem, /pale|large/);
     });
   }
 

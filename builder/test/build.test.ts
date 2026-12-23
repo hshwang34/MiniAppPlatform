@@ -31,6 +31,7 @@ test('an app using every library builds, with its name escaped and licenses kept
   assert.equal(problems, '');
   assert.match(web!.get('index.html')!.toString(), /<title>&#60;\/title&#62;&#60;script&#62;&#38;<\/title>/);
   assert.match(web!.get('licenses.md')!.toString(), /lucide/i);
+  assert.match(web!.get('licenses.md')!.toString(), /Instrument Sans[\s\S]*SIL OPEN FONT LICENSE/i);
   assert.match(text, /\.grid-cols-7/);
   assert.ok(!text.includes(homedir()), 'no path on this computer ends up in the app');
 });

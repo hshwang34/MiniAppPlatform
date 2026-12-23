@@ -1,21 +1,34 @@
 @import 'tailwindcss';
-@import './theme.css';
+/* In a layer, so that an app's own .css file always wins. */
+@import './theme.css' layer(theme);
 
 @theme inline {
-  --color-page: var(--page);
-  --color-surface: var(--surface);
+  --color-board: var(--board);
+  --color-sheet: var(--sheet);
+  --color-sheet-inset: var(--sheet-inset);
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
+  --color-control: var(--control);
+  --color-danger: var(--danger);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
-  --color-danger: var(--danger);
   --radius-app: var(--corner);
+  --radius-card: var(--corner-card);
   --font-app: var(--text-font);
 }
 
 @layer base {
-  html { background: var(--page); color: var(--ink); font-family: var(--text-font); }
+  html { color-scheme: light dark; background: var(--board); color: var(--ink); font-family: var(--text-font); line-height: 1.5; }
   body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-wrap: anywhere; }
-  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after, ::backdrop {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

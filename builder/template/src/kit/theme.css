@@ -1,29 +1,43 @@
 /*
- * The only file that decides how mini-apps look. The design direction is not chosen yet, so these are
- * plain placeholders. Replace the values and keep the names.
+ * The only file that decides how mini-apps look by default. The values come from docs/design/tokens.css and
+ * are still a draft. Replace the values and keep the names. An app changes them for itself by setting the
+ * same names in its own .css file.
+ *
+ * The platform's draft colors are left out on purpose: they mean "not decided yet" and belong to it alone.
  */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('./instrument-sans.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+}
+
 :root {
-  --page: #f6f6f4;
-  --surface: #ffffff;
-  --ink: #1b1b1a;
-  --ink-soft: #5c5c58;
-  --line: #d9d9d4;
-  --accent: #1f5fbf;
-  --on-accent: #ffffff;
-  --danger: #b3261e;
-  --corner: 0.75rem;
-  --text-font: system-ui, sans-serif;
+  --board: #DCE0E2;
+  --sheet: #F7F8F8;
+  --sheet-inset: #ECEFF0;
+  --ink: #14181A;
+  --ink-soft: #495156;
+  --line: #B9C1C5;
+  --control: #6E797E;
+  --danger: #A3261B;
+  /* What an app usually changes first. Buttons and selected things use these two. */
+  --accent: var(--ink);
+  --on-accent: var(--sheet);
+  --corner: 16px;
+  --corner-card: 20px;
+  --text-font: 'Instrument Sans', 'Noto Sans', sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #121212;
-    --surface: #1e1e1e;
-    --ink: #f1f1ee;
-    --ink-soft: #b4b4ae;
-    --line: #3a3a38;
-    --accent: #a8c7fa;
-    --on-accent: #10233f;
-    --danger: #f2b8b5;
+    --board: #171B1D;
+    --sheet: #24292C;
+    --sheet-inset: #2F3639;
+    --ink: #F1F4F5;
+    --ink-soft: #B1BABF;
+    --line: #434C51;
+    --control: #7F8B91;
+    --danger: #FF9C8F;
   }
 }

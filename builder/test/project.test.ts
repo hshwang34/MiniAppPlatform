@@ -36,3 +36,15 @@ test("the agent's instructions match what the builder accepts", () => {
   for (const step of steps) assert.ok(guide.includes(`\`${step.do}\``), step.do);
   assert.deepEqual(readScenarios(JSON.stringify({ scenarios: [{ name: 'a', data: 'many', steps }] }), manifest!).problems, []);
 });
+
+test("the default look has the design system's values", () => {
+  const colors = (css: string) => Object.fromEntries([...css.matchAll(/--([\w-]+): (#[0-9A-F]{6});/gi)].map(([, name, value], i, all) =>
+    [`${name}${all.findIndex(([, other]) => other === name) < i ? ' dark' : ''}`, value]));
+  const mine = colors(file('template/src/kit/theme.css')), design = colors(file('../docs/design/tokens.css'));
+  assert.ok(Object.keys(mine).length === 16);
+  for (const [name, value] of Object.entries(mine)) assert.equal(value, design[name], name);
+  assert.ok(!Object.keys(mine).some((name) => name.includes('draft')), 'draft colors belong to the platform');
+  for (const name of ['instrument-sans.woff2', 'instrument-sans-OFL.txt']) {
+    assert.deepEqual(readFileSync(join(import.meta.dirname, '../template/src/kit', name)), readFileSync(join(import.meta.dirname, '../../docs/design/fonts', name)));
+  }
+});

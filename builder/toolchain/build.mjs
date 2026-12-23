@@ -1,5 +1,6 @@
 // Builds one app. The builder always runs this in a sandbox: node build.mjs <app folder> <output> <cache>
-import { dirname, resolve, sep } from 'node:path';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 import tailwind from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { build } from 'vite';
@@ -39,6 +40,8 @@ try {
       license: { fileName: 'licenses.md' },
     },
   });
+  // The font's license must travel with the font.
+  appendFileSync(join(outDir, 'licenses.md'), '\n## Instrument Sans\n\n' + readFileSync(join(src, 'kit/instrument-sans-OFL.txt'), 'utf8'));
 } catch (error) {
   console.error(error.message);
   process.exit(1);

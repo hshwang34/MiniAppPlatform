@@ -1,13 +1,13 @@
 // Basic controls that already meet the size, contrast and label checks.
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
 
-const control = 'min-h-12 w-full rounded-app border border-line bg-surface px-3 text-base text-ink';
+const control = 'min-h-14 w-full rounded-app border border-control bg-sheet px-4 text-base text-ink';
 
 export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-4 p-4">
-      <header className="flex min-h-12 items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold">{title}</h1>
+      <header className="flex min-h-12 flex-wrap items-center justify-between gap-2">
+        <h1 className="text-[1.75rem] leading-tight font-[560] tracking-[-0.02em]">{title}</h1>
         {action}
       </header>
       {children}
@@ -17,15 +17,15 @@ export function Page({ title, action, children }: { title: string; action?: Reac
 
 const looks = {
   main: 'bg-accent text-on-accent',
-  quiet: 'border border-line bg-surface text-ink',
-  danger: 'border border-danger bg-surface text-danger',
+  quiet: 'border border-control bg-sheet text-ink',
+  danger: 'border border-danger bg-sheet text-danger',
 };
 
 export function Button({ look = 'main', className = '', type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof looks }) {
   return (
     <button
       type={type}
-      className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-app px-4 text-base font-medium disabled:opacity-60 ${looks[look]} ${className}`}
+      className={`inline-flex min-h-14 min-w-14 items-center justify-center gap-2 rounded-app px-4 text-base font-semibold disabled:opacity-60 ${looks[look]} ${className}`}
       {...rest}
     />
   );
@@ -60,7 +60,7 @@ export function Select({ label, options, value, onChange }: {
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <section className="flex flex-col gap-3 rounded-app border border-line bg-surface p-4">{children}</section>;
+  return <section className="flex flex-col gap-3 rounded-card bg-sheet p-4">{children}</section>;
 }
 
 export function Notice({ children }: { children: ReactNode }) {

@@ -1,0 +1,41 @@
+import type { Problem } from './source.ts';
+
+/** What the person is asked when an app can't pass its checks: one problem and at most two ways on (D-025). */
+export interface Decision {
+  problem: string;
+  /** Null when there is nothing to use yet. */
+  stillWorks: string | null;
+  question: string;
+  fixes: [string] | [string, string];
+}
+
+const LAYOUT: [RegExp, string][] = [
+  [/200% text/, "Some of it doesn't fit when text is large."],
+  [/48 by 48/, 'Some buttons are too small to tap.'],
+  [/contrast/i, 'Some of it is too pale to read.'],
+  [/dark mode/, "It doesn't follow dark mode."],
+  [/no motion/, 'It keeps moving although your phone asks for no motion.'],
+  [/can't be tapped/, 'Something covers a button.'],
+  [/wider than/, "It doesn't fit the width of the screen."],
+  [/./, 'Some of it is hard to use with a screen reader.'],
+];
+
+/** Uses only the first problem. The rest stay in the report for whoever wants the detail. */
+export function explain(problems: Problem[], options: { hasEarlier?: boolean } = {}): Decision {
+  const { group, message } = problems[0] ?? { group: 'build', message: '' };
+  const again = 'Try again';
+  const stillWorks = options.hasEarlier ? 'The version you have now still works.' : null;
+  const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({ problem, stillWorks, question: 'What should I do?', fixes });
+  switch (group) {
+    case 'compatibility': return ask('This change would lose something you already saved.', 'Keep the old details and add the new ones', 'Leave the app as it is');
+    case 'data': return ask(/earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
+    case 'tools': return ask("The assistant can't use part of it yet.", again, 'Leave that part out');
+    case 'scenario': {
+      const name = /^"(.+?)" at /.exec(message)?.[1];
+      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, 'Leave that part out');
+    }
+    case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
+    case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
+    default: return ask("I couldn't finish building it.", again, 'Make a simpler version');
+  }
+}

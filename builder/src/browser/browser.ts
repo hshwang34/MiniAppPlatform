@@ -10,7 +10,7 @@ const rules = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract/
   headers: Record<string, string>; startScript: string;
 };
 const TYPES: Record<string, string> = {
-  html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', md: 'text/plain',
+  html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', woff2: 'font/woff2', md: 'text/plain',
 };
 const MAX_MESSAGES = 5000;
 const START_MS = 10_000;
@@ -21,6 +21,8 @@ export interface Look {
   zone: string;
   width?: number;
   dark?: boolean;
+  /** The phone's "remove animations" setting. */
+  calm?: boolean;
 }
 
 // Runs before the platform's own start script, as the real bridge is there first too.
@@ -64,7 +66,7 @@ export class AppBrowser {
 
   async open(web: Web, session: Session, look: Look): Promise<AppPage> {
     const context = await this.browser.newContext({
-      viewport: { width: look.width ?? 412, height: 915 }, colorScheme: look.dark ? 'dark' : 'light', timezoneId: look.zone, locale: 'en-US',
+      viewport: { width: look.width ?? 412, height: 915 }, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
       hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: false,
     });
     const origin = `https://app-${++this.hosts}.invalid`;

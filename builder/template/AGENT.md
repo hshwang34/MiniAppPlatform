@@ -45,10 +45,23 @@ There is no internet, camera, microphone, location, notification, timer in the b
 
 ## The screen
 
-- Use the controls in `src/kit/ui.tsx`. Use only the theme's colors: `page`, `surface`, `ink`, `ink-soft`, `line`, `accent`, `on-accent` and `danger`.
-- It must work at 360 and 412 wide, in light and dark, and with larger text. Controls need at least 48 by 48. A dense grid may use smaller cells inside `role="grid"` if a larger control does the same thing.
-- Never use color alone to show meaning.
+Start from the controls in `src/kit/ui.tsx` and the default look. Then make the app its own if that suits the request: set `--accent`, `--on-accent`, `--board`, `--sheet`, `--ink`, `--corner` and the other names from `src/kit/theme.css` in your own `.css` file, for light and for dark. Layout, shapes and illustration are free.
+
+These rules are checked and cannot be turned off:
+
+- Text has a contrast of at least 4.5 to 1, and large text and field edges 3 to 1.
+- Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them one picture that opens a larger view.
+- It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
+- It follows light and dark mode, and stops moving when the phone asks for reduced motion.
+- Every control and picture has a name for screen readers.
+
+These are not checked for you, so take care:
+
+- Color never carries meaning alone. Add a word, a shape or a pattern.
+- Only real buttons, links and fields react to taps, never a plain `div`.
 - Say what to do when nothing is saved yet.
+
+The platform around your app uses light blue, rough outlines and the word "Draft" for things the person has not approved yet. Blue is fine as a color of your own, but never draw anything that looks like a platform draft, preview or approval.
 
 ## app.json
 

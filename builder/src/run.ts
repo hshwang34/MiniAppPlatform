@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
+import { explain, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker } from './checks.ts';
 import { collectLive, hashes, writeSource, type Source } from './source.ts';
 
@@ -35,6 +36,8 @@ export interface Report {
   outcome: Outcome;
   /** Written for the person. */
   message: string;
+  /** Only when the checks failed. */
+  decision?: Decision;
   request: string;
   agent: string;
   model: string;
@@ -56,6 +59,8 @@ export interface RunOptions {
   /** What the agent starts from: the template, or an app's latest version. */
   start: Source;
   checker: Checker;
+  /** True when this changes an app the person already has. */
+  hasEarlier?: boolean;
   limits?: Partial<Limits>;
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
@@ -187,7 +192,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         break;
       }
       if (round >= limits.repairs || report.estimatedCostUsd >= limits.costUsd - limits.reviewUsd) {
-        throw new Stop('checks-failed', `I couldn't get this working. Nothing was installed. What still fails: ${result.problems.map((p) => p.message).join(' ')}`.slice(0, 800));
+        const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
+        throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }
       request = `The final check found problems. Fix them:\n${result.problems.map(line).join('\n')}`;
     }

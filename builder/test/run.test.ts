@@ -61,7 +61,9 @@ test('a good run is accepted with exactly the files that were checked', async (t
 test('an agent that only claims success gets nothing accepted', async () => {
   const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); } }]);
   assert.equal(report.outcome, 'checks-failed');
-  assert.match(report.message, /Broken\./);
+  assert.equal(report.message, "I couldn't finish building it. Nothing was installed.");
+  assert.deepEqual(report.decision!.fixes, ['Try again', 'Make a simpler version']);
+  assert.deepEqual(report.checks.at(-1)!.problems, ['[types] Broken.'], 'the detail stays in the report');
   assert.equal(accepted.length, 0);
   assert.equal(agent.jobs.length, 3, 'the first try and two repairs');
   assert.match(agent.jobs[1]!.request, /\[types\] Broken/);
@@ -147,5 +149,5 @@ test('a failing AI service or a link in the folder accepts nothing', async () =>
   assert.equal(down.accepted.length, 0);
   const linked = await go([{ async act(h) { await good(h); await symlink('/etc/hosts', join(h.job.folder, 'src/hosts.ts')); } }]);
   assert.equal(linked.report.outcome, 'checks-failed');
-  assert.match(linked.report.message, /src\/hosts\.ts is a link/);
+  assert.match(linked.report.checks.at(-1)!.problems.join(), /src\/hosts\.ts is a link/);
 });

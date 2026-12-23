@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp, type Web } from './build.ts';
 import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
-import { layoutProblems } from './browser/layout.ts';
+import { Inspector } from './browser/layout.ts';
 import { readScenarios, showStep, takeStep, type Scenario, type Step } from './browser/scenario.ts';
 import type { Checked, Checker, Shot } from './checks.ts';
 import { incompatibilities } from './compat.ts';
@@ -113,6 +113,8 @@ class Trial {
   private readonly examples: Saved;
   private readonly list: Scenario[];
   private readonly shots: Shot[];
+  /** Layout problems on screens that the scenarios reached. */
+  private readonly looks: string[] = [];
 
   constructor(browser: AppBrowser, web: Web, manifest: Manifest, examples: Saved, list: Scenario[], shots: Shot[]) {
     this.browser = browser;
@@ -215,7 +217,7 @@ class Trial {
   async scenarios() {
     const problems: string[] = [];
     for (const [i, scenario] of this.list.entries()) {
-      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, look, i === 0 && at === 0)));
+      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1 }, i === 0 && at === 0)));
       problems.push(...results.flat());
     }
     return problems;
@@ -233,7 +235,8 @@ class Trial {
         }
       }
       if (keep) await this.shoot(page, scenario.name);
-      return (await layoutProblems(page.page)).map((p) => `at the end: ${p}`);
+      this.looks.push(...(await this.inspect(page)).map((p) => `At the end of "${scenario.name}": ${p}`));
+      return [];
     });
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);
   }
@@ -262,21 +265,39 @@ class Trial {
     return undefined;
   }
 
+  /** The same rules for every screen the checks reach, first at the normal text size and then at 200%. */
+  private async inspect(app: AppPage): Promise<string[]> {
+    const inspector = await Inspector.open(app.page);
+    const found = [...await inspector.measure(), ...await inspector.accessibility()];
+    if (found.length) return found;
+    await inspector.enlargeText();
+    return (await inspector.measure()).map((p) => `with 200% text: ${p}`);
+  }
+
   async layout() {
-    const looks: [string, Look, number?][] = [
-      ['light', { ...PLACES[0]!, width: 412 }], ['dark', { ...PLACES[0]!, width: 412, dark: true }],
-      ['360 wide with larger text', { ...PLACES[0]!, width: 360 }, 1.3],
-    ];
-    const found = await Promise.all(looks.map(async ([name, look, zoom]) => (await this.screen(this.gateway(this.examples, look), look, async (app) => {
-      if (zoom) {
-        // Close to the phone's text size setting, for text sized in rem.
-        await app.page.evaluate((size) => { document.documentElement.style.fontSize = `${size * 100}%`; }, zoom);
-        await app.settle();
-      }
-      await this.shoot(app, `First screen, ${name}`);
-      return layoutProblems(app.page, { axe: !zoom });
-    })).map((p) => `First screen, ${name}: ${p}`)));
-    return found.flat();
+    const bright: (number | null)[] = [];
+    const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>) => {
+      const full = { ...PLACES[0]!, ...look };
+      return this.screen(this.gateway(this.examples, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
+    };
+    const plain = (dark: boolean) => first(dark ? 'dark' : 'light', { dark }, async (app) => {
+      await this.shoot(app, `First screen, ${dark ? 'dark' : 'light'}`);
+      bright[Number(dark)] = await (await Inspector.open(app.page)).brightness();
+      return this.inspect(app);
+    });
+    if (this.looks.length) return this.looks;
+    const found = (await Promise.all([
+      plain(false), plain(true),
+      first('360 wide', { width: 360, calm: true }, async (app) => {
+        const moving = await (await Inspector.open(app.page)).movement();
+        const problems = [...moving, ...await this.inspect(app)];
+        await this.shoot(app, 'First screen, 360 wide with 200% text');
+        return problems;
+      }),
+    ])).flat();
+    const [light, dark] = bright;
+    if (light != null && dark != null && dark >= light) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
+    return found;
   }
 
   private async shoot(app: AppPage, name: string) {
