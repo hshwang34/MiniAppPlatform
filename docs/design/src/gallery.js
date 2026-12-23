@@ -8,7 +8,7 @@ const offnote = t => `<p class="off" role="status"><i aria-hidden="true"></i><sp
 const G = {
   library: s => phone('A gal', `
     <header class="bar pad" style="padding-left:16px"><h2 class="t1" style="flex:1">Your apps</h2></header>
-    <div class="grow scroll-y pad" style="padding-top:6px">${s.own ? `<button class="tile w" data-go="open"><span class="fw">${s.still ? shot('empty', 'fc shot') : '<iframe class="appf mini" inert tabindex="-1" aria-hidden="true" title=""></iframe>'}</span><span class="cp"><b>Life in Pixels</b><span class="s">${s.days ? `${s.days} ${s.days === 1 ? 'day' : 'days'} coloured` : 'No days coloured yet'}</span></span></button>`
+    <div class="grow scroll-y pad" style="padding-top:6px">${s.own ? `<div class="own w"><button class="tile" data-go="open"><span class="fw">${s.still ? shot('empty', 'fc shot') : '<iframe class="appf mini" inert tabindex="-1" aria-hidden="true" title=""></iframe>'}</span><span class="cp"><b>Life in Pixels</b><span class="s">${s.days ? `${s.days} saved ${s.days === 1 ? 'item' : 'items'}` : 'Nothing saved yet'}</span></span></button><button class="hit" aria-label="Access for Life in Pixels">${icon('access')}</button></div>`
     : `${pins}<div class="none"><p class="t2">Nothing here yet</p><p class="t3">Describe an app, or start from one that already works.</p></div>${pins}`}</div>
     <div class="pad" style="padding-bottom:6px"><button class="btn" data-go="gallery">${icon('plus')}Make an app</button></div>`),
 
@@ -32,6 +32,15 @@ const G = {
   },
 
   // Direction 2. One long list set in large type. Your own idea is its first line. One row is open at a time.
+  // The notice over other apps, and the same task in the history.
+  over: s => phone('A gal', `${s.on === 'life' ? `<div class="grow appbox under">${shot(s.pic || 'cleared', 'fc shot')}</div>` : messagesApp()}<div class="over">${notice(s.k)}</div>`),
+  history: s => phone('A gal', `<header class="bar">${back('library', 'Back to your apps')}<h2 class="b">Activity</h2></header><div class="grow scroll-y pad">
+      <h3 class="t3" style="padding-top:4px">Today</h3>
+      <div class="task ${s.undone ? 'gone' : ''}"><div class="hd"><p><b>Deleted 3 days</b><br><span class="t3">Life in Pixels<br>By the assistant, 17:20</span></p>${s.undone ? '<span class="b">Undone</span>' : `<button class="opt" aria-label="Undo. Deleted 3 days, Life in Pixels">${icon('undo', 20)}Undo</button>`}</div>
+        <p class="t3" style="margin-top:10px">You asked: ${q('Delete the 11th to the 13th.')}</p><ul class="hang"><li>Friday 11, Rough</li><li>Saturday 12, Rough</li><li>Sunday 13, Rough</li></ul></div>
+      <div class="task"><div class="hd"><p><b>Set Monday 21 to Good</b><br><span class="t3">Life in Pixels<br>By you, in the app, 09:04</span></p><button class="opt" aria-label="Undo. Set Monday 21 to Good, Life in Pixels">${icon('undo', 20)}Undo</button></div></div>
+      <h3 class="t3" style="padding-top:18px">Yesterday</h3><div class="task gone"><div class="hd"><p><b>Changed 2 days</b><br><span class="t3">Life in Pixels<br>By the assistant, 18:12</span></p><span class="b">Undone</span></div></div></div>`),
+
   index: s => phone('A gal', `<div class="grow scroll-y" data-scroll>
       <header class="bar">${back('library', 'Back to your apps')}<h2 class="b">What do you want to make?</h2></header>
       <div class="ix own"><button class="ixb" data-go="blank" aria-label="Describe your own app"><span class="t1">An app that…</span></button><button class="round" aria-label="Add a photo" data-go="blank" data-with="photo">${icon('photo')}</button><button class="round" aria-label="Dictate" data-go="blank" data-with="dict">${icon('mic')}</button></div>
@@ -49,23 +58,23 @@ const G = {
       ${a.real ? '' : '<p class="t3" style="margin-top:10px">Nobody has made this one yet, so there is nothing to try.</p>'}
       <h3 class="t2" style="margin-top:26px">${a.real ? 'Ask your assistant' : 'What you could ask'}</h3>
       ${a.real ? '<p class="t3">Tap one to see the answer with sample days.</p>' : ''}
-      <ul class="asks">${asks.map((x, i) => `<li>${a.real ? `<button data-act="ask" data-v="${i}">` : '<div>'}<span class="q">${q(x.t)}</span>${x.change ? '<small><i class="dq"></i>You approve it first</small>' : ''}${a.real ? icon('next', 20) + '</button>' : '</div>'}</li>`).join('')}</ul>
+      <ul class="asks">${asks.map((x, i) => `<li>${a.real ? `<button data-act="ask" data-v="${i}">` : '<div>'}<span class="q">${q(x.t)}</span>${x.change ? `<small>${icon('undo', 16)}Saves at once, with Undo</small>` : ''}${a.real ? icon('next', 20) + '</button>' : '</div>'}</li>`).join('')}</ul>
       <h3 class="t2" style="margin-top:24px">What it keeps</h3><p>${a.keeps} It stays on this phone and works offline.</p>
-      <p class="t3" style="margin:10px 0 24px">Your assistant can’t see any of it until you turn that on.</p></div></div>
+      <p class="t3" style="margin:10px 0 24px">Your assistant can’t read or change any of it until you turn that on.</p></div></div>
       <div class="pad two">${own ? `<button class="btn quiet" data-act="yours">Copy again</button><button class="btn" data-go="open">Open yours</button>` : a.real ? `<button class="btn quiet" data-go="try">Try it</button><button class="btn" data-act="yours">Make it yours</button>` : `<button class="btn one" data-act="like">Describe one like it</button>`}</div>`);
   },
 
   try: s => phone('A gal', `<header class="bar trybar"><h2 class="grow"><b>Trying Life in Pixels</b><small>Sample days. Nothing here is kept.</small></h2><button class="opt" data-go="page">Done</button></header>
-      <div class="grow appbox">${s.still ? shot('year', 'fc shot') : '<iframe class="appf" title="Life in Pixels, with sample days"></iframe>'}</div><div class="tp" id="tp" aria-live="polite">${G.panel(s)}</div>`),
+      <div class="grow appbox">${s.still ? shot(s.asked === 3 && !s.undone ? 'cleared' : 'year', 'fc shot') : '<iframe class="appf" title="Life in Pixels, with sample days"></iframe>'}</div><div class="tp" id="tp" aria-live="polite">${G.panel(s)}</div>`),
   panel: s => {
     const a = app('life').asks, x = a[s.asked];
     const list = `<div class="qs">${a.map((y, i) => i === s.asked ? '' : `<button class="opt" data-act="ask" data-v="${i}">${q(y.t)}</button>`).join('')}</div>`;
     if (!x) return `<h3 class="b">Try asking</h3>${list}`;
-    if (x.change && !s.added) return `<p class="t3">${q(x.t)}</p><div class="draft chg"><p class="t3" style="color:var(--pencil-text)">Not saved yet</p><p><b>Tuesday 22 December</b></p><p>Mood: Good</p><p>Note: Finished the report</p></div><div class="two"><button class="btn quiet" data-act="noadd">Don’t add</button><button class="btn blue" data-act="add">Add</button></div>`;
+    if (x.change) return `<p class="t3 heard">${q(x.t)}</p><p class="ans">${s.undone ? 'I put it back as it was.' : x.do === 'del' ? 'Done. I deleted 3 days, Friday 11 to Sunday 13.' : 'Done. Today is Good, with your note.'}</p><div class="tn1">${notice(s.undone ? (x.do === 'del' ? 'undone' : 'undone1') : x.do === 'del' ? 'many' : 'one')}</div>${list}`;
     return `<p class="t3">${q(x.t)}</p><p class="ans" role="status">${s.answer || '…'}</p>${list}`;
   },
 
-  composer: (s, label, ph) => `<div class="composer">${s.photo ? `<div class="thumb">${journalPhoto()}</div>` : ''}${s.dict ? `<div class="field">${s.typed}<mark id="dictated">${s.still ? 'Add a colour for days when I was' : ''}</mark></div>` : `<label class="sr" for="gm">${label}</label><textarea class="field" id="gm" rows="2" placeholder="${ph}">${s.typed}</textarea>`}
+  composer: (s, label, ph) => `<div class="composer">${s.photo ? `<div class="thumb">${journalPhoto()}</div>` : ''}${s.dict ? `<div class="field">${s.typed}<mark id="dictated">${s.still ? 'Add a color for days when I was' : ''}</mark></div>` : `<label class="sr" for="gm">${label}</label><textarea class="field" id="gm" rows="2" placeholder="${ph}">${s.typed}</textarea>`}
       <div class="row" style="gap:4px;margin-top:6px"><button class="round" aria-label="Add a photo" data-act="photo">${icon('photo')}</button>${s.dict ? `<button class="dict" data-act="dictstop"><span>Stop</span>${meter(18)}${icon('stop')}</button>` : `<button class="round" aria-label="Dictate" data-act="dict">${icon('mic')}</button><span class="grow"></span>`}<button class="round send" aria-label="Send" data-act="send">${icon('send')}</button></div></div>`,
 
   blank: s => phone('A gal', `<header class="bar">${back('gallery', 'Back to the gallery')}<h2 class="b">New app</h2></header>
@@ -75,13 +84,13 @@ const G = {
       <div class="thread" data-scroll tabindex="0" aria-label="Conversation">
         <div class="from"><span class="fw">${shot('empty', 'fc shot')}</span><p><b>Starts as Life in Pixels</b><br><span class="t3">Your copy has no days in it yet. The original stays as it is.</span></p></div>
         <div class="it"><p>What should be different in yours? Say it your way, or start from one of these.</p></div>
-        <div class="opts">${['Add a colour for tired days', 'Start the week on Sunday', 'Leave out the notes'].map(t => `<button class="opt" data-act="idea" data-v="${t}">${t}</button>`).join('')}</div>
+        <div class="opts">${['Add a color for tired days', 'Start the week on Sunday', 'Leave out the notes'].map(t => `<button class="opt" data-act="idea" data-v="${t}">${t}</button>`).join('')}</div>
         <button class="btn quiet" data-act="asis">Take it as it is</button>
         ${s.net === 'off' ? offnote('You’re offline. Changes need a connection. Your words stay here until then.') : ''}
       </div>${G.composer(s, 'What should change?', 'Change something')}`),
 
   change: s => phone('A gal', `<header class="bar">${back('chat', 'Back to the chat')}<h2 class="b">Your copy</h2></header>
-      <div class="thread" tabindex="0" aria-label="Conversation"><div class="me"><p>${s.sent || 'Add a colour for tired days'}</p></div>
+      <div class="thread" tabindex="0" aria-label="Conversation"><div class="me"><p>${s.sent || 'Add a color for tired days'}</p></div>
         <div class="it"><p>One thing changes. It’s drawn in blue. Everything else stays as you saw it.</p></div>
         <div class="six" role="img" aria-label="Draft: the five moods stay, and a sixth called Tired is added"><i style="background:#F0B02E">Great</i><i style="background:#79B56A">Good</i><i style="background:#C9B08C">Okay</i><i style="background:#9790CF">Low</i><i style="background:#E07A68">Rough</i><i class="draft new">Tired</i></div>
         <ul class="diff"><li>You can count tired days too</li><li>Your assistant can set a day to Tired, if you let it</li></ul></div>
@@ -94,7 +103,7 @@ const G = {
       <p class="t3 pad" style="padding-bottom:12px">You can leave. It keeps going.</p>`),
 
   ready: s => phone('A gal', `<header class="bar pad" style="padding-left:16px"></header><div class="grow scroll-y pad"><span class="fw hero">${shot(s.own?.tired ? 'tired' : 'empty', 'fc shot' + (s.own?.tired ? ' low' : ''))}</span>
-      <h2 class="t1" style="margin-top:20px">Your copy is ready</h2><p style="margin-top:6px">${s.own?.tired ? 'Life in Pixels, with a colour for tired days.' : 'Life in Pixels, just as you saw it.'}</p>
+      <h2 class="t1" style="margin-top:20px">Your copy is ready</h2><p style="margin-top:6px">${s.own?.tired ? 'Life in Pixels, with a color for tired days.' : 'Life in Pixels, just as you saw it.'}</p>
       <ul class="facts"><li>It has its own days, and none yet</li><li>The one in the gallery hasn’t changed</li><li>Your assistant can’t use it until you turn that on</li></ul></div>
       <div class="pad two stack"><button class="btn" data-go="open">Open it</button><button class="btn quiet" data-go="library">Go to your apps</button></div>`),
 
@@ -105,8 +114,8 @@ G.gallery = s => G[s.gallery](s);
 const HINT = {
   library: s => s.own ? 'Your copy lives in your apps. The original is still in the gallery.' : 'Tap “Make an app”.', gallery: s => s.net === 'empty' ? 'The text box works even when the gallery doesn’t.' : 'Describe your own app at the top, or tap Life in Pixels.',
   page: s => !app(s.app).real ? 'Planned apps say so, and offer the text box instead.' : s.own ? 'You already have this one, so opening yours comes first.' : 'Try it, tap a question, or make it yours.',
-  try: () => 'This is the real app, running on invented days. Tap a day, or ask it something.', blank: () => 'Starting from nothing is one tap from the gallery.', chat: () => 'Type or dictate a change, tap an idea, or take it as it is.',
-  change: () => 'Only the part that changes is blue.', build: () => 'Each line turns to ink when its check passes.', ready: () => 'The copy starts empty, with assistant access off.', open: () => 'This is your copy, running. Colour today, then go back.',
+  try: () => 'This is the real app, running on invented days. Ask for a change: it saves at once, and Undo takes back the whole task.', blank: () => 'Starting from nothing is one tap from the gallery.', chat: () => 'Type or dictate a change, tap an idea, or take it as it is.',
+  change: () => 'Only the part that changes is blue.', build: () => 'Each line turns to ink when its check passes.', ready: () => 'The copy starts empty, with assistant access off.', open: () => 'This is your copy, running. Color today, then go back.',
 };
 function mountGallery(root, { gallery = 'drawer', onHint = () => {}, start = 'library' } = {}) {
   const fresh = () => ({ gallery, view: start, net: 'on', app: 'life', row: 'life', asked: -1, typed: '', n: 0, own: null, days: 0, scroll: {} });
@@ -131,22 +140,23 @@ function mountGallery(root, { gallery = 'drawer', onHint = () => {}, start = 'li
   function go(v) { stop(); keep(); if (s.dict) endDict(); if (v !== s.view) s.sent = v === 'change' ? s.sent : ''; if (v === 'gallery') s.typed = ''; if (v === 'page' && s.view === 'try') s.asked = -1; const from = s.view; s.play = v === 'page' && from === 'gallery'; if (v === 'page' && from === 'gallery') s.scroll['page' + s.app] = 0; s.view = v; draw(); const scr = $('.scr'); scr.tabIndex = -1; scr.focus({ preventScroll: true }); }
   const panel = () => { $('#tp').innerHTML = G.panel(s); };
   async function ask(i) {
-    host.drop(); s.asked = i; s.added = 0; s.answer = ''; panel(); const x = app('life').asks[i];
+    s.asked = i; s.undone = 0; s.answer = ''; panel(); const x = app('life').asks[i];
     if (x.do === 'count') { const t = await host.call('count_moods', { year: 2026, month: 12 }); s.answer = `You had ${t.match(/Good: (\d+)/)[1]} good days in December, and ${t.match(/Great: (\d+)/)[1]} great ones.`; }
     if (x.do === 'find') s.answer = `On Sunday you wrote “${NOTES[0]}”`;
-    if (x.do === 'set') await host.call('set_day', { day: '2026-12-22', mood: 'Good', note: 'Finished the report' }, true);
+    if (x.do === 'set') await host.task(() => host.call('set_day', { day: '2026-12-22', mood: 'Good', note: 'Finished the report' }));
+    if (x.do === 'del') await host.task(st => { for (const [k, r] of st) if (/-12-1[123]$/.test(r.data.day)) st.delete(k); });
     if (s.view === 'try') { panel(); root.dispatchEvent(new Event('answered')); }
   }
   function endDict() { stop(); s.typed = (s.typed + ($('#dictated')?.textContent || '')).trim(); s.dict = 0; }
   function own(tired) { s.own = { tired, store: makeStore() }; s.days = 0; }
   const act = {
     row: v => { s.row = s.row === v ? '' : v; draw(`[data-act=row][data-v=${v}]`); }, retry: () => { s.net = 'on'; draw(); },
-    ask: v => { if (s.view === 'try') ask(+v); else { s.asked = +v; go('try'); } }, noadd: () => { host.drop(); s.asked = -1; panel(); $('#tp button').focus(); },
-    add: () => { host.commit(); s.added = 1; s.answer = 'Added to the sample days. Look at Tuesday 22.'; panel(); $('#tp button').focus(); },
+    ask: v => { if (s.view === 'try') ask(+v); else { s.asked = +v; go('try'); } },
+    undo: () => { host.undo(); s.undone = 1; panel(); $('#tp button').focus(); },
     yours: () => { s.typed = ''; go('chat'); }, like: () => { const t = app(s.app).like; go('blank'); s.typed = t; draw('#gm'); }, idea: v => { s.typed = v; draw('#gm'); },
     asis: () => { own(false); go('ready'); }, build: () => { go('build'); s.n = 0; const step = () => { s.n++; draw(); if (s.n < 5) later(step, 800); else later(() => { own(true); go('ready'); }, 900); }; later(step, 900); },
     photo: () => { keep(); s.photo = 1; draw('#gm'); }, dictstop: () => { endDict(); draw('#gm'); },
-    dict: () => { keep(); if (s.typed && !/\s$/.test(s.typed)) s.typed += ' '; s.dict = 1; draw('.dict'); const w = (s.view === 'chat' ? 'Add a colour for days when I was just tired.' : 'An app that reminds me which plant I watered last.').split(' '); let i = 0; const step = () => { const d = $('#dictated'); if (!d) return; d.textContent = w.slice(0, ++i).join(' '); if (i < w.length) later(step, 150); }; later(step, 300); },
+    dict: () => { keep(); if (s.typed && !/\s$/.test(s.typed)) s.typed += ' '; s.dict = 1; draw('.dict'); const w = (s.view === 'chat' ? 'Add a color for days when I was just tired.' : 'An app that reminds me which plant I watered last.').split(' '); let i = 0; const step = () => { const d = $('#dictated'); if (!d) return; d.textContent = w.slice(0, ++i).join(' '); if (i < w.length) later(step, 150); }; later(step, 300); },
     send: () => { if (s.dict) endDict(); else keep(); if (!s.typed.trim()) { draw('#gm'); onHint('Type something first, or tap the microphone.'); return; } if (s.view === 'chat' && s.net === 'off') { draw('#gm'); onHint('Offline, a change waits here. Taking it as it is still works.'); return; } s.sent = s.typed.trim(); s.typed = ''; s.photo = 0; if (s.view === 'chat') { go('change'); onHint('Only the part that changes is blue. This demo always draws the tired-days change, whatever you typed.'); } else { draw(); onHint('From here it is the Studio flow you already have: layouts, build, ready.'); } },
   };
   root.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-act],[data-app]'); if (!b) return; if (b.dataset.app) { s.app = b.dataset.app; go('page'); } else if (b.dataset.act) act[b.dataset.act](b.dataset.v); else { const w = b.dataset.with; if (b.dataset.go === 'blank') { s.typed = ''; s.photo = 0; } go(b.dataset.go); if (b.dataset.go === 'blank') w ? act[w]() : $('#gm').focus({ preventScroll: true }); } });

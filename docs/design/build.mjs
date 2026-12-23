@@ -39,7 +39,7 @@ ${colorVars('dark')}
 }
 @media (prefers-reduced-motion: reduce) { :root { --motion-tap: 0ms; --motion-move: 0ms; --motion-ink-in: 0ms; } }
 `);
-const alias = { bg: 'board', sheet: 'sheet', sheet2: 'sheetInset', ink: 'ink', ink2: 'inkSoft', edge: 'line', ctl: 'control', pencil: 'draftLine', 'pencil-text': 'draftText', 'pencil-fill': 'draftFill', 'on-pencil': 'onDraft', focus: 'draftText', danger: 'danger' };
+const alias = { bg: 'board', sheet: 'sheet', sheet2: 'sheetInset', ink: 'ink', ink2: 'inkSoft', edge: 'line', ctl: 'control', pencil: 'draftLine', 'pencil-text': 'draftText', 'pencil-fill': 'draftFill', 'on-pencil': 'onDraft', focus: 'ink', danger: 'danger' };
 const forA = m => Object.entries(alias).map(([k, v]) => `--${k}:${T.color[v][m]}`).join(';');
 const tokensA = `.A{${forA('light')};--font:"Instrument Sans",system-ui,sans-serif}\n[data-mode=dark] .A{${forA('dark')}}`;
 

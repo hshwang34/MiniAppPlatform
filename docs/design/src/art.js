@@ -115,7 +115,7 @@ const journalPhoto = () => {
     if (on) cells += `<path d="M${x + rnd()} ${y + rnd()}l11 ${rnd() - .5}l${rnd() - .5} 7.6l-11 ${rnd() - .5}Z" fill="${pal[Math.floor(rnd() * rnd() * 5)]}" opacity="${.8 + rnd() * .2}"/>`;
     cells += `<rect x="${x}" y="${y}" width="11.6" height="8" fill="none" stroke="#5a5650" stroke-width=".6"/>`;
   }
-  return svg(240, 180, `<defs><linearGradient id="jt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b6552"/><stop offset="1" stop-color="#54412f"/></linearGradient><linearGradient id="jp" x1="0" x2="1"><stop stop-color="#e4ddd0"/><stop offset=".08" stop-color="#f7f3ea"/><stop offset="1" stop-color="#ece5d8"/></linearGradient></defs><rect width="240" height="180" fill="url(#jt)"/><path d="M0 40Q120 30 240 46M0 96Q120 88 240 104M0 150Q120 140 240 158" stroke="#4a392a" stroke-width="1" opacity=".5" fill="none"/><g transform="rotate(-5 120 90)"><rect x="25" y="13" width="188" height="190" fill="#2b2018" opacity=".35"/><rect x="20" y="8" width="188" height="190" rx="2" fill="url(#jp)"/><text x="34" y="29" font-family="Bradley Hand,Segoe Script,cursive" font-size="14" fill="#3b3732">my year</text><g font-family="Bradley Hand,cursive" font-size="7" fill="#5a5650">${MONTHS.map((l, m) => `<text x="${37 + m * 13.4}" y="37">${l}</text>`).join('')}</g>${cells}</g><g transform="rotate(38 200 120)"><rect x="150" y="128" width="104" height="8" rx="3" fill="#2b2f36"/><rect x="236" y="128" width="16" height="8" fill="#cfa04a"/><path d="M150 128L138 132L150 136Z" fill="#d8d3c8"/></g>`, 'photo" preserveAspectRatio="xMidYMid slice', 'Photo of a paper journal page with a hand-coloured square for each day');
+  return svg(240, 180, `<defs><linearGradient id="jt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7b6552"/><stop offset="1" stop-color="#54412f"/></linearGradient><linearGradient id="jp" x1="0" x2="1"><stop stop-color="#e4ddd0"/><stop offset=".08" stop-color="#f7f3ea"/><stop offset="1" stop-color="#ece5d8"/></linearGradient></defs><rect width="240" height="180" fill="url(#jt)"/><path d="M0 40Q120 30 240 46M0 96Q120 88 240 104M0 150Q120 140 240 158" stroke="#4a392a" stroke-width="1" opacity=".5" fill="none"/><g transform="rotate(-5 120 90)"><rect x="25" y="13" width="188" height="190" fill="#2b2018" opacity=".35"/><rect x="20" y="8" width="188" height="190" rx="2" fill="url(#jp)"/><text x="34" y="29" font-family="Bradley Hand,Segoe Script,cursive" font-size="14" fill="#3b3732">my year</text><g font-family="Bradley Hand,cursive" font-size="7" fill="#5a5650">${MONTHS.map((l, m) => `<text x="${37 + m * 13.4}" y="37">${l}</text>`).join('')}</g>${cells}</g><g transform="rotate(38 200 120)"><rect x="150" y="128" width="104" height="8" rx="3" fill="#2b2f36"/><rect x="236" y="128" width="16" height="8" fill="#cfa04a"/><path d="M150 128L138 132L150 136Z" fill="#d8d3c8"/></g>`, 'photo" preserveAspectRatio="xMidYMid slice', 'Photo of a paper journal page with a hand-colored square for each day');
 };
 
 // Icons: one 24 px grid, 1.75 stroke, square ends. Drawn for this project.
@@ -124,14 +124,24 @@ const ICON = {
   plus: '<path d="M12 4.5V19.5M4.5 12H19.5"/>', send: '<path d="M12 20V5M5.5 11L12 4.5L18.5 11"/>',
   mic: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5A6.5 6.5 0 0 0 18.5 11.5M12 18V21"/>', stop: '<path d="M6.5 6.5H17.5V17.5H6.5Z" fill="currentColor"/>',
   photo: '<path d="M4 5H20V19H4ZM4 16L9.5 11L14 15.5L16.5 13L20 16"/><path d="M15.5 8.5H16.5"/>',
-  check: '<path d="M4.5 12.5L10 18L19.5 6.5"/>', undo: '<path d="M8.5 4.5L4 9L8.5 13.5M4 9H15.5V19H8"/>',
+  check: '<path d="M4.5 12.5L10 18L19.5 6.5"/>', undo: '<path d="M8.5 4L4 8.5L8.5 13M4 8.5H14.5A5.25 5.25 0 0 1 14.5 19H8"/>',
   search: '<path d="M4.5 10.5A6 6 0 1 0 16.5 10.5A6 6 0 1 0 4.5 10.5M15 15L20 20"/>', activity: '<path d="M4.6 12.6A7.5 7.5 0 1 0 6.6 6.8L4.5 9M4.5 4.5V9H9M12 8V12.5L15 14.3"/>',
-  home: '<path d="M4 11L12 4.5L20 11V19.5H4Z"/>', flip: '<path d="M4 8H18L14.5 4.5M20 16H6L9.5 19.5"/>', next: '<path d="M9 5L16 12L9 19"/>', more: '<path d="M5 12H5.5M12 12H12.5M19 12H19.5"/>',
+  access: '<path d="M5 10.5H19V20H5ZM8 10.5V7.5A4 4 0 0 1 16 7.5V10.5M12 14V16.5"/>', home: '<path d="M4 11L12 4.5L20 11V19.5H4Z"/>', flip: '<path d="M4 8H18L14.5 4.5M20 16H6L9.5 19.5"/>', next: '<path d="M9 5L16 12L9 19"/>', more: '<path d="M5 12H5.5M12 12H12.5M19 12H19.5"/>',
 };
 const icon = (n, s = 24) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="miter" aria-hidden="true">${ICON[n]}</svg>`;
 
 const phone = (dir, inner, { bar = '', time = '17:20' } = {}) =>
   `<div class="phone ${dir}"><div class="status ${bar}" aria-hidden="true"><span>${time}</span><span class="sys"><i></i><i></i><i></i><b></b></span></div><div class="scr">${inner}</div><div class="nav" aria-hidden="true"></div></div>`;
+
+// The undo notice. The platform draws it, so its words come from the saved change and never from the mini-app.
+const lifeMark = () => svg(44, 44, '<rect width="44" height="44" fill="#FBF8F6"/>' + ['#F0B02E','#79B56A','#C9B08C','#9790CF','#79B56A','#F0B02E','#E07A68','#79B56A','#E3DAD8'].map((c, i) => `<rect x="${6 + i % 3 * 11.5}" y="${6 + Math.floor(i / 3) * 11.5}" width="9" height="9" rx="2" fill="${c}"/>`).join(''), 'art');
+const NOTICE = {
+  one: { t: 'Set today to Good', w: 'Life in Pixels, with a note' }, many: { t: 'Deleted 3 days', w: 'from Life in Pixels' },
+  calm: { t: 'Set today to Calm', w: 'Life in Pixels, with a note' },
+  undone1: { t: 'Today is empty again', w: 'in Life in Pixels', done: 1 },
+  undone: { t: '3 days are back', w: 'in Life in Pixels', done: 1 }, stuck: { t: 'Couldn’t undo', w: 'Saturday 12 has changed since. Nothing was touched.', b: 'History', act: 'history' },
+};
+const notice = (k, live = '') => { const n = NOTICE[k]; return `<div class="undo ${n.done ? 'past' : ''}" role="group" aria-label="Last change"><span class="mk">${lifeMark()}</span><p><b>${n.t}</b><span>${n.w}</span></p>${n.done ? '' : `<button data-act="${n.act || 'undo'}" ${live} aria-label="${n.b || `Undo. ${n.t}, ${n.w}`}">${n.b ? '' : icon('undo', 20)}${n.b || 'Undo'}</button>`}</div>`; };
 
 // Other people's apps, invented for the mockups. Used behind the assistant.
 const messagesApp = () => `<div class="msgapp"><header>${icon('back')}<b>Noor</b></header>

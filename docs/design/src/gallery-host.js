@@ -1,5 +1,5 @@
 // Runs the real built Life in Pixels inside a mockup. It answers the app's bridge calls (records/list, create, update,
-// delete) from memory, holds the assistant's changes until they are approved, and pins the clock to the sample date.
+// delete) from memory, saves the assistant's changes at once and can take a whole task back, and pins the clock to the sample date.
 const NOW = '2026-12-22T17:20:00';
 const lipText = id => document.getElementById(id).textContent;
 
@@ -29,10 +29,10 @@ function runLife(frame, { store, dark, fs = 1, tired = false, onChange = () => {
     css += '.fill[data-mood=Tired]{background:#e2a0c4}';
   }
   css = css.replaceAll('(prefers-color-scheme:dark)', dark ? 'all' : 'not all').replace(/@font-face\{[^}]*\}/, () => document.querySelector('style').textContent.match(/@font-face\{font-family:"Instrument Sans"[^}]*\}/)[0]);
-  let staged = null, waiting = new Map(), n = 0, seq = 1000;
+  let before = null, waiting = new Map(), n = 0, seq = 1000;
   const w = () => frame.contentWindow;
   const toApp = m => w().miniappHost.onmessage?.({ data: JSON.stringify({ jsonrpc: '2.0', ...m }) });
-  const write = f => { if (staged) staged.push(f); else { f(); onChange(store); } };
+  const write = f => { f(); onChange(store); };
   const answer = {
     'records/list': () => ({ records: [...store.values()].reverse() }), 'records/get': p => store.get(p.id),
     'records/create': p => { const r = { id: 'n' + ++seq, type: p.type, version: 1, createdAt: 0, updatedAt: 0, data: p.data }; write(() => store.set(r.id, r)); return r; },
@@ -52,8 +52,9 @@ html{font-size:${fs * 100}%;scrollbar-width:none}::-webkit-scrollbar{display:non
 window.miniappHost={postMessage:t=>parent.__lip.get('${key}')(t),onmessage:null}<\/script></head><body><div id="root"></div><script type="module">${js}<\/script></body></html>`;
   return {
     started,
-    async call(name, args, hold) { await started; if (hold) staged = []; const id = 't' + ++n; return new Promise(r => { waiting.set(id, r); toApp({ id, method: 'tools/call', params: { name, arguments: args } }); }); },
-    commit() { staged?.forEach(f => f()); staged = null; onChange(store); toApp({ method: 'notifications/records/changed' }); },
-    drop() { staged = null; },
+    async call(name, args) { await started; const id = 't' + ++n; return new Promise(r => { waiting.set(id, r); toApp({ id, method: 'tools/call', params: { name, arguments: args } }); }); },
+    // One task: everything the assistant does for one request. Undo puts back all of it.
+    async task(f) { await started; before = new Map(store); await f(store); onChange(store); toApp({ method: 'notifications/records/changed' }); },
+    undo() { if (!before) return; store.clear(); before.forEach((v, k) => store.set(k, v)); before = null; onChange(store); toApp({ method: 'notifications/records/changed' }); },
   };
 }
