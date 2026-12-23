@@ -279,6 +279,7 @@ class ScreenTest {
         launch()
         waitForPart("changes are off in Life in Pixels and Sound Diary until you allow them again")
         waitForPart("saves at once, deletions included")
+        compose.onNodeWithText("The assistant can't make changes now").assertIsDisplayed()
         click("Allow changes")
         withTimeout(TIMEOUT) { while (gateway.changesTurnedOff().isNotEmpty()) delay(50) }
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Allow changes").size() == 0 }

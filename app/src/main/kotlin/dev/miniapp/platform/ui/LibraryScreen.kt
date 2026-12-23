@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -85,8 +86,8 @@ class LibraryViewModel @Inject constructor(
     init {
         gateway.version.onEach {
             attempt {
-                apps.value = gateway.board()
                 changesOff.value = gateway.changesTurnedOff()
+                apps.value = gateway.board()
             }
          }.launchIn(viewModelScope)
     }
@@ -127,7 +128,9 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val askForNotices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val list = rememberLazyListState()
     // A message is at the top, and nobody would see it from further down.
-    LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) list.scrollToItem(0) }
+    LaunchedEffect(studioMissing, problem, changesOff.isNotEmpty()) {
+        if (studioMissing || problem != null || changesOff.isNotEmpty()) list.scrollToItem(0)
+    }
     val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
 
     PlatformScaffold(
@@ -206,9 +209,11 @@ private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = P
             "So changes are off in ${inOneLine(names)} until you allow them again.",
         Modifier.padding(vertical = Space.S.dp),
     )
-    SmallButton("Allow changes", { onAnswer(true) })
-    SmallButton("Keep off", { onAnswer(false) })
-    Support("You can choose for each app under Access.")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+        SmallButton("Allow changes", { onAnswer(true) })
+        SmallButton("Keep off", { onAnswer(false) })
+    }
+    Support("You can choose for each app under Access.", Modifier.padding(top = Space.S.dp))
 }
 
 private fun inOneLine(names: List<String>) =
