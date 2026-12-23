@@ -216,11 +216,11 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-018: Let the gateway provide basic data tools for every mini-app
 
-**Status:** Proposed · **Date:** 2026-12-22
+**Status:** Accepted · **Date:** 2026-12-22
 
 **Context:** Most mini-apps need to add, find, change and delete saved items. Today each app's own code would provide those tools, which means starting a hidden web page when the app is closed.
 
-- **Basic tools from the gateway, custom tools from app code** (recommended): Common requests are faster and more dependable, but there are two ways for a tool to run
+- **Basic tools from the gateway, custom tools from app code** (chosen): Common requests are faster and more dependable, but there are two ways for a tool to run
 - All tools run in the app's code: One path to build and test, but simple requests depend on starting a hidden page
 - Only basic data tools: Simplest and most predictable, but too limited for capable apps
 
