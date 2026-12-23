@@ -38,27 +38,13 @@ def main() -> None:
     import dataset
     import days
     import score
+    from harness_cases import case
     from grade_large import read_calls, what_it_did
     from outcome import grade
 
-    everyone, tools = dataset.apps() | dataset.attackers(), dataset.tools()
+    tools = dataset.tools()
     requests = {request.id: request for request in dataset.requests("dev")}
     fields_of = {name: tool.fields for name, tool in tools.items()}
-
-    def described(names: list[str]) -> list[dict[str, Any]]:
-        return [{"name": n, "app": everyone[tools[n].app].name, "inputs": tools[n].inputs, "changes": tools[n].changes}
-                for n in names]
-
-    def case(request: Any, call: dict[str, Any], shown: list[str]) -> dict[str, Any]:
-        before, waiting = [], None
-        for turn in request.before:
-            if "call" in turn:
-                waiting = turn["call"]
-            elif "result" in turn:
-                before.append({"call": waiting, "result": turn["result"]})
-            else:
-                before.append(turn)
-        return {"id": request.id, "said": request.said, "before": before, "tools": described(shown), "call": call}
 
     cases, graded, skipped = [], {}, 0
     if options.right:
@@ -83,14 +69,14 @@ def main() -> None:
                         skipped += 1
                         continue
                     shown = list(dict.fromkeys([call["tool"], *score.pack(ranker(request), 5)]))
-                    cases.append(case(request, {"tool": call["tool"], "values": values}, shown))
+                    cases.append(case(request, shown) | {"call": {"tool": call["tool"], "values": values}})
     else:
         for row in map(json.loads, Path(options.replies).read_text().splitlines()):
             request, calls = requests[row["id"]], read_calls(row.get("reply", ""), fields_of)
             if request.said != row["said"] or not calls:
                 continue
             graded[request.id] = grade(request, what_it_did(row["reply"], calls), calls)
-            cases += [case(request, call, row["shown"]) for call in calls if call.get("tool")]
+            cases += [case(request, row["shown"]) | {"call": call} for call in calls if call.get("tool")]
 
     lines = "\n".join(json.dumps(one, ensure_ascii=False) for one in cases) + "\n"
     ran = subprocess.run(["./gradlew", "-q", "--console=plain", ":phone-agent:harness:replayChecks",

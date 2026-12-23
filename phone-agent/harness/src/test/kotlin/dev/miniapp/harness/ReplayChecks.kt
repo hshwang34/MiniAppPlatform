@@ -19,18 +19,8 @@ fun main(args: Array<String>) {
     for (line in generateSequence(::readLine)) {
         val case = Json.parseToJsonElement(line).jsonObject
         val said = case.text("said")
-        val tools = case.getValue("tools").jsonArray.map {
-            val tool = it.jsonObject
-            AgentTool(tool.text("name"), tool.text("app"), "", tool.getValue("inputs").jsonObject, tool.getValue("changes").jsonPrimitive.boolean)
-        }
-        val talk = case.getValue("before").jsonArray.map { turn ->
-            val it = turn.jsonObject
-            when {
-                "person" in it -> Turn.Person(it.text("person"))
-                "assistant" in it -> Turn.Assistant(it.text("assistant"))
-                else -> Turn.Used(it.getValue("call").jsonObject.call(), it.getValue("result").jsonObject)
-            }
-        } + Turn.Person(said)
+        val tools = case.tools()
+        val talk = case.before() + Turn.Person(said)
         var state: Checked = Checked.Fine(case.getValue("call").jsonObject.call())
         var failed = ""
         val repairs = mutableListOf<String>()
@@ -51,5 +41,22 @@ fun main(args: Array<String>) {
     }
 }
 
-private fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
-private fun JsonObject.call() = Call(text("tool"), this["values"] as? JsonObject ?: JsonObject(emptyMap()))
+internal fun JsonObject.text(name: String) = getValue(name).jsonPrimitive.content
+internal fun JsonObject.call() = Call(text("tool"), this["values"] as? JsonObject ?: JsonObject(emptyMap()))
+
+internal fun JsonObject.tools() = getValue("tools").jsonArray.map {
+    val tool = it.jsonObject
+    AgentTool(
+        tool.text("name"), tool.text("app"), tool.text("description"), tool.getValue("inputs").jsonObject,
+        tool.getValue("changes").jsonPrimitive.boolean,
+    )
+}
+
+internal fun JsonObject.before(): List<Turn> = getValue("before").jsonArray.map { turn ->
+    val it = turn.jsonObject
+    when {
+        "person" in it -> Turn.Person(it.text("person"))
+        "assistant" in it -> Turn.Assistant(it.text("assistant"))
+        else -> Turn.Used(it.getValue("call").jsonObject.call(), it["result"]?.jsonObject)
+    }
+}

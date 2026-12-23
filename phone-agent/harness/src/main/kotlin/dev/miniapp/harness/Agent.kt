@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonObject
 /** A tool as the model sees it. [changes] is true when it can save, change or delete something. */
 data class AgentTool(
     val name: String,
+    /** Empty for a tool of the assistant itself, such as undo. */
     val appName: String,
     val description: String,
     val inputs: JsonObject,
@@ -17,7 +18,8 @@ data class Call(val tool: String, val values: JsonObject)
 sealed interface Turn {
     data class Person(val said: String) : Turn
     data class Assistant(val said: String) : Turn
-    data class Used(val call: Call, val result: JsonObject) : Turn
+    /** [result] is null when the conversation only kept what was done. */
+    data class Used(val call: Call, val result: JsonObject?) : Turn
 }
 
 data class ModelRequest(

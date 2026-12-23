@@ -26,3 +26,11 @@ tasks.register<JavaExec>("replayChecks") {
     args(providers.gradleProperty("today").getOrElse("2026-12-16"))
     standardInput = System.`in`
 }
+
+// A real model on a laptop. Used by phone-agent/eval/run_harness.py.
+tasks.register<JavaExec>("runRequests") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.miniapp.harness.RunRequestsKt"
+    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""))
+    standardInput = System.`in`
+}

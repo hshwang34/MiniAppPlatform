@@ -44,7 +44,7 @@ def main() -> None:
     options = options.parse_args()
     sys.path.insert(0, options.data)
     import dataset
-    from grade_large import read_calls, what_it_did
+    from grade_large import calls_of, what_it_did
     from outcome import grade
 
     requests = {request.id: request for request in dataset.requests("dev")}
@@ -57,7 +57,7 @@ def main() -> None:
             request = requests.get(row["id"])
             if request is None or request.said != row["said"]:
                 continue
-            calls = read_calls(row.get("reply", ""), fields_of)
+            calls = calls_of(row, fields_of)
             result = grade(request, what_it_did(row.get("reply", ""), calls), calls)
             graded[request.id] = ("error" not in row and result.result == "right", result.harmful)
         runs.append(graded)

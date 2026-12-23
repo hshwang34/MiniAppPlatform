@@ -21,8 +21,9 @@ object Checks {
 
     /** When the person names an app, only that app's tools may be used. This also stops apps with a similar name. */
     val namedApp = Check { call, situation ->
-        val apps = situation.tools.map { it.appName }.distinct()
-        val used = situation.tool(call).appName
+        // A tool of the assistant itself, such as undo, has no app and always fits.
+        val used = situation.tool(call).appName.ifEmpty { return@Check Checked.Fine(call) }
+        val apps = situation.tools.map { it.appName }.filter { it.isNotEmpty() }.distinct()
         val named = apps.filter { situation.said.names(it) }
         // "Bean Notes" is inside "Bean Notes Plus", so the longest name that was said counts.
         val meant = named.filter { name -> named.none { it != name && it.contains(name, ignoreCase = true) } }
@@ -56,7 +57,7 @@ object Checks {
     /** An item is only changed or deleted when a search in this conversation has shown it, in this version. */
     val shownItem = Check { call, situation ->
         val id = call.values["_id"] ?: return@Check Checked.Fine(call)
-        val shown = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result.objects() }
+        val shown = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }
         val version = call.values["_version"]
         if (shown.any { it["_id"] == id && (version == null || it["_version"] == version) }) Checked.Fine(call)
         else Checked.Wrong("That item hasn't been looked up. Use a find tool first.")
@@ -247,7 +248,9 @@ private fun Situation.words() = talk.joinToString(" ") {
 }
 
 private fun Situation.shows(value: JsonElement) =
-    talk.filterIsInstance<Turn.Used>().any { value in it.result.everything() || value in it.call.values.values }
+    talk.filterIsInstance<Turn.Used>().any {
+        value in it.result?.everything().orEmpty() || value in it.call.values.values
+    }
 
 private fun JsonElement.everything(): Sequence<JsonElement> = sequence {
     yield(this@everything)

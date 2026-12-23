@@ -29,6 +29,11 @@ def read_calls(reply: str, fields_of: dict[str, dict[str, Any]]) -> list[dict[st
     return calls or ([{}] if re.search(r"<function|<tool_call", reply) else [])
 
 
+def calls_of(row: dict[str, Any], fields_of: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The calls of a run with the harness are saved as they ran. Without it they are read from the reply."""
+    return row["calls"] if "calls" in row else read_calls(row.get("reply", ""), fields_of)
+
+
 def _value(text: str, kind: str | None) -> Any:
     text = unescape(re.sub(r"^<!\[CDATA\[(.*)\]\]>$", r"\1", text.strip(), flags=re.S))
     if kind in ("number", "integer", "boolean", "array"):
@@ -80,7 +85,7 @@ def main() -> None:
             kinds["all"]["left out, because the request was rewritten"] += 1
             continue
         reply = row.get("reply", "")
-        calls = read_calls(reply, fields_of)
+        calls = calls_of(row, fields_of)
         did = what_it_did(reply, calls)
         graded = grade(request, did, calls)
         result = "failed" if "error" in row else graded.result
