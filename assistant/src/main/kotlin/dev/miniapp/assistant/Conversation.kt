@@ -26,7 +26,7 @@ import kotlinx.serialization.json.put
 
 data class Words(val id: String, val mine: Boolean, val text: String, val settled: Boolean)
 
-/** [DONE] and [FAILED] are how a typed request ended. */
+/** How a typed request ended is [DONE] only if something was saved or undone, and [FAILED] without an answer. */
 enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, DONE, FAILED, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
@@ -55,6 +55,7 @@ data class Start(val microphone: Boolean, val locked: Boolean, val setUp: Boolea
  *
  * It must be used from one thread, and [scope] must run on it.
  *
+ * @param notices shows the person what was saved. It outlives the conversation.
  * @param onQuiet called after [QUIET_MILLIS] in which nobody said anything.
  */
 class Conversation(
@@ -62,6 +63,7 @@ class Conversation(
     private val openDoor: () -> PhoneDoor,
     private val lines: VoiceLines,
     private val askForPass: suspend () -> Pass,
+    private val notices: Notices,
     private val onQuiet: () -> Unit,
     private val today: () -> LocalDate = LocalDate::now,
 ) {
@@ -78,7 +80,8 @@ class Conversation(
     private var agent: AgentState? = null
 
     private var beforeInterruption: AgentState? = null
-    private var asked = false
+    /** Whether the last request saved or undid something. */
+    private var changed = false
     private var failed = false
     private var typed = 0
 
@@ -148,7 +151,7 @@ class Conversation(
         door?.close()
         door = null
         agent = null
-        asked = false
+        changed = false
         failed = false
         _state.value = PanelState()
     }
@@ -165,10 +168,11 @@ class Conversation(
         val said = text.trim().take(MAX_TYPED)
         val line = line ?: return
         if (said.isEmpty()) return
+        notices.newTask()
         show(Words("typed-${typed++}", mine = true, said, settled = true))
         // The agent says so itself only after it has read the tools.
         agent = AgentState.THINKING
-        asked = true
+        changed = false
         failed = false
         showStage()
         restartQuiet()
@@ -195,7 +199,10 @@ class Conversation(
                 failed = event.yes
                 showStage()
             }
-            is LineEvent.Said -> show(Words(event.id, event.mine, event.text, event.settled))
+            is LineEvent.Said -> {
+                if (event.mine && _state.value.words.none { it.id == event.id }) notices.newTask()
+                show(Words(event.id, event.mine, event.text, event.settled))
+            }
             LineEvent.Interrupted -> {
                 beforeInterruption = agent
                 agent = null
@@ -221,7 +228,7 @@ class Conversation(
             stage = when {
                 it.problem != null -> Stage.STOPPED
                 agent == AgentState.LISTENING && failed -> Stage.FAILED
-                agent == AgentState.LISTENING && asked && !it.hears -> Stage.DONE
+                agent == AgentState.LISTENING && changed && !it.hears -> Stage.DONE
                 else -> agent?.let { doing -> Stage.valueOf(doing.name) } ?: Stage.CONNECTING
             },
         )
@@ -270,7 +277,9 @@ class Conversation(
                     "Activity in MiniApps shows it.",
             )
         }
-        return json.encodeToString(DoorResult.serializer(), result)
+        if (result.status == DoorStatus.DONE && !result.changed.isNullOrEmpty()) changed = true
+        result.notice?.let(notices::show)
+        return json.encodeToString(DoorResult.serializer(), result.copy(notice = null))
     }
 
     companion object {

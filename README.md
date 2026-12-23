@@ -116,7 +116,7 @@ All of this has been tried in the Android emulator only.
 | Claude building an app from a description | Works from a computer. It made a first version of Life in Pixels for $1.45 |
 | Studio on the phone, with secure pairing | Works with prepared answers. Not tried with real Claude yet |
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
-| Assistant changes that save at once, with Undo | Works by typing, with practice answers. Changes with real Claude are not tried yet |
+| Assistant changes that save at once, with Undo | Works by typing, with practice answers. Tried with real Claude on an emulator, not on a real phone |
 | The Board | First version. Arranging tiles is in progress, and live tiles are a proposal |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
 | Gallery | Designed, not built |

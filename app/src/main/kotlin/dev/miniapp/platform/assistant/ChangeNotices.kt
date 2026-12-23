@@ -17,6 +17,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.SavedChanges
+import dev.miniapp.core.asNotice
 import dev.miniapp.platform.R
 import dev.miniapp.platform.Shortcuts
 import javax.inject.Inject
@@ -55,6 +56,12 @@ class ChangeNotices @Inject constructor(
         }
     }
 
+    /** What was undone for the assistant. It has no button, because an undo can't be undone. */
+    fun showUndone(requestId: String, changes: List<SavedChanges>) {
+        val words = changes.asNotice(undone = true) { true }
+        post(requestId, "Undone", "${words.title}, ${words.place}", UNDONE_ID) {}
+    }
+
     fun undo(requestId: String) = scope.launch {
         try {
             gateway.undoRequest(requestId)
@@ -73,7 +80,7 @@ class ChangeNotices @Inject constructor(
         }
     }
 
-    private fun post(requestId: String, title: String, text: String, more: Notification.Builder.() -> Unit) {
+    private fun post(requestId: String, title: String, text: String, id: Int = ID, more: Notification.Builder.() -> Unit) {
         val open = PendingIntent.getActivity(
             context, 0, Shortcuts.activityIntent(context), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -93,7 +100,7 @@ class ChangeNotices @Inject constructor(
             .setPublicVersion(hidden)
             .apply(more)
             .build()
-        manager.notify(requestId, ID, notice)
+        manager.notify(requestId, id, notice)
     }
 
     private fun undoIntent(requestId: String) = PendingIntent.getBroadcast(
@@ -105,6 +112,7 @@ class ChangeNotices @Inject constructor(
     companion object {
         const val CHANNEL = "assistant-changes"
         const val ID = 1
+        const val UNDONE_ID = 2
 
         /** The permission to ask for, or null when Android has none or the person has given it. */
         @SuppressLint("InlinedApi")

@@ -147,4 +147,4 @@ class FakePhone:
         if not self.saved:
             return {"status": "refused", "message": "There is nothing to undo."}
         _, changes = self.saved.popitem()
-        return {"status": "done", "changed": [{"summary": summary} for summary in changes]}
+        return {"status": "done", "changed": [{"takenBack": summary} for summary in changes]}

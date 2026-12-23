@@ -5,12 +5,12 @@ import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import dev.miniapp.assistant.door.Door
 import dev.miniapp.core.InstalledApp
 
 /** Home screen shortcuts. They carry only the app's random id, which means nothing outside this phone. */
 object Shortcuts {
     private const val ACTION_OPEN = "dev.miniapp.platform.OPEN"
-    private const val ACTION_ACTIVITY = "dev.miniapp.platform.ACTIVITY"
     private const val EXTRA_APP_ID = "appId"
     private val appIdFormat = Regex("[0-9a-f]{32}")
 
@@ -19,10 +19,10 @@ object Shortcuts {
         .putExtra(EXTRA_APP_ID, appId)
 
     fun activityIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
-        .setAction(ACTION_ACTIVITY)
+        .setAction(Door.ACTION_ACTIVITY)
 
     /** Any app can ask for this too. It only opens a screen of the platform. */
-    fun asksForActivity(intent: Intent) = intent.action == ACTION_ACTIVITY
+    fun asksForActivity(intent: Intent) = intent.action == Door.ACTION_ACTIVITY
 
     /**
      * Any app on the phone can send this intent, so the id is only a request to open a screen. The

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+from contextlib import nullcontext
 from typing import Any
 from uuid import uuid4
 
@@ -29,6 +30,8 @@ class Toolbox:
     def __init__(self, phone: Phone):
         self._phone = phone
         self._request_id = ""
+        #: Changes and undos reach the phone one after another, in the order in which the model asked for them.
+        self._in_order = asyncio.Lock()
         self.new_request()
 
     def new_request(self) -> None:
@@ -49,7 +52,8 @@ class Toolbox:
 
     def _undo_tool(self) -> RawFunctionTool:
         async def run(raw_arguments: dict[str, object]) -> str:
-            answer = await self._phone.undo_last(self._request_id)
+            async with self._in_order:
+                answer = await self._phone.undo_last(self._request_id)
             if answer["status"] == "done":
                 return as_data(None, "undone", answer["changed"])
             return self._refused(None, answer)
@@ -58,9 +62,12 @@ class Toolbox:
             run,
             raw_schema={
                 "name": UNDO,
-                "description": "Undoes everything that you changed for the person's last request that is not undone "
-                "yet, in all apps. Only when the person asks to undo or take back something. Works once per "
-                "request, and never reaches what the person changed without you.",
+                "description": "Undoes everything that you changed for the person's newest request that is not "
+                "undone yet, in all apps. Use it every time the person asks to undo or take back something, also "
+                'right after another undo: each new "undo that" takes back the request before. Works once per '
+                "message of the person, and never reaches what the person changed without you. If the same message "
+                "also asks for a change, use this first and wait for the answer: after a change it is refused. "
+                'The result says what was taken back, and under "now" what is saved since then.',
                 "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
             },
         )
@@ -88,7 +95,8 @@ class Toolbox:
         )
 
     async def _run(self, app: App, tool: str, changes: bool, arguments: dict[str, object]) -> str:
-        answer = await self._phone.call(self._request_id, app, tool, arguments)
+        async with self._in_order if changes else nullcontext():
+            answer = await self._phone.call(self._request_id, app, tool, arguments)
         if answer["status"] != "done":
             return self._refused(app, answer)
         if answer.get("changed"):
@@ -123,7 +131,8 @@ def as_data(app: App | None, kind: str, value: Any) -> str:
         return text
     if kind in ("saved", "undone"):
         # This has happened, however long it is. The contents are left out, and then the names.
-        short = [{"summary": change["summary"][:MAX_ABOUT]} for change in value[: MAX_TOOLS // 5]]
+        words = "summary" if kind == "saved" else "takenBack"
+        short = [{words: change[words][:MAX_ABOUT]} for change in value[: MAX_TOOLS // 5]]
         return as_data(app, kind, short)
     return as_data(app, "refused", "The answer was too long. Ask for less at once, for example with _limit.")
 

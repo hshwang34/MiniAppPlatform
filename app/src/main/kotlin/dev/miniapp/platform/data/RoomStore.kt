@@ -71,6 +71,7 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun receiptsOf(requestId: String) = dao.receiptsOf(requestId).map { it.toReceipt() }
     override suspend fun receiptsNotUndone(appId: String) = dao.receiptsNotUndone(appId).map { it.toReceipt() }
     override suspend fun lastRequested() = dao.lastRequested()?.toReceipt()
+    override suspend fun undoneByAssistantSince(since: Long) = dao.undoneByAssistantSince(since)
     override suspend fun requestedSince(since: Long) = dao.requestedSince(since).toUsage()
     override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
 
@@ -105,8 +106,9 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         ),
     )
 
-    override suspend fun setAccess(appId: String, access: AssistantAccess) =
-        dao.putAccess(AccessRow(appId, access.read, access.change))
+    override suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean) = dao.putAccess(
+        AccessRow(appId, access.read, access.change, askAgain = !decided && dao.access(appId)?.askAgain == true),
+    )
 
     override suspend fun setTiles(tiles: List<Tile>) {
         dao.deleteTiles()
@@ -148,5 +150,6 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         dao.deleteOldestReceipt(appId)
     }
 
-    override suspend fun markUndone(changeId: String, undoneAt: Long) = dao.markUndone(changeId, undoneAt)
+    override suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean) =
+        dao.markUndone(changeId, undoneAt, byAssistant)
 }

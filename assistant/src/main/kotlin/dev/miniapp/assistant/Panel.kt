@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -76,9 +77,19 @@ interface PanelActions {
     fun openPlatform()
 }
 
-/** The whole panel, at the bottom of the screen. */
+/**
+ * The whole panel, at the bottom of the screen.
+ *
+ * @param opened goes up each time the panel opens.
+ */
 @Composable
-internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modifier = Modifier) = Surface(
+internal fun PanelSheet(
+    state: PanelState,
+    actions: PanelActions,
+    modifier: Modifier = Modifier,
+    opened: Int = 1,
+    notice: @Composable () -> Unit = {},
+) = Surface(
     modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.extraLarge,
     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -91,12 +102,13 @@ internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modi
             }
         }
         if (state.words.isNotEmpty()) Said(state.words)
+        notice()
         val problem = state.problem
         if (problem != null) {
             ProblemHelp(problem, actions)
         } else {
             if (state.hears && !state.microphone) MicrophoneOff(actions)
-            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, onSend = actions::type)
+            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, opened, onSend = actions::type)
         }
     }
 }
@@ -245,7 +257,7 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
         Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
         Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
         Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)
-        Problem.NO_APPS -> Triple("Choose what I may read and suggest, under Access.", "Open MiniApps", actions::openPlatform)
+        Problem.NO_APPS -> Triple("Choose what I may read and change, under Access.", "Open MiniApps", actions::openPlatform)
         Problem.NO_CONNECTION -> Triple("I can't reach the agent. Check that it is running and that you are online.", "Try again", actions::retry)
         Problem.CONNECTION_LOST -> Triple("The agent went away. Nothing changes by itself.", "Try again", actions::retry)
     }
@@ -254,13 +266,16 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
 }
 
 @Composable
-private fun Composer(enabled: Boolean, typedOnly: Boolean, onSend: (String) -> Unit) {
+private fun Composer(enabled: Boolean, typedOnly: Boolean, opened: Int, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Typing is all there is, so it can start at once, even while still connecting.
-    LaunchedEffect(typedOnly) {
-        if (typedOnly) {
+    // Android keeps the panel between two openings, so each opening counts. Without the window's focus, the keyboard
+    // would not come and the words would go to the app behind.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(typedOnly, opened, focused) {
+        if (typedOnly && focused) {
             focus.requestFocus()
             keyboard?.show()
         }

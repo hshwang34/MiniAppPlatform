@@ -9,13 +9,17 @@ import kotlinx.serialization.json.JsonObject
 /** Names and limits that both apps have to agree on. */
 object Door {
     /** Goes up when either side could misunderstand the other. */
-    const val VERSION = 2
+    const val VERSION = 3
 
     // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
     // a constant's value into libraries that have no test build of their own.
     val PLATFORM_PACKAGE = "dev.miniapp.platform" + BuildConfig.TEST_SUFFIX
     val COMPANION_PACKAGE = "dev.miniapp.companion" + BuildConfig.TEST_SUFFIX
     const val SERVICE_CLASS = "dev.miniapp.platform.assistant.AssistantDoorService"
+
+    /** Opens the list of changes. Any app may do that. */
+    const val ACTION_ACTIVITY = "dev.miniapp.platform.ACTIVITY"
+    const val MAIN_CLASS = "dev.miniapp.platform.MainActivity"
 
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */
     const val MAX_TEXT = 100_000
@@ -56,4 +60,17 @@ data class DoorResult(
     val code: String? = null,
     /** Why it was refused, in the platform's words. It can contain the app's name. */
     val message: String? = null,
+    /** What to show the person about the whole request. Only for the person, so it is not passed on to the agent. */
+    val notice: DoorNotice? = null,
 )
+
+/**
+ * What a request has changed so far, or what was undone, in the platform's words. Names of items are in it only if
+ * the assistant may read the app.
+ *
+ * @property title for example "Deleted 3 Days".
+ * @property place for example "from Mood Year".
+ * @property undoes the request that Undo takes back. Null when there is nothing to undo.
+ */
+@Serializable
+data class DoorNotice(val title: String, val place: String, val deletes: Boolean, val undoes: String? = null)

@@ -43,6 +43,7 @@ class InMemoryStore : Store {
         val apps: Map<String, InstalledApp> = emptyMap(),
         val access: Map<String, AssistantAccess> = emptyMap(),
         val changesTurnedOff: List<String> = emptyList(),
+        val undoneByAssistant: Set<String> = emptySet(),
         val tiles: List<Tile> = emptyList(),
         val records: Map<Pair<String, String>, Record> = emptyMap(),
         val receipts: List<Receipt> = emptyList(),
@@ -84,9 +85,10 @@ class InMemoryStore : Store {
         }
 
         override suspend fun access(appId: String) = state.access[appId] ?: AssistantAccess()
-        override suspend fun setAccess(appId: String, access: AssistantAccess) {
+        override suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean) {
             state = state.copy(
-                access = state.access + (appId to access), changesTurnedOff = state.changesTurnedOff - appId,
+                access = state.access + (appId to access),
+                changesTurnedOff = if (decided) state.changesTurnedOff - appId else state.changesTurnedOff,
             )
         }
 
@@ -145,8 +147,11 @@ class InMemoryStore : Store {
                 },
             )
         }
-        override suspend fun markUndone(changeId: String, undoneAt: Long) {
+        override suspend fun undoneByAssistantSince(since: Long) = state.receipts
+            .filter { it.changeId in state.undoneByAssistant && it.undoneAt!! >= since }.distinctBy { it.requestId }.size
+        override suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean) {
             state = state.copy(
+                undoneByAssistant = if (byAssistant) state.undoneByAssistant + changeId else state.undoneByAssistant,
                 receipts = state.receipts.map { if (it.changeId == changeId) it.copy(undoneAt = undoneAt) else it },
             )
         }

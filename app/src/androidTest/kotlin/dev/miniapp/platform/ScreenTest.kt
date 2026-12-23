@@ -58,8 +58,11 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.PreviewField
 import dev.miniapp.core.PreviewValue
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.Tile
 import dev.miniapp.core.TileSize
+import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
@@ -78,7 +81,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -131,15 +133,33 @@ class ScreenTest {
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
     }
 
+    /** The only test that types into Command and goes the whole way. The others start at the confirmation. */
     @Test
-    fun aProposalIsPreviewedConfirmedAndUndone() = runBlocking<Unit> {
-        proposeEntry(note = "Walk\u200B")
+    fun aTypedEntryIsPreviewedDeclinedConfirmedAndUndone() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
+        launch()
+        click("Command")
+        click("Add entry")
+        typeInto("Note", "Walk\u200B")
+        typeInto("Number", "30")
+        clickRun()
+        waitFor("Add this to Quick Log?")
+        compose.waitUntil(TIMEOUT) { !keyboardVisible() }
+        compose.onNodeWithText("Add to Quick Log").assertIsDisplayed()
+        compose.onNodeWithText("Don't add").assertIsDisplayed()
         compose.onNodeWithTag("changes").performScrollToNode(hasText("Walk⟦U+200B⟧"))
         // The app's own titles, not its keys.
         compose.onNodeWithTag("changes").performScrollToNode(hasText("Number"))
+
+        click("Don't add")
+        waitFor("Not added. Nothing was saved.", scroll = true)
+        assertEquals(0, compose.onAllNodesWithText("Add to Quick Log").size())
         assertEquals(0, gateway.activity().size)
 
-        click("Add to Quick Log")
+        // What was typed is still there.
+        clickRun()
+        approve("Add to Quick Log")
         waitFor("Added to Quick Log. You can undo this in Activity.", scroll = true)
         assertEquals(1, gateway.activity().size)
 
@@ -148,7 +168,7 @@ class ScreenTest {
         waitFor("Tool from Quick Log: Add entry")
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
-        assertNotNull(gateway.activity().single().undoneAt)
+        waitFor("Undone")
     }
 
     @Test
@@ -181,17 +201,6 @@ class ScreenTest {
         waitFor("Found nothing.", scroll = true)
         assertEquals(3, gateway.activity(quickLog.appId).size)
     }
-
-    @Test
-    fun runHidesTheKeyboardAndShowsTheButtons() = runBlocking<Unit> {
-        proposeEntry(note = "Walk")
-        compose.onNodeWithText("Add to Quick Log").assertIsDisplayed()
-        compose.onNodeWithText("Don't add").assertIsDisplayed()
-        compose.waitUntil(TIMEOUT) { !keyboardVisible() }
-    }
-
-    @Test
-    fun decliningSavesNothing() = cancels { click("Don't add") }
 
     @Test
     fun goingBackCancels() = cancels { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK) }
@@ -518,11 +527,28 @@ class ScreenTest {
         assertEquals(0, confirmed.get())
     }
 
+    /** Opens the confirmation for a real change of Quick Log, closes it with [close] and checks that it is gone. */
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {
-        proposeEntry(note = "Walk")
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
+        val change = (gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
+            as ToolOutcome.NeedsConfirmation).change
+        val cancelled = AtomicInteger()
+        show(
+            change,
+            onConfirm = { runBlocking { gateway.confirm(change.changeId) } },
+            onCancel = {
+                runBlocking { gateway.cancel(change.changeId) }
+                cancelled.incrementAndGet()
+            },
+        )
+        // The buttons work only once the sheet has come to rest.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Quick Log") and isEnabled()).size() == 1 }
         close()
-        waitFor("Not added. Nothing was saved.", scroll = true)
-        assertEquals(0, compose.onAllNodesWithText("Add to Quick Log").size())
+        compose.waitUntil(TIMEOUT) { cancelled.get() == 1 }
+        // Nothing was saved, and nothing can save it later.
+        val refusal = runCatching { gateway.confirm(change.changeId) }.exceptionOrNull() as Refusal
+        assertEquals(RefusalCode.CHANGE_NOT_WAITING, refusal.code)
         assertEquals(0, gateway.activity().size)
     }
 
@@ -544,21 +570,6 @@ class ScreenTest {
         scenario = ActivityScenario.launch(intent)
     }
 
-    /** Fills in and runs Quick Log's changing tool, up to the open confirmation. */
-    private suspend fun proposeEntry(note: String) {
-        val quickLog = install("quick-log")
-        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
-        launch()
-        click("Command")
-        click("Add entry")
-        typeInto("Note", note)
-        typeInto("Number", "30")
-        clickRun()
-        waitFor("Add this to Quick Log?")
-        // The buttons work only once the sheet has come to rest.
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Quick Log") and isEnabled()).size() == 1 }
-    }
-
     /** Shows only the confirmation, which allows changes that would take long to make through an app. */
     private fun showSheet(
         text: String,
@@ -574,15 +585,15 @@ class ScreenTest {
         }
         val preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", shown))
         val change = pending(preview, appName, expiresIn).copy(conflict = conflict)
+        show(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
+        waitFor(if (conflict == null) "Add to $appName" else "Close")
+    }
+
+    private fun show(change: PendingChange, onConfirm: () -> Unit, onCancel: () -> Unit) {
         launch()
         scenario!!.onActivity { activity ->
-            activity.setContent {
-                PlatformTheme {
-                    ConfirmSheet(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
-                }
-            }
+            activity.setContent { PlatformTheme { ConfirmSheet(change, onConfirm, onCancel) } }
         }
-        waitFor(if (conflict == null) "Add to $appName" else "Close")
     }
 
     private fun pending(preview: List<ChangePreview>, appName: String = "Test", expiresIn: Long = 60_000) =

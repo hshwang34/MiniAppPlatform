@@ -2,7 +2,6 @@ package dev.miniapp.design
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Column
@@ -26,7 +25,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -74,7 +77,15 @@ fun WideButton(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = MaterialTheme.shapes.medium
-    val focus = if (focused) Modifier.border(3.dp, LocalPlatformColors.current.draftText, shape) else Modifier
+    val ink = MaterialTheme.colorScheme.onSurface
+    // Outside the button with a gap, because the main button is ink too.
+    val focus = if (!focused) Modifier else Modifier.drawBehind {
+        val gap = 4.dp.toPx()
+        drawRoundRect(
+            ink, Offset(-gap, -gap), size.copy(size.width + 2 * gap, size.height + 2 * gap),
+            CornerRadius(20.dp.toPx()), Stroke(2.dp.toPx()),
+        )
+    }
     Button(
         onClick = onClick,
         // At least this high, so that large text makes it taller and is never cut.

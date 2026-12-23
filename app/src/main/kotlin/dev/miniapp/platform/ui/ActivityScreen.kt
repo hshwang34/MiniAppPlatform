@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -118,7 +119,10 @@ private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptS
     val newest = request.first()
     val left = request.filter { it.undoneAt == null }
     for (receipt in request) Column(Modifier.semantics(mergeDescendants = true) {}) {
-        for (change in changes(receipt)) Text(change, style = MaterialTheme.typography.titleSmall)
+        for (change in changes(receipt)) Text(
+            change, style = MaterialTheme.typography.titleSmall,
+            textDecoration = if (receipt.undoneAt != null) TextDecoration.LineThrough else null,
+        )
         Text(receipt.appName)
         receipt.tool?.let { Support(it.describe(receipt.appName)) }
         if (receipt.undoneAt != null) Text("Undone")
@@ -126,7 +130,8 @@ private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptS
     val who = when {
         newest.actor == Actor.TOUCH -> "By you, in the app"
         newest.requestId != null -> "By the assistant"
-        else -> "By the assistant. You approved it"
+        // Run by hand in Command, or saved before requests were recorded.
+        else -> "With the assistant's tools"
     }
     Support("$who · $time")
     if (left.isNotEmpty()) SmallButton(

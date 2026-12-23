@@ -22,6 +22,13 @@ interface PhoneDoor {
     /** @throws DoorClosed */
     suspend fun undoLast(requestId: String): DoorResult
 
+    /**
+     * For a tap of the person on Undo.
+     *
+     * @throws DoorClosed
+     */
+    suspend fun undoShown(requestId: String): DoorResult
+
     fun close()
 }
 

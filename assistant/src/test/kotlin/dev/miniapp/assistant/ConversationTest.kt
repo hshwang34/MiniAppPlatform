@@ -2,6 +2,7 @@ package dev.miniapp.assistant
 
 import dev.miniapp.assistant.door.DoorApp
 import dev.miniapp.assistant.door.DoorApps
+import dev.miniapp.assistant.door.DoorNotice
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.assistant.door.DoorTools
@@ -25,12 +26,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 
-private class FakeDoor : PhoneDoor {
+internal class FakeDoor : PhoneDoor {
     var apps = listOf(DoorApp("a1", "Quick Log", canRead = true, canChange = true))
     var missing: DoorClosed.Why? = null
     var answer = DoorResult(DoorStatus.DONE, changed = listOf(buildJsonObject { put("summary", "Added Entry to Quick Log") }))
     val calls = mutableListOf<String>()
     var closed = false
+    var slow: CompletableDeferred<Unit>? = null
 
     override suspend fun apps(): DoorApps {
         missing?.let { throw DoorClosed(it) }
@@ -44,6 +46,12 @@ private class FakeDoor : PhoneDoor {
     }
     override suspend fun undoLast(requestId: String): DoorResult {
         calls += "$requestId undo"
+        return answer
+    }
+    override suspend fun undoShown(requestId: String): DoorResult {
+        calls += "$requestId undo shown"
+        slow?.await()
+        missing?.let { throw DoorClosed(it) }
         return answer
     }
     override fun close() { closed = true }
@@ -70,14 +78,19 @@ class ConversationTest {
     private val line get() = lines.last()
     private val lines = mutableListOf<FakeLine>()
     private var passes: suspend () -> Pass = { Pass("ws://x", "t", hears) }
+    private lateinit var notices: Notices
     private var quiet = 0
     private var hears = true
 
     // Runs at once, like Dispatchers.Main.immediate in the app.
-    private fun TestScope.conversation() = Conversation(
-        CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-        { door }, { FakeLine(it).also(lines::add) }, { passes() }, { quiet++ }, { LocalDate.of(2026, 1, 5) },
-    )
+    private fun TestScope.conversation(): Conversation {
+        val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
+        notices = Notices(scope, { door }, { it })
+        return Conversation(
+            scope, { door }, { FakeLine(it).also(lines::add) }, { passes() }, notices, { quiet++ },
+            { LocalDate.of(2026, 1, 5) },
+        )
+    }
 
     private fun TestScope.talking(microphone: Boolean = true) = conversation().also {
         it.start(Start(microphone, locked = false, setUp = true))
@@ -113,10 +126,28 @@ class ConversationTest {
         assertEquals(listOf("""r1 a1 add-entry {"note":"tea"}""", "r2 undo"), door.calls)
     }
 
+    @Test fun `the notice goes to the person and not to the agent, and a new task takes it away`() = runTest {
+        val talk = talking()
+        door.answer = door.answer.copy(notice = DoorNotice("Deleted 3 Days", "from Mood Year", true, "r1"))
+        assertFalse("Mood Year" in change())
+        assertEquals("Deleted 3 Days", notices.shown.value?.title)
+        talk.type("Something else")
+        assertNull(notices.shown.value)
+
+        change()
+        line.happens.send(LineEvent.Said("s1", mine = true, "And", settled = false))
+        runCurrent()
+        assertNull(notices.shown.value)
+        // It is still there when the panel has closed.
+        change()
+        talk.close()
+        assertEquals("r1", notices.shown.value?.undoes)
+    }
+
     @Test fun `the agent can ask for nothing but the list, the tools, a call and undo`() = runTest {
         talking()
         assertEquals("""{"today":"2026-01-05","apps":[{"appId":"a1","name":"Quick Log"}]}""", line.ask("miniapps.list", "{}"))
-        for (method in listOf("miniapps.confirm", "miniapps.access", "miniapps.install", "miniapps.decision")) {
+        for (method in listOf("miniapps.confirm", "miniapps.undoShown", "miniapps.access", "miniapps.install", "miniapps.decision")) {
             assertTrue(runCatching { line.ask(method, """{"requestId":"r1"}""") }.isFailure)
         }
     }
@@ -223,6 +254,7 @@ class ConversationTest {
         assertEquals(Stage.THINKING, talk.state.value.stage)
         line.happens.send(LineEvent.Agent(AgentState.THINKING))
         line.happens.send(LineEvent.Failed(false))
+        change()
         line.happens.send(LineEvent.Agent(AgentState.LISTENING))
         assertEquals(Stage.DONE, talk.state.value.stage)
         talk.type("Find tea")
@@ -233,6 +265,32 @@ class ConversationTest {
         talk.type("Find tea again")
         assertEquals(Stage.THINKING, talk.state.value.stage)
         assertEquals(3, talk.state.value.words.map { it.id }.distinct().size)
+    }
+
+    @Test fun `only a change or an undo is called done`() = runTest {
+        hears = false
+        val talk = talking()
+        suspend fun ends(ask: suspend () -> Unit): Stage {
+            talk.type("Something")
+            ask()
+            line.happens.send(LineEvent.Agent(AgentState.LISTENING))
+            return talk.state.value.stage
+        }
+        assertEquals(Stage.DONE, ends { change() })
+        assertEquals("a question or an answer", Stage.LISTENING, ends { })
+        assertEquals(Stage.DONE, ends { line.ask("miniapps.undo", """{"requestId":"r2"}""") })
+        val saved = door.answer
+        door.answer = saved.copy(changed = null)
+        assertEquals("only read", Stage.LISTENING, ends { change() })
+        door.answer = DoorResult(DoorStatus.REFUSED, message = "No.")
+        assertEquals("refused", Stage.LISTENING, ends { change() })
+    }
+
+    @Test fun `http is added to an address without it`() {
+        assertEquals("http://10.0.2.2:8791", completeAddress(" 10.0.2.2:8791/ "))
+        assertEquals("http://10.0.2.2:8791", completeAddress("http://10.0.2.2:8791"))
+        assertEquals("https://agent.example", completeAddress("https://agent.example/"))
+        assertEquals("", completeAddress(" "))
     }
 
     @Test fun `two quiet minutes end it, and anything said starts them again`() = runTest {

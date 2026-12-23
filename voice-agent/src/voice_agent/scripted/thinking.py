@@ -164,7 +164,7 @@ def after_result(said: str, tool: str, output: dict[str, Any], tools: list[dict[
         if reason in output:
             return output[reason]
     if "undone" in output:
-        return "Undone: " + ". ".join(change["summary"] for change in output["undone"]) + "."
+        return "Undone: " + ". ".join(change["takenBack"] for change in output["undone"]) + "."
     app = output["mini-app"]
     if "result" not in output:
         return f"Nothing was saved in {app}."

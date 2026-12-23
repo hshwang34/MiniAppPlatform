@@ -6,6 +6,7 @@ import dev.miniapp.core.testing.InMemoryStore
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
@@ -266,6 +267,91 @@ class RequestUndoTest {
         assertEquals(
             "Deleted Day “2026-12-22” from Log. Changed 2 items (日) in Log. Added 2 Entries to Log", saved.inWords(),
         )
+    }
+
+    @Test
+    fun `the notice names every kind of change and all apps`() {
+        fun change(kind: ChangeKind, title: String, name: String? = null) =
+            SavedChange(kind, title, name, JsonObject(emptyMap()))
+        val days = SavedChanges("a", "Mood Year", List(3) { change(ChangeKind.DELETE, "Day") })
+        assertEquals(NoticeWords("Deleted 3 Days", "from Mood Year", true), listOf(days).asNotice(false) { true })
+        assertEquals(NoticeWords("3 Days are back", "in Mood Year", false), listOf(days).asNotice(true) { true })
+
+        val log = SavedChanges(
+            "b", "Log", listOf(change(ChangeKind.CREATE, "Entry", "tea"), change(ChangeKind.DELETE, "Tag", "old")),
+        )
+        assertEquals(
+            NoticeWords("Deleted 3 Days. Deleted Tag “old”. Added Entry “tea”", "in Mood Year and Log", true),
+            listOf(days, log).asNotice(false) { true },
+        )
+        assertEquals(
+            NoticeWords("3 Days are back. Tag is back. Entry is gone again", "in Mood Year and Log", false),
+            listOf(days, log).asNotice(true) { it != "b" },
+        )
+    }
+
+    @Test
+    fun `an undo from the notice reaches only the request on it`() = runTest {
+        val app = install()
+        request(app, "request-1") { it.create("note", text("one")) }
+        request(app, "request-2") { it.create("note", text("two")) }
+        assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest(only = "request-1") }
+        gateway.undoLastRequest(only = "request-2")
+        // A second tap must not walk back through the history.
+        assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest(only = "request-2") }
+        assertEquals(listOf("one"), records(app).values.toList())
+    }
+
+    @Test
+    fun `an undo never reaches what the same request saved, and does not guess`() = runTest {
+        val app = install()
+        request(app, "request-1") { it.create("note", text("tea")) }
+        request(app, "request-2") { it.create("note", text("coffee")) }
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest(during = "request-2") }
+        assertTrue(refusal.forAssistant, "has to come first" in refusal.forAssistant)
+        assertEquals(setOf("tea", "coffee"), records(app).values.toSet())
+        // The other way round both happen, and the new change can be undone afterwards.
+        gateway.undoLastRequest(during = "request-3")
+        request(app, "request-3") { it.create("note", text("milk")) }
+        assertEquals(setOf("tea", "milk"), records(app).values.toSet())
+        gateway.undoLastRequest(during = "request-4")
+        assertEquals(listOf("tea"), records(app).values.toList())
+    }
+
+    @Test
+    fun `the assistant can undo several requests in a row, but not a whole day`() = runTest {
+        val app = install()
+        repeat(12) { n -> request(app, "request-$n") { it.create("note", text("$n")) } }
+        // What the person undoes does not count.
+        repeat(3) { gateway.undoRequest("request-${11 - it}") }
+        repeat(Gateway.MAX_ASSISTANT_UNDOS) { gateway.undoLastRequest(during = "undo-now-$it") }
+        val left = records(app).size
+        assertEquals(12 - 3 - Gateway.MAX_ASSISTANT_UNDOS, left)
+        val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest(during = "undo-more") }
+        assertTrue(refusal.message, "in Activity" in refusal.message)
+        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.undoLastRequest(only = "request-3") }
+        assertEquals(left, records(app).size)
+        gateway.undoRequest("request-3")
+        clock.advance(Gateway.REQUESTED_WITHIN_MILLIS + 1)
+        gateway.undoLastRequest(during = "undo-later")
+        assertEquals(left - 2, records(app).size)
+    }
+
+    @Test
+    fun `after an undo the assistant gets what is saved now and never what was taken back`() = runTest {
+        val app = install()
+        val kept = touch(app, "Okay, soup")
+        request(app, "request-1") { it.update(kept, 1, text("Good, pancakes")) }
+        request(app, "request-1") { it.create("note", text("snow")) }
+        val undone = gateway.undoLastRequest().single()
+        val read = undone.forAssistant(mayRead = true)
+        assertEquals("Changed Note “Good, pancakes” in Notes. Added Note “snow” to Notes", read["takenBack"]!!.jsonPrimitive.content)
+        assertEquals(
+            Json.parseToJsonElement("""[{"type":"Note","now":{"text":"Okay, soup"}},{"type":"Note","now":"not there any more"}]"""),
+            read["items"],
+        )
+        assertEquals("Okay, soup", records(app)[kept])
+        assertEquals(setOf("takenBack"), undone.forAssistant(mayRead = false).keys)
     }
 
     // Helpers

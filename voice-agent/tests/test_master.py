@@ -10,7 +10,7 @@ from fake_phone import COUNT, DELETE_DAY, FIND, FIND_DAY, SET, FakePhone
 from voice_agent.master import INSTRUCTIONS, MasterAgent, make_session
 from voice_agent.phone import App
 from voice_agent.scripted import ScriptedThinking, ScriptedVoices
-from voice_agent.toolbox import UNDO
+from voice_agent.toolbox import UNDO, Toolbox
 from voice_agent.voices import Typed, Voices
 
 
@@ -133,6 +133,36 @@ async def test_undo_takes_back_the_whole_last_request(days):
         await talk.ask("Undo that")
         assert await talk.ask("Undo that") == "There is nothing to undo."
     assert len(set(days.undone_in)) == 3
+
+
+async def test_an_undo_and_a_change_reach_the_phone_in_the_order_they_were_asked(phone):
+    order = []
+    undo_last, call = phone.undo_last, phone.call
+
+    async def slow_undo(request_id):
+        await asyncio.sleep(0.05)
+        order.append("undo")
+        return await undo_last(request_id)
+
+    async def quick_call(*asked):
+        order.append("change")
+        return await call(*asked)
+
+    phone.undo_last, phone.call = slow_undo, quick_call
+    toolbox = Toolbox(phone)
+    tools = {tool.info.name: tool for tool in await toolbox.tools()}
+    add = next(tool for name, tool in tools.items() if name.endswith("__add_entry"))
+    # As when the model asks for both at once.
+    await asyncio.gather(tools[UNDO](raw_arguments={}), add(raw_arguments={"note": "tea", "value": 2}))
+    assert order == ["undo", "change"]
+
+
+async def test_the_model_is_told_that_each_undo_goes_further_back(phone):
+    async with Talk(phone) as talk:
+        await talk.agent.refresh()
+        assert "takes back the request before" in talk.agent.tools[-1].info.raw_schema["description"]
+        assert "one request further back" in talk.agent.instructions
+        assert "undo first and wait" in talk.agent.instructions
 
 
 async def test_an_unclear_request_is_asked_about_and_changes_nothing(days):

@@ -2,12 +2,14 @@ package dev.miniapp.platform.assistant
 
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.assistant.door.DoorApp
+import dev.miniapp.assistant.door.DoorNotice
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.asNotice
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.ScreenBridge
@@ -46,9 +48,12 @@ class AssistantDoorTest {
         var locked = false
         val notices = mutableListOf<Pair<String, String>>()
         val gateway = Gateway(store, FakeFiles(), { toolCode(it) }, clock)
-        val door = AssistantDoor(gateway, { locked }) { request, all ->
-            notices += request to all.joinToString(". ") { it.inWords() }
-        }
+        val undone = mutableListOf<Pair<String, String>>()
+        val door = AssistantDoor(
+            gateway, { locked },
+            notice = { request, all -> notices += request to all.joinToString(". ") { it.inWords() } },
+            undone = { request, all -> undone += request to all.asNotice(undone = true) { true }.title },
+        )
 
         suspend fun install(
             name: String, read: Boolean = false, change: Boolean = false, unique: Boolean = false,
@@ -79,6 +84,12 @@ class AssistantDoorTest {
         suspend fun undo(request: String): DoorResult {
             val caller = TestCaller()
             door.undoLast(request, caller)
+            return caller.results.single()
+        }
+
+        suspend fun undoShown(request: String): DoorResult {
+            val caller = TestCaller()
+            door.undoShown(request, caller)
             return caller.results.single()
         }
 
@@ -160,7 +171,7 @@ class AssistantDoorTest {
     @Test
     fun `the assistant's side offers only these`() {
         val methods = IAssistantDoor::class.java.declaredMethods.map { it.name }.toSet()
-        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast"), methods)
+        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast", "undoShown"), methods)
     }
 
     @Test
@@ -249,6 +260,54 @@ class AssistantDoorTest {
         assertTrue("tea" in platform.find(app))
         assertEquals(DoorStatus.DONE, platform.undo("request-4").status)
         assertFalse("tea" in platform.find(app))
+    }
+
+    @Test
+    fun `the notice covers the whole request, and names items only with read access`() = runTest {
+        val platform = Platform()
+        val notes = platform.install("Notes", read = true, change = true)
+        val other = platform.install("Other", change = true)
+        platform.add(notes, "tea")
+        val notice = platform.add(other, "secret").notice!!
+        assertEquals(DoorNotice("Added Note “tea”. Added Note", "to Notes and Other", false, "request-1"), notice)
+    }
+
+    @Test
+    fun `a tap on Undo undoes the request on the notice, once, and nothing older`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Notes", read = true, change = true)
+        platform.add(app, "tea", "request-1")
+        platform.add(app, "milk", "request-2")
+        assertEquals("an older one", DoorStatus.REFUSED, platform.undoShown("request-1").status)
+        val undone = platform.undoShown("request-2")
+        assertEquals(DoorNotice("Note “milk” is gone again", "in Notes", false), undone.notice)
+        assertEquals("a second tap", DoorStatus.REFUSED, platform.undoShown("request-2").status)
+        assertTrue("tea" in platform.find(app))
+        platform.locked = true
+        assertEquals("LOCKED", platform.undoShown("request-1").code)
+        platform.locked = false
+        platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
+        assertEquals(DoorStatus.REFUSED, platform.undoShown("request-1").status)
+        assertTrue("tea" in platform.find(app))
+    }
+
+    @Test
+    fun `every undo through the door is shown to the person, and one after a change is refused`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Notes", change = true)
+        platform.add(app, "tea", "request-1")
+        platform.add(app, "milk", "request-2")
+        platform.add(app, "coffee", "request-3")
+        val refused = platform.undo("request-3")
+        assertEquals(DoorStatus.REFUSED, refused.status)
+        assertTrue(refused.message, "has to come first" in refused.message!!)
+        assertEquals(emptyList<Any>(), platform.undone)
+        platform.undo("request-4")
+        platform.undoShown("request-2")
+        assertEquals(
+            listOf("request-4" to "Note “coffee” is gone again", "request-2" to "Note “milk” is gone again"),
+            platform.undone,
+        )
     }
 
     @Test

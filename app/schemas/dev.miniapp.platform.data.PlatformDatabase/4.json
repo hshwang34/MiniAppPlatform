@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "ff2693b581788f1ddb1129643b8a6a3e",
+    "identityHash": "6d20ef9671240c539998cd2513c15b5a",
     "entities": [
       {
         "tableName": "apps",
@@ -273,7 +273,7 @@
       },
       {
         "tableName": "receipts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `changeId` TEXT NOT NULL, `appId` TEXT NOT NULL, `appName` TEXT NOT NULL, `actor` TEXT NOT NULL, `toolLabel` TEXT, `toolProvider` TEXT, `changes` TEXT NOT NULL, `labels` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `undoneAt` INTEGER, `sizeBytes` INTEGER NOT NULL, `requestId` TEXT, `incomplete` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `changeId` TEXT NOT NULL, `appId` TEXT NOT NULL, `appName` TEXT NOT NULL, `actor` TEXT NOT NULL, `toolLabel` TEXT, `toolProvider` TEXT, `changes` TEXT NOT NULL, `labels` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `undoneAt` INTEGER, `sizeBytes` INTEGER NOT NULL, `requestId` TEXT, `incomplete` INTEGER NOT NULL DEFAULT 0, `undoneByAssistant` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "position",
@@ -355,6 +355,13 @@
             "affinity": "INTEGER",
             "notNull": true,
             "defaultValue": "0"
+          },
+          {
+            "fieldPath": "undoneByAssistant",
+            "columnName": "undoneByAssistant",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -411,7 +418,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ff2693b581788f1ddb1129643b8a6a3e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6d20ef9671240c539998cd2513c15b5a')"
     ]
   }
 }

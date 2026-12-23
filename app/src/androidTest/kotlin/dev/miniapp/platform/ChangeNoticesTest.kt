@@ -61,6 +61,12 @@ class ChangeNoticesTest {
         val notice = notices().single().notification
         assertEquals("Added 2 Entries to Quick Log", notice.extras.getString(Notification.EXTRA_TEXT))
         assertEquals("a locked phone must not show it", Notification.VISIBILITY_PRIVATE, notice.visibility)
+        val public = notice.publicVersion
+        assertEquals("The assistant changed something", public.extras.getString(Notification.EXTRA_TITLE))
+        val shown = listOf(Notification.EXTRA_TEXT, Notification.EXTRA_BIG_TEXT, Notification.EXTRA_SUB_TEXT)
+            .mapNotNull { public.extras.getCharSequence(it) }
+        assertEquals("nothing else on a locked phone", emptyList<CharSequence>(), shown)
+        assertEquals("no Undo there either", null, public.actions)
         val undo = notice.actions.single()
         assertEquals("Undo", undo.title)
         assertTrue("needs an unlocked phone", undo.isAuthenticationRequired)
@@ -97,6 +103,21 @@ class ChangeNoticesTest {
         assertEquals("This can't be undone because the Entry “Tea” has changed since.", text)
     }
 
+    @Test
+    fun anUndoByTheAssistantIsShownToo() = runBlocking<Unit> {
+        val quickLog = install()
+        add(quickLog, "Tea", "request-1")
+        app.door().undoLast("request-2", object : Caller {
+            override val alive = true
+            override fun result(result: DoorResult) = Unit
+        })
+        waitUntil { notices().singleOrNull()?.tag == "request-2" }
+        val notice = notices().single().notification
+        assertEquals("Entry “Tea” is gone again, in Quick Log", notice.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(null, notice.actions)
+        assertEquals("The assistant changed something", notice.publicVersion.extras.getString(Notification.EXTRA_TITLE))
+    }
+
     private suspend fun install(): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())).also {
             gateway.setAssistantAccess(it.appId, AssistantAccess(read = true, change = true))
@@ -117,7 +138,9 @@ class ChangeNoticesTest {
     }
 
     private fun notices(): List<StatusBarNotification> =
-        manager.activeNotifications.filter { it.id == ChangeNotices.ID && it.notification.channelId == ChangeNotices.CHANNEL }
+        manager.activeNotifications.filter {
+            it.id in setOf(ChangeNotices.ID, ChangeNotices.UNDONE_ID) && it.notification.channelId == ChangeNotices.CHANNEL
+        }
 
     private suspend fun waitUntil(done: suspend () -> Boolean) = withTimeout(10_000) { while (!done()) delay(50) }
 }

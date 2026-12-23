@@ -28,4 +28,10 @@ interface IAssistantDoor {
      * the person. The answer goes to the reply.
      */
     void undoLast(String requestId, IDoorReply reply);
+
+    /**
+     * The person tapped Undo on the assistant's notice for this request. The same rules as for undoLast, and nothing
+     * is undone if another request is the newest by now. The answer goes to the reply.
+     */
+    void undoShown(String requestId, IDoorReply reply);
 }

@@ -22,7 +22,7 @@ class Computer(context: Context) {
     val hears: Boolean get() = saved.getBoolean("hears", false)
 
     fun save(address: String, code: String) = saved.edit {
-        putString("address", address.trim().trimEnd('/'))
+        putString("address", completeAddress(address))
         putString("code", code.trim())
     }
 
@@ -50,4 +50,10 @@ class Computer(context: Context) {
     }
 
     class WrongCode : Exception()
+}
+
+/** What the person typed, as an address that can be opened. The agent shows http://, which is easy to leave out. */
+internal fun completeAddress(typed: String): String {
+    val address = typed.trim().trimEnd('/')
+    return if (address.isEmpty() || "://" in address) address else "http://$address"
 }

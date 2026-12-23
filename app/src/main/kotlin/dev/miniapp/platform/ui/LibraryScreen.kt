@@ -50,6 +50,7 @@ import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.TileSize
+import dev.miniapp.core.inOneLine
 import dev.miniapp.core.rows
 import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
@@ -206,7 +207,7 @@ private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = P
     Heading("The assistant can't make changes now", style = MaterialTheme.typography.titleMedium)
     Text(
         "It used to ask you before each change. Now it saves at once, deletions included, and you can undo it. " +
-            "So changes are off in ${inOneLine(names)} until you allow them again.",
+            "So changes are off in ${names.inOneLine()} until you allow them again.",
         Modifier.padding(vertical = Space.S.dp),
     )
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
@@ -215,9 +216,6 @@ private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = P
     }
     Support("You can choose for each app under Access.", Modifier.padding(top = Space.S.dp))
 }
-
-private fun inOneLine(names: List<String>) =
-    if (names.size == 1) names.single() else names.dropLast(1).joinToString() + " and " + names.last()
 
 private val GAP = Space.M.dp
 

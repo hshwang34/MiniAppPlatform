@@ -450,6 +450,7 @@ class GatewayTest {
             store.turnChangesOff(app.appId)
         }
         // Decided in Access while the message was open.
+        gateway.setAssistantAccess(decided.appId, AssistantAccess(read = true, change = true))
         gateway.setAssistantAccess(decided.appId, AssistantAccess(read = true, change = false))
         gateway.answerAboutChanges(listOf(shown.appId, decided.appId), allow = true)
         assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(shown.appId))
@@ -458,6 +459,18 @@ class GatewayTest {
 
         gateway.answerAboutChanges(listOf(later.appId), allow = false)
         assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(later.appId))
+        assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
+    }
+
+    @Test
+    fun `reading says nothing about changes`() = runTest {
+        val app = install()
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+        store.turnChangesOff(app.appId)
+        gateway.updateAssistantAccess(app.appId) { it.copy(read = false) }
+        gateway.updateAssistantAccess(app.appId) { it.copy(read = true) }
+        assertEquals(listOf(app.appId), gateway.changesTurnedOff().map { it.appId })
+        gateway.updateAssistantAccess(app.appId) { it.copy(change = true) }
         assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
     }
 

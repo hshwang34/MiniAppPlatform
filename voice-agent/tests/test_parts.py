@@ -51,6 +51,13 @@ def test_a_long_change_is_still_reported_as_saved():
     ]
 
 
+def test_a_long_undo_still_says_what_was_taken_back():
+    undone = [{"takenBack": "Changed Day in Mood Year", "items": [{"now": "x" * MAX_RESULT}]}]
+    assert json.loads(as_data(None, "undone", undone))["undone"] == [
+        {"takenBack": "Changed Day in Mood Year"}
+    ]
+
+
 def test_schemas_keep_their_rules_and_lose_their_prose():
     schema = {
         "type": "object",

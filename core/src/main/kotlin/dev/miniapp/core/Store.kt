@@ -111,7 +111,7 @@ interface ReadTransaction {
     suspend fun appByPackage(packageId: String): InstalledApp?
     suspend fun apps(): List<InstalledApp>
     suspend fun access(appId: String): AssistantAccess
-    /** Apps where an upgrade of the platform turned changes off, until [Transaction.setAccess] is next called. */
+    /** Apps where an upgrade of the platform turned changes off, until the person decides about changes. */
     suspend fun changesTurnedOff(): List<String>
     /** The saved tiles in order. An app from before the board existed has none until the next install. */
     suspend fun tiles(): List<Tile>
@@ -136,6 +136,8 @@ interface ReadTransaction {
     suspend fun lastRequested(): Receipt?
     /** The size of what requests saved since [since], undone or not, in every app. */
     suspend fun requestedSince(since: Long): Usage
+    /** How many requests the assistant undid since [since]. */
+    suspend fun undoneByAssistantSince(since: Long): Int
     /** Differs after every save and undo in this app. */
     suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
@@ -144,7 +146,8 @@ interface ReadTransaction {
 
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
-    suspend fun setAccess(appId: String, access: AssistantAccess)
+    /** @param decided whether the person decided about changes. If not, [changesTurnedOff] stays as it is. */
+    suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean = true)
     /** Replaces the whole board. */
     suspend fun setTiles(tiles: List<Tile>)
     suspend fun putRecord(record: Record)
@@ -154,7 +157,7 @@ interface Transaction : ReadTransaction {
     suspend fun putChanges(receipt: Receipt)
     /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
-    suspend fun markUndone(changeId: String, undoneAt: Long)
+    suspend fun markUndone(changeId: String, undoneAt: Long, byAssistant: Boolean = false)
 }
 
 /** Data access without any way to write. */

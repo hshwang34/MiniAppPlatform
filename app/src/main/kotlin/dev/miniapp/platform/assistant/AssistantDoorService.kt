@@ -42,6 +42,10 @@ class AssistantDoorService : Service() {
         override fun undoLast(requestId: String, reply: IDoorReply): Unit = checked {
             scope.launch { door.undoLast(requestId, BinderCaller(reply)) }
         }
+
+        override fun undoShown(requestId: String, reply: IDoorReply): Unit = checked {
+            scope.launch { door.undoShown(requestId, BinderCaller(reply)) }
+        }
     }
 
     private fun <T> checked(block: () -> T): T {

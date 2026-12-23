@@ -102,6 +102,9 @@ class DoorClient(private val context: Context) : PhoneDoor {
     override suspend fun undoLast(requestId: String): DoorResult =
         answer { door, reply -> door.undoLast(requestId, reply) }
 
+    override suspend fun undoShown(requestId: String): DoorResult =
+        answer { door, reply -> door.undoShown(requestId, reply) }
+
     private suspend fun answer(block: (IAssistantDoor, IDoorReply) -> Unit): DoorResult {
         val answer = CompletableDeferred<DoorResult>()
         val reply = object : IDoorReply.Stub() {

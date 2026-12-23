@@ -198,14 +198,18 @@ class Gateway(
 
     /** Changes access as one step, so two changes at the same time can't undo each other. */
     suspend fun updateAssistantAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
-        store.transaction { it.updateAccess(appId, update) }
+        store.transaction { it.updateAccess(appId, update = update) }
         changed()
     }
 
-    private suspend fun Transaction.updateAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
+    /** @param decided a yes or no to changes, also if it changes nothing. A switch for reading is neither. */
+    private suspend fun Transaction.updateAccess(
+        appId: String, decided: Boolean = false, update: (AssistantAccess) -> AssistantAccess,
+    ) {
         requireApp(appId)
-        val access = update(access(appId))
-        setAccess(appId, access)
+        val before = access(appId)
+        val access = update(before)
+        setAccess(appId, access, decided || access.change != before.change)
         val off = timesOff[appId] ?: TimesOff()
         timesOff[appId] = TimesOff(
             read = if (access.read) off.read else off.read + 1,
@@ -231,7 +235,9 @@ class Gateway(
      */
     suspend fun answerAboutChanges(appIds: List<String>, allow: Boolean) {
         store.transaction { tx ->
-            for (id in tx.changesTurnedOff().filter { it in appIds }) tx.updateAccess(id) { it.copy(change = allow) }
+            for (id in tx.changesTurnedOff().filter { it in appIds }) {
+                tx.updateAccess(id, decided = true) { it.copy(change = allow) }
+            }
         }
         changed()
     }
@@ -437,20 +443,43 @@ class Gateway(
     /**
      * Undoes the newest request that is not undone, for the assistant. It never reaches what the person did, and
      * needs change access to every app that the request changed.
+     *
+     * @param only the request that the person sees in the assistant's notice. If another one is the newest by now,
+     * nothing is undone.
+     * @param during the request that asks for this. If it has saved something itself, nothing is undone, because the
+     * newest request would be this one and "the one before" would be a guess.
      */
-    suspend fun undoLastRequest(): List<SavedChanges> = undoing { tx ->
+    suspend fun undoLastRequest(
+        only: String? = null, during: String? = null,
+    ): List<SavedChanges> = undoing(byAssistant = true) { tx ->
+        if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
+            RefusalCode.UNDO_NOT_POSSIBLE,
+            "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
+                "The person can ask for it again.",
+        )
+        if (tx.undoneByAssistantSince(clock.wallMillis() - REQUESTED_WITHIN_MILLIS) >= MAX_ASSISTANT_UNDOS) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
+                "The person can undo more in Activity.",
+        )
         val last = tx.lastRequested()?.takeIf { it.savedAt >= clock.wallMillis() - UNDO_WITHIN_MILLIS }
             ?: refuse(
                 RefusalCode.UNDO_NOT_POSSIBLE,
                 "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
             )
+        if (only != null && last.requestId != only) refuse(
+            RefusalCode.UNDO_NOT_POSSIBLE,
+            "This was already undone, or something newer was saved. Activity shows it.",
+        )
         tx.wholeRequest(last).onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
     }
 
     private suspend fun ReadTransaction.wholeRequest(receipt: Receipt): List<Receipt> =
         receipt.requestId?.let { id -> receiptsOf(id).filter { it.undoneAt == null } } ?: listOf(receipt)
 
-    private suspend fun undoing(find: suspend (ReadTransaction) -> List<Receipt>): List<SavedChanges> {
+    private suspend fun undoing(
+        byAssistant: Boolean = false, find: suspend (ReadTransaction) -> List<Receipt>,
+    ): List<SavedChanges> {
         val undone = store.transaction { tx ->
             val receipts = find(tx)
             if (receipts.any { it.incomplete }) refuse(
@@ -458,9 +487,13 @@ class Gateway(
                 "Part of this is no longer in the history, so it can't be undone.",
             )
             val now = clock.wallMillis()
-            for (receipt in receipts) tx.markUndone(receipt.changeId, now)
+            for (receipt in receipts) tx.markUndone(receipt.changeId, now, byAssistant)
             for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
-            tx.inWords(receipts)
+            // Read back and not worked out, so that it is what is really saved.
+            tx.inWords(receipts).map { app ->
+                val items = receipts.filter { it.appId == app.appId }.flatMap { it.changes }.distinctBy { it.recordId }
+                app.copy(now = items.map { ItemNow(visibleText(it.typeTitle), tx.record(app.appId, it.recordId)?.data) })
+            }
         }
         for (app in undone) changedElsewhere(app.appId)
         changed()
@@ -639,6 +672,8 @@ class Gateway(
 
         // For what the assistant saves without anyone looking, in all apps together.
         const val MAX_REQUESTED = 20
+        /** Requests that it can undo in the same time. An undo can't be undone. The person's own undos don't count. */
+        const val MAX_ASSISTANT_UNDOS = 5
         internal const val MAX_REQUESTED_BYTES = 512L * 1024
         const val REQUESTED_WITHIN_MILLIS = 600_000L
         private val REQUEST_ID = Regex("[A-Za-z0-9-]{8,64}")

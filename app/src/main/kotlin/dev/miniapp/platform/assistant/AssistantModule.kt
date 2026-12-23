@@ -32,5 +32,6 @@ object AssistantModule {
         gateway,
         isLocked = { context.getSystemService(KeyguardManager::class.java).isKeyguardLocked },
         notice = notices::show,
+        undone = notices::showUndone,
     )
 }

@@ -135,6 +135,7 @@ class RoomStoreTest {
             file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
             file.execSQL("ALTER TABLE receipts DROP COLUMN requestId")
             file.execSQL("ALTER TABLE receipts DROP COLUMN incomplete")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN undoneByAssistant")
             if (version < 3) file.execSQL("DROP TABLE tiles")
             if (version < 2) file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
             file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
@@ -158,6 +159,9 @@ class RoomStoreTest {
             assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess("b"))
             assertEquals(AssistantAccess(), gateway.assistantAccess("c"))
             assertEquals("only where it was on", listOf("a"), gateway.changesTurnedOff().map { it.appId })
+            gateway.updateAssistantAccess("a") { it.copy(read = false) }
+            gateway.updateAssistantAccess("a") { it.copy(read = true) }
+            assertEquals("reading decides nothing", listOf("a"), gateway.changesTurnedOff().map { it.appId })
             gateway.answerAboutChanges(listOf("a"), allow = true)
             assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess("a"))
             assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
@@ -187,7 +191,10 @@ class RoomStoreTest {
 
         store.transaction { it.deleteOldestReceipt("a") }
         assertEquals(listOf(parts[1].copy(incomplete = true)), store.read { it.receiptsOf("request-1") })
-        store.transaction { it.markUndone("b1", 9) }
+        assertEquals(0, store.read { it.undoneByAssistantSince(0) })
+        store.transaction { it.markUndone("b1", 9, byAssistant = true) }
+        assertEquals(1, store.read { it.undoneByAssistantSince(9) })
+        assertEquals(0, store.read { it.undoneByAssistantSince(10) })
         assertNull(store.read { it.lastRequested() })
         assertEquals("undone or not", 1, store.read { it.requestedSince(5) }.count)
         // One without a request marks nothing.
