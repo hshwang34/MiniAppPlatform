@@ -15,8 +15,9 @@ from pathlib import Path
 from aiohttp import web
 from livekit.agents import AgentServer, JobExecutorType
 
-from .conversation import talk
+from .conversation import talk_with
 from .passes import AGENT_NAME, Server, make_app
+from .voices import chosen_voices
 
 HERE = "127.0.0.1"
 PASS_PORT = 8790
@@ -70,6 +71,8 @@ async def main() -> None:
     stopped = asyncio.Event()
     for stop in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(stop, stopped.set)
+    # First, so that a missing key or package is said at once.
+    voices = chosen_voices()
     program = shutil.which("livekit-server")
     if program is None:
         raise SystemExit("livekit-server is missing. See voice-agent/README.md.")
@@ -83,7 +86,8 @@ async def main() -> None:
     try:
         await wait_for_port(LIVEKIT_PORT)
         code = pairing_code()
-        passes = web.AppRunner(make_app(Server(f"ws://{phone_address}:{LIVEKIT_PORT}", key, secret, code)))
+        server = Server(f"ws://{phone_address}:{LIVEKIT_PORT}", key, secret, code, voices.hears)
+        passes = web.AppRunner(make_app(server))
         await passes.setup()
         await web.TCPSite(passes, HERE, PASS_PORT).start()
         agents = AgentServer(
@@ -98,7 +102,7 @@ async def main() -> None:
             load_threshold=math.inf,
             load_fnc=lambda: 0.0,
         )
-        agents.rtc_session(talk, agent_name=AGENT_NAME)
+        agents.rtc_session(talk_with(voices), agent_name=AGENT_NAME)
         print(f"Voices: {os.environ.get('VOICES', 'scripted')}. Address: http://{phone_address}:{PASS_PORT}")
         print(f"Pairing code: {code}", flush=True)
         working = asyncio.create_task(agents.run())
@@ -114,6 +118,8 @@ async def main() -> None:
         if livekit.returncode is None:
             livekit.terminate()
             await livekit.wait()
+        if voices.budget is not None:
+            print(voices.budget, flush=True)
 
 
 def run() -> None:

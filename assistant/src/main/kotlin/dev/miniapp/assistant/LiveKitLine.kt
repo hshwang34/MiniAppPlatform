@@ -1,7 +1,10 @@
 package dev.miniapp.assistant
 
 import android.content.Context
+import io.livekit.android.AudioOptions
 import io.livekit.android.LiveKit
+import io.livekit.android.LiveKitOverrides
+import io.livekit.android.audio.NoAudioHandler
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
@@ -20,13 +23,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Talks to the voice agent through a LiveKit room that only the two of them can enter. */
+/** Talks to the agent through a LiveKit room that only the two of them can enter. */
 class LiveKitLine(
-    context: Context,
+    private val context: Context,
     private val answer: suspend (method: String, payload: String) -> String,
 ) : VoiceLine {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val room = LiveKit.create(context.applicationContext)
+    private var room: Room? = null
     private val happened = Channel<LineEvent>(Channel.UNLIMITED)
     private val agent = MutableStateFlow<Participant?>(null)
     private var closed = false
@@ -34,6 +37,8 @@ class LiveKitLine(
     override val events = happened.receiveAsFlow()
 
     override suspend fun open(pass: Pass, microphone: Boolean) {
+        val room = LiveKit.create(context.applicationContext, overrides = if (pass.hears) LiveKitOverrides() else SILENT)
+            .also { room = it }
         scope.launch { room.events.collect(::noticed) }
         room.registerTextStreamHandler("lk.transcription") { stream, from ->
             val id = stream.info.attributes["lk.segment_id"] ?: stream.info.id
@@ -68,6 +73,7 @@ class LiveKitLine(
     }
 
     private fun showState(who: Participant) {
+        happened.trySend(LineEvent.Failed(who.attributes[FAILED] == "yes"))
         val state = when (who.attributes["lk.agent.state"]) {
             "listening" -> AgentState.LISTENING
             "thinking" -> AgentState.THINKING
@@ -92,19 +98,30 @@ class LiveKitLine(
     }
 
     override suspend fun type(text: String) {
+        val room = room ?: throw IllegalStateException("Not open yet.")
         room.localParticipant.sendText(text, StreamTextOptions(topic = "lk.chat")).getOrThrow()
     }
 
     override suspend fun tell(method: String, payload: String) {
         val to = agent.value?.identity ?: throw IllegalStateException("The agent is not there.")
-        room.localParticipant.performRpc(to, method, payload)
+        room!!.localParticipant.performRpc(to, method, payload)
     }
 
     override fun close() {
         if (closed) return
         closed = true
         scope.cancel()
-        room.disconnect()
-        room.release()
+        room?.disconnect()
+        room?.release()
+    }
+
+    private companion object {
+        /** The same name as in voice-agent/src/voice_agent/conversation.py. */
+        const val FAILED = "miniapps.failed"
+
+        /** Leaves the phone's sound alone. Prewarming would open the microphone, even if it is never used. */
+        val SILENT = LiveKitOverrides(
+            audioOptions = AudioOptions(audioHandler = NoAudioHandler(), disableAudioPrewarming = true),
+        )
     }
 }

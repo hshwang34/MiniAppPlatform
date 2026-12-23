@@ -27,10 +27,14 @@ class DoorClosed(val why: Why, cause: Throwable? = null) : Exception(why.name, c
     enum class Why { MISSING, OTHER_SIGNER, OUTDATED, STOPPED }
 }
 
-/** Lets this phone into one conversation, once. */
-data class Pass(val url: String, val token: String)
+/**
+ * Lets this phone into one conversation, once.
+ *
+ * @property hears whether the agent can hear. If not, this is a typed conversation and the microphone stays closed.
+ */
+data class Pass(val url: String, val token: String, val hears: Boolean)
 
-/** The connection to the voice agent: sound in both directions, words, and the agent's questions. */
+/** The connection to the agent: words, the agent's questions, and sound in both directions if it can hear. */
 interface VoiceLine {
     val events: Flow<LineEvent>
 
@@ -53,6 +57,9 @@ sealed interface LineEvent {
 
     /** @property id stays the same while the words of one sentence still change. */
     data class Said(val id: String, val mine: Boolean, val text: String, val settled: Boolean) : LineEvent
+
+    /** Whether the last request ended without an answer. */
+    data class Failed(val yes: Boolean) : LineEvent
     data object Interrupted : LineEvent
     data object Restored : LineEvent
     data object Lost : LineEvent

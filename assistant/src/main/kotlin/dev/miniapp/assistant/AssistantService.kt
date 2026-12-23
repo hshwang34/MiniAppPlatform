@@ -189,6 +189,7 @@ class PanelSession(private val service: PanelService) :
         microphone = service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
         locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
         setUp = computer.isSetUp,
+        hears = computer.hears,
     )
 
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))

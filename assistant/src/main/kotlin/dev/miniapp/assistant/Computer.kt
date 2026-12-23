@@ -7,6 +7,7 @@ import java.net.URI
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -16,6 +17,9 @@ class Computer(context: Context) {
 
     val address: String get() = saved.getString("address", null).orEmpty()
     val isSetUp: Boolean get() = address.isNotEmpty()
+
+    /** Whether the agent could hear the last time. Typing is the first thing to offer until it says so. */
+    val hears: Boolean get() = saved.getBoolean("hears", false)
 
     fun save(address: String, code: String) = saved.edit {
         putString("address", address.trim().trimEnd('/'))
@@ -37,7 +41,9 @@ class Computer(context: Context) {
                 else -> throw IllegalStateException("Status $status")
             }
             val pass = Json.parseToJsonElement(connection.inputStream.bufferedReader().readText()).jsonObject
-            Pass(pass.getValue("url").jsonPrimitive.content, pass.getValue("token").jsonPrimitive.content)
+            val hears = pass["hears"]?.jsonPrimitive?.booleanOrNull ?: false
+            saved.edit { putBoolean("hears", hears) }
+            Pass(pass.getValue("url").jsonPrimitive.content, pass.getValue("token").jsonPrimitive.content, hears)
         } finally {
             connection.disconnect()
         }

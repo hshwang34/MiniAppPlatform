@@ -1,6 +1,6 @@
-# The voice agent
+# The agent
 
-The master agent: one voice for every mini-app. It runs on a computer, joins a LiveKit room with the phone, and
+The master agent: one chat, or one voice, for every mini-app. It runs on a computer, joins a LiveKit room with the phone, and
 asks the phone for its tools. It has no access of its own: the phone decides which tools exist, and every change
 waits for a tap on the phone.
 
@@ -23,10 +23,35 @@ supported yet, because that also needs encryption.
 | --- | --- |
 | `SCRIPT` | What the scripted ear hears, one line after another, separated by `\|` |
 | `SCRIPT_EVERY` | Hear the next line after this many seconds. Without it, any sound followed by quiet counts as a line |
-| `VOICES=live` | Deepgram and Claude instead of the script. **Never run.** Needs `uv sync --extra live` and two keys |
+| `VOICES` | See below. `scripted` by default |
 
-Typed text always works. The scripted mind knows a few patterns: *what did I log last, find tea, add tea with a 2,
+| `VOICES` | Hears and speaks | Thinks | Needs |
+| --- | --- | --- | --- |
+| `scripted` | A script and a hum | Fixed patterns | Nothing |
+| `typed-scripted` | No sound, only text | Fixed patterns | Nothing |
+| `typed` | No sound, only text | Claude | `uv sync --extra typed` and `ANTHROPIC_API_KEY`. **Never run with a real key** |
+| `live` | Deepgram | Claude | `uv sync --extra live`, `ANTHROPIC_API_KEY` and `DEEPGRAM_API_KEY`. **Never run** |
+
+In a typed conversation the phone never opens its microphone, and its pass would not let it send sound. In the others,
+typed text works too. The scripted mind knows a few patterns: *what did I log last, find tea, add tea with a 2,
 change tea to 3, delete tea, how many moods, set today to good*. Add *in Mood Year* to choose an app.
+
+### Typed chat with Claude
+
+This costs money. The key stays on this computer. What you type and what the tools return goes to Claude.
+
+```bash
+uv sync --extra typed
+VOICES=typed uv run --extra typed voice-agent
+```
+
+| Setting | Meaning |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Required |
+| `MAX_MODEL_REQUESTS` | The most requests to Claude in one run, 60 by default. Retries count. After that the agent says so and stops asking |
+| `CLAUDE_MODEL` | `claude-haiku-5-5` by default |
+
+Ctrl+C stops it and prints the requests and tokens used.
 
 ## How it fits together
 
@@ -35,6 +60,7 @@ change tea to 3, delete tea, how many moods, set today to good*. Add *in Mood Ye
 | `phone.py` | What can be asked of the phone |
 | `toolbox.py` | Turns the phone's tools into tools for the model, and marks all text from apps as data |
 | `master.py` | The instructions, and the same agent for scripted and real voices |
+| `claude.py` | The Claude client, its limit and the tokens used |
 | `voices.py` | Chooses hearing, thinking and speaking. LiveKit's own base classes are the interfaces |
 | `passes.py` | Gives the phone a two-minute pass for one new room, against the pairing code |
 | `dev.py` | Starts the server, the passes and the agent together |
