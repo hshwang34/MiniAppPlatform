@@ -7,6 +7,13 @@ plugins {
     alias(libs.plugins.room)
 }
 
+/**
+ * Public keys whose packages the app installs: the project's development key, and your own if you made
+ * one with tools/keygen.mjs. A release build trusts neither, because no release key exists yet.
+ */
+fun developmentKeys(): String = listOf("keys/dev-signing.pub", ".keys/dev-signing.pub")
+    .map(rootProject::file).filter { it.exists() }.map { it.readText().trim() }.distinct().joinToString(",")
+
 android {
     namespace = "dev.miniapp.platform"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
@@ -20,6 +27,16 @@ android {
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildTypes {
+        release { buildConfigField("String", "TRUSTED_KEYS", "\"\"") }
+        debug { buildConfigField("String", "TRUSTED_KEYS", "\"${developmentKeys()}\"") }
+        // Used only by instrumentation tests. See src/isolation/AndroidManifest.xml.
+        create("isolation") {
+            initWith(getByName("debug"))
+            matchingFallbacks += "debug"
+        }
+    }
+    testBuildType = "isolation"
     buildFeatures {
         compose = true
         buildConfig = true
@@ -27,6 +44,30 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+/** Fails if the app, or a library it uses, asks for internet access. Mini-app isolation depends on it. */
+abstract class CheckNoInternet : DefaultTask() {
+    @get:InputFile
+    abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        if ("android.permission.INTERNET" in manifest.get().asFile.readText()) {
+            throw GradleException("The merged manifest asks for INTERNET, so mini-apps could reach the network.")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        if (variant.buildType == "isolation") return@onVariants
+        val name = variant.name.replaceFirstChar(Char::uppercase)
+        val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
+            manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        }
+        tasks.matching { it.name == "assemble$name" }.configureEach { dependsOn(check) }
     }
 }
 
@@ -50,6 +91,7 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     ksp(libs.hilt.compiler)
 
+    androidTestImplementation(testFixtures(project(":core")))
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

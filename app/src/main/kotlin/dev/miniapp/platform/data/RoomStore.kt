@@ -1,0 +1,112 @@
+package dev.miniapp.platform.data
+
+import androidx.room3.withReadTransaction
+import androidx.room3.withWriteTransaction
+import dev.miniapp.core.Actor
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.ReadStore
+import dev.miniapp.core.ReadTransaction
+import dev.miniapp.core.Receipt
+import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.core.Record
+import dev.miniapp.core.Store
+import dev.miniapp.core.Transaction
+import dev.miniapp.core.Usage
+import javax.inject.Inject
+import kotlinx.serialization.json.Json
+
+class RoomStore @Inject constructor(private val database: PlatformDatabase) : Store {
+    override val readOnly: ReadStore = RoomReadStore(database)
+
+    override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = readOnly.read(block)
+
+    override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+        val transaction = RoomTransaction(database.dao())
+        return database.withWriteTransaction { block(transaction) }
+    }
+}
+
+/** Room gives read transactions a connection on which SQLite itself refuses writes. */
+private class RoomReadStore(private val database: PlatformDatabase) : ReadStore {
+    override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T {
+        val transaction = RoomReadTransaction(database.dao())
+        return database.withReadTransaction { block(transaction) }
+    }
+}
+
+private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTransaction {
+    override suspend fun app(appId: String) = dao.app(appId)?.toApp()
+    override suspend fun appByPackage(packageId: String) = dao.appByPackage(packageId)?.toApp()
+    override suspend fun apps() = dao.apps().map { it.toApp() }
+    override suspend fun access(appId: String) =
+        dao.access(appId)?.let { AssistantAccess(it.assistantRead, it.assistantChange) } ?: AssistantAccess()
+
+    override suspend fun record(appId: String, id: String) = dao.record(appId, id)?.toRecord()
+    override suspend fun records(appId: String, type: String, limit: Int) =
+        dao.records(appId, type, limit).map { it.toRecord() }
+    override suspend fun recordUsage(appId: String) = dao.recordUsage(appId).toUsage()
+
+    override suspend fun receipt(changeId: String) = dao.receipt(changeId)?.toReceipt()
+    override suspend fun receiptSummaries(limit: Int) = dao.receiptSummaries(limit).map { it.toSummary() }
+    override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
+
+    private fun AppRow.toApp() = InstalledApp(
+        appId, packageId, name, version, versionCode, revision, signerId, manifestText, installedAt,
+    )
+
+    private fun RecordRow.toRecord() =
+        Record(appId, id, type, version, Json.decodeFromString(data), createdAt, updatedAt)
+
+    private fun ReceiptRow.toReceipt() = Receipt(
+        changeId, appId, appName, Actor.valueOf(actor), toolLabel,
+        Json.decodeFromString(changes), savedAt, undoneAt,
+    )
+
+    private fun ReceiptSummaryRow.toSummary() = ReceiptSummary(
+        changeId, appId, appName, Actor.valueOf(actor), toolLabel,
+        Json.decodeFromString(labels), savedAt, undoneAt,
+    )
+
+    private fun UsageRow.toUsage() = Usage(count, bytes)
+}
+
+private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransaction(dao), Transaction {
+    override suspend fun putApp(app: InstalledApp) = dao.putApp(
+        AppRow(
+            app.appId, app.packageId, app.name, app.version, app.versionCode, app.revision,
+            app.signerId, app.manifestText, app.installedAt,
+        ),
+    )
+
+    override suspend fun setAccess(appId: String, access: AssistantAccess) =
+        dao.putAccess(AccessRow(appId, access.read, access.change))
+
+    override suspend fun putRecord(record: Record) = dao.putRecord(
+        RecordRow(
+            record.appId, record.id, record.type, record.version, record.data.toString(),
+            record.createdAt, record.updatedAt, record.sizeBytes,
+        ),
+    )
+
+    override suspend fun deleteRecord(appId: String, id: String) = dao.deleteRecord(appId, id)
+
+    override suspend fun addReceipt(receipt: Receipt) = dao.addReceipt(
+        ReceiptRow(
+            changeId = receipt.changeId,
+            appId = receipt.appId,
+            appName = receipt.appName,
+            actor = receipt.actor.name,
+            toolLabel = receipt.toolLabel,
+            changes = Json.encodeToString(receipt.changes),
+            labels = Json.encodeToString(receipt.summary.changes),
+            savedAt = receipt.savedAt,
+            undoneAt = receipt.undoneAt,
+            sizeBytes = receipt.sizeBytes,
+        ),
+    )
+
+    override suspend fun deleteOldestReceipt(appId: String) = dao.deleteOldestReceipt(appId)
+
+    override suspend fun markUndone(changeId: String, undoneAt: Long) = dao.markUndone(changeId, undoneAt)
+}

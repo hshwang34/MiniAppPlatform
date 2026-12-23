@@ -1,0 +1,152 @@
+package dev.miniapp.platform.data
+
+import androidx.room3.Dao
+import androidx.room3.Database
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.Insert
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.RoomDatabase
+import androidx.room3.Upsert
+
+@Entity(tableName = "apps", indices = [Index("packageId", unique = true)])
+data class AppRow(
+    @PrimaryKey val appId: String,
+    val packageId: String,
+    val name: String,
+    val version: String,
+    val versionCode: Int,
+    val revision: String,
+    val signerId: String,
+    val manifestText: String,
+    val installedAt: Long,
+)
+
+@Entity(
+    tableName = "access",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class AccessRow(@PrimaryKey val appId: String, val assistantRead: Boolean, val assistantChange: Boolean)
+
+@Entity(
+    tableName = "records",
+    primaryKeys = ["appId", "id"],
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("appId", "type", "createdAt"), Index("appId", "sizeBytes")],
+)
+data class RecordRow(
+    val appId: String,
+    val id: String,
+    val type: String,
+    val version: Long,
+    val data: String,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val sizeBytes: Int,
+)
+
+@Entity(
+    tableName = "receipts",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("changeId", unique = true), Index("appId", "sizeBytes")],
+)
+data class ReceiptRow(
+    /** Order of saving, which clock changes can't disturb. */
+    @PrimaryKey(autoGenerate = true) val position: Long = 0,
+    val changeId: String,
+    val appId: String,
+    val appName: String,
+    val actor: String,
+    val toolLabel: String?,
+    val changes: String,
+    val labels: String,
+    val savedAt: Long,
+    val undoneAt: Long?,
+    val sizeBytes: Int,
+)
+
+/** A [ReceiptRow] without the saved contents. */
+data class ReceiptSummaryRow(
+    val changeId: String,
+    val appId: String,
+    val appName: String,
+    val actor: String,
+    val toolLabel: String?,
+    val labels: String,
+    val savedAt: Long,
+    val undoneAt: Long?,
+)
+
+data class UsageRow(val count: Int, val bytes: Long)
+
+@Dao
+interface PlatformDao {
+    @Query("SELECT * FROM apps WHERE appId = :appId")
+    suspend fun app(appId: String): AppRow?
+
+    @Query("SELECT * FROM apps WHERE packageId = :packageId")
+    suspend fun appByPackage(packageId: String): AppRow?
+
+    @Query("SELECT * FROM apps ORDER BY name, appId")
+    suspend fun apps(): List<AppRow>
+
+    // An upsert, because replacing the row would delete the app's records.
+    @Upsert
+    suspend fun putApp(app: AppRow)
+
+    @Query("SELECT * FROM access WHERE appId = :appId")
+    suspend fun access(appId: String): AccessRow?
+
+    @Upsert
+    suspend fun putAccess(access: AccessRow)
+
+    @Query("SELECT * FROM records WHERE appId = :appId AND id = :id")
+    suspend fun record(appId: String, id: String): RecordRow?
+
+    @Query(
+        "SELECT * FROM records WHERE appId = :appId AND type = :type " +
+            "ORDER BY createdAt DESC, rowid DESC LIMIT :limit",
+    )
+    suspend fun records(appId: String, type: String, limit: Int): List<RecordRow>
+
+    @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM records WHERE appId = :appId")
+    suspend fun recordUsage(appId: String): UsageRow
+
+    @Upsert
+    suspend fun putRecord(record: RecordRow)
+
+    @Query("DELETE FROM records WHERE appId = :appId AND id = :id")
+    suspend fun deleteRecord(appId: String, id: String)
+
+    @Query("SELECT * FROM receipts WHERE changeId = :changeId")
+    suspend fun receipt(changeId: String): ReceiptRow?
+
+    @Query(
+        "SELECT changeId, appId, appName, actor, toolLabel, labels, savedAt, undoneAt FROM receipts " +
+            "ORDER BY position DESC LIMIT :limit",
+    )
+    suspend fun receiptSummaries(limit: Int): List<ReceiptSummaryRow>
+
+    @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts WHERE appId = :appId")
+    suspend fun receiptUsage(appId: String): UsageRow
+
+    // A plain insert, so saving one change twice fails even if every other check were wrong.
+    @Insert
+    suspend fun addReceipt(receipt: ReceiptRow)
+
+    @Query("DELETE FROM receipts WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId)")
+    suspend fun deleteOldestReceipt(appId: String)
+
+    @Query("UPDATE receipts SET undoneAt = :undoneAt WHERE changeId = :changeId")
+    suspend fun markUndone(changeId: String, undoneAt: Long)
+}
+
+@Database(
+    entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
+    version = 1,
+)
+abstract class PlatformDatabase : RoomDatabase() {
+    abstract fun dao(): PlatformDao
+}
