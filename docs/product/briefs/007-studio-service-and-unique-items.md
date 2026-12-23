@@ -1,4 +1,4 @@
-# 005: The service behind Studio, layouts, photos, and one item per value
+# 007: The service behind Studio, layouts, photos, and one item per value
 
 **Status:** built, waiting for product answers · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
 
@@ -20,6 +20,9 @@ People who make a mini-app from their phone, and people who add to their apps by
 - [x] Photos are drawn again before anyone else sees them, so location and other hidden data are gone.
 - [x] Claude runs in the sandbox, and every request goes through the relay and its spending limit.
 - [x] The unique rule holds for screens, tools, waiting changes and undo.
+- [x] An assistant without read access can't find out whether a value is taken. The person is told on the approval.
+- [x] A person can delete a project with its photos.
+- [ ] The approval screen with a taken value, in the emulator. Its test is written and compiles, but has not run.
 - [ ] A real AI model makes an app. Everything so far used prepared answers and cost nothing.
 - [ ] The whole flow from Studio on a phone.
 
@@ -32,12 +35,12 @@ Each has a default that is built now. All are **Proposed**.
 1. **How much may one attempt cost?** Default: $5, of which layouts may use $1. A follow-up message is a new attempt with a new limit.
 2. **Do changes to an existing app show layouts first?** Default: no, only a new app does.
 3. **What does a message at a preview do?** Default: it changes the app that is waiting for approval.
-4. **What does Discard drop?** Default: the unapproved app and the picked layout. Finished versions stay.
+4. **What does Discard drop?** Default: the unapproved app, the picked layout, and the words and photos that asked for them. The conversation still shows them, but the agent no longer gets them. Finished versions stay. After discarding a first app, the next message starts from nothing.
 5. **How many photos does the agent see?** Default: the newest four of a project.
 6. **How many apps may wait?** Default: ten, built one after another.
 7. **What happens after a restart?** Default: an approved app is still signed. Other interrupted work stops and says so, and a message starts it again, because starting alone could cost money.
 8. **When an update adds a unique rule, what happens to older duplicates?** Default: they stay and can be edited or deleted. Only a new duplicate is refused. The other choice, refusing the update, would block the person for something they did earlier.
-9. **May an assistant without read access find out that a day is taken?** Default: it hears only "not accepted". It can still guess from that, and could try many days without the person noticing. Accepting the proposal and refusing at Confirm would close this gap, but would show the person a change that can't be saved.
+9. **How long are photos kept?** Default: as long as their project, on this computer only. The original is never stored, only the cleaned copy. `npm run app -- delete-project <id>` deletes the conversation, photos, pictures, packages and unfinished work. Finished versions of the app stay, and hold no photos. Photos of a request that failed are removed when the service starts, once they are an hour old.
 10. **What counts as the same value?** Default: exactly the same text, so "Dune" and "dune" differ. This fits days and choices.
 
 ## Engineering decisions
@@ -45,7 +48,8 @@ Each has a default that is built now. All are **Proposed**.
 - **A refused key or an empty account stops the run at once.** The agent program would otherwise try again for minutes.
 - **The unique rule** is `"unique": ["day"]` in a data type, with one to three required text fields. They count together. Times are not allowed, because one moment can be written in several ways.
 - **It is checked on the final result of a change,** inside the same transaction as the save, so one tool call may delete an item and add its replacement.
-- **Two texts for one refusal.** `Refusal.message` is for the person. `Refusal.forAssistant` is the only text an assistant may be given. It names the existing item only with read access.
+- **Two texts for one refusal.** `Refusal.message` is for the person. `Refusal.forAssistant` is the only text an assistant may be given. It names the existing item only with read access. Refusal codes are not for the assistant either.
+- **A new version is compared with the one that was delivered.** A version that could not be signed keeps its number but never counts as something the person has.
 - **Adding or changing the rule turns assistant access off,** like any other change to a data type.
 - **Every save that needs the check reads all items of that type.** That is fine for years of days. An index would be needed if apps grow far larger.
 

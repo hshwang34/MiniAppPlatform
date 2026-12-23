@@ -60,7 +60,7 @@ The order is: described, layouts, building, preview, approved, ready. An app is 
 The voice agent reads the tool list from the gateway for apps with assistant access. It calls a tool through the companion, which passes the call to the gateway as the assistant. A read returns data. A change returns "waiting for approval", and the platform shows its approval screen over whatever is open. The agent is then told: approved, declined or expired. It never confirms by voice in this version. The tool list and results are the same whether the caller is the scripted agent, the Command screen or a live voice.
 
 ## One item per value (D-032, proposed)
-A data type can name fields that must be unique together, such as `"unique": ["day"]`. The gateway checks this on every save. An assistant that tries to add a second item is told which item exists, if it has read access, so that it can offer to change it. Without read access, it learns only that the item was refused.
+A data type can name fields that must be unique together, such as `"unique": ["day"]`. The gateway checks this on every save. An assistant that tries to add a second item is told which item exists, if it has read access, so that it can offer to change it. Without read access, its answer is the same whether or not the value is taken: the change is waiting. Only the person sees, on the approval, that it can't be saved. The assistant then hears that the change was not approved, and no reason (D-030).
 
 ## Order of joining
 A's contract, then B's internet proof, then A, C and B. The lead runs the full tests once at the end and tries the whole flow by hand in the emulator.
