@@ -20,6 +20,8 @@ export interface AgentJob {
   folder: string;
   instructions: string;
   request: string;
+  /** JPEG pictures that belong to the request. */
+  photos: Uint8Array[];
   tools: HostTool[];
   model: string;
   limits: { turns: number; costUsd: number };
