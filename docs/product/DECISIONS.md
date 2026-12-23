@@ -423,3 +423,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only the text box: Nothing to build, but a harder start for new people
 
 **Why:** The owner chose this on 2026-12-22. Each gallery app is made through the platform. People get their own copy with its own data, and each card says what the assistant can do with the app. No copies of well-known apps.
+
+## D-036: Save simple assistant changes at once, without an approval screen
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Every change by the assistant opened an approval screen. Asking for something small, such as setting today's mood, took over the screen and needed a tap.
+
+- **Save simple changes at once, with undo** (chosen): Fast and works in the background, but a misheard request is saved until the person undoes it
+- Ask before every change: Safest, but slow, and it interrupts whatever is on screen
+- Save everything at once: Simplest to use, but a mistake could delete or change many items
+
+**Why:** The owner decided on 2026-12-22 that the assistant should just make a change it was asked for. The platform, not the mini-app, decides what is simple. App access stays off until the person turns it on, and every change is in the history with undo. Asking first for deletions and for several items at once is a proposed limit that the owner has not confirmed. This narrows D-021 and D-023, which still apply whenever approval is shown. Not built yet.
