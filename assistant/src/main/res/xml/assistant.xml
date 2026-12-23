@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Not available on a locked phone: saved data must not be read out to whoever holds it. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:recognitionService="dev.miniapp.assistant.NoRecognizer"
+    android:sessionService="dev.miniapp.assistant.PanelService"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false" />

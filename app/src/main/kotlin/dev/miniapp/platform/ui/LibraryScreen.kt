@@ -15,14 +15,20 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -36,15 +42,20 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
-import dev.miniapp.core.PackageReader
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Size
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.R
+import dev.miniapp.platform.install.Installer
 import java.io.IOException
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.withContext
 
 data class LibraryApp(val app: InstalledApp, val savedItems: Int)
 
@@ -52,7 +63,7 @@ data class LibraryApp(val app: InstalledApp, val savedItems: Int)
 class LibraryViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gateway: Gateway,
-    private val reader: PackageReader,
+    private val installer: Installer,
 ) : PlatformViewModel() {
     /** Null until the first load. */
     val apps = MutableStateFlow<List<LibraryApp>?>(null)
@@ -70,11 +81,10 @@ class LibraryViewModel @Inject constructor(
         dismissProblem()
         attempt {
             try {
-                val pkg = withContext(Dispatchers.IO) {
-                    val input = context.contentResolver.openInputStream(file) ?: throw IOException("No file")
-                    input.use(reader::read)
+                val pkg = installer.read {
+                    context.contentResolver.openInputStream(file) ?: throw IOException("No file")
                 }
-                gateway.install(pkg)
+                installer.install(pkg)
             } finally {
                 installing.value = false
             }
@@ -87,10 +97,15 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val apps by model.apps.collectAsStateWithLifecycle()
     val installing by model.installing.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var studioMissing by rememberSaveable { mutableStateOf(false) }
     // Package files have no registered type, so the picker shows every file.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
     }
+    val grid = rememberLazyGridState()
+    // A message is at the top, and nobody would see it from further down.
+    LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) grid.scrollToItem(0) }
     val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) GridCells.Fixed(1) else GridCells.Adaptive(150.dp)
 
     PlatformScaffold(
@@ -99,19 +114,26 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
         home = true,
         actions = { IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
         bottom = {
-            MainButton(
-                if (installing) "Installing…" else "Install a mini-app",
-                onClick = { picker.launch(arrayOf("*/*")) },
-                enabled = !installing,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+                MainButton("Make an app", onClick = { studioMissing = !context.openStudio() })
+                QuietButton(
+                    if (installing) "Installing…" else "Install a mini-app",
+                    onClick = { picker.launch(arrayOf("*/*")) },
+                    enabled = !installing,
+                )
+            }
         },
     ) { padding ->
         LazyVerticalGrid(
             columns,
+            state = grid,
             contentPadding = padding,
             horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
+            if (studioMissing) wide {
+                ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
+            }
             if (problem != null) wide { ProblemCard(problem, model::dismissProblem) }
             if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Install one from a .miniapp file.") }
             items(apps.orEmpty(), key = { it.app.appId }) { item ->

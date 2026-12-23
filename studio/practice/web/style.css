@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+body { margin: 0; padding: 16px; }
+h1 { font-size: 1.5rem; margin: 0; }
+h2 { font-size: 1.125rem; margin: 24px 0 8px; }
+input { display: block; box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 12px; margin: 4px 0 16px; font: inherit; }
+#moods { display: flex; flex-wrap: wrap; gap: 8px; }
+#moods button { flex: 1 1 88px; min-height: 48px; padding: 8px; border: 2px solid; border-radius: 12px; font: inherit; color: inherit; background: none; }
+#moods button[aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+#year { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-flow: dense; gap: 2px; }
+#year i { aspect-ratio: 2; border-radius: 2px; background: color-mix(in srgb, currentColor 12%, transparent); }
+#year [data-mood="Good"] { background: #F2B632; }
+#year [data-mood="Calm"] { background: #4FA98F; }
+#year [data-mood="Flat"] { background: #8FA3AD; }
+#year [data-mood="Low"] { background: #5669B0; }
+#year [data-mood="Hard"] { background: #C4553B; }

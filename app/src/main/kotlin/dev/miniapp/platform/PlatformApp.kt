@@ -18,6 +18,7 @@ import dev.miniapp.core.PackageReader
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
+import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.web.HiddenPageExecutor
 import javax.inject.Singleton
 
@@ -44,6 +45,10 @@ object PlatformModule {
     @Singleton
     fun gateway(store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor): Gateway =
         Gateway(store, files, executor, PhoneClock)
+
+    @Provides
+    fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader): Installer =
+        Installer(store, gateway, reader, PhoneClock)
 
     @Provides
     fun packageReader(): PackageReader = PackageReader(

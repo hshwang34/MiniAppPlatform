@@ -52,7 +52,7 @@ class InstallTest {
     }
 
     private suspend fun model() = withContext(Dispatchers.Main) {
-        LibraryViewModel(platform.context, platform.gateway, platform.reader)
+        LibraryViewModel(platform.context, platform.gateway, platform.installer)
     }
 
     private fun save(bytes: ByteArray): Uri {

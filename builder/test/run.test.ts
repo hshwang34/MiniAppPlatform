@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { readFile, symlink } from 'node:fs/promises';
+import { readdir, readFile, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { Checked, Checker } from '../src/checks.ts';
+import { fixing, tried } from '../src/explain.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
@@ -174,4 +175,29 @@ test('repair rounds share one budget, and using it up ends the run at the limit'
   assert.equal(agent.jobs[1]!.limits.costUsd, 1.5);
   assert.equal(report.estimatedCostUsd, 3, 'what the relay saw counts, even when the agent reports nothing');
   assert.equal(report.outcome, 'limit');
+});
+
+test('the agent can read the supplied files, in its folder and in its instructions', async (t) => {
+  let seen: string[] = [];
+  const { report, agent } = await go([{ act: async (hands) => {
+    seen = (await readdir(join(hands.job.folder, 'src/kit'))).sort();
+    await hands.write({ 'src/kit/host.ts': 'changed' });
+    await good(hands);
+  } }]);
+  assert.equal(report.outcome, 'ready');
+  assert.deepEqual(seen, ['host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
+  for (const name of ['host.ts', 'ui.tsx']) {
+    assert.ok(agent.jobs[0]!.instructions.includes(await readFile(join(import.meta.dirname, '../template/src/kit', name), 'utf8')), name);
+  }
+  const css = agent.jobs[0]!.instructions.split('src/kit/theme.css\n').at(-1)!;
+  assert.ok(css.includes('--on-accent: var(--sheet);') && !css.includes('/*'), 'comments are refused in .css files, so none are shown');
+});
+
+test('progress says in plain words what is being fixed and what was tried', () => {
+  assert.equal(fixing([{ group: 'types', message: 'src/App.tsx(5,7): error TS2322' }]), 'There is a mistake in the code. Fixing that now.');
+  assert.equal(fixing([{ group: 'layout', message: 'the button is not 48 by 48' }]), 'Some buttons are too small to tap. Fixing that now.');
+  const scenarios = (...names: string[]) => Buffer.from(JSON.stringify({ scenarios: names.map((name) => ({ name })) }));
+  assert.equal(tried(scenarios('You can add a book', 'The list stays.')), 'Tried in the app, and it works: You can add a book. The list stays.');
+  const long = tried(scenarios(...Array.from({ length: 9 }, (_, i) => `${i} ${'x'.repeat(60)}`)));
+  assert.ok(long.length <= 300 && / And \d more\.$/.test(long), long);
 });

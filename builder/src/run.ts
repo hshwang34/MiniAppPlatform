@@ -1,14 +1,14 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { Budget } from './budget.ts';
-import { explain, type Decision } from './explain.ts';
+import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
 import { planTool, type Plan } from './plan.ts';
-import { collectLive, hashes, writeSource, type Source } from './source.ts';
+import { collectLive, hashes, KIT, writeSource, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
@@ -68,6 +68,23 @@ export interface RunOptions {
   keepIn?: string;
 }
 
+const kitFolder = join(import.meta.dirname, '../template', KIT);
+/** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
+const SHOWN = ['host.ts', 'ui.tsx', 'theme.css'];
+
+/** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
+async function readKit(): Promise<Source> {
+  const names = (await readdir(kitFolder)).filter((name) => /\.(tsx?|css)$/.test(name));
+  return new Map(await Promise.all(names.map(async (name) => [`${KIT}${name}`, await readFile(join(kitFolder, name))] as const)));
+}
+
+const showKit = (kit: Source) => SHOWN.map((name) => {
+  const text = kit.get(KIT + name)!.toString();
+  // The agent copies the style it sees, and comments are refused in its own .css files.
+  const shown = name.endsWith('.css') ? text.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : text;
+  return `### ${KIT}${name}\n\n\`\`\`${name.split('.').at(-1)}\n${shown}\`\`\``;
+}).join('\n\n');
+
 class Stop extends Error {
   readonly outcome: Outcome;
   constructor(outcome: Outcome, message: string) {
@@ -79,9 +96,11 @@ class Stop extends Error {
 export async function runBuilder(options: RunOptions): Promise<Report> {
   const limits = { ...LIMITS, ...options.limits };
   const started = Date.now();
+  const kit = await readKit();
+  const instructions = `${options.instructions}\n\n## The supplied files\n\n${showKit(kit)}\n`;
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
-    instructions: createHash('sha256').update(options.instructions).digest('hex').slice(0, 12),
+    instructions: createHash('sha256').update(instructions).digest('hex').slice(0, 12),
     ...(options.plan ? { plan: options.plan } : {}),
     checks: [], estimatedCostUsd: 0, startedAt: new Date(started).toISOString(), seconds: 0,
   };
@@ -130,7 +149,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       try {
         say('Checking the app');
         const result = await check(false);
-        say(result.passed ? 'All checks passed' : 'Fixing a problem');
+        say(result.passed ? 'All checks passed' : fixing(result.problems));
         return {
           text: result.passed ? 'All checks passed. Look at the screenshots, fix anything that looks wrong, then stop.' : result.problems.map(line).join('\n'),
           images: result.shots.map((s) => s.png), isError: !result.passed,
@@ -147,7 +166,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   }];
 
   try {
-    await writeSource(options.start, work);
+    await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
     let request = options.request;
     let session: string | undefined;
     let agentUsd = 0;
@@ -156,7 +175,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
       for await (const event of options.agent.run({
-        folder: work, instructions: options.instructions, request, photos: session ? [] : options.photos ?? [], tools, model: options.model,
+        folder: work, instructions, request, photos: session ? [] : options.photos ?? [], tools, model: options.model,
         limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}),
       }, signal)) {
         if (event.type === 'progress') { say(event.text); continue; }
@@ -186,6 +205,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       const result = await check(true);
       interrupted();
       if (result.passed && result.app) {
+        if (result.ran.includes('scenario')) say(tried(result.app.source.get('scenario.json')!));
         Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) } });
         report.seconds = Math.round((Date.now() - started) / 1000);
         await options.accept(result.app, report, result.shots);
@@ -195,6 +215,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }
+      say(fixing(result.problems));
       request = `The final check found problems. Fix them:\n${result.problems.map(line).join('\n')}`;
     }
   } catch (error) {

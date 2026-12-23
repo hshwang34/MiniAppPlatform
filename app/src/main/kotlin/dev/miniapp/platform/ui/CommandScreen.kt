@@ -40,6 +40,15 @@ import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
+import dev.miniapp.design.ChoiceChip
+import dev.miniapp.design.Heading
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.Panel
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.SmallButton
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.R
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow

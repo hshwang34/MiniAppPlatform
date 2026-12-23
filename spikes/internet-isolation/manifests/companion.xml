@@ -1,0 +1,11 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.iso.companion">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <permission android:name="dev.miniapp.iso.DOOR" android:protectionLevel="signature"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <uses-permission android:name="dev.miniapp.iso.DOOR"/>
+  <queries><package android:name="dev.miniapp.iso.platform"/></queries>
+  <application android:label="Isolation companion" android:usesCleartextTraffic="true">
+    <activity android:name="dev.miniapp.iso.CompanionActivity" android:exported="true"/>
+  </application>
+</manifest>

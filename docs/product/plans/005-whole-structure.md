@@ -25,7 +25,7 @@ A piece that needs a change in another's folder asks its owner. New Android code
 Today Android itself blocks mini-apps, because the platform has no internet permission. Voice and Studio need that permission. The proposal is a second Android app, the **companion**, with internet and microphone access. The platform keeps the gateway, saved data, mini-app pages and approvals, and still has no internet permission. The two talk through a bound service that only an app with the same signature can use. Workstream B tested this in the emulator on 2026-12-22, and it held even without the platform's own page guards. Voice and Studio therefore live in the companion. Studio hands a finished package to the platform, which checks the signature and shows its own install screen.
 
 ## Studio and the builder service
-The service runs on the person's computer, listens only on that computer, and needs a pairing token on every request. The emulator reaches it through `adb reverse`. Requests are JSON. The exact shapes are in [`builder/contract/studio-api/`](../../../builder/contract/studio-api/README.md), and both sides test against the examples there.
+The service runs on the person's computer, listens only on that computer, and needs a pairing token on every request. It uses HTTPS. The phone checks the service with the pairing code before it sends anything, and then accepts only that service's certificate. The emulator reaches it through `adb reverse`. Requests are JSON. The exact shapes are in [`builder/contract/studio-api/`](../../../builder/contract/studio-api/README.md), and both sides test against the examples there.
 
 | Request | Purpose |
 |---|---|
