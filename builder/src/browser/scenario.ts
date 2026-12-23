@@ -74,7 +74,7 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     switch (step.do) {
       case 'tap': {
         const target = await pick(page.getByRole(step.role, { name: step.name, exact: true }), page.getByRole(step.role, { name: step.name }), `${step.role} named "${step.name}"`, step.index);
-        await target.tap({ timeout: WAIT });
+        await target.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
         break;
       }
       case 'type': await (await byLabel(step.label, step.index)).fill(step.text, { timeout: WAIT }); break;

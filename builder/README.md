@@ -2,7 +2,7 @@
 
 Makes a mini-app from a request. A coding agent writes the app in a sandbox, and the builder type checks it, builds it and tries it in a locked-down browser. Only an app that passes every check is accepted.
 
-**Not here yet:** the Claude agent itself, the AI review, signing and installing. Until then a prepared agent stands in, and nothing here costs money or needs a key.
+**Not here yet:** the Claude agent itself and the AI review. Until then a prepared agent stands in, and nothing here costs money or needs an AI key.
 
 ## Try it
 
@@ -20,7 +20,23 @@ npm test
 npm run check-app -- template
 ```
 
-The last command checks any app folder. Add `--shots <folder>` to keep the screenshots. To use another Chromium browser, set `MINIAPP_BROWSER` to its program.
+The last command checks any app folder. Add `--shots <folder>` to keep the screenshots. `npm run app` lists the other commands. To use another Chromium browser, set `MINIAPP_BROWSER` to its program.
+
+## Put an app on a phone
+
+You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
+
+```bash
+npm run app -- add test/apps/books
+```
+
+It prints the new app's ID. Use it here:
+
+```bash
+npm run app -- send <id>
+```
+
+Then open MiniApps on the phone, tap **Install** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
 
 ## How a run works
 
@@ -41,11 +57,28 @@ The last command checks any app folder. Add `--shots <folder>` to keep the scree
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
 | `src/browser/` | The browser, scenarios and layout checks |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
+| `src/explain.ts` | Turns a failed check into one question with at most two fixes |
+| `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
+
+## Accessibility rules
+
+Every app must pass these, on its first screen and wherever its scenarios end. An app's code can't change them.
+
+| Checked automatically | Not checked automatically |
+|---|---|
+| Text contrast, and the edges of text fields | Edges of icons and custom controls, and text over pictures |
+| Targets of 48 by 48, and nothing covering them | A plain `div` that reacts to taps |
+| 200% text without cut off text or sideways scrolling | Whether the enlarged screen is still pleasant to use |
+| A darker background in dark mode | Whether the dark colors look right |
+| No CSS or web animation with reduced motion | Movement drawn by a script, such as on a canvas |
+| Names for screen readers | Whether those names make sense, or TalkBack itself |
+| | Whether color alone carries meaning |
 
 ## Limits to know about
 
-- `contract/stage1/` is a copy of the platform's draft format. `node contract/stage1/refresh.mjs` updates it. `contract/bridge-examples.json` is meant to run against both gateways, but only the fake one uses it so far.
+- `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
+- `contract/bridge-examples.json` is meant to run against both gateways, but only the fake one uses it so far.
 - Reading more than 200 items uses a `cursor` that the platform doesn't have yet.
 - The checks use Chrome on a computer, not Android WebView. An app still needs a try on a phone.
-- The larger text check changes the page's base size, which only comes close to the phone's setting.
+- The 200% text check doubles each text size on the page. That should match the phone's setting closely, but has not been compared on a phone.
 - After going back, an old screen that edits a newer item may drop fields it doesn't know.

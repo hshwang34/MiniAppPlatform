@@ -5,7 +5,7 @@ import type { CheckedApp, Checked } from './checks.ts';
 import { AppChecker, type Saved } from './check.ts';
 import { resetsAssistantAccess } from './compat.ts';
 import type { AppDescription, Manifest } from './manifest.ts';
-import { collect, writeSource, type Source } from './source.ts';
+import { collect, hashes, writeSource, type Source } from './source.ts';
 import type { Web } from './build.ts';
 
 /** A random ID, so that nothing about the person or their request is in it. */
@@ -17,6 +17,8 @@ export interface Version {
   source: Source;
   /** Examples from this and every earlier version, for checking later ones. */
   samples: Saved;
+  /** SHA-256 of each built file, as it was when it passed the checks. */
+  web: Record<string, string>;
   /** Set when this version brought back an older one. */
   bringsBack?: number;
 }
@@ -50,13 +52,23 @@ export class Versions {
     return { ...about, source };
   }
 
+  /** The built files of a version, exactly as they passed the checks. */
+  async web(version: Version): Promise<Web> {
+    const web: Web = new Map();
+    for (const path of Object.keys(version.web)) web.set(path, await readFile(join(this.home(version.manifest.id), String(version.number), 'web', path)));
+    if (Object.entries(hashes(web)).some(([path, hash]) => hash !== version.web[path])) {
+      throw new Error(`Version ${version.number} of ${version.manifest.id} was changed after it passed the checks. Make it again.`);
+    }
+    return web;
+  }
+
   /** Adds a finished version. A half-written or second copy of a number can never appear. */
   async add(app: CheckedApp, options: { bringsBack?: number } = {}): Promise<Version & Notice> {
     const { manifest, source, web } = app;
     const before = await this.latest(manifest.id);
     if (manifest.versionCode !== (before?.number ?? 0) + 1) throw new Error('Another version of this app was finished first. Start the change again.');
     const version: Version = {
-      number: manifest.versionCode, manifest, source, samples: merge(before?.samples ?? {}, app.description.examples), ...options,
+      number: manifest.versionCode, manifest, source, samples: merge(before?.samples ?? {}, app.description.examples), web: hashes(web), ...options,
     };
     const home = this.home(manifest.id);
     await mkdir(home, { recursive: true });
@@ -106,7 +118,7 @@ export class Versions {
   }
 }
 
-async function writeWeb(web: Web, folder: string) {
+export async function writeWeb(web: Web, folder: string) {
   for (const [path, bytes] of web) {
     await mkdir(dirname(join(folder, path)), { recursive: true });
     await writeFile(join(folder, path), bytes);
