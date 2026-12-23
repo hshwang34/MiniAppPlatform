@@ -424,14 +424,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The owner chose this on 2026-12-22. Each gallery app is made through the platform. People get their own copy with its own data, and each card says what the assistant can do with the app. No copies of well-known apps.
 
-## D-036: Save simple assistant changes at once, without an approval screen
+## D-036: Save every assistant change at once, and make undo easy
 
 **Status:** Accepted · **Date:** 2026-12-22
 
 **Context:** Every change by the assistant opened an approval screen. Asking for something small, such as setting today's mood, took over the screen and needed a tap.
 
-- **Save simple changes at once, with undo** (chosen): Fast and works in the background, but a misheard request is saved until the person undoes it
+- **Save every change at once, with easy undo** (chosen): Fast and works in the background, but a mistake, even a deletion, is saved until the person undoes it
+- Save simple changes, ask before deletions and several items: Catches the bigger mistakes first, but still interrupts
 - Ask before every change: Safest, but slow, and it interrupts whatever is on screen
-- Save everything at once: Simplest to use, but a mistake could delete or change many items
 
-**Why:** The owner decided on 2026-12-22 that the assistant should just make a change it was asked for. The platform, not the mini-app, decides what is simple. App access stays off until the person turns it on, and every change is in the history with undo. Asking first for deletions and for several items at once is a proposed limit that the owner has not confirmed. This narrows D-021 and D-023, which still apply whenever approval is shown. Not built yet.
+**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
