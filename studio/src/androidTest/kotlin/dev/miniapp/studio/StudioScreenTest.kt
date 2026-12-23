@@ -331,7 +331,7 @@ class StudioScreenTest {
     fun sendingMakesRoomForTheAnswer() = with(show()) {
         type("My year")
         compose.onNode(hasSetTextAction()).assertIsFocused()
-        compose.onNodeWithContentDescription("Send").performClick()
+        send()
         compose.waitUntil(StudioHost.TIMEOUT) {
             runCatching { compose.onNode(hasSetTextAction()).assertIsNotFocused() }.isSuccess
         }

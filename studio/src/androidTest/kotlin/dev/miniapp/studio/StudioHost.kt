@@ -227,9 +227,11 @@ class StudioHost(
     fun typed(): String = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
         .config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
 
+    fun send() = compose.onNodeWithContentDescription("Send").tapOnceStill()
+
     fun say(text: String) {
         type(text)
-        compose.onNodeWithContentDescription("Send").tapOnceStill()
+        send()
     }
 
     /** To the point where the app is installed. */
