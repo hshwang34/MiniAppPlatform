@@ -214,20 +214,47 @@ def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool,
         if name not in tool.fields:
             yield f"{tool.id} has no {name}"
             continue
-        if isinstance(wanted, dict) and wanted.get("any") is True and len(wanted) == 1:
+        field = tool.fields[name]
+        if isinstance(wanted, dict) and wanted.keys() & {"any", "has", "between"}:
+            yield from (f"{tool.id}: {name} {text}" for text in _loose_problems(tool, name, wanted, later))
             continue
         values_ = wanted["oneOf"] if isinstance(wanted, dict) and set(wanted) == {"oneOf"} else [wanted]
-        if "format" in tool.fields[name]:
+        if "format" in field:
             # Code works out the date, so the label keeps the person's own words. Others may be next to them, such as
             # the English ones or the right spelling.
-            if not any(isinstance(value, str) and value.lower() in said for value in values_):
+            is_free = name in may or not tool.changes
+            # "Today" is also right for something that has just happened, and for what is still to come.
+            if not any(isinstance(value, str) and (value.lower() in said or value == "today" and is_free) for value in values_):
                 yield f"{tool.id}: nobody said {values_}"
             for value in values_:
-                if not days.spans(value, tool.fields[name]["format"], dates):
+                if not days.spans(value, field["format"], dates):
                     yield f"{tool.id}: no date for {value!r}"
             continue
         for value in values_:
-            yield from (f"{tool.id}: {name} {text}" for text in problems(tool.fields[name], value))
+            yield from (f"{tool.id}: {name} {text}" for text in problems(field, value))
+
+
+def _loose_problems(tool: Tool, name: str, wanted: dict[str, Any], later: bool) -> Iterator[str]:
+    """
+    `any` must never let a wrong text be saved, or a search miss the item. In `then`, a number can depend on what was
+    found, such as the grams that are left.
+    """
+    field = tool.fields[name]
+    is_number = field.get("type") in ("integer", "number")
+    if len(wanted) != 1:
+        yield "mixes two kinds of values"
+    elif "format" in field:
+        yield "accepts any date"
+    elif "any" in wanted:
+        if tool.changes and not (later and is_number):
+            yield "is saved, but accepts any words"
+        elif name.partition("-")[2] and tool.type:
+            yield "is a filter, but accepts any words"
+    elif "between" in wanted and not is_number:
+        yield "is not a number"
+    elif "has" in wanted and (field.get("type") not in ("string", "array") or "enum" in field or not wanted["has"]
+                              or tool.type and not tool.changes):
+        yield "can't have key words"
 
 
 def _sameness(requests: list[Request]) -> Iterator[str]:

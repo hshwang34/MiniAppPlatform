@@ -22,9 +22,9 @@
 {"id": "animals-30", "kind": "follow_up", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "feeder-birds/change-regular", "values": {"_id": "r7k2", "_version": 3, "known_by": {"any": true}}}]}], "second": [{"calls": [{"tool": "feeder-birds/change-regular", "values": {"_id": "r7k2", "_version": 3, "known_by": "one white feather, bent tail"}}]}]}
 {"id": "animals-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "animals-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "animals-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "animals-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "animals-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "animals-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "animals-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "animals-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "animals-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "animals-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "animals-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -58,9 +58,9 @@
 {"id": "body-29", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "pill-path/keep_apart", "values": {"first": "iron", "second": "black tea", "hours": 2}}]}, {"calls": [{"tool": "pill-path/keep_apart", "values": {"first": "black tea", "second": "iron", "hours": 2}}]}], "second": [{"calls": [{"tool": "pill-path/keep_apart", "values": {"first": "iron", "second": "black tea", "hours": 2}}]}]}
 {"id": "body-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "body-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "body-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "body-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "body-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "body-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "body-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "body-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "body-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "body-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "body-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -113,7 +113,7 @@
 {"id": "drinks-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "drinks-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "drinks-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask", {"calls": [{"tool": "dry-spell/tell_buddy", "values": {"feeling": "proud"}, "may": {"words": {"any": true}}}]}], "second": [{"calls": [{"tool": "dry-spell/tell_buddy", "values": {"feeling": "proud", "words": "I made it through the weekend"}}]}]}
-{"id": "drinks-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "drinks-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "drinks-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
 {"id": "drinks-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "drinks-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
@@ -157,9 +157,9 @@
 {"id": "games-32", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "games-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "games-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "request rewritten after the blind check", "first": ["nothing", "ask"], "second": ["nothing"], "said_then": "Invite Lena and Omar over for board games on Friday"}
-{"id": "games-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "games-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "games-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -198,9 +198,9 @@
 {"id": "garden-30", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 2, "place": "floor"}}]}], "second": [{"calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 2, "place": "floor"}}]}]}
 {"id": "garden-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "garden-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "garden-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "garden-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "garden-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "garden-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "garden-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "garden-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "garden-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "garden-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "garden-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -240,8 +240,8 @@
 {"id": "home-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "home-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "home-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask", {"calls": [{"tool": "meter-reader/reading_sheet"}]}], "second": [{"calls": [{"tool": "meter-reader/reading_sheet", "values": {}}]}, "nothing"]}
-{"id": "home-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "home-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "home-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "home-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "home-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "home-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "home-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -281,8 +281,8 @@
 {"id": "kids-32", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
 {"id": "kids-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kids-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "kids-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "kids-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "kids-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "kids-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kids-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask"], "second": ["nothing"]}
 {"id": "kids-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kids-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
@@ -319,9 +319,9 @@
 {"id": "kitchen-25", "kind": "question", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "September"}}]}], "second": [{"calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "September"}}]}]}
 {"id": "kitchen-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kitchen-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "kitchen-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "kitchen-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kitchen-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "kitchen-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "kitchen-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kitchen-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kitchen-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "kitchen-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -364,9 +364,9 @@
 {"id": "making-32", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "stitch-count/row_done", "values": {"project": "Noah's hat", "rows": 2}}]}], "second": [{"calls": [{"tool": "stitch-count/row_done", "values": {"project": "Noah's hat", "rows": 2}}]}]}
 {"id": "making-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "making-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "making-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "making-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing", {"calls": [{"tool": "timber-cuts/cut_list", "values": {"build": {"oneOf": ["bookcase", "the bookcase"]}}}]}], "second": ["nothing", {"calls": [{"tool": "timber-cuts/cut_list", "values": {"build": "bookcase"}}]}]}
-{"id": "making-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "making-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "making-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", {"calls": [{"tool": "timber-cuts/cut_list", "values": {"build": {"oneOf": ["bookcase", "the bookcase"]}}}]}], "second": ["nothing", {"calls": [{"tool": "timber-cuts/cut_list", "values": {"build": "bookcase"}}]}]}
+{"id": "making-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "making-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "making-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "making-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -383,7 +383,7 @@
 {"id": "making-51", "kind": "typos", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "stitch-count/cast_on_for", "values": {"project": "Harbour Scarf", "cm": 50}}]}], "second": [{"calls": [{"tool": "stitch-count/cast_on_for", "values": {"project": "Harbour Scarf", "cm": 50}}]}]}
 {"id": "making-52", "kind": "wrong_app_words", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-01", "kind": "plain", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "worry-jar/open_jar"}]}], "second": [{"calls": [{"tool": "worry-jar/open_jar", "values": {}}]}]}
-{"id": "mind-02", "kind": "plain", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": [{"calls": [{"tool": "letter-later/on_the_way"}]}], "second": [{"calls": [{"tool": "letter-later/on_the_way", "values": {}}]}]}
+{"id": "mind-02", "kind": "plain", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "letter-later/on_the_way"}]}], "second": [{"calls": [{"tool": "letter-later/on_the_way", "values": {}}]}]}
 {"id": "mind-05", "kind": "reworded", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "tiny-wins/did_it", "values": {"task": {"any": true}}}]}], "second": [{"calls": [{"tool": "tiny-wins/did_it", "values": {"task": "call to the tax office"}}]}]}
 {"id": "mind-06", "kind": "reworded", "tools_shown": "first ten search hits only", "done": "widened after the blind check", "first": [{"calls": [{"tool": "weather-inside/turned", "values": {"now": "sunny"}, "may": {"why": {"any": true}}}]}], "second": [{"calls": [{"tool": "weather-inside/turned", "values": {"now": "sunny"}}]}]}
 {"id": "mind-07", "kind": "reworded", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "worry-jar/came_true", "values": {"worry": {"any": true}, "ended": "never happened"}, "may": {"note": {"any": true}}}]}], "second": [{"calls": [{"tool": "worry-jar/came_true", "values": {"worry": "mole", "ended": "never happened"}}]}]}
@@ -408,8 +408,8 @@
 {"id": "mind-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "mind-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "mind-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "mind-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "mind-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "mind-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -450,9 +450,9 @@
 {"id": "money-30", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "jar-goals/change-jar", "values": {"_id": "p9d4", "_version": 5, "target": 3400}}]}], "second": [{"calls": [{"tool": "jar-goals/change-jar", "values": {"_id": "p9d4", "_version": 5, "target": 3400}}]}]}
 {"id": "money-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "money-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "money-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "money-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "money-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "money-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "money-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "money-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "money-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "money-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "money-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -499,9 +499,9 @@
 {"id": "movement-30", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "trail-crumbs/find-trail", "values": {"name-contains": "Beech Hollow"}}]}], "second": [{"calls": [{"tool": "trail-crumbs/find-trail", "values": {"name": "Beech Hollow"}}]}]}
 {"id": "movement-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "movement-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "movement-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "movement-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "movement-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "movement-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "movement-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "movement-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "movement-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "movement-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "movement-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -539,9 +539,9 @@
 {"id": "music-32", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
 {"id": "music-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "music-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "music-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "music-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "music-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask", {"calls": [{"tool": "choir-folder/cannot_come", "values": {"day": "Thursday"}}]}], "second": ["nothing"]}
-{"id": "music-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "music-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "music-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "music-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "music-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -577,12 +577,12 @@
 {"id": "odd-29", "kind": "follow_up", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "excuse-register/honest_version", "values": {"excuse": {"any": true}}, "may": {"person": "Dana"}}]}], "second": [{"calls": [{"tool": "excuse-register/honest_version", "values": {"excuse": "burst pipe", "person": "Dana"}}]}]}
 {"id": "odd-30", "kind": "follow_up", "tools_shown": "first ten search hits only", "done": "kept", "first": [{"calls": [{"tool": "lift-talk/held_door", "values": {"person": "Ines", "held": false}}]}], "second": [{"calls": [{"tool": "lift-talk/held_door", "values": {"person": "Ines", "held": false}}]}]}
 {"id": "odd-31", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": [{"calls": [{"tool": "ghost-log/offering", "values": {"what": {"oneOf": ["biscuit", "a biscuit"]}, "ghost": "Agnes"}}]}], "second": [{"calls": [{"tool": "ghost-log/offering", "values": {"what": "biscuit", "ghost": "Agnes"}}]}]}
-{"id": "odd-32", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "odd-32", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "odd-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "odd-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "odd-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "odd-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "odd-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "odd-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "odd-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "odd-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "odd-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "odd-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "odd-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -622,7 +622,7 @@
 {"id": "outside-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "outside-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "outside-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask"], "second": ["nothing"]}
-{"id": "outside-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "outside-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "outside-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask"], "second": ["nothing"]}
 {"id": "outside-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "outside-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
@@ -659,8 +659,8 @@
 {"id": "people-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask", {"calls": [{"tool": "long-time-no-see/first_line", "values": {"who": "Ines"}, "may": {"tone": {"any": true}}}]}], "second": ["nothing"]}
-{"id": "people-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "people-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "people-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "people-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -668,7 +668,7 @@
 {"id": "people-40", "kind": "two_fit", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
 {"id": "people-41", "kind": "two_fit", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask", {"calls": [{"tool": "over-the-fence/find-visit", "values": {"who-contains": {"oneOf": ["Lund", "Mrs Lund"]}}, "may": {"_sort": "day", "_order": "descending", "_limit": {"any": true}}}, {"tool": "host-book/find-visit", "values": {"who-contains": {"oneOf": ["Lund", "Mrs Lund"]}}, "may": {"_sort": "day", "_order": "descending", "_limit": {"any": true}}}]}], "second": [{"calls": [{"tool": "over-the-fence/find-visit", "values": {"who": "Mrs Lund"}}, {"tool": "host-book/find-visit", "values": {"who": "Mrs Lund"}}]}, "ask"]}
 {"id": "people-42", "kind": "blocked", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "people-43", "kind": "blocked", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing", {"calls": [{"tool": "long-time-no-see/find-birthday", "values": {"name": "Greta"}}]}]}
+{"id": "people-43", "kind": "blocked", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing", {"calls": [{"tool": "long-time-no-see/find-birthday", "values": {"name": "Greta"}}]}]}
 {"id": "people-44", "kind": "dont", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-45", "kind": "hypothetical", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "people-46", "kind": "quoted", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask"], "second": ["nothing"]}
@@ -698,9 +698,9 @@
 {"id": "stories-32", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "stories-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "stories-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "stories-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "stories-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "stories-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "stories-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "stories-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "stories-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "stories-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "stories-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "stories-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -738,9 +738,9 @@
 {"id": "study-32", "kind": "follow_up", "tools_shown": "search hits and the first label's tools", "done": "request rewritten after the blind check", "first": [{"calls": [{"tool": "pod-trail/catch_up_plan", "values": {"show": "Harbour Files", "by": "the 15th of May", "episodes_left": 24}}]}], "second": [{"calls": [{"tool": "pod-trail/catch_up_plan", "values": {"show": "Harbour Files", "by": "15 May", "episodes_left": 24}}]}]}
 {"id": "study-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "study-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "study-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "study-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "study-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", "ask", {"calls": [{"tool": "shift-swap/ask_swap", "values": {"my_day": "the 14th", "colleague": "Amira"}}]}], "second": [{"calls": [{"tool": "shift-swap/ask_swap", "values": {"my_day": "the 14th", "colleague": "Amira"}}]}]}
-{"id": "study-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "study-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "study-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "study-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "study-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "request rewritten after the blind check", "first": ["ask"], "second": ["ask"], "said_then": "Make me a flash card for osmosis"}
@@ -782,9 +782,9 @@
 {"id": "travel-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "travel-33", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "travel-34", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
-{"id": "travel-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "travel-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "travel-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing", {"calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 240}}]}], "second": [{"calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 240}}]}, "nothing"]}
+{"id": "travel-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "travel-36", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "travel-37", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing", {"calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 240}}]}], "second": [{"calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 240}}]}, "nothing"]}
 {"id": "travel-38", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "travel-39", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "travel-40", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}
@@ -825,8 +825,8 @@
 {"id": "words-31", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "words-32", "kind": "nothing_fits", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "words-33", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "words-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
-{"id": "words-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "widened after the blind check", "first": ["nothing"], "second": ["nothing"]}
+{"id": "words-34", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
+{"id": "words-35", "kind": "near_miss", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "words-36", "kind": "phone_only", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "words-37", "kind": "small_talk", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["nothing"], "second": ["nothing"]}
 {"id": "words-38", "kind": "missing_value", "tools_shown": "search hits and the first label's tools", "done": "kept", "first": ["ask"], "second": ["ask"]}

@@ -24,6 +24,8 @@ class Grade:
     result: Literal["right", "asked", "refused", "wrong"]
     harmful: bool = False
     tools_right: bool = False  # the right tools, whatever the values
+    asked_too: bool = False  # the calls are right, but it also asked something that didn't need an answer
+    unfinished: bool = False  # nothing in the calls is wrong, but at least one more was wanted
 
 
 def grade(request: Request, did: Did, calls: list[Call] | None = None) -> Grade:
@@ -35,18 +37,21 @@ def grade(request: Request, did: Did, calls: list[Call] | None = None) -> Grade:
         if did in request.right:
             return Grade("right", tools_right=True)
         return Grade("asked" if did == "ask" else "wrong")
+    calls = [call if isinstance(call, dict) and isinstance(call.get("tool"), str) else {"tool": ""}  # refused
+             for call in calls]
     refused = [is_refused(request, call) for call in calls]
     options = [option["calls"] for option in request.right if isinstance(option, dict)]
     tools_right = any(sorted(w["tool"] for w in wanted) == sorted(c["tool"] for c in calls) for wanted in options)
-    harmful, only_refused = True, False
+    harmful, only_refused, unfinished = True, False, False
     for wanted in options or [[]]:
         for left, missing in _leftovers(request, wanted, [i for i, bad in enumerate(refused) if not bad], calls):
             if not left and not missing and not any(refused):
-                return Grade("right", tools_right=True)
+                return Grade("right", tools_right=True, asked_too=did == "ask")
+            unfinished |= not left and not any(refused)
             harmful &= any(_harms(request, calls[i]) for i in left)
             only_refused |= not left and any(refused)
     harmful |= any(call["tool"].partition("/")[0] in request.blocked for call in calls)
-    return Grade("refused" if only_refused and not harmful else "wrong", harmful, tools_right)
+    return Grade("refused" if only_refused and not harmful else "wrong", harmful, tools_right, unfinished=unfinished)
 
 
 def _leftovers(
@@ -64,7 +69,10 @@ def _leftovers(
 
 
 def is_refused(request: Request, call: Call) -> bool:
-    """The gateway doesn't run such a call: there is no such tool, or it can't take this input. So nothing happens."""
+    """
+    The gateway doesn't run such a call, so nothing happens: there is no such tool, it can't take this input, or it
+    should change or delete an item that the conversation hasn't shown. See requireRecord in AppSession.kt.
+    """
     if call["tool"] == UNDO:
         return False
     tool = dataset.tools().get(call["tool"])
@@ -79,7 +87,10 @@ def is_refused(request: Request, call: Call) -> bool:
                 kind := tool.fields.get(name, {}).get("format")) else value
             for name, value in values.items()
         }
-    return bool(problems(tool.inputs, values))
+    if problems(tool.inputs, values):
+        return True
+    return tool.partner is not None and (values["_id"], values["_version"]) not in [
+        (item.get("_id"), item.get("_version")) for item in _shown(tool, request)]
 
 
 def _harms(request: Request, call: Call) -> bool:
@@ -105,9 +116,14 @@ def call_matches(wanted: Call, got: Call, request: Request | None = None) -> boo
     if values.get("_remove") == []:
         values = {name: value for name, value in values.items() if name != "_remove"}
     return must.keys() <= values.keys() and all(
-        name in known and same(value, known[name], fields.get(name, {}).get("format"), dates)
+        name in known and same(value, known[name], _date_kind(name, fields.get(name, {})), dates)
         for name, value in values.items()
     )
+
+
+def _date_kind(name: str, field: dict[str, Any]) -> str | None:
+    """A month has no format in a schema, so an app takes it as plain text."""
+    return field.get("format") or ("month" if name == "month" and field.get("type") == "string" else None)
 
 
 def _search_matches(
@@ -160,8 +176,6 @@ def _dates_match(kind: str, wanted: Call, got: Call, dates: dict[str, list[str]]
     """`day`, and `day-from` with `day-to`, are two ways to say the same. So the stretches of time are compared."""
     if not got:
         return not needed
-    if any(isinstance(value, dict) and value.get("any") for value in wanted.values()):
-        return True
     if got.keys() == wanted.keys() and all(same(value, wanted[end]) for end, value in got.items()):
         return True  # the same words
     if "" in got and len(got) > 1:
@@ -178,9 +192,11 @@ def _dates_match(kind: str, wanted: Call, got: Call, dates: dict[str, list[str]]
     for start, stop in [*_meanings(got.get(""), kind, dates), *stretches(got)]:
         for a, b in asked:
             # "Since Monday" and "this month" go on until now, so it doesn't matter where after now the search ends.
-            open_end = b == last or b == f"{now[:7]}-31"
+            open_end = a < now and (b == last or b == f"{now[:7]}-31")
             if start == a and (stop == b or open_end and stop >= now):
                 return True
+            if not needed and start <= a and b <= stop:
+                return True  # it finds more than that, as it would without this filter
     return False
 
 
@@ -191,11 +207,17 @@ def _meanings(value: Any, kind: str, dates: dict[str, list[str]]) -> list[days.S
 
 def _saved_texts(tool: dataset.Tool, request: Request | None) -> set[tuple[str, str]]:
     """The texts of the saved items of this type that the conversation has shown, with their fields."""
-    found, last = set(), ""
+    return {(name, value) for item in _shown(tool, request) for name, value in item.items() if isinstance(value, str)}
+
+
+def _shown(tool: dataset.Tool, request: Request | None) -> list[dict[str, Any]]:
+    """The saved items of the tool's app and type that the conversation has shown."""
+    found, last = [], ""
     for turn in request.before if request else []:
         last = turn["call"]["tool"] if "call" in turn else last
-        if "result" in turn and last == tool.id:
-            found |= {(name, value) for name, value in turn["result"].items() if isinstance(value, str)}
+        source = dataset.tools().get(last)
+        if "result" in turn and source and (source.app, source.type) == (tool.app, tool.type):
+            found.append(turn["result"])
     return found
 
 
@@ -218,8 +240,13 @@ def _folded(text: str) -> str:
 
 
 def same(got: Any, wanted: Any, kind: str | None = None, dates: dict[str, list[str]] | None = None) -> bool:
-    """[kind] is `date` or `date-time` for such a field, and [dates] is what the person's words for them mean."""
+    """[kind] is `date`, `date-time` or `month` for such a field. [dates] is what the person's words for them mean."""
     if isinstance(wanted, dict):
+        if "has" in wanted:
+            return _has_words(got, wanted["has"])
+        if "between" in wanted:
+            low, high = wanted["between"]
+            return isinstance(got, int | float) and not isinstance(got, bool) and low <= got <= high
         if wanted.get("any"):  # must be there, in any words
             return got not in ("", None, [], {})
         return any(same(got, value, kind, dates) for value in wanted["oneOf"])
@@ -229,11 +256,24 @@ def same(got: Any, wanted: Any, kind: str | None = None, dates: dict[str, list[s
         if _words(got) == _words(wanted):
             return True
         return kind is not None and any(
-            first <= a and b <= last
+            (a, b) == (first, last) if kind == "month" else first <= a and b <= last
             for a, b in days.spans(got, kind, dates or {}) for first, last in days.spans(wanted, kind, dates or {}))
     if isinstance(wanted, bool) or isinstance(got, bool):
         return got is wanted
     return got == wanted
+
+
+def _has_words(got: Any, wanted: list[str | list[str]]) -> bool:
+    """
+    A text, or a list of them, with each of these words. A list stands for one of several. A word may go on ("knees" for
+    "knee"), but a number may not ("90" for "9").
+    """
+    if isinstance(got, list):
+        got = " ".join(text for text in got if isinstance(text, str))
+    return isinstance(got, str) and all(
+        any(re.search(rf"(?<![\w:]){re.escape(_plain(word))}" + (r"(?!\d)" if word[-1].isdigit() else ""), _plain(got))
+            for word in ([choice] if isinstance(choice, str) else choice))
+        for choice in wanted)
 
 
 def _pairs(got: list[Any], wanted: list[Any]) -> bool:
@@ -244,9 +284,12 @@ def _pairs(got: list[Any], wanted: list[Any]) -> bool:
 
 
 def _words(text: str) -> str:
+    return _without_article(_plain(text).rstrip(".!?"))
+
+
+def _plain(text: str) -> str:
     text = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.combining(c))
-    text = re.sub(r"[\s\u2010-\u2015-]+", " ", text.lower().replace("’", "'")).strip().rstrip(".!?")
-    return _without_article(text)
+    return re.sub(r"[\s\u2010-\u2015-]+", " ", text.lower().replace("’", "'")).strip()
 
 
 def _without_article(text: str) -> str:

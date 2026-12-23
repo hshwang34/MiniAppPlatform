@@ -8,6 +8,7 @@ the next one. `dates-dev.json` and `dates-held-out.json` say for each request wh
 A meaning is a list of choices. Each is one day or time ("2026-12-16"), or a stretch of them ("2026-12-01/2026-12-31").
 """
 
+import calendar
 import re
 from collections.abc import Callable
 from datetime import UTC, datetime
@@ -44,7 +45,7 @@ def spans(text: str, kind: str, dates: dict[str, list[str]]) -> list[Span]:
     """What [text] can mean, as first and last day or minute. Empty when nobody knows. [dates] are the request's own."""
     if is_exact(text) and (day := _exact(text, kind)):
         return [(day, day)]
-    known, text = ALWAYS[kind] | dates, text.strip().lower().replace("’", "'")
+    known, text = ALWAYS.get(kind, {}) | dates, text.strip().lower().replace("’", "'")
     while text not in known and _BEFORE.match(text):
         text = _BEFORE.sub("", text)
     choices = known.get(text) or known.get(text.removesuffix("'s"))
@@ -65,12 +66,48 @@ def _other_words(text: str, kind: str, known: dict[str, list[str]]) -> list[Span
     said = _sorted_words(text)
     extra = [word for word in said if word in _EXTRA]
     core = [word for word in said if word not in _EXTRA]
-    found = next((choices for words, choices in known.items() if core and _sorted_words(words) in (said, core)), [])
-    return [(first, last) for first, last in _as_spans(found) if all(_EXTRA[word](first, last, kind) for word in extra)]
+    choices = next((choices for words, choices in known.items() if core and _sorted_words(words) in (said, core)), [])
+    found = _as_spans(choices) or _calendar(core, kind) or (_clock(core, extra) if kind == "date-time" else [])
+    return [(first, last) for first, last in found if all(_EXTRA[word](first, last, kind) for word in extra)]
+
+
+def _calendar(words: list[str], kind: str) -> list[Span]:
+    """
+    "12 June 2027", "June 2027" and "2027-06". Without a year, "12 June" can be the last one or the next one. For a time
+    a whole day says too little.
+    """
+    if kind == "date-time":
+        return []
+    if len(words) == 1 and re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", words[0]):
+        words = [words[0][:4], _MONTHS[int(words[0][5:]) - 1]]
+    months = [n for word in words for n, name in enumerate(_MONTHS, 1) if word in (name, name[:3])]
+    years = [int(word) for word in words if re.fullmatch(r"\d{4}", word)]
+    numbers = [int(word) for word in words if re.fullmatch(r"\d\d?", word)]
+    if len(months) != 1 or len(years) > 1 or len(numbers) > 1 or len(words) != 1 + len(years) + len(numbers):
+        return []
+    month, this_year, found = months[0], int(TODAY[:4]), []
+    if not numbers:
+        return [(f"{year}-{month:02}-01", f"{year}-{month:02}-{calendar.monthrange(year, month)[1]}") for year in years]
+    for year in years or [this_year - 1, this_year, this_year + 1]:
+        if 1 <= numbers[0] <= calendar.monthrange(year, month)[1]:
+            found.append(f"{year}-{month:02}-{numbers[0]:02}")
+    past, future = [day for day in found if day <= TODAY], [day for day in found if day >= TODAY]
+    return [(day, day) for day in (found if years else sorted({*past[-1:], *future[:1]}))]
+
+
+def _clock(words: list[str], extra: list[str]) -> list[Span]:
+    """A time alone, such as "7 am" or "19:30", is one of today."""
+    time = re.fullmatch(r"(\d\d?)(?::(\d\d))?", words[0]) if len(words) == 1 else None
+    if not time or not time[2] and not {"am", "pm", "morning", "afternoon", "evening"} & set(extra):
+        return []
+    hour, minute = int(time[1]), int(time[2] or 0)
+    hours = [hour % 12, hour % 12 + 12] if 1 <= hour <= 12 and extra else [hour]
+    return [(moment, moment) for h in hours if h < 24 and minute < 60 for moment in [f"{TODAY}T{h:02}:{minute:02}"]]
 
 
 def _sorted_words(text: str) -> list[str]:
-    words = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", text.lower()).replace(",", " ").split()
+    text = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", text.lower())
+    words = re.sub(r"(?<=\d) ?([ap])\.?m\b\.?", r" \1m", text).replace(",", " ").split()
     return sorted(word for word in words if word not in _SMALL)
 
 
@@ -79,6 +116,7 @@ def _between(start: str, stop: str) -> Callable[[str, str, str], bool]:
     return lambda first, last, kind: kind == "date" or start <= first[11:] and last[11:] <= stop
 
 
+_MONTHS = [name.lower() for name in calendar.month_name[1:]]
 _SMALL = {"the", "of", "on", "in", "at", "by", "from", "since", "until"}
 _EXTRA: dict[str, Callable[[str, str, str], bool]] = {
     "last": lambda first, last, kind: last[:10] < TODAY,
@@ -86,6 +124,8 @@ _EXTRA: dict[str, Callable[[str, str, str], bool]] = {
     "this": lambda first, last, kind: True,
     "today": lambda first, last, kind: first[:10] == last[:10] == TODAY,
     "morning": _between("00:00", "11:59"),
+    "am": _between("00:00", "11:59"),
+    "pm": _between("12:00", "23:59"),
     "afternoon": _between("12:00", "17:59"),
     "evening": _between("17:00", "23:59"),
 }
