@@ -1,23 +1,35 @@
 // Local relay: takes a throwaway key from the agent and adds the real one.
 import { createServer } from 'node:http';
 
+// Exact request targets and the fixed address each one goes to. Nothing in a request can change where it goes.
 const API = 'https://api.anthropic.com';
-const PATHS = new Set(['/v1/messages', '/v1/messages/count_tokens']);
+const UPSTREAM = new Map(['/v1/messages', '/v1/messages?beta=true', '/v1/messages/count_tokens', '/v1/messages/count_tokens?beta=true']
+  .map((target) => [target, API + target]));
+const MAX_BODY = 32 * 1024 * 1024;
 
-export async function startRelay({ token, upstream }) {
+export async function startRelay({ token, upstream, maxBody = MAX_BODY }) {
   const seen = [];
   const server = createServer(async (request, response) => {
-    // Only the parsed path is checked and forwarded, never the raw address.
-    const target = request.url.startsWith('/') && URL.parse(request.url, 'http://relay');
-    if (!target || target.host !== 'relay') return response.writeHead(400).end();
-    const path = target.pathname;
-    const chunks = [];
-    for await (const chunk of request) chunks.push(chunk);
-    const body = Buffer.concat(chunks).toString();
-    const allowed = request.method === 'POST' && PATHS.has(path) && request.headers['x-api-key'] === token;
-    seen.push({ method: request.method, path, allowed, body });
-    if (!allowed) return response.writeHead(403).end();
-    await upstream({ path: path + target.search, body, headers: request.headers, response });
+    const url = request.method === 'POST' ? UPSTREAM.get(request.url) : undefined;
+    const allowed = url !== undefined && request.headers['x-api-key'] === token;
+    const entry = { method: request.method, path: request.url, allowed, body: '' };
+    seen.push(entry);
+    const refuse = (status) => { entry.allowed = false; response.writeHead(status, { connection: 'close' }).end(); };
+    if (!allowed) return refuse(403);
+    try {
+      const chunks = [];
+      let size = 0;
+      for await (const chunk of request) {
+        size += chunk.length;
+        if (size > maxBody) return refuse(413);
+        chunks.push(chunk);
+      }
+      entry.body = Buffer.concat(chunks).toString();
+      await upstream({ url, body: entry.body, headers: request.headers, response });
+    } catch {
+      if (response.headersSent) response.destroy();
+      else response.writeHead(502, { connection: 'close' }).end();
+    }
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   return { port: server.address().port, seen, close: () => { server.closeAllConnections(); server.close(); } };
@@ -25,11 +37,9 @@ export async function startRelay({ token, upstream }) {
 
 /** Forwards to the real API. Used only with `node live.mjs`, which costs money. */
 export function claudeApi(key) {
-  return async ({ path, body, headers, response }) => {
-    const pass = Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith('anthropic-')));
-    const target = new URL(path, API);
-    if (target.origin !== API) return response.writeHead(403).end();
-    const answer = await fetch(target, {
+  return async ({ url, body, headers, response }) => {
+    const pass = Object.fromEntries(['anthropic-version', 'anthropic-beta'].filter((n) => headers[n]).map((n) => [n, headers[n]]));
+    const answer = await fetch(url, {
       method: 'POST', redirect: 'error', body, headers: { ...pass, 'content-type': 'application/json', 'x-api-key': key },
     });
     response.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'application/json' });
@@ -40,8 +50,8 @@ export function claudeApi(key) {
 
 /** A free stand-in for the API that plays back fixed tool calls. */
 export function scriptedApi(steps) {
-  return async ({ path, body, response }) => {
-    if (path.includes('count_tokens')) {
+  return async ({ url, body, response }) => {
+    if (url.includes('count_tokens')) {
       return response.writeHead(200, { 'content-type': 'application/json' }).end('{"input_tokens":10}');
     }
     const { messages, model, stream, tools } = JSON.parse(body);
