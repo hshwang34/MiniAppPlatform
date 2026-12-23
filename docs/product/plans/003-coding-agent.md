@@ -184,9 +184,10 @@ React, Vite and TypeScript match the versions Quick Log uses. Builder-only packa
 | @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks, never bundled |
 | ajv, fflate | 8.20.0, 0.8.4 | MIT | Already used by stage 1's tools |
 | zod | 4.6.7 | MIT | Tool inputs, required by the Agent SDK |
-| vitest | 5.1.2 | MIT | Builder tests |
 
-None of these uses GPL or AGPL. Vite uses lightningcss (MPL-2.0) while building, and it is not shipped in apps. Only the packages named here were checked, so CI needs a license check of the full lock file.
+Tests use Node's own test runner, so vitest is not needed. Browser checks use the installed Google Chrome, so nothing is downloaded.
+
+None of these uses GPL or AGPL. Vite uses lightningcss (MPL-2.0) while building, and it is not shipped in apps. A test checks the license of every package in both lock files.
 
 **Considered and left out for now**
 - **Component libraries** (Base UI, Radix, React Aria): good accessibility, but some may add `<style>` tags or HTML strings at run time, which the page rules block **[unverified for current versions]**. Add one only after it passes the browser test under the real rules.
@@ -195,7 +196,7 @@ None of these uses GPL or AGPL. Vite uses lightningcss (MPL-2.0) while building,
 
 **Offline build settings**
 - `build.assetsInlineLimit: 0`, because the rules block fonts loaded from `data:` addresses.
-- `build.modulePreload.polyfill: false`, because the page doesn't need it and it may use blocked requests.
+- `build.modulePreload: false`, because its helper uses `fetch`, which the page rules block.
 - `css.postcss` set inline, so Vite doesn't look for a config file the agent could write.
 - `build.license` with a visible file name such as `licenses.md`, because its default folder starts with a dot, which stage 1 refuses.
 - Fonts come from the phone. React's `style` property should work under the rules because it sets styles from script **[unverified under the real policy]**.
@@ -379,17 +380,17 @@ Nothing else is needed. The opencode trial can use the same API key. The API key
 
 ## 11. Work breakdown
 
-New code goes in `builder/` (`src/`, `template/`, `evals/`) and shared examples in `contract/`. One writer agent does the work in order. Each task includes its own tests, and the emulator runs once, at the end.
+New code goes in `builder/` (`src/`, `template/`, `evals/`), with shared examples in `builder/contract/` until stage 1 merges. One writer agent does the work in order. Each task includes its own tests, and the emulator runs once, at the end.
 
 | # | Task | Done when | Before stage 1 merges? |
 |---|---|---|---|
 | 1 | **Sandbox trial.** Start the agent program in sandbox-runtime with the key relay. Build with Vite in the sandbox | A home folder file, a stand-in signing key and the internet are all unreachable from both, and a trivial agent task works | **Mostly done.** The real agent run needs the API key and a small amount of credit |
-| 2 | **Interface and ScriptedAgent**, limits, cancelling, run report | Limit and cancel cases pass | **Yes** |
-| 3 | **Sandboxed build and file rules** | Hostile build cases pass | **Yes** |
-| 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Yes**, with a copy of the page rules |
-| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Mostly.** The Kotlin side waits for the merge |
-| 6 | **Compatibility check, sample data, versions, going back** | Every allowed and refused change is tested | **Mostly.** The final manifest format is needed to finish |
-| 7 | **Claude adapter, instructions, plan and review steps** | A small app passes from a prompt | **Yes**, unsigned. Needs the API key |
+| 2 | **Interface and ScriptedAgent**, limits, cancelling, run report | Limit and cancel cases pass | **Done** |
+| 3 | **Sandboxed build and file rules** | Hostile build cases pass | **Done** |
+| 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Done**, with a copy of the page rules. The theme waits for the design choice |
+| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Mostly done.** The Kotlin side of the shared examples waits for the merge |
+| 6 | **Compatibility check, sample data, versions, going back** | Every allowed and refused change is tested | **Done** on the draft format. Refresh the copy in `builder/contract/stage1/` after the merge |
+| 7 | **Claude adapter, instructions, plan and review steps** | A small app passes from a prompt | **Yes**, unsigned. Needs the API key. The instructions are written but untested |
 | 8 | **Signing and delivery** | The Kotlin reader accepts a package made by the builder | No |
 | 9 | **Record paging** in the gateway and client | 366 days are read in full by both gateways | No. Best handled by the stage 1 writer |
 | 10 | **Tune on five prompts** | Results recorded, limits adjusted | No |
@@ -419,3 +420,6 @@ Proposed, for the owner or lead to confirm:
 5. Generated apps use a fixed set of libraries and never install packages.
 6. Packages reach the emulator through Downloads and the normal Install button.
 7. `records/list` gains paging before the Life in Pixels proof.
+8. The key relay passes on only known fields, plain content and tools that run on this computer. The Claude API can itself fetch web addresses and call other servers, which would be a way out of the sandbox.
+9. The builder reads a running agent's folder only through a sandboxed copy. The agent could otherwise swap a folder for a link while its files are being read.
+10. "Today" in every check is a fixed date, tried in two time zones that are both on a different day in UTC.
