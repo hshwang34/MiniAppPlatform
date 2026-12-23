@@ -58,12 +58,15 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.PreviewField
 import dev.miniapp.core.PreviewValue
+import dev.miniapp.core.Tile
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
 import dev.miniapp.design.DarkColors
 import dev.miniapp.design.LightColors
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
@@ -260,6 +263,30 @@ class ScreenTest {
         }
         delay(500)
         assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(quickLog.appId))
+    }
+
+    @Test
+    fun theBoardShowsOneWideTileAboveTwoSmallOnes() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        val (wide, left, right) = BOARD.map(::tile)
+        assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && wide.right == right.right)
+        assertEquals(left.top, right.top)
+        assertTrue(wide.bottom < left.top && left.right < right.left)
+    }
+
+    @Test
+    fun largeTextGivesEveryTileTheWholeWidth() {
+        val before = shell("settings get system font_scale").toFloatOrNull() ?: 1f
+        withSetting("settings put system font_scale 2.0", "settings put system font_scale $before") {
+            runBlocking { fillBoard() }
+            launch()
+            waitFor("Sound Diary")
+            val (first, second) = BOARD.map(::tile)
+            assertEquals(first.left to first.right, second.left to second.right)
+            assertTrue(first.bottom < second.top)
+        }
     }
 
     @Test
@@ -462,6 +489,17 @@ class ScreenTest {
     private suspend fun install(name: String): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf(name).inputStream()))
 
+    /** Only names, because the board shows an app without running it. */
+    private suspend fun fillBoard() = RoomStore(app.database()).transaction { tx ->
+        for (name in BOARD) {
+            tx.putApp(InstalledApp(name, "test.$name", name, "1", 1, "r1", "s", "{}", 0))
+        }
+        tx.setTiles(BOARD.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
+    }
+
+    private fun tile(name: String) =
+        compose.onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+
     private fun launch(intent: Intent = Intent(context, MainActivity::class.java)) {
         scenario = ActivityScenario.launch(intent)
     }
@@ -613,5 +651,6 @@ class ScreenTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        val BOARD = listOf("Life in Pixels", "Sound Diary", "Closet Agent")
     }
 }

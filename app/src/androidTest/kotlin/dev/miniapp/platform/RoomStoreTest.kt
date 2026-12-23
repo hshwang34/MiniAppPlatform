@@ -8,6 +8,8 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.Tile
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
@@ -95,8 +97,9 @@ class RoomStoreTest {
                 it.addReceipt(old)
             }
         }
-        // Turns the file back into what version 1 made: the same tables without the new column.
+        // Turns the file back into what version 1 made: the same tables without the new column, and no board.
         BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+            file.execSQL("DROP TABLE tiles")
             file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
             file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_1'")
             file.execSQL("PRAGMA user_version = 1")
@@ -104,8 +107,20 @@ class RoomStoreTest {
         TestPlatform(name).use { upgraded ->
             assertEquals(old, upgraded.store.read { it.receipt("a1") })
             assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
+            assertEquals(listOf("a"), upgraded.gateway.board().map { it.app.appId })
         }
         platform.context.deleteDatabase(name)
+    }
+
+    @Test
+    fun tilesKeepTheirOrderAndSize() = runBlocking<Unit> {
+        for (id in listOf("a", "b", "c")) putApp(id)
+        val tiles = listOf(Tile("c", TileSize.SMALL), Tile("a", TileSize.WIDE), Tile("b", TileSize.SMALL))
+        store.transaction { it.setTiles(tiles) }
+        putApp("a", versionCode = 2)
+        assertEquals(tiles, store.read { it.tiles() })
+        store.transaction { it.setTiles(tiles.reversed()) }
+        assertEquals(tiles.reversed(), store.read { it.tiles() })
     }
 
     @Test

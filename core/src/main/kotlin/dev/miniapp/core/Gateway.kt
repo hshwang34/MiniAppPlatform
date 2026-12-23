@@ -147,7 +147,9 @@ class Gateway(
                 installedAt = clock.wallMillis(),
             )
             files.write(app.appId, app.revision, pkg.webFiles)
+            val board = arrange(tx.tiles(), tx.apps())
             tx.putApp(app)
+            tx.setTiles(arrange(board, tx.apps()))
             if (current != null && !Manifest.parse(current.manifestText).asksForSameAs(manifest)) {
                 tx.setAccess(app.appId, AssistantAccess())
             }
@@ -172,8 +174,14 @@ class Gateway(
 
     suspend fun app(appId: String): InstalledApp = store.read { it.requireApp(appId) }
 
-    /** How many items an app has saved. For the person, who may always know this. */
-    suspend fun savedItems(appId: String): Int = store.read { it.recordUsage(appId).count }
+    /** The homepage, in order. For the person, who may always know how many items an app has saved. */
+    suspend fun board(): List<BoardApp> = store.read { tx ->
+        val apps = tx.apps()
+        val byId = apps.associateBy { it.appId }
+        arrange(tx.tiles(), apps).map {
+            BoardApp(byId.getValue(it.appId), it.size, tx.recordUsage(it.appId).count)
+        }
+    }
 
     // Assistant access
 
