@@ -9,6 +9,7 @@ A meaning is a list of choices. Each is one day or time ("2026-12-16"), or a str
 """
 
 import re
+from collections.abc import Callable
 from datetime import UTC, datetime
 
 TODAY = "2026-12-16"
@@ -46,8 +47,48 @@ def spans(text: str, kind: str, dates: dict[str, list[str]]) -> list[Span]:
     known, text = ALWAYS[kind] | dates, text.strip().lower().replace("’", "'")
     while text not in known and _BEFORE.match(text):
         text = _BEFORE.sub("", text)
-    choices = known.get(text) or known.get(text.removesuffix("'s"), [])
+    choices = known.get(text) or known.get(text.removesuffix("'s"))
+    if choices is None:
+        return _other_words(text, kind, known)
+    return _as_spans(choices)
+
+
+def _as_spans(choices: list[str]) -> list[Span]:
     return [(first, last or first) for first, _, last in (choice.partition("/") for choice in choices)]
+
+
+def _other_words(text: str, kind: str, known: dict[str, list[str]]) -> list[Span]:
+    """
+    "May 15" for "the 15th of May": the same words in another order. "Last Friday" and "at six this evening" say more
+    than the person did, and are right when that fits.
+    """
+    said = _sorted_words(text)
+    extra = [word for word in said if word in _EXTRA]
+    core = [word for word in said if word not in _EXTRA]
+    found = next((choices for words, choices in known.items() if core and _sorted_words(words) in (said, core)), [])
+    return [(first, last) for first, last in _as_spans(found) if all(_EXTRA[word](first, last, kind) for word in extra)]
+
+
+def _sorted_words(text: str) -> list[str]:
+    words = re.sub(r"\b(\d+)(st|nd|rd|th)\b", r"\1", text.lower()).replace(",", " ").split()
+    return sorted(word for word in words if word not in _SMALL)
+
+
+def _between(start: str, stop: str) -> Callable[[str, str, str], bool]:
+    """For a time of the day. A field that takes only a day can't say it, so there it changes nothing."""
+    return lambda first, last, kind: kind == "date" or start <= first[11:] and last[11:] <= stop
+
+
+_SMALL = {"the", "of", "on", "in", "at", "by", "from", "since", "until"}
+_EXTRA: dict[str, Callable[[str, str, str], bool]] = {
+    "last": lambda first, last, kind: last[:10] < TODAY,
+    "next": lambda first, last, kind: first[:10] > TODAY,
+    "this": lambda first, last, kind: True,
+    "today": lambda first, last, kind: first[:10] == last[:10] == TODAY,
+    "morning": _between("00:00", "11:59"),
+    "afternoon": _between("12:00", "17:59"),
+    "evening": _between("17:00", "23:59"),
+}
 
 
 def _exact(text: str, kind: str) -> str | None:

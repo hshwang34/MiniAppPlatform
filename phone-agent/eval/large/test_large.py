@@ -155,6 +155,20 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(grade(friday, "call", [drink(day="2026-12-18")]).result, "wrong")
         self.assertEqual(grade(friday, "call", [drink(day="Friday")]).result, "right")
 
+    def test_one_date_in_other_words(self):
+        dates = {"15th of may": ["2027-05-15"], "monday": ["2026-12-14"], "friday": ["2026-12-18"],
+                 "6 o'clock on monday": ["2026-12-14T18:00"], "half past six": ["2026-12-16T18:30"]}
+        for words, day in (("15 May", "2027-05-15"), ("May 15", "2027-05-15"), ("on the 15th May", "2027-05-15"),
+                           ("last Monday", "2026-12-14"), ("next Friday", "2026-12-18"), ("this Friday", "2026-12-18"),
+                           ("Friday evening", "2026-12-18")):
+            self.assertEqual(days.spans(words, "date", dates), [(day, day)], words)
+        for words in ("next Monday", "last Friday", "16 May", "15 June", "May", "Monday or Friday"):
+            self.assertEqual(days.spans(words, "date", dates), [], words)
+        for words, time in (("half past six this evening", "18:30"), ("today at half past six", "18:30")):
+            self.assertEqual(days.spans(words, "date-time", dates), [(f"2026-12-16T{time}",) * 2], words)
+        self.assertEqual(days.spans("Monday, 6 o'clock", "date-time", dates), [("2026-12-14T18:00",) * 2])
+        self.assertEqual(days.spans("half past six this morning", "date-time", dates), [])
+
     def test_a_time_may_be_in_any_zone(self):
         took = {"tool": "pill-path/took", "values": {"medicine": "iron", "at": "at 7"}}
         r = request(right=[{"calls": [took]}], dates={"7": ["2026-12-16T07:00"]})
@@ -314,9 +328,17 @@ class Dataset(unittest.TestCase):
                         calls = []
                         for call in option["calls"]:
                             tool = dataset.tools().get(call["tool"])
-                            calls.append({"tool": call["tool"], "values": {
-                                name: fill(value, tool.fields[name], r, with_dates)
-                                for name, value in call.get("values", {}).items()}})
+                            values = {}
+                            for name, value in call.get("values", {}).items():
+                                field = tool.fields[name]
+                                values[name] = fill(value, field, r, with_dates)
+                                if with_dates and f"{name}-from" in tool.fields:  # a month is two dates in a search
+                                    words = fill(value, field, r, False)
+                                    first, last = days.spans(words, field["format"], r.dates)[0]
+                                    if first != last:
+                                        del values[name]
+                                        values |= {f"{name}-from": first, f"{name}-to": last}
+                            calls.append({"tool": call["tool"], "values": values})
                         self.assertEqual(grade(r, "call", calls).result, "right", (r.id, calls))
 
 

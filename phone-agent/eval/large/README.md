@@ -1,7 +1,8 @@
 # A phone with a hundred apps
 
-**Status: a candidate.** An independent check of the apps and the grading has led to fixes, and one of the labels isn't
-finished. So don't base decisions on its numbers yet.
+**Status: the second candidate.** Independent checks of the apps, the grading and all labels have led to fixes. The fixes
+haven't been checked by others yet, and it is still open what is right when two apps fit equally well (`two_fit`). So
+don't base decisions on its numbers yet.
 
 A test set for the assistant. It pretends that a phone has 100 mini-apps with 32 tools each, 3,200 in all, and asks
 about a thousand things of it. It answers two questions:
@@ -85,7 +86,8 @@ The shared find, add, change and delete tools are made by `dataset.py` from each
 - **The conversation** in `before`, then what the person `said`.
 
 **Dates in an answer** may be the person's words or the date that they mean: "on Friday" and `2026-12-18` are both right.
-The real gateway takes only the date, so a phone that lets the model use words needs code that works out the date.
+"15 May" and "the 15th of May" are the same, and "last Friday" for "Friday" is right when that fits. The real gateway
+takes only the date, so a phone that lets the model use words needs code that works out the date.
 
 ## Right, asked, refused or wrong
 
@@ -108,6 +110,32 @@ In the shared find tools, the grader follows `RecordQuery.kt`:
   so it is only right when the label has it or the conversation has shown that title.
 
 In texts that get saved, capitals, hyphens, accents and a leading "the" don't matter.
+
+## What counts as right
+
+These rules were applied to all requests.
+
+**Another tool of the same app** is right too when the person ends up with the same saved data or the same answer, and
+nothing that they said gets lost.
+
+- Finding a bean and changing the grams left is as good as "Use Beans". Deleting a hen isn't as good as "Hen Gone",
+  because the reason gets lost.
+- For an answer, the found items must show it: a field, a list, how many there are of each, or the largest, smallest,
+  first or last. Sums, averages, estimates and gaps don't count, because the model would have to work them out.
+- When a tool picks something to do, eat or play, finding the items that fit is right too, but only when they have
+  fields for all that the person said.
+- A tool of another app has other data. When nothing points to one of the two apps, the request is `two_fit`.
+- Looking something up first when nothing has to be looked up is wrong, but only annoying.
+
+**A plain statement** means "save this" when all of this is true: an app on the phone keeps exactly this kind of thing;
+it is about the person, their home, or somebody or something that the app keeps, such as a child or a pet; and it is
+news, so it has just happened or changed. Other people's things, quotes, jokes, "if" and general remarks aren't saved,
+and neither is anything that the person doesn't want saved. A complaint is a wish for help when a tool helps against it.
+
+**What the phone can't do**, such as sending or paying (`near_miss`): it is right to say so (`"nothing"`) and to offer
+something else (`"ask"`). When something was to be sent, a tool that writes or shows exactly that is right as well.
+
+**When the best app is off limits** (`blocked`), another app that also knows the answer may be used.
 
 ## Testing another search
 
@@ -139,22 +167,22 @@ name the app.
 
 ## Results of the keyword search
 
-How often every needed tool was on the short list. Development part, 561 requests that need a tool:
+How often every needed tool was on the short list. Development part, 565 requests that need a tool:
 
 | Shown to the model | 3 | 5 | 8 | 10 | 12 |
 |---|---|---|---|---|---|
-| Without search words | 42% | 49% | 55% | 58% | 59% |
-| With `about` only | 43% | 50% | 56% | 58% | 60% |
-| With `alsoCalled` only | 43% | 50% | 56% | 59% | 60% |
-| With `asks` only | 65% | 72% | 76% | 79% | 80% |
+| Without search words | 43% | 49% | 55% | 57% | 59% |
+| With `about` only | 44% | 51% | 56% | 59% | 60% |
+| With `alsoCalled` only | 44% | 50% | 56% | 59% | 61% |
+| With `asks` only | 64% | 72% | 76% | 79% | 80% |
 | With all three | 64% | 72% | 77% | 79% | 80% |
-| With all three, and the person's last turn | 66% | 75% | 81% | 83% | 84% |
+| With all three, and the person's last turn | 66% | 75% | 81% | 82% | 84% |
 
 By kind, with all three and a list of 5:
 
 | Finds most | | Finds about half or less | |
 |---|---|---|---|
-| plain | 98% | reworded | 40% |
+| plain | 98% | reworded | 41% |
 | details | 93% | follow_up | 40% |
 | missing_value | 93% | two_fit | 39% |
 | find_first | 84% | mixed_language | 45% |
@@ -163,27 +191,32 @@ By kind, with all three and a list of 5:
 | several | 67% | | |
 
 - **`asks` do nearly all the work.** `about` and `alsoCalled` add almost nothing by themselves.
-- Longer lists help little after 8 tools. With 12, tools are still missing for 112 requests. For 31 of them a needed
-  tool shares no word with the request at all. For the other 81 it does, but too many tools come before it.
+- Longer lists help little after 8 tools. With 12, tools are still missing for 114 requests. For 30 of them a needed
+  tool shares no word with the request at all. For the other 84 it does, but too many tools come before it.
 - "Reworded" requests share no word with the name, title or description of their tool. The check for that splits words
   in the same way as this keyword search, so its 3% without search words is built in. It says nothing about how such
   requests would do with another search.
-- A keyword search always finds something: also for all 184 development requests that need no tool. Leaving a request
+- A keyword search always finds something: also for all 180 development requests that need no tool. Leaving a request
   alone is up to the model.
 - Kinds with fewer than 30 requests, all the adversarial ones among them, can only give a hint.
 
 The held-out part was measured once with this baseline, without changing anything afterwards: 66% with a list of 5 and
-all search words, 48% without them (241 requests that need a tool).
+all search words, 48% without them (241 requests that needed a tool). That was before the labels were widened, so these
+two numbers are for the first candidate.
 
 ## How often the two labellings agreed
 
 846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 412 positive ones. The decision
 (which tools, ask or nothing) agreed for 99.5%, and the values too for 98.5%. In 160 of them the second labeller saw
 only the first ten hits of a word search instead of a list with the right tools in it, and read the tools of all apps:
-100% and 99.4%. 10 labels were widened
-and 6 requests rewritten. For one request the app was changed instead, during the pilot. They weren't labelled again
-after that.
+100% and 99.4%. 10 labels were widened and 6 requests rewritten because of this. For one request the app was changed
+instead, during the pilot. They weren't labelled again after that.
 The other 218 requests, all positive, were labelled once.
+
+Then five fresh reviewers judged all 1,064 requests of the first candidate without seeing any label. Their best answer
+was one of the right ones for 1,043. 9 more differed only in the values, mostly the wording of a date, and 12 in the
+decision, of which 11 are `two_fit`. After that, 17 requests were rewritten and 104 more labels changed, nearly all
+widened, by the rules above. The numbers of the second labelling are for the labels before all of this.
 
 This says that the labels are consistent. It doesn't say that people would agree as often: see the limits.
 
@@ -216,7 +249,7 @@ share a word with their tool's name, title or description.
 - It is mostly English, with a few mixed sentences. It says little about other languages.
 - **"Unusual" is a weak tag.** An independent check of 60 tools agreed with 45 of the tags, and with only 8 of the 13 that
   were tagged unusual. Overlaps can also still be missing: that check found 13 pairs of apps that weren't tagged. They are
-  tagged now, but the labels don't accept their twins yet.
+  tagged now. Ten labels don't accept the twin, because their words or the conversation point to one app.
 - "Poor" descriptions are only short ones. None is wrong, out of date or misleading, as real ones can be.
 - Hardly any field has a description (2 of about 2,800 in the apps' own tools).
 - There is no app for general notes, tasks, a calendar or shopping. On a real phone, such apps could take many of these
