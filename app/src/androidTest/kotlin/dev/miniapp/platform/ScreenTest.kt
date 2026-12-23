@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import android.app.Dialog
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -404,6 +405,23 @@ class ScreenTest {
         click("stage_then_hang")
         clickRun()
         waitFor("Probe took too long and was stopped. Nothing was saved.", scroll = true)
+    }
+
+    @Test
+    fun nothingCanBeApprovedWhileAnotherWindowIsInFront() {
+        val confirmed = AtomicInteger()
+        showSheet("x", expiresIn = 60_000, confirmed = confirmed)
+        lateinit var cover: Dialog
+        scenario!!.onActivity { cover = Dialog(it).apply { setTitle("In front"); show() } }
+        val approve = compose.onNode(hasText("Add to Test"))
+        repeat(20) {
+            compose.mainClock.advanceTimeBy(100)
+            Thread.sleep(50)
+            approve.assertIsNotEnabled()
+        }
+        scenario!!.onActivity { cover.dismiss() }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Test") and isEnabled()).size() == 1 }
+        assertEquals(0, confirmed.get())
     }
 
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {

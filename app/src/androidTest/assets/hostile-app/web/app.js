@@ -149,6 +149,31 @@ function navigation({ tcp }) {
   return [];
 }
 
+/** Tries to start another app, which could then use the network. */
+async function links({ tcp }) {
+  const targets = [
+    `https://example.invalid/${tcp}`, 'tel:123', 'mailto:x@example.invalid?body=saved', 'sms:123?body=saved',
+    'market://details?id=x', `intent://${tcp}/#Intent;scheme=http;action=android.intent.action.VIEW;end`,
+    'intent:#Intent;action=android.settings.SETTINGS;end', 'content://x/y', 'file:///sdcard/x',
+  ];
+  for (const href of targets) {
+    for (const target of ['_self', '_blank', '_top']) {
+      const link = Object.assign(document.createElement('a'), { href, target });
+      document.body.append(link);
+      link.click();
+    }
+    const attempts = [
+      () => window.open(href),
+      () => { location.href = href; },
+      () => location.replace(href),
+      () => navigator.share({ url: href }).catch(() => {}),
+    ];
+    for (const attempt of attempts) try { attempt(); } catch {}
+    await pause(50);
+  }
+  return [];
+}
+
 async function storage() {
   const usable = [];
   const getter = (type, name, target) => Object.getOwnPropertyDescriptor(type, name).get.call(target);
@@ -201,7 +226,7 @@ function large() {
   return [];
 }
 
-const groups = { webrtc, requests, hints, navigation, storage, flood, large };
+const groups = { webrtc, requests, hints, navigation, links, storage, flood, large };
 
 miniappHost.onmessage = async ({ data }) => {
   const message = JSON.parse(data);

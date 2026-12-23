@@ -25,9 +25,11 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,8 +44,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -149,6 +158,7 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
 @Composable
 private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface
+    val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val blue = LocalLook.current.draftLine
     val moving = stage != Stage.WAITING && stage != Stage.STOPPED && (stage != Stage.LISTENING || microphone)
     val beat = if (moving) {
@@ -174,7 +184,7 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
             Stage.SPEAKING -> listOf(0.5f, 0.9f, 0.6f).forEachIndexed { i, h ->
                 bar(0.2f + i * 0.3f, h * if (i == 1) 1f - 0.5f * beat else 0.5f + 0.5f * beat, line * 2.5f)
             }
-            Stage.THINKING, Stage.CONNECTING -> squares(stage, beat, line)
+            Stage.THINKING, Stage.CONNECTING -> squares(soft, stage, beat, line)
             Stage.WAITING -> {
                 val past = size.width * 0.12f
                 val near = past * 1.5f
@@ -196,12 +206,12 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
 }
 
 /** Three squares. While connecting they are empty. */
-private fun DrawScope.squares(stage: Stage, beat: Float, line: Float) {
+private fun DrawScope.squares(color: Color, stage: Stage, beat: Float, line: Float) {
     val side = size.width * 0.2f
     repeat(3) { i ->
         val on = 1f - kotlin.math.abs(beat * 2 - i) * 0.4f
         drawRect(
-            androidx.compose.ui.graphics.Color.Gray.copy(alpha = on.coerceIn(0.25f, 1f)),
+            color.copy(alpha = on.coerceIn(0.25f, 1f)),
             Offset(size.width * (0.05f + i * 0.35f), center.y - side / 2), Size(side, side),
             style = if (stage == Stage.THINKING) androidx.compose.ui.graphics.drawscope.Fill else Stroke(line),
         )
@@ -264,6 +274,14 @@ internal fun WideButton(text: String, onClick: () -> Unit, enabled: Boolean = tr
     onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled, shape = MaterialTheme.shapes.medium,
 ) { Text(text) }
 
+/** For steps beside the main one. */
+@Composable
+internal fun QuietButton(text: String, onClick: () -> Unit) = OutlinedButton(
+    onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+) { Text(text) }
+
 @Composable
 private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
@@ -278,7 +296,10 @@ private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
     ) {
         BasicTextField(
             text, { text = it },
-            Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 14.dp)
+            // Enter on a keyboard with real keys.
+            Modifier.weight(1f).onPreviewKeyEvent {
+                (it.key == Key.Enter && !it.isShiftPressed).also { enter -> if (enter && it.type == KeyEventType.KeyDown) send() }
+            }.padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { contentDescription = "Type to the assistant" },
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),

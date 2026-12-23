@@ -1,7 +1,10 @@
 """Everything the phone needs, on this computer: a LiveKit server, the passes and the agent. Ctrl+C stops all."""
 
 import asyncio
+import contextlib
 import json
+import logging
+import math
 import os
 import secrets
 import shutil
@@ -60,9 +63,13 @@ async def wait_for_port(port: int) -> None:
 
 
 async def main() -> None:
-    this = asyncio.current_task()
+    # What is said and what tools return is never logged.
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    logging.getLogger("livekit").setLevel(logging.ERROR)
+    logging.getLogger("livekit.agents").setLevel(logging.INFO)
+    stopped = asyncio.Event()
     for stop in (signal.SIGINT, signal.SIGTERM):
-        asyncio.get_running_loop().add_signal_handler(stop, this.cancel)
+        asyncio.get_running_loop().add_signal_handler(stop, stopped.set)
     program = shutil.which("livekit-server")
     if program is None:
         raise SystemExit("livekit-server is missing. See voice-agent/README.md.")
@@ -87,11 +94,22 @@ async def main() -> None:
             host=HERE,
             port=0,
             num_idle_processes=0,
+            # Otherwise no conversation starts while this computer is busy, for example with a build.
+            load_threshold=math.inf,
+            load_fnc=lambda: 0.0,
         )
         agents.rtc_session(talk, agent_name=AGENT_NAME)
         print(f"Voices: {os.environ.get('VOICES', 'scripted')}. Address: http://{phone_address}:{PASS_PORT}")
         print(f"Pairing code: {code}", flush=True)
-        await agents.run()
+        working = asyncio.create_task(agents.run())
+        await asyncio.wait(
+            [working, asyncio.create_task(stopped.wait())], return_when=asyncio.FIRST_COMPLETED
+        )
+        if working.done():
+            working.result()
+        # A conversation in progress ends with it.
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(agents.aclose(), 5)
     finally:
         if livekit.returncode is None:
             livekit.terminate()
@@ -99,10 +117,7 @@ async def main() -> None:
 
 
 def run() -> None:
-    try:
-        asyncio.run(main())
-    except asyncio.CancelledError:
-        pass
+    asyncio.run(main())
 
 
 if __name__ == "__main__":

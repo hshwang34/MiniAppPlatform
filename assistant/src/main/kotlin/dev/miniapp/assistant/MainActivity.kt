@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
             if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
             else "Choose MiniApps Assistant as the phone's digital assistant. It replaces the one you use now.",
         ) {
-            if (!isAssistant) WideButton("Choose the assistant", {
+            if (!isAssistant) QuietButton("Choose the assistant", {
                 startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
             })
         }
@@ -90,12 +90,13 @@ class MainActivity : ComponentActivity() {
             if (canListen) "It listens only while its panel is open."
             else "It listens only while its panel is open. Without the microphone you can still type.",
         ) {
-            if (!canListen) WideButton("Allow the microphone", { askMicrophone.launch(Manifest.permission.RECORD_AUDIO) })
+            if (!canListen) QuietButton("Allow the microphone", { askMicrophone.launch(Manifest.permission.RECORD_AUDIO) })
         }
         Step(
             "Connect to your computer",
             "The voice agent runs there. It shows an address and a pairing code when it starts. What you say, and what " +
-                "it reads from mini-apps you allowed, goes to that computer.",
+                "it reads from mini-apps you allowed, goes to that computer." +
+                if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices. That means this computer." else "",
         ) {
             var address by rememberSaveable { mutableStateOf(computer.address) }
             var code by rememberSaveable { mutableStateOf("") }

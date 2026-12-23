@@ -14,6 +14,7 @@ import android.speech.SpeechRecognizer
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,6 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -102,7 +104,7 @@ class PanelSession(private val service: PanelService) :
                         WaitingStrip(Modifier.safeDrawingPadding().padding(8.dp))
                     } else {
                         Box(
-                            Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") { hide() },
+                            Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") { hide() },
                             Alignment.BottomCenter,
                         ) {
                             // Takes the taps that miss a button, so that they don't close the panel.

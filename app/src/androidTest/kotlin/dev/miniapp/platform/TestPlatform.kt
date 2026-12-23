@@ -70,11 +70,11 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     fun folder(app: InstalledApp) = files.folder(app)
 
     /** Opens the app's own screen, as the mini-app screen does. */
-    suspend fun open(app: InstalledApp, onStopped: (String) -> Unit = {}): OpenPage {
+    suspend fun open(app: InstalledApp, on: Context = context, onStopped: (String) -> Unit = {}): OpenPage {
         val session = gateway.openScreen(app.appId)
         return withContext(Dispatchers.Main) {
             val page = MiniAppPage.open(
-                context, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
+                on, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
             )
             page.load()
             OpenPage(session, page)
