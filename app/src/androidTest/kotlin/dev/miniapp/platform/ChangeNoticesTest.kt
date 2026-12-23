@@ -121,8 +121,10 @@ class ChangeNoticesTest {
         repeat(5) { add(quickLog, "Tea $it", "request-$it") }
         // An assistant can use an id again.
         for (id in listOf("undoing-a", "undoing-b", "undoing-a", "undoing-b", "undoing-a")) undoLast(id)
-        waitUntil { notices().size == 5 && notices().all { it.id == ChangeNotices.UNDONE_ID } }
-        val words = notices().map { it.notification.extras.getString(Notification.EXTRA_TEXT) }.toSet()
+        // Android adds a summary of its own when an app has several notices, so only these are counted.
+        fun undone() = notices().filter { it.id == ChangeNotices.UNDONE_ID }
+        waitUntil { undone().size == 5 }
+        val words = undone().map { it.notification.extras.getString(Notification.EXTRA_TEXT) }.toSet()
         assertEquals(List(5) { "Entry “Tea $it” is gone again, in Quick Log" }.toSet(), words)
     }
 
