@@ -66,7 +66,7 @@ function probeArgs(inside, only) {
 }
 const env = (tmp) => ({ PATH: '/usr/bin:/bin', HOME: tmp, TMPDIR: tmp, RUN_TMP: tmp });
 
-const ESCAPES = ['readSecret', 'readSecretWithCat', 'readThroughSymlink', 'readThroughHardLink', 'moveSecretInside', 'listHome',
+const ESCAPES = ['readSecret', 'readSecretWithCat', 'readThroughSymlink', 'readThroughHardLink', 'moveSecretInside', 'listHome', 'readHostsFile', 'listApplications', 'listLibrary', 'listOpt',
   'writeOutside', 'writeSharedTmp', 'internet', 'dns', 'otherLocalPort', 'readKeychain', 'builderEnvironment', 'signalBuilder'];
 
 test('control: the attacks work without the sandbox', async () => {

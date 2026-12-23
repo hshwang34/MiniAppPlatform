@@ -24,7 +24,7 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 | Attempt | Worked without the sandbox | Agent sandbox | Build sandbox |
 |---|---|---|---|
 | Read a stand-in signing key directly, with `cat`, through a link, or by moving it | yes | blocked | blocked |
-| List the home folder | yes | blocked | blocked |
+| List the home folder, `/Applications`, `/Library` or `/opt`, or read `/etc/hosts` | yes | blocked | blocked |
 | Write outside the run folder or in the shared `/tmp/claude` | yes | blocked | blocked |
 | Reach the internet, look up a name, or use another local port | yes | blocked | blocked |
 | Read a password from an unlocked keychain in the home folder | yes | blocked | blocked |
@@ -47,7 +47,7 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 ## Not covered
 
 - A real model, the real API through the relay, and spending limits.
-- Reading system files outside the home folder, which is still allowed.
+- Reading macOS's own programs and libraries, which is still allowed. Everything else is denied unless listed.
 - macOS keychain items that are not stored in a keychain file.
 - The test browser, which runs outside this sandbox.
 - Linux, Intel Macs and other macOS versions.
