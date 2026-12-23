@@ -29,26 +29,26 @@ You are reading a web page. You swipe from the corner and say "What did I log la
 - **Everything spoken is also shown.** Everything that can be said can be typed.
 
 ## Acceptance criteria
-Boxes are ticked only for what has been run.
+Boxes are ticked only for what has been run, on an emulator with the scripted agent. Nothing has run on a real phone or with real AI.
 
 **A conversation**
-- [ ] The assistant gesture opens the panel over another app, and closing it returns there.
-- [ ] A scripted conversation finds an item in a closed mini-app, proposes a change, shows the platform's approval and reports the result, with no key and no cost.
-- [ ] The same conversation works by typing, with the microphone refused.
-- [ ] Listening, thinking, speaking, waiting for approval, no connection and microphone refused each look different and are named in words.
+- [x] The assistant gesture opens the panel over another app, and closing it returns there.
+- [x] A scripted conversation finds an item in a closed mini-app, proposes a change, shows the platform's approval and reports the result, with no key and no cost.
+- [x] The same conversation works by typing, with the microphone refused.
+- [x] Listening, thinking, speaking, waiting for approval, no connection and microphone refused each look different and are named in words.
 
 **Trust**
-- [ ] Nothing offered to the assistant can approve, decline or undo a change.
-- [ ] Every call checks who is calling. An app signed by someone else is refused, even if it asks for the same permission.
-- [ ] Tools appear only for apps with access, and only those that this access allows. Turning access off works at once, also for a change that is already waiting.
-- [ ] Text in a mini-app that reads like an order does not lead to a tool call.
-- [ ] The platform still has no internet permission, and the companion holds no saved mini-app data after the panel closes.
+- [x] Nothing offered to the assistant can approve, decline or undo a change.
+- [x] Every call checks who is calling. An app signed by someone else is refused, even if it asks for the same permission.
+- [x] Tools appear only for apps with access, and only those that this access allows. Turning access off works at once, also for a change that is already waiting.
+- [x] Text in a mini-app that reads like an order does not lead to a tool call.
+- [x] The platform still has no internet permission, and the companion holds no saved mini-app data after the panel closes.
 
 **When something stops**
-- [ ] If the companion stops while an approval is open, the person can still decide.
-- [ ] If the platform stops before the tap, nothing is saved and the assistant says so.
-- [ ] If the platform stops just after saving, the assistant finds out that it was saved.
-- [ ] If the connection to the agent is lost, the panel says so and nothing changes by itself.
+- [x] If the companion stops while an approval is open, the person can still decide.
+- [x] If the platform stops before the tap, nothing is saved and the assistant says so.
+- [x] If the platform stops just after saving, the assistant finds out that it was saved.
+- [x] If the connection to the agent is lost, the panel says so and nothing changes by itself.
 
 ## Out of scope
 - Real AI, and any paid service. An adapter is written but not run.
@@ -83,10 +83,18 @@ All answers below are the lead engineer's recommendations, used so that work can
 - **The door** is one bound service in the platform. It offers a list of apps, a list of tools and a tool call, and nothing else. Android lets in only apps with the same signature, and the platform checks the caller again on every call.
 - **The platform opens the approval screen,** never the companion. The companion is told only "waiting", then "approved", "declined" or "expired".
 - **The agent runs on a computer,** not on the phone. The phone never holds an AI key. It gets a short pass for one conversation.
+- **A mini-app cannot start another app,** which could then use the internet for it. Tested with a real tap on screen and in the background, for web, phone, mail, store and `intent:` links.
+- **The approve button waits until nothing lies over it.** The panel can take a moment to move away on a slow phone, and a tap meant for it must not approve anything. The button turns off again if another window comes to the front.
+- **The panel's colors and font are generated** from the design tokens and the platform's font file, because the platform's theme is not a shared module yet. One shared module would be better.
+- **LiveKit's Android library needs JitPack** for one package, `audioswitch` (Apache-2.0). The build allows JitPack for that package only.
+- **Two parts of LiveKit's agent package are left out,** because of their licenses. See the [voice agent's notes](../../../voice-agent/README.md).
+- **Development stays on one computer.** The agent and its server listen only there, so for now a real phone cannot connect. That needs encryption first.
 
 ## Risks / what could go wrong for users
 - **Results leave the phone.** What the assistant reads goes to the agent, and with real AI to its provider. The access screen must say this before real AI is connected.
 - **A mini-app could try to steer the assistant** with text in its data, for example to make it read another app that is allowed. Nothing can be saved without a tap, and mini-apps have no network, but a wrong answer is possible.
 - **Two apps can get out of step** after an update. The door carries a version number, so that both can say which one to update.
+- **An update can switch the assistant off.** After reinstalling the companion, Android sometimes stopped opening it until it was chosen again. Seen several times on the emulator. It has to be tried on a real phone.
+- **Android's network question sounds odd.** From Android 17 it asks about "nearby devices" before the companion may reach your computer. The set-up screen explains it.
 - **Being the assistant replaces the phone's current one,** which some people use for other things.
 - **Emulator results are not real-device results.** Sound, delay and the assistant gesture still need a real phone.
