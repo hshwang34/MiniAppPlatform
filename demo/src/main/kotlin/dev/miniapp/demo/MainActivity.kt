@@ -7,7 +7,10 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -35,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -91,6 +96,9 @@ import dev.miniapp.screens.YouActions
 import dev.miniapp.screens.YouScreen
 import dev.miniapp.screens.YouState
 import dev.miniapp.screens.barHeight
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     val demo by lazy {
@@ -191,7 +199,16 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
         val design = demo.made.firstOrNull()?.let { demo.designOf(it.id) }?.copy(form = Form.RING, scale = 1.3f)
         DesignArt(design ?: Design(Glyph.PERSON, Form.ONE), pad = 6.dp)
     }
-    val chat = ChatActions(demo::type, demo::dictate, demo::stopDictating, demo::send, demo::photo)
+    val files = LocalContext.current.contentResolver
+    val scope = rememberCoroutineScope()
+    // The phone's own picker. It hands over only the photo that was picked.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch { withContext(Dispatchers.IO) { load(files, uri) }?.let(demo::photo) }
+    }
+    val chat = ChatActions(
+        demo::type, demo::dictate, demo::stopDictating, demo::send,
+        addPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, dropPhoto = { demo.photo(null) },
+    )
     when (screen) {
         Screen.Home -> HomeScreen(
             demo.home,
@@ -232,7 +249,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
         }
         Screen.Make -> MakeStartScreen(
             demo.idea, chat, demo.theme,
-            demo.projects.values.filter { it.done == null && !it.ready && it.target == null }
+            demo.projects.values.filter { it.done == null && !it.ready && !it.thinking && it.target == null }
                 .map { Unfinished(it.id, it.name, if (it.answers.isNotEmpty()) "Waiting for your answer" else "Version ${it.versions.size}") },
             STARTERS.map(demo::store), { demo.go(Screen.Work(it)) }, demo::remix, { demo.combine() }, { demo.goTo(Place.DISCOVER) },
             { DesignArt(demo.mixed()) }, art,
@@ -287,6 +304,9 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
 @Composable
 private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composable (String) -> Modifier) {
     val id = project.id
+    // The pictures of the last question stay until they have left the screen.
+    var asked by remember { mutableStateOf(project.answers) }
+    if (project.answers.isNotEmpty()) asked = project.answers
     val many = project.design.glyph.many.replaceFirstChar(Char::uppercase)
     fun nameOf(part: Part) = if (part == Part.THINGS) many else "Background"
     WorkspaceScreen(
@@ -296,16 +316,16 @@ private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composa
                 Pointed(nameOf(part), x, y, if (part == Part.THINGS) listOf("Bigger", "Smaller", "Another color", "Another layout") else listOf("Another color", "Night"), part in project.kept)
             },
             project.kept.map(::nameOf), canFinish = project.step >= 2 && !project.stuck && !project.thinking,
-            check = project.done?.let { CHECKS[it] }, checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready,
+            check = project.done?.let { CHECKS[it] }, checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready, does = project.design.does,
         ),
         WorkActions(
             chat, { demo.leave(id) }, { demo.answer(id, it) }, { demo.say(id, it) }, { demo.showVersion(id, it) }, { demo.changePart(id, it) }, { demo.keepPart(id) },
-            { demo.leavePart(id) }, { demo.finish(id) }, { demo.putHome(id) }, { demo.share(project.target ?: id) },
+            { demo.leavePart(id) }, { demo.stop(id) }, { demo.finish(id) }, { demo.putHome(id) }, { demo.share(project.target ?: id) },
         ),
         canvasMotion = grow(project.target ?: id),
         canvas = { DesignArt(project.design, drawOn = !project.design.inked, onTouch = { thing, x, y -> demo.point(id, thing, x, y) }) },
         version = { DesignArt(project.versions[it], pad = 4.dp) },
-    ) { i -> project.answers.getOrNull(i)?.let { DesignArt(it.second, pad = 6.dp) } }
+    ) { i -> asked.getOrNull(i)?.let { DesignArt(it.second, pad = 6.dp) } }
 }
 
 /** Chooses what to look at. It is not part of the design. */

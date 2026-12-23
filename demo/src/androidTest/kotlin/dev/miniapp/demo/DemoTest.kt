@@ -1,5 +1,6 @@
 package dev.miniapp.demo
 
+import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
@@ -91,7 +92,7 @@ class DemoTest {
 
     @Test fun partsThatShouldStayAreLeftAlone() {
         rule.runOnUiThread { demo.change("pets"); val id = (demo.screen as Screen.Work).project; demo.point(id, 0, 0.5f, 0.5f) }
-        waitFor("Keep it like this"); tap("Keep it like this"); press("Done")
+        waitFor("Keep as it is"); tap("Keep as it is"); press("Done")
         val id = (demo.screen as Screen.Work).project
         val before = demo.projects.getValue(id).design
         rule.runOnUiThread { demo.say(id, "Surprise me") }
@@ -111,6 +112,70 @@ class DemoTest {
             demo.showVersion(id, 0); demo.point(id, 0, 0.5f, 0.5f); demo.changePart(id, "Smaller")
         }
         rule.runOnIdle { assertEquals(4, demo.projects.getValue(id).versions.size); assertEquals(3, demo.projects.getValue(id).at) }
+    }
+
+    /** An app that is ready to be changed, and its ID. */
+    private fun changing(): String { rule.runOnUiThread { demo.change("pets") }; return (demo.screen as Screen.Work).project }
+    private fun project(id: String) = demo.projects.getValue(id)
+    private fun say(id: String, text: String) {
+        rule.runOnUiThread { demo.say(id, text) }
+        rule.waitUntil(5_000) { !project(id).thinking }
+    }
+
+    @Test fun anUnfamiliarWishIsAskedAboutAndChangesNothing() {
+        val id = changing()
+        val before = project(id).design
+        say(id, "make it smell nice")
+        rule.runOnIdle { assertEquals(before, project(id).design); assertEquals(1, project(id).versions.size); assertEquals(3, project(id).answers.size) }
+        waitFor("They come first"); tap("They come first")
+        rule.waitUntil(5_000) { project(id).design.stand == Stand.FIRST }
+    }
+
+    @Test fun anIdeaWithoutKnownWordsIsAskedAboutFirst() {
+        rule.runOnUiThread { demo.start("something for my stamps") }
+        waitFor("My things"); rule.onNodeWithText("My things").performScrollTo().performClick()
+        waitFor("On a shelf")
+        rule.runOnIdle { assertEquals(Glyph.SHIRT, project((demo.screen as Screen.Work).project).design.glyph) }
+    }
+
+    @Test fun stoppingPutsTheWordsBackInTheBox() {
+        val id = changing()
+        val before = project(id)
+        rule.runOnUiThread { demo.type("Make them bigger"); demo.send() }
+        rule.onNodeWithContentDescription("Stop").performClick()
+        rule.runOnIdle { assertEquals(before, project(id)); assertEquals("Make them bigger", demo.idea.typed) }
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.runOnIdle { assertEquals(before.design, project(id).design) }
+    }
+
+    @Test fun wordsAboutAPartChangeOnlyThatPart() {
+        val id = changing()
+        val before = project(id).design
+        rule.runOnUiThread { demo.point(id, null, 0.1f, 0.1f) }
+        waitFor("Background")
+        say(id, "make it blue")
+        rule.runOnIdle { assertEquals(before.grounded(1), project(id).design) }
+    }
+
+    @Test fun aReminderGoesAwayWithItsVersion() {
+        val id = changing()
+        say(id, "Remind me in the evening")
+        waitFor("Reminds you at 19:00")
+        rule.runOnIdle { assertEquals(listOf("Reminds you at 19:00"), project(id).design.does) }
+        rule.runOnUiThread { demo.say(id, "Put it back") }
+        rule.runOnIdle { assertTrue(project(id).design.does.isEmpty()); assertEquals(2, project(id).versions.size) }
+    }
+
+    @Test fun aPhotoGivesItsColorsButNotToAPartThatShouldStay() {
+        val photo = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(40, 90, 200)) }
+        val id = changing()
+        rule.runOnUiThread { demo.point(id, null, 0.1f, 0.1f); demo.keepPart(id); demo.leavePart(id); demo.photo(photo); demo.send() }
+        rule.waitUntil(5_000) { !project(id).thinking }
+        rule.runOnIdle {
+            val main = project(id).design.ownPaint!!.main
+            assertTrue("The photo is blue", main.blue > main.red && main.blue > main.green)
+            assertNull(project(id).design.ownGround)
+        }
     }
 
     @Test fun nothingIsSharedUntilThePersonSendsIt() {

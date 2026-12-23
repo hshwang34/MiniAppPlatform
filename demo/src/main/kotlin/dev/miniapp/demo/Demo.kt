@@ -1,10 +1,14 @@
 package dev.miniapp.demo
 
+import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import dev.miniapp.screens.AssistantState
 import dev.miniapp.screens.CareState
 import dev.miniapp.screens.ChatLine
@@ -125,6 +129,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     private val steps = mutableListOf<List<HomeTile>>()
     private var talking: Job? = null
     private val work = mutableMapOf<String, Job>()
+    private val sent = mutableMapOf<String, Sent>()
     private var checking: Job? = null
     private var showing: Job? = null
 
@@ -132,7 +137,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
 
     private fun clear() {
         listOf(talking, checking, showing).forEach { it?.cancel() }
-        work.values.forEach { it.cancel() }; work.clear()
+        work.values.forEach { it.cancel() }; work.clear(); sent.clear()
         stack.clear(); stack.add(Screen.Home)
         today = null; marks.clear(); designs.clear(); names.clear(); made = emptyList(); versions.clear(); earlier.clear(); needs = emptyList(); myName = ""
         idea = ChatState(); theme = null; projects.clear(); remix = null; mix = Mix(LIFE, "sound"); shared = false; query = ""; filter = 0
@@ -274,24 +279,37 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     /** Types a sample sentence, word by word, into the box that is on the screen. */
     fun dictate() {
         talking?.cancel()
-        val work = (screen as? Screen.Work)?.project
-        val words = (if (work == null) SAY_IDEA else "Make them bigger.").split(' ')
-        talking = scope.launch { for (i in 0..words.size) { typing { it.copy(dictated = words.take(i).joinToString(" ")) }; delay(150) } }
+        val project = (screen as? Screen.Work)?.project?.let(projects::get)
+        val words = (if (project == null) SAY_IDEA else if (project.design.does.isEmpty()) "Remind me in the evening." else "Make them bigger.").split(' ')
+        talking = scope.launch { for (i in 0..words.size) { idea = idea.copy(dictated = words.take(i).joinToString(" ")); delay(170) } }
     }
-    fun type(text: String) = typing { it.copy(typed = text) }
-    fun photo() = typing { it.copy(photo = !it.photo, typed = if (!it.photo && it.typed.isEmpty()) "An app for these plants" else it.typed) }
+    fun type(text: String) { idea = idea.copy(typed = text) }
+    fun photo(photo: Bitmap?) { idea = idea.copy(photo = photo?.asImageBitmap()) }
     fun stopDictating() {
         talking?.cancel()
-        typing { it.copy(typed = listOf(it.typed, it.dictated.orEmpty()).filter { part -> part.isNotBlank() }.joinToString(" "), dictated = null) }
+        idea = idea.copy(typed = listOf(idea.typed, idea.dictated.orEmpty()).filter { it.isNotBlank() }.joinToString(" "), dictated = null)
     }
-    private fun typing(change: (ChatState) -> ChatState) { idea = change(idea) }
     fun send() {
         if (idea.dictated != null) stopDictating()
-        val text = idea.typed.trim()
-        if (text.isEmpty()) return
-        idea = ChatState()
+        val said = idea
+        val text = said.typed.trim()
         val open = (screen as? Screen.Work)?.project
-        if (open == null) start(text) else say(open, text)
+        // Words typed while an answer is on its way wait in the box.
+        if (text.isEmpty() && said.photo == null || projects[open]?.thinking == true) return
+        idea = ChatState()
+        if (open == null) start(text, said.photo) else say(open, text, said.photo)
+    }
+
+    /** What to return to if the person stops the answer. */
+    private class Sent(val before: Project?, val text: String, val photo: ImageBitmap?)
+
+    /** Takes the last message back. Its words return to the box, so they can be changed. */
+    fun stop(id: String) {
+        val last = sent[id] ?: return
+        if (projects[id]?.thinking != true) return
+        work[id]?.cancel()
+        idea = idea.copy(typed = idea.typed.ifEmpty { last.text }, photo = idea.photo ?: last.photo)
+        if (last.before != null) projects[id] = last.before else { back(); scope.launch { delay(600); projects.remove(id) } }
     }
 
     private fun edit(id: String, change: (Project) -> Project) { projects[id]?.let { projects[id] = change(it) } }
@@ -301,7 +319,16 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         work[id] = scope.launch { delay(millis); edit(id) { then(it).copy(thinking = false) } }
     }
     private fun Project.mine(text: String) = copy(lines = lines + ChatLine(text, true))
-    private fun Project.theirs(text: String) = copy(lines = lines + ChatLine(text, false))
+    private fun Project.theirs(text: String, does: String? = null) = copy(lines = lines + ChatLine(text, false, does = does))
+    /** Up to three things to try next. They depend on what is there now. */
+    private fun Project.ready(): Project {
+        val now = design
+        val ideas = listOfNotNull(
+            "Put it back".takeIf { step == 2 && at > 0 && lines.size > 2 }, "Remind me in the evening".takeIf { now.does.isEmpty() },
+            "Make them bigger".takeIf { now.scale < 1.1f && Part.THINGS !in kept }, "Make it calmer".takeIf { now.paint != 4 || now.ownPaint != null }, "Surprise me",
+        )
+        return copy(step = 2, answers = emptyList(), ideas = ideas.take(3))
+    }
     private fun Project.next(design: Design) = if (design == this.design) this else copy(versions = versions + design, at = versions.size)
 
     /** Two apps on the homepage never share a name. */
@@ -312,72 +339,140 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     private fun fresh() = "made${++count}"
 
     /** Draws a first version while the first question is on its way. */
-    fun start(text: String) {
+    fun start(text: String, photo: ImageBitmap? = null) {
         val glyph = glyphFor(text)
-        val first = Design(glyph, inked = false)
+        val first = colored(Design(glyph ?: Glyph.DAY, inked = false, scale = if (glyph == null) 0f else 1f), photo)
         val id = fresh()
-        projects[id] = Project(id, own(glyph.app), listOf(first), lines = listOf(ChatLine(text, true)))
+        projects[id] = Project(id, if (glyph == null) "New app" else own(glyph.app), listOf(first), lines = listOf(ChatLine(text, true, photo = photo)))
         theme = null
         go(Screen.Work(id))
+        sent[id] = Sent(null, text, photo)
+        val colors = if (first.ownPaint != null) "I took the colors from your photo. " else ""
         later(id, 1600) {
-            val others = listOf(Form.SHELF, Form.WHEEL, Form.GRID, Form.WAVE, Form.ONE).filter { form -> form != glyph.form }.take(2)
-            it.theirs("I'm starting with your ${glyph.many}, ${glyph.form.how}. Which way do you like?")
-                .copy(answers = (listOf(glyph.form) + others).map { form -> LOOKS.getValue(form) to first.copy(form = form) })
+            if (glyph != null) it.askForm(colors + "I'm starting with your ${glyph.many}, ${glyph.form.how}. Which way do you like?")
+            else it.copy(step = -1, answers = listOf(Glyph.DAY, Glyph.DOOR, Glyph.PERSON, Glyph.PLANT, Glyph.SHIRT).map { g -> KINDS.getValue(g) to first.copy(glyph = g, form = g.form, scale = 1f) })
+                .theirs(colors + "What will you keep in it? Pick the closest one, and we'll make it yours.")
         }
+    }
+    private fun Project.askForm(question: String): Project {
+        val own = design.glyph.form
+        val forms = listOf(own) + listOf(Form.SHELF, Form.WHEEL, Form.GRID, Form.WAVE, Form.ONE).filter { it != own }.take(2)
+        return theirs(question).copy(step = 0, answers = forms.map { LOOKS.getValue(it) to design.copy(form = it) })
+    }
+
+    private fun colored(design: Design, photo: ImageBitmap?, things: Boolean = true, ground: Boolean = true): Design {
+        val paint = photo?.let { paintFrom(it.asAndroidBitmap()) } ?: return design
+        return design.copy(ownPaint = if (things) paint else design.ownPaint, ownGround = if (ground) paint else design.ownGround)
     }
 
     private fun standAnswers(design: Design) = Stand.entries.map { it.title to design.copy(stand = it, inked = true) }
 
     /** The person picked one of the pictures. */
-    fun answer(id: String, i: Int, said: String? = null) {
+    fun answer(id: String, i: Int) {
         val project = projects[id] ?: return
         val (name, design) = project.answers.getOrNull(i) ?: return
-        edit(id) { it.mine(said ?: name).next(design) }
+        if (project.thinking) return
+        tick()
+        answer(id, design, ChatLine(name, true, picked = i))
+    }
+
+    private fun answer(id: String, design: Design, line: ChatLine) {
+        val project = projects[id] ?: return
+        sent[id] = Sent(project, if (line.picked == null) line.text else "", null)
+        // An empty sheet is not a version to go back to.
+        edit(id) { p ->
+            val next = if (p.step < 0) p.copy(versions = listOf(design), at = 0, name = own(design.glyph.app)) else p.next(design)
+            next.copy(lines = next.lines + line.copy(shows = next.at))
+        }
         if (project.stuck) { edit(id) { it.copy(stuck = false, answers = emptyList()) }; return check(id, 3) }
         later(id) {
-            if (it.step == 0) it.theirs("Good. How should the ones that need you stand out?").copy(step = 1, answers = standAnswers(it.design))
-            else it.theirs("That works. Tap any part of the drawing to change it, or tell me what's missing.").copy(step = 2, ideas = listOf("Surprise me", "Make it calmer"))
+            when (it.step) {
+                -1 -> it.askForm("Your ${it.design.glyph.many}, then. Which way do you like?")
+                0 -> it.theirs("Good. How should the ones that need you stand out?").copy(step = 1, answers = standAnswers(it.design))
+                1 -> it.theirs("That works. Tap any part of the drawing to change it, or tell me what's missing.").ready()
+                else -> it.theirs("Good, that's in. What else?").ready()
+            }
         }
     }
 
-    fun say(id: String, text: String) {
+    fun say(id: String, text: String, photo: ImageBitmap? = null) {
         val project = projects[id] ?: return
         if (project.thinking) return
-        val wish = wish(project, text)
-        if (project.answers.isNotEmpty()) {
+        val part = project.part?.first
+        val line = ChatLine(text, true, about = part?.let { if (it == Part.THINGS) project.design.glyph.many.replaceFirstChar(Char::uppercase) else "Background" }, photo = photo)
+        if (text == "Put it back" && project.at > 0) {
+            edit(id) { it.copy(lines = it.lines + line, at = it.at - 1, part = null).theirs("It's back to how it was. The other version is still up there.").ready() }
+            return tick()
+        }
+        val wish = if (text.isEmpty()) null else wish(project, text)
+        if (project.answers.isNotEmpty() && photo == null) {
             // Their own words answer the question too.
-            if (wish == null) return answer(id, 0, text)
-            edit(id) { it.copy(answers = listOf(text to wish.second)) }
-            return answer(id, 0, text)
+            val kind = if (project.step < 0) glyphFor(text) else null
+            val picked = kind?.let { project.answers.first().second.copy(glyph = it, form = it.form) } ?: named(project, text)
+            if (picked != null || wish != null) return answer(id, picked ?: wish!!.second, line)
         }
-        edit(id) { it.mine(text).copy(part = null) }
+        sent[id] = Sent(project, text, photo)
+        edit(id) { it.copy(lines = it.lines + line, part = null) }
         later(id) {
-            val (reply, design) = wish ?: ("I've noted that and worked it in. Is there anything else?" to it.design)
-            it.next(design).theirs(reply).copy(step = 2, ideas = listOf("Surprise me", "Make it calmer"))
+            val colored = colored(wish?.second ?: it.design, photo, Part.THINGS !in it.kept, Part.GROUND !in it.kept)
+            when {
+                photo != null -> {
+                    val next = it.next(colored).theirs(if (colored == it.design) "I can't find a strong color in this photo, so I left the colors alone." else "I took the colors from your photo.")
+                    if (project.step >= 2) next.ready()
+                    else next.copy(answers = project.answers.map { (name, d) -> name to d.copy(ownPaint = colored.ownPaint, ownGround = colored.ownGround) })
+                }
+                wish != null -> it.next(wish.second).theirs(wish.first, (wish.second.does - it.design.does.toSet()).firstOrNull()).ready()
+                project.step < 2 -> it.theirs("I'm not sure which one you mean. Tap the closest one, and we can change it after.").copy(answers = project.answers)
+                else -> it.theirs("I'm not sure how to show that. Is it one of these? You can also say it another way.").copy(answers = guesses(it))
+            }
         }
+    }
+
+    /** "The second one", or the name under a picture. */
+    private fun named(project: Project, text: String): Design? {
+        val said = text.lowercase()
+        val place = listOf("first one", "second", "third").indexOfFirst { it in said }.takeIf { it >= 0 }
+        return (project.answers.getOrNull(place ?: -1) ?: project.answers.firstOrNull { it.first.lowercase().removePrefix("a ").removePrefix("on a ") in said })?.second
+    }
+
+    /** Three different directions, each a real change to what is there. */
+    private fun guesses(project: Project): List<Pair<String, Design>> {
+        val now = project.design
+        val form = listOf(Form.ONE, Form.WHEEL, Form.SHELF).first { it != now.form }
+        val things = listOf(LOOKS.getValue(form) to now.copy(form = form), if (now.stand == Stand.FIRST) "By color" to now.copy(stand = Stand.COLOR) else "They come first" to now.copy(stand = Stand.FIRST))
+        val ground = "Another background" to now.grounded((now.ground + 1) % 5)
+        return (if (Part.THINGS in project.kept) emptyList() else things) + (if (Part.GROUND in project.kept) emptyList() else listOf(ground))
     }
 
     /** Understands a handful of wishes. Parts that should stay as they are never change. */
     private fun wish(project: Project, text: String): Pair<String, Design>? {
         val said = text.lowercase()
+        val words = said.split(Regex("[^a-z]+"))
         val now = project.design
         val things = Part.THINGS !in project.kept
         val ground = Part.GROUND !in project.kept
+        val behind = project.part?.first == Part.GROUND || "background" in said
         val many = now.glyph.many
-        fun has(vararg words: String) = words.any { it in said }
-        val form = when { has("wheel", "spin") -> Form.WHEEL; has("year", "calendar", "grid") -> Form.GRID; has("shelf") -> Form.SHELF; has("wave") -> Form.WAVE; has("clock", "circle") -> Form.RING; has("one at a time") -> Form.ONE; else -> null }
+        fun has(vararg starts: String) = starts.any { start -> if (' ' in start) start in said else words.any { it.startsWith(start) } }
+        fun does(fact: String, reply: String) = if (fact in now.does) "It already does that." to now else reply to now.copy(does = now.does + fact)
+        val form = when { has("wheel", "spin") -> Form.WHEEL; has("year", "calendar", "grid") -> Form.GRID; has("shelf", "shelves") -> Form.SHELF; has("wave") -> Form.WAVE; has("clock", "circle") -> Form.RING; has("one at a time") -> Form.ONE; else -> null }
+        val paint = when { has("green") -> 0; has("blue", "teal") -> 1; has("pink", "purple", "red", "berry") -> 2; has("orange", "yellow", "gold") -> 3; has("black", "gray", "grey") -> 4; else -> null }
         return when {
-            has("surprise") -> "How about this? You can slide back if you liked it before." to now.copy(
-                form = if (things) Form.entries[(now.form.ordinal + 2) % Form.entries.size] else now.form,
-                paint = if (things) (now.paint + 1) % PAINTS.size else now.paint, ground = if (ground) (now.ground + 2) % 5 else now.ground,
-            )
-            has("calm", "quiet") -> "Calmer now, with fewer colors." to now.copy(paint = if (things) 4 else now.paint, ground = if (ground) 4 else now.ground)
-            has("dark", "night") -> "It's night in there now." to now.copy(ground = if (ground) NIGHT else now.ground)
-            !things && (form != null || has("big", "small", "color", "first", "top")) -> "You asked me to keep the $many as they are, so I left them alone." to now
+            has("remind", "notif", "alarm") -> if (has("morning")) does("Reminds you at 8:00", "I'll remind you every morning, but only if something needs you.") else does("Reminds you at 19:00", "I'll remind you every evening, but only if something needs you.")
+            has("weather", "rain") -> does("Checks the weather first", "It looks at the weather before it tells you.")
+            has("streak", "count", "how many") -> does("Counts the days in a row", "It counts how many days in a row you kept up.")
+            has("surprise") -> "How about this? If you liked it better before, slide back." to now.let { if (things) it.copy(form = Form.entries[(it.form.ordinal + 2) % Form.entries.size]).painted(it.paint + 1) else it }
+                .let { if (ground) it.grounded((it.ground + 2) % 5) else it }
+            has("calm", "quiet") -> "Calmer now, with fewer colors." to now.let { if (things) it.painted(4) else it }.let { if (ground) it.grounded(4) else it }
+            behind && !ground || !behind && !things && (form != null || paint != null || has("big", "small", "color", "first", "top")) -> "You asked me to keep that as it is, so I left it alone." to now
+            has("dark", "night") -> if (ground) "It's night in there now." to now.grounded(NIGHT) else "You asked me to keep the background as it is, so I left it alone." to now
+            behind && paint != null -> "The background is different now." to now.grounded(paint)
+            behind && has("color", "change", "other") -> "The background is different now." to now.grounded((now.ground + 1) % 5)
+            paint != null -> "The $many have that color now." to now.painted(paint)
             has("first", "top") -> "The ones that need you come first now." to now.copy(stand = Stand.FIRST)
-            has("bigger", "larger") -> "The $many are bigger now." to now.copy(scale = (now.scale + 0.2f).coerceAtMost(1.4f))
-            has("smaller") -> "The $many are smaller now." to now.copy(scale = (now.scale - 0.2f).coerceAtLeast(0.6f))
-            has("color") -> "Here's another color." to now.copy(paint = (now.paint + 1) % PAINTS.size)
+            has("big", "larger") -> if (now.scale >= 1.4f) "The $many can't get bigger without touching each other." to now else "The $many are bigger now." to now.copy(scale = (now.scale + 0.2f).coerceAtMost(1.4f))
+            has("small") -> if (now.scale <= 0.6f) "The $many would be hard to tap if they were any smaller." to now else "The $many are smaller now." to now.copy(scale = (now.scale - 0.2f).coerceAtLeast(0.6f))
+            has("color") -> "Here's another color." to now.painted(now.paint + 1)
             form != null -> "Here they are, ${form.how}." to now.copy(form = form)
             else -> null
         }
@@ -400,8 +495,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
             when (idea) {
                 "Bigger" -> now.copy(scale = (now.scale + 0.2f).coerceAtMost(1.4f))
                 "Smaller" -> now.copy(scale = (now.scale - 0.2f).coerceAtLeast(0.6f))
-                "Another color" -> if (p.part?.first == Part.GROUND) now.copy(ground = (now.ground + 1) % 5) else now.copy(paint = (now.paint + 1) % PAINTS.size)
-                "Night" -> now.copy(ground = NIGHT)
+                "Another color" -> if (p.part?.first == Part.GROUND) now.grounded((now.ground + 1) % 5) else now.painted(now.paint + 1)
+                "Night" -> now.grounded(NIGHT)
                 else -> now.copy(form = Form.entries[(now.form.ordinal + 1) % Form.entries.size])
             },
         )
@@ -480,8 +575,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         val r = remix ?: return
         val id = fresh()
         val name = remixName()
-        projects[id] = Project(id, name, listOf(startOf(r.from), r.design).distinct().let { it }, at = if (startOf(r.from) == r.design) 0 else 1, step = 2, ideas = listOf("Surprise me", "Make it calmer"))
-            .theirs("Your own copy of ${nameOf(r.from)}. What else should change?")
+        projects[id] = Project(id, name, listOf(startOf(r.from), r.design).distinct().let { it }, at = if (startOf(r.from) == r.design) 0 else 1, step = 2)
+            .theirs("Your own copy of ${nameOf(r.from)}. What else should change?").ready()
         back(); go(Screen.Work(id))
         if (!talk) finish(id)
     }
@@ -506,6 +601,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         val design = mixed()
         projects[id] = Project(id, own(titleOf(design)), listOf(design.copy(inked = false)))
         back(); go(Screen.Work(id))
+        sent[id] = Sent(null, "", null)
         later(id) { it.theirs("${nameOf(mix.first)} and ${nameOf(mix.second)}, in one app. How should the ones that need you stand out?").copy(step = 1, answers = standAnswers(it.design)) }
     }
     fun titleOf(design: Design) = if (design.form == design.glyph.form) design.glyph.app else "A ${design.form.noun} of ${design.glyph.many.replaceFirstChar { it.uppercase() }}"
@@ -545,8 +641,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun change(id: String, to: Design? = null) {
         val project = fresh()
         val now = startOf(id)
-        projects[project] = Project(project, nameOf(id), listOfNotNull(now, to), at = if (to == null) 0 else 1, step = 2, ideas = listOf("Surprise me", "Make it calmer"), target = id)
-            .theirs("This is ${nameOf(id)} as it is now. What should change?")
+        projects[project] = Project(project, nameOf(id), listOfNotNull(now, to), at = if (to == null) 0 else 1, step = 2, target = id)
+            .theirs("This is ${nameOf(id)} as it is now. What should change?").ready()
         go(Screen.Work(project))
     }
     fun goBackTo(id: String, version: Int) {
@@ -654,6 +750,8 @@ private val LOOKS = mapOf(
     Form.SHELF to "On a shelf", Form.GRID to "A whole year", Form.WHEEL to "A wheel", Form.RING to "Around a clock", Form.WAVE to "In a wave", Form.ARC to "Across the sky", Form.ONE to "One at a time",
 )
 fun lookOf(form: Form) = LOOKS.getValue(form)
+/** What an idea could be about, when its words don't say. */
+private val KINDS = mapOf(Glyph.DAY to "My days", Glyph.DOOR to "Places", Glyph.PERSON to "People", Glyph.PLANT to "Plants", Glyph.SHIRT to "My things")
 private const val SAY_IDEA = "Tell me which of my plants needs water today."
 private val COMMON = setOf("app", "that", "the", "for", "and", "with", "who", "which", "something", "make", "tells", "tell", "helps", "help", "our", "your")
 val CHECKS = listOf("Drawing your app", "Remembering what you save", "Making it easy to tap", "Making text easy to read", "Trying it with the assistant")

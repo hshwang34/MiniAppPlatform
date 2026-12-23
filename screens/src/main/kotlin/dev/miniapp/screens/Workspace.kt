@@ -1,7 +1,12 @@
 package dev.miniapp.screens
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -13,19 +18,23 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +46,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -45,20 +55,23 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -79,6 +92,7 @@ import dev.miniapp.design.QuietButton
 import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import kotlinx.coroutines.delay
 
 /** An app the person started and has not finished. */
 data class Unfinished(val id: String, val name: String, val line: String)
@@ -91,7 +105,7 @@ fun MakeStartScreen(
     pair: @Composable () -> Unit, art: @Composable (String) -> Unit,
 ) = Frame("Make", bar = true) {
     Heading(theme ?: "What do you want to make?", Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
-    Composer(chat, actions, "An app that…")
+    Composer(chat, actions, "An app that…", tall = true)
     Scrolling {
         if (unfinished.isNotEmpty()) {
             Heading("Not finished yet", Modifier.padding(bottom = Space.M.dp))
@@ -133,14 +147,15 @@ data class Pointed(val part: String, val x: Float, val y: Float, val ideas: List
 data class WorkState(
     val name: String, val chat: ChatState, val thinking: Boolean, val answers: List<String>, val ideas: List<String>,
     val versions: Int, val at: Int, val pointed: Pointed?, val kept: List<String>, val canFinish: Boolean,
-    val check: String? = null, val checksDone: Int = 0, val checks: Int = 0, val ready: Boolean = false,
+    val does: List<String> = emptyList(), val check: String? = null, val checksDone: Int = 0, val checks: Int = 0, val ready: Boolean = false,
 )
 
 class WorkActions(
     val chat: ChatActions, val back: () -> Unit, val answer: (Int) -> Unit, val say: (String) -> Unit, val show: (Int) -> Unit,
     /** Changes the part that was pointed at. */
     val change: (String) -> Unit, val keep: () -> Unit, val leavePart: () -> Unit,
-    val finish: () -> Unit, val place: () -> Unit, val share: () -> Unit,
+    /** Takes back what was just said, while the answer is on its way. */
+    val stop: () -> Unit, val finish: () -> Unit, val place: () -> Unit, val share: () -> Unit,
 )
 
 /** The app is drawn at the top and changes with every answer. The talk is under it. */
@@ -172,15 +187,20 @@ fun WorkspaceScreen(
         when {
             state.ready -> Column(Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Heading("${state.name} is ready", style = MaterialTheme.typography.headlineLarge)
-                Text("What you save in it stays on this phone. You can change the app any time.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                for (fact in state.does) Does(fact, Modifier.padding(top = Space.S.dp))
+                Text("What you save in it stays on this phone. You can change the app any time.", Modifier.padding(top = Space.S.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             state.check != null -> Checking(state)
             else -> {
-                Talk(state, actions, answer)
-                AnimatedContent(state.pointed, transitionSpec = { (fadeIn(tween(MotionMillis.MOVE)) + slideInVertically(tween(MotionMillis.MOVE)) { it / 3 }) togetherWith fadeOut(tween(MotionMillis.TAP)) }, label = "part") { part ->
-                    if (part == null) Composer(state.chat, actions.chat, if (state.canFinish) "Say what to change, or tap a part" else "Answer in your own words")
-                    else PartPanel(part, actions)
-                }
+                var boxTop by remember { mutableFloatStateOf(0f) }
+                Talk(state, actions, { boxTop }, version, answer)
+                Composer(
+                    state.chat, actions.chat,
+                    when { state.pointed != null -> "Say what to change about it"; state.thinking -> "One moment"; state.canFinish -> "Say what to change, or tap a part"; else -> "Or say it in your own words" },
+                    Modifier.onGloballyPositioned { boxTop = it.positionInRoot().y },
+                    stop = actions.stop.takeIf { state.thinking },
+                    about = state.pointed?.let { part -> { About(part, actions) } },
+                )
             }
         }
     }
@@ -199,21 +219,26 @@ private fun Pin(pointed: Pointed) {
     }
 }
 
+/** The part that was pointed at sits in the message box, so the next words are about it. The usual changes are one tap away. */
 @Composable
-private fun PartPanel(part: Pointed, actions: WorkActions) = Surface(
-    Modifier.padding(horizontal = Space.L.dp, vertical = Space.S.dp).fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer,
-) {
-    Column(Modifier.padding(start = Space.L.dp, top = Space.S.dp, end = Space.S.dp, bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Heading(part.part, Modifier.weight(1f), MaterialTheme.typography.titleSmall)
-            IconAction(R.drawable.ic_close, "Done", onClick = actions.leavePart)
-        }
-        if (part.kept) Support("Stays like this when other things change")
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-            if (!part.kept) for (idea in part.ideas) SmallButton(idea, { actions.change(idea) }, "$idea. ${part.part}")
-            SmallButton(if (part.kept) "Let it change again" else "Keep it like this", actions.keep)
-        }
+private fun About(part: Pointed, actions: WorkActions) = Column(Modifier.padding(start = Space.S.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(12.dp).border(2.dp, LocalPlatformColors.current.draftLine, CircleShape))
+        Text(part.part, Modifier.weight(1f).padding(start = Space.S.dp), style = MaterialTheme.typography.titleSmall)
+        SmallButton(if (part.kept) "Let it change" else "Keep as it is", actions.keep, "${if (part.kept) "Let it change" else "Keep as it is"}. ${part.part}")
+        IconAction(R.drawable.ic_close, "Done", onClick = actions.leavePart)
     }
+    if (part.kept) Support("It stays like this when other things change.", Modifier.padding(bottom = Space.S.dp))
+    else Row(Modifier.fillMaxWidth().padding(top = Space.XS.dp).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+        for (idea in part.ideas) SmallButton(idea, { actions.change(idea) }, "$idea. ${part.part}")
+    }
+}
+
+/** Something the app does that its drawing can't show. */
+@Composable
+private fun Does(text: String, modifier: Modifier = Modifier) = Row(modifier, Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
+    Box(Modifier.size(8.dp).background(LocalPlatformColors.current.ink, CircleShape))
+    Text(text, style = MaterialTheme.typography.titleSmall)
 }
 
 /** Every version, side by side. Dragging across them plays the changes forward and back. */
@@ -231,9 +256,12 @@ private fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Compo
             },
         Arrangement.spacedBy(Space.S.dp),
     ) {
+        val before = remember { count }
         repeat(count) { i ->
+            val grown = remember { Animatable(if (i < before) 1f else 0.4f) }
+            LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
             Box(
-                Modifier.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
+                Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
                     .border(if (i == at) 2.5.dp else 1.dp, if (i == at) colors.ink else colors.line, RoundedCornerShape(10.dp))
                     .semantics { contentDescription = "Version ${i + 1}" },
             ) { version(i) }
@@ -241,59 +269,123 @@ private fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Compo
     }
 }
 
+/** What was asked last. It stays the same while its pictures leave the screen. */
+private data class Question(val line: Int, val names: List<String>)
+
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, answer: @Composable (Int) -> Unit) {
+private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, boxTop: () -> Float, version: @Composable (Int) -> Unit, answer: @Composable (Int) -> Unit) {
+    val lines = state.chat.lines
     val scroll = rememberScrollState()
     // Lines that were already read appear at once when the person comes back.
     var read by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(state.chat.lines.size, state.thinking, state.answers) {
-        kotlinx.coroutines.delay(60)
-        scroll.animateScrollTo(scroll.maxValue, tween(MotionMillis.INK_IN))
-        read = state.chat.lines.size
-    }
-    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
-        state.chat.lines.forEachIndexed { i, line -> androidx.compose.runtime.key(i) { if (line.mine) Mine(line.text, i >= read) else Theirs(line.text, i >= read) } }
-        AnimatedVisibility(state.thinking) { Drawing() }
-        if (!state.thinking && state.answers.isNotEmpty()) Rise(true) { PictureChoices(state.answers, -1, actions.answer, answer) }
-        if (!state.thinking && state.ideas.isNotEmpty()) Rise(true) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) { for (idea in state.ideas) SmallButton(idea, { actions.say(idea) }) }
+    // Pictures and ideas wait until the words before them are there.
+    var said by remember { mutableIntStateOf(0) }
+    LaunchedEffect(lines.size) { delay(60); read = lines.size }
+    LaunchedEffect(scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue, tween(MotionMillis.MOVE)) }
+    val settled = !state.thinking && said >= lines.size
+    var question by remember { mutableStateOf(Question(lines.size, state.answers)) }
+    if (state.answers.isNotEmpty() && !state.thinking) question = Question(lines.size, state.answers)
+
+    SharedTransitionLayout(Modifier.weight(1f).fillMaxWidth()) {
+        // A picture that was picked moves from the question into the answer.
+        val move: @Composable AnimatedVisibilityScope.(String) -> Modifier = { key ->
+            Modifier.sharedBounds(rememberSharedContentState(key), this, boundsTransform = { _, _ -> tween(MotionMillis.MOVE + 80) })
         }
-        if (state.kept.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            Support("Kept as they are: ${state.kept.joinToString(", ").lowercase()}", Modifier.padding(start = Space.S.dp))
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
+            lines.forEachIndexed { i, line ->
+                key(i) {
+                    if (!line.mine) Theirs(line, i >= read) { said = maxOf(said, i + 1) }
+                    else if (line.picked != null) Rise(i >= read, Modifier.align(Alignment.End)) {
+                        Bubble(line) { line.shows?.let { at -> Box(move("$i ${line.picked}").size(112.dp, 84.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Show this version") { actions.show(at) }) { version(at) } } }
+                    } else Flying(i >= read, boxTop, Modifier.align(Alignment.End)) { Bubble(line) }
+                }
+            }
+            AnimatedVisibility(
+                settled && state.answers.isNotEmpty(), enter = expandVertically(tween(MotionMillis.MOVE)) + fadeIn(tween(MotionMillis.TAP)), exit = fadeOut(tween(MotionMillis.TAP)) + shrinkVertically(tween(MotionMillis.MOVE)),
+            ) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+                    question.names.forEachIndexed { i, name ->
+                        // One after the other, from the left.
+                        val here = remember(question) { Animatable(0f) }
+                        LaunchedEffect(here) { here.animateTo(1f, tween(MotionMillis.MOVE, i * 70)) }
+                        Column(
+                            Modifier.graphicsLayer { alpha = here.value; translationY = (1 - here.value) * 24.dp.toPx() }.width(124.dp).tappable { if (settled) actions.answer(i) },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(this@AnimatedVisibility.move("${question.line} $i").fillMaxWidth().height(93.dp).clip(MaterialTheme.shapes.medium).border(1.dp, LocalPlatformColors.current.line, MaterialTheme.shapes.medium)) { answer(i) }
+                            Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(state.thinking, enter = fadeIn(tween(MotionMillis.MOVE)), exit = fadeOut(tween(0))) { Drawing() }
+            if (settled && state.ideas.isNotEmpty()) Rise(true) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) { for (idea in state.ideas) SmallButton(idea, { actions.say(idea) }) }
+            }
+            if (state.kept.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_lock), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Support("Kept as they are: ${state.kept.joinToString(", ").lowercase()}", Modifier.padding(start = Space.S.dp))
+            }
         }
     }
 }
 
 @Composable
-private fun Rise(fresh: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Rise(fresh: Boolean, modifier: Modifier = Modifier, content: @Composable AnimatedVisibilityScope.() -> Unit) {
     val shown = remember { MutableTransitionState(!fresh) }
     shown.targetState = true
-    AnimatedVisibility(shown, modifier, enter = fadeIn(tween(MotionMillis.MOVE)) + slideInVertically(tween(MotionMillis.MOVE)) { it / 2 }) { content() }
+    AnimatedVisibility(shown, modifier, enter = fadeIn(tween(MotionMillis.MOVE)) + slideInVertically(tween(MotionMillis.MOVE)) { it / 4 }, content = content)
+}
+
+/** Words leave the message box and travel to their place in the talk. */
+@Composable
+private fun Flying(fresh: Boolean, from: () -> Float, modifier: Modifier, content: @Composable () -> Unit) {
+    val way = remember { Animatable(if (fresh) 1f else 0f) }
+    var top by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(way) { way.animateTo(0f, tween(MotionMillis.MOVE + 80)) }
+    Box(modifier.onGloballyPositioned { top = it.positionInRoot().y }) {
+        Box(Modifier.graphicsLayer { translationY = way.value * (from() - top).coerceAtLeast(0f) }) { content() }
+    }
 }
 
 @Composable
-private fun ColumnScope.Mine(text: String, fresh: Boolean) = Rise(fresh, Modifier.align(Alignment.End).padding(start = Space.XXL.dp)) {
-    Surface(shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
-        Text(text, Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp))
+private fun Bubble(line: ChatLine, picture: (@Composable () -> Unit)? = null) = Surface(
+    Modifier.padding(start = Space.XXL.dp), shape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+) {
+    Column(Modifier.padding(if (picture != null || line.photo != null) Space.S.dp else 0.dp)) {
+        picture?.invoke()
+        line.photo?.let { Image(it, "Your photo", Modifier.size(168.dp, 126.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop) }
+        if (line.text.isNotEmpty()) Column(Modifier.padding(horizontal = if (picture != null) Space.S.dp else Space.L.dp, vertical = if (picture != null) Space.XS.dp else Space.M.dp)) {
+            line.about?.let { Support(it) }
+            Text(line.text)
+        }
     }
 }
 
 /** The words arrive one after another. Their space is there from the start, so nothing jumps. */
 @Composable
-private fun Theirs(text: String, fresh: Boolean) {
+private fun Theirs(line: ChatLine, fresh: Boolean, onSaid: () -> Unit) {
+    val text = line.text
     val words = remember(text) { text.split(' ') }
     val said = remember(text) { Animatable(if (fresh) 0f else words.size.toFloat()) }
-    LaunchedEffect(said) { said.animateTo(words.size.toFloat(), tween(words.size * 45, easing = LinearEasing)) }
-    Text(
-        buildAnnotatedString {
-            words.forEachIndexed { i, word ->
-                if (i > 0) append(' ')
-                if (i < said.value) append(word) else withStyle(SpanStyle(Color.Transparent)) { append(word) }
-            }
-        },
-        Modifier.padding(end = Space.XL.dp).semantics { liveRegion = LiveRegionMode.Polite },
-    )
+    val done by rememberUpdatedState(onSaid)
+    LaunchedEffect(said) { said.animateTo(words.size.toFloat(), tween((words.size * 38).coerceAtMost(900), easing = LinearEasing)); done() }
+    val ink = MaterialTheme.colorScheme.onBackground
+    Column(Modifier.padding(end = Space.XL.dp)) {
+        Text(
+            buildAnnotatedString {
+                words.forEachIndexed { i, word ->
+                    if (i > 0) append(' ')
+                    // The newest words are still faint.
+                    val there = ((said.value - i) / 3).coerceIn(0f, 1f).let { if (said.value >= words.size) 1f else it }
+                    withStyle(SpanStyle(ink.copy(alpha = there))) { append(word) }
+                }
+            },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        line.does?.let { if (said.value >= words.size) Rise(fresh) { Does(it, Modifier.padding(top = Space.S.dp)) } }
+    }
 }
 
 /** A line being drawn, while the next answer is on its way. */

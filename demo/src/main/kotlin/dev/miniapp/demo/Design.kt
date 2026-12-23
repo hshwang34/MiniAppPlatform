@@ -79,9 +79,18 @@ enum class Stand(val title: String) { COLOR("By color"), SIZE("By size"), FIRST(
 data class Design(
     val glyph: Glyph, val form: Form = glyph.form, val stand: Stand = Stand.COLOR, val paint: Int = glyph.paint, val ground: Int = glyph.ground,
     val scale: Float = 1f, val inked: Boolean = true,
-)
+    /** Colors from a photo, for the things and for the background. */
+    val ownPaint: Paint? = null, val ownGround: Paint? = null,
+    /** What the app does that a drawing can't show. */
+    val does: List<String> = emptyList(),
+) {
+    val colors get() = ownPaint ?: PAINTS[paint]
+    fun ground(dark: Boolean) = ownGround?.let { if (dark) it.dark else it.light } ?: groundOf(ground, dark)
+    fun painted(index: Int) = copy(paint = index % PAINTS.size, ownPaint = null)
+    fun grounded(index: Int) = copy(ground = index, ownGround = null)
+}
 
-class Paint(val name: String, val main: Color, val second: Color, val accent: Color)
+class Paint(val name: String, val main: Color, val second: Color, val accent: Color, val light: Color = Color.Unspecified, val dark: Color = Color.Unspecified)
 
 val PAINTS = listOf(
     Paint("Leaf", Color(0xFF3F8A5B), Color(0xFF9BA79C), Color(0xFFE07A4F)),
@@ -117,7 +126,8 @@ private val PHASES = List(7) { i ->
 /** How many things are drawn. A year or a wave is always whole. The others show what the app holds. */
 private fun Design.drawn(form: Form) = if (form == Form.GRID || form == Form.WAVE || form == Form.ARC) form.count else minOf(form.count, glyph.items.size)
 
-private fun across(w: Float, h: Float, n: Float) = if (w > h * 2 && n > 6.5f) 5 else 3
+/** 0 for three on a shelf, 1 for five. In between only while the picture changes its height. */
+private fun wide(w: Float, h: Float, n: Float) = if (n > 6.5f) ((w / h - 1.95f) / 0.2f).coerceIn(0f, 1f) else 0f
 
 /** Where thing [i] of [n] goes, as x, y and half its size. Things the layout has no room for shrink to nothing. */
 private fun place(form: Form, i: Int, n: Float, w: Float, h: Float, spin: Float): Triple<Float, Float, Float> {
@@ -127,10 +137,13 @@ private fun place(form: Form, i: Int, n: Float, w: Float, h: Float, spin: Float)
     val (at, half) = when (form) {
         Form.GRID -> { val s = minOf(w / 7, h / 4); Offset(w / 2 + (k % 7 - 3) * s, h / 2 + (k / 7 - 1.5f) * s) to s * 0.44f }
         Form.SHELF -> {
-            val across = across(w, h, n)
-            val rows = maxOf(n / across, ceil(n / across - 0.01f))
-            val s = minOf(w / across, h / rows)
-            Offset(w / across * (k % across + 0.5f), h / 2 + (k / across - (rows - 1) / 2) * s) to s * 0.46f
+            fun on(across: Int): Pair<Offset, Float> {
+                val rows = maxOf(n / across, ceil(n / across - 0.01f))
+                val s = minOf(w / across, h / rows)
+                return Offset(w / across * (k % across + 0.5f), h / 2 + (k / across - (rows - 1) / 2) * s) to s * 0.46f
+            }
+            val (a, sizeA) = on(3); val (b, sizeB) = on(5); val t = wide(w, h, n)
+            a + (b - a) * t to sizeA + (sizeB - sizeA) * t
         }
         Form.WHEEL -> around((k * 360f / n - 90f) * PI.toFloat() / 180 + spin, small * 0.36f) to small * 0.13f
         Form.RING -> around((k * 360f / n - 90f) * PI.toFloat() / 180, small * 0.41f) to small * 0.085f
@@ -160,9 +173,9 @@ fun DesignArt(
 ) {
     val dark = isSystemInDarkTheme()
     val slow = tween<Float>(MotionMillis.INK_IN)
-    val paint = PAINTS[design.paint]
-    val ground by animateColorAsState(groundOf(design.ground, dark), tween(MotionMillis.INK_IN), label = "ground")
-    val lift = if (groundOf(design.ground, dark).luminance() < 0.2f) 0.3f else 0f
+    val paint = design.colors
+    val ground by animateColorAsState(design.ground(dark), tween(MotionMillis.INK_IN), label = "ground")
+    val lift = if (design.ground(dark).luminance() < 0.2f) 0.3f else 0f
     val main by animateColorAsState(lerp(paint.main, Color.White, lift), tween(MotionMillis.INK_IN), label = "main")
     val second by animateColorAsState(paint.second, tween(MotionMillis.INK_IN), label = "second")
     val accent by animateColorAsState(lerp(paint.accent, Color.White, lift / 2), tween(MotionMillis.INK_IN), label = "accent")
@@ -206,12 +219,14 @@ fun DesignArt(
             val shelf = forms[Form.SHELF.ordinal].value
             if (shelf > 0f && ink > 0f) {
                 val n = counts[Form.SHELF.ordinal].value
-                val across = across(size.width, size.height, n)
-                val rows = ceil(n / across - 0.01f).toInt()
-                val s = minOf(size.width / across, size.height / rows)
-                for (r in 0 until rows) {
-                    val y = size.height / 2 + (r - (rows - 1) / 2f) * s + s * 0.41f
-                    drawLine(second, Offset(size.width / 2 * (1 - shelf), y), Offset(size.width / 2 * (1 + shelf), y), 1.5.dp.toPx(), StrokeCap.Round, alpha = 0.6f * ink)
+                val t = wide(size.width, size.height, n)
+                for ((across, there) in listOf(3 to 1 - t, 5 to t)) {
+                    val rows = ceil(n / across - 0.01f).toInt()
+                    val s = minOf(size.width / across, size.height / rows)
+                    if (there > 0f) for (r in 0 until rows) {
+                        val y = size.height / 2 + (r - (rows - 1) / 2f) * s + s * 0.41f
+                        drawLine(second, Offset(size.width / 2 * (1 - shelf), y), Offset(size.width / 2 * (1 + shelf), y), 1.5.dp.toPx(), StrokeCap.Round, alpha = 0.6f * ink * there)
+                    }
                 }
             }
             val wheel = forms[Form.WHEEL.ordinal].value

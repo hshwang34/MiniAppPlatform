@@ -198,6 +198,7 @@ fun SampleApp(demo: Demo, id: String) = Column(Modifier.fillMaxSize().verticalSc
     Surface(Modifier.fillMaxWidth().height(if (id == LIFE) 150.dp else 220.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
         Widget(demo, id, wide = true)
     }
+    for (fact in design?.does.orEmpty()) Text(fact, style = MaterialTheme.typography.titleSmall)
     if (id == LIFE) {
         Heading("How was today?", Modifier.padding(top = 8.dp), MaterialTheme.typography.headlineLarge)
         MOODS.forEachIndexed { i, mood ->
@@ -218,7 +219,7 @@ fun SampleApp(demo: Demo, id: String) = Column(Modifier.fillMaxSize().verticalSc
             Modifier.fillMaxWidth().toggleable(!open, role = Role.Checkbox) { demo.mark(id, i) }.heightIn(min = 56.dp),
             Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
         ) {
-            val color by animateColorAsState(PAINTS[design.paint].let { if (open) it.accent else it.main }, tween(MotionMillis.MOVE), label = "item")
+            val color by animateColorAsState(design.colors.let { if (open) it.accent else it.main }, tween(MotionMillis.MOVE), label = "item")
             Box(Modifier.size(14.dp).background(color, CircleShape))
             Text(item, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             Text(if (open) design.glyph.todo else design.glyph.done, style = MaterialTheme.typography.bodySmall)

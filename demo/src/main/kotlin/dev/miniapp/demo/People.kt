@@ -33,8 +33,8 @@ val SHARED = listOf(
     Shared("days", "Days Until", "Priya", "Counts down to what you're looking forward to.", listOf("How long until Lisbon?", "Add Theo's birthday"), "Names and dates.", 3890, 24, "daily", Design(Glyph.DAY, Form.RING, paint = 3, ground = 3), ownPicture = true),
 )
 
-/** Works out what an idea is about. */
-fun glyphFor(idea: String): Glyph {
+/** Works out what an idea is about, or null if none of the samples fits. */
+fun glyphFor(idea: String): Glyph? {
     val words = idea.lowercase().split(Regex("[^a-z]+"))
-    return Glyph.entries.firstOrNull { glyph -> glyph.words.split(' ').any { key -> words.any { it.startsWith(key) } } } ?: Glyph.DAY
+    return Glyph.entries.firstOrNull { glyph -> glyph.words.split(' ').any { key -> words.any { it.startsWith(key) } } }
 }
