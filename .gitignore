@@ -17,3 +17,5 @@ node_modules/
 *.key
 *.pem
 *.miniapp
+dist/
+!core/src/test/resources/node-signed.miniapp
