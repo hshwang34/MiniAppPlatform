@@ -486,3 +486,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The owner chose these two candidates on 2026-12-23, after a comparison of published results. Most scores come from the makers of the models, and an outside, partial run of the same test gave LFM3 54. In our own first test of 30 requests, on a laptop, LFM3 got 23 right and 28 with thinking, and MiniCPM5 got 20 and 22. Thinking took about three times as long. A larger test comes next, and nothing has run on a phone yet. LFM3 has a license of its own that excludes commercial use by companies with 10 million dollars or more in yearly revenue. So the model stays a separate download that can be replaced, and is never part of this repository.
 
 **Evidence:** [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B), [Outside test of LFM3](https://huggingface.co/fabriciocarraro/LFM3-1.7B-BR), [MiniCPM5 2B](https://huggingface.co/openbmb/MiniCPM5-2B), [Study of small models in a home](https://arxiv.org/abs/2610.09021), [Study of choosing among 70 tools](https://arxiv.org/abs/2609.18672)
+
+## D-041: When two apps fit a request, use the likelier one and offer Undo
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** On a phone with many apps, some requests fit two of them. "Slept seven hours last night" fits a sleep app, and also an app for resting the eyes that keeps sleep as well. The assistant can ask, or decide by itself.
+
+- **Use the likelier app, and ask only when it is a real tie** (chosen): Fewer questions, and it fits saving at once with an easy undo. Now and then something lands in the wrong app, so the answer has to name the app
+- Always ask: Nothing lands in the wrong app, but it interrupts often on a phone with many apps
+
+**Why:** The owner chose this on 2026-12-23. An app is likelier when its main purpose fits, while the other app keeps such a thing only on the side. When both fit equally, the assistant asks before it saves. To answer a question it may look in both, because looking changes nothing. How the assistant tells the two cases apart is still open.
