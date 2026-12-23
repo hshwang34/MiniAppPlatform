@@ -497,3 +497,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Always ask: Nothing lands in the wrong app, but it interrupts often on a phone with many apps
 
 **Why:** The owner chose this on 2026-12-23. An app is likelier when its main purpose fits, while the other app keeps such a thing only on the side. When both fit equally, the assistant asks before it saves. To answer a question it may look in both, because looking changes nothing. How the assistant tells the two cases apart is still open.
+
+## D-042: When the assistant is unsure whether to save something, save it and offer Undo
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** People also say things that they don't want saved, such as jokes and quotes. A check before each change is planned, and sometimes it won't be sure.
+
+- **Save at once, say what was saved and where, and offer Undo** (chosen): Nothing interrupts, and it fits the way everything else is saved. Now and then something unwanted is saved, and somebody has to notice it
+- Ask "Save this?" first: Fewer unwanted entries, but more questions
+
+**Why:** The owner chose this on 2026-12-23. When the check is sure that something shouldn't be saved, it isn't. When nothing tells which of two apps is meant, or a needed value is missing, the assistant still asks (D-041).

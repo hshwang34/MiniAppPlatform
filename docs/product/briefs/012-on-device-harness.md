@@ -49,14 +49,14 @@ what the person said
   -> search: five tools
   -> the model proposes: a call, a question, or words
   -> reads run at once
-  -> a change goes through: check in code -> second look -> save with Undo, or ask first
+  -> a change goes through: check in code -> second look -> save with Undo, or answer in words
   -> result goes back to the model, up to a few rounds
 ```
 
 | Step | What it does | Why we think so |
 |---|---|---|
 | **1. Short thinking** | Limits of 64, 128 and 256 tokens. Until now it was 512. | Thinking cut wrong calls from 22 to 14, but takes 27 s. The runtime has the limit built in [3]. Nobody has published how short is enough. |
-| **2. Second look before a change** | A separate short question, only when something would be saved, changed or deleted: "They said this. This would be saved. Did it happen, is it about them or their things, and do they want it kept?" Yes: save. No: answer in words. Unsure: ask. | Calling too much is a known fault of small models [4], [5]. Telling them in the prompt to be careful also stops good calls: one study gained 45 points and lost 56 [5]. A check on one concrete change is our own idea and has to prove itself. |
+| **2. Second look before a change** | A separate short question, only when something would be saved, changed or deleted: "They said this. This would be saved. Did it happen, is it about them or their things, and do they want it kept?" Yes: save. No: answer in words. Unsure: save, say what and where, and offer Undo (D-042). | Calling too much is a known fault of small models [4], [5]. Telling them in the prompt to be careful also stops good calls: one study gained 45 points and lost 56 [5]. A check on one concrete change is our own idea and has to prove itself. |
 | **3. Code checks the values** | The model passes on the person's words, and code works out dates. Numbers and names must come from what was said or from a saved item. App names that the person said decide between lookalikes. | Small models are bad at dates, and code isn't. Checks of the format alone miss values that look fine but are wrong [6]. |
 | **4. One retry with a short reason** | After a failed check, the failed call is taken out and one line says what was wrong. At most one retry. | Small models repeat a failed call that they can still see. Taking it out removed 76% of that effect [7], but the reason must stay [8]. |
 | **5. Several rounds** | Find the item, look at it, then change it. At most four rounds, never the same call twice. | A change needs the item's number and version, which only a find gives. |
@@ -83,13 +83,14 @@ it is a beta and not known to be open source [11]. Duckling is written in Haskel
 
 ## What would make us stop
 
+- The second look lets too much through because it is often unsure. Its "unsure" answers are counted on their own.
 - The second look stops more good saves than bad ones on *Check*.
 - An ordinary request takes longer than 10 seconds in the middle on the target phone.
 - The closed requests gain less than half of what *Check* gained. Then we have fitted the test, and go back.
 
 ## For the owner
 
-- **When the second look is unsure:** ask "Save this?" (proposed), or save and offer Undo as today.
+- Decided: when the second look is unsure, it saves and offers Undo (D-042).
 - **About 25 requests in your own words,** and a few from friends, without looking at ours first.
 
 ## Sources
