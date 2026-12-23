@@ -48,7 +48,7 @@ export class Budget {
     this.requests = requests;
   }
 
-  fits(usd: number): boolean {
+  private fits(usd: number): boolean {
     return this.spentUsd + this.heldUsd + usd <= this.limitUsd;
   }
 
