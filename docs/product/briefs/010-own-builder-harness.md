@@ -120,6 +120,8 @@ stateDiagram-v2
 | **done** | Nothing | The app goes on to approval and signing |
 | **stopped** | Nothing | The reason and the cost are shown |
 
+Search words and test requests for the assistant are made in these states too. Part 6 shows where.
+
 Two rules matter here:
 
 - **"Finished" is a claim, not a fact.** Only the final check, run by our code, leads to `done`.
@@ -275,6 +277,7 @@ Both versions get the same 10 descriptions, model, effort, instructions, limits 
 | Cost | The relay's total, the same for both |
 | Time | From request to result |
 | Use of the cache | Share of input read from it |
+| The assistant finds the tools | Share of test requests that find the right tool (part 6) |
 | Recovery | Three of the builds are killed halfway. Do they finish, and at what extra cost? |
 | Would you use it? | The owner looks at the apps without knowing which harness made them |
 
@@ -297,15 +300,22 @@ Both versions get the same 10 descriptions, model, effort, instructions, limits 
 - [ ] The comparison gives a table for both versions from one command, with the scripted model.
 - [ ] The real comparison runs only after the owner approves its cost.
 
+For teaching the assistant (part 6):
+- [ ] A new app without search words, or without two test requests for each tool, doesn't pass.
+- [ ] A test request copied from a search word is refused, and so is changing or removing one from the plan.
+- [ ] The scripted model fixes a miss after one message from the check.
+- [ ] A miss that remains is in the report and doesn't stop the app.
+- [ ] No test request is in a signed package.
+
 ## Out of scope
-- The assistant's harness, which is separate work.
+- The assistant's harness and its search, which are separate work. The words it searches are in part 6.
 - Other AI providers and models on the phone. The design doesn't prevent them.
 - Several agents working together, a shell, or web access for the agent.
 - Removing the SDK. That is decided after the comparison.
 
 ## 4. Choices for the owner
 
-These five teach the most, because each has a real cost on both sides. The recommendations are only that.
+Choices 1 to 5 are about the harness. Choice 6 belongs to part 6. Each has a real cost on both sides. The recommendations are only that.
 
 1. **Who decides when to check the app?** This is the central question of agent design: how much freedom does the model get?
    - **A. Claude decides**, by calling `check_app`. Our final check always follows. *For:* flexible, and the same as today, so the comparison is fair. *Against:* it can check too early or too often. In the first real build it checked six times before the final one.
@@ -347,6 +357,14 @@ These five teach the most, because each has a real cost on both sides. The recom
    **Recommendation:** B, and count how often a replacement fails.
    → *Answer:*
 
+6. **Who writes the test requests for the assistant?** A test is worth little if its author knows the answer. Part 6 explains what they are for.
+   - **A. The same Claude, before it writes the tools.** The first requests are part of the plan and can't be changed later. *For:* almost free, and written before any search words exist. *Against:* the same model still writes both, so they share its habits.
+   - **B. The same Claude, together with the tools.** *For:* simplest. *Against:* it can write requests that its own words are sure to match.
+   - **C. A second, cheaper model that sees only the plan and the list of tools.** *For:* the fairest test. *Against:* another model to call and pay for, and its odd requests can cause needless repairs.
+
+   **Recommendation:** A, then compare it once with C to see how much A flatters us.
+   → *Answer:*
+
 ## 5. Build order
 
 Each step runs by itself and ends with something to look at. Steps 1 to 7 use the scripted model and cost nothing.
@@ -362,12 +380,114 @@ Each step runs by itself and ends with something to look at. Steps 1 to 7 use th
 | 7 | The comparison tool | The full table for both versions, with the scripted model | How to measure an agent |
 | 8 | The real comparison, after approval of its cost | The real table, then a decision about the default | Whether it was worth it |
 
+**Teaching the assistant (part 6)** is a second track. It is in the code that both harnesses share, so neither track waits for the other. Only T3 has to come before step 8, so that both harnesses are measured with it. All three steps cost nothing.
+
+| Step | What we build | What you can run at the end | What it teaches |
+|---|---|---|---|
+| T1 | The check alone, with plain keyword search. Words and requests are written by hand for our two test apps and kept beside them. No change to the manifest | A command that prints each request, what it found, and what it should have found | Why finding a tool is a search problem |
+| T2 | The new fields, after both sides agree. First the phone accepts them, then the builder writes them | The scripted model writes poor words, gets the misses back, and improves them | Feedback about words instead of code |
+| T3 | The check among many other apps, and the same cases run through the assistant's own search | One table: found in the builder's search, and found in the assistant's | Whether a test predicts real use |
+
 Until step 6 is done, a cut-off build still starts over, as today. Step 3 changes the safety boundary for files, so the security review happens there.
+
+## 6. Teaching the assistant
+
+The builder makes apps, and the assistant uses their tools. With 100 apps there may be 2,000 tools, so the assistant first searches and shows its model about five. A tool that isn't found might as well not exist. The builder knows best what an app is for, so it writes the words for that search.
+
+The format is agreed in a separate brief, *011: How new apps teach the assistant their tools*. It is *Proposed*, so names here may change. The builder writes two things:
+
+- **Search words** go into the manifest and to the phone: what the app is for, other names for its data, and ways a person would ask for each tool.
+- **Test requests** stay with the builder: sentences a person might say, and the tool each one should find.
+
+*Example:* a mood app has the shared "Change Day entry" tool. A search word for it is "Correct my mood from Monday". A test request is "I got yesterday wrong, it was fine". They share no important word, which is what makes it a fair test.
+
+### Where it happens
+
+| State | What is made |
+|---|---|
+| **plan** | 3 to 6 requests the person might make of the assistant, and two that this app can't do. No tools exist yet, so these can't be fitted to them. From here on they can't be changed or removed |
+| **write** | The tools, then their search words in `app.json`. In `scenario.json`, Claude names the right tool for each request from the plan and adds more, until each tool has two |
+| **check** | Our code tests the words. It needs no model, no browser and no internet |
+| **repair** | Claude changes the words, a description, or the tools themselves |
+
+`scenario.json` is a good place because it never goes into the signed package, and it is already saved with each version of the app.
+
+### What the check does
+
+**First, the rules.** These block the app, like any other mistake in `app.json`:
+
+- Every tool has its words and its test requests, within the limits.
+- No test request is the same as a search word, or nearly the same.
+- Two tools don't share a search word.
+- Every request from the plan is still there, word for word.
+- No search word repeats a long text from the example items.
+
+**Then, the search.** Each request is searched twice:
+
+1. **Among this app's tools.** The right one must be in the first two. Five would prove nothing, because a small app may have only five tools.
+2. **Among a fixed set of other apps that we wrote (from step T3).** The right one must be in the first five. The set is the same for everybody. The builder never learns which apps a person has.
+
+A request may name two right tools. "Yesterday was good" adds an entry if there is none, and changes it if there is.
+
+The first version uses SQLite's keyword search, which is already part of Node, so it adds no dependency. Node still calls that part a release candidate.
+
+**What a first trial showed.** This search was tried on one made-up mood app with five tools and ten possible requests:
+
+| | Right tool first | Right tool in the first two |
+|---|---|---|
+| Name and description only | 3 of 10 | 4 of 10 |
+| With search words | 5 of 10 | 8 of 10 |
+
+This is one app, with words and requests by the same author, so it is a hint and not a result. It suggests that the words help and that asking for first place is too strict. It also showed a limit: of two *impossible* requests, one still found something. A keyword search nearly always finds something. So the requests an app can't do are kept for testing the assistant's model, and the builder's check only reports them.
+
+### What Claude gets back
+
+A miss is sent with the reason, not only the fact:
+
+```text
+[assistant] "Switch Tuesday from sad to calm" should find change-day.
+It found find-day, then add-day. change-day came third.
+Matched in find-day: "How was I feeling last Tuesday?"
+Fix the words of change-day or find-day, or their descriptions. Don't copy the request.
+```
+
+Often the best repair is not a new word. If two tools are always confused, they may be one tool, or their descriptions may not say when to use which.
+
+**A miss doesn't stop the app** *(Proposed)*. The app still works by touch, and a keyword search makes mistakes of its own. Misses are added to the result of a check that Claude asked for. It gets at most two tries. If some remain, the app goes on, and the report lists them. A miss in the final check never starts a repair round. We can make this stricter once we know how well the check predicts the assistant's own search.
+
+### What it costs
+
+*Calculated*, at Claude Opus 5.6's price for output and about 20 tokens for a sentence:
+
+| | Small app (1 kind of data, 1 own tool) | Larger app (3 kinds, 4 own tools) |
+|---|---|---|
+| Tools, with the shared ones | 5 | 16 |
+| Sentences to write | 27 | 82 |
+| Writing them | about $0.01 | about $0.03 |
+| Each extra try, with 60,000 tokens of history in the cache | about $0.04 | about $0.04 |
+
+So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running the check costs nothing. Option C of choice 6 would add a small extra call.
+
+### When Studio changes an app
+
+- **The check always runs on every request**, old and new. It is free, and a new tool can take requests away from an old one.
+- **Claude writes words only for tools that are new or changed**, and for those that now miss. The rest stay.
+- **Old requests stay**, because they are saved with the version. If a tool is removed on purpose, its requests go with it or move to the tool that replaces it.
+- **An app made before this gets words for everything** the next time it is changed. Until then it is found by its names and descriptions.
+- **New words alone shouldn't turn the assistant's access off.** Today any difference in a data type or tool does that, on the phone and in the builder. Search words give no new rights, so both sides should leave them out of that comparison. Changed tools and descriptions still turn it off, as today.
+
+### What it doesn't prove
+- The assistant may use a different search. T3 compares the two with the same cases.
+- Finding a tool is only the first step. Choosing it and filling it in depend on the assistant's model, and are measured on that side.
+- The same model writes the words and most of the requests. Real requests will be stranger. A way to learn from those, with the person's permission, is not designed yet.
+- Words in languages other than English need another way to split and shorten words. The trial was only in English.
 
 ## Engineering decisions (filled in by the lead while building)
 - *Proposed:* put the new harness behind the existing `CodingAgent` interface, beside the SDK one.
 - *Proposed:* keep the app's files in memory, so that no path from Claude is opened.
 - *Proposed:* use the official API client, but neither its loop nor its retries.
+- *Proposed:* a request that finds the wrong tool is reported and tried again, but doesn't stop the app.
+- *Proposed:* the assistant check is in the shared checks, so it works with either harness.
 - If the owner approves this brief, D-010 (use the Claude Agent SDK) needs a new entry beside it. It chose the SDK because our own loop is "much more work". That is still true. What changed is that we want to understand and control the loop, and to continue after a crash.
 
 ## Risks / what could go wrong for users
@@ -375,14 +495,18 @@ Until step 6 is done, a cut-off build still starts over, as today. Step 3 change
 - **Higher cost without an error.** A broken cache changes only the bill. The report in step 5 and the budget guard against it.
 - **A saved build that can't continue.** The sealed reasoning works only in the same account and with an unchanged history. If the API refuses it, we fall back to a new conversation with the saved files.
 - **Private data on disk.** Saves hold the request and photos. They stay in a private folder and are deleted when the build ends.
+- **Words written for the test.** Claude could fit its words to the test requests. Fixed requests in the plan, the copying rule and the set of other apps make that harder, not impossible.
+- **Private words in a package.** A search word could repeat a name from the person's request, and packages can be shared. The instructions forbid it, but our code can't recognize every name.
 - **More to maintain.** The API changes, and the SDK follows it for us today. Afterwards we must do that ourselves.
 
 ## Not checked yet
 - How large the context of a real build gets, and how much of it the cache covers. The first run didn't record either.
 - How often the SDK retries. We only see that it does.
 - Whether apps really stay small enough to work without a search tool. A change to a large app is the case to watch.
+- Whether the builder's keyword search predicts what the assistant will find. The trial in part 6 used one made-up app.
 
 ## Sources
 - Messages API: [handling tool calls](https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls), [stop reasons](https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons), [errors and retries](https://platform.claude.com/docs/en/api/errors), [tool runner](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-runner), [text editor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/text-editor-tool)
 - Context: [prompt caching and prices](https://platform.claude.com/docs/en/build-with-claude/prompt-caching), [what must not change in a conversation](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking/prefix-checks), [context editing](https://platform.claude.com/docs/en/build-with-claude/context-editing), [compaction](https://platform.claude.com/docs/en/build-with-claude/compaction)
+- Search: [SQLite's keyword search](https://www.sqlite.org/fts5.html), [SQLite in Node](https://nodejs.org/docs/latest-v24.x/api/sqlite.html)
 - Agent SDK: [how its loop works](https://code.claude.com/docs/en/agent-sdk/agent-loop), [sessions](https://code.claude.com/docs/en/agent-sdk/sessions), [permissions](https://code.claude.com/docs/en/agent-sdk/permissions)
