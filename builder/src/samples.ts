@@ -1,9 +1,15 @@
-import { firstProblem, isDay, isMoment, withoutDuplicates, type DataType, type Json, type JsonObject, type ValueSchema } from './manifest.ts';
+import { firstProblem, isDay, isMoment, isTooLarge, withoutDuplicates, type DataType, type Json, type JsonObject, type ValueSchema } from './manifest.ts';
 
 export const MANY = 400;
 
 /** Makes a valid value. The same schema and index always give the same value. */
 export function sampleValue(schema: ValueSchema, index = 0): Json {
+  // The manifest rules refuse such a schema first. This holds for any other caller.
+  if (isTooLarge(schema)) throw new Error('The schema asks for a value that is too large.');
+  return make(schema, index);
+}
+
+function make(schema: ValueSchema, index: number): Json {
   if (schema.const !== undefined) return schema.const;
   if (schema.enum) return schema.enum[index % schema.enum.length]!;
   switch (schema.type) {
@@ -17,8 +23,8 @@ export function sampleValue(schema: ValueSchema, index = 0): Json {
       const least = schema.minLength ?? 0, most = schema.maxLength ?? 200;
       return text.padEnd(least, ' text').slice(0, most);
     }
-    case 'array': return Array.from({ length: Math.max(schema.minItems ?? 0, Math.min(1, schema.maxItems ?? 1)) }, (_, i) => sampleValue(schema.items ?? { type: 'string' }, index + i));
-    case 'object': return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, child]) => [name, sampleValue(child, index)]));
+    case 'array': return Array.from({ length: Math.max(schema.minItems ?? 0, Math.min(1, schema.maxItems ?? 1)) }, (_, i) => make(schema.items ?? { type: 'string' }, index + i));
+    case 'object': return Object.fromEntries(Object.entries(schema.properties ?? {}).map(([name, child]) => [name, make(child, index)]));
   }
 }
 

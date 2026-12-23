@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, symlink, truncate, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
-import { buildApp, type BuildOptions } from '../src/build.ts';
+import { buildApp, readWeb, type BuildOptions } from '../src/build.ts';
 import { describeApp } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect, collectLive } from '../src/source.ts';
@@ -78,6 +78,25 @@ test('a style file that runs code is refused, and the sandbox holds without that
   const { problems } = await build(t, files);
   assert.match(problems, /PLUGIN RAN EPERM EPERM/, 'the plugin really ran and was held');
   assert.ok(!existsSync(join(outside, 'written')));
+});
+
+test('huge build output is refused without being read', async (t) => {
+  const out = await tempFolder(t);
+  await writeFile(join(out, 'index.html'), '<p>');
+  // They take no room on the disk, but reading one would fill the memory.
+  await writeFile(join(out, 'huge.js'), '');
+  await truncate(join(out, 'huge.js'), 2 ** 40);
+  assert.match((await readWeb(out)).problems.map((p) => p.message).join(), /huge\.js is larger than 5 MB/);
+
+  const many = await tempFolder(t);
+  for (let i = 0; i < 40; i++) { await writeFile(join(many, `${i}.js`), ''); await truncate(join(many, `${i}.js`), 4 * 1024 * 1024); }
+  let read = 0;
+  assert.match((await readWeb(many, (bytes) => { read += bytes; })).problems.map((p) => p.message).join(), /too large/);
+  assert.ok(read <= 20 * 1024 * 1024, String(read));
+
+  const small = await tempFolder(t);
+  for (let i = 0; i < 600; i++) await writeFile(join(small, `${i}.js`), '');
+  assert.match((await readWeb(small)).problems.map((p) => p.message).join(), /too many files/);
 });
 
 test('a build that swaps its output for a link to private files gives nothing', async (t) => {

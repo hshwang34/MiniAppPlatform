@@ -146,7 +146,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   if (looksTwice(app.tools.map(toolLabel))) problems.push('Two tools have titles that look the same.');
   if (looksTwice(app.dataTypes.map((t) => t.title))) problems.push('Two data types have titles that look the same.');
   for (const type of app.dataTypes) {
-    problems.push(...schemaProblems(type.schema, `Data type ${type.name}`));
+    problems.push(...schemaProblems(type.schema, `Data type ${type.name}`), ...sizeProblems(type.schema, `Data type ${type.name}`));
     const examples = app.examples[type.name] ?? [];
     for (const name of type.unique ?? []) {
       const field = Object.hasOwn(type.schema.properties ?? {}, name) ? type.schema.properties![name] : undefined;
@@ -159,14 +159,18 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
       if (problem) problems.push(`examples.${type.name}[${i}] does not fit its data type. ${problem}`);
+      else if (jsonSize(example) > MAX_ITEM_BYTES) problems.push(`examples.${type.name}[${i}] is larger than 64 KB, so it could never be saved.`);
     });
   }
   for (const name of Object.keys(app.examples)) {
     if (!app.dataTypes.some((t) => t.name === name)) problems.push(`examples.${name} has no data type.`);
   }
-  for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`));
+  for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`), ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`));
   return problems.length ? { problems } : { app, manifest, problems };
 }
+
+const sizeProblems = (schema: ValueSchema, place: string) =>
+  (isTooLarge(schema) ? [`${place} asks for more than 64 KB in one item. Lower minItems or minLength.`] : []);
 
 /** What no other item of this type may also have. Undefined without such a rule, or when a value is missing. */
 export function uniqueKey(type: DataType, data: JsonObject | undefined): string | undefined {
@@ -182,6 +186,22 @@ export function withoutDuplicates(type: DataType, items: JsonObject[]): JsonObje
     return key === undefined || (!seen.has(key) && !!seen.add(key));
   });
 }
+
+const MAX_ITEM_BYTES = 64 * 1024;
+const jsonSize = (value: unknown) => Buffer.byteLength(JSON.stringify(value));
+
+/** About how large a made-up value for this schema is. Lists inside lists multiply, so it is worked out and never built. */
+export function sampleSize(schema: ValueSchema): number {
+  if (schema.const !== undefined) return jsonSize(schema.const);
+  if (schema.enum) return schema.enum.reduce<number>((most, value) => Math.max(most, jsonSize(value)), 1);
+  switch (schema.type) {
+    case 'string': return Math.max(schema.minLength ?? 0, 20);
+    case 'array': return 2 + Math.max(schema.minItems ?? 0, 1) * (schema.items ? sampleSize(schema.items) : 20);
+    case 'object': return Object.entries(schema.properties ?? {}).reduce((sum, [name, child]) => sum + name.length + sampleSize(child), 2);
+    default: return 20;
+  }
+}
+export const isTooLarge = (schema: ValueSchema) => !(sampleSize(schema) <= MAX_ITEM_BYTES);
 
 function schemaProblems(schema: ValueSchema, place: string): string[] {
   const problems: string[] = [];

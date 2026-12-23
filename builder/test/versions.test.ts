@@ -7,7 +7,7 @@ import type { CheckedApp } from '../src/checks.ts';
 import { incompatibilities, resetsAssistantAccess } from '../src/compat.ts';
 import { describeApp, type AppDescription, type BasicAction, type DataType, type ValueSchema } from '../src/manifest.ts';
 import { runBuilder } from '../src/run.ts';
-import { manyFrom } from '../src/samples.ts';
+import { manyFrom, sampleValue } from '../src/samples.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
@@ -53,6 +53,26 @@ test('the person hears when assistant access will turn off', () => {
   assert.equal(resetsAssistantAccess(only(['a', 'b']), only(['b', 'a'])), false, 'the same rule');
   assert.equal(resetsAssistantAccess(offering(), offering(['find'])), true);
   assert.equal(resetsAssistantAccess(offering(), offering(['delete', 'find', 'add', 'change'])), false, 'all four is what an app gets anyway');
+});
+
+test('a schema that asks for huge items is refused before any are made', () => {
+  const problems = (field: object) => describeApp(JSON.stringify({
+    name: 'A', recordsReason: 'r', examples: { a: [{}, {}, {}] },
+    dataTypes: [{ name: 'a', title: 'A', schema: { type: 'object', additionalProperties: false, properties: { f: field } } }],
+    tools: [{ name: 't', description: 't', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', additionalProperties: false, properties: { f: field } } }],
+  }), { id: 'dev.miniapp.made.a', versionCode: 1 }).problems;
+  const list = (minItems: number, items: object) => ({ type: 'array', minItems, items });
+  const text = { type: 'string' };
+  for (const huge of [
+    { type: 'string', minLength: 1e9 }, list(1e9, text), list(1e300, list(1e300, text)),
+    [1, 2, 3, 4, 5, 6].reduce<object>((inner) => list(100, inner), text),
+    list(1000, { type: 'string', enum: ['x'.repeat(1000)] }), list(1000, { type: 'string', const: 'x'.repeat(1000) }),
+  ]) {
+    const found = problems(huge);
+    assert.equal(found.filter((p) => /more than 64 KB/.test(p)).length, 2, JSON.stringify(found).slice(0, 300));
+    assert.throws(() => sampleValue(huge as ValueSchema), /too large/);
+  }
+  assert.deepEqual(problems(list(7, { type: 'string', minLength: 10, maxLength: 5000 })), []);
 });
 
 test('a unique rule is checked, in the examples too, and the test data follows it', () => {
