@@ -40,6 +40,18 @@ class PromptedModelTest {
         assertTrue(Checks.knownTool.check(reply.calls.single(), situation) is Checked.Wrong)
     }
 
+    @Test fun `with half a call nothing of the answer runs`() {
+        val half = "<function=walks__add-walk>\n<parameter=km>\n5"
+        for (text in listOf(call("km" to "1") + half, half + call("km" to "1")))
+            assertEquals(listOf(""), read(text).calls.map { it.tool })
+    }
+
+    @Test fun `a call that was only thought about never runs`() {
+        assertEquals(ModelReply("How far?", emptyList()), read(call("km" to "1") + "</think>How far?"))
+        assertEquals(listOf(""), read("<think>" + call("km" to "1")).calls.map { it.tool })
+        assertEquals(1, read(call("km" to "1") + "</think>" + call("km" to "2")).calls.size)
+    }
+
     @Test fun `a correction is added to what the person said`() {
         val request = ModelRequest(listOf(Turn.Person("Walked 5 km")), tools, listOf("\"Sunday\" is 2025-03-09."), "km is wrong.")
         val prompt = Prompts.of(request, "Today is Wednesday.")

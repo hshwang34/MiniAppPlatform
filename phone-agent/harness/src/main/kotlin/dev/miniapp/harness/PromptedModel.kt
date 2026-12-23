@@ -116,31 +116,36 @@ object Prompts {
 private fun String.forModel() = replace("/", "__")
 
 /**
- * Reads calls such as `<function=sip-count__add-drink><parameter=glasses>2</parameter></function>`. Half a call becomes
- * a call without a name, which no check lets through.
+ * Reads calls such as `<function=sip-count__add-drink><parameter=glasses>2</parameter></function>`. With half a
+ * call the whole answer becomes one call without a name, which no check lets through.
  */
 object CallReader {
+    private val opening = Regex("""<function\b""")
     private val function = Regex("""<function(?:=|\s+name=)"?([^">\n]+)"?>(.*?)</function>""", RegexOption.DOT_MATCHES_ALL)
     private val parameter =
         Regex("""<param(?:eter)?(?:=|\s+name=)"?([^">\n]+)"?>(.*?)</param(?:eter)?>""", RegexOption.DOT_MATCHES_ALL)
     private val cdata = Regex("""^<!\[CDATA\[(.*)]]>$""", RegexOption.DOT_MATCHES_ALL)
 
     fun read(raw: String, tools: List<AgentTool>): ModelReply {
-        // LFM3 sometimes writes its thinking into the reply.
-        val text = raw.substringAfterLast("</think>").trim()
-        val calls = function.findAll(raw).map { match ->
+        // LFM3 sometimes writes its thinking into the reply. A call in there was only considered, so it never runs.
+        val answer = raw.substringAfterLast("</think>").trim()
+        if ("<think>" in answer) return UNUSABLE
+        val matches = function.findAll(answer).toList()
+        // Every call has to be complete, or none runs. Otherwise a cut-off call would disappear without a word.
+        val complete = opening.findAll(answer).count() == matches.size && matches.none { opening.containsMatchIn(it.groupValues[2]) }
+        if (!complete || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
+        val calls = matches.map { match ->
             val name = match.groupValues[1].trim().replaceFirst("__", "/")
             val fields = tools.find { it.name == name }?.inputs?.get("properties") as? JsonObject
             Call(name, JsonObject(parameter.findAll(match.groupValues[2]).associate {
                 val type = ((fields?.get(it.groupValues[1]) as? JsonObject)?.get("type") as? JsonPrimitive)?.content
                 it.groupValues[1] to value(it.groupValues[2], type)
             }))
-        }.toList()
-        val broken = calls.isEmpty() && ("<function" in raw || "<tool_call" in raw)
-        return ModelReply(if (calls.isEmpty() && !broken) text else "", if (broken) listOf(NO_CALL) else calls)
+        }
+        return ModelReply(if (calls.isEmpty()) answer else "", calls)
     }
 
-    private val NO_CALL = Call("", JsonObject(emptyMap()))
+    private val UNUSABLE = ModelReply("", listOf(Call("", JsonObject(emptyMap()))))
 
     private fun value(written: String, type: String?): JsonElement {
         val text = cdata.replace(written.trim(), "$1")
