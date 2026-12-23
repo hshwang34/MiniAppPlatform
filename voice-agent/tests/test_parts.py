@@ -1,4 +1,5 @@
 import array
+import json
 
 import jwt
 import pytest
@@ -10,7 +11,7 @@ from voice_agent.passes import Server, make_app, make_pass
 from voice_agent.phone import App
 from voice_agent.scripted import ScriptedThinking, ScriptedVoices
 from voice_agent.scripted.hearing import ScriptedHearing
-from voice_agent.toolbox import MAX_RESULT, Waiting, as_data, quiet, report
+from voice_agent.toolbox import MAX_RESULT, as_data, quiet
 from voice_agent.voices import chosen_voices
 
 SERVER = Server("ws://10.0.2.2:7880", "key", "s" * 32, "right")
@@ -39,17 +40,15 @@ async def test_a_typed_conversation_gets_no_right_to_send_sound():
         assert may["canPublishData"] and may["canSubscribe"]
 
 
-@pytest.mark.parametrize(
-    "outcome", ["declined", "expired", "not_shown", "not_saved", "unknown", "something new"]
-)
-@pytest.mark.parametrize("tool", ["add-entry", "delete-entry", "own_tool"])
-def test_only_an_approval_is_reported_as_saved(outcome, tool):
-    words = report(Waiting(App("a", "Log"), tool), outcome)
-    assert not any(done in words for done in ("Added", "Deleted", "Changed", "Saved in"))
-
-
 def test_a_long_result_is_refused_whole():
     assert len(as_data(App("a", "Log"), "result", "x" * MAX_RESULT)) < 500
+
+
+def test_a_long_change_is_still_reported_as_saved():
+    changed = [{"summary": "Added 20 Notes to Log", "items": ["x" * MAX_RESULT]}]
+    assert json.loads(as_data(App("a", "Log"), "saved", changed))["saved"] == [
+        {"summary": "Added 20 Notes to Log"}
+    ]
 
 
 def test_schemas_keep_their_rules_and_lose_their_prose():

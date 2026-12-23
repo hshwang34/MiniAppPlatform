@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonObject
 /** Names and limits that both apps have to agree on. */
 object Door {
     /** Goes up when either side could misunderstand the other. */
-    const val VERSION = 1
+    const val VERSION = 2
 
     // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
     // a constant's value into libraries that have no test build of their own.
@@ -39,8 +39,6 @@ data class DoorTools(val tools: JsonArray)
 @Serializable
 enum class DoorStatus {
     @SerialName("done") DONE,
-    /** Nothing is saved yet. A [DoorDecision] follows. */
-    @SerialName("waiting") WAITING,
     @SerialName("refused") REFUSED,
 }
 
@@ -49,30 +47,13 @@ data class DoorResult(
     val status: DoorStatus,
     /** The MCP tool result. It can hold text from the app, which is data and not instructions. */
     val result: JsonObject? = null,
-    /** Names the waiting change when asking for its outcome. It can't be used to approve anything. */
-    val ticket: String? = null,
-    val expiresInMillis: Long? = null,
+    /**
+     * What was saved, or what was undone, written by the platform: a summary, and the items if the assistant may
+     * read the app. Null when nothing was, whatever [result] says.
+     */
+    val changed: List<JsonObject>? = null,
     /** Only for the door's own reasons, never for what the platform found in saved data. */
     val code: String? = null,
     /** Why it was refused, in the platform's words. It can contain the app's name. */
     val message: String? = null,
 )
-
-@Serializable
-enum class DoorOutcome {
-    @SerialName("waiting") WAITING,
-    @SerialName("approved") APPROVED,
-    /**
-     * Not approved. Also when the person tapped approve and the platform could not save it. Only the person is
-     * told why, because the reason can say something about saved data that the assistant may not read.
-     */
-    @SerialName("declined") DECLINED,
-    @SerialName("expired") EXPIRED,
-    /** Android did not let the platform show its approval screen. */
-    @SerialName("not_shown") NOT_SHOWN,
-    /** The platform was restarted before the person decided, so it can never be saved. */
-    @SerialName("not_saved") NOT_SAVED,
-}
-
-@Serializable
-data class DoorDecision(val outcome: DoorOutcome)

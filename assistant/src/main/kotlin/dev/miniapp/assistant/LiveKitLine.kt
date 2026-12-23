@@ -53,7 +53,7 @@ class LiveKitLine(
                 }
             }
         }
-        for (method in listOf(Conversation.LIST_APPS, Conversation.LIST_TOOLS, Conversation.CALL_TOOL)) {
+        for (method in Conversation.METHODS) {
             room.registerRpcMethod(method) { asked ->
                 if (asked.callerIdentity != agent.value?.identity) throw RpcError(403, "Only the agent can ask.")
                 withContext(Dispatchers.Main.immediate) { answer(method, asked.payload) }
@@ -100,11 +100,6 @@ class LiveKitLine(
     override suspend fun type(text: String) {
         val room = room ?: throw IllegalStateException("Not open yet.")
         room.localParticipant.sendText(text, StreamTextOptions(topic = "lk.chat")).getOrThrow()
-    }
-
-    override suspend fun tell(method: String, payload: String) {
-        val to = agent.value?.identity ?: throw IllegalStateException("The agent is not there.")
-        room!!.localParticipant.performRpc(to, method, payload)
     }
 
     override fun close() {

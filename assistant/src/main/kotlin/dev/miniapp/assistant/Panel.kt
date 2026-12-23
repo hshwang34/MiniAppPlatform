@@ -101,32 +101,6 @@ internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modi
     }
 }
 
-/** All that is left of the panel while the platform's approval screen is open: one line at the top. */
-@Composable
-internal fun WaitingStrip(modifier: Modifier = Modifier) = Surface(
-    modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-) {
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {
-            liveRegion = LiveRegionMode.Polite
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        StageMark(Stage.WAITING, null)
-        Column {
-            Text(stageName(Stage.WAITING, null), style = MaterialTheme.typography.labelLarge)
-            Text(
-                "Nothing is saved until you tap below.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
 internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true, hears: Boolean = true): String = when (stage) {
     Stage.CONNECTING -> "Connecting"
     Stage.LISTENING -> if (listens) "Listening" else "What can I do?"
@@ -134,7 +108,6 @@ internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true,
     Stage.SPEAKING -> if (hears) "Speaking" else "Answering"
     Stage.DONE -> "Done"
     Stage.FAILED -> "That didn't work"
-    Stage.WAITING -> "Waiting for you"
     Stage.STOPPED -> when (problem) {
         Problem.LOCKED -> "Unlock your phone first"
         Problem.NOT_SET_UP -> "Almost ready"
@@ -166,11 +139,10 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
 private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    val blue = LocalPlatformColors.current.draftLine
     val moving = when (stage) {
         Stage.CONNECTING, Stage.THINKING, Stage.SPEAKING -> true
         Stage.LISTENING -> microphone
-        Stage.DONE, Stage.FAILED, Stage.WAITING, Stage.STOPPED -> false
+        Stage.DONE, Stage.FAILED, Stage.STOPPED -> false
     }
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
@@ -196,14 +168,6 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
                 bar(0.2f + i * 0.3f, h * if (i == 1) 1f - 0.5f * beat else 0.5f + 0.5f * beat, line * 2.5f)
             }
             Stage.THINKING, Stage.CONNECTING -> squares(soft, stage, beat, line)
-            Stage.WAITING -> {
-                val past = size.width * 0.12f
-                val near = past * 1.5f
-                for (at in listOf(near, size.width - near)) {
-                    drawLine(blue, Offset(at, 0f), Offset(at, size.height), line)
-                    drawLine(blue, Offset(0f, at), Offset(size.width, at), line)
-                }
-            }
             Stage.DONE -> {
                 drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
                 drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)

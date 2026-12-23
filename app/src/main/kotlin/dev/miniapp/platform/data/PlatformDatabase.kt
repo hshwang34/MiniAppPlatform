@@ -1,6 +1,7 @@
 package dev.miniapp.platform.data
 
 import androidx.room3.AutoMigration
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
@@ -51,7 +52,7 @@ data class RecordRow(
 @Entity(
     tableName = "receipts",
     foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("changeId", unique = true), Index("appId", "sizeBytes")],
+    indices = [Index("changeId", unique = true), Index("appId", "sizeBytes"), Index("requestId", "savedAt")],
 )
 data class ReceiptRow(
     /** Order of saving, which clock changes can't disturb. */
@@ -68,6 +69,10 @@ data class ReceiptRow(
     val savedAt: Long,
     val undoneAt: Long?,
     val sizeBytes: Int,
+    /** Since version 3. Null for changes that no request to the assistant saved by itself. */
+    val requestId: String? = null,
+    /** Since version 3. */
+    @ColumnInfo(defaultValue = "0") val incomplete: Boolean = false,
 )
 
 /** A [ReceiptRow] without the saved contents. */
@@ -81,6 +86,7 @@ data class ReceiptSummaryRow(
     val labels: String,
     val savedAt: Long,
     val undoneAt: Long?,
+    val requestId: String?,
 )
 
 data class UsageRow(val count: Int, val bytes: Long)
@@ -136,17 +142,36 @@ interface PlatformDao {
     suspend fun receipt(changeId: String): ReceiptRow?
 
     @Query(
-        "SELECT changeId, appId, appName, actor, toolLabel, toolProvider, labels, savedAt, undoneAt " +
-            "FROM receipts WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
+        "SELECT changeId, appId, appName, actor, toolLabel, toolProvider, labels, savedAt, undoneAt, " +
+            "requestId FROM receipts WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
     )
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummaryRow>
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts WHERE appId = :appId")
     suspend fun receiptUsage(appId: String): UsageRow
 
+    @Query("SELECT * FROM receipts WHERE requestId = :requestId ORDER BY position")
+    suspend fun receiptsOf(requestId: String): List<ReceiptRow>
+
+    @Query("SELECT * FROM receipts WHERE requestId IS NOT NULL AND undoneAt IS NULL ORDER BY position DESC LIMIT 1")
+    suspend fun lastRequested(): ReceiptRow?
+
+    @Query(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts " +
+            "WHERE requestId IS NOT NULL AND savedAt >= :since",
+    )
+    suspend fun requestedSince(since: Long): UsageRow
+
     // A plain insert, so saving one change twice fails even if every other check were wrong.
     @Insert
     suspend fun addReceipt(receipt: ReceiptRow)
+
+    /** For the oldest receipt of [appId], just before it is deleted. */
+    @Query(
+        "UPDATE receipts SET incomplete = 1 WHERE requestId = (SELECT requestId FROM receipts " +
+            "WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId) AND undoneAt IS NULL)",
+    )
+    suspend fun markOldestRequestIncomplete(appId: String)
 
     @Query("DELETE FROM receipts WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId)")
     suspend fun deleteOldestReceipt(appId: String)
@@ -157,8 +182,8 @@ interface PlatformDao {
 
 @Database(
     entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao

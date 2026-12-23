@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from datetime import date
 from typing import Any, Protocol
 
 from livekit import rtc
@@ -9,8 +10,7 @@ from livekit import rtc
 LIST_APPS = "miniapps.list"
 LIST_TOOLS = "miniapps.tools"
 CALL_TOOL = "miniapps.call"
-#: The phone calls this one, to say what became of a change.
-DECISION = "miniapps.decision"
+UNDO_LAST = "miniapps.undo"
 
 PHONE_UNREACHABLE = "PHONE_UNREACHABLE"
 
@@ -26,14 +26,24 @@ class App:
 
 
 class Phone(Protocol):
+    #: The date where the person is, as YYYY-MM-DD. Known once the apps have been asked for.
+    today: str
+
     async def apps(self) -> list[App]:
         """Only the apps that the assistant may use."""
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
         """The app's tools in MCP's shape."""
 
-    async def call(self, call_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Returns ``{"status": "done" | "waiting" | "refused", ...}``."""
+    async def call(self, request_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        """
+        Returns ``{"status": "done" | "refused", ...}``. What the phone saved is in ``changed``, in its own words.
+
+        :param request_id: the same for everything the person asked for at once. It is undone together.
+        """
+
+    async def undo_last(self, request_id: str) -> dict[str, Any]:
+        """Undoes the newest request that is not undone. ``changed`` says what that request had changed."""
 
 
 class RoomPhone:
@@ -42,6 +52,7 @@ class RoomPhone:
     def __init__(self, room: rtc.Room, identity: str):
         self._room = room
         self._identity = identity
+        self.today = str(date.today())
 
     async def _ask(self, method: str, **payload: Any) -> dict[str, Any]:
         answer = await self._room.local_participant.perform_rpc(
@@ -53,16 +64,24 @@ class RoomPhone:
         return json.loads(answer)
 
     async def apps(self) -> list[App]:
-        return [App(app["appId"], app["name"]) for app in (await self._ask(LIST_APPS))["apps"]]
+        answer = await self._ask(LIST_APPS)
+        self.today = answer["today"]
+        return [App(app["appId"], app["name"]) for app in answer["apps"]]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
         return (await self._ask(LIST_TOOLS, appId=app.app_id))["tools"]
 
-    async def call(self, call_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    async def call(self, request_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        return await self._change(
+            CALL_TOOL, requestId=request_id, appId=app.app_id, tool=tool, arguments=arguments
+        )
+
+    async def undo_last(self, request_id: str) -> dict[str, Any]:
+        return await self._change(UNDO_LAST, requestId=request_id)
+
+    async def _change(self, method: str, **payload: Any) -> dict[str, Any]:
         try:
-            return await self._ask(
-                CALL_TOOL, callId=call_id, appId=app.app_id, tool=tool, arguments=arguments
-            )
+            return await self._ask(method, **payload)
         except (TimeoutError, rtc.RpcError):
-            # The phone may or may not have received it. It never saves anything without a tap.
+            # The phone may have received it, and may have saved it.
             return {"status": "refused", "code": PHONE_UNREACHABLE, "message": "The phone did not answer."}

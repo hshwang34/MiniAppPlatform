@@ -350,13 +350,13 @@ class DataToolsTest {
         val long = "x".repeat(StagingWriter.MAX_PREVIEW_CHARS)
         val added = assertRefused(RefusalCode.LIMIT_REACHED) { call(app, "add-item", "name" to long) }
         assertEquals(
-            "This Item is too long to approve here. Nothing was saved.", added.message,
+            "This Item is too long to change here. Nothing was saved.", added.message,
         )
         val id = create(app, long)
         val changed = assertRefused(RefusalCode.LIMIT_REACHED) { change(app, id, 1, "price" to 1) }
-        assertTrue(changed.message, "too long to approve" in changed.message)
+        assertTrue(changed.message, "too long to change" in changed.message)
         val deleted = assertRefused(RefusalCode.LIMIT_REACHED) { delete(app, id, 1) }
-        assertTrue(deleted.message, "too long to approve" in deleted.message)
+        assertTrue(deleted.message, "too long to change" in deleted.message)
     }
 
     // Finding

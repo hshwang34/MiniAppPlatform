@@ -1,7 +1,6 @@
 package dev.miniapp.assistant
 
 import dev.miniapp.assistant.door.DoorApps
-import dev.miniapp.assistant.door.DoorDecision
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorTools
 import kotlinx.coroutines.flow.Flow
@@ -15,10 +14,13 @@ interface PhoneDoor {
     suspend fun tools(appId: String): DoorTools
 
     /**
-     * @param onDecision called once, if the result says that a change is waiting.
+     * @param requestId the same for everything that the person asked for at once.
      * @throws DoorClosed
      */
-    suspend fun call(appId: String, tool: String, arguments: String, onDecision: (DoorDecision) -> Unit): DoorResult
+    suspend fun call(requestId: String, appId: String, tool: String, arguments: String): DoorResult
+
+    /** @throws DoorClosed */
+    suspend fun undoLast(requestId: String): DoorResult
 
     fun close()
 }
@@ -42,8 +44,6 @@ interface VoiceLine {
     suspend fun open(pass: Pass, microphone: Boolean)
     suspend fun type(text: String)
 
-    /** Tells the agent something. Throws if it was not received. */
-    suspend fun tell(method: String, payload: String)
     fun close()
 }
 

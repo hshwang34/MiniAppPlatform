@@ -69,13 +69,20 @@ data class Receipt(
     val changes: List<RecordChange>,
     val savedAt: Long,
     val undoneAt: Long? = null,
+    /**
+     * The same for every change that one request to the assistant saved, in any app. They are undone together.
+     * Null for a change made in the app itself, and for one that the person approved by hand.
+     */
+    val requestId: String? = null,
+    /** Another change of the same request is no longer in the history, so the request can't be undone. */
+    val incomplete: Boolean = false,
 ) {
     val sizeBytes: Int get() = json.encodeToString(changes).encodeToByteArray().size
 
     val summary: ReceiptSummary
         get() = ReceiptSummary(
             changeId, appId, appName, actor, tool,
-            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt,
+            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt, requestId,
         )
 }
 
@@ -93,6 +100,7 @@ data class ReceiptSummary(
     val changes: List<ChangeLabel>,
     val savedAt: Long,
     val undoneAt: Long?,
+    val requestId: String? = null,
 )
 
 data class Usage(val count: Int, val bytes: Long)
@@ -116,6 +124,12 @@ interface ReadTransaction {
     suspend fun receipt(changeId: String): Receipt?
     /** Newest first, for one app or for all when [appId] is null. */
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
+    /** Everything one request saved, in the order of saving. */
+    suspend fun receiptsOf(requestId: String): List<Receipt>
+    /** The newest change that a request saved and that is not undone. */
+    suspend fun lastRequested(): Receipt?
+    /** The size of what requests saved since [since], undone or not, in every app. */
+    suspend fun requestedSince(since: Long): Usage
     /** Differs after every save and undo in this app. */
     suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
@@ -128,6 +142,7 @@ interface Transaction : ReadTransaction {
     suspend fun putRecord(record: Record)
     suspend fun deleteRecord(appId: String, id: String)
     suspend fun addReceipt(receipt: Receipt)
+    /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
     suspend fun markUndone(changeId: String, undoneAt: Long)
 }

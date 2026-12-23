@@ -467,7 +467,7 @@ class GatewayTest {
     }
 
     @Test
-    fun `a proposal too large to check is refused even if the app ignores the error`() = runTest {
+    fun `a proposal that is too large is refused even if the app ignores the error`() = runTest {
         val app = install(schema = BIG_NOTES)
         allow(app, read = true, change = true)
         toolCode = { call ->
@@ -481,7 +481,7 @@ class GatewayTest {
             empty
         }
         val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
-        assertTrue(refusal.message, "too large to check" in refusal.message)
+        assertTrue(refusal.message, "too large" in refusal.message)
     }
 
     @Test

@@ -98,8 +98,19 @@ class InMemoryStore : Store {
             .filter { appId == null || it.appId == appId }.take(limit).map { it.summary }
         override suspend fun receiptUsage(appId: String) = state.receipts.filter { it.appId == appId }
             .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
+        override suspend fun receiptsOf(requestId: String) = state.receipts.filter { it.requestId == requestId }
+        override suspend fun lastRequested() =
+            state.receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
+        override suspend fun requestedSince(since: Long) =
+            state.receipts.filter { it.requestId != null && it.savedAt >= since }
+                .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun deleteOldestReceipt(appId: String) {
-            state = state.copy(receipts = state.receipts - state.receipts.first { it.appId == appId })
+            val oldest = state.receipts.first { it.appId == appId }
+            val request = oldest.requestId.takeIf { oldest.undoneAt == null }
+            state = state.copy(
+                receipts = (state.receipts - oldest)
+                    .map { if (request != null && it.requestId == request) it.copy(incomplete = true) else it },
+            )
         }
         override suspend fun addReceipt(receipt: Receipt) {
             check(receipt(receipt.changeId) == null)

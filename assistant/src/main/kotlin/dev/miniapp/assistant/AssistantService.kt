@@ -14,9 +14,7 @@ import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 import android.speech.RecognitionService
 import android.speech.SpeechRecognizer
-import android.view.Gravity
 import android.view.View
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,9 +44,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /** Makes this app a choice for the phone's assistant. It does nothing until the panel is opened. */
 class AssistantService : VoiceInteractionService()
@@ -93,9 +88,6 @@ class PanelSession(private val service: PanelService) :
         super.onCreate()
         savedState.performRestore(null)
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
-        scope.launch {
-            conversation.state.map { it.stage == Stage.WAITING }.distinctUntilChanged().collect(::makeWay)
-        }
     }
 
     override fun onCreateContentView(): View {
@@ -110,40 +102,20 @@ class PanelSession(private val service: PanelService) :
             setContent {
                 PlatformTheme {
                     val state by conversation.state.collectAsState()
-                    if (state.stage == Stage.WAITING) {
-                        WaitingStrip(Modifier.safeDrawingPadding().padding(8.dp))
-                    } else {
-                        Box(
-                            Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") { hide() },
-                            Alignment.BottomCenter,
-                        ) {
-                            // Takes the taps that miss a button, so that they don't close the panel.
-                            PanelSheet(
-                                state, this@PanelSession,
-                                Modifier.safeDrawingPadding().imePadding().padding(8.dp)
-                                    .clickable(remember { MutableInteractionSource() }, null) {},
-                            )
-                        }
+                    Box(
+                        Modifier.fillMaxSize().background(ComposeColor.Black.copy(alpha = 0.32f))
+                            .clickable(remember { MutableInteractionSource() }, null, onClickLabel = "Close") { hide() },
+                        Alignment.BottomCenter,
+                    ) {
+                        // Takes the taps that miss a button, so that they don't close the panel.
+                        PanelSheet(
+                            state, this@PanelSession,
+                            Modifier.safeDrawingPadding().imePadding().padding(8.dp)
+                                .clickable(remember { MutableInteractionSource() }, null) {},
+                        )
                     }
                 }
             }
-        }
-    }
-
-    /**
-     * While the platform's approval screen is open, the window itself becomes a strip at the top. Nothing of
-     * this app then lies over the preview or its buttons, and no tap or key can end up here by mistake.
-     */
-    private fun makeWay(waiting: Boolean) {
-        val window = window.window ?: return
-        if (waiting) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
-            window.setGravity(Gravity.TOP)
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
-            window.setGravity(Gravity.FILL)
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT)
         }
     }
 

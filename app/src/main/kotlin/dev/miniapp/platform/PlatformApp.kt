@@ -15,15 +15,20 @@ import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
+import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.web.HiddenPageExecutor
+import javax.inject.Inject
 import javax.inject.Singleton
 
 @HiltAndroidApp
-class PlatformApp : Application()
+class PlatformApp : Application() {
+    // From the start, because notices from before a restart have to follow what is undone in the history.
+    @Inject lateinit var notices: ChangeNotices
+}
 
 object PhoneClock : Clock {
     override fun wallMillis() = System.currentTimeMillis()

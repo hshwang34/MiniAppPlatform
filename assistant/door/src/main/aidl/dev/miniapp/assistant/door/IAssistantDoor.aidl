@@ -3,7 +3,7 @@ package dev.miniapp.assistant.door;
 import dev.miniapp.assistant.door.IDoorReply;
 
 /**
- * Everything the assistant can do with mini-apps. There is no way here to approve, decline or undo a change.
+ * Everything the assistant can do with mini-apps. Changes are saved at once, and the platform tells the person.
  * Texts are JSON, see Door.kt.
  */
 interface IAssistantDoor {
@@ -16,9 +16,16 @@ interface IAssistantDoor {
     /** A DoorTools, with only the tools that the person's access choices allow. */
     String listTools(String appId);
 
-    /** Returns at once. The answer goes to the reply. */
-    void callTool(String appId, String tool, String argumentsJson, IDoorReply reply);
+    /**
+     * Returns at once. The answer goes to the reply.
+     *
+     * @param requestId the same for all calls that belong to one request of the person. They are undone together.
+     */
+    void callTool(String requestId, String appId, String tool, String argumentsJson, IDoorReply reply);
 
-    /** A DoorDecision about an earlier change, for when the connection was lost in between. */
-    String outcome(String ticket);
+    /**
+     * Undoes the assistant's newest request that is not undone, whole or not at all. Once for each request of
+     * the person. The answer goes to the reply.
+     */
+    void undoLast(String requestId, IDoorReply reply);
 }

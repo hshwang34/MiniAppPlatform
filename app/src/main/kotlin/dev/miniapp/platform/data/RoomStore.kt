@@ -60,6 +60,9 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun receipt(changeId: String) = dao.receipt(changeId)?.toReceipt()
     override suspend fun receiptSummaries(appId: String?, limit: Int) =
         dao.receiptSummaries(appId, limit).map { it.toSummary() }
+    override suspend fun receiptsOf(requestId: String) = dao.receiptsOf(requestId).map { it.toReceipt() }
+    override suspend fun lastRequested() = dao.lastRequested()?.toReceipt()
+    override suspend fun requestedSince(since: Long) = dao.requestedSince(since).toUsage()
     override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
 
     private fun AppRow.toApp() = InstalledApp(
@@ -71,12 +74,12 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
 
     private fun ReceiptRow.toReceipt() = Receipt(
         changeId, appId, appName, Actor.valueOf(actor), usedTool(toolLabel, toolProvider),
-        Json.decodeFromString(changes), savedAt, undoneAt,
+        Json.decodeFromString(changes), savedAt, undoneAt, requestId, incomplete,
     )
 
     private fun ReceiptSummaryRow.toSummary() = ReceiptSummary(
         changeId, appId, appName, Actor.valueOf(actor), usedTool(toolLabel, toolProvider),
-        Json.decodeFromString(labels), savedAt, undoneAt,
+        Json.decodeFromString(labels), savedAt, undoneAt, requestId,
     )
 
     private fun usedTool(label: String?, provider: String?) =
@@ -118,10 +121,15 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
             savedAt = receipt.savedAt,
             undoneAt = receipt.undoneAt,
             sizeBytes = receipt.sizeBytes,
+            requestId = receipt.requestId,
+            incomplete = receipt.incomplete,
         ),
     )
 
-    override suspend fun deleteOldestReceipt(appId: String) = dao.deleteOldestReceipt(appId)
+    override suspend fun deleteOldestReceipt(appId: String) {
+        dao.markOldestRequestIncomplete(appId)
+        dao.deleteOldestReceipt(appId)
+    }
 
     override suspend fun markUndone(changeId: String, undoneAt: Long) = dao.markUndone(changeId, undoneAt)
 }

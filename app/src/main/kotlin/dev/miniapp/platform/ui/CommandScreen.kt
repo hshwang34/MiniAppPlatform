@@ -76,7 +76,10 @@ data class CommandState(
     val tool get() = app?.tools?.find { it.name == toolName }
 }
 
-/** Stands in for the voice agent: it uses the same gateway calls, with typed input instead of AI. */
+/**
+ * Runs one tool by hand, with the same access as the assistant. Unlike the assistant, it shows each change before
+ * it is saved, which is what a person who tries out a tool wants to see.
+ */
 @HiltViewModel
 class CommandViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
     val state = MutableStateFlow(CommandState())

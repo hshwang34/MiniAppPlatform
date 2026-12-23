@@ -85,27 +85,63 @@ class RoomStoreTest {
     }
 
     @Test
-    fun receiptsFromVersionOneStillLoad() = runBlocking<Unit> {
+    fun receiptsFromVersionOneStillLoad() = receiptsStillLoad(1, VERSION_1, UsedTool("Add entry", null))
+
+    @Test
+    fun receiptsFromVersionTwoStillLoad() =
+        receiptsStillLoad(2, VERSION_2, UsedTool("Add entry", ToolProvider.PLATFORM))
+
+    private fun receiptsStillLoad(version: Int, identity: String, tool: UsedTool) = runBlocking<Unit> {
         val name = "upgrade-test.db"
         platform.context.deleteDatabase(name)
-        val old = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add entry", null))
+        val old = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = tool)
         TestPlatform(name).use { current ->
             current.store.transaction {
                 it.putApp(InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0))
                 it.addReceipt(old)
             }
         }
-        // Turns the file back into what version 1 made: the same tables without the new column.
+        // Turns the file back into what the old version made: the same tables without the new columns.
         BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
-            file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
-            file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_1'")
-            file.execSQL("PRAGMA user_version = 1")
+            file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN requestId")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN incomplete")
+            if (version < 2) file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
+            file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
+            file.execSQL("PRAGMA user_version = $version")
         }
         TestPlatform(name).use { upgraded ->
             assertEquals(old, upgraded.store.read { it.receipt("a1") })
             assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
+            assertNull(upgraded.store.read { it.lastRequested() })
         }
         platform.context.deleteDatabase(name)
+    }
+
+    @Test
+    fun requestsAreFoundCountedAndMarkedWhenAPartIsForgotten() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val parts = listOf(receipt("a", "a1"), receipt("b", "b1"))
+            .map { it.copy(actor = Actor.ASSISTANT, requestId = "request-1", savedAt = 5) }
+        store.transaction { tx ->
+            for (part in parts) tx.addReceipt(part)
+            tx.addReceipt(receipt("a", "touch"))
+        }
+        assertEquals(parts, store.read { it.receiptsOf("request-1") })
+        assertEquals("b1", store.read { it.lastRequested() }?.changeId)
+        assertEquals(2, store.read { it.requestedSince(5) }.count)
+        assertEquals(0, store.read { it.requestedSince(6) }.count)
+        assertEquals("request-1", store.read { it.receiptSummaries("a", 5) }.last().requestId)
+
+        store.transaction { it.deleteOldestReceipt("a") }
+        assertEquals(listOf(parts[1].copy(incomplete = true)), store.read { it.receiptsOf("request-1") })
+        store.transaction { it.markUndone("b1", 9) }
+        assertNull(store.read { it.lastRequested() })
+        assertEquals("undone or not", 1, store.read { it.requestedSince(5) }.count)
+        // One without a request marks nothing.
+        store.transaction { it.deleteOldestReceipt("a") }
+        assertEquals(1, store.read { it.receiptsOf("request-1") }.size)
     }
 
     @Test
@@ -164,7 +200,8 @@ class RoomStoreTest {
         Receipt(changeId, appId, appId, Actor.TOUCH, null, emptyList(), savedAt = 0)
 
     private companion object {
-        /** The identity hash in schemas/dev.miniapp.platform.data.PlatformDatabase/1.json. */
+        /** The identity hashes in schemas/dev.miniapp.platform.data.PlatformDatabase. */
         const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
+        const val VERSION_2 = "b7a69a1eaa31a6ca9cfa46b0435bdb37"
     }
 }

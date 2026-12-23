@@ -14,9 +14,11 @@ from uuid import uuid4
 from livekit.agents import APIConnectOptions, llm
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS, NOT_GIVEN
 
+from ..toolbox import UNDO
+
 HELP = (
     "I'm a practice voice. Try: what did I log last, find tea, add tea with a 2, change tea to 3, delete tea, "
-    "how many, or set today to good."
+    "how many, set today to good, add a note to today: snow, or undo that."
 )
 NO_TOOLS = "No mini-app allows the assistant yet. You can turn this on in MiniApps, under Access."
 _WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
@@ -63,12 +65,47 @@ def think(chat_ctx: llm.ChatContext, tools: list[dict[str, Any]]) -> Call | str:
     said = next(
         (i.text_content or "" for i in reversed(chat_ctx.items) if getattr(i, "role", "") == "user"), ""
     )
-    last = chat_ctx.items[-1]
-    if last.type == "function_call_output":
-        return after_result(said, last.name, json.loads(last.output), tools)
-    if not tools:
-        return NO_TOOLS
-    return first_step(*for_named_app(said, tools))
+    tools = [tool for tool in tools if tool["name"] != UNDO]
+    today = date.today()
+    for item in chat_ctx.items:
+        if found := re.search(r"Today is \w+, (\S+)\.", getattr(item, "text_content", None) or ""):
+            today = date.fromisoformat(found[1])
+    said, tools_there = for_named_app(DAY_OWNER.sub(r"\1", said), tools)
+    parts = steps(said)
+    outputs = []
+    for item in reversed(chat_ctx.items):
+        if getattr(item, "role", "") == "user":
+            break
+        if item.type == "function_call_output":
+            outputs.insert(0, (item.name, json.loads(item.output)))
+    if not outputs:
+        if not tools:
+            return NO_TOOLS
+        return first_step(parts[0], tools_there, today)
+    changed = [output for _, output in outputs if "saved" in output]
+    name, last = outputs[-1]
+    if "saved" in last and len(changed) < len(parts):
+        return first_step(parts[len(changed)], tools_there, today)
+    if "saved" in last:
+        return "Done. " + ". ".join(change["summary"] for out in changed for change in out["saved"]) + "."
+    return after_result(parts[min(len(changed), len(parts) - 1)], name, last, tools)
+
+
+#: "today's mood" means today in the only app that has days.
+DAY_OWNER = re.compile(r"\b(today|yesterday)'s \w+", re.IGNORECASE)
+
+
+def steps(said: str) -> list[str]:
+    """ "Set today to low and yesterday to good" is two steps."""
+    words = said.strip().rstrip(".?!")
+    found = re.fullmatch(r"(set|mark|change) (\S+ to \w+) and (?:\1 )?(\S+ to \w+)", words, re.IGNORECASE)
+    return [f"{found[1]} {found[2]}", f"{found[1]} {found[3]}"] if found else [said]
+
+
+def day_in(words: str, today: date) -> str | None:
+    days = {"today": today, "yesterday": today - timedelta(days=1)}
+    word = words.strip().lower()
+    return str(days[word]) if word in days else word if re.fullmatch(r"\d{4}-\d\d-\d\d", word) else None
 
 
 def for_named_app(said: str, tools: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
@@ -82,30 +119,55 @@ def for_named_app(said: str, tools: list[dict[str, Any]]) -> tuple[str, list[dic
     return said, tools
 
 
-def first_step(said: str, tools: list[dict[str, Any]]) -> Call | str:
+def first_step(said: str, tools: list[dict[str, Any]], today: date) -> Call | str:
     words = said.strip().rstrip(".?!")
+    if re.match(r"undo\b|take that back\b", words, re.IGNORECASE):
+        return Call(UNDO, {})
+    if re.search(r"\bin [A-Z]\w+", words):
+        return "I can't use that app. You can turn it on in MiniApps, under Access."
+    if re.fullmatch(r"(?:change|delete|remove) (?:it|that|one|something)", words, re.IGNORECASE):
+        return "Which one do you mean?"
     if re.search(r"\b(last|latest|newest)\b", words, re.IGNORECASE):
         tool = pick(tools, "latest") or pick(tools, "find")
         return Call(tool["name"], {}) if tool else HELP
     if re.match(r"how many\b|count\b", words, re.IGNORECASE):
         tool = pick(tools, "count")
-        return Call(tool["name"], {}) if tool else "I can't count that."
-    if found := re.match(r"(?:set|mark) (?P<day>\S+) (?:to|as) (?P<what>.+)", words, re.IGNORECASE):
-        tool = pick(tools, "set")
-        return Call(tool["name"], for_day(tool, found["day"], found["what"])) if tool else "I can't set that."
+        now = {"year": today.year, "month": today.month} if "month" in words else {}
+        fields = tool["parameters"].get("properties", {}) if tool else {}
+        return (
+            Call(tool["name"], {k: v for k, v in now.items() if k in fields})
+            if tool
+            else "I can't count that."
+        )
+    if found := re.match(r"(?:set|mark|change) (?P<day>\S+) (?:to|as) (?P<what>.+)", words, re.IGNORECASE):
+        day, tool = day_in(found["day"], today), pick(tools, "set")
+        if day and tool:
+            return Call(tool["name"], for_day(tool, day, found["what"]))
+        if not words.lower().startswith("change"):
+            return "I can't set that."
+    if found := re.match(r"add (?:a|the) note to (?P<day>\w+): (?P<what>.+)", words, re.IGNORECASE):
+        day, tool = day_in(found["day"], today), pick(tools, "set")
+        if day and tool and "note" in tool["parameters"].get("properties", {}):
+            return Call(tool["name"], {**for_day(tool, day, ""), "note": found["what"]})
+        return "I can't add a note there."
     if found := re.match(r"(?:please )?add (?P<what>.+)", words, re.IGNORECASE):
         tool = pick(tools, "add")
         return Call(tool["name"], fill(tool, found["what"])) if tool else "I can't add anything there."
     if found := re.match(r"(?:find|show|change|delete) (?P<what>.+?)(?: to .+)?$", words, re.IGNORECASE):
         tool = pick(tools, "find")
-        return Call(tool["name"], search(tool, found["what"])) if tool else "I can't look that up."
+        return Call(tool["name"], search(tool, found["what"], today)) if tool else "I can't look that up."
     return HELP
 
 
 def after_result(said: str, tool: str, output: dict[str, Any], tools: list[dict[str, Any]]) -> Call | str:
+    for reason in ("refused", "unclear"):
+        if reason in output:
+            return output[reason]
+    if "undone" in output:
+        return "Undone: " + ". ".join(change["summary"] for change in output["undone"]) + "."
     app = output["mini-app"]
-    if "refused" in output:
-        return output["refused"]
+    if "result" not in output:
+        return f"Nothing was saved in {app}."
     content = output["result"].get("structuredContent") or {}
     if "records" not in content:
         texts = [part.get("text", "") for part in output["result"].get("content", [])]
@@ -150,12 +212,11 @@ def fill(tool: dict[str, Any], what: str, only_numbers: bool = False) -> dict[st
 
 def for_day(tool: dict[str, Any], day: str, what: str) -> dict[str, Any]:
     """The day goes into the first date field, and the word into the first list of choices that has it."""
-    days = {"today": date.today(), "yesterday": date.today() - timedelta(days=1)}
     values: dict[str, Any] = {}
     for name, schema in tool["parameters"].get("properties", {}).items():
         choice = next((c for c in schema.get("enum", []) if str(c).lower() == what.strip().lower()), None)
         if schema.get("format") == "date":
-            values.setdefault(name, str(days.get(day.lower(), day)))
+            values.setdefault(name, day)
         elif choice is not None:
             values.setdefault(name, choice)
     return values
@@ -173,6 +234,11 @@ def to_number(word: str) -> float | int | None:
             return None
 
 
-def search(tool: dict[str, Any], what: str) -> dict[str, Any]:
-    field = next((name for name in tool["parameters"]["properties"] if name.endswith("-contains")), None)
+def search(tool: dict[str, Any], what: str, today: date) -> dict[str, Any]:
+    fields = tool["parameters"]["properties"]
+    if day := day_in(what, today):
+        dated = next((name for name, schema in fields.items() if schema.get("format") == "date"), None)
+        if dated:
+            return {dated: day}
+    field = next((name for name in fields if name.endswith("-contains")), None)
     return {field: what} if field else {}

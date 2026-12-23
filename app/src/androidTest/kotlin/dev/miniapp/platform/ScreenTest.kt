@@ -248,11 +248,13 @@ class ScreenTest {
     @Test
     fun quickTapsOnAccessEndWhereTheLastOneLeftIt() = runBlocking<Unit> {
         val quickLog = install("quick-log")
+        // Otherwise Android's own question would lie over the switches.
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         launch()
         click("Access for Quick Log")
         waitFor("Can read Quick Log")
         val read = compose.onNode(isToggleable() and hasText("Can read Quick Log"))
-        val change = compose.onNode(isToggleable() and hasText("Can suggest changes"))
+        val change = compose.onNode(isToggleable() and hasText("Can make changes"))
         repeat(5) { read.performClick() }
         repeat(4) { change.performClick() }
         withTimeout(10_000) {

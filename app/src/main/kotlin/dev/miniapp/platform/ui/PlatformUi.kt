@@ -54,11 +54,12 @@ import kotlinx.serialization.Serializable
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
+/** @param requestedRoute a screen to open once, from a shortcut or a notice. */
 @Composable
-fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
+fun PlatformUi(requestedRoute: MutableStateFlow<Any?>) {
     PlatformTheme {
         val navigation = rememberNavController()
-        val requested by requestedApp.collectAsStateWithLifecycle()
+        val requested by requestedRoute.collectAsStateWithLifecycle()
         NavHost(
             navigation,
             startDestination = LibraryRoute,
@@ -73,9 +74,9 @@ fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
             composable<AccessRoute> { AccessScreen(it.toRoute<AccessRoute>().appId, navigation) }
         }
         LaunchedEffect(requested) {
-            val appId = requested ?: return@LaunchedEffect
-            requestedApp.value = null
-            navigation.navigate(AppRoute(appId)) { popUpTo(LibraryRoute) }
+            val route = requested ?: return@LaunchedEffect
+            requestedRoute.value = null
+            navigation.navigate(route) { popUpTo(LibraryRoute) }
         }
     }
 }

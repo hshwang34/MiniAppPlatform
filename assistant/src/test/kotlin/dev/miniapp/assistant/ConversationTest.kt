@@ -2,8 +2,6 @@ package dev.miniapp.assistant
 
 import dev.miniapp.assistant.door.DoorApp
 import dev.miniapp.assistant.door.DoorApps
-import dev.miniapp.assistant.door.DoorDecision
-import dev.miniapp.assistant.door.DoorOutcome
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.assistant.door.DoorTools
@@ -18,6 +16,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,8 +27,7 @@ import org.junit.Test
 private class FakeDoor : PhoneDoor {
     var apps = listOf(DoorApp("a1", "Quick Log", canRead = true, canChange = true))
     var missing: DoorClosed.Why? = null
-    var answer = DoorResult(DoorStatus.WAITING, ticket = "secret-ticket", expiresInMillis = 60_000)
-    var decide: ((DoorDecision) -> Unit)? = null
+    var answer = DoorResult(DoorStatus.DONE, changed = listOf(buildJsonObject { put("summary", "Added Entry to Quick Log") }))
     val calls = mutableListOf<String>()
     var closed = false
 
@@ -37,10 +36,13 @@ private class FakeDoor : PhoneDoor {
         return DoorApps(apps, others = 3)
     }
     override suspend fun tools(appId: String) = DoorTools(JsonArray(emptyList()))
-    override suspend fun call(appId: String, tool: String, arguments: String, onDecision: (DoorDecision) -> Unit): DoorResult {
-        calls += "$appId $tool $arguments"
-        decide = onDecision
+    override suspend fun call(requestId: String, appId: String, tool: String, arguments: String): DoorResult {
+        calls += "$requestId $appId $tool $arguments"
         missing?.let { throw DoorClosed(it) }
+        return answer
+    }
+    override suspend fun undoLast(requestId: String): DoorResult {
+        calls += "$requestId undo"
         return answer
     }
     override fun close() { closed = true }
@@ -51,8 +53,6 @@ private class FakeLine(val ask: suspend (String, String) -> String) : VoiceLine 
     val agentArrives = CompletableDeferred<Unit>()
     var microphone: Boolean? = null
     val typed = mutableListOf<String>()
-    val told = mutableListOf<String>()
-    var deaf = false
     var closed = false
     override val events = happens.receiveAsFlow()
     override suspend fun open(pass: Pass, microphone: Boolean) {
@@ -60,10 +60,6 @@ private class FakeLine(val ask: suspend (String, String) -> String) : VoiceLine 
         agentArrives.await()
     }
     override suspend fun type(text: String) { typed += text }
-    override suspend fun tell(method: String, payload: String) {
-        if (deaf) throw IllegalStateException()
-        told += "$method $payload"
-    }
     override fun close() { closed = true }
 }
 
@@ -79,7 +75,7 @@ class ConversationTest {
     // Runs at once, like Dispatchers.Main.immediate in the app.
     private fun TestScope.conversation() = Conversation(
         CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-        { door }, { FakeLine(it).also(lines::add) }, { passes() }, { quiet++ },
+        { door }, { FakeLine(it).also(lines::add) }, { passes() }, { quiet++ }, { "2026-12-22" },
     )
 
     private fun TestScope.talking(microphone: Boolean = true) = conversation().also {
@@ -88,8 +84,8 @@ class ConversationTest {
         runCurrent()
     }
 
-    private suspend fun propose() =
-        line.ask("miniapps.call", """{"callId":"c1","appId":"a1","tool":"add-entry","arguments":{"note":"tea"}}""")
+    private suspend fun change() =
+        line.ask("miniapps.call", """{"requestId":"r1","appId":"a1","tool":"add-entry","arguments":{"note":"tea"}}""")
 
     @Test fun `shows what each side is doing and says`() = runTest {
         val talk = conversation()
@@ -107,70 +103,41 @@ class ConversationTest {
         assertEquals(listOf("What did I log last?", "Coffee."), talk.state.value.words.map { it.text })
     }
 
-    @Test fun `a change waits for the platform and the agent then hears the outcome`() = runTest {
+    @Test fun `a change is saved at once and the agent hears what was saved`() = runTest {
         val talk = talking()
-        val answer = propose()
-        assertEquals("""{"status":"waiting","expiresInMillis":60000}""", answer)
-        assertEquals(listOf("""a1 add-entry {"note":"tea"}"""), door.calls)
-        assertEquals(Stage.WAITING, talk.state.value.stage)
-        // Whatever the agent does, the approval screen keeps its room.
-        line.happens.send(LineEvent.Agent(AgentState.SPEAKING))
-        assertEquals(Stage.WAITING, talk.state.value.stage)
-        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
-        assertEquals(listOf("""miniapps.decision {"callId":"c1","outcome":"approved"}"""), line.told)
-        assertEquals(Stage.SPEAKING, talk.state.value.stage)
+        val saved = """{"status":"done","changed":[{"summary":"Added Entry to Quick Log"}]}"""
+        assertEquals(saved, change())
+        assertEquals(Stage.LISTENING, talk.state.value.stage)
+        assertEquals(saved, line.ask("miniapps.undo", """{"requestId":"r2"}"""))
+        assertEquals(listOf("""r1 a1 add-entry {"note":"tea"}""", "r2 undo"), door.calls)
     }
 
-    @Test fun `the agent can ask for nothing but the list, the tools and a call`() = runTest {
+    @Test fun `the agent can ask for nothing but the list, the tools, a call and undo`() = runTest {
         talking()
-        assertEquals("""{"apps":[{"appId":"a1","name":"Quick Log"}]}""", line.ask("miniapps.list", "{}"))
-        for (method in listOf("miniapps.confirm", "miniapps.approve", "miniapps.outcome", "miniapps.decision")) {
-            assertTrue(runCatching { line.ask(method, """{"callId":"c1"}""") }.isFailure)
+        assertEquals("""{"today":"2026-12-22","apps":[{"appId":"a1","name":"Quick Log"}]}""", line.ask("miniapps.list", "{}"))
+        for (method in listOf("miniapps.confirm", "miniapps.access", "miniapps.install", "miniapps.decision")) {
+            assertTrue(runCatching { line.ask(method, """{"requestId":"r1"}""") }.isFailure)
         }
     }
 
-    @Test fun `losing the agent keeps the approval in place and still shows the outcome`() = runTest {
-        val talk = talking()
-        propose()
-        line.happens.send(LineEvent.Lost)
-        assertEquals(Stage.WAITING, talk.state.value.stage)
-        assertFalse(door.closed)
-        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
-        assertEquals(Stage.STOPPED, talk.state.value.stage)
-        assertEquals(Problem.CONNECTION_LOST, talk.state.value.problem)
-        assertEquals("It was saved. You can undo it in Activity.", talk.state.value.words.last().text)
-    }
-
-    @Test fun `an outcome that the agent did not hear is shown`() = runTest {
-        val talk = talking()
-        propose()
-        line.deaf = true
-        door.decide!!(DoorDecision(DoorOutcome.NOT_SAVED))
-        assertEquals("Nothing was saved.", talk.state.value.words.last().text)
-    }
-
-    @Test fun `the platform stopping is a refusal and not an error`() = runTest {
+    @Test fun `the platform stopping never sounds like nothing was saved`() = runTest {
         talking()
         door.missing = DoorClosed.Why.STOPPED
-        assertTrue("nothing was saved" in propose())
+        val answer = change()
+        assertTrue(answer, "refused" in answer && "may or may not be saved" in answer)
     }
 
     @Test fun `closing ends everything and forgets it`() = runTest {
         val talk = talking()
         line.happens.send(LineEvent.Said("1", mine = false, "Something private", settled = true))
-        propose()
         val line = line
         talk.close()
         assertTrue(line.closed && door.closed)
         assertEquals(PanelState(), talk.state.value)
-        // A late decision belongs to a conversation that is over.
-        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
-        assertEquals(PanelState(), talk.state.value)
-        assertTrue(line.told.isEmpty())
         assertTrue(runCatching { line.ask("miniapps.list", "{}") }.isFailure)
     }
 
-    @Test fun `asking for the panel again keeps the conversation and an open approval`() = runTest {
+    @Test fun `asking for the panel again keeps the conversation`() = runTest {
         val ready = Start(microphone = true, locked = false, setUp = true)
         val talk = conversation()
         talk.shown(ready)
@@ -178,25 +145,17 @@ class ConversationTest {
         assertEquals("not twice while it still connects", 1, lines.size)
         line.agentArrives.complete(Unit)
         line.happens.send(LineEvent.Said("1", mine = true, "Add tea", settled = true))
-        propose()
         talk.shown(ready)
-        assertEquals(Stage.WAITING, talk.state.value.stage)
         assertEquals("Add tea", talk.state.value.words.single().text)
-        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
-        assertEquals(listOf("""miniapps.decision {"callId":"c1","outcome":"approved"}"""), line.told)
         assertEquals(1, lines.size)
         assertFalse(door.closed)
     }
 
-    @Test fun `asking again after the agent was lost waits for an open approval and then starts anew`() = runTest {
+    @Test fun `asking again after the agent was lost starts anew`() = runTest {
         val ready = Start(microphone = true, locked = false, setUp = true)
         val talk = talking()
-        propose()
         line.happens.send(LineEvent.Lost)
-        talk.shown(ready)
-        assertEquals(Stage.WAITING, talk.state.value.stage)
-        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
-        assertEquals("It was saved. You can undo it in Activity.", talk.state.value.words.last().text)
+        assertEquals(Problem.CONNECTION_LOST, talk.state.value.problem)
         talk.shown(ready)
         assertEquals(2, lines.size)
         assertNull(talk.state.value.problem)

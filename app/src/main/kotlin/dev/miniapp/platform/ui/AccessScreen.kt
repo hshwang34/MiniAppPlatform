@@ -1,6 +1,10 @@
 package dev.miniapp.platform.ui
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,11 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -35,9 +44,11 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.QuietButton
+import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.Shortcuts
+import dev.miniapp.platform.assistant.ChangeNotices
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -100,6 +111,16 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             ProblemCard(problem, model::dismissProblem)
             val current = access ?: return@Column
             val name = current.app.name
+            val context = LocalContext.current
+            var missing by remember { mutableStateOf(ChangeNotices.missingPermission(context)) }
+            val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+                missing = ChangeNotices.missingPermission(context)
+            }
+            // The person may come back from the settings.
+            LifecycleResumeEffect(Unit) {
+                missing = ChangeNotices.missingPermission(context)
+                onPauseOrDispose {}
+            }
             Panel {
                 Heading("What the assistant can do")
                 Choice("Can read $name", "It can see what is saved in it.", current.assistant.read) { on ->
@@ -107,11 +128,18 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 }
                 HorizontalDivider()
                 Choice(
-                    "Can suggest changes",
-                    "You approve each one before it is saved. The basic change and delete tools also need " +
-                        "the switch above.",
+                    "Can make changes",
+                    "They are saved at once, deletions included. You can undo them, and Activity lists them. " +
+                        "To change or delete what is saved, it also has to read.",
                     current.assistant.change,
-                ) { on -> model.set(appId) { it.copy(change = on) } }
+                ) { on ->
+                    model.set(appId) { it.copy(change = on) }
+                    if (on) missing?.let(ask::launch)
+                }
+                if (current.assistant.change && missing != null) {
+                    Support("Notifications are off, so you won't get a notice with Undo after each change.")
+                    SmallButton("Turn on notices", { notificationSettings(context) })
+                }
             }
             Panel {
                 Heading("What $name can use")
@@ -126,6 +154,11 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
         }
     }
 }
+
+/** Android stops showing its question after two refusals, so this always leads to the settings. */
+private fun notificationSettings(context: Context) = context.startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+)
 
 @Composable
 private fun Choice(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {

@@ -259,7 +259,7 @@ internal class StagingWriter(
                     refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
                 }
                 // Without read access, a different answer here would let an assistant try out what is saved
-                // while the person sees nothing. Then only the approval says it. See [PendingChange.conflict].
+                // without limit. Then only saving can fail, which is limited. See [PendingChange.conflict].
                 if (!tx.access(scope.app.appId).read) return@also
                 val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest, staged + change) ?: return@also
                 throw duplicate.refusal(mayRead = true).also { itemExists = it }
@@ -271,14 +271,14 @@ internal class StagingWriter(
         if (previewFields > MAX_PREVIEW_FIELDS || previewChars > MAX_PREVIEW_CHARS) {
             refuseAll(
                 if (platformTool) tooLongHere(change)
-                else "${scope.app.name} proposed a change that is too large to check on one screen.",
+                else "${scope.app.name} tried to save a change that is too large.",
             )
         }
         staged += change
         change
     }
 
-    private fun tooLongHere(change: RecordChange) = "This ${change.typeTitle} is too long to approve here."
+    private fun tooLongHere(change: RecordChange) = "This ${change.typeTitle} is too long to change here."
 
     private fun refuseAll(reason: String): Nothing =
         throw Refusal(RefusalCode.LIMIT_REACHED, "$reason Nothing was saved.").also { tooMuch = it }
@@ -286,8 +286,8 @@ internal class StagingWriter(
     companion object {
         const val MAX_STAGED = 20
 
-        // What a person can reasonably check within the 60 seconds before a change expires.
-        const val MAX_PREVIEW_FIELDS = 60
+        // Room for [MAX_STAGED] items with a dozen fields each, and still something a person can look through.
+        const val MAX_PREVIEW_FIELDS = 240
         const val MAX_PREVIEW_CHARS = 10_000
     }
 }
