@@ -1,6 +1,6 @@
 # 002: The gateway, proven with one test mini-app
 
-**Status:** approved · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** done · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
 
 ## Problem
 Generated mini-apps and the voice agent both need to do useful things without free access to the phone or its data. Everything later depends on one trusted route that controls this.
@@ -25,19 +25,21 @@ A mini-app installs from a package and works by touch. A typed command can use t
 - Undo never overwrites a newer change.
 
 ## Acceptance criteria
-- [ ] Quick Log installs from a package file without rebuilding the Android app.
-- [ ] A package with a changed file, a bad signature or an invalid tool list is refused with a clear reason.
-- [ ] An entry saved by touch survives restarting the app.
-- [ ] A command can read the latest entry and propose a new one while Quick Log is closed.
-- [ ] Nothing is saved before confirmation, after Cancel, or after the preview expires.
-- [ ] Confirming twice saves one entry.
-- [ ] Turning off access blocks a change that is already waiting for confirmation.
-- [ ] Undo removes the new entry, and refuses if the entry has changed since.
-- [ ] With a second test app installed, neither app can read the other's data.
-- [ ] A mini-app cannot reach the internet by page load, fetch, WebSocket, image or WebRTC.
-- [ ] A tool that hangs is stopped, and the person sees a clear error.
-- [ ] A home screen shortcut opens Quick Log directly.
-- [ ] In airplane mode, Quick Log opens, saves an entry and shows past entries.
+- [x] Quick Log installs from a package file without rebuilding the Android app.
+- [x] A package with a changed file, a bad signature or an invalid tool list is refused with a clear reason.
+- [x] An entry saved by touch survives restarting the app.
+- [x] A command can read the latest entry and propose a new one while Quick Log is closed.
+- [x] Nothing is saved before confirmation, after Cancel, or after the preview expires.
+- [x] Confirming twice saves one entry.
+- [x] Turning off access blocks a change that is already waiting for confirmation.
+- [x] Undo removes the new entry, and refuses if the entry has changed since.
+- [x] With a second test app installed, neither app can read the other's data.
+- [x] A mini-app cannot reach the internet by page load, fetch, WebSocket, image or WebRTC.
+- [x] A tool that hangs is stopped, and the person sees a clear error.
+- [x] A home screen shortcut opens Quick Log directly.
+- [x] In airplane mode, Quick Log opens, saves an entry and shows past entries.
+
+Checked on 2026-12-22 in the Android 17 emulator: 80 gateway tests and 45 emulator tests, all passing in one run, plus a try by hand. Not yet tested on a real phone. The WebRTC block is a script, not a boundary; today the missing internet permission is what guarantees that nothing gets out.
 
 ## Out of scope
 AI, voice, the coding agent, Studio, camera, location, internet access for mini-apps, and polished visual design.
@@ -75,3 +77,5 @@ None. The product rules above are proposals that approval would accept.
 - **Limits per app:** 10,000 records, 8 MB of records, and a history of 200 changes or 2 MB. The oldest history goes first and can then no longer be undone.
 - **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
 - **Updates** need the same signer and a higher version. If the tools, data types or access changed, assistant access turns off.
+- **Confirm needs the whole preview.** The button works only after the end of the list has been on screen. Deletions come first, and a count written by the platform stays beside the buttons.
+- **Not covered yet:** a second app may use the name of an installed one, or letters that look alike.

@@ -2,7 +2,7 @@
 
 An open-source Android platform where you describe an app, an agent codes it, and one voice agent can use everything you make.
 
-**Status:** stage 1, the gateway. It runs one hand-made mini-app, Quick Log, with no AI yet.
+**Status:** stage 1, the gateway, works in the Android emulator with one hand-made mini-app, Quick Log. There is no AI yet. The coding agent is next.
 
 - [Architecture](architecture/index.html)
 - [Decision log](docs/product/DECISIONS.md)

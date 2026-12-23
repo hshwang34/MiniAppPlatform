@@ -227,3 +227,38 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** An app already declares its data types, so the gateway can offer these actions without running generated code. Custom tools still cover everything else. This would follow stage 1.
 
 **Evidence:** [Jenny, ideas only](https://github.com/flagdizero/jenny-android-ai-agent)
+
+## D-019: Send all mini-app web traffic to a dead end
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Page rules and WebView's own network switch did not stop connection hints, a browser feature that connects to a site early. A hostile test app reached a test server this way.
+
+- **Point every WebView at a closed proxy** (recommended): Covers normal web traffic with an Android library feature, but it applies to every web page in the app
+- Rely on the missing internet permission: Already blocks everything today, but that ends when the platform needs the internet
+- Filter hints out of each page: Easy to miss a variant
+
+**Why:** Two layers are safer than one. Live voice will need a stronger separation, because WebRTC is still blocked only by a script.
+
+## D-020: Run one mini-app page at a time
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** A script in an endless loop kept running after its page closed. Ending the process that runs it is the only reliable way to stop it, and pages can share that process.
+
+- **One page at a time, and end its process on close** (recommended): Runaway code always stops, but a tool call pauses the mini-app on screen
+- Let pages run side by side: Smoother, but one broken app can slow or stop the others
+
+**Why:** Safety first for generated code. The basic data tools in D-018 need no page, so most requests will not pause anything.
+
+## D-021: Approve only what was shown in full
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** A mini-app writes the values that the person approves, so it could hide or disguise a change.
+
+- **The platform draws the preview, limits its size and requires reaching the end** (recommended): Hard to mislead, but long changes take more effort and very large ones are refused
+- Shorten long previews: Quicker to read, but it can hide what matters
+- Let the mini-app draw its own preview: Looks nicer, but cannot be trusted
+
+**Why:** Confirmation is the main protection between the assistant and saved data. Deletions come first, and hidden characters are made visible.
