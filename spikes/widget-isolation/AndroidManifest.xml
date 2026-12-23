@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.widgetprobe" android:versionCode="1">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <application android:label="Widget probe" android:debuggable="true">
+    <activity android:name=".Main" android:exported="true" android:launchMode="singleTop"/>
+    <service android:name=".W0" android:process=":w0" android:exported="false"/>
+    <service android:name=".W1" android:process=":w1" android:exported="false"/>
+    <service android:name=".W2" android:process=":w2" android:exported="false"/>
+    <service android:name=".W3" android:process=":w3" android:exported="false"/>
+  </application>
+</manifest>
