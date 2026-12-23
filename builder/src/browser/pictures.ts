@@ -73,7 +73,9 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
         return await onPage(browser, web, async (app) => {
           const found = await within(5000, app.page.evaluate((most) => {
             const inside = [...document.body.querySelectorAll('*')];
-            const banned = new Set(['script', 'style', 'link', 'meta', 'base', 'iframe', 'frame', 'object', 'embed', 'portal', 'template']);
+            const banned = new Set(['script', 'style', 'link', 'meta', 'base', 'iframe', 'frame', 'object', 'embed', 'portal', 'template',
+              // These could give a link an address after this check.
+              'set', 'animate', 'animateMotion', 'animateTransform']);
             return {
               empty: !document.body.innerText.trim(),
               elements: [...new Set(inside.map((e) => e.localName).filter((n) => banned.has(n)))],

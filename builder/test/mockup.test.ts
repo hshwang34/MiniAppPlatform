@@ -56,7 +56,7 @@ test('a mistake goes back to the model and never to the person', async () => {
   const next = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { results.push(JSON.stringify(context.messages.at(-1))); return step; };
   const { chat } = start([
     show(mockup('Bad', [{ ...YEAR, html: '<h1>Hi</h1><button data-go="nowhere">Go</button>' }])),
-    next(show(mockup('Bad', [YEAR, { ...DAY, html: '<h1>Hi</h1><a href="https://other.example">x</a><b onclick="x()">y</b>' }]))),
+    next(show(mockup('Bad', [YEAR, { ...DAY, html: '<h1>Hi</h1><a href="https://other.example">x</a><b onclick="x()">y</b><svg><a><set attributeName="href" to="https://other.example"/></a></svg>' }]))),
     next(show(mockup('Bad', [{ ...YEAR, html: '<h1>Hi</h1>' }, DAY]))),
     next(show(mockup('Good'))),
   ]);
@@ -66,6 +66,7 @@ test('a mistake goes back to the model and never to the person', async () => {
   assert.match(results[0]!, /nowhere.*leads to no screen/);
   assert.match(results[1]!, /href/);
   assert.match(results[1]!, /onclick/);
+  assert.match(results[1]!, /<set>/);
   assert.match(results[2]!, /Nothing leads to the screen/);
 });
 
@@ -147,13 +148,18 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   t.after(() => { server.closeAllConnections(); server.close(); });
   // Our check refuses this kind of content. The page has to hold without it too.
   const hostile = `</script><script>window.bad = 1</script><img src="http://127.0.0.1:${(server.address() as AddressInfo).port}/x.png" onerror="window.bad = 1">`;
-  await page.setContent(await tappable(mockup('One', [YEAR, { ...DAY, html: DAY.html + hostile }])));
+  const link = `<svg width="200" height="60"><a><set attributeName="href" to="http://127.0.0.1:${(server.address() as AddressInfo).port}/"/><text y="30">Leave</text></a></svg>`;
+  await page.setContent(await tappable(mockup('One', [YEAR, { ...DAY, html: DAY.html + link + hostile }])));
   assert.equal(await page.locator('h1:visible').innerText(), 'My year');
   await page.getByText('Today').first().click();
   await page.locator('input:visible').check();
   await page.getByText('Back').click();
   await page.locator('button:visible').click();
   assert.ok(await page.locator('input:visible').isChecked(), 'what was ticked stays');
+  await page.getByText('Leave').click();
+  await page.getByText('Leave').click({ button: 'middle' });
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('h1:visible').innerText(), 'Today', 'a link leads nowhere');
   assert.equal(await page.evaluate(() => (window as { bad?: number }).bad), undefined);
   assert.equal(asked, 0);
 });

@@ -24,6 +24,12 @@ const TAP = `(() => {
     const id = event.target.closest('[data-go]')?.dataset.go;
     if (shown.has(id)) go(id);
   });
+  // Links never leave the page, whatever address they have.
+  for (const kind of ['click', 'auxclick']) {
+    document.addEventListener(kind, (event) => {
+      if (event.composedPath().some((part) => ['a', 'area'].includes(part.localName))) event.preventDefault();
+    }, true);
+  }
   document.addEventListener('submit', (event) => event.preventDefault());
   go(screens[0].id);
 })();`;
