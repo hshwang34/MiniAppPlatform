@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
+import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
@@ -100,6 +101,7 @@ class RoomStoreTest {
                 it.putApp(InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0))
                 it.addReceipt(old)
             }
+            current.gateway.setAssistantAccess("a", AssistantAccess(read = true, change = true))
         }
         // Turns the file back into what the old version made: the same tables without the new columns.
         BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
@@ -114,6 +116,8 @@ class RoomStoreTest {
             assertEquals(old, upgraded.store.read { it.receipt("a1") })
             assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
             assertNull(upgraded.store.read { it.lastRequested() })
+            // It meant "with approval" then. Reading has not changed its meaning.
+            assertEquals(AssistantAccess(read = true, change = false), upgraded.gateway.assistantAccess("a"))
         }
         platform.context.deleteDatabase(name)
     }

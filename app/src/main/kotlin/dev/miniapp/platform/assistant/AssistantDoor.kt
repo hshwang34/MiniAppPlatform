@@ -122,7 +122,13 @@ class AssistantDoor(
             return if (stopped) locked() else null
         }
         return withContext(NonCancellable) {
-            gateway.confirm(change.changeId, requestId)
+            try {
+                gateway.confirm(change.changeId, requestId)
+            } catch (e: Exception) {
+                // Nobody will confirm it later, and the gateway keeps only a few that wait.
+                gateway.cancel(change.changeId)
+                throw e
+            }
             // The person is told first, and whatever happens to the answer.
             val all = gateway.savedBy(requestId)
             notice(requestId, all)

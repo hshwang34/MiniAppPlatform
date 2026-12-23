@@ -2,6 +2,7 @@ package dev.miniapp.core
 
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +99,12 @@ class Gateway(
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
     private val toolLock = Mutex()
+
+    /**
+     * When the assistant tried to save an item that exists already. These count like saved changes. Otherwise an
+     * assistant without read access could try out what is saved, without limit. Only used inside a store transaction.
+     */
+    private val duplicates = CopyOnWriteArrayList<Long>()
 
     /**
      * How often each kind of access was turned off, by app. A tool that ran across such a moment is
@@ -500,6 +507,9 @@ class Gateway(
         requestId: String? = null,
     ): Receipt {
         val now = clock.wallMillis()
+        val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now, requestId = requestId)
+        // Before anything that depends on saved data, so that past the limit every answer is the same.
+        if (requestId != null) requireCalm(requestId, receipt)
         val usageBefore = recordUsage(app.appId)
         for (change in changes) {
             val current = record(app.appId, change.recordId)
@@ -520,14 +530,13 @@ class Gateway(
             }
         }
         findDuplicate(app.appId, manifest, changes)?.let {
+            if (requestId != null) duplicates += now
             throw it.refusal(mayRead = access(app.appId).read)
         }
-        val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now, requestId = requestId)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {
             refuse(RefusalCode.LIMIT_REACHED, "This change is too large to save at once. Nothing was saved.")
         }
         requireRoom(app.appId, app.name, usageBefore)
-        if (requestId != null) requireCalm(requestId, receipt)
         addReceipt(receipt)
         // The newest receipt always fits by itself, so this ends before reaching it.
         while (true) {
@@ -558,7 +567,8 @@ class Gateway(
         )
         val since = receipt.savedAt - REQUESTED_WITHIN_MILLIS
         val recent = requestedSince(since)
-        if (recent.count >= MAX_REQUESTED || recent.bytes + receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
+        duplicates.removeAll { it < since }
+        if (recent.count + duplicates.size >= MAX_REQUESTED || recent.bytes + receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
             RefusalCode.LIMIT_REACHED,
             "The assistant has changed a lot in a short time, so it has to stop. This change was not saved. " +
                 "It can go on in a few minutes.",

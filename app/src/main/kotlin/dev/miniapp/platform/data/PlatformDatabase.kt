@@ -11,6 +11,9 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.AutoMigrationSpec
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.room3.Upsert
 
 @Entity(tableName = "apps", indices = [Index("packageId", unique = true)])
@@ -180,10 +183,19 @@ interface PlatformDao {
     suspend fun markUndone(changeId: String, undoneAt: Long)
 }
 
+/**
+ * Until version 2, change access meant that the person approved every change. From version 3 on changes are saved
+ * at once, which nobody has agreed to yet. So it is off until the person turns it on again.
+ */
+class AskAgainForChanges : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) =
+        connection.execSQL("UPDATE access SET assistantChange = 0")
+}
+
 @Database(
     entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
     version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = AskAgainForChanges::class)],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao

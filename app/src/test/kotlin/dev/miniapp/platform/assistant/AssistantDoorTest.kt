@@ -301,11 +301,20 @@ class AssistantDoorTest {
         platform.add(app, "tea")
         val unread = platform.add(app, "tea")
         assertEquals(DoorResult(DoorStatus.REFUSED, message = Refusal.NOT_SAVED), unread)
+        // Trying out what exists is limited, and past the limit a hit and a miss look the same.
+        repeat(Gateway.MAX_REQUESTED - 2) { assertEquals(unread, platform.add(app, "tea")) }
+        val stopped = platform.add(app, "tea")
+        assertTrue(stopped.message, "has to stop" in stopped.message!!)
+        repeat(20) { assertEquals(stopped, platform.add(app, "tea")) }
+        assertEquals(stopped, platform.add(app, "milk"))
+        clock.advance(Gateway.REQUESTED_WITHIN_MILLIS + 1)
+        // None of the refused ones is still waiting.
+        assertEquals(DoorStatus.DONE, platform.add(app, "milk", request = "request-2").status)
         platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
         val read = platform.add(app, "tea")
         assertTrue(read.message, "Offer to change that one" in read.message!!)
         assertNull(read.code)
-        assertEquals(1, platform.notices.size)
+        assertEquals(2, platform.notices.size)
     }
 
     // When either app stops

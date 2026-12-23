@@ -105,7 +105,7 @@ class ChangeNoticesTest {
     private suspend fun add(quickLog: InstalledApp, note: String, request: String = "request-0") {
         var answer: DoorResult? = null
         app.door().call(
-            request, quickLog.appId, "add-entry", """{"note":"$note","value":1}""",
+            request, quickLog.appId, "add_entry", """{"note":"$note","value":1}""",
             object : Caller {
                 override val alive = true
                 override fun result(result: DoorResult) { answer = result }
