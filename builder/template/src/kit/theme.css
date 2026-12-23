@@ -1,0 +1,29 @@
+/*
+ * The only file that decides how mini-apps look. The design direction is not chosen yet, so these are
+ * plain placeholders. Replace the values and keep the names.
+ */
+:root {
+  --page: #f6f6f4;
+  --surface: #ffffff;
+  --ink: #1b1b1a;
+  --ink-soft: #5c5c58;
+  --line: #d9d9d4;
+  --accent: #1f5fbf;
+  --on-accent: #ffffff;
+  --danger: #b3261e;
+  --corner: 0.75rem;
+  --text-font: system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #121212;
+    --surface: #1e1e1e;
+    --ink: #f1f1ee;
+    --ink-soft: #b4b4ae;
+    --line: #3a3a38;
+    --accent: #a8c7fa;
+    --on-accent: #10233f;
+    --danger: #f2b8b5;
+  }
+}

@@ -1,0 +1,72 @@
+// Basic controls that already meet the size, contrast and label checks.
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+
+const control = 'min-h-12 w-full rounded-app border border-line bg-surface px-3 text-base text-ink';
+
+export function Page({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-4 p-4">
+      <header className="flex min-h-12 items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{title}</h1>
+        {action}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+const looks = {
+  main: 'bg-accent text-on-accent',
+  quiet: 'border border-line bg-surface text-ink',
+  danger: 'border border-danger bg-surface text-danger',
+};
+
+export function Button({ look = 'main', className = '', type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { look?: keyof typeof looks }) {
+  return (
+    <button
+      type={type}
+      className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-app px-4 text-base font-medium disabled:opacity-60 ${looks[look]} ${className}`}
+      {...rest}
+    />
+  );
+}
+
+export function IconButton({ label, children, ...rest }: { label: string } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <Button look="quiet" aria-label={label} className="px-0" {...rest}>{children}</Button>;
+}
+
+export function TextField({ label, ...rest }: { label: string } & InputHTMLAttributes<HTMLInputElement>) {
+  const id = useId();
+  return <div className="flex flex-col gap-1"><label htmlFor={id}>{label}</label><input id={id} className={control} {...rest} /></div>;
+}
+
+export function TextArea({ label, ...rest }: { label: string } & TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const id = useId();
+  return <div className="flex flex-col gap-1"><label htmlFor={id}>{label}</label><textarea id={id} rows={3} className={`${control} py-2`} {...rest} /></div>;
+}
+
+export function Select({ label, options, value, onChange }: {
+  label: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} className={control} value={value} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
+export function Card({ children }: { children: ReactNode }) {
+  return <section className="flex flex-col gap-3 rounded-app border border-line bg-surface p-4">{children}</section>;
+}
+
+export function Notice({ children }: { children: ReactNode }) {
+  return <p role="alert" className="text-danger">{children}</p>;
+}
+
+export function Empty({ children }: { children: ReactNode }) {
+  return <p className="py-6 text-center text-ink-soft">{children}</p>;
+}

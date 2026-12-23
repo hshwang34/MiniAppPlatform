@@ -1,0 +1,1 @@
+{ "scenarios": [{ "name": "Opens", "data": "empty", "steps": [{ "do": "expectText", "text": "Nothing here yet." }] }] }

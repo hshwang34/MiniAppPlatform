@@ -1,0 +1,118 @@
+// The mini-app's side of the platform bridge: JSON-RPC 2.0 in both directions.
+
+declare global {
+  interface Window {
+    /** Added by the platform. */
+    miniappHost: { postMessage(text: string): void; onmessage: ((event: MessageEvent<string>) => void) | null };
+  }
+}
+
+export interface Saved<T> {
+  id: string;
+  type: string;
+  /** Goes up with every change. Pass it back to update or remove, so that nobody's change is lost. */
+  version: number;
+  createdAt: number;
+  updatedAt: number;
+  data: T;
+}
+
+/** The MCP tool result shape. */
+export interface ToolResult {
+  content: { type: 'text'; text: string }[];
+  structuredContent?: Record<string, unknown>;
+  isError?: boolean;
+}
+export type Tools = Record<string, (args: Record<string, unknown>) => Promise<ToolResult>>;
+
+/** `reason` is a stable code such as RECORD_CHANGED. `message` can be shown to the person. */
+export class PlatformError extends Error {
+  readonly reason: string | undefined;
+  constructor(message: string, reason?: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+interface Message {
+  id?: string | number;
+  method?: string;
+  params?: { name: string; arguments: Record<string, unknown> };
+  result?: unknown;
+  error?: { message: string; data?: { reason?: string } };
+}
+
+const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+let handlers: Tools = {};
+let nextId = 1;
+
+function send(message: object) {
+  window.miniappHost.postMessage(JSON.stringify({ jsonrpc: '2.0', ...message }));
+}
+
+function request<T>(method: string, params: object): Promise<T> {
+  const id = nextId++;
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
+    send({ id, method, params });
+  });
+}
+
+async function runTool(message: Message) {
+  let result: ToolResult;
+  try {
+    const name = message.params?.name ?? '';
+    const handler = Object.hasOwn(handlers, name) ? handlers[name] : undefined;
+    if (!handler) throw new Error('Unknown tool');
+    result = await handler(message.params?.arguments ?? {});
+  } catch (error) {
+    result = { isError: true, content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }] };
+  }
+  send({ id: message.id, result });
+}
+
+function receive(event: MessageEvent<string>) {
+  const message = JSON.parse(event.data) as Message;
+  if (message.method === 'tools/call') return void runTool(message);
+  const entry = waiting.get(Number(message.id));
+  if (!entry) return;
+  waiting.delete(Number(message.id));
+  if (message.error) entry.reject(new PlatformError(message.error.message, message.error.data?.reason));
+  else entry.resolve(message.result);
+}
+
+/** Called once by the starter page. The platform can call tools as soon as this returns. */
+export function connect(tools: Tools) {
+  handlers = tools;
+  window.miniappHost.onmessage = receive;
+  send({ method: 'notifications/initialized' });
+}
+
+/** Turns text into a tool result. `data` is optional extra detail for the assistant. */
+export const answer = (text: string, data?: Record<string, unknown>): ToolResult =>
+  ({ content: [{ type: 'text', text }], ...(data ? { structuredContent: data } : {}) });
+
+interface Page<T> { records: Saved<T>[]; nextCursor?: string }
+
+export const records = {
+  /** The newest items, at most 200. */
+  list: async <T>(type: string, limit = 50) => (await request<Page<T>>('records/list', { type, limit })).records,
+  /** Every item, newest first. */
+  async all<T>(type: string): Promise<Saved<T>[]> {
+    const found: Saved<T>[] = [];
+    let cursor: string | undefined;
+    do {
+      const page: Page<T> = await request('records/list', { type, limit: 200, ...(cursor ? { cursor } : {}) });
+      found.push(...page.records);
+      cursor = page.nextCursor;
+    } while (cursor);
+    return found;
+  },
+  get: <T>(id: string) => request<Saved<T>>('records/get', { id }),
+  create: <T>(type: string, data: T) => request<Pick<Saved<T>, 'id' | 'type' | 'version'>>('records/create', { type, data }),
+  /** Replaces the whole item, so start from its current data. */
+  update: <T>(item: Pick<Saved<T>, 'id' | 'version'>, data: T) =>
+    request<Pick<Saved<T>, 'id' | 'type' | 'version'>>('records/update', { id: item.id, expectedVersion: item.version, data }),
+  remove: (item: Pick<Saved<unknown>, 'id' | 'version'>) =>
+    request<{ id: string }>('records/delete', { id: item.id, expectedVersion: item.version }),
+};

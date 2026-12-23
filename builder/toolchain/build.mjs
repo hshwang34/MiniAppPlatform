@@ -1,0 +1,45 @@
+// Builds one app. The builder always runs this in a sandbox: node build.mjs <app folder> <output> <cache>
+import { dirname, resolve, sep } from 'node:path';
+import tailwind from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { build } from 'vite';
+
+const [root, outDir, cacheDir] = process.argv.slice(2);
+const src = root + sep + 'src' + sep;
+const LIBRARIES = new Set(['react', 'react-dom', 'react/jsx-runtime', 'date-fns', 'lucide-react']);
+
+/** Gives the agent clear errors about imports. The sandbox is what really keeps files private. */
+const imports = {
+  name: 'app-imports',
+  enforce: 'pre',
+  resolveId(source, importer) {
+    const from = importer?.split('?')[0];
+    if (!from?.startsWith(src) || source.startsWith('\0')) return null;
+    if (LIBRARIES.has(source)) return null;
+    if (from.startsWith(src + 'kit' + sep) && source === 'react-dom/client') return null;
+    if (/[?#]/.test(source)) this.error(`"${source}" can't be imported with a "?" or "#" ending.`);
+    if (/^\.\.?\//.test(source) && resolve(dirname(from), source).startsWith(src)) return null;
+    this.error(`"${source}" can't be imported. Use your own files in src/ or: ${[...LIBRARIES].join(', ')}.`);
+  },
+  transform(code, id) {
+    if (id.startsWith(src) && /\.tsx?$/.test(id) && /\bimport\s*\.\s*meta\b/.test(code)) this.error("import.meta can't be used in a mini-app.");
+  },
+};
+
+try {
+  await build({
+    root, cacheDir, base: './', configFile: false, envFile: false, publicDir: false, logLevel: 'error',
+    plugins: [...(process.env.APP_RULES === 'off' ? [] : [imports]), react(), tailwind()],
+    css: { postcss: { plugins: [] } },
+    build: {
+      outDir, emptyOutDir: true, target: 'es2022', assetsInlineLimit: 0, reportCompressedSize: false,
+      // The preload helper uses fetch, which mini-apps cannot use.
+      modulePreload: false,
+      // The default name starts with a dot, which packages refuse.
+      license: { fileName: 'licenses.md' },
+    },
+  });
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
+}
