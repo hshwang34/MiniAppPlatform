@@ -29,9 +29,9 @@ export function end(child: ChildProcess) {
 // Covers a builder that exits early, for example when its terminal closes.
 process.on('exit', () => running.forEach(end));
 
-export function start(command: Command): ChildProcess {
+export function start(command: Command, stdin: 'ignore' | 'pipe' = 'ignore'): ChildProcess {
   const [file, ...args] = command.argv;
-  const child = spawn(file!, args, { cwd: command.cwd, env: command.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(file!, args, { cwd: command.cwd, env: command.env, detached: true, stdio: [stdin, 'pipe', 'pipe'] });
   running.add(child);
   child.on('close', () => running.delete(child));
   return child;

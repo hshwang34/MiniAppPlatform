@@ -16,7 +16,10 @@ export interface CodingAgent {
 }
 
 export interface AgentJob {
-  /** The only folder the agent may use. */
+  /**
+   * The only folder the agent may use. The folder around it belongs to this run alone, so an adapter can keep
+   * its program's own files there, next to this one.
+   */
   folder: string;
   instructions: string;
   request: string;

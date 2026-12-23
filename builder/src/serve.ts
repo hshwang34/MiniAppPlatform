@@ -2,8 +2,11 @@ import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
 import { demoAgent } from './agent/demo.ts';
 import { packageVersion } from './deliver.ts';
+import { LIMITS } from './run.ts';
 import { closeSandbox } from './sandbox.ts';
 import { PORT, startServer } from './service/server.ts';
 import { Store } from './service/store.ts';
@@ -11,6 +14,12 @@ import { Studio } from './service/studio.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
+// Claude costs money, so it is never the default.
+const { values } = parseArgs({ options: { agent: { type: 'string', default: 'scripted' } } });
+if (!['scripted', 'claude'].includes(values.agent)) {
+  console.error('Use --agent scripted or --agent claude.');
+  process.exit(1);
+}
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
@@ -33,10 +42,10 @@ const token = await pairingToken();
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
 const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
-const agent = demoAgent();
+const agent = values.agent === 'claude' ? claudeFromEnvironment() : demoAgent();
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model: 'scripted', instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
+  store, versions, agent, model: agent.name === 'claude' ? CLAUDE_MODEL : 'scripted', instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log,
 });
 
@@ -46,7 +55,7 @@ try {
   await studio.resume();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ''}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${CLAUDE_MODEL}, at most $${LIMITS.costUsd} for each app or change)`}
 Pairing token:  ${token}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 
