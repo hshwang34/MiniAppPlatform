@@ -1,28 +1,44 @@
 package dev.miniapp.platform.ui
 
 import android.os.SystemClock
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -30,23 +46,26 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.ChangeKind
+import dev.miniapp.core.ChangePreview
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.PendingChange
-import dev.miniapp.core.RecordChange
-import dev.miniapp.core.Snapshot
+import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolInput
 import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.ValueKind
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -133,31 +152,44 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
 fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewModel()) {
     val state by model.state.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val focus = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun hideKeyboard() {
+        focus.clearFocus()
+        keyboard?.hide()
+    }
 
+    state.waiting?.let { ConfirmSheet(it, { model.confirm(it) }, { model.cancel(it) }) }
     PlatformScaffold("Command", navigation, main = true) { padding ->
-        Column(
-            Modifier.verticalScroll(rememberScrollState()).padding(padding),
+        LazyColumn(
+            Modifier.testTag("command"),
+            contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (state.apps?.isEmpty() == true) Text("Install a mini-app first.")
-            Choices("App", state.apps.orEmpty(), { it.app.name }, { it.app.appId == state.appId }, !state.busy) {
-                model.chooseApp(it.app.appId)
+            if (state.apps?.isEmpty() == true) item { Text("Install a mini-app first.") }
+            item {
+                Choices("App", state.apps.orEmpty(), { it.app.name }, { it.app.appId == state.appId }, !state.busy) {
+                    model.chooseApp(it.app.appId)
+                }
             }
-            Choices("Tool", state.app?.tools.orEmpty(), { it.label }, { it.name == state.toolName }, !state.busy) {
-                model.chooseTool(it.name)
+            item {
+                Choices("Tool", state.app?.tools.orEmpty(), { it.label }, { it.name == state.toolName }, !state.busy) {
+                    model.chooseTool(it.name)
+                }
             }
             state.tool?.let { tool ->
-                Text(tool.description)
-                for (input in tool.inputs) InputField(input, state.typed[input.name].orEmpty()) {
-                    model.type(input.name, it)
+                item { Text(tool.description) }
+                items(tool.inputs) { input ->
+                    InputField(input, state.typed[input.name].orEmpty()) { model.type(input.name, it) }
                 }
-                Button(onClick = { model.run() }, enabled = !state.busy && state.waiting == null) {
-                    Text(if (state.busy) "Working…" else "Run")
+                item {
+                    Button(onClick = { hideKeyboard(); model.run() }, enabled = !state.busy && state.waiting == null) {
+                        Text(if (state.busy) "Working…" else "Run")
+                    }
                 }
             }
-            ProblemCard(problem, model::dismissProblem)
-            state.waiting?.let { ConfirmCard(it, { model.confirm(it) }, { model.cancel(it) }) }
-            state.result?.let { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(16.dp)) } }
+            item { ProblemCard(problem, model::dismissProblem) }
+            state.result?.let { item { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(16.dp)) } } }
         }
     }
 }
@@ -196,53 +228,120 @@ private fun InputField(input: ToolInput, value: String, onChange: (String) -> Un
     )
 }
 
+/**
+ * Asks about a waiting change. Closing this in any way other than the Confirm button cancels the change.
+ * Only the values scroll, so a long one can't push the buttons off the screen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ConfirmCard(change: PendingChange, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    var secondsLeft by remember(change) { mutableLongStateOf(secondsUntil(change.expiresAt)) }
+internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel: () -> Unit) {
+    val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    var timeLeft by remember(change) { mutableStateOf(timeLeft(change)) }
+    // A second tap meant for Run could otherwise land on Confirm while the sheet slides up.
+    var settled by remember(change) { mutableStateOf(false) }
     LaunchedEffect(change) {
-        while (secondsLeft > 0) {
+        launch {
+            snapshotFlow { sheet.currentValue }.first { it == SheetValue.Expanded }
+            delay(SETTLE_MILLIS)
+            settled = true
+        }
+        while (timeLeft != null) {
             delay(250)
-            secondsLeft = secondsUntil(change.expiresAt)
+            timeLeft = timeLeft(change)
         }
     }
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Change ${change.appName}?", style = MaterialTheme.typography.titleMedium)
-            for (item in change.changes) ChangePreview(item)
-            Text(
-                if (secondsLeft > 0) "Nothing is saved yet. This expires in $secondsLeft seconds."
-                else "This change expired. Nothing was saved.",
+    ModalBottomSheet(onDismissRequest = onCancel, sheetState = sheet) {
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Change ${change.appName}?", style = MaterialTheme.typography.titleLarge)
+            LazyColumn(
+                Modifier.weight(1f, fill = false).testTag("changes"),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                for (item in change.preview) changePreview(item)
+            }
+            timeLeft?.let { Text("Nothing is saved yet. This expires in $it.") } ?: Text(
+                "This change expired. Nothing was saved.",
+                // The one moment that a screen reader should speak up about.
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onConfirm, enabled = secondsLeft > 0) { Text("Confirm") }
-                TextButton(onClick = onCancel) { Text(if (secondsLeft > 0) "Cancel" else "Close") }
+            Row(Modifier.padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (timeLeft == null) {
+                    Button(onClick = onCancel) { Text("Close") }
+                } else {
+                    Button(onClick = onConfirm, enabled = settled) { Text("Confirm") }
+                    TextButton(onClick = onCancel) { Text("Cancel") }
+                }
             }
         }
     }
 }
 
-private fun secondsUntil(monotonicMillis: Long) =
-    ((monotonicMillis - SystemClock.elapsedRealtime() + 999) / 1000).coerceAtLeast(0)
+private const val SETTLE_MILLIS = 300L
 
-/** Written from what the gateway will save, never from what the mini-app says it will do. */
-@Composable
-private fun ChangePreview(change: RecordChange) {
-    Text(change.kind.verb(future = true) + " " + change.typeTitle, style = MaterialTheme.typography.titleSmall)
-    val names = change.before?.data?.keys.orEmpty() + change.after?.data?.keys.orEmpty()
-    for (name in names) {
-        val before = change.before?.show(name)
-        val after = change.after?.show(name)
-        Text(
-            when {
-                change.kind != ChangeKind.UPDATE -> "$name: ${after ?: before}"
-                before == after -> "$name: $after (same)"
-                else -> "$name: ${before ?: "empty"} → ${after ?: "empty"}"
-            },
-        )
+/** Null once the change has expired. Changes every ten seconds, and every second only at the end. */
+private fun timeLeft(change: PendingChange): String? {
+    val seconds = (change.expiresAt - SystemClock.elapsedRealtime() + 999) / 1000
+    return when {
+        seconds <= 0 -> null
+        seconds == 1L -> "1 second"
+        seconds <= 10 -> "$seconds seconds"
+        else -> "about ${(seconds + 9) / 10 * 10} seconds"
     }
 }
 
-private fun Snapshot.show(name: String) = data[name]?.let { (it as? JsonPrimitive)?.content ?: it.toString() }
+/**
+ * Each field gets its own card, and names and values each get their own outlined box, so no text can look
+ * like another field. Hidden characters are already marked, see [ChangePreview].
+ */
+private fun LazyListScope.changePreview(change: ChangePreview) {
+    item {
+        Text(change.kind.verb(future = true) + " " + change.typeTitle, style = MaterialTheme.typography.titleSmall)
+    }
+    items(change.fields) { field ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Labelled("Field", field.name)
+                when {
+                    change.kind == ChangeKind.CREATE -> PreviewText("Value", field.after)
+                    change.kind == ChangeKind.DELETE -> PreviewText("Value", field.before)
+                    !field.changed -> PreviewText("Not changed", field.after)
+                    else -> {
+                        PreviewText("Before", field.before)
+                        PreviewText("After", field.after)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewText(label: String, value: PreviewValue?) {
+    val kind = when (value?.kind) {
+        null -> "missing"
+        ValueKind.TEXT -> "text"
+        ValueKind.NUMBER -> "number"
+        ValueKind.YES_OR_NO -> "yes or no"
+        ValueKind.LIST -> "list"
+        ValueKind.GROUP -> "group"
+        ValueKind.NOTHING -> "nothing"
+    }
+    Labelled("$label ($kind)", value?.text.orEmpty())
+}
+
+@Composable
+private fun Labelled(label: String, text: String) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(
+            text,
+            Modifier.fillMaxWidth().clipToBounds()
+                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.small).padding(8.dp),
+            // Right-to-left text reads correctly, and only inside its own box.
+            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+        )
+    }
+}
 
 fun ChangeKind.verb(future: Boolean) = when (this) {
     ChangeKind.CREATE -> if (future) "Add" else "Added"

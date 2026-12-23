@@ -30,6 +30,8 @@ data class PendingChange(
     val appName: String,
     val toolLabel: String,
     val changes: List<RecordChange>,
+    /** The same changes, made safe to show. */
+    val preview: List<ChangePreview>,
     /** On [Clock.monotonicMillis]. */
     val expiresAt: Long,
     internal val revision: String,
@@ -84,6 +86,14 @@ class Gateway(
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
     private val toolLock = Mutex()
+
+    /**
+     * How often each kind of access was turned off, by app. A tool that ran across such a moment is
+     * treated as not allowed, even if access is on again. Only used inside a store transaction.
+     */
+    private val timesOff = ConcurrentHashMap<String, TimesOff>()
+
+    private data class TimesOff(val read: Int = 0, val change: Int = 0)
 
     private val _version = MutableStateFlow(0)
     /** Goes up whenever apps, access or saved data change. */
@@ -140,10 +150,19 @@ class Gateway(
 
     suspend fun assistantAccess(appId: String): AssistantAccess = store.read { it.access(appId) }
 
-    suspend fun setAssistantAccess(appId: String, access: AssistantAccess) {
+    suspend fun setAssistantAccess(appId: String, access: AssistantAccess) = updateAssistantAccess(appId) { access }
+
+    /** Changes access as one step, so two changes at the same time can't undo each other. */
+    suspend fun updateAssistantAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
         store.transaction { tx ->
             tx.requireApp(appId)
+            val access = update(tx.access(appId))
             tx.setAccess(appId, access)
+            val off = timesOff[appId] ?: TimesOff()
+            timesOff[appId] = TimesOff(
+                read = if (access.read) off.read else off.read + 1,
+                change = if (access.change) off.change else off.change + 1,
+            )
             if (!access.change) {
                 // Turning access back on must not revive a change that was waiting when it went off.
                 for (change in waiting.values.filter { it.appId == appId }) {
@@ -181,7 +200,10 @@ class Gateway(
         val manifest = Manifest.parse(app.manifestText)
         val tool = manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
-        store.read { it.requireToolAccess(app, tool) }
+        val offBefore = store.transaction {
+            it.requireToolAccess(app, tool)
+            timesOff[appId] ?: TimesOff()
+        }
         firstProblem(tool.inputSchema, arguments)?.let {
             refuse(RefusalCode.INVALID_INPUT, "${tool.label} can't use that input. $it")
         }
@@ -211,10 +233,16 @@ class Gateway(
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool)
+            val off = timesOff[appId] ?: TimesOff()
+            val interrupted = if (tool.readOnly) off.read != offBefore.read else off.change != offBefore.change
+            if (interrupted) refuse(
+                RefusalCode.ASSISTANT_ACCESS_CHANGED,
+                "Access to ${app.name} was turned off while this ran, so the result was dropped. Try again.",
+            )
             if (changes.isEmpty()) {
                 // The result is written by the app and may hold its data, even if it read none just now.
-                return@transaction if (tx.access(app.appId).read) ToolOutcome.Completed(result)
-                else ToolOutcome.NothingToChange
+                val mayRead = tx.access(app.appId).read && off.read == offBefore.read
+                return@transaction if (mayRead) ToolOutcome.Completed(result) else ToolOutcome.NothingToChange
             }
             val now = clock.monotonicMillis()
             waiting.values.removeIf { now - it.expiresAt > FORGET_EXPIRED_AFTER_MILLIS }
@@ -224,6 +252,7 @@ class Gateway(
                 appName = app.name,
                 toolLabel = tool.label,
                 changes = changes,
+                preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
             )
@@ -276,8 +305,9 @@ class Gateway(
 
     // Activity
 
-    suspend fun activity(limit: Int = 100): List<ReceiptSummary> =
-        store.read { it.receiptSummaries(limit) }
+    /** Newest first. One app's list always fits in [MAX_HISTORY], so no other app can push it out. */
+    suspend fun activity(appId: String? = null, limit: Int = MAX_HISTORY): List<ReceiptSummary> =
+        store.read { it.receiptSummaries(appId, limit) }
 
     /** Reverses a saved change completely, or refuses and changes nothing. */
     suspend fun undo(changeId: String) {
@@ -380,7 +410,7 @@ class Gateway(
         // Limits for each app. Together they bound what one app can store to about 10 MB.
         internal const val MAX_RECORDS = 10_000
         internal const val MAX_RECORDS_BYTES = 8L * 1024 * 1024
-        internal const val MAX_HISTORY = 200
+        const val MAX_HISTORY = 200
         internal const val MAX_HISTORY_BYTES = 2L * 1024 * 1024
 
         private const val MAX_WAITING = 20

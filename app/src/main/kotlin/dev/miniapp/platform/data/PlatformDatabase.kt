@@ -125,9 +125,9 @@ interface PlatformDao {
 
     @Query(
         "SELECT changeId, appId, appName, actor, toolLabel, labels, savedAt, undoneAt FROM receipts " +
-            "ORDER BY position DESC LIMIT :limit",
+            "WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
     )
-    suspend fun receiptSummaries(limit: Int): List<ReceiptSummaryRow>
+    suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummaryRow>
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts WHERE appId = :appId")
     suspend fun receiptUsage(appId: String): UsageRow

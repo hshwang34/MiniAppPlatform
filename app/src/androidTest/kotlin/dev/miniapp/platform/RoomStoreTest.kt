@@ -63,7 +63,7 @@ class RoomStoreTest {
         }
         assertEquals(record("a", "1").sizeBytes.toLong(), store.read { it.recordUsage("a") }.bytes)
         assertEquals(0, store.read { it.recordUsage("b") }.count)
-        assertEquals(listOf("a2", "b1"), store.read { it.receiptSummaries(10) }.map { it.changeId })
+        assertEquals(listOf("a2", "b1"), store.read { it.receiptSummaries(null, 10) }.map { it.changeId })
         assertEquals(receipt("a", "a2"), store.read { it.receipt("a2") })
     }
 

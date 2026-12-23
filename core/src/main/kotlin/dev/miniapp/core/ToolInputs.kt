@@ -62,4 +62,4 @@ private fun ToolInput.expected() = when (type) {
     else -> "JSON"
 }
 
-private fun JsonElement?.textOrNull() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
+internal fun JsonElement?.textOrNull() = (this as? JsonPrimitive)?.takeIf { it.isString }?.content

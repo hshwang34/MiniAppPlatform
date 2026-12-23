@@ -53,10 +53,11 @@
   "$defs": {
     "identifier": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,49}$" },
     "label": {
+      "description": "Letters, digits and a few signs. The four excluded letters are invisible.",
       "type": "string",
       "minLength": 1,
       "maxLength": 40,
-      "pattern": "^[\\p{L}\\p{N}][\\p{L}\\p{N} &'._-]*$"
+      "pattern": "^(?!.*[\\u115F\\u1160\\u3164\\uFFA0])[\\p{L}\\p{N}][\\p{L}\\p{N} &'._-]*$"
     },
     "text": { "type": "string", "minLength": 1, "maxLength": 500 },
     "tool": {

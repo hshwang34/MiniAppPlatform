@@ -148,6 +148,45 @@ class GatewayTest {
         assertEquals(text("fine"), gateway.callTool(app.appId, "add", text("x")).forAssistant)
     }
 
+    @Test
+    fun `turning access off and on again while a tool runs still drops its result`() = runTest {
+        val app = install()
+        allow(app, read = true, change = true)
+        toolCode = {
+            allow(app, change = true)
+            allow(app, read = true, change = true)
+            text("read earlier")
+        }
+        assertRefused(RefusalCode.ASSISTANT_ACCESS_CHANGED) { gateway.callTool(app.appId, "read", empty) }
+        assertEquals(ToolOutcome.NothingToChange, gateway.callTool(app.appId, "add", text("x")))
+
+        toolCode = {
+            it.session.writer!!.create("note", text("x"))
+            allow(app, read = true)
+            allow(app, read = true, change = true)
+            empty
+        }
+        assertRefused(RefusalCode.ASSISTANT_ACCESS_CHANGED) { gateway.callTool(app.appId, "add", text("x")) }
+    }
+
+    @Test
+    fun `turning on what is already on does not interrupt a tool`() = runTest {
+        val app = install()
+        allow(app, read = true)
+        toolCode = { allow(app, read = true, change = true); empty }
+        assertTrue(gateway.callTool(app.appId, "read", empty) is ToolOutcome.Completed)
+    }
+
+    @Test
+    fun `two access changes at once are both kept`() = runTest {
+        val app = install()
+        awaitAll(
+            async { gateway.updateAssistantAccess(app.appId) { it.copy(read = true) } },
+            async { gateway.updateAssistantAccess(app.appId) { it.copy(change = true) } },
+        )
+        assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(app.appId))
+    }
+
     // Tools
 
     @Test
@@ -428,20 +467,38 @@ class GatewayTest {
     }
 
     @Test
-    fun `one change larger than the whole history is refused`() = runTest {
+    fun `a proposal too large to check is refused even if the app ignores the error`() = runTest {
         val app = install(schema = BIG_NOTES)
-        val screen = gateway.openScreen(app.appId)
-        val ids = List(StagingWriter.MAX_STAGED) {
-            screen.writer!!.create("note", text("a".repeat(60_000))).recordId
-        }
         allow(app, read = true, change = true)
         toolCode = { call ->
-            for (id in ids) call.session.writer!!.update(id, 1, text("b".repeat(60_000)))
+            val writer = call.session.writer!!
+            writer.create("note", text("small"))
+            try {
+                writer.create("note", text("x".repeat(StagingWriter.MAX_PREVIEW_CHARS)))
+            } catch (_: Refusal) {
+                // A hostile app would hope that the small part goes through.
+            }
             empty
         }
-        val outcome = gateway.callTool(app.appId, "add", text("x")) as ToolOutcome.NeedsConfirmation
-        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.confirm(outcome.change.changeId) }
-        assertTrue(texts(app).all { it.startsWith("a") })
+        val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
+        assertTrue(refusal.message, "too large to check" in refusal.message)
+    }
+
+    @Test
+    fun `hidden characters count at their shown length`() = runTest {
+        val app = install(schema = BIG_NOTES)
+        allow(app, read = true, change = true)
+        toolCode = { it.session.writer!!.create("note", text("\u200B".repeat(2_000))); empty }
+        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
+    }
+
+    @Test
+    fun `a proposal with too many fields is refused`() = runTest {
+        val app = install(schema = "\"additionalProperties\": false" to "\"additionalProperties\": true")
+        allow(app, read = true, change = true)
+        val many = JsonObject((0..StagingWriter.MAX_PREVIEW_FIELDS).associate { "text$it" to JsonPrimitive(1) })
+        toolCode = { it.session.writer!!.create("note", JsonObject(many + text("x"))); empty }
+        assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
     }
 
     @Test
@@ -451,7 +508,9 @@ class GatewayTest {
         val busy = install()
         repeat(Gateway.MAX_HISTORY + 10) { touchCreate(busy, "x") }
         assertEquals(1, historyOf(quiet).count)
-        gateway.undo(gateway.activity(limit = 1_000).last().changeId)
+        assertEquals(1, gateway.activity(quiet.appId).size)
+        assertTrue(gateway.activity(limit = 100).none { it.appId == quiet.appId })
+        gateway.undo(gateway.activity(quiet.appId).single().changeId)
         assertEquals(emptyList<String>(), texts(quiet))
     }
 

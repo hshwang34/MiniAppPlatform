@@ -37,6 +37,21 @@ class ManifestTest {
     }
 
     @Test
+    fun `refuses titles that look the same or are invisible`() {
+        fun titled(name: String, title: String) =
+            toolText(name, true).replace("{\"name\"", "{\"title\":\"$title\",\"name\"")
+        assertInvalid("same title", manifestText(tools = "[${titled("a", "Add note")},${titled("b", "add  Note")}]"))
+        assertInvalid("title like a name", manifestText(tools = "[${toolText("add", true)},${titled("b", "Add")}]"))
+        for (filler in listOf("\u3164", "\u115F", "\u1160", "\uFFA0", "a\u3164", "a\u200B", "\u202Ea")) {
+            assertInvalid("hidden character", manifestText(name = filler))
+            assertInvalid("hidden character", manifestText(tools = "[${titled("a", filler)}]"))
+        }
+        val type = manifestText().substringAfter("\"dataTypes\": [").substringBefore("}],\n")
+        val twice = manifestText().replace(type, type + "}," + type.replace("\"note\"", "\"memo\""))
+        assertInvalid("same data type title", twice)
+    }
+
+    @Test
     fun `refuses other invalid manifests`() {
         assertInvalid("not JSON", "hello")
         assertInvalid("unknown access", manifestText(access = """[{"capability":"camera","reason":"x"}]"""))

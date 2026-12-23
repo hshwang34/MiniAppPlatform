@@ -156,12 +156,21 @@ internal class StagingWriter(
 ) : RecordWriter(scope, newId, clock) {
     private val lock = Mutex()
     private val staged = mutableListOf<RecordChange>()
+    private var previewFields = 0
+    private var previewChars = 0
 
-    suspend fun staged(): List<RecordChange> = lock.withLock { staged.toList() }
+    /** Set once the app asks for too much. It then holds even if the app ignores the error. */
+    private var tooMuch: Refusal? = null
+
+    suspend fun staged(): List<RecordChange> = lock.withLock {
+        tooMuch?.let { throw it }
+        staged.toList()
+    }
 
     override suspend fun handle(plan: suspend (ReadTransaction) -> RecordChange): RecordChange = lock.withLock {
+        tooMuch?.let { throw it }
         if (staged.size >= MAX_STAGED) {
-            refuse(RefusalCode.LIMIT_REACHED, "One tool call can change at most $MAX_STAGED items.")
+            refuseAll("${scope.app.name} tried to change more than $MAX_STAGED items at once.")
         }
         val change = store.read { tx ->
             scope.requireLive(tx)
@@ -171,11 +180,24 @@ internal class StagingWriter(
         if (staged.any { it.recordId == change.recordId }) {
             refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
         }
+        val preview = change.preview(scope.manifest.dataType(change.type))
+        previewFields += preview.fields.size
+        previewChars += preview.length
+        if (previewFields > MAX_PREVIEW_FIELDS || previewChars > MAX_PREVIEW_CHARS) {
+            refuseAll("${scope.app.name} proposed a change that is too large to check on one screen.")
+        }
         staged += change
         change
     }
 
+    private fun refuseAll(reason: String): Nothing =
+        throw Refusal(RefusalCode.LIMIT_REACHED, "$reason Nothing was saved.").also { tooMuch = it }
+
     companion object {
         const val MAX_STAGED = 20
+
+        // What a person can reasonably check within the 60 seconds before a change expires.
+        const val MAX_PREVIEW_FIELDS = 60
+        const val MAX_PREVIEW_CHARS = 10_000
     }
 }

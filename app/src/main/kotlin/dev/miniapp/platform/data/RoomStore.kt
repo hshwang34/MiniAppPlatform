@@ -48,7 +48,8 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun recordUsage(appId: String) = dao.recordUsage(appId).toUsage()
 
     override suspend fun receipt(changeId: String) = dao.receipt(changeId)?.toReceipt()
-    override suspend fun receiptSummaries(limit: Int) = dao.receiptSummaries(limit).map { it.toSummary() }
+    override suspend fun receiptSummaries(appId: String?, limit: Int) =
+        dao.receiptSummaries(appId, limit).map { it.toSummary() }
     override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
 
     private fun AppRow.toApp() = InstalledApp(

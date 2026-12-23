@@ -28,6 +28,9 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class AppAccess(val app: InstalledApp, val manifest: Manifest, val assistant: AssistantAccess)
 
@@ -35,11 +38,24 @@ data class AppAccess(val app: InstalledApp, val manifest: Manifest, val assistan
 class AccessViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
     val access = MutableStateFlow<AppAccess?>(null)
 
-    fun load(appId: String) = attempt { refresh(appId) }
+    /** Fair, so taps are saved in the order they were made. */
+    private val saving = Mutex()
 
-    fun set(appId: String, change: (AssistantAccess) -> AssistantAccess) = attempt {
-        gateway.setAssistantAccess(appId, change(gateway.assistantAccess(appId)))
-        refresh(appId)
+    fun load(appId: String) = attempt { saving.withLock { refresh(appId) } }
+
+    fun set(appId: String, change: (AssistantAccess) -> AssistantAccess) {
+        // Shown at once, so a second quick tap starts from what the first one chose.
+        access.update { it?.copy(assistant = change(it.assistant)) }
+        attempt {
+            saving.withLock {
+                try {
+                    gateway.updateAssistantAccess(appId, change)
+                } catch (e: Exception) {
+                    refresh(appId)
+                    throw e
+                }
+            }
+        }
     }
 
     private suspend fun refresh(appId: String) {

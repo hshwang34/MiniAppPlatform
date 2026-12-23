@@ -100,8 +100,8 @@ interface ReadTransaction {
     /** The size of an app's records, as the sum of [Record.sizeBytes]. */
     suspend fun recordUsage(appId: String): Usage
     suspend fun receipt(changeId: String): Receipt?
-    /** Newest first. */
-    suspend fun receiptSummaries(limit: Int): List<ReceiptSummary>
+    /** Newest first, for one app or for all when [appId] is null. */
+    suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
     suspend fun receiptUsage(appId: String): Usage
 }

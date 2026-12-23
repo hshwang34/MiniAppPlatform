@@ -90,8 +90,8 @@ class InMemoryStore : Store {
         }
 
         override suspend fun receipt(changeId: String) = state.receipts.find { it.changeId == changeId }
-        override suspend fun receiptSummaries(limit: Int) =
-            state.receipts.asReversed().take(limit).map { it.summary }
+        override suspend fun receiptSummaries(appId: String?, limit: Int) = state.receipts.asReversed()
+            .filter { appId == null || it.appId == appId }.take(limit).map { it.summary }
         override suspend fun receiptUsage(appId: String) = state.receipts.filter { it.appId == appId }
             .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun deleteOldestReceipt(appId: String) {

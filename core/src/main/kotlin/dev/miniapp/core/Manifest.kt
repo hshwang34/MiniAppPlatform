@@ -46,6 +46,8 @@ data class Manifest(
             if (manifest.dataTypes.distinctBy { it.name }.size != manifest.dataTypes.size) {
                 invalid("two data types have the same name")
             }
+            if (looksTwice(manifest.tools.map { it.label })) invalid("two tools have the same title")
+            if (looksTwice(manifest.dataTypes.map { it.title })) invalid("two data types have the same title")
             return manifest
         }
 
