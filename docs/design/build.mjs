@@ -56,7 +56,7 @@ for (const page of ['index', 'flow']) {
 // The gallery page also carries the real built Life in Pixels (life-in-pixels/) and pictures of it.
 const lip = f => read(at(`life-in-pixels/${f}`), 'utf8');
 const img = Object.fromEntries(readdirSync(at('life-in-pixels/')).filter(f => f.endsWith('.webp')).map(f => [f.slice(0, -5), `data:image/webp;base64,${read(at(`life-in-pixels/${f}`)).toString('base64')}`]));
-const G = { '/*FONTS*/': fonts.split('\n')[0], '/*CSS*/': ['base', 'a', 'page', 'gallery'].map(f => src(f + '.css')).join('\n').replace('/*TOKENS_A*/', () => tokensA), '/*LIPCSS*/': lip('app.css'), '/*LIPJS*/': lip('app.js'), '/*LICENSES*/': lip('LICENSES.md').replaceAll('--', '- -'), '/*IMG*/': JSON.stringify(img), '/*JS*/': "const meter = " + src('a.js').match(/const meter = (.*)/)[1] + '\n' + ['art', 'gallery-host', 'gallery-art', 'gallery', 'gallery-page'].map(f => src(f + '.js')).join('\n') };
+const G = { '/*FONTS*/': fonts.split('\n')[0], '/*CSS*/': ['base', 'a', 'page', 'gallery'].map(f => src(f + '.css')).join('\n').replace('/*TOKENS_A*/', () => tokensA), '/*LIPCSS*/': lip('app.css'), '/*LIPJS*/': lip('app.js'), '/*LICENSES*/': lip('LICENSES.md').replaceAll('--', '- -'), '/*IMG*/': JSON.stringify(img), '/*JS*/': "const meter = " + src('a.js').match(/const meter = (.*)/)[1] + '\n' + ['art', 'gallery-host', 'gallery-art', 'gallery-widget', 'gallery', 'gallery-page'].map(f => src(f + '.js')).join('\n') };
 let gallery = src('gallery.src.html');
 for (const [k, v] of Object.entries(G)) gallery = gallery.replace(k, () => v);
 write(at('gallery.html'), gallery.replace('\n', '\n' + note));

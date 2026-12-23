@@ -6,7 +6,7 @@
 |---|---|
 | [`index.html`](index.html) | All three directions, eight screens each, in light and dark, plus the clickable flow |
 | [`flow.html`](flow.html) | Only the clickable flow |
-| [`gallery.html`](gallery.html) | The gallery of mini-apps to start from: the undo notice, Drawer beside Index, how gallery tiles differ from the homepage, the full flow, other states, large text and reading order |
+| [`gallery.html`](gallery.html) | The gallery of mini-apps to start from: the undo notice, Drawer beside Index, live widgets on the homepage and their states, the full flow, other states, large text and reading order |
 | [`DESIGN-SYSTEM.md`](DESIGN-SYSTEM.md) | Draft rules for Blue pencil |
 | [`tokens.json`](tokens.json) | Draft values. `tokens.css` is generated from it |
 
@@ -27,7 +27,7 @@ The screens for 2 and 3 still show the earlier idea of approving each assistant 
 1. **Drawer (chosen).** Pictures first, on a two-column grid with a pin at every crossing.
 2. **Index.** Words first, one list in large type, with the person's own idea as its first line.
 
-Life in Pixels in this page is the real built app, kept in [`life-in-pixels/`](life-in-pixels/) with its [licenses](life-in-pixels/LICENSES.md). The page answers its platform calls from memory with invented days. Its manifest still calls it "Mood Year". The sixth mood in the changed copy is a small patch made by the page, not a run of the builder, and typing any change shows that same one. The other seven apps are plans and are marked that way.
+Life in Pixels in this page is the real built app, kept in [`life-in-pixels/`](life-in-pixels/) with its [licenses](life-in-pixels/LICENSES.md). The page answers its platform calls from memory with invented days. Its manifest still calls it "Mood Year". The sixth mood in the changed copy is a small patch made by the page, not a run of the builder, and typing any change shows that same one. Its homepage widget is a design drawn by this page, not part of the real app. The other seven apps are plans and are marked that way.
 
 ## Editing
 

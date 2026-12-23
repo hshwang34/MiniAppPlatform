@@ -68,7 +68,7 @@ With reduced motion, the final state appears at once. No sounds by default. Thes
 
 | Component | Rules |
 |---|---|
-| **App tile** | Spans 2 or 4 of 4 columns. The app owns everything inside. The platform owns the outline shape and the caption below: name, then one live fact. |
+| **App tile** | Spans 2 or 4 of 4 columns. The app draws its widget in the upper part. The platform draws the card, the name, one line of status and the access button. See "Widgets on the Board". |
 | **Draft frame** | Square, 1.5 dp lines that overrun corners by 9 dp. Wraps any draft in Studio. Never used for an assistant change. |
 | **Main button** | 56 high, full width, ink. One per screen, at the bottom. |
 | **Quiet button** | Same size, outlined with `control`. |
@@ -127,46 +127,108 @@ At large text the grid becomes one column. A card already copied says "You have 
 
 ## App tile: Board and Drawer
 
-The homepage (Board) and the gallery (Drawer) use one tile component with two forms.
+The homepage (Board) and the gallery (Drawer) use one tile component with two forms. A Board tile holds a live widget. A Drawer card holds a picture, because those apps are not installed.
 
-**The same in both:** the picture area, 20 dp corners, a hairline outline, 2 or 4 of 4 columns, 12 dp gaps, the name style, one tap target that opens the app, and one column at large text.
+**The same in both:** the upper area for the widget or picture, 20 dp corners, 2 or 4 of 4 columns, 12 dp gaps, the name style, one tap target that opens the app, and one column at large text.
 
 | | Board: yours | Drawer: to start from |
 |---|---|---|
-| **Surface** | A solid `sheet` card around everything | None. The picture lies bare on the background |
-| **Text** | Inside the card: name, then a fact such as "355 saved items" | Under the picture: name, then a question in quotes |
+| **Upper area** | A live widget, drawn by the app | A picture |
+| **Surface** | A solid `sheet` card around everything | None. The picture lies bare on the background, with a hairline outline |
+| **Text** | Inside the card: name, then one line such as "355 saved items" | Under the picture: name, then a question in quotes |
 | **Pins** | None | At every crossing |
 | **Extra control** | Access button | None, because nothing is yours yet |
-| **Without a picture** | A plain card with its text | Not allowed. Every gallery app has a picture |
-| **Status** | None | "Planned" or "You have a copy" |
+| **Nothing to show above** | A plain card with its text | Not allowed. Every gallery app has a picture |
+| **Status** | The line under the name | "Planned" or "You have a copy" |
 | **Order and size** | Chosen by the person, and nothing moves by itself | Chosen by the gallery |
 | **Top and bottom of the screen** | "Your apps", with "Make an app" at the bottom | The text box, always in reach at the top |
 
-In code, share the picture area and the size rules. Let the two forms pass their own text and extra control, so that the shared part never asks which screen it is on.
+In code, share the card shape and size rules. Let the two forms pass their own upper area, text and extra control, so that the shared part never asks which screen it is on.
 
-The Board has no picture yet and today draws the plain card. The app's current "1 saved item" text and 120 and 168 dp minimum heights fit this design.
+## Widgets on the Board
 
-### Live pictures (proposed)
+**Decided:** each app makes its own widget, the widget always matches the app's current data, and no widget may affect another. **Proposed:** how they are kept apart (D-039), and everything else in this section.
 
-The homepage must not run a mini-app's code. Two ways to show a live picture without doing that:
+### Who draws what
 
-| | 1. Describe it (recommended) | 2. Keep a snapshot |
+| The app draws | The platform draws |
+|---|---|
+| The upper area, edge to edge, in its own colors | The card and its corners |
+| | The name, the line under it and the access button |
+| | A 1 dp `line` outline around the card, stronger after a change, and the undo notice |
+| | Every "starting", "updating" and "stopped" message |
+
+The two parts never overlap. The upper area is 164 dp high in a wide tile and 122 dp in a small one, and 186 dp at large text. These are starting values.
+
+### States
+
+| State | Widget area | Line under the name |
 |---|---|---|
-| **How** | The app's package lists what to show, such as "squares by day, colored by mood". The platform reads the saved items and draws it | When the person leaves the app, the platform saves a picture of its screen and shows that |
-| **Up to date** | Always, even after the assistant changes or undoes something | Only since the app was last open. Wrong after an assistant change, at midnight and after switching to dark mode |
-| **Looks like the app** | Partly. Only the shapes the platform supports | Exactly |
-| **Privacy** | Shows only the fields the description names, which the platform can list when the app is installed | Shows whatever was on screen, including private notes |
-| **Screen readers and large text** | Real text, so both work | A flat picture, so neither does |
-| **Safety** | Check the description strictly: known shapes only, limits on items and text length, no links | The app could draw something misleading. It stays inside its tile, under a name the platform writes |
-| **Work** | Design and test each shape. Start with three: day squares, a big number, a short list | Smaller to build, plus storage and clean-up |
+| **Starting, first time** | Plain `sheetInset`. No spinner and no shimmer | "Starting…" |
+| **Up to date** | The widget | "355 saved items" |
+| **Just changed by the assistant** | The widget, already showing the change | "Just changed", with a 2.5 dp `ink` outline on the card, for as long as the undo notice is up |
+| **Paused, nothing has changed** | Its last picture, which is still right. It looks the same as up to date | "355 saved items" |
+| **Paused, and out of date** | Its last picture at 30% | "Updating…" |
+| **Broken or too slow** | Plain `sheetInset`: "This widget stopped. Tap to open the app." | "355 saved items" |
 
-Recommendation: build 1, and keep the plain card for apps that describe nothing. A saved picture is a poor fit now that the assistant can change data without opening the app. If 2 is ever used, delete the picture whenever that app's data changes.
+- **An old picture never looks current.** The platform knows when an app's data changes. It also counts a new day, a switch between light and dark, and a change of text size.
+- **Restarting is not "Starting…".** If the last picture is still right, show it at once while the widget starts behind it.
+- **A changed widget runs first.** When only a few can run, choose the one that just changed, then the ones on screen.
+- **Too slow means no first picture within 5 seconds**, to be tuned on a real phone. Cover the last picture, because Android keeps showing it after a widget stops.
+- **Try again quietly** the next time the Board opens. After three failures, wait until the app is opened or updated.
+- **Nothing moves.** A tile keeps its size and place in every state. The name, the access button and a tap to open always work, because none of them needs the widget.
+
+### What a widget may do
+
+A widget may:
+- Read its own app's saved items and draw them.
+- Redraw when those items, the day, the color mode or the text size change.
+- Animate a change once, for up to 480 ms. No loops, and no motion when reduced motion is on.
+
+A widget may not:
+- Show its app's name, an access or lock symbol, an undo control, a notification, a system dialog or anything that asks for permission.
+- Use the draft frame, or draft blue as a signal.
+- Say "Starting", "Updating" or "Stopped" about itself. The platform says that.
+- Save or delete anything, open a link, use the network, play sound, vibrate, open the keyboard or cover anything outside its area.
+
+**How firmly each rule holds.** The platform can block saving, links, network, sound, the keyboard and drawing outside the area. It can't reliably block a drawing that looks like a permission question. Three things keep that harmless:
+- A tap in the widget area only ever opens the app, so a fake "Allow" allows nothing.
+- Real questions never appear inside a tile. They open in a sheet over the whole Board.
+- The build checks a picture of the widget at each size and refuses one that copies platform parts. This catches mistakes, not a determined attacker.
+
+**For the agent that makes widgets:** design for a glance, at both sizes. The small one may drop words and keep the picture. Text follows the person's text size, and the picture shrinks before the words do. Give the widget a short description for screen readers, such as "Today, Good". The platform reads the name first, then that description, then its own line.
+
+### Touch
+
+| | Now | Later |
+|---|---|---|
+| **Tap on a widget's control** | Opens the app | Goes to the widget |
+| **Tap anywhere else in the widget** | Opens the app | Opens the app |
+| **Tap on the name or line** | Opens the app | Opens the app, always |
+| **Press and hold, anywhere** | Picks up the tile | Picks up the tile, even on a control |
+| **Drag or swipe** | Scrolls the Board | Scrolls the Board |
+
+How touch can be added later without breaking press and hold:
+- **Widgets get taps and nothing else.** No holds, drags, swipes or double taps. Those belong to the Board, in every tile, so rearranging always works the same way.
+- **The Board decides first.** A widget acts only when a finger lifts. If the hold time passes or the finger moves, the Board takes over and the widget is told to cancel.
+- **Controls are declared.** The widget tells the platform where its controls are and what each is called. The Board then knows at once whose tap it is, even if the widget is slow, and TalkBack can list them. Each is at least 48 dp.
+- **While rearranging,** every widget is paused and gets no touches.
+- **A paused or stopped widget** has no controls. A tap opens the app.
+- **Saving from a widget** goes through the same checks and history as the app, marked "By you, on the Board". Show the undo notice too, because a tap on the Board is easy to make by accident.
+- **Without holding:** TalkBack and keyboard users get "Open", "Move" and "Change size" as actions on the tile.
+
+Touch inside a widget does not need a new layout. It does need the rule that a tap can never grant anything, so keep access and install questions out of tiles for good.
+
+### Not chosen for the Board
+
+- **Describe it.** The app lists what to show and the platform draws it. Safe and always up to date, but apps could only use the platform's own shapes.
+- **Keep a snapshot.** The platform saves a picture when the person leaves the app. Exact, but it goes out of date and could never be interactive.
 
 ## Mini-apps
 
 A mini-app should feel at home without looking like the platform. The React starter template imports `tokens.css` and may override color, type and shape inside its own frame.
 
-**Fixed by the platform:** the frame, the back button, the caption, access screens, the undo notice and the draft style. The platform draws every notice and access question itself, outside the mini-app, so generated code cannot alter one. A mini-app may not use the draft frame.
+**Fixed by the platform:** the frame, the back button, the tile's name and status line, access screens, the undo notice and the draft style. The platform draws every notice and access question itself, outside the mini-app, so generated code cannot alter one. A mini-app may not use the draft frame.
 
 **Defaults an app can change:** colors, fonts from an approved list of open fonts, corners, layout, illustration.
 
@@ -202,4 +264,4 @@ Test every screen at 200%. Illustrations shrink first, then secondary notes go. 
 
 ## Checked so far
 
-Mockups viewed at phone width in light and dark, and at 200% text. Token contrast is checked by the build. The gallery flow was clicked through by a script at 100%, 130% and 200% text, with no target under 48 px and no main action off screen. In "Try it", a change and a three-day deletion were saved to the real Life in Pixels app and undone, and its counts returned to where they started. Not checked: a real Android phone, the notice over other real apps, TalkBack, haptics, or text in other languages.
+Mockups viewed at phone width in light and dark, and at 200% text. Token contrast is checked by the build. The gallery flow was clicked through by a script at 100%, 130% and 200% text, with no target under 48 px and no main action off screen. In "Try it", a change and a three-day deletion were saved to the real Life in Pixels app and undone, and its counts returned to where they started. The widget states were viewed at both sizes in light and dark, and at 200% text. The Life in Pixels widget is a drawing made for this page: the real app has none yet. Not checked: a real Android phone, the notice over other real apps, TalkBack, haptics, or text in other languages.

@@ -5,10 +5,11 @@ const pins = '<div class="pins" aria-hidden="true"><i></i><i></i><i></i></div>';
 const back = (to, label) => `<button class="hit" aria-label="${label}" data-go="${to}">${icon('back')}</button>`;
 const offnote = t => `<p class="off" role="status"><i aria-hidden="true"></i><span>${t}</span></p>`;
 
+const SAMPLE = daysOf(makeStore(sampleYear()));
 const G = {
   library: s => phone('A gal', `
     <header class="bar pad" style="padding-left:16px"><h2 class="t1" style="flex:1">Your apps</h2></header>
-    <div class="grow scroll-y pad" style="padding-top:6px">${s.own ? `<div class="own w"><button class="tile" data-go="open"><span class="fw">${s.still ? shot('empty', 'fc shot') : '<iframe class="appf mini" inert tabindex="-1" aria-hidden="true" title=""></iframe>'}</span><span class="cp"><b>Life in Pixels</b><span class="s">${s.days ? `${s.days} saved ${s.days === 1 ? 'item' : 'items'}` : 'Nothing saved yet'}</span></span></button><button class="hit" aria-label="Access for Life in Pixels">${icon('access')}</button></div>`
+    <div class="grow scroll-y pad" style="padding-top:6px">${s.own ? boardTile(s.own.store ? daysOf(s.own.store) : {}, { live: 1 })
     : `${pins}<div class="none"><p class="t2">Nothing here yet</p><p class="t3">Describe an app, or start from one that already works.</p></div>${pins}`}</div>
     <div class="pad" style="padding-bottom:6px"><button class="btn" data-go="gallery">${icon('plus')}Make an app</button></div>`),
 
@@ -32,6 +33,10 @@ const G = {
   },
 
   // Direction 2. One long list set in large type. Your own idea is its first line. One row is open at a time.
+  // The Board, with the widget at both sizes. A real Board has one tile for each app.
+  board: s => { const d = { ...SAMPLE, ...(s.st === 'changed' ? { [THIS_DAY]: 'Good' } : {}) }, big = s.big;
+    return phone('A gal', `<header class="bar pad" style="padding-left:16px"><h2 class="t1">Your apps</h2></header><div class="grow pad scroll-y" style="padding-top:6px"><div class="grid" style="gap:12px;align-items:stretch">${boardTile(d, { state: s.st })}${big ? '' : boardTile(d, { state: s.st, small: 1 })}${boardTile(6, { small: 1, name: 'Plant check' })}</div></div>${s.st === 'changed' ? `<div class="over">${notice('one')}</div>` : `<div class="pad" style="padding-bottom:6px"><button class="btn">${icon('plus')}Make an app</button></div>`}`); },
+
   // The notice over other apps, and the same task in the history.
   over: s => phone('A gal', `${s.on === 'life' ? `<div class="grow appbox under">${shot(s.pic || 'cleared', 'fc shot')}</div>` : messagesApp()}<div class="over">${notice(s.k)}</div>`),
   history: s => phone('A gal', `<header class="bar">${back('library', 'Back to your apps')}<h2 class="b">Activity</h2></header><div class="grow scroll-y pad">
@@ -131,7 +136,7 @@ function mountGallery(root, { gallery = 'drawer', onHint = () => {}, start = 'li
     root.firstElementChild.classList.toggle('big', fs() >= 1.6);
     const sc = $('[data-scroll]'); if (sc) sc.scrollTop = s.scroll[s.drawn] || 0;
     if (s.view === 'try') { run(makeStore(sampleYear()), false); if (s.asked >= 0) ask(s.asked); }
-    if (s.view === 'open' || (s.view === 'library' && s.own)) run(s.own.store, s.own.tired);
+    if (s.view === 'open') run(s.own.store, s.own.tired);
     const th = $('.thread:not([data-scroll])'); if (th) th.scrollTop = th.scrollHeight;
     if (focus) $(focus)?.focus({ preventScroll: true });
     onHint(HINT[s.view](s));
