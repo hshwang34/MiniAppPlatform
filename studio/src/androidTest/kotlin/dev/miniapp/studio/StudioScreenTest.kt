@@ -149,6 +149,18 @@ class StudioScreenTest {
     }
 
     @Test
+    fun nothingIsHandedOverWhileThePlatformCantBeAsked() = with(show()) {
+        installer.answers = false
+        approve()
+        waitFor("The platform didn't answer. Nothing was installed.")
+        assertEquals(emptyList<Int>(), installer.asked)
+        installer.answers = true
+        tap("Check and install")
+        waitFor("It's ready")
+        Unit
+    }
+
+    @Test
     fun replacingAnAppFromElsewhereIsSaidFirst() = with(show()) {
         installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 1))
         approve()

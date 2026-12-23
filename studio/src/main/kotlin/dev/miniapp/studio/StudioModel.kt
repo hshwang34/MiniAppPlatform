@@ -210,7 +210,10 @@ internal class StudioModel(
         if (!project.allows(ready)) {
             return InstallState.Failed("This is not the draft that you approved. Nothing was installed.")
         }
-        val there = askPlatform { studio.installer.installed(ready.appId) }
+        // No answer is not the same as "not installed", which would skip the warning below.
+        val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
+            ?: return InstallState.Failed("The platform didn't answer. Nothing was installed.")
+        val there = answer.getOrNull()
         if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
 
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")

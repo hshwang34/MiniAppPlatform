@@ -52,6 +52,7 @@ class FakeInstaller : AppInstaller {
         InstallOutcome.Installed(installed, assistantAccessTurnedOff = updates)
     }
     var apps = emptyList<InstalledApp>()
+    var answers = true
     val asked = mutableListOf<Int>()
 
     /** Every package that Studio asked about. */
@@ -59,6 +60,7 @@ class FakeInstaller : AppInstaller {
     val opened = mutableListOf<String>()
 
     override suspend fun installed(packageId: String): InstalledApp? {
+        check(answers) { "The platform can't be asked" }
         askedAbout += packageId
         return apps.find { it.packageId == packageId }
     }
