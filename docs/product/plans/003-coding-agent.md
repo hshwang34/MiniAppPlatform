@@ -91,7 +91,7 @@ The SDK checks cost after each reply, so the last reply can pass the limit. Its 
 |---|---|
 | Not possible yet | "Mini-apps can't use the camera yet. I can make a version where you type a description instead. Shall I?" |
 | Declined | "I can't make an app that copies a bank's sign-in page." |
-| Checks still failing | "I couldn't get this working. Saving a mood works, but the year view is cut off on small screens. Nothing was installed." |
+| Checks still failing | One problem and at most two ways on (D-025), such as: "Some buttons are too small to tap. Nothing was installed. What should I do?" with "Try again" and "Use a simpler layout" |
 | Time or cost limit | "I stopped at the $5 limit before the app was ready. Nothing was installed." |
 | AI service unavailable or out of credit | "The AI service isn't available, so I couldn't continue. Nothing was installed." The setup fix goes in the log |
 
@@ -181,7 +181,7 @@ React, Vite and TypeScript match the versions Quick Log uses. Builder-only packa
 | @anthropic-ai/claude-agent-sdk | 0.3.356 | Proprietary | Coding agent |
 | @anthropic-ai/sandbox-runtime | 0.0.84 | Apache-2.0 | Isolation |
 | playwright | 1.66.1 | Apache-2.0 | Browser checks |
-| @axe-core/playwright | 4.14.1 | MPL-2.0 | Accessibility checks, never bundled |
+| axe-core | 4.14.1 | MPL-2.0 | Accessibility checks, never bundled |
 | ajv, fflate | 8.20.0, 0.8.4 | MIT | Already used by stage 1's tools |
 | zod | 4.6.7 | MIT | Tool inputs, required by the Agent SDK |
 
@@ -265,7 +265,7 @@ A suits one developer making their own apps. Making apps for strangers on a serv
 4. **Data:** sample records follow the declared types. Saved data survives a reload. The app loads with 400 records of each type, and its client reads past the first page.
 5. **Tools:** every tool runs on a hidden copy with valid sample inputs, inside 10 seconds. Read-only tools that try to write fail. A tool may answer "not found", but it may not crash or hang.
 6. **Scenario:** the agent's steps for what the user asked. Every changing tool must appear in a step that proposes a change.
-7. **Layout:** 360 and 412 points wide, light and dark, larger text. Nothing runs off the side, main controls are at least 48 by 48, and axe finds no serious problems. Dense grids may use smaller cells if the same action has a larger control.
+7. **Layout:** 360 and 412 points wide, light and dark, 200% text, reduced motion. Nothing runs off the side, every control is at least 48 by 48, and axe finds no serious problems. D-026 allows no exception for dense grids.
 8. **Compatibility:** for edits only, see section 8.
 
 Screenshots at 412 × 915 cost about 500 tokens each, by the documented formula. At most four are returned per check.
@@ -380,18 +380,18 @@ Nothing else is needed. The opencode trial can use the same API key. The API key
 
 ## 11. Work breakdown
 
-New code goes in `builder/` (`src/`, `template/`, `evals/`), with shared examples in `builder/contract/` until stage 1 merges. One writer agent does the work in order. Each task includes its own tests, and the emulator runs once, at the end.
+New code goes in `builder/` (`src/`, `template/`, `evals/`), with shared examples in `builder/contract/`. One writer agent does the work in order. Each task includes its own tests, and the emulator runs once, at the end.
 
 | # | Task | Done when | Before stage 1 merges? |
 |---|---|---|---|
 | 1 | **Sandbox trial.** Start the agent program in sandbox-runtime with the key relay. Build with Vite in the sandbox | A home folder file, a stand-in signing key and the internet are all unreachable from both, and a trivial agent task works | **Mostly done.** The real agent run needs the API key and a small amount of credit |
 | 2 | **Interface and ScriptedAgent**, limits, cancelling, run report | Limit and cancel cases pass | **Done** |
 | 3 | **Sandboxed build and file rules** | Hostile build cases pass | **Done** |
-| 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Done**, with a copy of the page rules. The theme waits for the design choice |
-| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Mostly done.** The Kotlin side of the shared examples waits for the merge |
-| 6 | **Compatibility check, sample data, versions, going back** | Every allowed and refused change is tested | **Done** on the draft format. Refresh the copy in `builder/contract/stage1/` after the merge |
+| 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Done**, with the Blue pencil look as the default |
+| 5 | **Fake gateway and browser checks** | Shared examples and hostile page cases pass | **Mostly done.** `core/` doesn't run the shared examples yet |
+| 6 | **Compatibility check, sample data, versions, going back** | Every allowed and refused change is tested | **Done** on the merged format |
 | 7 | **Claude adapter, instructions, plan and review steps** | A small app passes from a prompt | **Yes**, unsigned. Needs the API key. The instructions are written but untested |
-| 8 | **Signing and delivery** | The Kotlin reader accepts a package made by the builder | No |
+| 8 | **Signing and delivery** | The Kotlin reader accepts a package made by the builder | **Done up to the emulator.** The real reader accepted two packages and refused altered copies |
 | 9 | **Record paging** in the gateway and client | 366 days are read in full by both gateways | No. Best handled by the stage 1 writer |
 | 10 | **Tune on five prompts** | Results recorded, limits adjusted | No |
 | 11 | **opencode trial** | One small app passes, gaps written down | **Yes**, after 2 to 5 |
