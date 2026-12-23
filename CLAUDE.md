@@ -1,11 +1,11 @@
 # MiniAppPlatform
 
-An open-source Android platform where users create mini-apps by describing them. A coding agent writes each mini-app plus a list of tools, and one voice agent uses those tools through a gateway.
+An open-source Android platform where users create mini-apps by describing them. A coding agent writes each mini-app plus a list of tools, and one master voice agent uses those tools through a gateway. Making a mini-app happens in a text chat with dictation; live voice belongs only to the master agent (D-017).
 
 - The platform is the product. Example mini-apps (Life in Pixels, Sound Diary, Closet Agent, Side Quest) must be created through it, not hand-built. The one hand-made test app in stage 1 is the exception.
 - `architecture/index.html` holds the architecture and the decision data. At every decision or progress change, update it, run `node architecture/export-decisions.mjs`, and republish the artifact `22adb1ae-77d2-427d-adc7-0240a26cdd31`.
 - Mark a decision Accepted only when the owner chose or confirmed it. Otherwise use Proposed. Keep superseded entries.
-- This repository will be public. Never add secrets, personal details or private planning notes. Do not add GPL code while the license is undecided.
+- This repository will be public. Never add secrets, personal details or private planning notes. The project is MIT licensed, so do not add GPL or AGPL code.
 
 ## Engineering rules
 

@@ -37,6 +37,7 @@ A mini-app installs from a package and works by touch. A typed command can use t
 - [ ] A mini-app cannot reach the internet by page load, fetch, WebSocket, image or WebRTC.
 - [ ] A tool that hangs is stopped, and the person sees a clear error.
 - [ ] A home screen shortcut opens Quick Log directly.
+- [ ] In airplane mode, Quick Log opens, saves an entry and shows past entries.
 
 ## Out of scope
 AI, voice, the coding agent, Studio, camera, location, internet access for mini-apps, and polished visual design.

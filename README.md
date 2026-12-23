@@ -55,3 +55,7 @@ The second command needs Quick Log built first (step 2). It tests a separate bui
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `tools/`: signing key and packaging scripts
+
+## License
+
+[MIT](LICENSE)
