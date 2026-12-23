@@ -17,7 +17,7 @@ import dataset
 from dataset import Request
 from search import WORDS, Search, text_of
 
-SIZES = (3, 5, 8, 12)
+SIZES = (3, 5, 8, 10, 12)
 Ranker = Callable[[Request], list[str]]
 
 

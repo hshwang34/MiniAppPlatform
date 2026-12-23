@@ -21,7 +21,7 @@ from search import tokens
 PARTS = ("dev", "held-out")
 SHARES = {"overlap": 0.10, "unusual": 0.20, "ordinary": 0.70}
 SIDE_SHARES = {"positive": 0.60, "negative": 0.25, "adversarial": 0.15}
-EXTRA_KINDS = {"named", "undo"}  # besides the main kinds
+EXTRA_KINDS = {"named", "undo", "long"}  # besides the main kinds
 TOO_ALIKE = 0.6  # of two requests, by their groups of three letters
 TOO_CLOSE_TO_ASKS = 0.75
 COMMON = set(tokens("how what when which who where why any one no not all still more out about if saved item left stay"))
