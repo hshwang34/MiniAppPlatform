@@ -167,6 +167,9 @@ class Gateway(
 
     suspend fun app(appId: String): InstalledApp = store.read { it.requireApp(appId) }
 
+    /** How many items an app has saved. For the person, who may always know this. */
+    suspend fun savedItems(appId: String): Int = store.read { it.recordUsage(appId).count }
+
     // Assistant access
 
     suspend fun assistantAccess(appId: String): AssistantAccess = store.read { it.access(appId) }

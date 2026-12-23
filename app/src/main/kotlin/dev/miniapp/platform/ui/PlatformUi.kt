@@ -1,41 +1,41 @@
 package dev.miniapp.platform.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.miniapp.core.Refusal
+import dev.miniapp.platform.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,10 +51,16 @@ import kotlinx.serialization.Serializable
 
 @Composable
 fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
+    PlatformTheme {
         val navigation = rememberNavController()
         val requested by requestedApp.collectAsStateWithLifecycle()
-        NavHost(navigation, startDestination = LibraryRoute) {
+        NavHost(
+            navigation,
+            startDestination = LibraryRoute,
+            // With animations turned off in Android, these end at once.
+            enterTransition = { fadeIn(tween(MotionMillis.MOVE)) },
+            exitTransition = { fadeOut(tween(MotionMillis.MOVE)) },
+        ) {
             composable<LibraryRoute> { LibraryScreen(navigation) }
             composable<CommandRoute> { CommandScreen(navigation) }
             composable<ActivityRoute> { ActivityScreen(navigation) }
@@ -69,67 +75,54 @@ fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
     }
 }
 
-/** A screen with a title. Main screens also get the bottom bar; others get a Back button. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Opens a screen once, however quickly it is tapped. */
+fun NavController.open(route: Any) = navigate(route) { launchSingleTop = true }
+
+/**
+ * A screen with a title and, except on [home], a Back button. The bar grows with the text, which
+ * Material's own bar does not.
+ *
+ * @param bottom stays in view while the content scrolls.
+ */
 @Composable
 fun PlatformScaffold(
     title: String,
     navigation: NavController,
-    main: Boolean = false,
+    home: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
+    bottom: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    if (!main) TextButton(onClick = { navigation.popBackStack() }) { Text("Back") }
-                },
-                actions = actions,
-            )
+            Row(
+                Modifier.fillMaxWidth()
+                    .windowInsetsPadding(
+                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    )
+                    .heightIn(min = 56.dp).padding(horizontal = Space.XS.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (!home) IconAction(R.drawable.ic_back, "Back") { navigation.popBackStack() }
+                Heading(
+                    title,
+                    Modifier.weight(1f).padding(start = if (home) Space.M.dp else Space.XS.dp),
+                    if (home) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
+                )
+                actions()
+            }
         },
-        bottomBar = { if (main) MainBar(navigation) },
+        bottomBar = {
+            if (bottom != null) Box(
+                Modifier.windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+                ).padding(horizontal = Space.L.dp, vertical = Space.S.dp),
+            ) { bottom() }
+        },
     ) { padding ->
-        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) { content(PaddingValues(16.dp)) }
-    }
-}
-
-@Composable
-private fun MainBar(navigation: NavController) {
-    val entry by navigation.currentBackStackEntryAsState()
-    val items = listOf(
-        Triple("Library", "▦", LibraryRoute as Any),
-        Triple("Command", "›_", CommandRoute),
-        Triple("Activity", "↺", ActivityRoute),
-    )
-    NavigationBar {
-        for ((label, symbol, route) in items) {
-            NavigationBarItem(
-                selected = entry?.destination?.hasRoute(route::class) == true,
-                onClick = {
-                    navigation.navigate(route) {
-                        popUpTo(LibraryRoute) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
-                icon = { Text(symbol) },
-                label = { Text(label) },
-            )
+        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
+            content(PaddingValues(Space.L.dp))
         }
-    }
-}
-
-@Composable
-fun ProblemCard(message: String?, onDismiss: () -> Unit) {
-    if (message == null) return
-    Card(
-        Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-    ) {
-        Text(message, Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp))
-        TextButton(onClick = onDismiss) { Text("Dismiss") }
     }
 }
 

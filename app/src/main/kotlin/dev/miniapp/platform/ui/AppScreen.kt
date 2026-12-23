@@ -1,13 +1,12 @@
 package dev.miniapp.platform.ui
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -15,6 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -23,6 +27,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.platform.R
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.web.MiniAppPage
 import javax.inject.Inject
@@ -90,16 +95,21 @@ fun AppScreen(appId: String, navigation: NavController, model: AppViewModel = hi
     PlatformScaffold(
         title = open?.session?.app?.name.orEmpty(),
         navigation = navigation,
-        actions = { TextButton(onClick = { navigation.navigate(AccessRoute(appId)) }) { Text("Access") } },
+        actions = {
+            val name = open?.session?.app?.name ?: "this mini-app"
+            IconAction(R.drawable.ic_access, "Access for $name") { navigation.open(AccessRoute(appId)) }
+        },
     ) { padding ->
         val app = open
         val message = stopped ?: problem
         when {
-            message != null -> Column(Modifier.padding(padding)) {
-                Text(message)
-                Button(onClick = { model.open(appId, activity) }) { Text("Try again") }
+            message != null -> Column(Modifier.padding(padding), Arrangement.spacedBy(Space.L.dp)) {
+                Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                MainButton("Try again", onClick = { model.open(appId, activity) })
             }
-            app == null -> CircularProgressIndicator(Modifier.padding(padding))
+            app == null -> CircularProgressIndicator(
+                Modifier.padding(padding).semantics { contentDescription = "Opening" },
+            )
             else -> key(app) { AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize()) }
         }
     }
