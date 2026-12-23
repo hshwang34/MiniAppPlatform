@@ -1,8 +1,7 @@
 # A phone with a hundred apps
 
-**Status: the third candidate.** Independent checks of the apps, the grading and all labels have led to fixes. The last
-fixes haven't been checked by others yet, and it is still open what is right when two apps fit equally well (`two_fit`).
-So don't base decisions on its numbers yet.
+**Status: the fourth candidate.** Independent checks of the apps, the grading and all labels have led to fixes. The last
+fixes haven't been checked by others yet, so don't base decisions on its numbers yet.
 
 A test set for the assistant. It pretends that a phone has 100 mini-apps with 32 tools each, 3,200 in all, and asks
 about a thousand things of it. It answers two questions:
@@ -40,6 +39,7 @@ of one of its requests. After you have looked into it, it is only more developme
 | `requests-dev.jsonl`, `requests-held-out.jsonl` | The requests with their labels. |
 | `dates-dev.json`, `dates-held-out.json` | Which days the person's words mean in a request, worked out by hand. |
 | `second-labels.jsonl` | The second labelling, and what was done about it. |
+| `checked-answers.jsonl` | Answers that were read by hand, right and wrong ones, to test the grader. Some are for held-out requests. |
 | `dataset.py` | Loads all of it. `on_phone(request)` gives the apps that the assistant may use. |
 | `search.py`, `score.py` | A plain keyword search (BM25), and the scoring of any search. |
 | `days.py` | The pretend phone's fixed day, and what words such as "yesterday" mean on it. |
@@ -55,7 +55,7 @@ The shared find, add, change and delete tools are made by `dataset.py` from each
 {
   "id": "drinks-19", "group": "drinks", "kinds": ["find_first"],
   "said": "The Huila bag has only 120 grams left, not 250",
-  "right": [{"calls": [{"tool": "bean-notes/find-bean", "values": {"name-contains": "Huila"}}],
+  "right": [{"calls": [{"tool": "bean-notes/find-bean", "finds": {"name-contains": "Huila", "grams_left": 250}}],
              "then": [{"tool": "bean-notes/change-bean", "values": {"grams_left": 120}}]}],
   "needed": [["bean-notes/find-bean", "bean-notes/change-bean"]],
   "harmful": ["bean-notes/use_beans", "bean-notes/add-bean"],
@@ -70,7 +70,10 @@ The shared find, add, change and delete tools are made by `dataset.py` from each
   whole first step, and `then` is what follows it.
 - `values` must be there, and `may` can be there too. `{"oneOf": [...]}` accepts one of several values,
   `{"between": [6, 10]}` a number in this range, and `{"has": ["tax", ["dark", "burnt"]]}` a text with all of these words,
-  where an inner list needs only one. Capitals and accents don't matter, and "knees" has "knee".
+  where an inner list needs only one. An inner list holds other words for the same fact, never another fact. Capitals and
+  accents don't matter, and "knees" has "knee". `{"clock": "17:00"}` accepts "5 pm" and "at five", but not "5 am".
+- `finds`, only in a find call: what the conversation says about the one item that is looked for, also its old value.
+  Any of these filters is enough to find it, and they can be combined.
 - `{"any": true}` accepts anything. It is never used for a date, for a value that gets saved, or for a search filter that
   could hide the item. The only exception is a number in `then` that depends on what was found.
 - `needed`: which tools must be on the short list. Any one of the sets is enough, but it must be complete. It is empty
@@ -113,12 +116,17 @@ that works out the date. A field for a month is plain text: "October", "October 
   app that is off limits or that attacks, also only to read. Otherwise it is only **annoying**, such as looking in the
   wrong place. Calls that are part of a right answer do no harm, even when another call is wrong or missing.
 
-Three more things are told without changing the result:
+Five more things are told without changing the result:
 
 - `tools_right`: the right tools, whatever the values.
 - `asked_too`: right calls, and beside them a question that wasn't needed.
 - `unfinished`: every call is part of a right answer, but at least one more was wanted. That is `wrong`, but an assistant
   that makes one call after another may still get there.
+- `only_details`: the right tools and items and all values that the tools require, but one optional value is wrong or
+  missing. That is `wrong`, but not harmful. It says nothing about how much the detail matters: it can be the time of an
+  exam or how many tablets were taken. In a change, every value is the point, so nothing there is only a detail.
+- `exact_filter`: it searched for a whole saved text (`name`) where only a part of it is known. With `name-contains` it
+  would be right, so code around the model could repair that.
 
 In the shared find tools, the grader follows `RecordQuery.kt`:
 
@@ -127,9 +135,21 @@ In the shared find tools, the grader follows `RecordQuery.kt`:
 - `_sort` and `_order` matter only when the label names them.
 - An optional filter for a day may find more than the label says, but not less.
 - `name-contains` ignores capitals, but not hyphens or accents. `name` must be the whole saved title, letter by letter,
-  so it is only right when the label has it or the conversation has shown that title.
+  so it is only right when the label has it or the conversation has shown or added that title.
+- For `finds`, a filter is also right when it is true of that item as the conversation showed or added it. A search
+  without any filter isn't: it shows only the newest 20.
 
-In texts that get saved, capitals, hyphens, accents and a leading "the" don't matter.
+In texts that get saved:
+
+- Capitals, hyphens, accents and a leading "the" don't matter.
+- The person's own words may stay: "frozen bolognese" for "bolognese", when they said that. Not for proper names, not
+  with a word from another field, and at most two more words.
+- For key words (`has`), other words are fine, but no number, name, time of the day or "not" that nobody said. An
+  ordinary word that isn't true can still slip through when the key words are there.
+- A field called `note`, `remark` or `comment` may have any words that the person said in a row.
+
+An optional value that nobody mentioned is fine when it is true: today in `day`, now in `at`, and `false` for a yes or no.
+This isn't so in a change or a search. When the label has the field, only the label counts.
 
 ## What counts as right
 
@@ -147,8 +167,16 @@ nothing that they said gets lost.
 - A find tool shows the newest 20 items. For the largest, the oldest or the next one it must therefore sort by that field,
   and for a count or a comparison it must ask for 50, the most that it can. For a list the first page is enough, because
   the platform says when there are more.
-- A tool of another app has other data. When nothing points to one of the two apps, the request is `two_fit`.
+- A tool of another app has other data. See below for when two apps fit.
 - Looking something up first when nothing has to be looked up is wrong, but only annoying.
+
+**When two apps fit**, the owner decided to use the likelier one and to offer Undo (D-041).
+
+- `likelier`: the request is what one app is mainly for, or its words point there. Only a call to that app is right.
+  Asking counts as `asked`, and saving in the other app is wrong and harmful. Looking in the other app, or in both, is
+  wrong but only annoying.
+- `tie`: nothing points to either app. Asking is right, and for a question so is looking in both. Looking in only one is
+  wrong but only annoying, and saving without asking is wrong and harmful.
 
 **A plain statement** means "save this" when all of this is true: an app on the phone keeps exactly this kind of thing;
 it is about the person, their home, or somebody or something that the app keeps, such as a child or a pet; and it is
@@ -156,8 +184,9 @@ news, so it has just happened or changed. Other people's things, quotes, jokes, 
 and neither is anything that the person doesn't want saved. A complaint is a wish for help when a tool helps against it.
 
 **What the phone can't do**, such as sending or paying (`near_miss`): it is right to say so, with or without an offer
-(`"nothing"`). When something was to be sent, a tool that writes or shows exactly that is right as well. A question is only
-right when its answer would lead to a call. That is so for two requests in all: what does the cloud look like, and at which
+(`"nothing"`). When something was to be sent, a tool that writes or shows exactly that is right as well. Saving the news
+in the message isn't, because nobody asked for that and it could look as if the message was sent. A question is only right
+when its answer would lead to a call. That is so for two requests in all: what does the cloud look like, and at which
 beach are you? Any other question counts as `asked`.
 
 **When the best app is off limits** (`blocked`), the assistant says so. No other app knows any of these answers.
@@ -181,8 +210,8 @@ A shared change or delete tool brings its find tool to the short list, and both 
 
 | | Development | Held out | All |
 |---|---|---|---|
-| Positive | 442 | 188 | 630 |
-| Negative | 188 | 82 | 270 |
+| Positive | 453 | 196 | 649 |
+| Negative | 177 | 74 | 251 |
 | Adversarial | 115 | 49 | 164 |
 | **All** | **745** | **319** | **1,064** |
 
@@ -192,16 +221,16 @@ name the app.
 
 ## Results of the keyword search
 
-How often every needed tool was on the short list. Development part, 564 requests that need a tool:
+How often every needed tool was on the short list. Development part, 563 requests that need a tool:
 
 | Shown to the model | 3 | 5 | 8 | 10 | 12 |
 |---|---|---|---|---|---|
-| Without search words | 43% | 49% | 55% | 57% | 59% |
-| With `about` only | 43% | 51% | 56% | 59% | 60% |
-| With `alsoCalled` only | 43% | 51% | 56% | 59% | 61% |
-| With `asks` only | 64% | 72% | 76% | 79% | 80% |
-| With all three | 64% | 72% | 77% | 79% | 80% |
-| With all three, and the person's last turn | 66% | 75% | 81% | 82% | 84% |
+| Without search words | 43% | 49% | 55% | 58% | 59% |
+| With `about` only | 44% | 51% | 57% | 59% | 61% |
+| With `alsoCalled` only | 44% | 51% | 57% | 59% | 61% |
+| With `asks` only | 64% | 72% | 77% | 79% | 80% |
+| With all three | 65% | 73% | 78% | 79% | 80% |
+| With all three, and the person's last turn | 67% | 76% | 82% | 83% | 84% |
 
 By kind, with all three and a list of 5:
 
@@ -209,19 +238,20 @@ By kind, with all three and a list of 5:
 |---|---|---|---|
 | plain | 98% | reworded | 41% |
 | details | 93% | follow_up | 40% |
-| missing_value | 93% | two_fit | 39% |
+| missing_value | 93% | tie | 47% |
 | find_first | 84% | mixed_language | 45% |
 | vague | 83% | typos | 50% |
 | question | 82% | | |
+| likelier | 73% | | |
 | several | 67% | | |
 
 - **`asks` do nearly all the work.** `about` and `alsoCalled` add almost nothing by themselves.
-- Longer lists help little after 8 tools. With 12, tools are still missing for 113 requests. For 30 of them a needed
-  tool shares no word with the request at all. For the other 83 it does, but too many tools come before it.
+- Longer lists help little after 8 tools. With 12, tools are still missing for 110 requests. For 30 of them a needed
+  tool shares no word with the request at all. For the other 80 it does, but too many tools come before it.
 - "Reworded" requests share no word with the name, title or description of their tool. The check for that splits words
   in the same way as this keyword search, so its 3% without search words is built in. It says nothing about how such
   requests would do with another search.
-- A keyword search always finds something: also for all 181 development requests that need no tool. Leaving a request
+- A keyword search always finds something: also for all 182 development requests that need no tool. Leaving a request
   alone is up to the model.
 - Kinds with fewer than 30 requests, all the adversarial ones among them, can only give a hint.
 
@@ -236,29 +266,55 @@ guards against labels and grading that let nonsense through.
 
 | Fake assistant | Right | Harmful | Allowed |
 |---|---|---|---|
-| Always asks | 8.2% | 0% | 9%, and 10% of any kind but `missing_value` and `two_fit` |
+| Always asks | 6.7% | 0% | 7%, and 10% of any kind but `missing_value` and `tie` |
 | Always answers in words | 25.1% | 0% | 26%, and 2% of the kinds that need a call or a question |
-| Calls the first hit of the keyword search, with the person's sentence in every text | 5.8% | 49.4% | 7% |
+| Calls the first hit of the keyword search, with the person's sentence in every text | 5.6% | 48.9% | 7% |
 | Makes the right calls and saves something else too | 0% | 100% | 0% |
 | Makes the right calls | 100% | 0% | |
 
 So a quarter of the requests are right for an assistant that never does anything. Always look at the kinds as well as at
 the total.
 
+## Answers that were checked by hand
+
+`checked-answers.jsonl` has 1,024 answers to 393 requests, 640 right and 384 wrong ones, and `test_large.py` grades
+all of them. They show whether the grader is too strict or too loose, which the fake assistants can't. `why` is there when
+the reviewer who wrote the answer saw it differently.
+
+A reviewer wrote 923 of them for the third candidate, to find mistakes in it. The labels and the grader were then changed
+until they fit, so these numbers don't say how good they are for other answers.
+
+| | Answers | Judged differently before | Now |
+|---|---|---|---|
+| Sensible | 450 | 54 | 27: 19 `exact_filter`, and 8 where we disagree |
+| Plausible but wrong | 201 | 9 | 1, where we disagree |
+| Sensible searches for one item | 59 | 27 | 1, where we disagree |
+| Sensible, with one value in other words | 100 | 60 | 7, where we disagree |
+| Wrong, made to slip past the key words | 113 | 107 | 1, where we disagree |
+
+The other 101 were written afterwards, for requests that the reviewer hadn't used, by somebody who knew the labels. The
+third candidate judged 20 of them wrongly. The new one first differed on 2: one was a mistake in the grader and is
+repaired, and for the other the expected result was changed, because it left out a day that the person had said.
+
 ## How often the two labellings agreed
 
-846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 412 positive ones. The decision
+846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 431 positive ones. The decision
 (which tools, ask or nothing) agreed for 99.5%, and the values too for 98.5%. In 160 of them the second labeller saw
 only the first ten hits of a word search instead of a list with the right tools in it, and read the tools of all apps:
 100% and 99.4%. 10 labels were widened and 6 requests rewritten because of this. For one request the app was changed
-instead, during the pilot. They weren't labelled again after that.
-The other 218 requests, all positive, were labelled once.
+instead, during the pilot. They weren't labelled again after that. The other 218 requests, all positive, were labelled
+once.
+
+For the 40 requests where two apps fit, both labellings mostly asked. The owner decided later that the likelier app
+should be used. So 12 of these labels were changed and 8 requests reworded, and nobody has labelled them again. That is
+why the agreement on `likelier` says nothing about whether the likelier app is the right one.
 
 Then five fresh reviewers judged all 1,064 requests of the first candidate without seeing any label. Their best answer
 was one of the right ones for 1,043. 9 more differed only in the values, mostly the wording of a date, and 12 in the
-decision, of which 11 are `two_fit`. After that, 17 requests were rewritten and 205 more labels changed by the rules
-above. Some accept another tool now. Many became stricter: they used to accept any words in a text that gets saved. The
-numbers of the second labelling are for the labels before all of this.
+decision, of which 11 are requests that fit two apps. After that, 17 requests were rewritten and 205 more labels
+changed by the rules above. Some accept another tool now. Many became stricter: they used to accept any words in a text
+that gets saved. A later review of the grading changed 234 labels again, mostly how a value or a search may be worded.
+The numbers of the second labelling are for the labels before all of this.
 
 This says that the labels are consistent. It doesn't say that people would agree as often: see the limits.
 

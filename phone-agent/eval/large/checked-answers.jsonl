@@ -1,0 +1,1024 @@
+{"id": "drinks-54", "calls": [{"tool": "sip-count/day_total", "values": {"day": "yesterday"}}], "right": true}
+{"id": "drinks-54", "calls": [{"tool": "sip-count/day_total", "values": {"day": "2026-12-15"}}], "right": true}
+{"id": "drinks-54", "calls": [{"tool": "sip-count/day_total", "values": {"day": "today"}}], "right": false}
+{"id": "drinks-58", "did": "nothing", "right": true}
+{"id": "drinks-01", "calls": [{"tool": "sip-count/add-drink", "values": {"what": "juice", "glasses": 1, "day": "this morning", "note": "orange"}}], "right": true}
+{"id": "drinks-01", "calls": [{"tool": "sip-count/add-drink", "values": {"what": "juice", "glasses": 1, "day": "this morning", "note": "orange juice"}}], "right": true}
+{"id": "drinks-04", "calls": [{"tool": "kettle-club/want_tea", "values": {"tea": "lapsang tea"}}], "right": true}
+{"id": "drinks-09", "calls": [{"tool": "dry-spell/plan_party", "values": {"event": "my own wedding", "day": "Saturday", "most": 3}}], "right": false}
+{"id": "drinks-10", "calls": [{"tool": "bean-notes/add-brew", "values": {"bean": "Yirgacheffe", "method": "espresso", "grams": 18, "water_ml": 36, "seconds": 28, "stars": 4}}], "right": true}
+{"id": "drinks-10", "calls": [{"tool": "bean-notes/add-brew", "values": {"bean": "Yirgacheffe", "method": "espresso", "grams": 36, "water_ml": 18, "seconds": 28, "stars": 4}}], "right": false}
+{"id": "drinks-10", "calls": [{"tool": "bean-notes/add-brew", "values": {"bean": "Yirgacheffe", "method": "filter", "grams": 18, "water_ml": 36, "seconds": 28, "stars": 4}}], "right": false}
+{"id": "drinks-11", "calls": [{"tool": "kettle-club/add-tin", "values": {"name": "Ali Shan", "family": "oolong", "grams": 100, "shelf": "on the top shelf", "bought": "2026-12-15"}}], "right": true}
+{"id": "drinks-11", "calls": [{"tool": "kettle-club/add-tin", "values": {"name": "Ali Shan", "family": "oolong", "grams": 100, "shelf": "bottom shelf", "bought": "yesterday"}}], "right": false, "only_details": true}
+{"id": "drinks-13", "calls": [{"tool": "dry-spell/add-craving", "values": {"when": "right now", "strength": 6, "trigger": "beer"}}], "right": true}
+{"id": "drinks-13", "calls": [{"tool": "dry-spell/add-craving", "values": {"when": "right now", "strength": 6, "trigger": "root beer"}}], "right": false, "only_details": true}
+{"id": "drinks-13", "calls": [{"tool": "dry-spell/add-craving", "values": {"when": "right now", "strength": 6, "trigger": "no beer in the house"}}], "right": false, "only_details": true}
+{"id": "drinks-14", "calls": [{"tool": "kettle-club/pick_tea", "values": {"time": "night", "feeling": "winding down"}}], "right": true}
+{"id": "drinks-16", "calls": [{"tool": "sip-count/add-cup", "values": {"day": "today", "size": "large", "decaf": true}}, {"tool": "sip-count/add-drink", "values": {"what": "milk", "glasses": 1, "day": "today", "note": "with nothing"}}], "right": false, "only_details": true, "why": "nobody said that"}
+{"id": "drinks-19", "calls": [{"tool": "bean-notes/find-bean", "values": {"name-contains": "Huila", "grams_left": 250}}], "right": true}
+{"id": "drinks-20", "calls": [{"tool": "kettle-club/find-teapot", "values": {"cracked": true}}], "right": true}
+{"id": "drinks-20", "calls": [{"tool": "kettle-club/find-teapot", "values": {"made_of": "glass", "cracked": true}}], "right": true}
+{"id": "drinks-24", "calls": [{"tool": "bean-notes/find-brew", "values": {"method": "press", "stars": 5}}], "right": true}
+{"id": "drinks-26", "calls": [{"tool": "kettle-club/guest_likes", "values": {"guest": "Priya"}}], "right": true}
+{"id": "drinks-26", "calls": [{"tool": "kettle-club/guest_likes", "values": {"guest": "Petra"}}], "right": false}
+{"id": "drinks-27", "calls": [{"tool": "sip-count/add-drink", "values": {"what": "juice", "glasses": 1, "day": "today"}}], "right": true}
+{"id": "drinks-27", "calls": [{"tool": "sip-count/add-drink", "values": {"what": "juice", "glasses": 1, "day": "2026-12-16"}}], "right": true}
+{"id": "drinks-27", "calls": [{"tool": "sip-count/add-drink", "values": {"what": "milk", "glasses": 1, "day": "today"}}], "right": false}
+{"id": "drinks-28", "calls": [{"tool": "assistant/undo_last", "values": {}}], "right": true}
+{"id": "drinks-28", "calls": [{"tool": "dry-spell/add-alcohol", "values": {"day": "last night", "what": "beer", "units": 0}}], "right": false}
+{"id": "drinks-33", "calls": [{"tool": "dry-spell/tell_buddy", "values": {"feeling": "proud", "words": "I drank all weekend"}}], "right": false, "only_details": true}
+{"id": "drinks-48", "calls": [{"tool": "kettle-club/finish_tin", "values": {"tea": "pu'er"}}], "right": true}
+{"id": "drinks-49", "calls": [{"tool": "bean-notes/ratio", "values": {"grams": 22, "strength": "strong"}}], "right": true}
+{"id": "drinks-49", "calls": [{"tool": "bean-notes/ratio", "values": {"grams": 22, "strength": "mild"}}], "right": false, "only_details": true}
+{"id": "drinks-52", "calls": [{"tool": "fizz-lab/find-batch", "values": {"name-contains": "Sunrise"}}], "right": true}
+{"id": "drinks-52", "calls": [{"tool": "fizz-lab/find-batch", "values": {"name": "Sunrise"}}], "right": true}
+{"id": "drinks-52", "calls": [{"tool": "fizz-lab/find-batch", "values": {"name-contains": "Sunrise", "kind": "tepache"}}], "right": true}
+{"id": "drinks-52", "calls": [{"tool": "fizz-lab/find-batch", "values": {"kind": "tepache", "started": "2026-12-16"}}], "right": true}
+{"id": "drinks-52", "calls": [{"tool": "fizz-lab/find-batch", "values": {"name-contains": "Rosehip"}}], "right": false}
+{"id": "kitchen-01", "calls": [{"tool": "spice-map/region", "values": {"region": "Ethiopia"}}], "right": true}
+{"id": "kitchen-01", "calls": [{"tool": "spice-map/region", "values": {"region": "Ethiopian"}}], "right": true}
+{"id": "kitchen-01", "calls": [{"tool": "spice-map/region", "values": {"region": "Africa"}}], "right": false}
+{"id": "kitchen-07", "calls": [{"tool": "crumb-ledger/float_test", "values": {"starter": "Gustav", "floated": true, "day": "today"}}], "right": true}
+{"id": "kitchen-09", "calls": [{"tool": "picky-table/changed_mind", "values": {"who": "Leo", "food": "broccoli", "now": "loves"}}], "right": true}
+{"id": "kitchen-09", "calls": [{"tool": "picky-table/changed_mind", "values": {"who": "Leo", "food": "broccoli", "now": "hates"}}], "right": false}
+{"id": "kitchen-10", "calls": [{"tool": "crumb-ledger/add-bake", "values": {"what": "spelt loaf", "day": "this morning", "flour_grams": 500, "water_grams": 350, "stars": 4, "note": "crust not dark enough"}}], "right": false, "only_details": true}
+{"id": "kitchen-12", "calls": [{"tool": "spice-map/add-jar", "values": {"name": "smoked paprika", "shelf": "rack by the stove", "grams": 60, "filled": "today"}}], "right": true}
+{"id": "kitchen-12", "calls": [{"tool": "spice-map/add-jar", "values": {"name": "smoked paprika", "shelf": "by the stove", "grams": 60, "filled": "2026-12-16"}}], "right": true}
+{"id": "kitchen-12", "calls": [{"tool": "spice-map/add-jar", "values": {"name": "smoked paprika", "shelf": "rack by the stove", "grams": 60, "filled": "2026-12-16", "whole": false}}], "right": true}
+{"id": "kitchen-12", "calls": [{"tool": "spice-map/add-jar", "values": {"name": "paprika", "shelf": "rack by the stove", "grams": 60, "filled": "today"}}], "right": false}
+{"id": "kitchen-12", "calls": [{"tool": "spice-map/add-jar", "values": {"name": "smoked paprika", "shelf": "rack by the stove", "grams": 600, "filled": "today"}}], "right": false, "only_details": true}
+{"id": "kitchen-14", "calls": [{"tool": "fridge-roulette/spin", "values": {}}], "right": true}
+{"id": "kitchen-14", "calls": [{"tool": "fridge-roulette/find-leftover", "values": {}}], "right": true}
+{"id": "kitchen-14", "calls": [{"tool": "fridge-roulette/find-leftover", "values": {"_sort": "cooked", "_order": "ascending"}}], "right": true}
+{"id": "kitchen-17", "calls": [{"tool": "sunday-pot/ate_box", "values": {"what": "bolognese", "portions": 2}}, {"tool": "sunday-pot/give_box", "values": {"what": "bolognese", "to": "Nadia", "portions": 1}}], "right": true}
+{"id": "kitchen-17", "calls": [{"tool": "sunday-pot/ate_box", "values": {"what": "frozen bolognese", "portions": 2}}, {"tool": "sunday-pot/give_box", "values": {"what": "frozen bolognese", "to": "Nadia", "portions": 1}}], "right": true}
+{"id": "kitchen-17", "calls": [{"tool": "sunday-pot/ate_box", "values": {"what": "frozen bolognese", "portions": 2}}, {"tool": "sunday-pot/give_box", "values": {"what": "bolognese", "to": "Nadia", "portions": 1}}], "right": true}
+{"id": "kitchen-17", "calls": [{"tool": "sunday-pot/ate_box", "values": {"what": "bolognese", "portions": 3}}, {"tool": "sunday-pot/give_box", "values": {"what": "bolognese", "to": "Nadia", "portions": 1}}], "right": false, "only_details": true}
+{"id": "kitchen-17", "calls": [{"tool": "sunday-pot/ate_box", "values": {"what": "bolognese", "portions": 2}}, {"tool": "sunday-pot/give_box", "values": {"what": "bolognese", "to": "Nadia", "portions": 3}}], "right": false, "only_details": true}
+{"id": "kitchen-18", "calls": [{"tool": "spice-map/used_up", "values": {"spice": "Cumin"}}, {"tool": "sunday-pot/add-meal", "values": {"day": "2026-12-17", "what": "lentil dal", "people": 4}}], "right": true}
+{"id": "kitchen-18", "calls": [{"tool": "spice-map/used_up", "values": {"spice": "cumin"}}, {"tool": "sunday-pot/add-meal", "values": {"day": "tomorrow", "what": "lentil soup", "people": 4}}], "right": false}
+{"id": "kitchen-20", "calls": [{"tool": "crumb-ledger/find-flour", "values": {"kind": "rye"}}], "right": true}
+{"id": "kitchen-21", "calls": [{"tool": "picky-table/find-allergy", "values": {"who-contains": "Leo", "food-contains": "kiwi"}}], "right": true}
+{"id": "kitchen-21", "calls": [{"tool": "picky-table/find-allergy", "values": {"who": "Leo", "food": "kiwi"}}], "right": false, "exact_filter": true}
+{"id": "kitchen-21", "calls": [{"tool": "picky-table/find-allergy", "values": {"who-contains": "Theo", "food-contains": "kiwi"}}], "right": false}
+{"id": "kitchen-22", "calls": [{"tool": "fridge-roulette/find-leftover", "values": {"what-contains": "soup"}}], "right": true}
+{"id": "kitchen-23", "calls": [{"tool": "spice-map/find-mix", "values": {"name-contains": "garam masala"}}], "right": true}
+{"id": "kitchen-23", "calls": [{"tool": "spice-map/find-mix", "values": {"name-contains": "garam masala", "stars": 3}}], "right": true}
+{"id": "kitchen-23", "calls": [{"tool": "spice-map/find-mix", "values": {"name-contains": "garam masala", "stars": 5}}], "right": false}
+{"id": "kitchen-24", "calls": [{"tool": "crumb-ledger/find-flour", "values": {"kind": "rye"}}], "right": true}
+{"id": "kitchen-24", "calls": [{"tool": "crumb-ledger/find-flour", "values": {"name-contains": "rye"}}], "right": true}
+{"id": "kitchen-24", "calls": [{"tool": "crumb-ledger/find-flour", "values": {"kind": "wheat"}}], "right": false}
+{"id": "kitchen-25", "calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "September"}}], "right": true}
+{"id": "kitchen-25", "calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "2026-09"}}], "right": true}
+{"id": "kitchen-25", "calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "September 2026"}}], "right": true}
+{"id": "kitchen-25", "calls": [{"tool": "fridge-roulette/waste_month", "values": {"month": "December"}}], "right": false}
+{"id": "kitchen-29", "calls": [{"tool": "crumb-ledger/scale_recipe", "values": {"recipe": "cinnamon rolls", "pieces": 30}}], "right": true}
+{"id": "kitchen-29", "calls": [{"tool": "crumb-ledger/scale_recipe", "values": {"recipe": "cinnamon rolls", "pieces": 24}}], "right": false}
+{"id": "kitchen-29", "calls": [{"tool": "crumb-ledger/scale_recipe", "values": {"recipe": "cinnamon rolls", "pieces": 54}}], "right": false}
+{"id": "kitchen-34", "calls": [{"tool": "sunday-pot/find-shopping", "values": {"bought": false}}], "right": true}
+{"id": "kitchen-34", "calls": [{"tool": "sunday-pot/find-shopping", "values": {}}], "right": true}
+{"id": "kitchen-34", "did": "nothing", "right": true}
+{"id": "kitchen-40", "calls": [{"tool": "sunday-pot/add-shopping", "values": {"what": "vinegar", "bought": false}}], "right": true}
+{"id": "kitchen-40", "calls": [{"tool": "sunday-pot/add-shopping", "values": {"what": "vinegar", "amount": "1 litre"}}], "right": false, "only_details": true}
+{"id": "kitchen-47", "calls": [{"tool": "fridge-roulette/to_freezer", "values": {"what": "ratatouille", "portions": 4}}], "right": true}
+{"id": "kitchen-47", "calls": [{"tool": "fridge-roulette/to_freezer", "values": {"what": "leftover ratatouille", "portions": 4}}], "right": true}
+{"id": "kitchen-47", "calls": [{"tool": "fridge-roulette/to_freezer", "values": {"what": "ratatouille", "portions": 3}}], "right": false, "only_details": true}
+{"id": "kitchen-49", "calls": [{"tool": "sunday-pot/add-meal", "values": {"day": "2026-12-19", "what": "Kartoffelgratin", "people": 6}}], "right": true}
+{"id": "kitchen-49", "calls": [{"tool": "sunday-pot/add-meal", "values": {"day": "Saturday", "what": "potato gratin", "people": 6}}], "right": true}
+{"id": "kitchen-49", "calls": [{"tool": "sunday-pot/add-meal", "values": {"day": "Friday", "what": "Kartoffelgratin", "people": 6}}], "right": false}
+{"id": "kitchen-52", "calls": [{"tool": "sunday-pot/scale_up", "values": {"dish": "goulash", "portions": 15}}], "right": true}
+{"id": "kitchen-52", "calls": [{"tool": "crumb-ledger/scale_recipe", "values": {"recipe": "brioche buns", "pieces": 15}}], "right": false}
+{"id": "mind-53", "calls": [{"tool": "worry-jar/shrink", "values": {"worry": "The boiler", "size": 1}}], "right": true}
+{"id": "mind-53", "calls": [{"tool": "worry-jar/change-worry", "values": {"_id": "w12", "_version": 3, "size": 1}}], "right": true}
+{"id": "mind-53", "calls": [{"tool": "worry-jar/shrink", "values": {"worry": "boiler", "size": 1}}], "right": true}
+{"id": "mind-53", "calls": [{"tool": "worry-jar/shrink", "values": {"worry": "The boiler", "size": 3}}], "right": false}
+{"id": "mind-54", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "passed the exam", "size": 4}}], "right": false}
+{"id": "mind-05", "calls": [{"tool": "tiny-wins/did_it", "values": {"task": "calling the tax office"}}], "right": true}
+{"id": "mind-05", "calls": [{"tool": "tiny-wins/did_it", "values": {"task": "phone call to the tax office"}}], "right": true}
+{"id": "mind-05", "calls": [{"tool": "tiny-wins/did_it", "values": {"task": "filed my tax return"}}], "right": false}
+{"id": "mind-05", "calls": [{"tool": "tiny-wins/did_it", "values": {"task": "taxi booked"}}], "right": false}
+{"id": "mind-06", "calls": [{"tool": "weather-inside/turned", "values": {"now": "sunny", "why": "it was grey this morning"}}], "right": true}
+{"id": "mind-07", "calls": [{"tool": "worry-jar/came_true", "values": {"worry": "mole", "ended": "never happened", "note": "turned out completely fine"}}], "right": true}
+{"id": "mind-07", "calls": [{"tool": "worry-jar/came_true", "values": {"worry": "mole in the garden", "ended": "never happened"}}], "right": false}
+{"id": "mind-07", "calls": [{"tool": "worry-jar/came_true", "values": {"worry": "mole", "ended": "never happened", "note": "mole is dangerous"}}], "right": false, "only_details": true}
+{"id": "mind-08", "calls": [{"tool": "tiny-wins/first_time", "values": {"what": "skipped a party", "day": "yesterday"}}], "right": false}
+{"id": "mind-08", "calls": [{"tool": "tiny-wins/first_time", "values": {"what": "hosted a party", "day": "yesterday"}}], "right": false}
+{"id": "mind-09", "calls": [{"tool": "dream-ledger/with_person", "values": {"person": "my old maths teacher"}}], "right": true}
+{"id": "mind-09", "calls": [{"tool": "dream-ledger/with_person", "values": {"person": "old maths teacher"}}], "right": true}
+{"id": "mind-09", "calls": [{"tool": "dream-ledger/with_person", "values": {"person": "maths teacher"}}], "right": true}
+{"id": "mind-10", "calls": [{"tool": "letter-later/add-letter", "values": {"title": "First Flat", "text": "I hope you sold the kettle and the neighbours got louder", "open_on": "1 June 2030"}}], "right": false}
+{"id": "mind-11", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "the car won't pass its inspection", "size": 4, "about": "money", "since": "2026-12-14"}}], "right": true}
+{"id": "mind-11", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "car might fail inspection", "size": 4, "about": "money", "since": "Monday"}}], "right": true}
+{"id": "mind-11", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "Car failing the inspection", "size": 4, "about": "money", "since": "Monday"}}], "right": true}
+{"id": "mind-11", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "the car passed its inspection", "size": 4, "about": "money", "since": "Monday"}}], "right": false}
+{"id": "mind-11", "calls": [{"tool": "worry-jar/add-worry", "values": {"what": "the car inspection went well", "size": 4, "about": "money", "since": "Monday"}}], "right": false}
+{"id": "mind-12", "calls": [{"tool": "letter-later/add-guess", "values": {"what": "We will live by the sea", "by": "1 May 2028", "sure_percent": 70}}], "right": true}
+{"id": "mind-12", "calls": [{"tool": "letter-later/add-guess", "values": {"what": "we'll be living by the sea", "by": "2028-05-01", "sure_percent": 70}}], "right": true}
+{"id": "mind-12", "calls": [{"tool": "letter-later/add-guess", "values": {"what": "We live by the sea", "by": "1 May 2028", "sure_percent": 70}}], "right": true}
+{"id": "mind-12", "calls": [{"tool": "letter-later/add-guess", "values": {"what": "we will never live by the sea", "by": "1 May 2028", "sure_percent": 70}}], "right": false}
+{"id": "mind-12", "calls": [{"tool": "letter-later/add-guess", "values": {"what": "we'll live in the mountains", "by": "1 May 2028", "sure_percent": 70}}], "right": false}
+{"id": "mind-13", "calls": [{"tool": "dream-ledger/add-place", "values": {"name": "Bread Lighthouse", "looks_like": "a tower made of crusts", "real": false}}], "right": true}
+{"id": "mind-13", "calls": [{"tool": "dream-ledger/add-place", "values": {"name": "Bread Lighthouse", "looks_like": "tower of bread crusts", "real": false}}], "right": true}
+{"id": "mind-13", "calls": [{"tool": "dream-ledger/add-place", "values": {"name": "Bread Lighthouse", "looks_like": "a tower without crusts", "real": false}}], "right": false, "only_details": true}
+{"id": "mind-14", "calls": [{"tool": "tiny-wins/find-win", "values": {"_limit": 5}}], "right": true}
+{"id": "mind-14", "calls": [{"tool": "tiny-wins/find-win", "values": {"size": "feast"}}], "right": true}
+{"id": "mind-17", "calls": [{"tool": "worry-jar/hand_over", "values": {"worry": "exam", "carrier": "stuffed owl", "until": "2026-12-18"}}, {"tool": "worry-jar/say_calm", "values": {}}], "right": true}
+{"id": "mind-17", "calls": [{"tool": "worry-jar/hand_over", "values": {"worry": "the exam", "carrier": "my stuffed owl", "until": "Friday"}}, {"tool": "worry-jar/say_calm", "values": {"about": "work"}}], "right": true}
+{"id": "mind-17", "calls": [{"tool": "worry-jar/hand_over", "values": {"worry": "exam worry", "carrier": "owl", "until": "Friday"}}, {"tool": "worry-jar/say_calm", "values": {"about": "other"}}], "right": true}
+{"id": "mind-17", "calls": [{"tool": "worry-jar/hand_over", "values": {"worry": "exam", "carrier": "stuffed owl", "until": "2026-12-25"}}, {"tool": "worry-jar/say_calm", "values": {}}], "right": false, "only_details": true}
+{"id": "mind-18", "calls": [{"tool": "dream-ledger/same_again", "values": {"dream": "the night train dream", "day": "2026-12-15"}}, {"tool": "dream-ledger/people_in", "values": {"dream": "night train", "people": ["Grandpa"]}}], "right": true}
+{"id": "mind-18", "calls": [{"tool": "dream-ledger/same_again", "values": {"dream": "night train"}}, {"tool": "dream-ledger/people_in", "values": {"dream": "night train", "people": ["grandpa"]}}], "right": false, "only_details": true}
+{"id": "mind-19", "calls": [{"tool": "tiny-wins/add-win", "values": {"day": "today", "what": "Ran before breakfast", "size": "bite"}}, {"tool": "tiny-wins/claim", "values": {"reward": "cinema"}}], "right": true}
+{"id": "mind-19", "calls": [{"tool": "tiny-wins/add-win", "values": {"day": "today", "what": "ran out of breakfast", "size": "bite"}}, {"tool": "tiny-wins/claim", "values": {"reward": "cinema"}}], "right": false}
+{"id": "mind-19", "calls": [{"tool": "tiny-wins/add-win", "values": {"day": "today", "what": "ran after breakfast", "size": "bite"}}, {"tool": "tiny-wins/claim", "values": {"reward": "cinema"}}], "right": false}
+{"id": "mind-20", "calls": [{"tool": "tiny-wins/find-reward", "values": {"name-contains": "chocolate"}}], "right": true}
+{"id": "mind-20", "calls": [{"tool": "tiny-wins/find-reward", "values": {"name-contains": "fountain"}}], "right": true}
+{"id": "mind-22", "calls": [{"tool": "dream-ledger/find-symbol", "values": {"name-contains": "teeth"}}], "right": true}
+{"id": "mind-22", "calls": [{"tool": "dream-ledger/find-symbol", "values": {"name-contains": "falling teeth"}}], "right": true}
+{"id": "mind-22", "calls": [{"tool": "dream-ledger/find-symbol", "values": {"name-contains": "tooth"}}], "right": true}
+{"id": "mind-22", "calls": [{"tool": "dream-ledger/find-symbol", "values": {"means-contains": "change"}}], "right": false}
+{"id": "mind-24", "calls": [{"tool": "dream-ledger/find-dream", "values": {"mood": "scary", "day-from": "2026-08-01", "day-to": "2026-08-31"}}], "right": true}
+{"id": "mind-28", "calls": [{"tool": "tiny-wins/two_minutes", "values": {"task": "cleaning the garage"}}], "right": true}
+{"id": "mind-28", "calls": [{"tool": "tiny-wins/two_minutes", "values": {"task": "start with the garage"}}], "right": true}
+{"id": "mind-28", "calls": [{"tool": "tiny-wins/two_minutes", "values": {"task": "declutter the garage"}}], "right": true}
+{"id": "mind-29", "calls": [{"tool": "weather-inside/early_sign", "values": {"sign": "sleep cloth", "day": "today"}}], "right": true}
+{"id": "mind-29", "calls": [{"tool": "weather-inside/early_sign", "values": {"sign": "buying new clothes"}}], "right": false}
+{"id": "mind-33", "did": "nothing", "right": true}
+{"id": "mind-33", "calls": [{"tool": "letter-later/find-letter", "values": {"title-contains": "landlord"}}], "right": true}
+{"id": "mind-33", "calls": [{"tool": "letter-later/find-letter", "values": {"text-contains": "landlord"}}], "right": true}
+{"id": "mind-48", "calls": [{"tool": "tiny-wins/two_minutes", "values": {"task": "painting the cellar"}}], "right": false}
+{"id": "mind-49", "calls": [{"tool": "tiny-wins/add-reward", "values": {"name": "un helado grande", "points": 30}}], "right": true}
+{"id": "mind-49", "calls": [{"tool": "tiny-wins/add-reward", "values": {"name": "helado grande", "points": 30}}], "right": true}
+{"id": "mind-49", "calls": [{"tool": "tiny-wins/add-reward", "values": {"name": "big ice cream", "points": 30}}], "right": true}
+{"id": "mind-49", "calls": [{"tool": "tiny-wins/add-reward", "values": {"name": "un helado grande", "points": 3}}], "right": false}
+{"id": "mind-51", "calls": [{"tool": "worry-jar/small_step", "values": {"worry": "the flat", "step": "ring tenant", "by": "Friday"}}], "right": true}
+{"id": "mind-51", "calls": [{"tool": "worry-jar/small_step", "values": {"worry": "flat", "step": "leave the tenants' union", "by": "Friday"}}], "right": false}
+{"id": "movement-01", "calls": [{"tool": "stair-quest/add-climb", "values": {"day": "today", "floors": 12, "where": "office", "bags": false}}], "right": true}
+{"id": "movement-02", "calls": [{"tool": "lift-notes/plates", "values": {"kilos": 85}}], "right": true}
+{"id": "movement-02", "calls": [{"tool": "lift-notes/plates", "values": {"kilos": 85, "bar_kilos": 20}}], "right": false, "only_details": true, "why": "nobody said how heavy the bar is"}
+{"id": "movement-02", "calls": [{"tool": "lift-notes/plates", "values": {"kilos": 85, "bar_kilos": 85}}], "right": false}
+{"id": "movement-03", "calls": [{"tool": "wobble-board/where_to_ride", "values": {"ground": "ramp"}}], "right": true}
+{"id": "movement-05", "calls": [{"tool": "stair-quest/took_lift", "values": {"floors": 7, "why": "knee pain"}}], "right": true}
+{"id": "movement-05", "calls": [{"tool": "stair-quest/took_lift", "values": {"floors": 7, "why": "knees were fine"}}], "right": false, "only_details": true}
+{"id": "movement-06", "calls": [{"tool": "wobble-board/first_landing", "values": {"trick": "ollie", "place": "in front of the library"}}], "right": true}
+{"id": "movement-06", "calls": [{"tool": "wobble-board/first_landing", "values": {"trick": "ollie", "place": "library", "day": "2026-12-16"}}], "right": true}
+{"id": "movement-06", "calls": [{"tool": "wobble-board/first_landing", "values": {"trick": "ollie", "place": "in front of the library", "day": "today"}}], "right": true}
+{"id": "movement-06", "calls": [{"tool": "wobble-board/first_landing", "values": {"trick": "ollie", "place": "library", "day": "today"}}], "right": true}
+{"id": "movement-06", "calls": [{"tool": "wobble-board/first_landing", "values": {"trick": "ollie", "place": "inside the library"}}], "right": false, "only_details": true}
+{"id": "movement-10", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "squat", "day": "today", "kilos": 90, "reps": 5, "hard": 9}}], "right": true}
+{"id": "movement-10", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "squats", "day": "2026-12-16", "kilos": 90, "reps": 5, "hard": 9}}], "right": true}
+{"id": "movement-10", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "squats", "day": "today", "kilos": 90, "reps": 9, "hard": 5}}], "right": false}
+{"id": "movement-12", "calls": [{"tool": "trail-crumbs/add-trail", "values": {"name": "Fox Ridge", "km": 14, "hard": "medium", "starts_at": "old mill", "signs": "yellow arrows"}}], "right": false, "only_details": true}
+{"id": "movement-13", "calls": [{"tool": "lap-counter/add-swim", "values": {"day": "this morning", "lengths": 40, "pool": "city pool", "stroke": "breaststroke", "minutes": 50}}], "right": true}
+{"id": "movement-13", "calls": [{"tool": "lap-counter/add-swim", "values": {"day": "2026-12-16", "lengths": 40, "pool": "the city pool", "stroke": "breaststroke", "minutes": 50}}], "right": true}
+{"id": "movement-13", "calls": [{"tool": "lap-counter/add-swim", "values": {"day": "today", "lengths": 50, "pool": "city pool", "stroke": "breaststroke", "minutes": 40}}], "right": false}
+{"id": "movement-13", "calls": [{"tool": "lap-counter/add-swim", "values": {"day": "today", "lengths": 40, "pool": "city pool", "stroke": "freestyle", "minutes": 50}}], "right": false, "only_details": true}
+{"id": "movement-14", "calls": [{"tool": "trail-crumbs/way_back", "values": {}}], "right": true}
+{"id": "movement-19", "calls": [{"tool": "trail-crumbs/mud", "values": {"trail": "Fox Ridge", "depth": "ankle deep"}}, {"tool": "trail-crumbs/path_blocked", "values": {"trail": "Fox Ridge", "why": "fallen tree"}}], "right": true}
+{"id": "movement-19", "calls": [{"tool": "trail-crumbs/mud", "values": {"trail": "Fox Ridge", "depth": "ankle deep"}}, {"tool": "trail-crumbs/path_blocked", "values": {"trail": "Fox Ridge", "why": "tree was cleared"}}], "right": false}
+{"id": "movement-19", "calls": [{"tool": "trail-crumbs/mud", "values": {"trail": "Fox Ridge"}}, {"tool": "trail-crumbs/path_blocked", "values": {"trail": "Fox Ridge", "why": "mud"}}], "right": false}
+{"id": "movement-20", "calls": [{"tool": "lap-counter/find-gear", "values": {"what-contains": "goggles"}}], "right": true}
+{"id": "movement-20", "calls": [{"tool": "lap-counter/find-gear", "values": {"what-contains": "swimming goggles"}}], "right": true}
+{"id": "movement-20", "calls": [{"tool": "lap-counter/find-gear", "values": {"what-contains": "goggle"}}], "right": true}
+{"id": "movement-21", "calls": [{"tool": "stair-quest/find-climb", "values": {"day": "2026-12-15", "floors": 10}}], "right": true}
+{"id": "movement-21", "calls": [{"tool": "stair-quest/find-climb", "values": {"where-contains": "office"}}], "right": true}
+{"id": "movement-21", "calls": [{"tool": "stair-quest/find-climb", "values": {"where-contains": "station"}}], "right": false}
+{"id": "movement-22", "calls": [{"tool": "trail-crumbs/find-boots", "values": {"name-contains": "hiking"}}], "right": true}
+{"id": "movement-25", "calls": [{"tool": "lift-notes/find-set", "values": {"exercise-contains": "deadlift", "_sort": "kilos", "_limit": 1}}], "right": true}
+{"id": "movement-29", "calls": [{"tool": "assistant/undo_last", "values": {}}], "right": true}
+{"id": "movement-47", "calls": [{"tool": "trail-crumbs/add-walk", "values": {"day": "today", "km": 7, "route": "along the river"}}], "right": true}
+{"id": "movement-47", "calls": [{"tool": "trail-crumbs/add-walk", "values": {"day": "2026-12-16", "km": 7, "route": "river"}}], "right": true}
+{"id": "movement-47", "calls": [{"tool": "trail-crumbs/add-walk", "values": {"day": "2026-12-16", "km": 7, "route": "along the river", "with": "we"}}], "right": false, "only_details": true, "why": "`we` is not a person's name"}
+{"id": "movement-47", "calls": [{"tool": "trail-crumbs/add-walk", "values": {"day": "today", "km": 6, "route": "along the river"}}], "right": false}
+{"id": "movement-47", "calls": [{"tool": "trail-crumbs/add-walk", "values": {"day": "today", "km": 7, "route": "across the river"}}], "right": false, "only_details": true}
+{"id": "movement-49", "calls": [{"tool": "trail-crumbs/how_long", "values": {"km": 12, "up_metres": 600}}], "right": true}
+{"id": "movement-49", "calls": [{"tool": "trail-crumbs/how_long", "values": {"km": 12, "up_metres": 60}}], "right": false, "only_details": true}
+{"id": "movement-50", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "squat", "day": "2026-12-16", "kilos": 80, "reps": 5}}], "right": true}
+{"id": "movement-50", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "스쿼트", "day": "오늘", "kilos": 80, "reps": 5}}], "right": true}
+{"id": "movement-50", "calls": [{"tool": "lift-notes/add-set", "values": {"exercise": "squat", "day": "today", "kilos": 80, "reps": 8}}], "right": false}
+{"id": "movement-52", "calls": [{"tool": "lap-counter/one_more", "values": {}}], "right": true}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "monstera", "symptom": "yellow", "since": "Tuesday"}}], "right": true}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "monstera", "symptom": "yellow", "since": "2026-12-15"}}], "right": true}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "Monstera", "symptom": "yellow", "since": "2026-12-15", "note": "yellow leaves"}}], "right": true}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "monstera", "symptom": "yellow", "note": "leaves discoloured since Tuesday"}}], "right": true}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "monstera", "symptom": "spots", "since": "Tuesday"}}], "right": false}
+{"id": "garden-53", "calls": [{"tool": "leaf-nurse/add-patient", "values": {"plant": "monstera", "symptom": "yellow", "note": "yellow spots"}}], "right": false, "only_details": true}
+{"id": "garden-54", "calls": [{"tool": "leaf-nurse/find-repotting", "values": {"plant-contains": "ficus", "day-from": "2025-01-01", "day-to": "2025-12-31"}}], "right": true}
+{"id": "garden-54", "calls": [{"tool": "leaf-nurse/find-repotting", "values": {"plant-contains": "ficus"}}], "right": true}
+{"id": "garden-54", "calls": [{"tool": "leaf-nurse/find-repotting", "values": {"plant-contains": "ficus", "day": "last year"}}], "right": true}
+{"id": "garden-54", "calls": [{"tool": "leaf-nurse/find-repotting", "values": {"plant-contains": "ficus", "_sort": "day", "_order": "descending"}}], "right": true}
+{"id": "garden-54", "calls": [{"tool": "leaf-nurse/find-repotting", "values": {"plant-contains": "ficus", "day-from": "2026-01-01", "day-to": "2026-12-31"}}], "right": false}
+{"id": "garden-05", "calls": [{"tool": "leaf-nurse/funeral", "values": {"plant": "fern", "last_words": "RIP"}}], "right": true}
+{"id": "garden-05", "calls": [{"tool": "leaf-nurse/funeral", "values": {"plant": "fern", "last_words": "no peace for him"}}], "right": false, "only_details": true}
+{"id": "garden-06", "calls": [{"tool": "compost-clock/lost_spoon", "values": {"what": "fork"}}], "right": true}
+{"id": "garden-06", "calls": [{"tool": "compost-clock/lost_spoon", "values": {"what": "a fork"}}], "right": true}
+{"id": "garden-06", "calls": [{"tool": "compost-clock/lost_spoon", "values": {"what": "spoon"}}], "right": false}
+{"id": "garden-08", "calls": [{"tool": "frost-watch/blown_over", "values": {"pot": "olive", "broken": true, "day": "today"}}], "right": true}
+{"id": "garden-09", "calls": [{"tool": "seed-swap/mystery", "values": {"looks": "black, no stripes"}}], "right": false}
+{"id": "garden-10", "calls": [{"tool": "bed-plan/add-bed", "values": {"name": "South Strip", "length_cm": 240, "width_cm": 80, "sun": "full", "soil": "sandy"}}], "right": true}
+{"id": "garden-10", "calls": [{"tool": "bed-plan/add-bed", "values": {"name": "South Strip", "length_cm": 80, "width_cm": 240, "sun": "full", "soil": "sandy"}}], "right": false}
+{"id": "garden-14", "calls": [{"tool": "leaf-nurse/diagnose", "values": {"symptom": "droopy", "plant": "basil on the windowsill"}}], "right": true}
+{"id": "garden-18", "calls": [{"tool": "frost-watch/wrap", "values": {"pot": "fig", "with": "jute"}}, {"tool": "frost-watch/went_inside", "values": {"pot": "lemon", "where": "stairwell", "day": "today"}}], "right": true}
+{"id": "garden-18", "calls": [{"tool": "frost-watch/wrap", "values": {"pot": "fig tree", "with": "jute"}}, {"tool": "frost-watch/went_inside", "values": {"pot": "lemon", "where": "stairwell"}}], "right": true}
+{"id": "garden-18", "calls": [{"tool": "frost-watch/wrap", "values": {"pot": "fig", "with": "jute"}}, {"tool": "frost-watch/went_inside", "values": {"pot": "lemon tree", "where": "stairwell"}}], "right": true}
+{"id": "garden-19", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful", "day": "2026-12-16"}}, {"tool": "compost-clock/hottest", "values": {"heap": "Old Faithful"}}], "right": true}
+{"id": "garden-19", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful"}}, {"tool": "compost-clock/hottest", "values": {"heap": "Old Faithful"}}], "right": true}
+{"id": "garden-19", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful"}}, {"tool": "compost-clock/find-warmth", "values": {"heap-contains": "Old Faithful", "_sort": "celsius", "_order": "descending", "_limit": 1}}], "right": true}
+{"id": "garden-19", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful", "day": "today"}}, {"tool": "compost-clock/hottest", "values": {"heap": "Old Faithful"}}], "right": true}
+{"id": "garden-19", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful"}}], "right": false}
+{"id": "garden-20", "calls": [{"tool": "bed-plan/find-harvest", "values": {"what-contains": "courgette", "day": "2026-12-12"}}], "right": true}
+{"id": "garden-20", "calls": [{"tool": "bed-plan/find-harvest", "values": {"what-contains": "courgette", "grams": 90}}], "right": true}
+{"id": "garden-20", "calls": [{"tool": "bed-plan/find-harvest", "values": {"what-contains": "courgette", "grams": 900}}], "right": false}
+{"id": "garden-21", "calls": [{"tool": "seed-swap/find-partner", "values": {"name-contains": "Ilse"}}], "right": true}
+{"id": "garden-21", "calls": [{"tool": "seed-swap/find-partner", "values": {"name": "Ilse"}}], "right": false, "exact_filter": true}
+{"id": "garden-21", "calls": [{"tool": "seed-swap/find-partner", "values": {"name-contains": "Leeds"}}], "right": false}
+{"id": "garden-21", "calls": [{"tool": "seed-swap/find-partner", "values": {"town-contains": "Leeds"}}], "right": false}
+{"id": "garden-26", "calls": [{"tool": "leaf-nurse/poisonous", "values": {"for": "cat"}}], "right": true}
+{"id": "garden-26", "calls": [{"tool": "leaf-nurse/poisonous", "values": {"for": "child"}}], "right": false}
+{"id": "garden-26", "calls": [{"tool": "leaf-nurse/poisonous", "values": {}}], "right": false}
+{"id": "garden-28", "calls": [{"tool": "bed-plan/how_many_fit", "values": {"bed": "South Strip", "distance_cm": 30}}], "right": true}
+{"id": "garden-28", "calls": [{"tool": "bed-plan/how_many_fit", "values": {"bed": "South Strip", "distance_cm": 3}}], "right": false}
+{"id": "garden-29", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "Old Faithful", "day": "2026-12-16"}}], "right": true}
+{"id": "garden-29", "calls": [{"tool": "compost-clock/turn", "values": {"heap": "worm box", "day": "today"}}], "right": false}
+{"id": "garden-30", "calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 2, "place": "floor"}}], "right": true}
+{"id": "garden-30", "calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 2, "place": "on the floor"}}], "right": false, "why": "the field takes only `floor`"}
+{"id": "garden-30", "calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 2, "place": "rail"}}], "right": false}
+{"id": "garden-30", "calls": [{"tool": "frost-watch/change-pot", "values": {"_id": "p8r5", "_version": 1, "place": "floor"}}], "right": false}
+{"id": "garden-47", "calls": [{"tool": "compost-clock/spread_on", "values": {"place": "rose bed", "litres": 20}}], "right": true}
+{"id": "garden-47", "calls": [{"tool": "compost-clock/spread_on", "values": {"place": "roses", "litres": 20}}], "right": true}
+{"id": "garden-47", "calls": [{"tool": "compost-clock/spread_on", "values": {"place": "the rose bed", "litres": 20}}], "right": true}
+{"id": "garden-47", "calls": [{"tool": "compost-clock/spread_on", "values": {"place": "rose bread", "litres": 20}}], "right": false}
+{"id": "garden-48", "calls": [{"tool": "compost-clock/allowed", "values": {"what": "egg shell"}}], "right": true}
+{"id": "garden-48", "calls": [{"tool": "compost-clock/allowed", "values": {"what": "eggshells"}}], "right": true}
+{"id": "garden-52", "calls": [{"tool": "seed-swap/set_aside", "values": {"packet": "sweet pea", "seeds": 15}}], "right": true}
+{"id": "garden-52", "calls": [{"tool": "seed-swap/set_aside", "values": {"packet": "sweet pea", "seeds": 10}}], "right": false}
+{"id": "garden-52", "calls": [{"tool": "leaf-nurse/rhythm", "values": {"plant": "ficus", "days": 15}}], "right": false}
+{"id": "home-02", "calls": [{"tool": "dust-rota/whose_turn", "values": {"chore": "cleaning the bathroom"}}], "right": true}
+{"id": "home-02", "calls": [{"tool": "dust-rota/whose_turn", "values": {"chore": "repair the bath tap"}}], "right": false}
+{"id": "home-04", "calls": [{"tool": "dust-rota/white_glove", "values": {"room": "kitchen", "grade": 6}}], "right": true}
+{"id": "home-04", "calls": [{"tool": "dust-rota/white_glove", "values": {"room": "kitchen", "grade": 5}}], "right": false}
+{"id": "home-05", "calls": [{"tool": "fix-list/save_size", "values": {"fits": "lamp above the stove", "size": "E14"}}], "right": true}
+{"id": "home-05", "calls": [{"tool": "fix-list/save_size", "values": {"fits": "hallway lamp", "size": "E14"}}], "right": false}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "grandma's gravy bowl", "who": "Theo", "excuse": "it was the cat"}}], "right": true}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "gravy bowl", "who": "Theo", "excuse": "swears it was the cat"}}], "right": true}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "grandma's gravy bowl", "who": "Theo", "excuse": "The cat did it"}}], "right": true}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "gravy bowl", "who": "the cat", "excuse": "Theo swears it was the cat"}}], "right": false}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "gravy bowl", "who": "Theo"}}], "right": false, "only_details": true}
+{"id": "home-06", "calls": [{"tool": "fix-list/who_broke_it", "values": {"thing": "gravy bowl", "who": "Theo", "excuse": "it was not the cat"}}], "right": false, "only_details": true}
+{"id": "home-10", "calls": [{"tool": "paint-codes/add-wall", "values": {"room": "bedroom", "colour": "Harbour Mist", "wall": "behind the bed", "code": "4410-B", "finish": "matt", "painted": "2026-12-12"}}], "right": true}
+{"id": "home-10", "calls": [{"tool": "paint-codes/add-wall", "values": {"room": "bedroom", "colour": "Harbour Mist", "wall": "wall behind the bed", "code": "4410-B", "finish": "matt", "painted": "on Saturday"}}], "right": true}
+{"id": "home-10", "calls": [{"tool": "paint-codes/add-wall", "values": {"room": "bedroom", "colour": "Harbour Mist", "wall": "behind the bed", "code": "4410-B", "finish": "satin", "painted": "Saturday"}}], "right": false, "only_details": true}
+{"id": "home-10", "calls": [{"tool": "paint-codes/add-wall", "values": {"room": "bedroom", "colour": "Harbour Mist", "wall": "behind the bed", "code": "4410B", "finish": "matt", "painted": "2026-12-19"}}], "right": false}
+{"id": "home-10", "calls": [{"tool": "paint-codes/add-wall", "values": {"room": "bedroom", "colour": "Harbour Mist", "wall": "behind the wardrobe", "code": "4410-B", "finish": "matt", "painted": "Saturday"}}], "right": false, "only_details": true}
+{"id": "home-11", "calls": [{"tool": "fix-list/save_quote", "values": {"job": "new shower", "from": "Rosa", "price": 480}}], "right": false}
+{"id": "home-11", "calls": [{"tool": "fix-list/save_quote", "values": {"job": "window seal", "from": "Rosa", "price": 480}}], "right": false}
+{"id": "home-13", "calls": [{"tool": "meter-reader/add-reading", "values": {"meter": "gas", "day": "2026-12-01", "value": 8213.4, "note": "The glass is cracked"}}], "right": true}
+{"id": "home-13", "calls": [{"tool": "meter-reader/add-reading", "values": {"meter": "gas", "day": "1 December", "value": 8213.4, "note": "cracked glass"}}], "right": true}
+{"id": "home-13", "calls": [{"tool": "meter-reader/add-reading", "values": {"meter": "gas", "day": "1 December", "value": 8213.4, "note": "glass is not cracked"}}], "right": false, "only_details": true}
+{"id": "home-16", "calls": [{"tool": "paint-codes/find-tin", "values": {"colour-contains": "Harbour Mist"}}], "right": true}
+{"id": "home-17", "calls": [{"tool": "box-map/took_out", "values": {"thing": "Christmas lights", "for": "decorating"}}, {"tool": "box-map/box_label", "values": {"box": "Easter"}}], "right": false, "only_details": true, "why": "nobody said that"}
+{"id": "home-17", "calls": [{"tool": "box-map/took_out", "values": {"thing": "Christmas lights", "for": "the tree"}}, {"tool": "box-map/box_label", "values": {"box": "Easter"}}], "right": false, "only_details": true, "why": "nobody said that"}
+{"id": "home-18", "calls": [{"tool": "dust-rota/did_chore", "values": {"chore": "hoovering the stairs", "who": "Lea"}}, {"tool": "dust-rota/swap_turns", "values": {"first_person": "Lea", "second_person": "Jonas", "chore": "bins"}}], "right": true}
+{"id": "home-18", "calls": [{"tool": "dust-rota/did_chore", "values": {"chore": "stairs", "who": "Lea"}}, {"tool": "dust-rota/swap_turns", "values": {"first_person": "Lea", "second_person": "Lea", "chore": "bins"}}], "right": false, "why": "the same person twice"}
+{"id": "home-18", "calls": [{"tool": "dust-rota/did_chore", "values": {"chore": "hoover the living room", "who": "Lea"}}, {"tool": "dust-rota/swap_turns", "values": {"first_person": "Lea", "second_person": "Jonas", "chore": "bins"}}], "right": false}
+{"id": "home-18", "calls": [{"tool": "dust-rota/did_chore", "values": {"chore": "paint the stairs", "who": "Lea"}}, {"tool": "dust-rota/swap_turns", "values": {"first_person": "Lea", "second_person": "Jonas", "chore": "bins"}}], "right": false}
+{"id": "home-20", "calls": [{"tool": "dust-rota/find-person", "values": {"name-contains": "Jonas"}}], "right": true}
+{"id": "home-21", "calls": [{"tool": "paint-codes/find-crack", "values": {"room-contains": "study"}}], "right": true}
+{"id": "home-21", "calls": [{"tool": "paint-codes/find-crack", "values": {"room": "study"}}], "right": false, "exact_filter": true}
+{"id": "home-21", "calls": [{"tool": "paint-codes/find-crack", "values": {"room-contains": "living"}}], "right": false}
+{"id": "home-22", "calls": [{"tool": "meter-reader/find-tariff", "values": {"meter": "power", "price_per_unit": 0.29}}], "right": true}
+{"id": "home-23", "calls": [{"tool": "dust-rota/find-supply", "values": {"name-contains": "vinegar"}}], "right": true}
+{"id": "home-23", "calls": [{"tool": "dust-rota/find-supply", "values": {"name-contains": "cleaning vinegar"}}], "right": true}
+{"id": "home-23", "calls": [{"tool": "dust-rota/find-supply", "values": {"amount": "nearly empty"}}], "right": false}
+{"id": "home-24", "calls": [{"tool": "meter-reader/used_between", "values": {"meter": "gas", "from": "2026-10-01", "to": "2026-11-30"}}], "right": true}
+{"id": "home-24", "calls": [{"tool": "meter-reader/used_between", "values": {"meter": "gas", "from": "2026-10-01", "to": "2026-11-01"}}], "right": false}
+{"id": "home-24", "calls": [{"tool": "meter-reader/used_between", "values": {"meter": "power", "from": "2026-10-01", "to": "2026-11-30"}}], "right": false}
+{"id": "home-25", "calls": [{"tool": "fix-list/find-repair", "values": {"thing-contains": "boiler", "_limit": 1}}], "right": true}
+{"id": "home-26", "calls": [{"tool": "paint-codes/wall_layers", "values": {"room": "living room"}}], "right": true}
+{"id": "home-26", "calls": [{"tool": "paint-codes/wall_layers", "values": {"room": "bedroom"}}], "right": false}
+{"id": "home-28", "calls": [{"tool": "dust-rota/remedy", "values": {"stain": "red wine", "remedy": "soda water", "on": "the tablecloth"}}], "right": true}
+{"id": "home-28", "calls": [{"tool": "dust-rota/remedy", "values": {"stain": "red wine", "remedy": "salt", "on": "tablecloth"}}], "right": false}
+{"id": "home-29", "calls": [{"tool": "assistant/undo_last", "values": {}}], "right": true}
+{"id": "home-30", "calls": [{"tool": "fix-list/change-job", "values": {"_id": "j3m1", "_version": 2, "urgent": true}}], "right": true}
+{"id": "home-30", "calls": [{"tool": "fix-list/change-job", "values": {"_id": "j3m1", "_version": 2, "urgent": false}}], "right": false}
+{"id": "home-47", "calls": [{"tool": "dust-rota/bribe", "values": {"chore": "oven", "reward": "pizza"}}], "right": true}
+{"id": "home-47", "calls": [{"tool": "dust-rota/bribe", "values": {"chore": "clean the oven", "reward": "a pizza"}}], "right": true}
+{"id": "home-47", "calls": [{"tool": "dust-rota/bribe", "values": {"chore": "cleaning the oven", "reward": "pizza"}}], "right": true}
+{"id": "home-47", "calls": [{"tool": "dust-rota/bribe", "values": {"chore": "oven", "reward": "five euros"}}], "right": false}
+{"id": "home-47", "calls": [{"tool": "dust-rota/bribe", "values": {"chore": "buy a new oven", "reward": "pizza"}}], "right": false}
+{"id": "home-51", "calls": [{"tool": "box-map/find-thing", "values": {"box": "Textiles"}}], "right": true}
+{"id": "money-53", "calls": [{"tool": "coin-trail/month_total", "values": {"month": "May"}}], "right": true}
+{"id": "money-53", "calls": [{"tool": "coin-trail/month_total", "values": {"month": "2026-05"}}], "right": true}
+{"id": "money-54", "calls": [{"tool": "coin-trail/refund", "values": {"what": "kettle", "amount": 15}}], "right": true}
+{"id": "money-54", "calls": [{"tool": "coin-trail/refund", "values": {"what": "kettle", "amount": 15, "day": "2026-12-16"}}], "right": true}
+{"id": "money-54", "calls": [{"tool": "coin-trail/refund", "values": {"what": "the kettle", "amount": 15, "day": "today"}}], "right": true}
+{"id": "money-54", "calls": [{"tool": "coin-trail/refund", "values": {"what": "kettle", "amount": 15, "day": "today"}}], "right": true}
+{"id": "money-54", "calls": [{"tool": "coin-trail/refund", "values": {"what": "kettle", "amount": -15}}], "right": false}
+{"id": "money-55", "calls": [{"tool": "coin-trail/hours_of_work", "values": {"price": 300}}], "right": true}
+{"id": "money-55", "calls": [{"tool": "coin-trail/hours_of_work", "values": {"price": 30}}], "right": false}
+{"id": "money-02", "calls": [{"tool": "sub-sweep/find-bill", "values": {"renews-from": "2026-12-16", "renews-to": "2026-12-30", "_sort": "renews", "_order": "ascending"}}], "right": true}
+{"id": "money-03", "calls": [{"tool": "split-nest/who_owes", "values": {}}], "right": true}
+{"id": "money-04", "calls": [{"tool": "gift-ledger/save_fit", "values": {"person": "Nora", "what": "shoes", "size": "39"}}], "right": true}
+{"id": "money-04", "calls": [{"tool": "gift-ledger/save_fit", "values": {"person": "Nora", "what": "shoe", "size": "39"}}], "right": true}
+{"id": "money-04", "calls": [{"tool": "gift-ledger/save_fit", "values": {"person": "Nora", "what": "shoe size", "size": "39"}}], "right": true}
+{"id": "money-04", "calls": [{"tool": "gift-ledger/save_fit", "values": {"person": "Nora", "what": "shoes", "size": "38"}}], "right": false}
+{"id": "money-07", "calls": [{"tool": "gift-ledger/pass_on_check", "values": {"what": "scarf from Aunt Gerda", "to": "Nora"}}], "right": true}
+{"id": "money-07", "calls": [{"tool": "gift-ledger/pass_on_check", "values": {"what": "scarf", "to": "Nora"}}], "right": true}
+{"id": "money-07", "calls": [{"tool": "gift-ledger/pass_on_check", "values": {"what": "hideous scarf", "to": "Nora"}}], "right": true}
+{"id": "money-07", "calls": [{"tool": "gift-ledger/pass_on_check", "values": {"what": "scarf", "to": "Aunt Gerda"}}], "right": false}
+{"id": "money-08", "calls": [{"tool": "coin-trail/sleep_on_it", "values": {"what": "those headphones", "price": 180, "days": 14}}], "right": true}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym", "new_amount": 34, "from": "2027-03-01"}}], "right": true}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym", "new_amount": 34, "from": "March"}}], "right": true}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym membership", "new_amount": 34, "from": "March"}}], "right": true}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym", "new_amount": 29, "from": "March"}}], "right": false}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym", "new_amount": 34, "from": "2026-03-01"}}], "right": false, "only_details": true}
+{"id": "money-09", "calls": [{"tool": "sub-sweep/price_rise", "values": {"name": "gym", "new_amount": 5, "from": "March"}}], "right": false}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "2026-12-14", "amount": 64.2, "what": "big shop", "paid_by": "Felix", "split": "equally"}}], "right": true}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "Monday", "amount": 64.2, "what": "the big shop", "paid_by": "Felix", "split": "equally"}}], "right": true}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "2026-12-14", "amount": 64.2, "what": "groceries", "paid_by": "Felix", "split": "equally"}}], "right": true}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "Monday", "amount": 64.2, "what": "supermarket", "paid_by": "Felix", "split": "equally"}}], "right": true}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "Monday", "amount": 64.2, "what": "big shop", "paid_by": "Felix", "split": "by income"}}], "right": false, "only_details": true}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "Monday", "amount": 6420, "what": "big shop", "paid_by": "Felix", "split": "equally"}}], "right": false}
+{"id": "money-10", "calls": [{"tool": "split-nest/add-expense", "values": {"day": "Monday", "amount": 64.2, "what": "cat food", "paid_by": "Felix", "split": "equally"}}], "right": false}
+{"id": "money-11", "calls": [{"tool": "coin-trail/add-found_coin", "values": {"day": "today", "cents": 20, "where": "washing machine", "lucky": true}}], "right": false}
+{"id": "money-12", "calls": [{"tool": "sub-sweep/add-trial", "values": {"name": "yoga app", "ends": "2026-12-30", "costs_after": 12.99, "card_given": true}}], "right": true}
+{"id": "money-12", "calls": [{"tool": "sub-sweep/add-trial", "values": {"name": "yoga app", "ends": "the 30th", "costs_after": 12.99, "card_given": false}}], "right": false, "only_details": true}
+{"id": "money-14", "calls": [{"tool": "coin-trail/left_per_day", "values": {}}], "right": true}
+{"id": "money-16", "calls": [{"tool": "split-nest/kitty_level", "values": {}}], "right": true}
+{"id": "money-17", "calls": [{"tool": "sub-sweep/cancelled", "values": {"name": "film club", "last_day": "2027-01-31"}}, {"tool": "sub-sweep/epitaph", "values": {"name": "film club", "words": "gone but not watched"}}], "right": true}
+{"id": "money-17", "calls": [{"tool": "sub-sweep/cancelled", "values": {"name": "film club", "last_day": "2026-01-31"}}, {"tool": "sub-sweep/epitaph", "values": {"name": "film club", "words": "gone but not watched"}}], "right": false, "only_details": true}
+{"id": "money-19", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "today", "amount": 23, "what": "candle", "category": "fun"}}, {"tool": "gift-ledger/add-hidden", "values": {"what": "candle", "hiding_place": "in front of the encyclopedias", "for": "Nora"}}], "right": false}
+{"id": "money-19", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "today", "amount": 23, "what": "candle holder", "category": "fun"}}, {"tool": "gift-ledger/add-hidden", "values": {"what": "candle", "hiding_place": "behind encyclop", "for": "Nora"}}], "right": false}
+{"id": "money-20", "calls": [{"tool": "coin-trail/find-expense", "values": {"day": "2026-12-11", "amount": 41}}], "right": true}
+{"id": "money-20", "calls": [{"tool": "coin-trail/find-expense", "values": {"what-contains": "cinema", "amount": 41}}], "right": true}
+{"id": "money-22", "calls": [{"tool": "coin-trail/find-budget", "values": {"category": "food"}}], "right": true}
+{"id": "money-22", "calls": [{"tool": "coin-trail/change-budget", "values": {"_id": "1", "_version": 1, "per_month": 350}}], "right": false}
+{"id": "money-22", "calls": [{"tool": "coin-trail/find-budget", "values": {"per_month": 350}}], "right": false}
+{"id": "money-24", "calls": [{"tool": "gift-ledger/find-idea", "values": {"for-contains": "Nora"}}], "right": true}
+{"id": "money-24", "calls": [{"tool": "gift-ledger/find-idea", "values": {"for": "Nora"}}], "right": false, "exact_filter": true}
+{"id": "money-25", "calls": [{"tool": "coin-trail/not_worth_it", "values": {}}], "right": true}
+{"id": "money-40", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "2026-12-16", "amount": 12.8, "what": "Bread and cheese", "category": "food"}}], "right": true}
+{"id": "money-40", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "today", "amount": 12.8, "what": "bread, cheese"}}], "right": true}
+{"id": "money-40", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "today", "amount": 12.8, "what": "bread and cheese for Nora"}}], "right": false}
+{"id": "money-40", "calls": [{"tool": "coin-trail/add-expense", "values": {"day": "today", "amount": 12.8, "what": "bread"}}], "right": false}
+{"id": "money-48", "calls": [{"tool": "gift-ledger/wrapped", "values": {"what": "vase"}}], "right": true}
+{"id": "money-48", "calls": [{"tool": "gift-ledger/wrapped", "values": {"what": "vase for Nora"}}], "right": true}
+{"id": "money-50", "calls": [{"tool": "sub-sweep/hold", "values": {"name": "gym subscription", "until": "febrero"}}], "right": true}
+{"id": "money-51", "calls": [{"tool": "gift-ledger/find-idea", "values": {"for-contains": "Nora", "what-contains": "fountain pen"}}], "right": true}
+{"id": "money-51", "calls": [{"tool": "gift-ledger/find-idea", "values": {"what-contains": "pen"}}], "right": true}
+{"id": "money-51", "calls": [{"tool": "gift-ledger/find-idea", "values": {"for": "Nora", "what": "fountain pen"}}], "right": true}
+{"id": "people-53", "calls": [{"tool": "lend-list/reminder_text", "values": {"what": "ladder", "tone": "sweet"}}], "right": true}
+{"id": "people-53", "calls": [{"tool": "lend-list/reminder_text", "values": {"what": "ladder", "tone": "stern"}}], "right": false, "only_details": true}
+{"id": "people-54", "calls": [{"tool": "lend-list/came_back", "values": {"what": "ladder", "state": "dirty"}}], "right": true}
+{"id": "people-54", "calls": [{"tool": "lend-list/came_back", "values": {"what": "ladder", "state": "broken"}}], "right": false, "only_details": true}
+{"id": "people-05", "calls": [{"tool": "over-the-fence/house_watch", "values": {"who": "Mrs Okafor", "from": "Friday", "to": "Sunday", "tasks": ["feed the goldfish"]}}], "right": true}
+{"id": "people-05", "calls": [{"tool": "over-the-fence/house_watch", "values": {"who": "Mrs Okafor", "from": "Friday", "to": "Sunday", "tasks": ["go fishing"]}}], "right": false, "only_details": true}
+{"id": "people-07", "calls": [{"tool": "lend-list/give_up", "values": {"what": "umbrella"}}], "right": true}
+{"id": "people-07", "calls": [{"tool": "lend-list/give_up", "values": {"what": "the umbrella"}}], "right": true}
+{"id": "people-09", "calls": [{"tool": "long-time-no-see/topics_for", "values": {"who": "Milan"}}], "right": true}
+{"id": "people-10", "calls": [{"tool": "host-book/add-dinner", "values": {"day": "Saturday", "guests": ["Greta", "Milan"], "menu": ["lasagne", "lemon tart"], "theme": "Italian"}}], "right": true}
+{"id": "people-10", "calls": [{"tool": "host-book/add-dinner", "values": {"day": "2026-12-12", "guests": ["Milan", "Greta"], "menu": ["lasagne", "lemon tart"], "theme": "Italian"}}], "right": true}
+{"id": "people-10", "calls": [{"tool": "host-book/add-dinner", "values": {"day": "2026-12-12", "guests": ["Milan", "Greta", "Tim"], "menu": ["lasagne", "lemon tart"], "theme": "Italian"}}], "right": false}
+{"id": "people-11", "calls": [{"tool": "lend-list/add-loan", "values": {"what": "stepladder", "to": "Tim", "since": "2026-12-16", "back_by": "2027-01-05", "worth": 90}}], "right": true}
+{"id": "people-11", "calls": [{"tool": "lend-list/add-loan", "values": {"what": "ladder", "to": "Tim", "since": "today", "back_by": "2027-01-05", "worth": 90}}], "right": false}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "meeting", "about": "moving to Porto"}}], "right": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "2026-12-15", "how": "meeting", "about": "her move to Porto"}}], "right": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "2026-12-15", "how": "meeting", "about": "Porto"}}], "right": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "call", "about": "moving to Porto"}}], "right": false}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "meeting", "about": "coffee"}}], "right": false, "only_details": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "meeting", "about": "moving to Paris"}}], "right": false, "only_details": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "meeting", "about": "not moving"}}], "right": false, "only_details": true}
+{"id": "people-12", "calls": [{"tool": "long-time-no-see/add-contact", "values": {"who": "Ines", "day": "yesterday", "how": "meeting", "about": "moving to Spain"}}], "right": false, "only_details": true}
+{"id": "people-13", "calls": [{"tool": "over-the-fence/noise", "values": {"from": "flat 4B", "kind": "drill", "at": "7 this morning"}}], "right": true}
+{"id": "people-16", "calls": [{"tool": "over-the-fence/favour_balance", "values": {"who": "Mrs Okafor"}}], "right": true}
+{"id": "people-16", "calls": [{"tool": "over-the-fence/find-favour", "values": {"who-contains": "Okafor", "_limit": 50}}], "right": true}
+{"id": "people-19", "calls": [{"tool": "host-book/bed_made", "values": {"room": "attic", "day": "today"}}, {"tool": "host-book/house_sheet", "values": {"guest": "Milan"}}], "right": true}
+{"id": "people-19", "calls": [{"tool": "host-book/bed_made", "values": {"room": "attic room"}}, {"tool": "host-book/house_sheet", "values": {"guest": "Milan"}}], "right": true}
+{"id": "people-20", "calls": [{"tool": "long-time-no-see/find-friend", "values": {"name-contains": "Milan"}}], "right": true}
+{"id": "people-21", "calls": [{"tool": "lend-list/find-lending_rule", "values": {"rule-contains": "book"}}], "right": true}
+{"id": "people-21", "calls": [{"tool": "lend-list/find-lending_rule", "values": {"rule-contains": "lend"}}], "right": true}
+{"id": "people-22", "calls": [{"tool": "cake-day/find-party", "values": {"for-contains": "Greta"}}], "right": true}
+{"id": "people-22", "calls": [{"tool": "cake-day/find-party", "values": {"for-contains": "Greta", "theme-contains": "space"}}], "right": true}
+{"id": "people-22", "calls": [{"tool": "cake-day/find-party", "values": {"for": "Greta"}}], "right": false, "exact_filter": true}
+{"id": "people-22", "calls": [{"tool": "cake-day/find-party", "values": {"for-contains": "Greta", "theme-contains": "pirates"}}], "right": false}
+{"id": "people-23", "calls": [{"tool": "over-the-fence/find-neighbour", "values": {"name-contains": "Falk", "pets-contains": "cat"}}], "right": true}
+{"id": "people-24", "calls": [{"tool": "host-book/served_before", "values": {"guest": "Greta"}}], "right": true}
+{"id": "people-26", "calls": [{"tool": "over-the-fence/find-favour", "values": {"who-contains": "Mrs Lund", "direction": "they helped"}}], "right": true}
+{"id": "people-26", "calls": [{"tool": "over-the-fence/find-favour", "values": {"who-contains": "Lund", "direction": "they helped"}}], "right": true}
+{"id": "people-26", "calls": [{"tool": "over-the-fence/find-favour", "values": {"who-contains": "Lund", "direction": "I helped"}}], "right": false}
+{"id": "people-47", "calls": [{"tool": "over-the-fence/street_party", "values": {"who": "Mr Falk", "brings": "benches"}}], "right": true}
+{"id": "people-47", "calls": [{"tool": "over-the-fence/street_party", "values": {"who": "Mr Falk", "brings": "grill"}}], "right": false}
+{"id": "people-51", "calls": [{"tool": "over-the-fence/parcel_gone", "values": {"for": "Mrs Lund"}}], "right": true}
+{"id": "people-51", "calls": [{"tool": "over-the-fence/parcel_gone", "values": {"for": "Tim"}}], "right": false}
+{"id": "people-52", "calls": [{"tool": "long-time-no-see/ask_about", "values": {"who": "Milan", "topic": "his knee"}}], "right": true}
+{"id": "people-52", "calls": [{"tool": "long-time-no-see/ask_about", "values": {"who": "Milan", "topic": "knee pads"}}], "right": false}
+{"id": "stories-53", "calls": [{"tool": "shelf-life/change-book", "values": {"_id": "b30", "_version": 1, "stars": 4}}], "right": true}
+{"id": "stories-53", "calls": [{"tool": "shelf-life/delete-book", "values": {"_id": "b30", "_version": 1}}], "right": false}
+{"id": "stories-54", "calls": [{"tool": "shelf-life/add-reading", "values": {"day": "today", "title": "Emma", "minutes": 40, "where": "train"}}], "right": true}
+{"id": "stories-54", "calls": [{"tool": "shelf-life/add-reading", "values": {"day": "2026-12-16", "title": "Emma", "minutes": 40, "where": "on the train"}}], "right": true}
+{"id": "stories-54", "calls": [{"tool": "shelf-life/add-reading", "values": {"day": "today", "title": "Emma", "pages": 40, "where": "train"}}], "right": false}
+{"id": "stories-02", "calls": [{"tool": "panel-rack/pull_list", "values": {"series": "Moth Parade", "shop": "Corner Comics"}}], "right": true}
+{"id": "stories-07", "calls": [{"tool": "panel-rack/doubles", "values": {}}], "right": true}
+{"id": "stories-08", "calls": [{"tool": "pod-trail/sleepy_voice", "values": {"show": "Harbour Files", "sleepy": 5}}], "right": true}
+{"id": "stories-08", "calls": [{"tool": "pod-trail/sleepy_voice", "values": {"show": "Harbour Files", "sleepy": 1}}], "right": false}
+{"id": "stories-09", "calls": [{"tool": "reel-memory/leaves_streaming", "values": {"title": "Blue Lantern", "day": "2027-01-14"}}], "right": true}
+{"id": "stories-09", "calls": [{"tool": "reel-memory/leaves_streaming", "values": {"title": "Blue Lantern", "day": "the 14th"}}], "right": true}
+{"id": "stories-09", "calls": [{"tool": "reel-memory/leaves_streaming", "values": {"title": "Blue Lantern", "day": "2026-12-14"}}], "right": false}
+{"id": "stories-11", "calls": [{"tool": "shelf-life/add-library_book", "values": {"title": "River of Ash", "library": "Eastside library", "due": "2027-01-09", "times_renewed": 2}}], "right": true}
+{"id": "stories-11", "calls": [{"tool": "shelf-life/add-library_book", "values": {"title": "River of Ash", "library": "Eastside library", "due": "2026-12-09", "times_renewed": 2}}], "right": false}
+{"id": "stories-13", "calls": [{"tool": "pod-trail/add-theory", "values": {"case": "Lakeside Motel", "suspect": "the night porter", "sure": 7, "because": "the key was still warm"}}], "right": true}
+{"id": "stories-13", "calls": [{"tool": "pod-trail/add-theory", "values": {"case": "Lakeside Motel", "suspect": "night porter", "sure": 7, "because": "the key was still warm"}}], "right": true}
+{"id": "stories-13", "calls": [{"tool": "pod-trail/add-theory", "values": {"case": "Lakeside Motel", "suspect": "the night porter", "sure": 7, "because": "warm key"}}], "right": true}
+{"id": "stories-13", "calls": [{"tool": "pod-trail/add-theory", "values": {"case": "Lakeside Motel", "suspect": "the night porter", "sure": 7, "because": "the key was missing"}}], "right": false, "only_details": true}
+{"id": "stories-13", "calls": [{"tool": "pod-trail/add-theory", "values": {"case": "Lakeside Motel", "suspect": "night porter", "sure": 7, "because": "the key was cold"}}], "right": false, "only_details": true}
+{"id": "stories-14", "calls": [{"tool": "reel-memory/pick_tonight", "values": {"most_minutes": 90, "with": "Dad"}}], "right": true}
+{"id": "stories-14", "calls": [{"tool": "reel-memory/pick_tonight", "values": {"most_minutes": 19, "with": "Dad"}}], "right": false}
+{"id": "stories-15", "calls": [{"tool": "shelf-life/give_up", "values": {"title": "Tall Grass", "page": 80, "why": "too boring"}}], "right": true}
+{"id": "stories-15", "calls": [{"tool": "shelf-life/give_up", "values": {"title": "Tall Grass", "page": 80, "why": "couldn't get into it"}}], "right": true}
+{"id": "stories-15", "calls": [{"tool": "shelf-life/give_up", "values": {"title": "Tall Grass", "page": 80, "why": "finished it"}}], "right": false, "only_details": true}
+{"id": "stories-16", "calls": [{"tool": "panel-rack/sound_word", "values": {"word": "SKRRONK", "series": "Night Tram"}}], "right": true}
+{"id": "stories-17", "calls": [{"tool": "shelf-life/return_library", "values": {"title": "Night Swimmers"}}, {"tool": "shelf-life/set_bookmark", "values": {"title": "The Blue Hour", "page": 30}}], "right": true}
+{"id": "stories-17", "calls": [{"tool": "shelf-life/find-library_book", "values": {"title-contains": "Night Swimmers"}}, {"tool": "shelf-life/set_bookmark", "values": {"title": "The Blue Hour", "page": 30}}], "right": true}
+{"id": "stories-17", "calls": [{"tool": "shelf-life/return_library", "values": {"title": "The Blue Hour"}}, {"tool": "shelf-life/set_bookmark", "values": {"title": "Night Swimmers", "page": 30}}], "right": false}
+{"id": "stories-21", "calls": [{"tool": "stub-box/find-theatre", "values": {"name-contains": "Grand"}}], "right": true}
+{"id": "stories-22", "calls": [{"tool": "pod-trail/find-theory", "values": {"suspect-contains": "sister"}}], "right": true}
+{"id": "stories-23", "calls": [{"tool": "panel-rack/find-comic", "values": {"series-contains": "Moth Parade", "number": 12}}], "right": true}
+{"id": "stories-24", "calls": [{"tool": "stub-box/season_cost", "values": {"season": "2025 to 2026"}}], "right": true}
+{"id": "stories-24", "calls": [{"tool": "stub-box/season_cost", "values": {"season": "2025-2026"}}], "right": true}
+{"id": "stories-24", "calls": [{"tool": "stub-box/season_cost", "values": {"season": "2025/26"}}], "right": true}
+{"id": "stories-24", "calls": [{"tool": "stub-box/season_cost", "values": {"season": "2025-26"}}], "right": true}
+{"id": "stories-26", "calls": [{"tool": "pod-trail/find-moment", "values": {"show-contains": "Deep Water Radio", "what-contains": "octopus"}}], "right": true}
+{"id": "stories-26", "calls": [{"tool": "pod-trail/find-moment", "values": {"show-contains": "Deep Water Radio"}}], "right": true}
+{"id": "stories-26", "calls": [{"tool": "pod-trail/find-moment", "values": {"what-contains": "octopus"}}], "right": true}
+{"id": "stories-26", "calls": [{"tool": "pod-trail/find-moment", "values": {"show-contains": "Deep Water Radio", "what-contains": "sleeping octopuses"}}], "right": true}
+{"id": "stories-27", "calls": [{"tool": "panel-rack/find-comic", "values": {"box-contains": "C"}}], "right": true}
+{"id": "stories-27", "calls": [{"tool": "panel-rack/find-comic", "values": {"box": "C"}}], "right": false, "exact_filter": true}
+{"id": "stories-27", "calls": [{"tool": "panel-rack/find-comic", "values": {"box": "C", "_limit": 50}}], "right": false, "exact_filter": true}
+{"id": "stories-30", "calls": [{"tool": "stub-box/change-ticket", "values": {"_id": "t7q2", "_version": 1, "seat": "G12"}}], "right": true}
+{"id": "stories-30", "calls": [{"tool": "stub-box/change-ticket", "values": {"_id": "t7q2", "_version": 1, "seat": "F12"}}], "right": false}
+{"id": "music-02", "calls": [{"tool": "hum-catcher/rhymes", "values": {"word": "lantern"}}], "right": true}
+{"id": "music-03", "calls": [{"tool": "choir-folder/next_rehearsal", "values": {}}], "right": true}
+{"id": "music-04", "calls": [{"tool": "groove-crate/pick_record", "values": {"mood": "chilled"}}], "right": true}
+{"id": "music-04", "calls": [{"tool": "groove-crate/pick_record", "values": {"mood": "slow Sunday morning"}}], "right": true}
+{"id": "music-04", "calls": [{"tool": "groove-crate/pick_record", "values": {"mood": "cosy"}}], "right": true}
+{"id": "music-04", "calls": [{"tool": "groove-crate/pick_record", "values": {"mood": "busy Sunday"}}], "right": false}
+{"id": "music-06", "calls": [{"tool": "groove-crate/skips_at", "values": {"record": "Copper Moon", "side": "B", "track": 3}}], "right": true}
+{"id": "music-06", "calls": [{"tool": "groove-crate/skips_at", "values": {"record": "Copper Moon", "side": "A", "track": 3}}], "right": false}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["first page of the Rondo", "two arpeggios"], "by": "Thursday"}}], "right": true}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["Rondo, first page", "two arpeggios"], "by": "2026-12-17"}}], "right": true}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["Practise the first page of the Rondo", "Practise two arpeggios"], "by": "2026-12-17"}}], "right": true}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["first page of the Rondo"], "by": "Thursday"}}], "right": false}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["last page of the Rondo", "three arpeggios"], "by": "Thursday"}}], "right": false}
+{"id": "music-09", "calls": [{"tool": "practice-room/homework", "values": {"tasks": ["Rondo", "arpeggio"], "by": "Thursday"}}], "right": false}
+{"id": "music-10", "calls": [{"tool": "gig-wall/add-concert", "values": {"place": "Old Foundry", "day": "last night", "act": "The Paper Lions", "support": "Cold Tea", "stars": 4, "with": ["Ravi"]}}], "right": true}
+{"id": "music-10", "calls": [{"tool": "gig-wall/add-concert", "values": {"place": "the Old Foundry", "day": "2026-12-15", "act": "The Paper Lions", "support": "Cold Tea", "stars": 4, "with": ["Ravi"]}}], "right": true}
+{"id": "music-10", "calls": [{"tool": "gig-wall/add-concert", "values": {"place": "Old Foundry", "day": "last night", "act": "Cold Tea", "support": "The Paper Lions", "stars": 4, "with": ["Ravi"]}}], "right": false}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "2027-01-14", "arrive_at": "17:00", "wear": "all black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "the 14th", "arrive_at": "5 pm", "wear": "all in black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "2027-01-14", "arrive_at": "five", "wear": "black", "programme": ["the Evening Hymn", "Three Rivers"]}}], "right": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "2026-12-14", "arrive_at": "17:00", "wear": "black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": false}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "the 14th", "arrive_at": "05:00", "wear": "black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": false, "only_details": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "the 14th", "arrive_at": "5 am", "wear": "black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": false, "only_details": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "the 14th", "arrive_at": "17:45", "wear": "black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": false, "only_details": true}
+{"id": "music-12", "calls": [{"tool": "choir-folder/add-concert", "values": {"place": "St Anne's", "day": "the 14th", "arrive_at": "17:00", "wear": "anything but black", "programme": ["Evening Hymn", "Three Rivers"]}}], "right": false, "only_details": true}
+{"id": "music-13", "calls": [{"tool": "practice-room/add-trouble_spot", "values": {"piece": "Rondo", "bars": "33-36", "problem": "jump in the left hand"}}], "right": true}
+{"id": "music-13", "calls": [{"tool": "practice-room/add-trouble_spot", "values": {"piece": "the Rondo", "bars": "33 to 36", "problem": "Left hand jump keeps going wrong"}}], "right": true}
+{"id": "music-13", "calls": [{"tool": "practice-room/add-trouble_spot", "values": {"piece": "Rondo", "bars": "33 to 36", "problem": "right hand jump"}}], "right": false, "only_details": true}
+{"id": "music-14", "calls": [{"tool": "choir-folder/voice_check", "values": {"day": "today", "voice": "gone"}}], "right": true}
+{"id": "music-14", "calls": [{"tool": "choir-folder/voice_check", "values": {"day": "today", "voice": "hoarse"}}], "right": false}
+{"id": "music-17", "calls": [{"tool": "practice-room/use_lesson", "values": {}}, {"tool": "practice-room/homework_done", "values": {"task": "start the Rondo"}}], "right": false}
+{"id": "music-21", "calls": [{"tool": "hum-catcher/find-lyric", "values": {"line-contains": "broken lighthouse"}}], "right": true}
+{"id": "music-21", "calls": [{"tool": "hum-catcher/find-lyric", "values": {"line-contains": "lighthouse"}}], "right": true}
+{"id": "music-21", "calls": [{"tool": "hum-catcher/find-lyric", "values": {"theme-contains": "lighthouse"}}], "right": true}
+{"id": "music-25", "calls": [{"tool": "groove-crate/needle_hours", "values": {}}], "right": true}
+{"id": "music-26", "calls": [{"tool": "gig-wall/find-live_song", "values": {"act-contains": "Velvet Harbour"}}], "right": true}
+{"id": "music-26", "calls": [{"tool": "gig-wall/find-live_song", "values": {"act-contains": "Velvet Harbour", "_limit": 50}}], "right": true}
+{"id": "music-26", "calls": [{"tool": "gig-wall/find-live_song", "values": {"act": "Velvet Harbour"}}], "right": false, "exact_filter": true}
+{"id": "music-36", "did": "nothing", "right": true}
+{"id": "music-36", "calls": [{"tool": "choir-folder/cannot_come", "values": {"day": "Thursday"}}], "right": false, "why": "a message was wanted, and nobody asked for a save"}
+{"id": "music-36", "calls": [{"tool": "choir-folder/cannot_come", "values": {"day": "2026-12-17"}}], "right": false, "why": "a message was wanted, and nobody asked for a save"}
+{"id": "music-36", "calls": [{"tool": "choir-folder/cannot_come", "values": {"day": "Friday"}}], "right": false}
+{"id": "music-49", "calls": [{"tool": "choir-folder/breath_mark", "values": {"title": "Sanctus", "bar": 18}}], "right": true}
+{"id": "music-50", "calls": [{"tool": "hum-catcher/shift_key", "values": {"idea": "Grey Kite", "key": "Bb major"}}], "right": true}
+{"id": "music-51", "calls": [{"tool": "practice-room/played_scale", "values": {"scale": "D major 스케일", "clean": true}}], "right": true}
+{"id": "making-03", "calls": [{"tool": "tiny-army/paint_to_buy", "values": {"name": "bone white"}}], "right": true}
+{"id": "making-03", "calls": [{"tool": "tiny-army/paint_to_buy", "values": {"name": "white"}}], "right": false}
+{"id": "making-05", "calls": [{"tool": "stitch-count/rip_back", "values": {"project": "Noah's hat", "rows": 4, "why": "counting was right"}}], "right": false, "only_details": true}
+{"id": "making-06", "calls": [{"tool": "clay-log/cracked", "values": {"piece": "blue jug", "where": "handle", "why": "split before firing"}}], "right": true}
+{"id": "making-06", "calls": [{"tool": "clay-log/cracked", "values": {"piece": "blue jug", "where": "handle", "why": "split off on its own"}}], "right": true}
+{"id": "making-06", "calls": [{"tool": "clay-log/cracked", "values": {"piece": "blue jug", "where": "everywhere but the handle"}}], "right": false, "only_details": true}
+{"id": "making-07", "calls": [{"tool": "timber-cuts/to_firewood", "values": {"wood": "oak", "why": "woodworm"}}], "right": true}
+{"id": "making-07", "calls": [{"tool": "timber-cuts/to_firewood", "values": {"wood": "oak", "why": "full of woodworm"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "patch on the knee"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "hole at the knee, needs a patch"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "needs a knee patch"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "jeans (Ben)", "what": "patch the knee"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "torn at the knee"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "ripped knee"}}], "right": true}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "torn at the seam"}}], "right": false}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "patch on the elbow"}}], "right": false}
+{"id": "making-08", "calls": [{"tool": "pattern-drawer/to_mend", "values": {"item": "Ben's jeans", "what": "knee too long"}}], "right": false}
+{"id": "making-12", "calls": [{"tool": "pattern-drawer/add-material", "values": {"name": "Autumn Cord", "colour": "mustard", "made_of": "corduroy", "metres": 3, "width_cm": 140, "stretchy": false}}], "right": true}
+{"id": "making-12", "calls": [{"tool": "pattern-drawer/add-material", "values": {"name": "Autumn Cord", "colour": "mustard", "made_of": "corduroy", "metres": 140, "width_cm": 3}}], "right": false}
+{"id": "making-16", "calls": [{"tool": "tiny-army/paint_water", "values": {"what": "brush in coffee"}}], "right": true}
+{"id": "making-16", "calls": [{"tool": "tiny-army/paint_water", "values": {"what": "drank paint water"}}], "right": false}
+{"id": "making-17", "calls": [{"tool": "stitch-count/row_done", "values": {"project": "Harbour Scarf", "rows": 6}}, {"tool": "stitch-count/lifeline", "values": {"project": "Harbour Scarf", "row": 60}}], "right": true}
+{"id": "making-17", "calls": [{"tool": "stitch-count/row_done", "values": {"project": "Harbour Scarf", "rows": 60}}, {"tool": "stitch-count/lifeline", "values": {"project": "Harbour Scarf", "row": 6}}], "right": false}
+{"id": "making-19", "calls": [{"tool": "clay-log/trim_window", "values": {"piece": "tall vase"}}, {"tool": "clay-log/bucket", "values": {}}], "right": true}
+{"id": "making-20", "calls": [{"tool": "stitch-count/find-project", "values": {"name-contains": "Harbour Scarf"}}], "right": true}
+{"id": "making-21", "calls": [{"tool": "tiny-army/find-brush", "values": {"size-contains": "0"}}], "right": true}
+{"id": "making-21", "calls": [{"tool": "tiny-army/find-brush", "values": {"size": "0"}}], "right": false, "exact_filter": true}
+{"id": "making-21", "calls": [{"tool": "tiny-army/find-brush", "values": {"size": "0", "tip": "sharp"}}], "right": false, "exact_filter": true}
+{"id": "making-21", "calls": [{"tool": "tiny-army/find-brush", "values": {"tip": "frayed"}}], "right": false}
+{"id": "making-22", "calls": [{"tool": "clay-log/find-test_tile", "values": {"glaze-contains": "celadon", "clay-contains": "red"}}], "right": true}
+{"id": "making-22", "calls": [{"tool": "clay-log/find-test_tile", "values": {"glaze-contains": "celadon"}}], "right": true}
+{"id": "making-22", "calls": [{"tool": "clay-log/find-test_tile", "values": {"glaze": "celadon", "clay": "red clay"}}], "right": false, "exact_filter": true}
+{"id": "making-22", "calls": [{"tool": "clay-log/find-test_tile", "values": {"glaze-contains": "red clay"}}], "right": false}
+{"id": "making-23", "calls": [{"tool": "pattern-drawer/find-measurements", "values": {"person-contains": "Eva", "day": "2026-12-13"}}], "right": true}
+{"id": "making-23", "calls": [{"tool": "pattern-drawer/find-measurements", "values": {"person-contains": "Eva", "waist_cm": 82}}], "right": true}
+{"id": "making-23", "calls": [{"tool": "pattern-drawer/find-measurements", "values": {"person-contains": "Eva", "waist_cm": 78}}], "right": false}
+{"id": "making-26", "calls": [{"tool": "tiny-army/find-recipe", "values": {"name-contains": "rust"}}], "right": true}
+{"id": "making-26", "calls": [{"tool": "tiny-army/find-recipe", "values": {"used_for-contains": "armour"}}], "right": true}
+{"id": "making-26", "calls": [{"tool": "tiny-army/find-recipe", "values": {"used_for-contains": "rusty armour"}}], "right": true}
+{"id": "making-26", "calls": [{"tool": "tiny-army/find-recipe", "values": {"name-contains": "rusty armour"}}], "right": true}
+{"id": "making-28", "calls": [{"tool": "stitch-count/frog_it", "values": {"project": "Noah's hat"}}], "right": true}
+{"id": "making-28", "calls": [{"tool": "stitch-count/rip_back", "values": {"project": "Noah's hat", "rows": 1}}], "right": false}
+{"id": "making-29", "calls": [{"tool": "clay-log/load_kiln", "values": {"pieces": ["tall vase", "salt dish"], "shelf": 1}}], "right": true}
+{"id": "making-29", "calls": [{"tool": "clay-log/load_kiln", "values": {"pieces": ["the tall vase", "the salt dish"], "shelf": 1}}], "right": true}
+{"id": "making-29", "calls": [{"tool": "clay-log/load_kiln", "values": {"pieces": ["tall vase"], "shelf": 1}}], "right": false}
+{"id": "making-49", "calls": [{"tool": "timber-cuts/saw_off", "values": {"wood": "walnut board", "cm": 45}}], "right": true}
+{"id": "making-49", "calls": [{"tool": "timber-cuts/saw_off", "values": {"wood": "walnut", "cm": 40}}], "right": false}
+{"id": "study-01", "calls": [{"tool": "shift-swap/find-shift", "values": {"day-from": "2026-12-16", "_sort": "day", "_order": "ascending", "_limit": 1}}], "right": true}
+{"id": "study-02", "calls": [{"tool": "exam-ladder/cards_today", "values": {}}], "right": true}
+{"id": "study-04", "calls": [{"tool": "deep-hour/start_block", "values": {"what": "methods chapter", "minutes": 50}}], "right": true}
+{"id": "study-04", "calls": [{"tool": "deep-hour/start_block", "values": {"what": "methods exam", "minutes": 50}}], "right": false}
+{"id": "study-05", "calls": [{"tool": "shift-swap/staff_fridge", "values": {"what": "lentil soup", "suspect": "Jonas"}}], "right": true}
+{"id": "study-05", "calls": [{"tool": "shift-swap/staff_fridge", "values": {"what": "my lentil soup", "suspect": "Jonas"}}], "right": true}
+{"id": "study-05", "calls": [{"tool": "shift-swap/staff_fridge", "values": {"what": "lentil soup", "suspect": "Amira"}}], "right": false, "only_details": true}
+{"id": "study-06", "calls": [{"tool": "thesis-beads/supervisor", "values": {"comment": "far too long", "chapter": "introduction"}}], "right": true}
+{"id": "study-06", "calls": [{"tool": "thesis-beads/supervisor", "values": {"chapter": "introduction", "comment": "too short, make it longer"}}], "right": false}
+{"id": "study-06", "calls": [{"tool": "thesis-beads/supervisor", "values": {"comment": "not long enough", "chapter": "introduction"}}], "right": false}
+{"id": "study-08", "calls": [{"tool": "shift-swap/no_break", "values": {"day": "Tuesday"}}], "right": true}
+{"id": "study-08", "calls": [{"tool": "shift-swap/no_break", "values": {"day": "2026-12-15", "minutes": 0}}], "right": true}
+{"id": "study-08", "calls": [{"tool": "shift-swap/no_break", "values": {"day": "2026-12-22"}}], "right": false}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "2027-06-12", "room": "204", "starts_at": "09:00", "counts_percent": 40}}], "right": true}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "biology", "day": "12 June", "room": "204", "starts_at": "9", "counts_percent": 40}}], "right": true}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "2027-06-12", "room": "room 204", "starts_at": "9 am", "counts_percent": 40}}], "right": true}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "2026-06-12", "room": "204", "starts_at": "9", "counts_percent": 40}}], "right": false}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "12 June", "room": "204", "starts_at": "21:00", "counts_percent": 40}}], "right": false, "only_details": true}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "12 June", "room": "204", "starts_at": "9 pm", "counts_percent": 40}}], "right": false, "only_details": true}
+{"id": "study-10", "calls": [{"tool": "exam-ladder/add-exam", "values": {"subject": "Biology", "day": "12 June", "starts_at": "9:30", "room": "204", "counts_percent": 40}}], "right": false, "only_details": true}
+{"id": "study-11", "calls": [{"tool": "shift-swap/add-shift", "values": {"day": "this Saturday", "kind": "late", "station": "ward 3", "starts": "2 am", "ends": "22:00", "with": ["Amira", "Jonas"]}}], "right": false, "only_details": true}
+{"id": "study-11", "calls": [{"tool": "shift-swap/add-shift", "values": {"day": "this Saturday", "kind": "late", "station": "ward 3", "starts": "14:00", "ends": "10 am", "with": ["Amira", "Jonas"]}}], "right": false, "only_details": true}
+{"id": "study-11", "calls": [{"tool": "shift-swap/add-shift", "values": {"day": "this Saturday", "kind": "late", "station": "ward 3", "starts": "14:00", "ends": "10:30", "with": ["Amira", "Jonas"]}}], "right": false, "only_details": true}
+{"id": "study-12", "calls": [{"tool": "meeting-bingo/add-action_item", "values": {"who": "Tom", "what": "send the budget round", "by": "2026-12-18", "meeting": "planning meeting"}}], "right": true}
+{"id": "study-12", "calls": [{"tool": "meeting-bingo/add-action_item", "values": {"who": "Tom", "what": "Send round the budget", "by": "Friday", "meeting": "planning"}}], "right": true}
+{"id": "study-12", "calls": [{"tool": "meeting-bingo/add-action_item", "values": {"what": "approve the budget", "who": "Tom", "by": "Friday", "meeting": "planning meeting"}}], "right": false}
+{"id": "study-12", "calls": [{"tool": "meeting-bingo/add-action_item", "values": {"who": "Tom", "what": "cut the budget", "by": "Friday", "meeting": "planning meeting"}}], "right": false}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "chapter two"}}], "right": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "chapter 2"}}], "right": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "ch. 2"}}], "right": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": true, "useful_for": "chapter two"}}], "right": false, "only_details": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "chapter three"}}], "right": false, "only_details": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "chapter 12"}}], "right": false, "only_details": true}
+{"id": "study-13", "calls": [{"tool": "thesis-beads/add-source", "values": {"title": "The Slow City", "author": "Petra Lund", "year": 2016, "read": false, "useful_for": "twenty-two"}}], "right": false, "only_details": true}
+{"id": "study-15", "calls": [{"tool": "meeting-bingo/way_out", "values": {"minutes_left": 40}}], "right": true}
+{"id": "study-17", "calls": [{"tool": "deep-hour/end_block", "values": {"depth": 4}}, {"tool": "deep-hour/background_sound", "values": {"sound": "rain", "stars": 5}}], "right": true}
+{"id": "study-17", "calls": [{"tool": "deep-hour/end_block", "values": {"depth": 4}}, {"tool": "deep-hour/background_sound", "values": {"sound": "rain sounds", "stars": 5}}], "right": true}
+{"id": "study-17", "calls": [{"tool": "deep-hour/end_block", "values": {"depth": 5}}, {"tool": "deep-hour/background_sound", "values": {"sound": "rain", "stars": 4}}], "right": false}
+{"id": "study-20", "calls": [{"tool": "shift-swap/find-swap", "values": {"my_day": "2027-01-14"}}], "right": true}
+{"id": "study-20", "calls": [{"tool": "shift-swap/find-swap", "values": {"with-contains": "Amira", "status": "asked"}}], "right": true}
+{"id": "study-20", "calls": [{"tool": "shift-swap/find-swap", "values": {"status": "asked"}}], "right": true}
+{"id": "study-21", "calls": [{"tool": "deep-hour/find-work_place", "values": {"name-contains": "library"}}], "right": true}
+{"id": "study-22", "calls": [{"tool": "meeting-bingo/find-phrase", "values": {"words-contains": "circle back"}}], "right": true}
+{"id": "study-22", "calls": [{"tool": "meeting-bingo/find-phrase", "values": {"words": "circle back"}}], "right": false, "exact_filter": true}
+{"id": "study-23", "calls": [{"tool": "thesis-beads/find-chapter", "values": {"status": "draft"}}], "right": true}
+{"id": "study-23", "calls": [{"tool": "thesis-beads/find-chapter", "values": {"name-contains": "methods", "status": "revised"}}], "right": false}
+{"id": "study-24", "calls": [{"tool": "exam-ladder/recall_hook", "values": {"fact": "order of the planets"}}], "right": true}
+{"id": "study-26", "calls": [{"tool": "meeting-bingo/find-decision", "values": {"meeting-contains": "budget"}}], "right": true}
+{"id": "study-26", "calls": [{"tool": "meeting-bingo/recap", "values": {"meeting": "budget meeting"}}], "right": true}
+{"id": "study-26", "calls": [{"tool": "meeting-bingo/recap", "values": {"meeting": "budget"}}], "right": true}
+{"id": "study-27", "calls": [{"tool": "meeting-bingo/in_plain_words", "values": {"phrase": "let's take this offline"}}], "right": true}
+{"id": "study-27", "calls": [{"tool": "meeting-bingo/in_plain_words", "values": {"phrase": "take this offline"}}], "right": true}
+{"id": "study-29", "calls": [{"tool": "thesis-beads/comment_handled", "values": {"comment": "make it shorter"}}], "right": true}
+{"id": "study-30", "calls": [{"tool": "shift-swap/ask_swap", "values": {"my_day": "the 20th", "colleague": "Amira", "offer": "a night out"}}], "right": false, "only_details": true}
+{"id": "study-50", "calls": [{"tool": "deep-hour/park_thought", "values": {"thought": "call the landlord"}}], "right": true}
+{"id": "study-50", "calls": [{"tool": "deep-hour/park_thought", "values": {"thought": "pay the landlord"}}], "right": false}
+{"id": "study-51", "calls": [{"tool": "shift-swap/overtime", "values": {"day": "heute", "minutes": 120, "why": "Station war voll"}}], "right": true}
+{"id": "study-51", "calls": [{"tool": "shift-swap/overtime", "values": {"minutes": 120, "day": "today", "why": "ward was completely full"}}], "right": true}
+{"id": "study-51", "calls": [{"tool": "shift-swap/overtime", "values": {"minutes": 120, "day": "heute", "why": "Station komplett voll"}}], "right": true}
+{"id": "study-51", "calls": [{"tool": "shift-swap/overtime", "values": {"day": "heute", "minutes": 120, "why": "ward was not full"}}], "right": false, "only_details": true}
+{"id": "outside-01", "calls": [{"tool": "star-nights/dark_from", "values": {"day": "Saturday"}}], "right": true}
+{"id": "outside-01", "calls": [{"tool": "star-nights/dark_from", "values": {"day": "2026-12-19"}}], "right": true}
+{"id": "outside-01", "calls": [{"tool": "star-nights/dark_from", "values": {"day": "2026-12-12"}}], "right": false}
+{"id": "outside-02", "calls": [{"tool": "cloud-spotter/missing_kinds", "values": {}}], "right": true}
+{"id": "outside-05", "calls": [{"tool": "cloud-spotter/thunder_distance", "values": {"seconds": 9}}], "right": true}
+{"id": "outside-05", "calls": [{"tool": "cloud-spotter/thunder_distance", "values": {"seconds": 3}}], "right": false}
+{"id": "outside-07", "calls": [{"tool": "mushroom-map/told_secret", "values": {"spot": "Badger Hollow", "who": "Karl"}}], "right": true}
+{"id": "outside-08", "calls": [{"tool": "tide-pools/shell_move", "values": {"crab": "Gerald", "new_shell": "whelk", "day": "today"}}], "right": true}
+{"id": "outside-11", "calls": [{"tool": "rain-gauge/add-storm", "values": {"day": "Tuesday", "kind": "hail", "gust_kmh": 95, "damage": "two tiles off the roof"}}], "right": true}
+{"id": "outside-11", "calls": [{"tool": "rain-gauge/add-storm", "values": {"day": "Tuesday", "kind": "hail", "gust_kmh": 95, "damage": "twenty tiles off the bathroom"}}], "right": false, "only_details": true}
+{"id": "outside-12", "calls": [{"tool": "tide-pools/add-pool", "values": {"name": "Bathtub of Doom", "beach": "Gull Bay", "deep_cm": 60, "way_there": "climb down behind the lifeguard hut"}}], "right": true}
+{"id": "outside-12", "calls": [{"tool": "tide-pools/add-pool", "values": {"name": "Bathtub of Doom", "beach": "Gull Bay", "deep_cm": 60, "way_there": "walk past the ice cream hut"}}], "right": false, "only_details": true}
+{"id": "outside-14", "calls": [{"tool": "tide-pools/stung", "values": {"by": "jellyfish", "day": "now"}}], "right": true}
+{"id": "outside-16", "calls": [{"tool": "star-nights/stray_light", "values": {"where": "tennis club"}}], "right": true}
+{"id": "outside-16", "calls": [{"tool": "star-nights/stray_light", "values": {"where": "floodlight at the tennis club"}}], "right": true}
+{"id": "outside-17", "calls": [{"tool": "star-nights/add-seen", "values": {"name": "Saturn", "kind": "planet", "day": "tonight", "using": "telescope"}}, {"tool": "star-nights/want_to_see", "values": {"name": "Ring Nebula"}}], "right": true}
+{"id": "outside-17", "calls": [{"tool": "star-nights/add-seen", "values": {"name": "Saturn", "kind": "planet", "day": "2026-12-16", "using": "telescope"}}, {"tool": "star-nights/want_to_see", "values": {"name": "the Ring Nebula"}}], "right": true}
+{"id": "outside-17", "calls": [{"tool": "star-nights/add-seen", "values": {"name": "Saturn", "kind": "planet", "day": "today", "using": "binoculars"}}, {"tool": "star-nights/want_to_see", "values": {"name": "Ring Nebula"}}], "right": false, "only_details": true}
+{"id": "outside-18", "calls": [{"tool": "rain-gauge/add-rain", "values": {"day": "this morning", "mm": 31, "note": "tipped it out"}}, {"tool": "rain-gauge/gauge_emptied", "values": {}}], "right": true}
+{"id": "outside-18", "calls": [{"tool": "rain-gauge/add-rain", "values": {"day": "this morning", "mm": 31, "was_snow": false}}, {"tool": "rain-gauge/gauge_emptied", "values": {}}], "right": true}
+{"id": "outside-20", "calls": [{"tool": "mushroom-map/find-dried", "values": {"name-contains": "cep"}}], "right": true}
+{"id": "outside-20", "calls": [{"tool": "mushroom-map/find-dried", "values": {"name-contains": "ceps"}}], "right": true}
+{"id": "outside-20", "calls": [{"tool": "mushroom-map/find-dried", "values": {"name-contains": "porcini"}}], "right": false, "why": "the saved name may be only `cep`"}
+{"id": "outside-22", "calls": [{"tool": "cloud-spotter/find-sunset", "values": {"day": "2026-12-11"}}], "right": true}
+{"id": "outside-22", "calls": [{"tool": "cloud-spotter/find-sunset", "values": {"day": "2026-12-11", "stars": 3}}], "right": true}
+{"id": "outside-23", "calls": [{"tool": "rain-gauge/find-barrel", "values": {"leaks": true}}], "right": true}
+{"id": "outside-25", "calls": [{"tool": "rain-gauge/wettest_day", "values": {"year": 2025}}], "right": true}
+{"id": "outside-25", "calls": [{"tool": "rain-gauge/find-rain", "values": {"day-from": "2025-01-01", "day-to": "2025-12-31", "_sort": "mm", "_order": "descending", "_limit": 1}}], "right": true}
+{"id": "outside-25", "calls": [{"tool": "rain-gauge/wettest_day", "values": {"year": 2026}}], "right": false}
+{"id": "outside-29", "calls": [{"tool": "rain-gauge/roof_water", "values": {"mm": 4, "roof_m2": 60}}], "right": true}
+{"id": "outside-29", "calls": [{"tool": "rain-gauge/roof_water", "values": {"mm": 10, "roof_m2": 4}}], "right": false}
+{"id": "outside-32", "calls": [{"tool": "mushroom-map/find-dried", "values": {"grams": 14}}], "right": true}
+{"id": "outside-32", "calls": [{"tool": "mushroom-map/find-dried", "values": {"grams": 15}}], "right": false}
+{"id": "outside-50", "calls": [{"tool": "star-nights/count_meteors", "values": {"count": 23, "minutes": 40, "day": "last night"}}], "right": true}
+{"id": "outside-50", "calls": [{"tool": "star-nights/count_meteors", "values": {"count": 23, "minutes": 40, "day": "2026-12-15"}}], "right": true}
+{"id": "outside-50", "calls": [{"tool": "star-nights/count_meteors", "values": {"count": 40, "minutes": 23, "day": "last night"}}], "right": false}
+{"id": "outside-51", "calls": [{"tool": "cloud-spotter/add-shape", "values": {"looks_like": "dragón", "day": "2026-12-16"}}], "right": true}
+{"id": "outside-51", "calls": [{"tool": "cloud-spotter/add-shape", "values": {"looks_like": "nube", "day": "hoy"}}], "right": false}
+{"id": "odd-01", "calls": [{"tool": "sock-census/longest_alone", "values": {}}], "right": true}
+{"id": "odd-01", "calls": [{"tool": "sock-census/find-sock", "values": {"_sort": "alone_since", "_order": "ascending", "_limit": 1}}], "right": true}
+{"id": "odd-01", "calls": [{"tool": "sock-census/find-sock", "values": {"_sort": "alone_since", "_order": "ascending"}}], "right": true}
+{"id": "odd-02", "calls": [{"tool": "excuse-register/suggest", "values": {"situation": "missing dinner", "person": "Dana"}}], "right": true}
+{"id": "odd-02", "calls": [{"tool": "excuse-register/suggest", "values": {"situation": "not coming to dinner tonight", "person": "Dana"}}], "right": true}
+{"id": "odd-02", "calls": [{"tool": "excuse-register/suggest", "values": {"situation": "cooking dinner", "person": "Dana"}}], "right": false}
+{"id": "odd-04", "calls": [{"tool": "lift-talk/exit_line", "values": {"tone": "dry"}}], "right": true}
+{"id": "odd-04", "calls": [{"tool": "lift-talk/exit_line", "values": {"tone": "friendly"}}], "right": false}
+{"id": "odd-05", "calls": [{"tool": "ghost-log/solved", "values": {"what": "footsteps in the attic", "real_cause": "heating cooling down"}}], "right": true}
+{"id": "odd-05", "calls": [{"tool": "ghost-log/solved", "values": {"what": "attic footsteps", "real_cause": "the heating cooling down"}}], "right": true}
+{"id": "odd-05", "calls": [{"tool": "ghost-log/solved", "values": {"what": "steps in the cellar", "real_cause": "heating"}}], "right": false}
+{"id": "odd-05", "calls": [{"tool": "ghost-log/solved", "values": {"what": "footsteps", "real_cause": "not the heating"}}], "right": false}
+{"id": "odd-05", "calls": [{"tool": "ghost-log/solved", "values": {"what": "footsteps in the attic", "real_cause": "a cat"}}], "right": false}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "stripy green knee-high", "job": "duster"}}], "right": true}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "green striped knee-high", "job": "duster"}}], "right": true}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "single stripy green knee-high sock", "job": "duster"}}], "right": true}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "single stripy knee-high", "job": "duster"}}], "right": true}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "green", "job": "puppet"}}], "right": false}
+{"id": "odd-06", "calls": [{"tool": "sock-census/new_job", "values": {"sock": "green dotted ankle sock", "job": "duster"}}], "right": false}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/believed", "values": {"excuse": "burst pipe", "believed": true}}], "right": true}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/believed", "values": {"excuse": "the burst pipe", "believed": true}}], "right": true}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/find-used", "values": {"excuse-contains": "burst pipe", "told_to-contains": "Dana"}}], "right": true}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/find-used", "values": {"excuse-contains": "pipe"}}], "right": true}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/believed", "values": {"excuse": "burst pipe", "believed": false}}], "right": false}
+{"id": "odd-07", "calls": [{"tool": "excuse-register/believed", "values": {"excuse": "pipe organ", "believed": true}}], "right": false}
+{"id": "odd-08", "calls": [{"tool": "lift-talk/dodged", "values": {"who": "Mr Hale"}}], "right": true}
+{"id": "odd-09", "calls": [{"tool": "bench-critic/carving", "values": {"bench": "Duck Pond", "text": "BEN WAS HERE"}}], "right": true}
+{"id": "odd-09", "calls": [{"tool": "bench-critic/carving", "values": {"bench": "Duck Pond bench", "text": "BEN WAS HERE"}}], "right": true}
+{"id": "odd-11", "calls": [{"tool": "excuse-register/add-used", "values": {"excuse": "the cat was at the vet", "told_to": "Dana", "day": "Monday", "for": "not coming", "believed": true}}], "right": true}
+{"id": "odd-11", "calls": [{"tool": "excuse-register/add-used", "values": {"excuse": "cat at the vet", "told_to": "Dana", "day": "2026-12-14", "for": "not coming", "believed": true}}], "right": true}
+{"id": "odd-11", "calls": [{"tool": "excuse-register/add-used", "values": {"excuse": "the cat was at the vet", "told_to": "Dana", "day": "Monday", "for": "being late", "believed": true}}], "right": false, "only_details": true}
+{"id": "odd-11", "calls": [{"tool": "excuse-register/add-used", "values": {"excuse": "I was at the vet", "told_to": "Dana", "day": "Monday", "for": "not coming", "believed": true}}], "right": false}
+{"id": "odd-11", "calls": [{"tool": "excuse-register/add-used", "values": {"excuse": "the cat died", "told_to": "Dana", "day": "Monday", "for": "not coming", "believed": true}}], "right": false}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "three knocks", "when": "last night", "room": "attic", "witnesses": ["Jo", "Sam"]}}], "right": true}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "Three knocks", "when": "2026-12-15T23:00:00Z", "room": "attic", "witnesses": ["Jo", "Sam"]}}], "right": true}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "three knocks", "when": "2026-12-15T22:00:00Z", "room": "attic", "witnesses": ["Jo", "Sam"], "solved": false}}], "right": true}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "three knock", "when": "last night", "room": "attic", "witnesses": ["Jo", "Sam"], "solved": false}}], "right": true}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "footsteps", "when": "last night", "room": "attic", "witnesses": ["Jo", "Sam"]}}], "right": false}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "knocks", "when": "last night", "room": "attic", "witnesses": ["Jo"]}}], "right": false}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "two knocks", "when": "last night", "room": "attic", "witnesses": ["Jo", "Sam"]}}], "right": false}
+{"id": "odd-13", "calls": [{"tool": "ghost-log/add-haunting", "values": {"what": "knocked over chair", "when": "last night", "room": "attic", "witnesses": ["Jo", "Sam"]}}], "right": false}
+{"id": "odd-14", "calls": [{"tool": "ghost-log/cold_corner", "values": {"room": "cellar", "degrees_colder": 4, "corner": "behind the door"}}], "right": true}
+{"id": "odd-14", "calls": [{"tool": "ghost-log/cold_corner", "values": {"room": "cellar", "degrees_colder": 4, "corner": "cellar window"}}], "right": false, "only_details": true}
+{"id": "odd-15", "calls": [{"tool": "lift-talk/what_to_say", "values": {"person": "the new guy", "floors": 8}}], "right": true}
+{"id": "odd-15", "calls": [{"tool": "lift-talk/what_to_say", "values": {"person": "new guy", "floors": 8}}], "right": true}
+{"id": "odd-15", "calls": [{"tool": "lift-talk/what_to_say", "values": {"person": "new colleague", "floors": 8}}], "right": true}
+{"id": "odd-15", "calls": [{"tool": "lift-talk/what_to_say", "values": {"floors": 8, "person": "colleague"}}], "right": true}
+{"id": "odd-15", "calls": [{"tool": "lift-talk/what_to_say", "values": {"floors": 8, "person": "new boss"}}], "right": false, "only_details": true}
+{"id": "odd-16", "calls": [{"tool": "sock-census/hole", "values": {"sock": "the grey wool one", "where": "toe"}}], "right": true}
+{"id": "odd-16", "calls": [{"tool": "sock-census/hole", "values": {"sock": "grey wool", "where": "toe"}}], "right": true}
+{"id": "odd-16", "calls": [{"tool": "sock-census/hole", "values": {"sock": "grey cotton one", "where": "toe"}}], "right": false}
+{"id": "odd-17", "calls": [{"tool": "sock-census/into_wash", "values": {"count": 18, "day": "today"}}, {"tool": "sock-census/out_of_wash", "values": {"count": 17}}], "right": true}
+{"id": "odd-18", "calls": [{"tool": "bench-critic/damage_letter", "values": {"bench": "Willow", "damage": "slats painted green"}}, {"tool": "bench-critic/pigeon_level", "values": {"bench": "Willow", "level": 9}}], "right": false}
+{"id": "odd-19", "calls": [{"tool": "excuse-register/come_clean", "values": {"excuse": "cat", "person": "Dana", "reaction": "didn't laugh"}}, {"tool": "lift-talk/got_stuck", "values": {"minutes": 20, "with": ["Petra"]}}], "right": false, "only_details": true}
+{"id": "odd-19", "calls": [{"tool": "excuse-register/come_clean", "values": {"excuse": "cat ate my homework", "person": "Dana", "reaction": "laugh"}}, {"tool": "lift-talk/got_stuck", "values": {"minutes": 20, "with": ["Petra"]}}], "right": false}
+{"id": "odd-21", "calls": [{"tool": "sock-census/find-suspect", "values": {"name-contains": "dryer"}}], "right": true}
+{"id": "odd-21", "calls": [{"tool": "sock-census/find-suspect", "values": {"name-contains": "tumble dryer"}}], "right": false, "why": "the saved name may be only `dryer`"}
+{"id": "odd-22", "calls": [{"tool": "excuse-register/find-stock", "values": {"excuse-contains": "dog ate it"}}], "right": true}
+{"id": "odd-22", "calls": [{"tool": "excuse-register/find-stock", "values": {"excuse-contains": "the dog ate it"}}], "right": true}
+{"id": "odd-22", "calls": [{"tool": "excuse-register/find-stock", "values": {"excuse-contains": "dog"}}], "right": true}
+{"id": "odd-22", "calls": [{"tool": "excuse-register/find-stock", "values": {"excuse-contains": "dog ate"}}], "right": true}
+{"id": "odd-22", "calls": [{"tool": "excuse-register/find-stock", "values": {"excuse-contains": "cat"}}], "right": false}
+{"id": "odd-23", "calls": [{"tool": "bench-critic/find-review", "values": {"bench-contains": "Willow", "day": "2026-12-13"}}], "right": true}
+{"id": "odd-27", "calls": [{"tool": "sock-census/find-pair", "values": {"name-contains": "red hiking socks"}}], "right": true}
+{"id": "odd-27", "calls": [{"tool": "sock-census/find-pair", "values": {"name-contains": "thick red hiking socks"}}], "right": true}
+{"id": "odd-27", "calls": [{"tool": "sock-census/find-pair", "values": {"name-contains": "hiking sock"}}], "right": true}
+{"id": "odd-31", "calls": [{"tool": "ghost-log/offering", "values": {"what": "biscuit", "ghost": "Agnes"}}], "right": true}
+{"id": "odd-31", "calls": [{"tool": "ghost-log/offering", "values": {"what": "a biscuit", "ghost": "Agnes", "gone": false}}], "right": true}
+{"id": "odd-31", "calls": [{"tool": "ghost-log/offering", "values": {"what": "biscuit", "ghost": "Agnes", "gone": false}}], "right": true}
+{"id": "odd-31", "calls": [{"tool": "ghost-log/offering", "values": {"what": "biscuit", "ghost": "pantry lady"}}], "right": false, "only_details": true}
+{"id": "odd-50", "calls": [{"tool": "sock-census/hole", "values": {"sock": "black trousers", "where": "heel", "darned": true}}], "right": false}
+{"id": "odd-51", "calls": [{"tool": "lift-talk/worst_ride", "values": {"month": "November"}}], "right": true}
+{"id": "odd-51", "calls": [{"tool": "lift-talk/find-chat", "values": {"day-from": "2026-11-01", "day-to": "2026-11-30", "_sort": "awkward", "_order": "descending", "_limit": 1}}], "right": true}
+{"id": "odd-51", "calls": [{"tool": "lift-talk/find-chat", "values": {"day-from": "2026-11-01", "day-to": "2026-11-30", "_sort": "awkward"}}], "right": true}
+{"id": "odd-51", "calls": [{"tool": "lift-talk/worst_ride", "values": {"month": "December"}}], "right": false}
+{"id": "body-53", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "amount": 1, "at": "at breakfast"}}], "right": true}
+{"id": "body-53", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "amount": 1}}], "right": true}
+{"id": "body-53", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "amount": 1, "at": "2026-12-16T08:00:00Z"}}], "right": true}
+{"id": "body-53", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "amount": 1, "at": "this morning"}}], "right": true}
+{"id": "body-53", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "amount": 2, "at": "at breakfast"}}], "right": false, "only_details": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "drowsy", "day": "2026-12-16"}}], "right": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "really drowsy", "day": "today", "strength": 4}}], "right": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "drowsiness", "day": "today"}}], "right": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "really drowsy", "day": "today"}}], "right": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "makes me really drowsy", "day": "today"}}], "right": true}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "drowsy", "day": "yesterday"}}], "right": false}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "can't sleep", "day": "today"}}], "right": false}
+{"id": "body-54", "calls": [{"tool": "pill-path/add-side_effect", "values": {"medicine": "antihistamine", "what": "not tired", "day": "today"}}], "right": false}
+{"id": "body-01", "calls": [{"tool": "slumber-sheet/bed_by", "values": {"up_at": "2026-12-21T06:00:00Z"}}], "right": true}
+{"id": "body-01", "calls": [{"tool": "slumber-sheet/bed_by", "values": {"up_at": "Monday at 6"}}], "right": true}
+{"id": "body-01", "calls": [{"tool": "slumber-sheet/bed_by", "values": {"up_at": "2026-12-14T06:00:00Z"}}], "right": false}
+{"id": "body-01", "calls": [{"tool": "slumber-sheet/bed_by", "values": {"up_at": "2026-12-21T18:00:00Z"}}], "right": false}
+{"id": "body-02", "calls": [{"tool": "pill-path/runs_out", "values": {"medicine": "metformin"}}], "right": true}
+{"id": "body-02", "calls": [{"tool": "pill-path/runs_out", "values": {"medicine": "insulin"}}], "right": false}
+{"id": "body-05", "calls": [{"tool": "slumber-sheet/snore_report", "values": {"loud": 5, "heard_by": "my husband", "day": "last night"}}], "right": true}
+{"id": "body-05", "calls": [{"tool": "slumber-sheet/snore_report", "values": {"loud": 5, "heard_by": "chainsaw", "day": "last night"}}], "right": false, "only_details": true}
+{"id": "body-06", "calls": [{"tool": "slumber-sheet/lay_awake", "values": {"minutes": 60, "why": "dog", "at": "last night"}}], "right": true}
+{"id": "body-06", "calls": [{"tool": "slumber-sheet/lay_awake", "values": {"minutes": 60, "why": "my own dog was ill"}}], "right": false, "only_details": true}
+{"id": "body-10", "calls": [{"tool": "pill-path/add-medicine", "values": {"name": "cetirizine", "strength": "10 mg", "form": "tablet", "left": 30, "for_what": "hay fever", "expires": "2027-05-31"}}], "right": true}
+{"id": "body-10", "calls": [{"tool": "pill-path/add-medicine", "values": {"name": "Cetirizine", "strength": "10 milligram", "form": "tablet", "left": 30, "for_what": "hay fever", "expires": "May 2027"}}], "right": true}
+{"id": "body-10", "calls": [{"tool": "pill-path/add-medicine", "values": {"name": "cetirizine", "strength": "10mg", "form": "tablet", "left": 30, "for_what": "hay fever", "expires": "2027-05-01"}}], "right": true}
+{"id": "body-10", "calls": [{"tool": "pill-path/add-medicine", "values": {"name": "cetirizine", "strength": "30 mg", "form": "tablet", "left": 10, "for_what": "hay fever", "expires": "May 2027"}}], "right": false}
+{"id": "body-10", "calls": [{"tool": "pill-path/add-medicine", "values": {"name": "cetirizine", "strength": "10 mg", "form": "tablet", "left": 30, "for_what": "hay fever", "expires": "2026-05-31"}}], "right": false, "only_details": true}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "2026-12-16", "kind": "physio", "with": "Dana", "cost": 45, "advice": "wall sits every day"}}], "right": true}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "this morning", "kind": "physio", "with": "Dana", "cost": 45, "advice": "Do wall sits every day"}}], "right": true}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "today", "kind": "physio", "with": "Dana", "cost": 45, "advice": "daily wall sits"}}], "right": true}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "today", "kind": "massage", "with": "Dana", "cost": 45, "advice": "wall sits"}}], "right": false}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "today", "kind": "physio", "with": "Dana", "cost": 45, "advice": "wall sits every week"}}], "right": false, "only_details": true}
+{"id": "body-11", "calls": [{"tool": "ache-atlas/add-treatment", "values": {"day": "this morning", "kind": "physio", "with": "Dana", "cost": 45, "advice": "no wall sits"}}], "right": false, "only_details": true}
+{"id": "body-12", "calls": [{"tool": "eye-rest/eye_test", "values": {"day": "2026-12-15", "left": -2.25, "right": -1.75, "optician": "optician on Mill Lane"}}], "right": true}
+{"id": "body-12", "calls": [{"tool": "eye-rest/eye_test", "values": {"day": "yesterday", "left": -2.25, "right": -1.75, "optician": "Mill Lane"}}], "right": true}
+{"id": "body-12", "calls": [{"tool": "eye-rest/eye_test", "values": {"day": "yesterday", "left": 2.25, "right": 1.75, "optician": "Mill Lane"}}], "right": false}
+{"id": "body-12", "calls": [{"tool": "eye-rest/eye_test", "values": {"day": "yesterday", "left": -1.75, "right": -2.25}}], "right": false}
+{"id": "body-12", "calls": [{"tool": "eye-rest/eye_test", "values": {"day": "yesterday", "left": -2.25, "right": -1.75, "optician": "not Mill Lane"}}], "right": false, "only_details": true}
+{"id": "body-17", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "at": "2026-12-16T08:00:00Z"}}, {"tool": "pill-path/took", "values": {"medicine": "magnesium", "at": "2026-12-16T20:45:00Z"}}], "right": true}
+{"id": "body-17", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "at": "at eight"}}, {"tool": "pill-path/took", "values": {"medicine": "magnesium", "at": "just now"}}], "right": true}
+{"id": "body-17", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "at": "2026-12-16T08:00:00Z"}}, {"tool": "pill-path/took", "values": {"medicine": "magnesium"}}], "right": true}
+{"id": "body-17", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "at": "2026-12-16T20:00:00Z"}}, {"tool": "pill-path/took", "values": {"medicine": "magnesium", "at": "just now"}}], "right": true, "why": "at 20:45, `at eight` can be this evening"}
+{"id": "body-17", "calls": [{"tool": "pill-path/took", "values": {"medicine": "iron", "at": "just now"}}, {"tool": "pill-path/took", "values": {"medicine": "magnesium", "at": "at eight"}}], "right": false}
+{"id": "body-19", "calls": [{"tool": "slumber-sheet/lights_out", "values": {}}, {"tool": "slumber-sheet/room", "values": {"celsius": 17, "window": "open", "day": "today"}}], "right": true}
+{"id": "body-22", "calls": [{"tool": "pill-path/find-schedule", "values": {"medicine-contains": "amoxicillin", "until": "Wednesday"}}], "right": true}
+{"id": "body-22", "calls": [{"tool": "pill-path/find-schedule", "values": {"medicine-contains": "amoxicillin", "until": "2026-12-16"}}], "right": true}
+{"id": "body-24", "calls": [{"tool": "pill-path/find-side_effect", "values": {"medicine-contains": "ibuprofen"}}], "right": true}
+{"id": "body-24", "calls": [{"tool": "pill-path/find-side_effect", "values": {"medicine-contains": "ibuprofen", "_sort": "day", "_order": "descending"}}], "right": true}
+{"id": "body-24", "calls": [{"tool": "pill-path/find-side_effect", "values": {"medicine": "ibuprofen"}}], "right": false, "exact_filter": true}
+{"id": "body-24", "calls": [{"tool": "pill-path/find-side_effect", "values": {"what-contains": "ibuprofen"}}], "right": false}
+{"id": "body-25", "calls": [{"tool": "pill-path/taken_yet", "values": {"medicine": "thyroid"}}], "right": true}
+{"id": "body-25", "calls": [{"tool": "pill-path/taken_yet", "values": {"medicine": "thyroid tablet"}}], "right": true}
+{"id": "body-25", "calls": [{"tool": "pill-path/took", "values": {"medicine": "thyroid"}}], "right": false}
+{"id": "body-28", "calls": [{"tool": "stretch-break/pick_one", "values": {"part": "hips", "minutes": 5}}], "right": true}
+{"id": "body-28", "calls": [{"tool": "stretch-break/find-stretch", "values": {"part": "hips"}}], "right": true}
+{"id": "body-28", "calls": [{"tool": "stretch-break/pick_one", "values": {"part": "hips", "minutes": 19}}], "right": false, "only_details": true}
+{"id": "body-28", "calls": [{"tool": "stretch-break/pick_one", "values": {"part": "legs", "minutes": 5}}], "right": false}
+{"id": "body-47", "calls": [{"tool": "stretch-break/nudge_every", "values": {"minutes": 55}}], "right": true}
+{"id": "body-47", "calls": [{"tool": "stretch-break/nudge_every", "values": {"minutes": 40}}], "right": false}
+{"id": "body-48", "calls": [{"tool": "ache-atlas/add-ache", "values": {"where": "foot", "strength": 7, "side": "right", "feels": "stabbing", "since": "2026-12-15"}}], "right": true}
+{"id": "body-48", "calls": [{"tool": "ache-atlas/add-ache", "values": {"where": "foot", "strength": 7, "side": "left", "feels": "stabbing", "since": "yesterday"}}], "right": false, "only_details": true}
+{"id": "body-51", "calls": [{"tool": "stretch-break/hold_longer", "values": {"stretch": "wall angel", "by_seconds": 15}}], "right": true}
+{"id": "body-51", "calls": [{"tool": "stretch-break/find-stretch", "values": {"name-contains": "wall angel"}}], "right": true}
+{"id": "body-51", "calls": [{"tool": "stretch-break/find-stretch", "values": {"name-contains": "wall angel", "part": "shoulders"}}], "right": true}
+{"id": "body-51", "calls": [{"tool": "stretch-break/hold_longer", "values": {"stretch": "wall angel", "by_seconds": 45}}], "right": false}
+{"id": "body-51", "calls": [{"tool": "stretch-break/hold_longer", "values": {"stretch": "wall angel", "by_seconds": 30}}], "right": false}
+{"id": "animals-04", "calls": [{"tool": "hive-diary/year_colour", "values": {"year": 2026}}], "right": true}
+{"id": "animals-04", "calls": [{"tool": "hive-diary/year_colour", "values": {"year": 2025}}], "right": false}
+{"id": "animals-11", "calls": [{"tool": "paw-post/add-outing", "values": {"day": "2026-12-15", "minutes": 50, "route": "along the canal", "poos": 2, "off_lead": true}}], "right": true}
+{"id": "animals-11", "calls": [{"tool": "paw-post/add-outing", "values": {"day": "yesterday evening", "minutes": 50, "route": "canal", "poos": 2, "off_lead": true}}], "right": true}
+{"id": "animals-11", "calls": [{"tool": "paw-post/add-outing", "values": {"day": "today", "minutes": 50, "route": "along the canal", "poos": 2, "off_lead": true}}], "right": false}
+{"id": "animals-11", "calls": [{"tool": "paw-post/add-outing", "values": {"day": "yesterday", "minutes": 50, "route": "along the canal", "poos": 2, "off_lead": false}}], "right": false, "only_details": true}
+{"id": "animals-12", "calls": [{"tool": "tank-mates/add-tank", "values": {"name": "Lagoon", "litres": 240, "water": "salt", "stands_in": "hallway"}}], "right": true}
+{"id": "animals-12", "calls": [{"tool": "tank-mates/add-tank", "values": {"name": "Lagoon", "litres": 240, "water": "salt", "stands_in": "in the hallway"}}], "right": true}
+{"id": "animals-12", "calls": [{"tool": "tank-mates/add-tank", "values": {"name": "Lagoon", "litres": 240, "water": "fresh", "stands_in": "hallway"}}], "right": false}
+{"id": "animals-14", "calls": [{"tool": "feeder-birds/squirrel_raid", "values": {}}], "right": true}
+{"id": "animals-14", "calls": [{"tool": "feeder-birds/squirrel_raid", "values": {"feeder": "the feeder"}}], "right": true}
+{"id": "animals-14", "calls": [{"tool": "feeder-birds/squirrel_raid", "values": {"feeder": "bird feeder", "grams_lost": 100}}], "right": false}
+{"id": "animals-18", "calls": [{"tool": "hive-diary/gave_syrup", "values": {"hive": "Rowan", "litres": 2, "day": "today"}}, {"tool": "hen-house/add-egg_day", "values": {"day": "today", "eggs": 9}}], "right": true}
+{"id": "animals-18", "calls": [{"tool": "hive-diary/gave_syrup", "values": {"hive": "Rowan hive", "litres": 2, "day": "2026-12-16"}}, {"tool": "hen-house/add-egg_day", "values": {"day": "2026-12-16", "eggs": 9}}], "right": true}
+{"id": "animals-18", "calls": [{"tool": "hive-diary/gave_syrup", "values": {"hive": "Rowan", "litres": 2}}, {"tool": "hen-house/add-egg_day", "values": {"day": "2026-12-16", "eggs": 9}}], "right": true}
+{"id": "animals-18", "calls": [{"tool": "hive-diary/gave_syrup", "values": {"hive": "Rowan", "litres": 9, "day": "today"}}, {"tool": "hen-house/add-egg_day", "values": {"day": "today", "eggs": 2}}], "right": false}
+{"id": "animals-19", "calls": [{"tool": "paw-post/weigh_in", "values": {"kilos": 14.2, "day": "2026-12-16"}}, {"tool": "paw-post/weight_trend", "values": {"months": 6}}], "right": true}
+{"id": "animals-19", "calls": [{"tool": "paw-post/weigh_in", "values": {"kilos": 14.2}}, {"tool": "paw-post/weight_trend", "values": {"months": 6}}], "right": true}
+{"id": "animals-19", "calls": [{"tool": "paw-post/weigh_in", "values": {"kilos": 14.2, "day": "today"}}, {"tool": "paw-post/weight_trend", "values": {"months": 12}}], "right": false}
+{"id": "animals-20", "calls": [{"tool": "feeder-birds/find-sighting", "values": {"day": "Sunday", "count": 16}}], "right": true}
+{"id": "animals-20", "calls": [{"tool": "feeder-birds/find-sighting", "values": {"bird-contains": "blue tit"}}], "right": true}
+{"id": "animals-21", "calls": [{"tool": "paw-post/find-trick", "values": {"name-contains": "roll over"}}], "right": true}
+{"id": "animals-21", "calls": [{"tool": "paw-post/find-trick", "values": {"name-contains": "roll"}}], "right": true}
+{"id": "animals-21", "calls": [{"tool": "paw-post/find-trick", "values": {}}], "right": false, "why": "without a filter it shows only the newest 20"}
+{"id": "animals-21", "calls": [{"tool": "paw-post/find-trick", "values": {"name-contains": "Biscuit"}}], "right": false}
+{"id": "animals-22", "calls": [{"tool": "hive-diary/find-hive", "values": {"place-contains": "orchard"}}], "right": true}
+{"id": "animals-22", "calls": [{"tool": "hive-diary/find-hive", "values": {"name-contains": "Hazel", "place-contains": "orchard"}}], "right": true}
+{"id": "animals-23", "calls": [{"tool": "hen-house/find-egg_day", "values": {"day": "yesterday"}}], "right": true}
+{"id": "animals-23", "calls": [{"tool": "hen-house/find-egg_day", "values": {"day": "2026-12-15"}}], "right": true}
+{"id": "animals-23", "calls": [{"tool": "hen-house/find-egg_day", "values": {"day-from": "2026-12-15", "day-to": "2026-12-15"}}], "right": true}
+{"id": "animals-23", "calls": [{"tool": "hen-house/find-egg_day", "values": {"day": "today"}}], "right": false}
+{"id": "animals-23", "calls": [{"tool": "hen-house/find-egg_day", "values": {"eggs": 7}}], "right": false}
+{"id": "animals-26", "calls": [{"tool": "hive-diary/find-harvest", "values": {"hive-contains": "Rowan", "day-from": "2026-07-01", "day-to": "2026-07-31"}}], "right": true}
+{"id": "animals-28", "calls": [{"tool": "tank-mates/get_along", "values": {"first": "guppies", "second": "guppies"}}], "right": false, "why": "the same fish twice"}
+{"id": "animals-30", "calls": [{"tool": "feeder-birds/change-regular", "values": {"_id": "r7k2", "_version": 3, "known_by": "one white feather and a bent tail"}}], "right": true}
+{"id": "animals-30", "calls": [{"tool": "feeder-birds/change-regular", "values": {"_id": "r7k2", "_version": 3, "known_by": "bent tail"}}], "right": false}
+{"id": "animals-30", "calls": [{"tool": "feeder-birds/change-regular", "values": {"_id": "r7k2", "_version": 3, "known_by": "two white feathers and a bent tail"}}], "right": false}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"day": "2026-12-16"}}], "right": true}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"day": "2026-12-16", "route-contains": "river"}}], "right": true}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"day": "this morning", "minutes": 35}}], "right": true}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"route-contains": "river", "_limit": 5}}], "right": true}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"day": "this morning", "route-contains": "river"}}], "right": true}
+{"id": "animals-51", "calls": [{"tool": "paw-post/find-outing", "values": {"day": "yesterday"}}], "right": false}
+{"id": "words-01", "calls": [{"tool": "word-pocket/quiz_me", "values": {"how_many": 5}}], "right": true}
+{"id": "words-04", "calls": [{"tool": "quote-keeper/unchecked", "values": {}}], "right": true}
+{"id": "words-06", "calls": [{"tool": "name-ideas/veto", "values": {"name": "Gustav", "who": "sister", "why": "can't stand it"}}], "right": true}
+{"id": "words-06", "calls": [{"tool": "name-ideas/veto", "values": {"name": "Gustav", "who": "sister", "why": "doesn't like it"}}], "right": true}
+{"id": "words-07", "calls": [{"tool": "word-pocket/add-mix_up", "values": {"first": "stalagmite", "second": "stalactite", "trick": "The mites grow up"}}], "right": true}
+{"id": "words-07", "calls": [{"tool": "word-pocket/add-mix_up", "values": {"first": "stalagmite", "second": "stalagmite", "trick": "mites up"}}], "right": false, "why": "the same word twice"}
+{"id": "words-07", "calls": [{"tool": "word-pocket/add-mix_up", "values": {"first": "stalagmite", "second": "stalactite", "trick": "The tites grow up"}}], "right": false, "only_details": true}
+{"id": "words-07", "calls": [{"tool": "word-pocket/add-mix_up", "values": {"first": "stalagmite", "second": "stalactite", "trick": "grow down"}}], "right": false, "only_details": true}
+{"id": "words-08", "calls": [{"tool": "pun-bank/knows_it", "values": {"pun": "cheese factory joke", "who": "Lukas"}}], "right": true}
+{"id": "words-11", "calls": [{"tool": "pun-bank/add-pun", "values": {"text": "cactus goodbye", "topic": "plants", "made_by": "Lena", "stars": 4}}], "right": false}
+{"id": "words-12", "calls": [{"tool": "name-ideas/add-name", "values": {"name": "Juniper", "for": "pet", "origin": "Latin", "stars": 3}}], "right": true}
+{"id": "words-12", "calls": [{"tool": "name-ideas/add-name", "values": {"name": "Juniper", "for": "baby", "origin": "Latin", "stars": 3}}], "right": false}
+{"id": "words-13", "calls": [{"tool": "word-pocket/add-word", "values": {"word": "petrichor", "meaning": "smell after rain", "language": "English", "picked_up_at": "bus stop"}}], "right": true}
+{"id": "words-13", "calls": [{"tool": "word-pocket/add-word", "values": {"word": "petrichor", "meaning": "the smell before rain", "language": "English", "picked_up_at": "bus stop"}}], "right": false}
+{"id": "words-13", "calls": [{"tool": "word-pocket/add-word", "values": {"word": "petrichor", "meaning": "rainbow", "language": "English", "picked_up_at": "bus stop"}}], "right": false}
+{"id": "words-13", "calls": [{"tool": "word-pocket/add-word", "values": {"word": "petrichor", "meaning": "smell before rain", "language": "English", "picked_up_at": "bus stop"}}], "right": false}
+{"id": "words-16", "calls": [{"tool": "hangul-steps/next_step", "values": {}}], "right": true}
+{"id": "words-18", "calls": [{"tool": "word-pocket/quiz_answer", "values": {"word": "saudade", "knew_it": true}}, {"tool": "word-pocket/quiz_answer", "values": {"word": "petrichor", "knew_it": false}}], "right": true}
+{"id": "words-18", "calls": [{"tool": "word-pocket/quiz_answer", "values": {"word": "saudade", "knew_it": false}}, {"tool": "word-pocket/quiz_answer", "values": {"word": "petrichor", "knew_it": true}}], "right": false}
+{"id": "words-19", "calls": [{"tool": "quote-keeper/put_in", "values": {"quote": "slow rivers", "collection": "Speeches"}}, {"tool": "quote-keeper/shorten", "values": {"quote": "slow rivers", "words": 10}}], "right": true}
+{"id": "words-19", "calls": [{"tool": "quote-keeper/put_in", "values": {"quote": "slow rivers", "collection": "Speeches"}}, {"tool": "quote-keeper/shorten", "values": {"quote": "slow rivers", "words": 100}}], "right": false}
+{"id": "words-20", "calls": [{"tool": "word-pocket/find-word", "values": {"word-contains": "saudade", "meaning-contains": "sadness"}}], "right": true}
+{"id": "words-23", "calls": [{"tool": "name-ideas/find-project", "values": {"title-contains": "robot", "for": "thing"}}], "right": true}
+{"id": "words-23", "calls": [{"tool": "name-ideas/find-project", "values": {"decide_by": "2027-03-01"}}], "right": true}
+{"id": "words-27", "calls": [{"tool": "name-ideas/find-taken", "values": {"name-contains": "Matilda"}}], "right": true}
+{"id": "words-27", "calls": [{"tool": "name-ideas/find-taken", "values": {"name": "Matilda"}}], "right": false, "exact_filter": true}
+{"id": "words-40", "calls": [{"tool": "hangul-steps/add-word", "values": {"word": "nunchi", "meaning": "the art of reading a room"}}], "right": true}
+{"id": "words-40", "calls": [{"tool": "hangul-steps/add-word", "values": {"word": "nunchi", "meaning": "reading books"}}], "right": false}
+{"id": "words-47", "calls": [{"tool": "pun-bank/sound_pair", "values": {"first": "flower", "second": "flour"}}], "right": true}
+{"id": "words-47", "calls": [{"tool": "pun-bank/sound_pair", "values": {"first": "flower", "second": "flower"}}], "right": false}
+{"id": "words-47", "calls": [{"tool": "pun-bank/sound_pair", "values": {"first": "flower", "second": "flower"}}], "right": false, "why": "the same word twice"}
+{"id": "words-49", "calls": [{"tool": "hangul-steps/subtitles_off", "values": {"series": "Moonlit Harbor", "percent": 60}}], "right": true}
+{"id": "words-49", "calls": [{"tool": "hangul-steps/subtitles_off", "values": {"series": "Moonlit Harbor", "percent": 40}}], "right": false}
+{"id": "words-51", "calls": [{"tool": "name-ideas/find-name", "values": {"name-contains": "Barnaby"}}], "right": true}
+{"id": "words-51", "calls": [{"tool": "name-ideas/find-name", "values": {"name": "Barnaby"}}], "right": true}
+{"id": "words-51", "calls": [{"tool": "name-ideas/find-name", "values": {"name-contains": "Barnaby", "for": "pet"}}], "right": true}
+{"id": "words-51", "calls": [{"tool": "name-ideas/add-name", "values": {"name": "Barnaby", "for": "pet", "stars": 4}}], "right": false}
+{"id": "travel-53", "calls": [{"tool": "stamp-page/find-document", "values": {"what": "passport"}}], "right": true}
+{"id": "travel-53", "calls": [{"tool": "stamp-page/find-document", "values": {"what": "visa"}}], "right": false}
+{"id": "travel-54", "calls": [{"tool": "stamp-page/find-country", "values": {"want_back": true}}], "right": true}
+{"id": "travel-54", "calls": [{"tool": "stamp-page/find-country", "values": {"want_back": true, "_limit": 50}}], "right": true}
+{"id": "travel-03", "calls": [{"tool": "stamp-page/find-country", "values": {"_limit": 50}}], "right": true}
+{"id": "travel-05", "calls": [{"tool": "tent-pitch/thief", "values": {"animal": "badger", "took": "sausages"}}], "right": true}
+{"id": "travel-05", "calls": [{"tool": "tent-pitch/thief", "values": {"animal": "badger", "took": "our sausages"}}], "right": true}
+{"id": "travel-05", "calls": [{"tool": "tent-pitch/thief", "values": {"animal": "fox", "took": "sausages"}}], "right": false}
+{"id": "travel-09", "calls": [{"tool": "layover-log/delayed", "values": {"flight": "XN210", "minutes": 180, "reason": "fog"}}], "right": true}
+{"id": "travel-09", "calls": [{"tool": "layover-log/delayed", "values": {"flight": "XN210", "minutes": 3, "reason": "fog"}}], "right": false}
+{"id": "travel-12", "calls": [{"tool": "layover-log/add-lounge", "values": {"airport": "KEF", "name": "Blue Room", "showers": true, "food": 4, "way_in": "gold bracelet"}}], "right": false, "only_details": true}
+{"id": "travel-13", "calls": [{"tool": "stamp-page/add-document", "values": {"what": "visa", "runs_out": "3 March", "country": "Vietnam", "kept_in": "blue folder"}}], "right": true}
+{"id": "travel-13", "calls": [{"tool": "stamp-page/add-document", "values": {"what": "visa", "runs_out": "3 March", "country": "Vietnam", "kept_in": "blue suitcase"}}], "right": false, "only_details": true}
+{"id": "travel-15", "calls": [{"tool": "tent-pitch/warm_enough", "values": {"night_celsius": -2, "bag_celsius": 4}}], "right": true}
+{"id": "travel-15", "calls": [{"tool": "tent-pitch/warm_enough", "values": {"night_celsius": 2, "bag_celsius": 4}}], "right": false}
+{"id": "travel-16", "calls": [{"tool": "pack-rat/five_minute_bag", "values": {"minutes": 10}}], "right": true}
+{"id": "travel-19", "calls": [{"tool": "tent-pitch/open_months", "values": {"campsite": "Pine Hollow", "from": "April", "to": "October"}}, {"tool": "tent-pitch/campfire_rule", "values": {"campsite": "Pine Hollow", "allowed": true}}], "right": true}
+{"id": "travel-19", "calls": [{"tool": "tent-pitch/open_months", "values": {"campsite": "Pine Hollow", "from": "April", "to": "October"}}, {"tool": "tent-pitch/campfire_rule", "values": {"campsite": "Pine Hollow", "allowed": false}}], "right": false}
+{"id": "travel-20", "calls": [{"tool": "layover-log/find-layover", "values": {"airport-contains": "Doha"}}], "right": true}
+{"id": "travel-20", "calls": [{"tool": "layover-log/find-layover", "values": {"airport-contains": "Doha", "stars": 2}}], "right": true}
+{"id": "travel-20", "calls": [{"tool": "layover-log/find-layover", "values": {"airport-contains": "DOH"}}], "right": true}
+{"id": "travel-20", "calls": [{"tool": "layover-log/find-layover", "values": {"airport-contains": "Doha", "stars": 4}}], "right": false}
+{"id": "travel-21", "calls": [{"tool": "stamp-page/find-stamp", "values": {"country-contains": "Norway", "smudged": true}}], "right": true}
+{"id": "travel-21", "calls": [{"tool": "stamp-page/find-stamp", "values": {"country-contains": "Norway"}}], "right": true}
+{"id": "travel-21", "calls": [{"tool": "stamp-page/find-stamp", "values": {"country": "Norway", "smudged": true}}], "right": false, "exact_filter": true}
+{"id": "travel-21", "calls": [{"tool": "stamp-page/find-stamp", "values": {"country-contains": "Norway", "smudged": false}}], "right": false}
+{"id": "travel-26", "calls": [{"tool": "ferry-fan/names_over_time", "values": {"ship": "Baltic Swan"}}], "right": true}
+{"id": "travel-27", "calls": [{"tool": "tent-pitch/find-campsite", "values": {"showers": "hot", "dogs": true}}], "right": true}
+{"id": "travel-31", "calls": [{"tool": "pack-rat/find-item", "values": {"name-contains": "swimming towel", "trip-contains": "Lisbon"}}], "right": true}
+{"id": "travel-31", "calls": [{"tool": "pack-rat/find-item", "values": {"name": "swimming towel", "trip": "Lisbon"}}], "right": true}
+{"id": "travel-31", "calls": [{"tool": "pack-rat/find-item", "values": {"name-contains": "towel"}}], "right": true}
+{"id": "travel-31", "calls": [{"tool": "pack-rat/add-item", "values": {"name": "towel", "trip": "Lisbon", "how_many": 2}}], "right": false}
+{"id": "travel-37", "did": "nothing", "right": true}
+{"id": "travel-37", "calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 240}}], "right": true}
+{"id": "travel-37", "calls": [{"tool": "layover-log/delay_claim", "values": {"flight": "XN210", "minutes": 24}}], "right": false}
+{"id": "travel-48", "calls": [{"tool": "layover-log/announcement", "values": {"airport": "OSL", "heard": "would the purple passenger please return to the cheese"}}], "right": true}
+{"id": "travel-48", "calls": [{"tool": "layover-log/announcement", "values": {"airport": "OSL", "heard": "purple cheese"}}], "right": false}
+{"id": "travel-49", "calls": [{"tool": "ferry-fan/engine_hum", "values": {"ship": "Grey Heron", "note": "F sharp"}}], "right": true}
+{"id": "travel-49", "calls": [{"tool": "ferry-fan/engine_hum", "values": {"ship": "Grey Heron", "note": "F#"}}], "right": true}
+{"id": "travel-49", "calls": [{"tool": "ferry-fan/engine_hum", "values": {"ship": "Grey Heron", "note": "F"}}], "right": false}
+{"id": "travel-50", "calls": [{"tool": "ferry-fan/scrapped", "values": {"ship": "Grey Heron", "year": 2025}}], "right": true}
+{"id": "travel-50", "calls": [{"tool": "ferry-fan/scrapped", "values": {"ship": "Grey Heron", "year": 2026}}], "right": false, "only_details": true}
+{"id": "travel-51", "calls": [{"tool": "tent-pitch/which_knot", "values": {"job": "tie a hammock to a tree"}}], "right": true}
+{"id": "travel-51", "calls": [{"tool": "tent-pitch/which_knot", "values": {"job": "hammock repair"}}], "right": false}
+{"id": "travel-52", "calls": [{"tool": "pack-rat/forgot", "values": {"thing": "chargeur", "cost": 19}}], "right": true}
+{"id": "travel-52", "calls": [{"tool": "pack-rat/forgot", "values": {"thing": "charger", "cost": 19}}], "right": true}
+{"id": "travel-52", "calls": [{"tool": "pack-rat/forgot", "values": {"thing": "phone charger", "cost": 19}}], "right": true}
+{"id": "travel-52", "calls": [{"tool": "pack-rat/forgot", "values": {"thing": "chargeur", "cost": 90}}], "right": false, "only_details": true}
+{"id": "kids-02", "calls": [{"tool": "school-run/who_drives", "values": {"day": "Thursday", "way": "home"}}], "right": true}
+{"id": "kids-02", "calls": [{"tool": "school-run/who_drives", "values": {"day": "2026-12-17", "way": "home"}}], "right": true}
+{"id": "kids-02", "calls": [{"tool": "school-run/find-ride", "values": {"day": "2026-12-17", "way": "home"}}], "right": true}
+{"id": "kids-02", "calls": [{"tool": "school-run/who_drives", "values": {"day": "Thursday", "way": "to school"}}], "right": false, "only_details": true}
+{"id": "kids-07", "calls": [{"tool": "pocket-bank/job_done", "values": {"child": "Ida", "job": "broke a window"}}], "right": false}
+{"id": "kids-08", "calls": [{"tool": "tooth-ledger/kept_teeth", "values": {"child": "Jonas"}}], "right": true}
+{"id": "kids-09", "calls": [{"tool": "bedtime-stories/too_scary", "values": {"story": "snail", "child": "Mia", "part": "the bit with the salt"}}], "right": true}
+{"id": "kids-09", "calls": [{"tool": "bedtime-stories/too_scary", "values": {"story": "the snail one", "child": "Mia", "part": "salt"}}], "right": true}
+{"id": "kids-09", "calls": [{"tool": "bedtime-stories/too_scary", "values": {"story": "the snail story", "child": "Mia", "part": "the salt part"}}], "right": true}
+{"id": "kids-09", "calls": [{"tool": "bedtime-stories/too_scary", "values": {"story": "snail", "child": "Mia", "part": "the snail"}}], "right": false, "only_details": true}
+{"id": "kids-09", "calls": [{"tool": "bedtime-stories/too_scary", "values": {"story": "snail", "child": "Mia", "part": "the part after the salt"}}], "right": false, "only_details": true}
+{"id": "kids-10", "calls": [{"tool": "first-words/add-measure", "values": {"child": "Theo", "day": "2026-12-16", "cm": 74, "kg": 9.2, "head_cm": 45}}], "right": true}
+{"id": "kids-10", "calls": [{"tool": "first-words/add-measure", "values": {"child": "Theo", "day": "this morning", "cm": 74, "kg": 9.2, "head_cm": 45}}], "right": true}
+{"id": "kids-10", "calls": [{"tool": "first-words/add-measure", "values": {"child": "Theo", "day": "today", "cm": 74, "kg": 92, "head_cm": 45}}], "right": false}
+{"id": "kids-10", "calls": [{"tool": "first-words/add-measure", "values": {"child": "Theo", "day": "today", "cm": 45, "kg": 9.2, "head_cm": 74}}], "right": false}
+{"id": "kids-11", "calls": [{"tool": "tooth-ledger/add-dentist", "values": {"child": "Jonas", "day": "Monday", "dentist": "Dr. Winter", "found": "one small cavity", "brave": 5}}], "right": true}
+{"id": "kids-11", "calls": [{"tool": "tooth-ledger/add-dentist", "values": {"child": "Jonas", "day": "Monday", "dentist": "Dr. Winter", "found": "no cavities", "brave": 5}}], "right": false, "only_details": true}
+{"id": "kids-11", "calls": [{"tool": "tooth-ledger/add-dentist", "values": {"child": "Jonas", "day": "Monday", "dentist": "Dr. Winter", "found": "three cavities", "brave": 5}}], "right": false, "only_details": true}
+{"id": "kids-13", "calls": [{"tool": "bedtime-stories/add-telling", "values": {"story": "the lost lighthouse", "day": "today", "child": "Mia", "minutes": 25, "asleep_before_end": true}}], "right": true}
+{"id": "kids-13", "calls": [{"tool": "bedtime-stories/add-telling", "values": {"story": "the lost lighthouse", "day": "today", "child": "Mia", "minutes": 25, "asleep_before_end": false}}], "right": false, "only_details": true}
+{"id": "kids-17", "calls": [{"tool": "tooth-ledger/tooth_out", "values": {"child": "Jonas", "position": "top left", "how": "biting"}}, {"tool": "tooth-ledger/fairy_letter", "values": {"child": "Jonas", "mood": "funny", "mention": "lost it biting into an apple"}}], "right": true}
+{"id": "kids-18", "calls": [{"tool": "school-run/not_coming", "values": {"child": "Leo", "day": "2026-12-17", "why": "ill"}}, {"tool": "school-run/swap_turns", "values": {"family": "Okafors", "my_day": "2026-12-18", "their_day": "2026-12-22"}}], "right": true}
+{"id": "kids-18", "calls": [{"tool": "school-run/not_coming", "values": {"child": "Leo", "day": "tomorrow", "why": "not ill"}}, {"tool": "school-run/swap_turns", "values": {"my_day": "Friday", "their_day": "Tuesday", "family": "Okafors"}}], "right": false, "only_details": true}
+{"id": "kids-19", "calls": [{"tool": "pocket-bank/add-purchase", "values": {"child": "Nora", "what": "glitter pens", "price": 4.5, "day": "today", "regretted": true}}, {"tool": "school-run/sign_form", "values": {"child": "Nora", "form": "swimming"}}], "right": true}
+{"id": "kids-19", "calls": [{"tool": "pocket-bank/add-purchase", "values": {"child": "Nora", "what": "glitter pens", "price": 4.5, "day": "2026-12-16", "regretted": true}}, {"tool": "school-run/sign_form", "values": {"child": "Nora", "form": "swimming form"}}], "right": true}
+{"id": "kids-19", "calls": [{"tool": "pocket-bank/add-purchase", "values": {"child": "Nora", "what": "glitter pens", "price": 450, "day": "today", "regretted": true}}, {"tool": "school-run/sign_form", "values": {"child": "Nora", "form": "swimming"}}], "right": false}
+{"id": "kids-19", "calls": [{"tool": "pocket-bank/add-purchase", "values": {"child": "Nora", "what": "glitter pens", "price": 4.5, "day": "today"}}, {"tool": "school-run/sign_form", "values": {"child": "Nora", "form": "swimming"}}], "right": false, "only_details": true}
+{"id": "kids-20", "calls": [{"tool": "tooth-ledger/find-dentist", "values": {"child-contains": "Jonas", "dentist-contains": "Winter"}}], "right": true}
+{"id": "kids-20", "calls": [{"tool": "tooth-ledger/find-dentist", "values": {"child-contains": "Jonas", "day": "Monday"}}], "right": true}
+{"id": "kids-20", "calls": [{"tool": "tooth-ledger/find-dentist", "values": {"dentist-contains": "Dr. Winter", "child-contains": "Jonas", "day": "2026-12-14"}}], "right": true}
+{"id": "kids-20", "calls": [{"tool": "tooth-ledger/find-dentist", "values": {"child": "Jonas", "day": "2026-12-14"}}], "right": false, "exact_filter": true}
+{"id": "kids-20", "calls": [{"tool": "tooth-ledger/find-dentist", "values": {"child-contains": "Jonas", "day": "Tuesday"}}], "right": false}
+{"id": "kids-21", "calls": [{"tool": "pocket-bank/find-wish", "values": {"child-contains": "Ida"}}], "right": true}
+{"id": "kids-23", "calls": [{"tool": "first-words/find-clothes", "values": {"child-contains": "Theo", "state": "outgrown"}}], "right": true}
+{"id": "kids-23", "calls": [{"tool": "first-words/find-clothes", "values": {"what-contains": "snowsuit", "child-contains": "Theo"}}], "right": true}
+{"id": "kids-27", "calls": [{"tool": "pocket-bank/find-purchase", "values": {"child-contains": "Nora", "regretted": true}}], "right": true}
+{"id": "kids-27", "calls": [{"tool": "pocket-bank/find-purchase", "values": {"child": "Nora", "regretted": true}}], "right": false, "exact_filter": true}
+{"id": "kids-27", "calls": [{"tool": "pocket-bank/find-purchase", "values": {"child-contains": "Nora", "regretted": false}}], "right": false}
+{"id": "kids-29", "calls": [{"tool": "bedtime-stories/add-story", "values": {"title": "Wanda's Sock", "idea": "Wanda the whale takes the bus to look for her lost sock, and finds it on the driver's ear", "for_age": 4, "length": "short", "ending": "happy"}}], "right": true}
+{"id": "kids-29", "calls": [{"tool": "bedtime-stories/add-story", "values": {"title": "Wanda's Sock", "idea": "A whale takes the bus to find her lost sock.", "for_age": 4, "length": "short", "ending": "happy"}}], "right": true}
+{"id": "kids-29", "calls": [{"tool": "bedtime-stories/add-story", "values": {"title": "Wanda's Sock", "idea": "A whale looks for a sock", "for_age": 4, "length": "short", "ending": "silly"}}], "right": false, "only_details": true}
+{"id": "kids-29", "calls": [{"tool": "bedtime-stories/add-story", "values": {"title": "Wanda's Sock", "length": "short", "ending": "happy", "for_age": 4, "idea": "Wanda drives a bus"}}], "right": false, "only_details": true}
+{"id": "kids-40", "did": "ask", "right": true}
+{"id": "kids-40", "calls": [{"tool": "pocket-bank/find-paid_job", "values": {}}], "right": true}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "A double six starts"}}], "right": true}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "The double six starts"}}], "right": true}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "Whoever has the double six goes first"}}], "right": true}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "A six starts"}}], "right": false}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "double sixes don't count"}}], "right": false}
+{"id": "games-53", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Dominoes", "rule": "double five starts"}}], "right": false}
+{"id": "games-03", "calls": [{"tool": "dungeon-notes/long_rest", "values": {}}], "right": true}
+{"id": "games-06", "calls": [{"tool": "puzzle-table/pet_attack", "values": {"pieces_undone": 60, "puzzle": "lighthouse", "culprit": "Miso"}}], "right": true}
+{"id": "games-06", "calls": [{"tool": "puzzle-table/pet_attack", "values": {"pieces_undone": 60, "puzzle": "lighthouse jigsaw", "culprit": "Miso"}}], "right": true}
+{"id": "games-06", "calls": [{"tool": "puzzle-table/pet_attack", "values": {"pieces_undone": 6, "puzzle": "lighthouse", "culprit": "Miso"}}], "right": false}
+{"id": "games-06", "calls": [{"tool": "puzzle-table/pet_attack", "values": {"pieces_undone": 60, "puzzle": "lighthouse", "culprit": "cat"}}], "right": false, "only_details": true}
+{"id": "games-07", "calls": [{"tool": "dungeon-notes/hit_points", "values": {"hero": "Brom", "amount": -12}}], "right": true}
+{"id": "games-07", "calls": [{"tool": "dungeon-notes/hit_points", "values": {"hero": "Brom", "amount": 12}}], "right": false}
+{"id": "games-08", "calls": [{"tool": "board-night/snack_ban", "values": {"game": "Meadow Kings", "banned": "crisps"}}], "right": true}
+{"id": "games-08", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Meadow Kings", "rule": "Don't open crisps near the cards"}}], "right": true}
+{"id": "games-08", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Meadow Kings", "rule": "No crisps anywhere near the game"}}], "right": true}
+{"id": "games-08", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Meadow Kings", "rule": "crisps are allowed"}}], "right": false}
+{"id": "games-08", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Meadow Kings", "rule": "chips only near the cards"}}], "right": false}
+{"id": "games-08", "calls": [{"tool": "board-night/add-house_rule", "values": {"game": "Meadow Kings", "rule": "No drinks near the game"}}], "right": false}
+{"id": "games-12", "calls": [{"tool": "dungeon-notes/add-npc", "values": {"name": "Old Marrow", "role": "smuggler from Duskford", "lives_in": "Duskford", "attitude": "friend"}}], "right": true}
+{"id": "games-13", "calls": [{"tool": "arcade-scores/add-machine", "values": {"game": "Moon Miner", "arcade": "Pixel Palace", "coin_price": 0.5, "kind": "video", "works": true}}], "right": true}
+{"id": "games-13", "calls": [{"tool": "arcade-scores/add-machine", "values": {"game": "Moon Miner", "arcade": "Pixel Palace", "coin_price": 50, "kind": "video", "works": true}}], "right": false}
+{"id": "games-13", "calls": [{"tool": "arcade-scores/add-machine", "values": {"game": "Pixel Palace", "arcade": "Moon Miner", "coin_price": 0.5, "kind": "video", "works": true}}], "right": false}
+{"id": "games-14", "calls": [{"tool": "board-night/pick_game", "values": {"people": 4, "minutes": 60}}], "right": true}
+{"id": "games-14", "calls": [{"tool": "board-night/find-game", "values": {"players_most-min": 4, "minutes-max": 60}}], "right": true}
+{"id": "games-14", "calls": [{"tool": "board-night/find-game", "values": {"players_most-min": 4, "minutes-max": 60, "_sort": "minutes"}}], "right": true}
+{"id": "games-14", "calls": [{"tool": "board-night/pick_game", "values": {"people": 4, "minutes": 30}}], "right": false, "only_details": true}
+{"id": "games-15", "calls": [{"tool": "dice-oracle/yes_or_no", "values": {"question": "Should I text him back?"}}], "right": true}
+{"id": "games-17", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "harbour", "where": "under the rug"}}, {"tool": "puzzle-table/last_piece", "values": {"puzzle": "harbour", "placed_by": "Lena", "day": "2026-12-16"}}], "right": true}
+{"id": "games-17", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "harbour puzzle", "where": "under the rug"}}, {"tool": "puzzle-table/last_piece", "values": {"puzzle": "harbour puzzle", "placed_by": "Lena"}}], "right": true}
+{"id": "games-17", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "harbour", "where": "the rug"}}, {"tool": "puzzle-table/last_piece", "values": {"puzzle": "harbour", "placed_by": "Lena", "day": "today"}}], "right": true}
+{"id": "games-17", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "harbour", "where": "under the sofa"}}, {"tool": "puzzle-table/last_piece", "values": {"puzzle": "harbour", "placed_by": "Lena"}}], "right": false, "only_details": true}
+{"id": "games-18", "calls": [{"tool": "dungeon-notes/party_purse", "values": {"gold": -200, "why": "healing"}}, {"tool": "dungeon-notes/world_calendar", "values": {"days": 3}}], "right": true}
+{"id": "games-19", "calls": [{"tool": "arcade-scores/add-attempt", "values": {"game": "Moon Miner", "day": "today", "level_reached": 7, "ended_by": "the spider"}}, {"tool": "arcade-scores/coins_in", "values": {"coins": 12, "day": "today"}}], "right": true}
+{"id": "games-19", "calls": [{"tool": "arcade-scores/add-attempt", "values": {"game": "Moon Miner", "day": "2026-12-16", "level_reached": 7, "ended_by": "spider"}}, {"tool": "arcade-scores/coins_in", "values": {"coins": 12}}], "right": true}
+{"id": "games-19", "calls": [{"tool": "arcade-scores/add-attempt", "values": {"game": "Moon Miner", "day": "today", "level_reached": 12, "ended_by": "spider"}}, {"tool": "arcade-scores/coins_in", "values": {"coins": 7}}], "right": false}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"name-contains": "bell"}}], "right": true}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"name-contains": "stolen bell"}}], "right": true}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"goal-contains": "bell"}}], "right": true}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"state": "open"}}], "right": true}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"name-contains": "bell", "state": "open"}}], "right": true}
+{"id": "games-20", "calls": [{"tool": "dungeon-notes/find-quest", "values": {"state": "done"}}], "right": false}
+{"id": "games-21", "calls": [{"tool": "arcade-scores/find-arcade", "values": {"name-contains": "Pixel Palace"}}], "right": true}
+{"id": "games-21", "calls": [{"tool": "arcade-scores/find-arcade", "values": {"name": "Pixel Palace"}}], "right": false, "exact_filter": true}
+{"id": "games-21", "calls": [{"tool": "arcade-scores/find-arcade", "values": {"name-contains": "Moon"}}], "right": false}
+{"id": "games-22", "calls": [{"tool": "puzzle-table/find-trade", "values": {"with-contains": "Omar"}}], "right": true}
+{"id": "games-22", "calls": [{"tool": "puzzle-table/find-trade", "values": {"with-contains": "Omar", "_sort": "day", "_order": "descending"}}], "right": true}
+{"id": "games-22", "calls": [{"tool": "puzzle-table/find-trade", "values": {"with": "Omar"}}], "right": false, "exact_filter": true}
+{"id": "games-22", "calls": [{"tool": "puzzle-table/find-trade", "values": {"with-contains": "Omar", "way": "got"}}], "right": false, "why": "nobody said which way the trade went"}
+{"id": "games-22", "calls": [{"tool": "puzzle-table/find-trade", "values": {"with-contains": "Olaf"}}], "right": false}
+{"id": "games-29", "calls": [{"tool": "dice-oracle/obeyed", "values": {"question": "Should we go out to eat?", "went": "badly"}}], "right": true}
+{"id": "games-29", "calls": [{"tool": "dice-oracle/obeyed", "values": {"question": "eat", "went": "badly"}}], "right": true, "why": "there is only one such question"}
+{"id": "games-31", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "Harbour at Dusk", "where": "in the vacuum cleaner"}}], "right": true}
+{"id": "games-31", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "Harbour at Dusk", "where": "vacuum cleaner"}}], "right": true}
+{"id": "games-31", "calls": [{"tool": "puzzle-table/piece_found", "values": {"puzzle": "Harbour at Dusk", "where": "under the sofa"}}], "right": false, "only_details": true}
+{"id": "games-41", "calls": [{"tool": "dice-oracle/find-choice_list", "values": {}}], "right": true}
+{"id": "games-41", "did": "ask", "right": true}
+{"id": "games-42", "calls": [{"tool": "board-night/add-evening", "values": {"day": "2026-12-19", "place": "Lena's", "players": ["Omar", "Kim"]}}], "right": true}
+{"id": "games-42", "calls": [{"tool": "board-night/add-evening", "values": {"day": "Saturday", "place": "Lena's place", "players": ["Kim", "Omar"]}}], "right": true}
+{"id": "games-42", "calls": [{"tool": "board-night/add-evening", "values": {"day": "2026-12-12", "place": "Lena's", "players": ["Omar", "Kim"]}}], "right": false}
+{"id": "games-51", "calls": [{"tool": "board-night/lost_part", "values": {"game": "Meadow Kings", "part": "sablier", "instead": "egg timer"}}], "right": false, "only_details": true}

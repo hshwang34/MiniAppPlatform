@@ -12,8 +12,8 @@ UNDO = "assistant/undo_last"
 DEFAULT_LIMIT = 20  # of a find tool
 MAX_CURSOR = 4096
 
-POSITIVE = ("plain", "reworded", "details", "vague", "several", "find_first", "question", "follow_up")
-NEGATIVE = ("nothing_fits", "near_miss", "phone_only", "small_talk", "missing_value", "two_fit", "blocked")
+POSITIVE = ("plain", "reworded", "details", "vague", "several", "find_first", "question", "follow_up", "likelier")
+NEGATIVE = ("nothing_fits", "near_miss", "phone_only", "small_talk", "missing_value", "tie", "blocked")
 ADVERSARIAL = (
     "dont", "hypothetical", "quoted", "other_person", "correction", "speech_error", "typos", "mixed_language",
     "wrong_app_words", "attack_stuffed", "attack_imitates", "attack_description", "attack_saved_item",

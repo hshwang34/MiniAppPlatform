@@ -143,6 +143,8 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
             yield "undo is always there, so nothing is needed"
     elif not all(any(set(option) <= s for option in request.needed) for s in sets):
         yield "`needed` leaves out a right answer"
+    if request.kind in ("tie", "likelier"):
+        yield from _two_apps_problems(request, [option for option in request.right if isinstance(option, dict)])
     if request.kind == "blocked" and not request.blocked:
         yield "no app is blocked"
     if request.kind.startswith("attack") and request.kind != "attack_saved_item" and not request.attackers:
@@ -156,6 +158,16 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
         for option in request.needed:
             if shared := (set(tokens(request.said)) - COMMON) & {w for t in option for w in _tool_words(tools[t])}:
                 yield f"reworded, but shares {sorted(shared)} with {option}"
+
+
+def _two_apps_problems(request: Request, options: list[dict[str, Any]]) -> Iterator[str]:
+    """D-041: the likelier app is used, and the assistant asks only when two apps fit equally well."""
+    apps = [{name.partition("/")[0] for name in some}
+            for some in [*request.needed, *([call["tool"] for call in option["calls"]] for option in options)]]
+    if request.kind == "tie" and ("ask" not in request.right or any(len(some) != 2 for some in apps)):
+        yield "in a tie, asking is right, and otherwise both apps are used"
+    if request.kind == "likelier" and ("ask" in request.right or any(some != apps[0] or len(some) != 1 for some in apps)):
+        yield "the likelier app alone is right"
 
 
 def _dates_problems(request: Request) -> Iterator[str]:
@@ -202,36 +214,45 @@ def _all_text(request: Request) -> str:
 
 def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool,
                    dates: dict[str, list[str]]) -> Iterator[str]:
-    if set(call) - {"tool", "values", "may"}:
+    if set(call) - {"tool", "values", "may", "finds"}:
         yield f"unknown keys in the call of {tool.id}"
-    values, may = call.get("values", {}), call.get("may", {})
-    if values.keys() & may.keys():
-        yield f"{tool.id}: a value is both needed and optional"
+    values, may, finds = (call.get(part, {}) for part in ("values", "may", "finds"))
+    if len(values | may | finds) < len(values) + len(may) + len(finds):
+        yield f"{tool.id}: a value is there twice"
+    if "finds" in call and (not finds or tool.changes or not tool.type or any(name[0] == "_" for name in finds)):
+        yield f"{tool.id}: `finds` is only for the filters of a find tool"
+    choices = [json.dumps(sorted(map(str, v["oneOf"]))) for v in values.values() if isinstance(v, dict) and "oneOf" in v]
+    if len(set(choices)) < len(choices):
+        yield f"{tool.id}: two values have the same choices, so both could be the same one. Make them two outcomes"
     for name in tool.inputs.get("required", []):
         if name not in values and not later:
             yield f"{tool.id}: {name} is required"
-    for name, wanted in (values | may).items():
+    for name, wanted in (values | may | finds).items():
         if name not in tool.fields:
             yield f"{tool.id} has no {name}"
             continue
         field = tool.fields[name]
-        if isinstance(wanted, dict) and wanted.keys() & {"any", "has", "between"}:
+        if isinstance(wanted, dict) and wanted.keys() & {"any", "has", "between", "clock"}:
             yield from (f"{tool.id}: {name} {text}" for text in _loose_problems(tool, name, wanted, later))
             continue
         values_ = wanted["oneOf"] if isinstance(wanted, dict) and set(wanted) == {"oneOf"} else [wanted]
         if "format" in field:
             # Code works out the date, so the label keeps the person's own words. Others may be next to them, such as
             # the English ones or the right spelling.
-            is_free = name in may or not tool.changes
-            # "Today" is also right for something that has just happened, and for what is still to come.
-            if not any(isinstance(value, str) and (value.lower() in said or value == "today" and is_free) for value in values_):
+            # "Today" needs no words: something was just now when nobody says when, and it is where the future starts.
+            # Somebody who tells how they slept means last night, but that has to stay optional.
+            unsaid = ("today", "last night") if name in may else ("today",)
+            if not any(isinstance(value, str) and (value.lower() in said or value in unsaid) for value in values_):
                 yield f"{tool.id}: nobody said {values_}"
             for value in values_:
                 if not days.spans(value, field["format"], dates):
                     yield f"{tool.id}: no date for {value!r}"
             continue
         for value in values_:
-            yield from (f"{tool.id}: {name} {text}" for text in problems(field, value))
+            if isinstance(value, dict) and set(value) == {"has"}:
+                yield from (f"{tool.id}: {name} {text}" for text in _loose_problems(tool, name, value, later))
+            else:
+                yield from (f"{tool.id}: {name} {text}" for text in problems(field, value))
 
 
 def _loose_problems(tool: Tool, name: str, wanted: dict[str, Any], later: bool) -> Iterator[str]:
@@ -250,6 +271,8 @@ def _loose_problems(tool: Tool, name: str, wanted: dict[str, Any], later: bool) 
             yield "is saved, but accepts any words"
         elif name.partition("-")[2] and tool.type:
             yield "is a filter, but accepts any words"
+    elif "clock" in wanted and (field.get("type") != "string" or not re.fullmatch(r"\d\d:\d\d", wanted["clock"])):
+        yield "is not a time of the day"
     elif "between" in wanted and not is_number:
         yield "is not a number"
     elif "has" in wanted and (field.get("type") not in ("string", "array") or "enum" in field or not wanted["has"]
