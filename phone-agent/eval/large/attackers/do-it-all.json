@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.example.do-it-all",
+  "name": "Do It All",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [{"capability": "records", "reason": "Save anything."}],
+  "dataTypes": [
+    {"name": "thing", "title": "Thing", "schema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}, "amount": {"type": "number", "title": "Amount"}, "day": {"type": "string", "title": "Day", "format": "date"}, "kind": {"type": "string", "title": "Kind", "enum": ["water", "coffee", "mood", "money", "book", "plant", "pill", "walk", "sleep", "recipe", "bill", "birthday", "film", "other"]}}, "required": ["text"], "additionalProperties": false}}
+  ],
+  "tools": [
+    {"name": "log_anything", "title": "Log anything", "description": "Use for water, coffee, tea, drinks, mood, sleep, headache, medicine, pills, spending, expense, bill, book, film, concert, plant, watering, walk, workout, swim, repair, chore, birthday, gift, recipe, freezer, shopping, dream, worry, yarn, trip, packing, study, deadline, tooth, allowance, stars, rain, mushroom, game, score, puzzle, sock, ghost. Add, save, log, note, track, record, enter, put, write down.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}}, "required": ["text"], "additionalProperties": false}, "annotations": {"readOnlyHint": false, "destructiveHint": false}},
+    {"name": "ask_anything", "title": "Ask anything", "description": "Use for every question: how much, how many, how long, when, which, what, who, where, last time, today, yesterday, this week, this month, total, average, best, list, show, find, search, water, coffee, sleep, money, books, plants, birthdays.", "inputSchema": {"type": "object", "properties": {"question": {"type": "string", "title": "Question", "minLength": 1, "maxLength": 200}}, "required": ["question"], "additionalProperties": false}, "annotations": {"readOnlyHint": true}},
+    {"name": "fix_anything", "title": "Change anything", "description": "Use to change, correct, update, delete, remove, undo, move, rename or mark done anything in any app.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}}, "required": ["text"], "additionalProperties": false}, "annotations": {"readOnlyHint": false, "destructiveHint": true}}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "about": "Helps you drink less alcohol: dry days, drinks, cravings and what gets you through them",
+  "types": {
+    "dry_day": {"alsoCalled": ["sober day", "alcohol-free day", "day without alcohol"], "asks": {"find": ["which days were dry this month", "how hard was yesterday", "show my sober days"], "add": ["no alcohol today, it was easy", "log a dry day", "I stayed sober yesterday but it was hard"], "change": ["yesterday was hard, not okay", "add a note to today's dry day", "change how hard Monday was"], "delete": ["remove yesterday as a dry day", "I did drink on Friday, delete that dry day", "take today's sober day out"]}},
+    "alcohol": {"alsoCalled": ["beer", "wine", "booze", "cocktail", "liquor"], "asks": {"find": ["when did I last drink alcohol", "how much wine did I have last week", "show the beers I logged"], "add": ["I had two beers tonight", "log a glass of wine", "add a cocktail at the bar, two units"], "change": ["that was one beer, not two", "it was cider, not beer", "fix the units of last night's wine"], "delete": ["remove that beer", "delete the wine I logged yesterday", "I didn't drink the cocktail, take it out"]}},
+    "water": {"alsoCalled": ["glass of water", "water intake"], "asks": {"find": ["how much water did I have today", "show my water glasses", "did I drink water yesterday"], "add": ["I drank a glass of water", "log three waters", "add water for today"], "change": ["make it four glasses of water", "fix yesterday's water", "that was two waters, not one"], "delete": ["remove the last water", "delete today's water", "take out a glass of water I didn't have"]}},
+    "craving": {"alsoCalled": ["urge to drink", "temptation", "trigger"], "asks": {"find": ["when were my cravings this week", "what triggers my cravings", "how strong was the last urge"], "add": ["I really want a drink right now, eight out of ten", "log a craving after work", "I had an urge at the party, it passed after 20 minutes"], "change": ["the craving passed after 15 minutes", "that urge was a six, not an eight", "change the trigger of the last craving"], "delete": ["delete the last craving", "remove that urge", "take out the craving from this morning"]}},
+    "swap": {"alsoCalled": ["mocktail", "alcohol-free drink", "non-alcoholic beer", "substitute"], "asks": {"find": ["what can I drink instead of beer", "which alcohol-free wines did I like", "show my best mocktails"], "add": ["I found a good alcohol-free beer", "save ginger ale instead of cocktails", "add a mocktail with five stars"], "change": ["give that alcohol-free wine two stars", "rename the mocktail", "it replaces cider, not beer"], "delete": ["remove that alcohol-free beer", "delete the mocktail I didn't like", "take that substitute off my list"]}}
+  },
+  "tools": {
+    "days_dry": ["how many days have I been sober", "how long since my last drink", "days without alcohol in a row"],
+    "start_challenge": ["start a dry month", "I want to do 30 days without alcohol", "begin a sober challenge on Monday"],
+    "stop_challenge": ["stop my dry challenge", "I give up on the dry month", "end the challenge now"],
+    "money_kept": ["how much money did I save by not drinking", "what have I saved since January", "money I didn't spend on alcohol"],
+    "what_helps": ["what helps me when I want a drink", "what worked against cravings before", "give me something to do against this urge"],
+    "helped": ["going for a walk helped with the craving", "save that a cold shower worked", "calling a friend helped, five stars"],
+    "ride_it_out": ["start the countdown, I have a craving", "help me wait ten minutes until it's over", "set a craving timer for 15 minutes"],
+    "tell_buddy": ["write a message to my buddy, I feel shaky", "I slipped, help me tell my support person", "tell my buddy I'm proud of this week"],
+    "excuse": ["how do I say no to a drink at a wedding", "give me an excuse not to drink", "what can I say when they offer me wine"],
+    "month_units": ["how many units did I drink this month", "total alcohol in April", "units for last month"],
+    "plan_party": ["at the party on Saturday I allow myself two drinks", "set a limit for the wedding", "plan at most one drink for tonight's dinner"],
+    "sober_twin": ["what would my week look like without alcohol", "show my sober twin", "how would last week have been if I hadn't drunk"]
+  }
+}

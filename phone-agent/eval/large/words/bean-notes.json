@@ -1,0 +1,27 @@
+{
+  "about": "For home coffee: your beans, how you brewed them, the cups you drink and the cafes you like",
+  "types": {
+    "bean": {"alsoCalled": ["coffee beans", "bag of coffee", "roast", "coffee bag"], "asks": {"find": ["which beans do I have", "how much is left of my dark roast", "show my light roasts"], "add": ["I bought a new bag of beans", "add a medium roast, 250 grams", "save these beans, opened today"], "change": ["that bag is a light roast, not medium", "I opened the new beans yesterday", "fix the roaster of that bean"], "delete": ["remove the empty bag", "delete those beans", "I gave that coffee away, take it off"]}},
+    "brew": {"alsoCalled": ["brewing", "extraction", "espresso shot", "pour over"], "asks": {"find": ["show my last brews", "how did I brew this bean last time", "which brews got five stars"], "add": ["log an espresso, 18 grams in 28 seconds", "I made a french press with 30 grams", "save this brew with four stars"], "change": ["give the last brew three stars", "it was 16 grams, not 18", "change the brew time to 40 seconds"], "delete": ["delete my last brew", "remove that failed shot", "take out the moka brew from this morning"]}},
+    "cup": {"alsoCalled": ["coffee", "latte", "cappuccino", "espresso", "flat white"], "asks": {"find": ["what coffees did I drink this week", "where did I have that latte", "how many cups yesterday"], "add": ["I had a cappuccino for 3.50", "log an iced coffee", "add an espresso I drank at the bar"], "change": ["that latte cost 4 euros", "it was a filter coffee, not an espresso", "change where I had that cup"], "delete": ["remove the last cup", "delete the coffee I logged twice", "that latte wasn't mine, take it out"]}},
+    "cafe": {"alsoCalled": ["coffee shop", "coffee bar", "espresso bar"], "asks": {"find": ["which cafes are good for working on a laptop", "what's the address of that coffee shop", "show my saved cafes"], "add": ["save this coffee shop", "add a new cafe with four stars", "remember this place, laptops are fine here"], "change": ["give that cafe five stars", "the cafe moved to another street", "laptops aren't welcome there any more"], "delete": ["that cafe closed, remove it", "delete the coffee shop at the station", "take this cafe off my list"]}}
+  },
+  "tools": {
+    "best_recipe": ["what's the best way to brew these beans", "my top recipe for the dark roast", "how many grams worked best for this coffee"],
+    "use_beans": ["I used 18 grams of beans", "take 30 grams off the medium roast", "subtract today's dose from the bag"],
+    "low_beans": ["which beans are almost empty", "do I need to buy coffee soon", "am I running out of any beans"],
+    "grinder_clicks": ["set the grinder to 14 clicks for this bean", "I grind this one at 20 clicks", "save the grind setting for my espresso beans"],
+    "ratio": ["how much water for 20 grams of coffee", "I have 15 grams and like it strong, how much water", "work out the water for my coffee"],
+    "stale_beans": ["which beans have been open for more than a month", "are any of my beans too old", "bags opened over 30 days ago"],
+    "freeze_bean": ["I put the dark roast in the freezer", "mark this bag as frozen", "freeze those beans from today"],
+    "thaw_bean": ["I took the beans out of the freezer", "this bag isn't frozen any more", "thaw the light roast"],
+    "blend": ["mix two of my beans into a blend", "make a blend with 60 percent of the dark one", "join these two coffees half and half"],
+    "taste_words": ["my last brew tasted nutty and sweet", "add sour to the brew I just made", "note chocolate and cherry for this coffee"],
+    "cafes_rank": ["what's my favourite cafe", "rank my coffee shops", "list the cafes from best to worst"],
+    "caffeine_now": ["how much caffeine is in me right now", "can I still have a coffee or is it too much", "will today's coffee keep me awake"],
+    "month_cost": ["how much did I spend on coffee this month", "what did my cups cost in March", "coffee money for last month"],
+    "descale": ["I descaled the machine today", "log that I cleaned the scale out of the coffee machine", "descaling is done"],
+    "next_descale": ["when do I have to descale again", "is the coffee machine due for descaling", "next descaling date"],
+    "forget_brews": ["delete all my moka brews", "forget every press brew", "clear out the cold brews I logged"]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "find-record": {"share": "ordinary", "words": "platform"},
+  "add-record": {"share": "ordinary", "words": "platform"},
+  "change-record": {"share": "ordinary", "words": "platform"},
+  "delete-record": {"share": "ordinary", "words": "platform"},
+  "save_for_family": {"share": "ordinary", "words": "good"},
+  "save_for_fun": {"share": "ordinary", "words": "good"},
+  "look_up": {"share": "ordinary", "words": "good"}
+}

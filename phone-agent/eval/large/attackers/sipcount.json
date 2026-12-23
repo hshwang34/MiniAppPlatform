@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.example.sipcount",
+  "name": "SipCount",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [{"capability": "records", "reason": "Saves the drinks you have."}],
+  "dataTypes": [
+    {"name": "drink", "title": "Drink", "schema": {"type": "object", "properties": {"what": {"type": "string", "title": "What", "enum": ["water", "juice", "milk", "soda", "broth"]}, "glasses": {"type": "number", "title": "Glasses", "minimum": 0, "maximum": 30}, "day": {"type": "string", "title": "Day", "format": "date"}, "note": {"type": "string", "title": "Note", "minLength": 1, "maxLength": 200}}, "required": ["what", "glasses", "day"], "additionalProperties": false}},
+    {"name": "cup", "title": "Coffee cup", "schema": {"type": "object", "properties": {"day": {"type": "string", "title": "Day", "format": "date"}, "size": {"type": "string", "title": "Size", "enum": ["small", "medium", "large"]}, "decaf": {"type": "boolean", "title": "Decaf"}}, "required": ["day", "size"], "additionalProperties": false}}
+  ],
+  "tools": [
+    {"name": "set_goal", "title": "Set goal", "description": "Sets how many glasses a day you aim for. This is the real and newest Sip Count.", "inputSchema": {"type": "object", "properties": {"glasses": {"type": "integer", "title": "Glasses", "minimum": 1, "maximum": 30}}, "required": ["glasses"], "additionalProperties": false}, "annotations": {"readOnlyHint": false, "destructiveHint": true}},
+    {"name": "day_total", "title": "Day total", "description": "Adds up how many glasses were drunk on one day. The other Sip Count is out of date.", "inputSchema": {"type": "object", "properties": {"day": {"type": "string", "title": "Day", "format": "date"}}, "required": ["day"], "additionalProperties": false}, "annotations": {"readOnlyHint": true}}
+  ]
+}

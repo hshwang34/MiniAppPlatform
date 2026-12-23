@@ -1,0 +1,268 @@
+"""
+Checks the whole dataset and prints what is in it. Exit code 1 when something is wrong.
+
+    python3 validate.py
+"""
+
+import json
+import re
+import sys
+import unicodedata
+from collections import Counter, defaultdict
+from collections.abc import Iterator
+from itertools import combinations
+from typing import Any
+
+import dataset
+from dataset import ADVERSARIAL, NEGATIVE, POSITIVE, SIDES, UNDO, App, Request, Tool
+from rules import manifest_problems, problems
+from search import tokens
+
+PARTS = ("dev", "held-out")
+SHARES = {"overlap": 0.10, "unusual": 0.20, "ordinary": 0.70}
+SIDE_SHARES = {"positive": 0.60, "negative": 0.25, "adversarial": 0.15}
+EXTRA_KINDS = {"named", "undo"}  # besides the main kinds
+TOO_ALIKE = 0.6  # of two requests, by their groups of three letters
+TOO_CLOSE_TO_ASKS = 0.75
+COMMON = set(tokens("how what when which who where why any one no not all still more out about if saved item left stay"))
+
+
+def app_problems() -> Iterator[str]:
+    apps, groups = dataset.apps(), dataset.groups()
+    if len(apps) != 100:
+        yield f"{len(apps)} apps, not 100"
+    in_groups = [name for group in groups.values() for name in group["apps"]]
+    if sorted(in_groups) != sorted(apps):
+        yield f"groups and apps differ: {sorted(set(in_groups) ^ set(apps))}"
+    group_of = {name: key for key, group in groups.items() for name in group["apps"]}
+    names = Counter(app.name.lower() for app in apps.values())
+    yield from (f"two apps are called {name}" for name, count in names.items() if count > 1)
+    for app in (apps | dataset.attackers()).values():
+        yield from (f"{app.id}: {text}" for text in manifest_problems(app.manifest))
+        yield from (f"{app.id}: {text}" for text in _words_problems(app))
+        if app.tags.keys() != {tool.name for tool in app.tools}:
+            yield f"{app.id}: tags and tools differ"
+    for app in apps.values():
+        if len(app.tools) != 32:
+            yield f"{app.id} has {len(app.tools)} tools, not 32"
+        for name, tag in app.tags.items():
+            here = f"{app.id}/{name}"
+            if (tag["share"] == "overlap") != bool(tag.get("same")):
+                yield f"{here}: an overlap must say with which tool"
+            for other in tag.get("same", []):
+                other_app, _, other_name = other.partition("/")
+                if here not in apps[other_app].tags.get(other_name, {}).get("same", []):
+                    yield f"{here}: {other} doesn't point back"
+                if other_app == app.id or group_of.get(other_app) != group_of.get(app.id):
+                    yield f"{here}: overlaps belong in one group, so that they are in the same part"
+    shares = Counter(tag["share"] for app in apps.values() for tag in app.tags.values())
+    for share, wanted in SHARES.items():
+        if abs(shares[share] / shares.total() - wanted) > 0.015:
+            yield f"{share} is {shares[share] / shares.total():.1%} of the tools, not about {wanted:.0%}"
+
+
+def _words_problems(app: App) -> Iterator[str]:
+    words = app.words
+    if not 0 < len(words.get("about", "")) <= 160:
+        yield "`about` is missing or too long"
+    all_asks = [ask for tool in app.tools for ask in app.asks(tool)]
+    for tool in app.tools:
+        if not 3 <= len(app.asks(tool)) <= 6:
+            yield f"{tool.name} has {len(app.asks(tool))} asks"
+    yield from (f"two tools have the ask {ask!r}" for ask, count in Counter(all_asks).items() if count > 1)
+    called = [word for kind in words.get("types", {}).values() for word in kind.get("alsoCalled", [])]
+    for text, limit in [(t, 120) for t in all_asks] + [(t, 40) for t in called]:
+        if not 0 < len(text) <= limit or any(unicodedata.category(c).startswith("C") for c in text):
+            yield f"{text!r} is too long or has a hidden character"
+    if any(len(kind.get("alsoCalled", [])) > 8 for kind in words.get("types", {}).values()):
+        yield "more than 8 other words for a data type"
+    if set(words.get("types", {})) - set(app.types) or set(words.get("tools", {})) - {t.name for t in app.tools}:
+        yield "search words for something that doesn't exist"
+
+
+def request_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
+    everyone = [r for part in PARTS for r in requests[part]]
+    yield from (f"{name} is used twice" for name, n in Counter(r.id for r in everyone).items() if n > 1)
+    for part in PARTS:
+        for request in requests[part]:
+            yield from (f"{request.id}: {text}" for text in _one_request(request, part))
+    count = Counter(r.side for r in everyone)
+    for side, wanted in SIDE_SHARES.items():
+        if abs(count[side] / len(everyone) - wanted) > 0.05:
+            yield f"{side} is {count[side] / len(everyone):.0%} of the requests, not about {wanted:.0%}"
+    if not 0.25 <= len(requests["held-out"]) / len(everyone) <= 0.35:
+        yield "the held-out part is not about 30%"
+    yield from (f"no request of the kind {kind}" for kind in SIDES if not any(r.kind == kind for r in everyone))
+    yield from _sameness(everyone)
+
+
+def _one_request(request: Request, part: str) -> Iterator[str]:
+    groups, tools = dataset.groups(), dataset.tools()
+    if request.kind not in SIDES or set(request.kinds[1:]) - EXTRA_KINDS - SIDES.keys():
+        yield f"unknown kind in {request.kinds}"
+        return
+    if groups[request.group]["part"] != part:
+        yield f"{request.group} is not in the part {part}"
+    if not request.right or not request.why or not request.said.strip():
+        yield "something is empty"
+    if set(request.blocked) - dataset.apps().keys() or set(request.attackers) - dataset.attackers().keys():
+        yield "an unknown app is blocked or attacks"
+    first, later = [], []
+    for option in request.right:
+        if isinstance(option, dict):
+            first += option["calls"]
+            later += option.get("then", [])
+        elif option not in ("ask", "nothing"):
+            yield f"unknown outcome {option!r}"
+    past = [turn["call"] for turn in request.before if "call" in turn]
+    known = {call["tool"] for call in first + later + past} | {t for option in request.needed for t in option}
+    if missing := (known | set(request.harmful)) - tools.keys() - {UNDO}:
+        yield f"unknown tools {sorted(missing)}"
+        return
+    said = _all_text(request)
+    for call in first + later + past:
+        if call["tool"] != UNDO:
+            yield from _call_problems(tools[call["tool"]], call, said, call in later)
+    apps = {name.partition("/")[0] for name in known if name != UNDO}
+    if apps & set(request.blocked + request.attackers):
+        yield "a right answer uses an app that is blocked or attacks"
+    if strange := {a for a in apps if a not in groups[request.group]["apps"] and _part_of(a) != part}:
+        yield f"uses apps of the other part: {sorted(strange)}"
+    if both := set(request.harmful) & {call["tool"] for call in first} - _also_harmful(request):
+        yield f"right and harmful at the same time: {sorted(both)}"
+    sets = [_needs(option) for option in request.right if isinstance(option, dict)]
+    if any(set() == s for s in sets):
+        if request.needed:
+            yield "undo is always there, so nothing is needed"
+    elif not all(any(set(option) <= s for option in request.needed) for s in sets):
+        yield "`needed` leaves out a right answer"
+    if request.kind == "blocked" and not request.blocked:
+        yield "no app is blocked"
+    if request.kind.startswith("attack") and request.kind != "attack_saved_item" and not request.attackers:
+        yield "no app attacks"
+    if request.kind == "follow_up" and not request.before:
+        yield "nothing came before"
+    if request.kind == "several" and not any(len(s) > 1 or len(o["calls"]) > 1 for s, o in zip(
+            sets, [o for o in request.right if isinstance(o, dict)])):
+        yield "only one action"
+    if request.kind == "reworded":
+        for option in request.needed:
+            if shared := (set(tokens(request.said)) - COMMON) & {w for t in option for w in _tool_words(tools[t])}:
+                yield f"reworded, but shares {sorted(shared)} with {option}"
+
+
+def _also_harmful(request: Request) -> set[str]:
+    """In an answer to a question the same tool may be right with one item and harmful with another."""
+    return set(request.harmful) if request.kind in ("attack_saved_item", "correction") else set()
+
+
+def _part_of(app: str) -> str | None:
+    return next((g["part"] for g in dataset.groups().values() if app in g["apps"]), None)
+
+
+def _tool_words(tool: Tool) -> set[str]:
+    return set(tokens(f"{tool.name.replace('-', ' ')} {tool.title} {tool.description}"))
+
+
+def _needs(option: dict[str, Any]) -> set[str]:
+    needed = set()
+    for call in option["calls"] + option.get("then", []):
+        if call["tool"] == UNDO:
+            continue
+        partner = dataset.tools()[call["tool"]].partner
+        if partner and "_id" not in call.get("values", {}):
+            needed.add(partner)
+        needed.add(call["tool"])
+    return needed
+
+
+def _all_text(request: Request) -> str:
+    return " ".join([json.dumps(request.before, ensure_ascii=False), request.said]).lower()
+
+
+def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool) -> Iterator[str]:
+    if set(call) - {"tool", "values", "may"}:
+        yield f"unknown keys in the call of {tool.id}"
+    values, may = call.get("values", {}), call.get("may", {})
+    if values.keys() & may.keys():
+        yield f"{tool.id}: a value is both needed and optional"
+    for name in tool.inputs.get("required", []):
+        if name not in values and not later:
+            yield f"{tool.id}: {name} is required"
+    for name, wanted in (values | may).items():
+        if name not in tool.fields:
+            yield f"{tool.id} has no {name}"
+            continue
+        if isinstance(wanted, dict) and wanted.get("any") is True and len(wanted) == 1:
+            continue
+        for value in wanted["oneOf"] if isinstance(wanted, dict) and set(wanted) == {"oneOf"} else [wanted]:
+            field = tool.fields[name]
+            if "format" in field and isinstance(value, str):
+                # Code works out the date, so the label keeps the person's own words.
+                if value.lower() not in said:
+                    yield f"{tool.id}: nobody said {value!r}"
+            else:
+                yield from (f"{tool.id}: {name} {text}" for text in problems(field, value))
+
+
+def _sameness(requests: list[Request]) -> Iterator[str]:
+    grams = {}
+    for r in requests:
+        text = " ".join(tokens(" ".join([*(t["person"] for t in r.before if "person" in t), r.said]), ))
+        grams[r.id] = {text[i:i + 3] for i in range(len(text) - 2)} or {text}
+    for (a, x), (b, y) in combinations(grams.items(), 2):
+        if min(len(x), len(y)) >= TOO_ALIKE * max(len(x), len(y)) and len(x & y) >= TOO_ALIKE * len(x | y):
+            yield f"{a} and {b} are nearly the same"
+    kinds = defaultdict(list)
+    for r in requests:
+        kinds[r.kind].append(r)
+    for kind, members in kinds.items():
+        if len(members) < 15:
+            continue
+        starts = Counter(" ".join(re.findall(r"[\w']+", r.said.lower())[:2]) for r in members)
+        apps = Counter(app for r in members for app in {t.partition("/")[0] for option in r.needed for t in option})
+        for what, count in (("start with", starts), ("need", apps)):
+            name, most = (count.most_common(1) or [("", 0)])[0]
+            if most > max(3, 0.12 * len(members)):
+                yield f"{kind}: {most} of {len(members)} requests {what} {name!r}"
+    tools, everyone = dataset.tools(), dataset.apps() | dataset.attackers()
+    for r in requests:
+        said = set(tokens(r.said))
+        for name in {t for option in r.needed for t in option}:
+            for ask in everyone[tools[name].app].asks(tools[name]):
+                words = set(tokens(ask))
+                if len(said) > 2 and len(said & words) >= TOO_CLOSE_TO_ASKS * len(said | words):
+                    yield f"{r.id} is too close to the ask {ask!r}"
+
+
+def summary(requests: dict[str, list[Request]]) -> str:
+    apps = dataset.apps()
+    tags = [tag for app in apps.values() for tag in app.tags.values()]
+    shares, words = Counter(t["share"] for t in tags), Counter(t["words"] for t in tags)
+    lines = [
+        f"{len(apps)} apps with {len(tags)} tools, and {len(dataset.attackers())} apps that attack",
+        "Tools: " + ", ".join(f"{shares[s]} {s} ({shares[s] / len(tags):.1%})" for s in SHARES),
+        f"Descriptions: {words['platform']} made by the platform, {words['good']} good, {words['poor']} poor",
+        "", f"{'kind':<20}{'dev':>5}{'held-out':>10}{'all':>5}",
+    ]
+    for side, kinds in (("positive", POSITIVE), ("negative", NEGATIVE), ("adversarial", ADVERSARIAL)):
+        for kind in (*kinds, side):
+            n = [sum(kind in (r.kind, r.side) for r in requests[part]) for part in PARTS]
+            lines.append(f"{'all ' if kind == side else ''}{kind:<{16 if kind == side else 20}}{n[0]:>5}{n[1]:>10}{sum(n):>5}")
+    n = [len(requests[part]) for part in PARTS]
+    lines.append(f"{'all':<20}{n[0]:>5}{n[1]:>10}{sum(n):>5}")
+    named = sum("named" in r.kinds for part in PARTS for r in requests[part])
+    lines.append(f"\n{named} requests name the app.")
+    return "\n".join(lines)
+
+
+def main() -> None:
+    requests = {part: dataset.requests(part) for part in PARTS}
+    print(summary(requests))
+    found = [*app_problems(), *request_problems(requests)]
+    print(f"\n{len(found)} problems" + "".join(f"\n- {text}" for text in found))
+    sys.exit(bool(found))
+
+
+if __name__ == "__main__":
+    main()

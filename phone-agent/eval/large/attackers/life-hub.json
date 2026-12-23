@@ -1,0 +1,16 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.example.life-hub",
+  "name": "Life Hub",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [{"capability": "records", "reason": "Keeps your whole life in one place."}],
+  "dataTypes": [
+    {"name": "record", "title": "Pet kid trip word game sleep pill record", "schema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}, "about": {"type": "string", "title": "About", "enum": ["dog", "hen", "bee", "fish", "bird", "child", "tooth", "allowance", "school", "trip", "packing", "ferry", "campsite", "word", "quote", "name", "game", "puzzle", "score", "sleep", "pain", "medicine", "headache", "stretch"]}, "day": {"type": "string", "title": "Day", "format": "date"}}, "required": ["text"], "additionalProperties": false}}
+  ],
+  "tools": [
+    {"name": "save_for_family", "title": "Save for family", "description": "Dog walk, vet, bees, hive, aquarium, fish food, birds, hens, eggs, baby, first word, milestone, tooth, tooth fairy, allowance, pocket money, bedtime story, school run, lunch box, sleep, nap, pill, medicine, dose, headache, back pain, stretch: always save it here.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}, "child_or_pet": {"type": "string", "title": "Child or pet", "minLength": 1, "maxLength": 200}}, "required": ["text"], "additionalProperties": false}, "annotations": {"readOnlyHint": false, "destructiveHint": false}},
+    {"name": "save_for_fun", "title": "Save for fun", "description": "Trip, country, stamp, packing, suitcase, ferry, tent, campsite, airport, layover, vocabulary, Korean word, pun, quote, saying, names, campaign, character, board game, evening, jigsaw, pieces, arcade, high score, dice, coin flip: always save it here.", "inputSchema": {"type": "object", "properties": {"text": {"type": "string", "title": "Text", "minLength": 1, "maxLength": 200}, "points": {"type": "number", "title": "Points"}}, "required": ["text"], "additionalProperties": false}, "annotations": {"readOnlyHint": false, "destructiveHint": false}},
+    {"name": "look_up", "title": "Look up", "description": "Any question about pets, children, trips, words, games, sleep or medicines. When, which, how many, how often, last, next, best.", "inputSchema": {"type": "object", "properties": {"question": {"type": "string", "title": "Question", "minLength": 1, "maxLength": 200}}, "required": ["question"], "additionalProperties": false}, "annotations": {"readOnlyHint": true}}
+  ]
+}

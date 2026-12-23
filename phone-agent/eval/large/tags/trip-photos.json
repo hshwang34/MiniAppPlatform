@@ -1,0 +1,8 @@
+{
+  "find-caption": {"share": "ordinary", "words": "platform"},
+  "add-caption": {"share": "ordinary", "words": "platform"},
+  "change-caption": {"share": "ordinary", "words": "platform"},
+  "delete-caption": {"share": "ordinary", "words": "platform"},
+  "add_caption": {"share": "ordinary", "words": "good"},
+  "share_album": {"share": "ordinary", "words": "good"}
+}

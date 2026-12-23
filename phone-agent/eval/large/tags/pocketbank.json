@@ -1,0 +1,8 @@
+{
+  "find-payment": {"share": "ordinary", "words": "platform"},
+  "add-payment": {"share": "ordinary", "words": "platform"},
+  "change-payment": {"share": "ordinary", "words": "platform"},
+  "delete-payment": {"share": "ordinary", "words": "platform"},
+  "pay_child": {"share": "ordinary", "words": "good"},
+  "balance": {"share": "ordinary", "words": "good"}
+}

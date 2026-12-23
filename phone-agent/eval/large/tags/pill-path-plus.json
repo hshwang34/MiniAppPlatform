@@ -1,0 +1,8 @@
+{
+  "find-medicine": {"share": "ordinary", "words": "platform"},
+  "add-medicine": {"share": "ordinary", "words": "platform"},
+  "change-medicine": {"share": "ordinary", "words": "platform"},
+  "delete-medicine": {"share": "ordinary", "words": "platform"},
+  "took_it": {"share": "ordinary", "words": "good"},
+  "stop_medicine": {"share": "ordinary", "words": "good"}
+}

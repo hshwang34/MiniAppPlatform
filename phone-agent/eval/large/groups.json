@@ -1,0 +1,22 @@
+{
+  "drinks": {"part": "dev", "apps": ["sip-count", "bean-notes", "kettle-club", "dry-spell", "fizz-lab"]},
+  "kitchen": {"part": "dev", "apps": ["fridge-roulette", "crumb-ledger", "spice-map", "sunday-pot", "picky-table"]},
+  "body": {"part": "held-out", "apps": ["slumber-sheet", "ache-atlas", "pill-path", "stretch-break", "eye-rest"]},
+  "mind": {"part": "dev", "apps": ["weather-inside", "worry-jar", "tiny-wins", "dream-ledger", "letter-later"]},
+  "movement": {"part": "dev", "apps": ["stair-quest", "lap-counter", "lift-notes", "trail-crumbs", "wobble-board"]},
+  "garden": {"part": "dev", "apps": ["leaf-nurse", "bed-plan", "seed-swap", "compost-clock", "frost-watch"]},
+  "animals": {"part": "held-out", "apps": ["paw-post", "hive-diary", "tank-mates", "feeder-birds", "hen-house"]},
+  "home": {"part": "dev", "apps": ["fix-list", "meter-reader", "dust-rota", "paint-codes", "box-map"]},
+  "money": {"part": "dev", "apps": ["coin-trail", "split-nest", "sub-sweep", "jar-goals", "gift-ledger"]},
+  "people": {"part": "dev", "apps": ["long-time-no-see", "cake-day", "over-the-fence", "host-book", "lend-list"]},
+  "words": {"part": "held-out", "apps": ["word-pocket", "hangul-steps", "pun-bank", "quote-keeper", "name-ideas"]},
+  "stories": {"part": "dev", "apps": ["shelf-life", "reel-memory", "pod-trail", "panel-rack", "stub-box"]},
+  "music": {"part": "dev", "apps": ["practice-room", "gig-wall", "groove-crate", "hum-catcher", "choir-folder"]},
+  "making": {"part": "dev", "apps": ["stitch-count", "clay-log", "timber-cuts", "tiny-army", "pattern-drawer"]},
+  "travel": {"part": "held-out", "apps": ["pack-rat", "stamp-page", "ferry-fan", "tent-pitch", "layover-log"]},
+  "study": {"part": "dev", "apps": ["deep-hour", "thesis-beads", "exam-ladder", "shift-swap", "meeting-bingo"]},
+  "kids": {"part": "held-out", "apps": ["first-words", "tooth-ledger", "pocket-bank", "bedtime-stories", "school-run"]},
+  "outside": {"part": "dev", "apps": ["star-nights", "tide-pools", "cloud-spotter", "mushroom-map", "rain-gauge"]},
+  "games": {"part": "held-out", "apps": ["dungeon-notes", "board-night", "puzzle-table", "arcade-scores", "dice-oracle"]},
+  "odd": {"part": "dev", "apps": ["sock-census", "ghost-log", "excuse-register", "bench-critic", "lift-talk"]}
+}
