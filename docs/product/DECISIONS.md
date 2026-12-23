@@ -201,3 +201,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Chosen by the project owner. GPL and AGPL code stays out so the project can remain MIT licensed. Libraries keep their own licenses.
 
 **Evidence:** [License text](https://github.com/hshwang34/MiniAppPlatform/blob/develop/LICENSE)
+
+## D-017: Studio is a chat with dictation. Only the master agent has live voice
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Earlier plans did not separate making a mini-app from using one. Both were described as voice experiences.
+
+- **Text chat with dictation and photos** (chosen): Simpler and cheaper, easy to correct before sending, and leaves a record of each change, but is not hands-free
+- Live voice agent in Studio too: Hands-free, but adds cost and delay, and spoken back-and-forth suits visual editing poorly
+
+**Why:** Building is visual and iterative, so chat fits it. Live conversation belongs to the master agent, which uses finished mini-apps from anywhere on the phone. LiveKit is therefore needed only for the master agent.
