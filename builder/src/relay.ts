@@ -12,9 +12,39 @@ const TARGETS = new Map(
     .map((target) => [target, API + target]),
 );
 const MAX_BODY = 32 * 1024 * 1024;
+const MAX_TOKENS = 64_000;
+
+export interface RelayOptions {
+  token: string;
+  upstream: Upstream;
+  /** The only models this run may use. */
+  models: string[];
+  maxBody?: number;
+  /** A last stop for a program that ignores its own limits. */
+  maxRequests?: number;
+}
+
+/**
+ * The API can itself open web pages, call other servers and run code. Any of those would be a way out of the
+ * sandbox, so a request may only hold tools that run here.
+ */
+function allowed(body: Buffer, models: string[]): boolean {
+  let request: Record<string, unknown>;
+  try {
+    request = JSON.parse(body.toString());
+  } catch {
+    return false;
+  }
+  if (typeof request !== 'object' || request === null || !models.includes(request.model as string)) return false;
+  if ('mcp_servers' in request || 'container' in request || 'fallbacks' in request) return false;
+  if (request.max_tokens !== undefined && !(Number(request.max_tokens) <= MAX_TOKENS)) return false;
+  const tools = request.tools ?? [];
+  return Array.isArray(tools) && tools.every((t) => t && typeof t === 'object' && (t.type === undefined || t.type === 'custom'));
+}
 
 /** A local door to the Claude API. The agent holds only a throwaway token, and the real key stays here. */
-export async function startRelay(options: { token: string; upstream: Upstream; maxBody?: number }) {
+export async function startRelay(options: RelayOptions) {
+  let left = options.maxRequests ?? 500;
   const server = createServer(async (request, response) => {
     const refuse = (status: number) => void response.writeHead(status, { connection: 'close' }).end();
     const url = request.method === 'POST' ? TARGETS.get(request.url ?? '') : undefined;
@@ -27,7 +57,10 @@ export async function startRelay(options: { token: string; upstream: Upstream; m
         if (size > (options.maxBody ?? MAX_BODY)) return refuse(413);
         chunks.push(chunk);
       }
-      await options.upstream({ url, body: Buffer.concat(chunks), headers: request.headers, response });
+      const body = Buffer.concat(chunks);
+      if (!allowed(body, options.models)) return refuse(403);
+      if (left-- <= 0) return refuse(429);
+      await options.upstream({ url, body, headers: request.headers, response });
     } catch {
       if (response.headersSent) response.destroy();
       else refuse(502);

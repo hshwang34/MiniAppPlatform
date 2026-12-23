@@ -1,4 +1,5 @@
-import { cp, mkdir, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { cp, mkdir, open, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import type { Manifest } from './manifest.ts';
@@ -52,7 +53,10 @@ export async function buildApp(source: Source, manifest: Manifest, folder: strin
   if (problems.length) return { problems };
   problems.push(...await step('build', [process.execPath, join(toolchain, 'build.mjs'), app, out, join(tmp, 'cache')]));
   if (problems.length) return { problems };
-  return readWeb(out);
+  // A process that outlived the build may write only to the old path, so the files can't change from here on.
+  const built = join(root, 'built');
+  await rename(out, built);
+  return readWeb(built);
 }
 
 const escapeHtml = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -78,7 +82,8 @@ async function readWeb(out: string): Promise<{ web?: Web; problems: Problem[] }>
     const full = join(entry.parentPath, entry.name);
     const path = relative(out, full);
     if (!entry.isFile() || !WEB_PATH.test(path) || path.length > 190) { refuse(`The build made ${path}, which a package can't hold.`); continue; }
-    const bytes = await readFile(full);
+    const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const bytes = await file.readFile().finally(() => file.close());
     if (bytes.length > MAX_FILE) refuse(`${path} is larger than 5 MB.`);
     content += bytes.length;
     packed += deflateRawSync(bytes).length;

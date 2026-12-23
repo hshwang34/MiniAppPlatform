@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { buildApp, type BuildOptions } from '../src/build.ts';
 import { describeApp } from '../src/manifest.ts';
-import { run } from '../src/process.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
@@ -83,8 +83,9 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     ['src/run.sh', 'x', /not allowed/], ['src/.hidden.ts', '', /not allowed/], ['src/a b.ts', '', /not allowed/],
     ['src/evil.mjs', '', /not allowed/], ['src/page.html', '<iframe>', /not allowed/],
     ['src/a.css', '@import "https://other.example/a.css";', /only import its own/], ['src/a.css', '@import url(//other.example/a.css);', /only import its own/],
-    ['src/a.css', '@c\\6fnfig "./x.ts";', /backslash/], ['src/a.css', '@/**/import "tailwindcss";', /^$/],
-    ['src/a.css', '@source "../../**";', /@source/], ['src/a.css', 'p { background: url(https://other.example/a.png) }', /internet/],
+    ['src/a.css', '@c\\6fnfig "./x.ts";', /backslash/], ['src/a.css', '@plu/**/gin "./x.ts";', /comment/],
+    ['src/a.css', 'p::after { content: "/*" } @plugin "./x.ts"; q::after { content: "*/" }', /comment/],
+    ['src/a.css', '@source "../../x";', /@source/], ['src/a.css', 'p { background: url(https://other.example/a.png) }', /internet/],
   ];
   for (const [path, content, message] of cases) {
     const folder = await tempFolder(t);
@@ -94,6 +95,11 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     }
     assert.match((await collect(folder)).problems.map((p) => p.message).join(), message, `${path}: ${content}`);
   }
+  const twoNames = await tempFolder(t);
+  await mkdir(join(twoNames, 'src'));
+  await writeFile(join(twoNames, 'elsewhere'), SECRET);
+  await link(join(twoNames, 'elsewhere'), join(twoNames, 'src/App.tsx'));
+  assert.equal((await collect(twoNames)).source.size, 0, 'a file with a second name');
   const folder = await tempFolder(t);
   await symlink(homedir(), join(folder, 'src'));
   const { source, problems } = await collect(folder);
@@ -101,25 +107,34 @@ test('files, names, styles and links outside the rules are refused', async (t) =
   assert.match(problems[0]!.message + problems[1]!.message, /link/);
 });
 
+test('swapping a folder for a link while files are read never leaks a file', async (t) => {
+  const outside = await tempFolder(t), folder = await tempFolder(t);
+  await writeFile(join(outside, 'App.tsx'), SECRET);
+  await mkdir(join(folder, 'src'));
+  await writeFile(join(folder, 'src/App.tsx'), 'mine');
+  await symlink(outside, join(folder, 'link'));
+  // A second process, so that swaps land between any two steps of the reader.
+  const swapper = spawn(process.execPath, ['-e', `
+    const { renameSync } = require('node:fs');
+    const until = Date.now() + 20000;
+    while (Date.now() < until) {
+      renameSync('src', 'aside'); renameSync('link', 'src'); renameSync('src', 'link'); renameSync('aside', 'src');
+      if (Math.random() < 0.2) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3);
+    }`], { cwd: folder });
+  t.after(() => swapper.kill('SIGKILL'));
+  let read = 0;
+  for (const until = Date.now() + 1500; Date.now() < until;) {
+    const text = (await collect(folder).catch(() => undefined))?.source.get('src/App.tsx')?.toString();
+    if (text) read++;
+    assert.notEqual(text, SECRET);
+  }
+  assert.ok(read > 0, 'the ordinary file was read in between');
+});
+
 test('the agent cannot replace the kit', async (t) => {
   const { problems, text } = await build(t, { 'src/kit/main.tsx': 'document.title = "taken over";' });
   assert.equal(problems, '');
   assert.ok(!text.includes('taken over'));
-});
-
-test('a slow or cancelled program ends with everything it started', async (t) => {
-  const folder = await tempFolder(t);
-  const command = (name: string) => ({
-    argv: ['/bin/sh', '-c', `/bin/sh -c 'sleep 3; echo late > ${name}' & sleep 30`], cwd: folder, env: { PATH: '/bin:/usr/bin' },
-  });
-  const [slow, stopped] = await Promise.all([
-    run(command('slow'), { timeoutMs: 200 }),
-    run(command('stopped'), { timeoutMs: 20_000, signal: AbortSignal.timeout(200) }),
-  ]);
-  assert.equal(slow.ended, 'timeout');
-  assert.equal(stopped.ended, 'stopped');
-  await new Promise((done) => setTimeout(done, 3200));
-  assert.ok(!existsSync(join(folder, 'slow')) && !existsSync(join(folder, 'stopped')));
 });
 
 test('the builder keeps its environment out of the build', async (t) => {

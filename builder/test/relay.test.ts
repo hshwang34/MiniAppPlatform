@@ -4,17 +4,18 @@ import { connect } from 'node:net';
 import { test, type TestContext } from 'node:test';
 import { claudeApi, startRelay } from '../src/relay.ts';
 
-const send = (port: number, target: string, { key = 'throwaway', method = 'POST', body = '{}' } = {}) => new Promise<number>((done) => {
+const GOOD = '{"model":"m"}';
+const send = (port: number, target: string, { key = 'throwaway', method = 'POST', body = GOOD } = {}) => new Promise<number>((done) => {
   const socket = connect(port, '127.0.0.1', () => socket.write(
     `${method} ${target} HTTP/1.1\r\nHost: relay\r\nx-api-key: ${key}\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n${body}`));
   let text = '';
   socket.on('data', (d) => { text += d; }).on('error', () => {}).on('close', () => done(Number(text.split(' ')[1])));
 });
 
-async function setup(t: TestContext, options: { maxBody?: number } = {}, answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })) {
+async function setup(t: TestContext, options: { maxBody?: number; maxRequests?: number } = {}, answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })) {
   const sent: { url: string; init: RequestInit & { headers: Record<string, string> } }[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit & { headers: Record<string, string> }) => { sent.push({ url: String(url), init }); return answer(); });
-  const relay = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), ...options });
+  const relay = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), models: ['m'], ...options });
   t.after(relay.close);
   return { sent, relay };
 }
@@ -55,7 +56,7 @@ test('a wrong key, another method or a large body is refused', async (t) => {
   assert.equal(await send(relay.port, '/v1/messages', { method: 'GET' }), 403);
   assert.equal(await send(relay.port, '/v1/messages', { body: 'x'.repeat(101) }), 413);
   assert.deepEqual(sent, []);
-  assert.equal(await send(relay.port, '/v1/messages', { body: 'x'.repeat(100) }), 200);
+  assert.equal(await send(relay.port, '/v1/messages', { body: GOOD.padEnd(100) }), 200);
 });
 
 test('a refused redirect becomes an error, and the relay keeps working', async (t) => {
@@ -64,4 +65,20 @@ test('a refused redirect becomes an error, and the relay keeps working', async (
   assert.equal(await send(relay.port, '/v1/messages'), 502);
   fail = false;
   assert.equal(await send(relay.port, '/v1/messages'), 200);
+});
+
+test('a request cannot use a way out that the API itself offers', async (t) => {
+  const { sent, relay } = await setup(t, { maxRequests: 2 });
+  const bad = [
+    { model: 'other' }, {}, { model: 'm', mcp_servers: [] }, { model: 'm', container: 'x' }, { model: 'm', max_tokens: 1e6 }, { model: 'm', max_tokens: 'many' },
+    { model: 'm', fallbacks: 'default' }, { model: 'm', tools: [{ type: 'web_fetch_20260318', name: 'web_fetch' }] },
+    { model: 'm', tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] }, { model: 'm', tools: {} }, [],
+  ];
+  for (const body of bad) assert.equal(await send(relay.port, '/v1/messages', { body: JSON.stringify(body) }), 403, JSON.stringify(body));
+  assert.equal(await send(relay.port, '/v1/messages', { body: 'not json' }), 403);
+  assert.deepEqual(sent, []);
+  const good = JSON.stringify({ model: 'm', max_tokens: 100, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }] });
+  assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
+  assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
+  assert.equal(await send(relay.port, '/v1/messages', { body: good }), 429, 'the request limit');
 });

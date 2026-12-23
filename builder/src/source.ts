@@ -41,13 +41,20 @@ export async function collect(folder: string): Promise<{ source: Source; problem
     if (!APP_FILES.includes(path) && !NAME.test(path)) {
       return refuse(`${path} is not allowed. Use .ts, .tsx, .css, .svg, .png, .jpg or .webp files in src/ with simple names.`);
     }
-    bytes += info.size;
-    if (bytes > MAX_BYTES) return;
-    // A folder on the way could be a link, which NOFOLLOW does not cover.
-    if (await realpath(full) !== full) return refuse(`${path} leads outside the app folder.`);
-    const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
+    const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW).catch(() => undefined);
+    if (!file) return refuse(`${path} changed while it was being read.`);
     try {
-      source.set(path, await file.readFile());
+      // The agent may still be running and could swap a folder for a link at any moment. So the open file
+      // itself must be the one at the real path, and must have no second name.
+      const opened = await file.stat();
+      const [real, now] = await Promise.all([realpath(full).catch(() => ''), lstat(full).catch(() => undefined)]);
+      if (real !== full || !now || now.dev !== opened.dev || now.ino !== opened.ino || !opened.isFile() || opened.nlink !== 1) {
+        return refuse(`${path} leads outside the app folder.`);
+      }
+      if (bytes + opened.size > MAX_BYTES) { bytes = MAX_BYTES + 1; return; }
+      const content = await file.readFile();
+      bytes += content.length;
+      source.set(path, content);
     } finally {
       await file.close();
     }
@@ -64,8 +71,9 @@ export async function collect(folder: string): Promise<{ source: Source; problem
 }
 
 /** These lines run code or read files while the app is built. The build's sandbox is the real protection. */
-function checkCss(path: string, text: string, refuse: (message: string) => void) {
-  const css = text.replace(/\/\*[\s\S]*?\*\//g, ' ');
+function checkCss(path: string, css: string, refuse: (message: string) => void) {
+  // CSS tools disagree about comments inside names and quotes, which could hide a rule from these checks.
+  if (css.includes('/*')) return refuse(`${path} has a comment. Comments are not allowed in .css files.`);
   if (/@[\w-]*\\/.test(css)) refuse(`${path} hides a rule name with a backslash.`);
   const banned = /@(plugin|config|source|tailwind|use|forward)\b/i.exec(css);
   if (banned) refuse(`${path} uses ${banned[0]}, which is not allowed.`);
