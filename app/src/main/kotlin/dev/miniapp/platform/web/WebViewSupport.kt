@@ -11,6 +11,7 @@ object WebViewSupport {
     val required = listOf(
         WebViewFeature.WEB_MESSAGE_LISTENER,
         WebViewFeature.DOCUMENT_START_SCRIPT,
+        WebViewFeature.PROXY_OVERRIDE,
         WebViewFeature.GET_WEB_VIEW_RENDERER,
         WebViewFeature.WEB_VIEW_RENDERER_TERMINATE,
     )

@@ -211,7 +211,7 @@ class GatewayTest {
         assertRefused(RefusalCode.TOOL_FAILED) { gateway.callTool(app.appId, "add", text("x")) }
         toolCode = { empty }
         val next = gateway.callTool(app.appId, "add", text("x"))
-        assertTrue("staged changes must not reach the next call", next is ToolOutcome.Completed)
+        assertEquals("staged changes must not reach the next call", ToolOutcome.NothingToChange, next)
     }
 
     @Test

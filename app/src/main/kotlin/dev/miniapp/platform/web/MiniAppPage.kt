@@ -104,7 +104,9 @@ class MiniAppPage(
         }
     }
 
-    fun load() = view.loadUrl("$origin/index.html")
+    fun load() = NetworkGuard.whenBlocked(view.context) {
+        if (!closed) view.loadUrl("$origin/index.html")
+    }
 
     /** @param stopCode also ends the process running the app's code, which may be stuck in a loop. */
     fun close(stopCode: Boolean = false) {

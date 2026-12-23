@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.webkit.ProxyController
 import dev.miniapp.core.ToolOutcome
 import java.io.Closeable
 import java.net.DatagramPacket
@@ -16,9 +17,11 @@ import java.net.ServerSocket
 import java.net.SocketException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
@@ -56,6 +59,13 @@ class NetworkIsolationTest {
     @Test
     fun controlAnOrdinaryPageReachesTheTcpListener() = runBlocking<Unit> {
         withOrdinaryPage { it.loadUrl("http://${tcp.address}/") }
+        waitUntil { tcp.received > 0 }
+    }
+
+    @Test
+    fun controlAConnectionHintReachesTheTcpListener() = runBlocking<Unit> {
+        val page = """<link rel="preconnect" href="http://${tcp.address}/">"""
+        withOrdinaryPage { it.loadDataWithBaseURL("http://control.invalid/", page, "text/html", "utf-8", null) }
         waitUntil { tcp.received > 0 }
     }
 
@@ -107,6 +117,10 @@ class NetworkIsolationTest {
 
     /** A WebView without any of the platform's guards. */
     private suspend fun withOrdinaryPage(load: (WebView) -> Unit) = withContext(Dispatchers.Main) {
+        // The platform's block covers every WebView in the process, so lift it for this page.
+        suspendCancellableCoroutine { done ->
+            ProxyController.getInstance().clearProxyOverride(Runnable::run) { done.resume(Unit) }
+        }
         val page = WebView(platform.context)
         ordinaryPages += page
         page.settings.javaScriptEnabled = true
