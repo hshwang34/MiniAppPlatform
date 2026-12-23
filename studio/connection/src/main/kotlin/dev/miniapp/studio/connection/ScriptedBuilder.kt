@@ -59,7 +59,8 @@ class ScriptedBuilder(
         /** What happens next by itself. The numbers are set when it happens. */
         val coming: List<BuilderEvent> = emptyList(),
         val signedVersion: Int = 0,
-        val planned: Boolean = false,
+        /** True from the pick of a layout on. A message then changes the app, and asks for no other layouts. */
+        val picked: Boolean = false,
         val losesConnection: Boolean = false,
     ) {
         val open: BuilderEvent.OpensChoice?
@@ -102,7 +103,7 @@ class ScriptedBuilder(
                 .copy(script = Script.of(text)).add(said(text, photos))
             when {
                 open is BuilderEvent.Layouts -> asked.then(progress(Step.LAYOUTS, "Drawing other layouts"), layouts(1))
-                asked.planned -> asked.build()
+                asked.picked || asked.signedVersion > 0 -> asked.build()
                 else -> asked.begin()
             }
         }
@@ -114,7 +115,7 @@ class ScriptedBuilder(
             if (open?.id != eventId) throw refused(RefusedCode.CHOICE_CLOSED)
             if (open.choices.none { it.id == choice }) throw refused(RefusedCode.BAD_REQUEST)
             when (open) {
-                is BuilderEvent.Layouts -> run.close(choice, Step.BUILDING).build()
+                is BuilderEvent.Layouts -> run.close(choice, Step.BUILDING).copy(picked = true).build()
                 is BuilderEvent.Question -> when (choice) {
                     "stop" -> run.close(choice, Step.STOPPED)
                         .then(stopped(StopReason.DECLINED, "Nothing was made.", run.signedVersion))
@@ -124,7 +125,7 @@ class ScriptedBuilder(
                 is Preview -> if (choice == Preview.APPROVE) {
                     run.close(choice, Step.APPROVED).sign(open)
                 } else {
-                    run.close(choice, Step.STOPPED)
+                    run.close(choice, Step.STOPPED).copy(picked = false)
                         .then(stopped(StopReason.DISCARDED, "The draft is gone.", run.signedVersion))
                 }
             }
@@ -134,6 +135,8 @@ class ScriptedBuilder(
         once(requestId, "cancel\n$projectId", projectId) {
             val run = run(projectId)
             if (run.coming.isEmpty() && run.open == null) return@once run
+            // A preview waits for its own answer, and signing is never interrupted.
+            if (run.open is Preview || run.events.last().step == Step.APPROVED) return@once run
             run.close(null, Step.STOPPED).copy(coming = emptyList())
                 .add(stopped(StopReason.CANCELLED, "You stopped this. Nothing new was made.", run.signedVersion))
         }
@@ -187,7 +190,7 @@ class ScriptedBuilder(
             ),
         )
     } else {
-        copy(planned = true, losesConnection = script == Script.LOST_CONNECTION).then(
+        copy(losesConnection = script == Script.LOST_CONNECTION).then(
             progress(Step.DESCRIBED, "Thinking about your app"),
             BuilderEvent.Plan(
                 0, Step.DESCRIBED,
@@ -231,7 +234,8 @@ class ScriptedBuilder(
 
     private fun Run.sign(preview: Preview): Run {
         val bytes = packages(preview.version) ?: return then(
-            stopped(StopReason.FAILED, "This practice builder has no package for version ${preview.version}.", signedVersion),
+            progress(Step.PREVIEW, "Signing didn't work. This practice builder has no package for this version."),
+            preview,
         )
         return copy(signedVersion = preview.version).then(
             BuilderEvent.Ready(

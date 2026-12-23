@@ -27,6 +27,8 @@ internal sealed interface ChatItem {
         val chosen: String? = null,
         /** True for the newest version that can be installed. */
         val newest: Boolean = false,
+        /** True for a preview that opened again because the approved one could not be signed. */
+        val signingFailed: Boolean = false,
     ) : ChatItem {
         override val id = "event-${event.id}"
     }
@@ -40,9 +42,14 @@ internal class Conversation(project: Project) {
     /** One line about what is happening now, or null when it is the person's turn. */
     val working: String?
 
-    /** True while the builder works, so that it can be stopped. */
+    /** True while the builder works and can be stopped. Signing can't be. */
     val canStop: Boolean
     val canWrite: Boolean
+
+    /** All photos of the conversation, with those that are not sent yet. */
+    val photos = project.draft.photos.size +
+        project.events.sumOf { (it as? BuilderEvent.Said)?.photos?.size ?: 0 } +
+        project.outbox.sumOf { (it.action as? Action.Say)?.photos?.size ?: 0 }
 
     init {
         val answers = project.events.filterIsInstance<Answered>().associateBy { it.eventId }
@@ -52,6 +59,8 @@ internal class Conversation(project: Project) {
         val latest = project.events.filterIsInstance<OpensChoice>().lastOrNull()
         open = latest?.takeIf { it.id !in answers && waiting.isEmpty() && !project.gone }
         val newest = project.events.filterIsInstance<BuilderEvent.Ready>().lastOrNull()
+
+        val previews = project.events.filterIsInstance<BuilderEvent.Preview>()
 
         val told = project.events.mapNotNull { event ->
             when (event) {
@@ -64,6 +73,9 @@ internal class Conversation(project: Project) {
                     open = event == open,
                     chosen = answers[event.id]?.choice ?: chosenNow[event.id],
                     newest = event == newest,
+                    signingFailed = event is BuilderEvent.Preview && previews.lastOrNull { it.id < event.id }?.let {
+                        it.version == event.version && answers[it.id]?.choice == BuilderEvent.Preview.APPROVE
+                    } == true,
                 )
             }
         }
@@ -83,7 +95,7 @@ internal class Conversation(project: Project) {
             busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: "Working"
             else -> null
         }
-        canStop = busy && waiting.isEmpty()
+        canStop = busy && waiting.isEmpty() && last.step != Step.APPROVED
         canWrite = !project.gone && working == null
     }
 

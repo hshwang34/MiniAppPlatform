@@ -19,10 +19,14 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.junit.rules.Timeout
 
 class ScriptedBuilderTest {
     @get:Rule
     val folder = TemporaryFolder()
+
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(20)
 
     private val packages = { version: Int -> "package $version".encodeToByteArray() }
     private val builder by lazy { ScriptedBuilder(folder.root, packages) }
@@ -116,6 +120,44 @@ class ScriptedBuilderTest {
         val last = builder.project(project).lastEventId
         // With nothing running it does nothing.
         assertEquals(last, builder.cancel(project, id()).lastEventId)
+    }
+
+    @Test
+    fun `cancelling leaves a preview open and never interrupts signing`() = runTest {
+        val project = builder.start(id(), "My year").projectId
+        val preview = choose(project, builder.untilPerson(project, 0).last(), "columns") as Preview
+        assertEquals(preview.id, builder.cancel(project, id()).lastEventId)
+        val at = builder.choose(project, id(), preview.id, Preview.APPROVE).lastEventId
+        assertEquals(at, builder.cancel(project, id()).lastEventId)
+        assertTrue(builder.untilPerson(project, at).last() is Ready)
+    }
+
+    @Test
+    fun `a message asks for layouts until one is picked`() = runTest {
+        val project = builder.start(id(), "My year").projectId
+        builder.untilPerson(project, 0)
+        builder.cancel(project, id())
+        val asked = builder.say(project, id(), "Larger squares").lastEventId
+        val layouts = builder.untilPerson(project, asked).last() as Layouts
+
+        builder.choose(project, id(), layouts.id, layouts.choices.first().id)
+        builder.cancel(project, id())
+        // The picked layout stays.
+        val again = builder.say(project, id(), "Go on").lastEventId
+        assertTrue(builder.untilPerson(project, again).last() is Preview)
+    }
+
+    @Test
+    fun `when signing fails the same preview opens again`() = runTest {
+        val unsigned = ScriptedBuilder(folder.root, { null })
+        val project = unsigned.start(id(), "My year").projectId
+        val layouts = unsigned.untilPerson(project, 0).last()
+        val built = unsigned.choose(project, id(), layouts.id, "columns").lastEventId
+        val first = unsigned.untilPerson(project, built).last() as Preview
+        val approved = unsigned.choose(project, id(), first.id, Preview.APPROVE).lastEventId
+        val second = unsigned.untilPerson(project, approved).last() as Preview
+        assertEquals(first.copy(id = second.id), second)
+        assertTrue(second.id > first.id)
     }
 
     @Test

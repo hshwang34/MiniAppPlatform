@@ -209,6 +209,9 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         )
         return@FromBuilder
     }
+    if (item.signingFailed) {
+        Text("This draft couldn't be signed on the computer, so nothing was installed. You can approve it again.")
+    }
     Support("Draft ${event.version}. It is not installed.")
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),

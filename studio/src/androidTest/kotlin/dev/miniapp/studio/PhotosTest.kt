@@ -15,13 +15,16 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderStatus
 import dev.miniapp.studio.connection.Photo
+import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
 import java.io.IOException
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -154,6 +157,34 @@ class PhotosTest {
         compose.waitUntil(StudioHost.TIMEOUT) { shown("Remove photo 1") }
         host.restart()
         compose.waitUntil(StudioHost.TIMEOUT) { shown("Remove photo 1") }
+    }
+
+    @Test
+    fun morePhotosThanTheAiLooksAtIsSaid() {
+        // The scripted builder doesn't hand photos back, so this one does.
+        val host = StudioHost(compose) { folder ->
+            object : BuilderConnection by ScriptedBuilder(folder, { null }, 30.milliseconds) {
+                private val real = ScriptedBuilder(folder, { null }, 30.milliseconds)
+                override val isOnPhone = false
+                override suspend fun status() = BuilderStatus("real")
+                override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
+                    real.start(requestId, text, photos)
+
+                override fun events(projectId: String, after: Int, onOpen: () -> Unit) =
+                    real.events(projectId, after, onOpen).map {
+                        if (it !is BuilderEvent.Said) it
+                        else it.copy(photos = List(4) { n -> Picture("f_${"0".repeat(32)}", 1, 1, "Photo $n") })
+                    }
+            }
+        }
+        this.host = host
+        host.show()
+        host.waitFor("What do you want to make?")
+        host.say("My year")
+        host.waitFor("Pick a layout")
+        assertFalse(host.shows("newest 4 photos"))
+        host.add(photo(300, 200))
+        host.waitFor("The AI looks at the newest 4 photos")
     }
 
     @Test

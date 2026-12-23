@@ -102,6 +102,18 @@ class StudioScreenTest {
     }
 
     @Test
+    fun aDraftThatCouldNotBeSignedCanBeApprovedAgain() = with(
+        show(StudioHost(compose) { ScriptedBuilder(it, { null }, kotlin.time.Duration.parse("30ms")) }),
+    ) {
+        say("My year")
+        tap("Use this layout")
+        tap("Approve this draft")
+        waitFor("couldn't be signed on the computer")
+        waitFor("Approve this draft")
+        assertEquals(emptyList<Int>(), installer.asked)
+    }
+
+    @Test
     fun aRefusedPackageSaysWhy() = with(show()) {
         installer.answer = { InstallOutcome.Refused("This package is not signed by anyone you trust.") }
         approve()

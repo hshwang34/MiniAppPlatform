@@ -219,7 +219,7 @@ private fun Composer(
             Listening(it, model.message.text.toString(), dictation.service, dictation::stop)
             return@Column
         }
-        DraftPhotos(model, photos, adding, hasWords, scripted)
+        DraftPhotos(model, photos, conversation.photos, adding, hasWords, scripted)
         photoProblem?.let { Support(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         MessageField(model, conversation)
         Row(verticalAlignment = Alignment.CenterVertically) {

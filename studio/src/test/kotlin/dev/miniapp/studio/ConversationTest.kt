@@ -2,6 +2,7 @@ package dev.miniapp.studio
 
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.Choice
+import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -110,6 +111,34 @@ class ConversationTest {
             project(said, question, question.copy(id = 4), BuilderEvent.Answered(5, Step.STOPPED, 4, null)),
         )
         assertNull(conversation.open)
+    }
+
+    @Test
+    fun `a preview that opens again after failed signing says so`() {
+        fun failed(choice: String?, version: Int) = Conversation(
+            project(said, preview(3, 1), BuilderEvent.Answered(4, Step.APPROVED, 3, choice), preview(5, version)),
+        ).items.filterIsInstance<ChatItem.FromBuilder>().map { it.signingFailed }
+        assertEquals(listOf(false, true), failed("approve", 1))
+        // Closed by a message, or a later version.
+        assertEquals(listOf(false, false), failed(null, 1))
+        assertEquals(listOf(false, false), failed("approve", 2))
+    }
+
+    @Test
+    fun `signing can't be stopped`() {
+        val signing = Conversation(project(said, preview(3, version = 1), BuilderEvent.Answered(4, Step.APPROVED, 3, "approve")))
+        assertEquals("Working", signing.working)
+        assertFalse(signing.canStop)
+    }
+
+    @Test
+    fun `counts every photo of the conversation`() {
+        val picture = Picture("f_1", 1, 1, "Photo 1")
+        val project = project(said.copy(photos = listOf(picture, picture))).copy(
+            draft = Draft("", listOf("a")),
+            outbox = listOf(Outgoing("request-1", Action.Say("More", listOf("b", "c")))),
+        )
+        assertEquals(5, Conversation(project).photos)
     }
 
     @Test

@@ -29,7 +29,7 @@
     },
     "photo": {
       "type": "object",
-      "description": "The service removes location and other hidden data before anything else sees the photo.",
+      "description": "The service removes location and other hidden data before anything else sees the photo. The coding agent gets the newest four of a conversation.",
       "required": [
         "type",
         "data"
@@ -133,7 +133,7 @@
     },
     "cancel": {
       "type": "object",
-      "description": "POST /v1/projects/{id}/cancel. Does nothing when nothing is running.",
+      "description": "POST /v1/projects/{id}/cancel. Stops running or waiting work, or closes open layouts or an open question. It leaves a preview open and never interrupts signing.",
       "required": [
         "requestId"
       ],

@@ -29,11 +29,15 @@ internal fun AddPhotosButton(enabled: Boolean, onPicked: (List<Uri>) -> Unit) {
     }
 }
 
+/** The builder shows its AI no more than this from one conversation. */
+private const val SEEN_PHOTOS = 4
+
 /** The photos that go with the message, and where they go. */
 @Composable
 internal fun DraftPhotos(
     model: StudioModel,
     photos: List<String>,
+    allPhotos: Int,
     adding: Boolean,
     hasWords: Boolean,
     scripted: Boolean,
@@ -64,5 +68,8 @@ internal fun DraftPhotos(
             } + if (hasWords || adding) "" else " Write a few words to send them.",
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
+        if (!scripted && allPhotos > SEEN_PHOTOS) {
+            Support("The AI looks at the newest $SEEN_PHOTOS photos of a conversation, so it won't see the older ones.")
+        }
     }
 }

@@ -8,6 +8,8 @@
 - **After losing the connection,** ask for events after the last one you showed. Events are saved before they are sent.
 - **One project is worked on at a time.** Others wait, with `running` true and a `progress` event that says so.
 - **Three events open a choice:** `layouts`, `preview` and `question`. Answer with the event's ID and one of its `choices`. It is closed once an `answered` event names it.
+- **Messages** need `running` to be false. After a picked layout, or once there is an app, a message changes the app. Before that it asks for other layouts.
+- **If signing fails,** the same preview opens again as a new event.
 - **Nothing is signed** until the person chooses `approve` on a `preview`. Installing still goes through the phone's own screen.
 
 | Step | What the person sees |
