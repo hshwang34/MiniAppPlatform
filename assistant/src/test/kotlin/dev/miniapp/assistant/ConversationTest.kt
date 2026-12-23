@@ -72,8 +72,9 @@ class ConversationTest {
     private val door = FakeDoor()
     private val line get() = lines.last()
     private val lines = mutableListOf<FakeLine>()
-    private var passes: suspend () -> Pass = { Pass("ws://x", "t") }
+    private var passes: suspend () -> Pass = { Pass("ws://x", "t", hears) }
     private var quiet = 0
+    private var hears = true
 
     // Runs at once, like Dispatchers.Main.immediate in the app.
     private fun TestScope.conversation() = Conversation(
@@ -230,7 +231,7 @@ class ConversationTest {
         val start = Start(microphone = true, locked = false, setUp = true)
         talk.start(start)
         assertEquals(Problem.NO_CONNECTION, talk.state.value.problem)
-        passes = { Pass("ws://x", "t") }
+        passes = { Pass("ws://x", "t", hears) }
         talk.start(start)
         assertNull(talk.state.value.problem)
         advanceTimeBy(Conversation.CONNECT_MILLIS + 1)
@@ -245,6 +246,33 @@ class ConversationTest {
         talk.type("  ")
         assertEquals(listOf("Find coffee"), line.typed)
         assertEquals("Find coffee", talk.state.value.words.single().text)
+    }
+
+    @Test fun `an agent that only reads never gets the microphone, even if it is allowed`() = runTest {
+        hears = false
+        val talk = talking(microphone = true)
+        assertEquals(false, line.microphone)
+        assertFalse(talk.state.value.hears)
+        assertEquals(Stage.LISTENING, talk.state.value.stage)
+    }
+
+    @Test fun `a typed request shows thinking at once and then how it ended`() = runTest {
+        hears = false
+        val talk = talking()
+        talk.type("Find coffee")
+        assertEquals(Stage.THINKING, talk.state.value.stage)
+        line.happens.send(LineEvent.Agent(AgentState.THINKING))
+        line.happens.send(LineEvent.Failed(false))
+        line.happens.send(LineEvent.Agent(AgentState.LISTENING))
+        assertEquals(Stage.DONE, talk.state.value.stage)
+        talk.type("Find tea")
+        assertEquals(Stage.THINKING, talk.state.value.stage)
+        line.happens.send(LineEvent.Failed(true))
+        line.happens.send(LineEvent.Agent(AgentState.LISTENING))
+        assertEquals(Stage.FAILED, talk.state.value.stage)
+        talk.type("Find tea again")
+        assertEquals(Stage.THINKING, talk.state.value.stage)
+        assertEquals(3, talk.state.value.words.map { it.id }.distinct().size)
     }
 
     @Test fun `two quiet minutes end it, and anything said starts them again`() = runTest {

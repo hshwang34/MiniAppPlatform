@@ -34,10 +34,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -50,6 +53,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -91,8 +95,8 @@ internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modi
         if (problem != null) {
             ProblemHelp(problem, actions)
         } else {
-            if (!state.microphone) MicrophoneOff(actions)
-            Composer(enabled = state.stage != Stage.CONNECTING, onSend = actions::type)
+            if (state.hears && !state.microphone) MicrophoneOff(actions)
+            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, onSend = actions::type)
         }
     }
 }
@@ -123,11 +127,13 @@ internal fun WaitingStrip(modifier: Modifier = Modifier) = Surface(
     }
 }
 
-internal fun stageName(stage: Stage, problem: Problem?, microphone: Boolean = true): String = when (stage) {
+internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true, hears: Boolean = true): String = when (stage) {
     Stage.CONNECTING -> "Connecting"
-    Stage.LISTENING -> if (microphone) "Listening" else "Ready for your words"
+    Stage.LISTENING -> if (listens) "Listening" else "What can I do?"
     Stage.THINKING -> "Thinking"
-    Stage.SPEAKING -> "Speaking"
+    Stage.SPEAKING -> if (hears) "Speaking" else "Answering"
+    Stage.DONE -> "Done"
+    Stage.FAILED -> "That didn't work"
     Stage.WAITING -> "Waiting for you"
     Stage.STOPPED -> when (problem) {
         Problem.LOCKED -> "Unlock your phone first"
@@ -147,9 +153,10 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(12.dp),
 ) {
-    StageMark(state.stage, state.problem, state.microphone)
+    val listens = state.hears && state.microphone
+    StageMark(state.stage, state.problem, listens)
     Text(
-        stageName(state.stage, state.problem, state.microphone),
+        stageName(state.stage, state.problem, listens, state.hears),
         Modifier.testTag("stage"), style = MaterialTheme.typography.titleLarge,
     )
 }
@@ -160,7 +167,11 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val blue = LocalPlatformColors.current.draftLine
-    val moving = stage != Stage.WAITING && stage != Stage.STOPPED && (stage != Stage.LISTENING || microphone)
+    val moving = when (stage) {
+        Stage.CONNECTING, Stage.THINKING, Stage.SPEAKING -> true
+        Stage.LISTENING -> microphone
+        Stage.DONE, Stage.FAILED, Stage.WAITING, Stage.STOPPED -> false
+    }
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
             0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse), "beat",
@@ -192,6 +203,14 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
                     drawLine(blue, Offset(at, 0f), Offset(at, size.height), line)
                     drawLine(blue, Offset(0f, at), Offset(size.width, at), line)
                 }
+            }
+            Stage.DONE -> {
+                drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
+                drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)
+            }
+            Stage.FAILED -> {
+                drawCircle(ink, size.width * 0.4f, style = Stroke(line))
+                bar(0.5f, 0.35f, line)
             }
             Stage.STOPPED -> if (problem == Problem.NO_CONNECTION || problem == Problem.CONNECTION_LOST) {
                 drawLine(ink, Offset(0f, center.y), Offset(size.width * 0.35f, center.y), line)
@@ -258,21 +277,30 @@ private fun MicrophoneOff(actions: PanelActions) = Row(verticalAlignment = Align
 private fun ProblemHelp(problem: Problem, actions: PanelActions) {
     val (text, button, action) = when (problem) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
-        Problem.NOT_SET_UP -> Triple("Connect me to the computer that runs the voice agent.", "Set up", actions::openSetUp)
+        Problem.NOT_SET_UP -> Triple("Connect me to the computer that runs the agent.", "Set up", actions::openSetUp)
         Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
         Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
         Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)
         Problem.NO_APPS -> Triple("Choose what I may read and suggest, under Access.", "Open MiniApps", actions::openPlatform)
-        Problem.NO_CONNECTION -> Triple("I can't reach the voice agent. Check that it is running and that you are online.", "Try again", actions::retry)
-        Problem.CONNECTION_LOST -> Triple("The voice agent went away. Nothing changes by itself.", "Try again", actions::retry)
+        Problem.NO_CONNECTION -> Triple("I can't reach the agent. Check that it is running and that you are online.", "Try again", actions::retry)
+        Problem.CONNECTION_LOST -> Triple("The agent went away. Nothing changes by itself.", "Try again", actions::retry)
     }
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
     if (button != null) MainButton(button, action)
 }
 
 @Composable
-private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
+private fun Composer(enabled: Boolean, typedOnly: Boolean, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
+    val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Typing is all there is, so it can start at once, even while still connecting.
+    LaunchedEffect(typedOnly) {
+        if (typedOnly) {
+            focus.requestFocus()
+            keyboard?.show()
+        }
+    }
     fun send() {
         if (text.isBlank() || !enabled) return
         onSend(text)
@@ -285,7 +313,7 @@ private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
         BasicTextField(
             text, { text = it },
             // Enter on a keyboard with real keys.
-            Modifier.weight(1f).onPreviewKeyEvent {
+            Modifier.weight(1f).focusRequester(focus).onPreviewKeyEvent {
                 (it.key == Key.Enter && !it.isShiftPressed).also { enter -> if (enter && it.type == KeyEventType.KeyDown) send() }
             }.padding(horizontal = 16.dp, vertical = 14.dp)
                 .semantics { contentDescription = "Type to the assistant" },
@@ -295,7 +323,7 @@ private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {
             keyboardActions = KeyboardActions(onSend = { send() }),
             maxLines = 4,
             decorationBox = { field ->
-                if (text.isEmpty()) Text("Or type", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (text.isEmpty()) Text(if (typedOnly) "Type a message" else "Or type", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 field()
             },
         )

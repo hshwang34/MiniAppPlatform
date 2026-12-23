@@ -6,9 +6,9 @@ from aiohttp.test_utils import TestClient, TestServer
 from livekit import rtc
 from livekit.agents import stt
 
-from voice_agent.passes import Server, make_app
+from voice_agent.passes import Server, make_app, make_pass
 from voice_agent.phone import App
-from voice_agent.scripted import ScriptedVoices
+from voice_agent.scripted import ScriptedThinking, ScriptedVoices
 from voice_agent.scripted.hearing import ScriptedHearing
 from voice_agent.toolbox import MAX_RESULT, Waiting, as_data, quiet, report
 from voice_agent.voices import chosen_voices
@@ -27,6 +27,16 @@ async def test_a_pass_needs_the_pairing_code_and_opens_one_new_room():
     assert not grants[0]["video"].get("roomAdmin")
     assert grants[0]["exp"] - grants[0]["nbf"] <= 130
     assert "s" * 32 not in str(answers)
+
+
+async def test_a_typed_conversation_gets_no_right_to_send_sound():
+    typed = Server("ws://x", "key", "s" * 32, "right", hears=False)
+    for server, hears in ((SERVER, True), (typed, False)):
+        answer = make_pass(server)
+        assert answer["hears"] is hears
+        may = jwt.decode(answer["token"], "s" * 32, algorithms=["HS256"], issuer="key")["video"]
+        assert may.get("canPublish", False) is hears
+        assert may["canPublishData"] and may["canSubscribe"]
 
 
 @pytest.mark.parametrize(
@@ -87,6 +97,11 @@ def test_a_key_alone_never_switches_to_a_paid_service(monkeypatch):
     monkeypatch.setenv("DEEPGRAM_API_KEY", "x")
     monkeypatch.delenv("VOICES", raising=False)
     assert isinstance(chosen_voices(), ScriptedVoices)
+    monkeypatch.setenv("VOICES", "typed-scripted")
+    typed = chosen_voices()
+    assert typed.budget is None and not typed.hears
+    assert isinstance(typed.thinking(), ScriptedThinking)
+    assert typed.hearing() is None and typed.speaking() is None
     monkeypatch.setenv("VOICES", "live")
     monkeypatch.delenv("DEEPGRAM_API_KEY")
     with pytest.raises(SystemExit, match="DEEPGRAM_API_KEY"):

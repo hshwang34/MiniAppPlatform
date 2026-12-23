@@ -29,7 +29,8 @@ import kotlinx.serialization.json.put
 
 data class Words(val id: String, val mine: Boolean, val text: String, val settled: Boolean)
 
-enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, WAITING, STOPPED }
+/** [DONE] and [FAILED] are how a typed request ended. */
+enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, DONE, FAILED, WAITING, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
 enum class Problem { LOCKED, NOT_SET_UP, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
@@ -39,10 +40,17 @@ data class PanelState(
     val problem: Problem? = null,
     val words: List<Words> = emptyList(),
     val microphone: Boolean = false,
+    /** Whether the agent can hear. Talking is only offered then. */
+    val hears: Boolean = false,
 )
 
-/** What has to be known before a conversation can start. */
-data class Start(val microphone: Boolean, val locked: Boolean, val setUp: Boolean)
+/**
+ * What has to be known before a conversation can start.
+ *
+ * @property microphone whether it may be used.
+ * @property hears whether the agent could hear the last time.
+ */
+data class Start(val microphone: Boolean, val locked: Boolean, val setUp: Boolean, val hears: Boolean = false)
 
 /**
  * One conversation, from opening the panel to closing it. It passes the agent's questions to the platform and
@@ -75,6 +83,9 @@ class Conversation(
     private val waiting = mutableSetOf<String>()
     private val decidedEarly = mutableSetOf<String>()
     private var beforeInterruption: AgentState? = null
+    private var asked = false
+    private var failed = false
+    private var typed = 0
 
     /**
      * The person opened the panel, or asked for it again while it was open. A conversation that is under way goes
@@ -87,7 +98,7 @@ class Conversation(
 
     fun start(with: Start) {
         close()
-        _state.value = PanelState(microphone = with.microphone)
+        _state.value = PanelState(microphone = with.microphone, hears = with.hears)
         when {
             with.locked -> return stop(Problem.LOCKED)
             !with.setUp -> return stop(Problem.NOT_SET_UP)
@@ -119,7 +130,11 @@ class Conversation(
         // Before opening, so that nothing said in between is lost.
         scope.launch(talk, CoroutineStart.UNDISPATCHED) { line.events.collect(::happened) }
         try {
-            withTimeout(CONNECT_MILLIS) { line.open(askForPass(), microphone) }
+            withTimeout(CONNECT_MILLIS) {
+                val pass = askForPass()
+                _state.update { it.copy(hears = pass.hears) }
+                line.open(pass, microphone && pass.hears)
+            }
         } catch (e: TimeoutCancellationException) {
             throw IllegalStateException("The agent did not come.", e)
         }
@@ -140,6 +155,8 @@ class Conversation(
         waiting.clear()
         decidedEarly.clear()
         agent = null
+        asked = false
+        failed = false
         _state.value = PanelState()
     }
 
@@ -156,7 +173,12 @@ class Conversation(
         val said = text.trim().take(MAX_TYPED)
         val line = line ?: return
         if (said.isEmpty()) return
-        show(Words("typed-${_state.value.words.size}", mine = true, said, settled = true))
+        show(Words("typed-${typed++}", mine = true, said, settled = true))
+        // The agent says so itself only after it has read the tools.
+        agent = AgentState.THINKING
+        asked = true
+        failed = false
+        showStage()
         restartQuiet()
         talk?.let {
             scope.launch(it) {
@@ -175,6 +197,10 @@ class Conversation(
         when (event) {
             is LineEvent.Agent -> {
                 agent = event.state
+                showStage()
+            }
+            is LineEvent.Failed -> {
+                failed = event.yes
                 showStage()
             }
             is LineEvent.Said -> show(Words(event.id, event.mine, event.text, event.settled))
@@ -204,6 +230,8 @@ class Conversation(
                 // First, because the approval screen needs the room, whatever else happens.
                 waiting.isNotEmpty() -> Stage.WAITING
                 it.problem != null -> Stage.STOPPED
+                agent == AgentState.LISTENING && failed -> Stage.FAILED
+                agent == AgentState.LISTENING && asked && !it.hears -> Stage.DONE
                 else -> agent?.let { doing -> Stage.valueOf(doing.name) } ?: Stage.CONNECTING
             },
         )

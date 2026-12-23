@@ -9,15 +9,21 @@ from fake_phone import COUNT, FIND, SET, FakePhone
 
 from voice_agent.master import MasterAgent, make_session
 from voice_agent.phone import App
-from voice_agent.scripted import ScriptedVoices
+from voice_agent.scripted import ScriptedThinking, ScriptedVoices
 from voice_agent.toolbox import CHECK_THE_SCREEN
+from voice_agent.voices import Typed, Voices
 
 
 class Talk:
-    def __init__(self, phone: FakePhone):
+    def __init__(self, phone: FakePhone, voices: Voices | None = None):
         self.phone = phone
-        self.agent = MasterAgent(phone)
-        self.session = make_session(ScriptedVoices(seconds_per_character=0.001))
+        self.failures: list[bool] = []
+        self.voices = voices or Typed(ScriptedThinking)
+        self.agent = MasterAgent(phone, self._failed, self.voices.budget)
+        self.session = make_session(self.voices)
+
+    async def _failed(self, yes: bool) -> None:
+        self.failures.append(yes)
 
     async def __aenter__(self):
         await self.session.start(self.agent, record=False)
@@ -27,11 +33,12 @@ class Talk:
         await self.session.aclose()
 
     async def ask(self, text: str) -> str:
-        await self.agent.typed(text)
-        return await self.next_words()
-
-    async def next_words(self) -> str:
         before = len(self.spoken())
+        await self.agent.typed(text)
+        return await self.next_words(before)
+
+    async def next_words(self, before: int | None = None) -> str:
+        before = len(self.spoken()) if before is None else before
         for _ in range(400):
             if len(self.spoken()) > before:
                 return self.spoken()[-1]
@@ -49,6 +56,11 @@ class Talk:
 @pytest.fixture
 def phone() -> FakePhone:
     return FakePhone()
+
+
+async def test_the_same_works_with_a_voice(phone):
+    async with Talk(phone, ScriptedVoices(seconds_per_character=0.001)) as talk:
+        assert await talk.ask("Find coffee") == "In Quick Log I found coffee, 1."
 
 
 async def test_finds_an_item(phone):

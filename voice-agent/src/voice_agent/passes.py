@@ -19,9 +19,11 @@ class Server:
     api_key: str
     api_secret: str
     pairing_code: str
+    #: Whether the agent can hear. If not, the pass does not let the phone send any sound either.
+    hears: bool = True
 
 
-def make_pass(server: Server) -> dict[str, str]:
+def make_pass(server: Server) -> dict[str, str | bool]:
     """A pass for a new room that nobody else is in. It is only needed for joining, so it expires quickly."""
     room = f"talk-{secrets.token_hex(16)}"
     token = (
@@ -32,8 +34,8 @@ def make_pass(server: Server) -> dict[str, str]:
             api.VideoGrants(
                 room_join=True,
                 room=room,
-                can_publish=True,
-                can_publish_sources=["microphone"],
+                can_publish=server.hears,
+                can_publish_sources=["microphone"] if server.hears else [],
                 can_subscribe=True,
                 can_publish_data=True,
             )
@@ -48,7 +50,7 @@ def make_pass(server: Server) -> dict[str, str]:
         )
         .to_jwt()
     )
-    return {"url": server.phone_url, "token": token}
+    return {"url": server.phone_url, "token": token, "hears": server.hears}
 
 
 def make_app(server: Server) -> web.Application:

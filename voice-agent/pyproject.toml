@@ -14,7 +14,9 @@ dependencies = [
 voice-agent = "voice_agent.dev:run"
 
 [project.optional-dependencies]
-# Real voices. Never needed for tests or the scripted agent.
+# Claude, for typed chat. Never needed for tests or the scripted agent.
+typed = ["livekit-plugins-anthropic==1.9.7"]
+# Claude and real voices.
 live = [
     "livekit-plugins-anthropic==1.9.7",
     "livekit-plugins-deepgram==1.9.7",

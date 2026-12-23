@@ -1974,6 +1974,9 @@ live = [
     { name = "livekit-plugins-anthropic" },
     { name = "livekit-plugins-deepgram" },
 ]
+typed = [
+    { name = "livekit-plugins-anthropic" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -1988,9 +1991,10 @@ requires-dist = [
     { name = "livekit-agents", specifier = "==1.9.7" },
     { name = "livekit-api", specifier = "==2.1.0" },
     { name = "livekit-plugins-anthropic", marker = "extra == 'live'", specifier = "==1.9.7" },
+    { name = "livekit-plugins-anthropic", marker = "extra == 'typed'", specifier = "==1.9.7" },
     { name = "livekit-plugins-deepgram", marker = "extra == 'live'", specifier = "==1.9.7" },
 ]
-provides-extras = ["live"]
+provides-extras = ["typed", "live"]
 
 [package.metadata.requires-dev]
 dev = [

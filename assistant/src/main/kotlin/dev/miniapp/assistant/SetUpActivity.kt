@@ -42,11 +42,12 @@ import dev.miniapp.design.QuietButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Set-up, once: be the phone's assistant, use the microphone, and connect to the computer with the voice agent. */
+/** Set-up, once: be the phone's assistant, connect to the computer with the agent, and use the microphone if it can hear. */
 class SetUpActivity : ComponentActivity() {
     private val computer by lazy { Computer(this) }
     private var isAssistant by mutableStateOf(false)
     private var canListen by mutableStateOf(false)
+    private var hears by mutableStateOf(false)
     private var message by mutableStateOf<String?>(null)
     private var connecting by mutableStateOf(false)
 
@@ -70,6 +71,7 @@ class SetUpActivity : ComponentActivity() {
 
     private fun refresh() {
         isAssistant = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+        hears = computer.hears
         canListen = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }
 
@@ -88,7 +90,8 @@ class SetUpActivity : ComponentActivity() {
                 startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
             })
         }
-        Step(
+        // Only an agent that can hear has a use for the microphone.
+        if (hears) Step(
             "Talk to it",
             if (canListen) "It listens only while its panel is open."
             else "It listens only while its panel is open. Without the microphone you can still type.",
@@ -97,7 +100,7 @@ class SetUpActivity : ComponentActivity() {
         }
         Step(
             "Connect to your computer",
-            "The voice agent runs there. It shows an address and a pairing code when it starts. What you say, and what " +
+            "The agent runs there. It shows an address and a pairing code when it starts. What you type or say, and what " +
                 "it reads from mini-apps you allowed, goes to that computer." +
                 if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices. That means this computer." else "",
         ) {
@@ -126,14 +129,14 @@ class SetUpActivity : ComponentActivity() {
         message = null
         lifecycleScope.launch {
             message = try {
-                computer.pass()
+                hears = computer.pass().hears
                 "Connected. Open the assistant from any app."
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Computer.WrongCode) {
                 "The computer answered, but the pairing code is not right."
             } catch (_: Exception) {
-                "No answer from that address. Check that the voice agent is running."
+                "No answer from that address. Check that the agent is running."
             } finally {
                 connecting = false
             }

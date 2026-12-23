@@ -16,6 +16,8 @@ class ScriptedVoices:
     #: Seconds of listening before the next line. None waits until it hears a sound.
     every: float | None = None
     seconds_per_character: float = SECONDS_PER_CHARACTER
+    hears = True
+    budget = None
 
     @classmethod
     def from_environment(cls) -> "ScriptedVoices":

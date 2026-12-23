@@ -1,9 +1,19 @@
 """The master agent. It is the same whether the voices are scripted or real."""
 
 import logging
+from collections.abc import Awaitable, Callable
 
-from livekit.agents import Agent, AgentSession, ChatContext, ChatMessage, TurnHandlingOptions
+from livekit.agents import (
+    Agent,
+    AgentSession,
+    APIConnectOptions,
+    ChatContext,
+    ChatMessage,
+    TurnHandlingOptions,
+)
+from livekit.agents.voice.agent_session import SessionConnectOptions
 
+from .claude import Budget
 from .phone import Phone
 from .toolbox import Toolbox
 from .voices import Voices
@@ -34,12 +44,35 @@ What to trust
 """
 
 
+SOMETHING_FAILED = (
+    "Sorry, I couldn't finish that. Please check Activity for what I already did, then try again."
+)
+LIMIT_USED_UP = "I've used up my requests for this run, so I stopped. Start the agent again to go on."
+
+
+async def _nobody(_failed: bool) -> None: ...
+
+
 class MasterAgent(Agent):
-    def __init__(self, phone: Phone):
+    """
+    :param failed: told True when a typed request ended without an answer, and False when a new one starts.
+    :param budget: only used to say why there is no answer.
+    """
+
+    def __init__(
+        self,
+        phone: Phone,
+        failed: Callable[[bool], Awaitable[None]] = _nobody,
+        budget: Budget | None = None,
+    ):
         super().__init__(instructions=INSTRUCTIONS)
         self.toolbox = Toolbox(phone, self._say)
+        self._failed = failed
+        self._budget = budget
+        self._said = 0
 
     async def _say(self, text: str) -> None:
+        self._said += 1
         # Don't wait for the end of the sentence: this can be called from inside a tool.
         self.session.say(text)
 
@@ -60,8 +93,21 @@ class MasterAgent(Agent):
 
     async def typed(self, text: str) -> None:
         await self.session.interrupt()
+        await self._failed(False)
         await self.refresh()
-        self.session.generate_reply(user_input=text)
+        before = self._said
+        reply = await self.session.generate_reply(user_input=text)
+        # Words before a tool call are not the answer.
+        last = reply.chat_items[-1] if reply.chat_items else None
+        answered = self._said > before or (
+            last is not None and last.type == "message" and last.role == "assistant" and last.text_content
+        )
+        # Silence would look like an answer. A newer request makes this one unimportant.
+        if not answered and not reply.interrupted:
+            await self._failed(True)
+            await self._say(
+                LIMIT_USED_UP if self._budget is not None and self._budget.used_up else SOMETHING_FAILED
+            )
 
     async def decided(self, call_id: str, outcome: str) -> None:
         # A report about nothing we know must not cut off what is being said.
@@ -79,9 +125,15 @@ def make_session(voices: Voices) -> AgentSession:
         # Set explicitly. The defaults load LiveKit's own models, or call its cloud when a key is present.
         vad=None,
         turn_handling=TurnHandlingOptions(
-            turn_detection="stt",
+            turn_detection="stt" if voices.hears else "manual",
             interruption={"mode": "vad"},
             preemptive_generation={"enabled": False},
         ),
-        max_tool_steps=4,
+        # Enough for a request that needs two changes, each to an item that has to be found first.
+        max_tool_steps=8,
+        conn_options=SessionConnectOptions(
+            llm_conn_options=APIConnectOptions(max_retry=1, retry_interval=1, timeout=30),
+            # A failed answer is said, and the person can try again.
+            max_unrecoverable_errors=1000,
+        ),
     )
