@@ -4,12 +4,12 @@ import type { Web } from '../build.ts';
 import { FakeGateway } from '../gateway/fake.ts';
 import { AppBrowser, firstLine, within, type AppPage } from './browser.ts';
 
-const kit = join(import.meta.dirname, '../../template/src/kit');
+export const KIT_FOLDER = join(import.meta.dirname, '../../template/src/kit');
 const LOOK = { now: '2026-07-15T09:00:00', zone: 'Europe/London' };
 const NOTHING = { formatVersion: 1 as const, id: 'a', name: 'A', version: '1', versionCode: 1, access: [], dataTypes: [], tools: [] };
 const page = (body: string) => Buffer.from(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <link rel="stylesheet" href="theme.css"><link rel="stylesheet" href="sketch.css"></head><body>${body}</body></html>`);
-const BASE = 'html{color-scheme:light dark;background:var(--board);color:var(--ink);font-family:var(--text-font);line-height:1.5}body{margin:0;padding:16px}*{box-sizing:border-box}\n';
+export const BASE = 'html{color-scheme:light dark;background:var(--board);color:var(--ink);font-family:var(--text-font);line-height:1.5}body{margin:0;padding:16px}*{box-sizing:border-box}\n';
 
 async function onPage<T>(browser: AppBrowser, web: Web, work: (app: AppPage) => Promise<T>): Promise<T> {
   const app = await browser.open(web, new FakeGateway(NOTHING).openScreen(), LOOK);
@@ -42,7 +42,7 @@ export interface Sketch { html: string; css: string }
  */
 export function drawSketches(sketches: Sketch[], signal: AbortSignal): Promise<{ png?: Buffer; problems: string[] }[]> {
   return withBrowser(signal, async (browser) => {
-    const [theme, font] = await Promise.all([readFile(join(kit, 'theme.css')), readFile(join(kit, 'instrument-sans.woff2'))]);
+    const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css')), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'))]);
     return Promise.all(sketches.map(async ({ html, css }) => {
       const web: Web = new Map([['index.html', page(html)], ['theme.css', theme], ['instrument-sans.woff2', font], ['sketch.css', Buffer.from(BASE + css)]]);
       try {
@@ -55,6 +55,53 @@ export function drawSketches(sketches: Sketch[], signal: AbortSignal): Promise<{
         return { problems: [firstLine(error)] };
       }
     }));
+  });
+}
+
+const MAX_LINKS = 200;
+
+/**
+ * Draws every screen of a mockup and checks that it holds nothing but a picture of an app: no code, no way out of the
+ * page, and only links to screens that exist.
+ */
+export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[] }> {
+  return withBrowser(signal, async (browser) => {
+    const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css')), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'))]);
+    const drawn = await Promise.all(screens.map(async ({ id, html }) => {
+      const web: Web = new Map([['index.html', page(html)], ['theme.css', theme], ['instrument-sans.woff2', font], ['sketch.css', Buffer.from(BASE + css)]]);
+      try {
+        return await onPage(browser, web, async (app) => {
+          const found = await within(5000, app.page.evaluate((most) => {
+            const inside = [...document.body.querySelectorAll('*')];
+            const banned = new Set(['script', 'style', 'link', 'meta', 'base', 'iframe', 'frame', 'object', 'embed', 'portal', 'template']);
+            return {
+              empty: !document.body.innerText.trim(),
+              elements: [...new Set(inside.map((e) => e.localName).filter((n) => banned.has(n)))],
+              attributes: [...new Set(inside.flatMap((e) => [...e.attributes]).filter((a) => /^on|^(style|action|formaction|srcdoc|srcset|ping|target)$/.test(a.localName)
+                || (['href', 'src'].includes(a.localName) && !/^(#|data:image\/)/.test(a.value))).map((a) => a.name))],
+              links: [...new Set(inside.map((e) => e.getAttribute('data-go')).filter((v) => v !== null))].slice(0, most),
+            };
+          }, MAX_LINKS));
+          const problems = [
+            ...app.problems,
+            ...(found.empty ? ['It shows no text.'] : []),
+            ...found.elements.map((n) => `<${n}> can't be used.`),
+            ...found.attributes.map((n) => `The attribute ${n} can't be used like this.`),
+            ...found.links.filter((to) => !screens.some((s) => s.id === to)).map((to) => `data-go="${to}" leads to no screen.`),
+          ];
+          return { id, links: found.links, problems, png: problems.length ? undefined : await app.page.screenshot({ timeout: 5000 }) };
+        });
+      } catch (error) {
+        return { id, links: [], problems: [firstLine(error)], png: undefined };
+      }
+    }));
+    const problems = drawn.flatMap((d) => d.problems.map((p) => `Screen "${d.id}": ${p}`));
+    if (!problems.length) {
+      const reached = new Set([screens[0]!.id]);
+      for (const id of reached) for (const to of drawn.find((d) => d.id === id)?.links ?? []) reached.add(to);
+      problems.push(...screens.filter((s) => !reached.has(s.id)).map((s) => `Nothing leads to the screen "${s.id}". Add data-go="${s.id}" to something.`));
+    }
+    return { pictures: problems.length ? [] : drawn.map((d) => d.png!), problems };
   });
 }
 

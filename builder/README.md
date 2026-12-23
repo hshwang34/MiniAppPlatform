@@ -24,6 +24,18 @@ npm run check-app -- template
 
 The last command checks any app folder. Add `--shots <folder>` to keep the screenshots. `npm run app` lists the other commands. To use another Chromium browser, set `MINIAPP_BROWSER` to its program.
 
+## Shape an app with your own AI key
+
+This is new and has been tested only with prepared replies. You describe an app, get mockups you can tap through in a browser, and say what to change. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
+
+Put a key in `builder/.env`, which git ignores: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. **This costs money:** at most $1 for a conversation, unless you add `--limit`.
+
+```bash
+npm run mockup -- --model anthropic/claude-opus-5-6
+```
+
+It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI services. Your key goes only to its own service. Conversations are kept in `.mockups/`, which git ignores too.
+
 ## Put an app on a phone
 
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
