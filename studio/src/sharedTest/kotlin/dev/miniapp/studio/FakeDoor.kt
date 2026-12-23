@@ -6,6 +6,7 @@ import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderProblem
 import dev.miniapp.studio.connection.BuilderStatus
 import dev.miniapp.studio.connection.DoorAnswer
+import dev.miniapp.studio.connection.KnownBuilder
 import dev.miniapp.studio.connection.PairingToken
 import dev.miniapp.studio.connection.Photo
 import java.io.IOException
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 /** A computer that knows [code]. A code ends in "ok", which stands in for the real check character. */
-class FakeDoor(private val builder: BuilderConnection) : BuilderDoor {
+class FakeDoor(private val real: BuilderConnection) : BuilderDoor {
     var code = "first-ok"
 
     /** What answers in place of the builder, or null for the builder itself. */
@@ -28,46 +29,57 @@ class FakeDoor(private val builder: BuilderConnection) : BuilderDoor {
 
     override fun read(code: String) = code.trim().takeIf { it.endsWith("ok") }?.let(::PairingToken)
 
-    override suspend fun check(token: PairingToken): DoorAnswer {
+    override suspend fun meet(token: PairingToken) = check(known(token.secret))
+
+    override suspend fun check(builder: KnownBuilder): DoorAnswer {
         checks++
         answers.first { it }
-        return instead ?: if (token.secret == code) DoorAnswer.PROVEN else DoorAnswer.OTHER_CODE
+        return instead ?: if (builder == known(code)) DoorAnswer.Proven(builder) else DoorAnswer.OtherCode
     }
 
-    override fun connect(token: suspend () -> PairingToken?): BuilderConnection = object : BuilderConnection by builder {
+    var disconnects = 0
+
+    override fun disconnect() {
+        disconnects++
+    }
+
+    override fun connect(builder: suspend () -> KnownBuilder?): BuilderConnection = object : BuilderConnection by real {
         override val isOnPhone = false
 
         private suspend fun <T> open(call: suspend () -> T): T {
-            val known = token() ?: throw BuilderProblem.NotPaired()
+            val known = builder() ?: throw BuilderProblem.NotPaired()
             if (instead != null) throw BuilderProblem.Unreachable("Something else")
-            if (known.secret != code) throw BuilderProblem.NotPaired()
+            if (known != known(code)) throw BuilderProblem.NotPaired()
             return call()
         }
 
         override suspend fun status() = open { BuilderStatus("real") }
 
         override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
-            open { builder.start(requestId, text, photos) }
+            open { real.start(requestId, text, photos) }
 
         override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
-            open { builder.say(projectId, requestId, text, photos) }
+            open { real.say(projectId, requestId, text, photos) }
 
         override suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String) =
-            open { builder.choose(projectId, requestId, eventId, choice) }
+            open { real.choose(projectId, requestId, eventId, choice) }
 
         override fun events(projectId: String, after: Int, onOpen: () -> Unit): Flow<BuilderEvent> =
-            flow { emitAll(open { builder.events(projectId, after, onOpen) }) }
+            flow { emitAll(open { real.events(projectId, after, onOpen) }) }
     }
 }
 
-class FakeTokens(var kept: PairingToken? = null) : TokenStorage {
+/** The pairing that belongs to a code. */
+fun known(code: String) = KnownBuilder(PairingToken(code), "certificate for $code")
+
+class FakeTokens(var kept: KnownBuilder? = null) : TokenStorage {
     var fails = false
 
     override suspend fun read() = kept
 
-    override suspend fun write(token: PairingToken) {
+    override suspend fun write(builder: KnownBuilder) {
         if (fails) throw IOException("Full")
-        kept = token
+        kept = builder
     }
 
     override suspend fun clear() {

@@ -2,8 +2,10 @@ package dev.miniapp.studio
 
 import dev.miniapp.studio.connection.BuilderProblem
 import dev.miniapp.studio.connection.DoorAnswer
+import dev.miniapp.studio.connection.KnownBuilder
 import dev.miniapp.studio.connection.PairingToken
 import dev.miniapp.studio.connection.ScriptedBuilder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -39,7 +41,7 @@ class PairingTest {
         assertFalse(pairing.reach(PairingStep.NOT_PAIRED).isUsable)
         pairing.enter(" first-ok\n")
         assertTrue(pairing.reach(PairingStep.PAIRED).isUsable)
-        assertEquals(PairingToken("first-ok"), tokens.kept)
+        assertEquals(known("first-ok"), tokens.kept)
         pairing.connection.status()
 
         val later = pairing()
@@ -63,7 +65,7 @@ class PairingTest {
         pairing.enter("other-ok")
         assertFalse(pairing.reach(PairingStep.WRONG_CODE).hasToken)
         for ((answer, step) in listOf(
-            DoorAnswer.NOT_FOUND to PairingStep.NOT_FOUND, DoorAnswer.SOMETHING_ELSE to PairingStep.SOMETHING_ELSE,
+            DoorAnswer.NotFound to PairingStep.NOT_FOUND, DoorAnswer.SomethingElse to PairingStep.SOMETHING_ELSE,
         )) {
             door.instead = answer
             pairing.enter("first-ok")
@@ -75,7 +77,7 @@ class PairingTest {
 
     @Test
     fun `a new code on the computer asks for it, and keeps the old one until then`() = test {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         val pairing = pairing()
         pairing.reach(PairingStep.PAIRED)
         door.code = "second-ok"
@@ -83,12 +85,12 @@ class PairingTest {
         val state = pairing.reach(PairingStep.NEW_CODE)
         assertTrue(state.hasToken)
         assertFalse(state.isUsable)
-        assertEquals(PairingToken("first-ok"), tokens.kept)
+        assertEquals(known("first-ok"), tokens.kept)
 
         // A wrong try, and then an unreachable computer, still leave room for the right code.
         pairing.enter("third-ok")
         assertTrue(pairing.reach(PairingStep.WRONG_CODE).needsCode)
-        door.instead = DoorAnswer.NOT_FOUND
+        door.instead = DoorAnswer.NotFound
         pairing.enter("second-ok")
         assertTrue(pairing.reach(PairingStep.NOT_FOUND).needsCode)
         door.instead = null
@@ -97,22 +99,38 @@ class PairingTest {
 
         pairing.enter("second-ok")
         pairing.reach(PairingStep.PAIRED)
-        assertEquals(PairingToken("second-ok"), tokens.kept)
+        assertEquals(known("second-ok"), tokens.kept)
+    }
+
+    @Test
+    fun `the right computer goes on after something else answered in its place`() = test {
+        tokens.kept = known("first-ok")
+        val pairing = pairing()
+        pairing.reach(PairingStep.PAIRED)
+        door.instead = DoorAnswer.OtherCode
+        pairing.check()
+        assertTrue(pairing.reach(PairingStep.NEW_CODE).needsCode)
+        door.instead = null
+        while (pairing.state.value?.step != PairingStep.PAIRED) {
+            pairing.check()
+            delay(1)
+        }
+        assertEquals(known("first-ok"), tokens.kept)
     }
 
     @Test
     fun `a computer that is off doesn't unpair the phone`() = test {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         val pairing = pairing()
         pairing.reach(PairingStep.PAIRED)
-        door.instead = DoorAnswer.NOT_FOUND
+        door.instead = DoorAnswer.NotFound
         pairing.check()
         assertTrue(pairing.reach(PairingStep.NOT_FOUND).isUsable)
     }
 
     @Test
     fun `unpairing forgets the token, also during a check`() = test {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         val pairing = pairing()
         pairing.reach(PairingStep.PAIRED)
         door.answers.value = false
@@ -121,6 +139,7 @@ class PairingTest {
         pairing.unpair()
         assertFalse(pairing.reach(PairingStep.NOT_PAIRED).hasToken)
         assertNull(tokens.kept)
+        assertEquals(1, door.disconnects)
         assertThrows(BuilderProblem.NotPaired::class.java) { runBlocking { pairing.connection.status() } }
     }
 
@@ -135,7 +154,7 @@ class PairingTest {
 
     @Test
     fun `unpairing says when the code could not be deleted`() = test {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         tokens.fails = true
         val pairing = pairing()
         pairing.reach(PairingStep.PAIRED)
@@ -169,6 +188,6 @@ class PairingTest {
 
     @Test
     fun `a token never shows itself`() {
-        assertFalse("${PairingToken("first-ok")}".contains("first"))
+        assertFalse("${KnownBuilder(PairingToken("secret"), "print")}".contains("secret"))
     }
 }

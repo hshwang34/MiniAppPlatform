@@ -44,8 +44,7 @@ class HttpBuilderConnectionTest {
 
     @Before
     fun open() {
-        server.start()
-        connection = HttpBuilderConnection("http://127.0.0.1:${server.port}") { "test-token" }
+        connection = server.startSecurely(newCertificate()).let { (door, known) -> door.connect { known } }
     }
 
     @After
@@ -66,7 +65,7 @@ class HttpBuilderConnectionTest {
 
         val request = server.takeRequest()
         assertEquals("POST /v1/projects HTTP/1.1", request.requestLine)
-        assertEquals("Bearer test-token", request.headers["Authorization"])
+        assertEquals("Bearer $CODE", request.headers["Authorization"])
         assertTrue(request.headers["Content-Type"]!!.startsWith("application/json"))
         assertNull(request.headers["Origin"])
         val body = ContractJson.parseToJsonElement(request.body!!.utf8()).jsonObject
@@ -196,8 +195,10 @@ class HttpBuilderConnectionTest {
 
     @Test
     fun `only this device's own address is allowed`() {
-        for (address in listOf("http://example.com", "http://192.168.1.2:8737", "https://127.0.0.1.example.com")) {
-            assertThrows(IllegalArgumentException::class.java) { HttpBuilderConnection(address) { "token" } }
+        for (address in listOf(
+            "https://example.com", "https://192.168.1.2:8737", "https://127.0.0.1.example.com", "http://127.0.0.1:8737",
+        )) {
+            assertThrows(IllegalArgumentException::class.java) { HttpBuilderDoor(address) }
         }
     }
 

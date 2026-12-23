@@ -162,6 +162,35 @@
         }
       }
     },
+    "hello": {
+      "type": "object",
+      "description": "POST /v1/hello, the only request without a token. It proves that the service knows the pairing code and owns the certificate of this connection. See README.md.",
+      "required": [
+        "nonce"
+      ],
+      "properties": {
+        "nonce": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+          "description": "32 random bytes in base64url without padding, new for every hello"
+        }
+      },
+      "additionalProperties": false
+    },
+    "proof": {
+      "type": "object",
+      "description": "200, the answer to hello",
+      "required": [
+        "proof"
+      ],
+      "properties": {
+        "proof": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]$",
+          "description": "HMAC-SHA256 in base64url without padding. Compare it in constant time."
+        }
+      }
+    },
     "status": {
       "type": "object",
       "description": "GET /v1/status, for checking the connection and the token",

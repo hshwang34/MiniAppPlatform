@@ -76,10 +76,13 @@ data class ProjectInfo(
 
 sealed class BuilderProblem(message: String, cause: Throwable? = null) : IOException(message, cause) {
     /** No answer, or one that makes no sense. Trying again later may work. */
-    class Unreachable(message: String, cause: Throwable? = null) : BuilderProblem(message, cause)
+    open class Unreachable(message: String, cause: Throwable? = null) : BuilderProblem(message, cause)
+
+    /** Something answered, but not as the builder that this app knows. */
+    class NotTheBuilder(message: String, cause: Throwable? = null) : Unreachable(message, cause)
 
     /** The computer doesn't accept this phone. Trying again won't help until it is paired. */
-    class NotPaired : BuilderProblem("The builder refused the pairing token")
+    class NotPaired : BuilderProblem("This phone and the builder are not paired")
 
     /** The builder understood and said no. Trying again won't help. */
     class Refused(val code: RefusedCode, message: String = code.name) : BuilderProblem(message)

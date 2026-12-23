@@ -135,8 +135,8 @@ private fun StartActions(studio: Studio, onPair: () -> Unit, onOpen: (projectKey
             MainButton("Make an app", onClick = { onOpen(ProjectStore.newKey()) })
             return
         }
-        if (state.hasToken) Support("Your computer has a new code. Nothing you made or sent is lost.")
-        MainButton(if (state.hasToken) "Enter the new code" else "Connect your computer", onPair)
+        if (state.hasToken) Support("Your computer has to be paired again. Nothing you made or sent is lost.")
+        MainButton(if (state.hasToken) "Pair again" else "Connect your computer", onPair)
     }
     if (studio.demo != null) {
         QuietButton("Try the demo", onClick = { onOpen(ProjectStore.newKey(demo = true)) })

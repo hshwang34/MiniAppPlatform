@@ -13,6 +13,9 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
+// Also run on Android by :studio, because its TLS is a different implementation.
+sourceSets.test { kotlin.srcDir("src/sharedTest/kotlin") }
+
 dependencies {
     api(project(":studio:connection"))
     implementation(libs.okhttp)
@@ -21,6 +24,7 @@ dependencies {
     testImplementation(libs.json.schema.validator)
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 }
 
 tasks.test {

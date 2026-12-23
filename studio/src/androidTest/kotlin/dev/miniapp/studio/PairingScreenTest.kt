@@ -11,7 +11,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.studio.connection.DoorAnswer
-import dev.miniapp.studio.connection.PairingToken
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,10 +72,10 @@ class PairingScreenTest {
     @Test
     fun aComputerThatIsNotThereIsExplained() = with(show()) {
         tap("Connect your computer")
-        door.instead = DoorAnswer.NOT_FOUND
+        door.instead = DoorAnswer.NotFound
         enter("first-ok")
         waitFor("Check that the builder is running")
-        door.instead = DoorAnswer.SOMETHING_ELSE
+        door.instead = DoorAnswer.SomethingElse
         enter("first-ok")
         waitFor("Something else answered, so your code was not sent.")
         assertNull(tokens.kept)
@@ -96,14 +95,14 @@ class PairingScreenTest {
 
     @Test
     fun aNewCodeIsAskedForAndNothingIsLost() {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         with(show()) {
             tap("Make an app")
             door.code = "second-ok"
             say("My year")
             waitFor("This phone isn't paired with your computer.")
             tap("Pair")
-            waitFor("Your computer has a new code")
+            waitFor("Pair your computer again")
             enter("second-ok")
             waitFor("Studio can make apps with your computer.")
             back()
@@ -114,7 +113,7 @@ class PairingScreenTest {
 
     @Test
     fun unpairingStopsUsingTheComputer() {
-        tokens.kept = PairingToken("first-ok")
+        tokens.kept = known("first-ok")
         with(show(fontScale = 2f)) {
             waitFor("Paired with your computer")
             compose.onNodeWithContentDescription("Your computer and pairing").performClick()

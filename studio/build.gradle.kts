@@ -24,6 +24,8 @@ android {
     buildFeatures { compose = true }
     // Stand-ins that both kinds of tests use.
     for (tests in listOf("test", "androidTest")) sourceSets.getByName(tests).kotlin.directories += "src/sharedTest/kotlin"
+    // Android has its own TLS, so pairing with the real connection is tested on it too.
+    sourceSets.getByName("androidTest").kotlin.directories += "http/src/sharedTest/kotlin"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -123,4 +125,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(project(":studio:http"))
+    androidTestImplementation(libs.okhttp.mockwebserver)
+    androidTestImplementation(libs.okhttp.tls)
 }

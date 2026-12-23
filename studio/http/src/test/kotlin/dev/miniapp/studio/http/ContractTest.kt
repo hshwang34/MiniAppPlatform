@@ -65,8 +65,7 @@ class ContractTest {
     @Test
     fun `every request matches the examples and the schema`() {
         MockWebServer().use { server ->
-            server.start()
-            val connection = HttpBuilderConnection("http://127.0.0.1:${server.port}") { "token" }
+            val connection = server.startSecurely(newCertificate()).let { (door, known) -> door.connect { known } }
             var tried = 0
             for (example in examples.getValue("exchanges").jsonArray.map { it.jsonObject }) {
                 val line = example.getValue("request").jsonPrimitive.content
@@ -112,12 +111,11 @@ class ContractTest {
     @Test
     fun `the example stream is read`() {
         MockWebServer().use { server ->
-            server.start()
             server.enqueue(
                 MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
                     .body(examples.getValue("stream").jsonPrimitive.content).build(),
             )
-            val connection = HttpBuilderConnection("http://127.0.0.1:${server.port}") { "token" }
+            val connection = server.startSecurely(newCertificate()).let { (door, known) -> door.connect { known } }
             val event = runBlocking { connection.events("p_1", 5).first() }
             assertEquals(6, event.id)
             assertTrue(event is BuilderEvent.Progress)

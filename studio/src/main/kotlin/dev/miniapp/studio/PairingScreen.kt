@@ -100,7 +100,7 @@ private val PairingStep.title
         PairingStep.WRONG_CODE -> "That's a different code"
         PairingStep.NOT_FOUND -> "Can't find your computer"
         PairingStep.SOMETHING_ELSE -> "That isn't the builder"
-        PairingStep.NEW_CODE -> "Your computer has a new code"
+        PairingStep.NEW_CODE -> "Pair your computer again"
         PairingStep.NOT_KEPT -> "The code wasn't saved"
         PairingStep.NOT_FORGOTTEN -> "The code is still on this phone"
     }
@@ -110,7 +110,7 @@ private val PairingStep.advice
     get() = when (this) {
         PairingStep.NOT_PAIRED ->
             "Your apps are made by a builder on your own computer. Start it there. It shows a pairing code. Enter it here."
-        PairingStep.TYPO -> "There is a typing mistake in it. Compare it with the code on your computer."
+        PairingStep.TYPO -> "There is a typing mistake in it. It has 9 groups of 3 characters. Compare it with the code on your computer."
         PairingStep.CHECKING -> "It has to prove that it knows the code before this phone sends it anything."
         PairingStep.PAIRED -> "Studio can make apps with your computer. It checks your computer again each time it connects."
         PairingStep.WRONG_CODE ->
@@ -121,7 +121,8 @@ private val PairingStep.advice
             "Something else answered, so your code was not sent. Update the builder on your computer and start it again. " +
                 "If this stays, another app on this phone may be in the way."
         PairingStep.NEW_CODE ->
-            "This phone is no longer paired. Enter the code that your computer shows now. Nothing you made or sent is lost."
+            "What answers now isn't the computer that this phone was paired with, or it has made a new code. " +
+                "Enter the code that your computer shows now. Nothing you made or sent is lost."
         PairingStep.NOT_KEPT ->
             "It was right, but this phone couldn't store it safely. Free some space, then connect again."
         PairingStep.NOT_FORGOTTEN -> "Studio has stopped using it but couldn't delete it. Unpair again."

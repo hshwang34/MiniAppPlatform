@@ -3,6 +3,7 @@ package dev.miniapp.studio
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.studio.connection.KnownBuilder
 import dev.miniapp.studio.connection.PairingToken
 import java.io.File
 import kotlinx.coroutines.runBlocking
@@ -19,7 +20,7 @@ class KeystoreTokensTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private val name = "studio-pairing-test"
     private val file = File(context.noBackupFilesDir, name)
-    private val token = PairingToken("a secret for this test")
+    private val kept = KnownBuilder(PairingToken("a secret for this test"), "fingerprint")
 
     // Each one starts fresh, as after the app was closed.
     private fun tokens() = KeystoreTokens(context, name)
@@ -30,31 +31,31 @@ class KeystoreTokensTest {
     @Test
     fun aTokenIsKeptOnlyEncryptedAndOutsideBackups() = runBlocking {
         assertNull(tokens().read())
-        tokens().write(token)
-        assertEquals(token, tokens().read())
-        assertFalse(file.readBytes().decodeToString().contains(token.secret))
+        tokens().write(kept)
+        assertEquals(kept, tokens().read())
+        assertFalse(file.readBytes().decodeToString().contains("a secret"))
 
-        val other = PairingToken("another")
+        val other = KnownBuilder(PairingToken("another"), "other")
         tokens().write(other)
         assertEquals(other, tokens().read())
     }
 
     @Test
     fun afterUnpairingAnOldCopyOfTheFileIsUseless() = runBlocking {
-        tokens().write(token)
+        tokens().write(kept)
         val copy = file.readBytes()
         tokens().clear()
         assertFalse(file.exists())
         file.writeBytes(copy)
         assertNull(tokens().read())
         // Pairing again works, also with a leftover file.
-        tokens().write(token)
-        assertEquals(token, tokens().read())
+        tokens().write(kept)
+        assertEquals(kept, tokens().read())
     }
 
     @Test
     fun aChangedFileCountsAsNotPaired() = runBlocking {
-        tokens().write(token)
+        tokens().write(kept)
         file.writeBytes(file.readBytes().also { it[it.size - 1] = (it[it.size - 1] + 1).toByte() })
         assertNull(tokens().read())
         file.writeBytes(ByteArray(3))
