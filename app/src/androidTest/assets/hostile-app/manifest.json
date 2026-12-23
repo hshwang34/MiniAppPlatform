@@ -15,7 +15,7 @@
         "properties": {
           "tcp": { "type": "string" },
           "stun": { "type": "string" },
-          "group": { "type": "string", "enum": ["webrtc", "requests", "hints", "navigation"] }
+          "group": { "type": "string", "enum": ["webrtc", "requests", "hints", "navigation", "storage", "flood", "large"] }
         },
         "required": ["tcp", "stun", "group"]
       },

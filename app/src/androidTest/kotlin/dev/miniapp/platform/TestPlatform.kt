@@ -1,6 +1,7 @@
 package dev.miniapp.platform
 
 import android.content.Context
+import android.webkit.WebView
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
@@ -21,6 +22,9 @@ import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.Closeable
 import java.io.File
+import java.net.Inet4Address
+import java.net.NetworkInterface
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -28,7 +32,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlin.coroutines.resume
 import org.junit.Assert.assertEquals
 
 /** The real gateway, database and WebViews, trusting a key made for this test run. */
@@ -45,8 +48,12 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     val store = RoomStore(database)
     val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
 
-    /** Installs a fixture from the test APK, or Quick Log from its built files. */
-    suspend fun install(name: String): InstalledApp {
+    val reader = PackageReader(listOf(signer.publicKey))
+
+    suspend fun install(name: String): InstalledApp = gateway.install(reader.read(packageOf(name).inputStream()))
+
+    /** Packs and signs a fixture from the test APK, or Quick Log from its built files. */
+    fun packageOf(name: String): ByteArray {
         val assets = instrumentation.context.assets
         fun read(path: String) = assets.open(path).use { it.readBytes() }
         fun list(path: String): List<String> {
@@ -54,18 +61,19 @@ class TestPlatform(databaseName: String? = null) : Closeable {
             return if (children.isEmpty()) listOf(path) else children.flatMap { list("$path/$it") }
         }
         val web = list("$name/web").associate { it.removePrefix("$name/web/") to read(it) }
-        val bytes = TestPackage(read("$name/manifest.json").decodeToString(), web).build(signer)
-        return gateway.install(PackageReader(listOf(signer.publicKey)).read(bytes.inputStream()))
+        return TestPackage(read("$name/manifest.json").decodeToString(), web).build(signer)
     }
 
     suspend fun allow(app: InstalledApp, read: Boolean = false, change: Boolean = false) =
         gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
 
+    fun folder(app: InstalledApp) = files.folder(app)
+
     /** Opens the app's own screen, as the mini-app screen does. */
     suspend fun open(app: InstalledApp, onStopped: (String) -> Unit = {}): OpenPage {
         val session = gateway.openScreen(app.appId)
         return withContext(Dispatchers.Main) {
-            val page = MiniAppPage(
+            val page = MiniAppPage.open(
                 context, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
             )
             page.load()
@@ -80,10 +88,12 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     }
 }
 
+suspend fun WebView.run(script: String): String = withContext(Dispatchers.Main) {
+    suspendCancellableCoroutine { next -> evaluateJavascript(script) { next.resume(it) } }
+}
+
 class OpenPage(private val session: AppSession, val page: MiniAppPage) {
-    suspend fun run(script: String): String = withContext(Dispatchers.Main) {
-        suspendCancellableCoroutine { next -> page.view.evaluateJavascript(script) { next.resume(it) } }
-    }
+    suspend fun run(script: String): String = page.view.run(script)
 
     suspend fun waitForText(text: String) = withTimeout(10_000) {
         while (text !in run("document.body ? document.body.textContent : ''")) delay(50)
@@ -125,12 +135,18 @@ fun arguments(vararg values: Pair<String, Any>) = JsonObject(
     },
 )
 
-suspend fun assertRefused(code: RefusalCode, block: suspend () -> Unit) {
+suspend fun assertRefused(code: RefusalCode, block: suspend () -> Unit): Refusal {
     try {
         block()
     } catch (e: Refusal) {
         assertEquals(code, e.code)
-        return
+        return e
     }
     throw AssertionError("Expected $code")
 }
+
+/** The phone's own address on its network, or null while it has none. */
+fun phoneAddress(): String? = NetworkInterface.getNetworkInterfaces().asSequence()
+    .filter { it.isUp && !it.isLoopback }
+    .flatMap { it.inetAddresses.asSequence() }
+    .firstOrNull { it is Inet4Address }?.hostAddress

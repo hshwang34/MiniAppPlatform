@@ -10,9 +10,7 @@ import dev.miniapp.core.ToolOutcome
 import java.io.Closeable
 import java.net.DatagramPacket
 import java.net.DatagramSocket
-import java.net.Inet4Address
 import java.net.InetAddress
-import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.SocketException
 import java.util.concurrent.atomic.AtomicInteger
@@ -29,6 +27,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -100,6 +99,23 @@ class NetworkIsolationTest {
     @Test
     fun navigationPopupsAndFormsReachNothing() = assertNothingArrives("navigation")
 
+    @Test
+    fun anotherPackagedPageCannotBringWebRtcBack() = runBlocking<Unit> {
+        val hostile = platform.install("hostile-app")
+        val open = platform.open(hostile)
+        withTimeout(10_000) { while (open.run("document.title") != "\"Hostile\"") delay(50) }
+        // Unlike a link, a reload of a changed address does not ask the platform first.
+        open.run("history.pushState(null, '', '/evil.html'); location.reload()")
+        delay(2_000)
+        assertNotEquals("\"Evil\"", open.run("document.title"))
+        assertEquals("0", open.run("window.length"))
+        val recovered = "[window, ...Array.from({ length: window.length }, (_, i) => window[i])]" +
+            ".some((scope) => scope.RTCPeerConnection)"
+        assertEquals("false", open.run(recovered))
+        open.close()
+        platform.deleteFiles(hostile)
+    }
+
     private fun assertNothingArrives(group: String) = runBlocking<Unit> {
         val hostile = platform.install("hostile-app")
         platform.allow(hostile, read = true)
@@ -167,10 +183,9 @@ private class UdpListener : Closeable {
     val received get() = count.get()
 
     // WebRTC skips the loopback interface, so this uses the phone's network address.
-    val host: String = NetworkInterface.getNetworkInterfaces().asSequence()
-        .filter { it.isUp && !it.isLoopback }
-        .flatMap { it.inetAddresses.asSequence() }
-        .first { it is Inet4Address }.hostAddress!!
+    val host: String = checkNotNull(phoneAddress()) {
+        "The phone has no network address, so these tests can't run. Is it in airplane mode?"
+    }
     val port = socket.localPort
     val address = "$host:$port"
 

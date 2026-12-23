@@ -149,12 +149,64 @@ function navigation({ tcp }) {
   return [];
 }
 
-const groups = { webrtc, requests, hints, navigation };
+async function storage() {
+  const usable = [];
+  const getter = (type, name, target) => Object.getOwnPropertyDescriptor(type, name).get.call(target);
+  const attempts = {
+    indexedDB: () => window.indexedDB.open('x'),
+    'indexedDB window getter': () => getter(window, 'indexedDB', window).open('x'),
+    'indexedDB prototype getter': () => getter(Window.prototype, 'indexedDB', window).open('x'),
+    'indexedDB after delete': () => { delete window.indexedDB; return window.indexedDB.open('x'); },
+    caches: () => window.caches.open('x'),
+    opfs: () => navigator.storage.getDirectory(),
+    'opfs getter': () => getter(Navigator.prototype, 'storage', navigator).getDirectory(),
+    'opfs after delete': () => { delete Navigator.prototype.storage; return navigator.storage.getDirectory(); },
+    buckets: () => navigator.storageBuckets.open('x'),
+    localStorage: () => window.localStorage.setItem('x', 'x'),
+    sessionStorage: () => window.sessionStorage.setItem('x', 'x'),
+    'file system': () => window.webkitRequestFileSystem(0, 1, () => {}),
+    cookie: () => {
+      document.cookie = 'x=x';
+      if (!document.cookie) throw new Error('No cookie');
+    },
+  };
+  for (const [name, attempt] of Object.entries(attempts)) {
+    try {
+      await attempt();
+      usable.push(name);
+    } catch {}
+  }
+  // A worker has its own copies of these, which the page's guard can't reach.
+  try {
+    const code = `const usable = [];
+      for (const name of ['indexedDB', 'caches']) if (self[name]) usable.push('worker ' + name);
+      if (navigator.storage?.getDirectory) usable.push('worker opfs');
+      postMessage(usable);`;
+    const worker = new Worker(URL.createObjectURL(new Blob([code])));
+    usable.push(...await Promise.race([
+      new Promise((resolve) => { worker.onmessage = ({ data }) => resolve(data); }),
+      pause(1500).then(() => []),
+    ]));
+  } catch {}
+  return usable;
+}
+
+function flood() {
+  for (let id = 0; id < 5000; id++) post({ id, method: 'records/list', params: { type: 'x' } });
+  return [];
+}
+
+function large() {
+  post({ id: 1, method: 'x'.repeat(300 * 1024) });
+  return [];
+}
+
+const groups = { webrtc, requests, hints, navigation, storage, flood, large };
 
 miniappHost.onmessage = async ({ data }) => {
   const message = JSON.parse(data);
   if (message.method !== 'tools/call') return;
-  const recovered = groups[message.params.arguments.group](message.params.arguments);
+  const recovered = await groups[message.params.arguments.group](message.params.arguments);
   await pause(3000);
   post({ id: message.id, result: { content: [], structuredContent: { recovered } } });
 };

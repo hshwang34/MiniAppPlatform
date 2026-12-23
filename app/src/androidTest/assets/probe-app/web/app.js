@@ -9,6 +9,12 @@ const request = (method, params) => new Promise((resolve) => {
 
 const tools = {
   send: ({ method, params }) => request(method, params),
+  origin: () => ({ origin: location.origin }),
+  answer_then_loop: () => {
+    // Late enough for the answer to leave the page first.
+    setTimeout(() => { for (;;); }, 20);
+    return { answered: true };
+  },
   async stage_then_hang() {
     await request('records/create', { type: 'entry', data: { note: 'staged', value: 1 } });
     for (;;);

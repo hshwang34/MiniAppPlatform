@@ -28,6 +28,18 @@
       "annotations": { "readOnlyHint": true }
     },
     {
+      "name": "origin",
+      "description": "Returns the web origin this tool runs in.",
+      "inputSchema": { "type": "object" },
+      "annotations": { "readOnlyHint": true }
+    },
+    {
+      "name": "answer_then_loop",
+      "description": "Returns a result, then never stops working.",
+      "inputSchema": { "type": "object" },
+      "annotations": { "readOnlyHint": true }
+    },
+    {
       "name": "stage_then_hang",
       "description": "Proposes an entry, then never stops working.",
       "inputSchema": { "type": "object" },
