@@ -397,3 +397,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - One app, with mini-app traffic blocked by our own code: Simpler to install, but one mistake could let a mini-app send saved data out
 
 **Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app.
+
+## D-034: Pair the phone with the builder through an encrypted connection
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** The phone sends its pairing code, words and photos to the builder on the person's computer. Another app on the phone could take over that address.
+
+- **Encrypted, and the phone remembers the computer's certificate** (recommended): The person types a code once. Anything else that answers is refused before the phone sends anything
+- A check first, then a plain connection: Simpler, but in a test another app could take over after the check and collect the code
+- Sign every request: Protects the code, but leaves words and photos readable, and is more code on both sides
+
+**Why:** In a test script, the plain version gave the code away in two different ways. The encrypted version refused an impostor before it received anything. Not tried on Android yet.
+
+**Evidence:** [Studio contract, Pairing](https://github.com/hshwang34/MiniAppPlatform/tree/develop/builder/contract/studio-api)
