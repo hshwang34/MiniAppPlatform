@@ -68,7 +68,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - **Open source** (chosen): Others can inspect and extend it, but secrets, personal details and licenses need care from the start
 - Private: Less care needed, but no public record or contributions
 
-**Why:** Chosen by the project owner, with work pushed to a develop branch at every stage. The license is still open.
+**Why:** Chosen by the project owner, with work pushed to a develop branch at every stage. See D-016 for the license.
 
 ## D-007: Use our own gateway, with AppFunctions as a later entry point
 
@@ -188,3 +188,16 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The voice agent must see tools while an app is closed, so the package needs a fixed list. Following MCP's shape and messages keeps later compatibility realistic.
 
 **Evidence:** [MCP Apps specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx), [MCP Apps draft](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx)
+
+## D-016: License the project under MIT
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The repository is public, but others could not legally reuse it without a license.
+
+- **MIT** (chosen): Short, familiar and permissive, but does not mention patents
+- Apache 2.0: Also permissive and covers patents, but longer and asks for notices of changes
+
+**Why:** Chosen by the project owner. GPL and AGPL code stays out so the project can remain MIT licensed. Libraries keep their own licenses.
+
+**Evidence:** [License text](https://github.com/hshwang34/MiniAppPlatform/blob/develop/LICENSE)

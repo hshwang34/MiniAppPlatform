@@ -7,3 +7,7 @@ An open-source Android platform where you describe an app, an agent codes it, an
 - [Architecture](architecture/index.html)
 - [Decision log](docs/product/DECISIONS.md)
 - [How we build](docs/product/README.md)
+
+## License
+
+[MIT](LICENSE)
