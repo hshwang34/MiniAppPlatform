@@ -12,8 +12,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
 /**
- * What the platform does for Studio, which lives in another app. The signature check, the package rules, the question to the person and
- * installing all belong to the platform. Studio only hands over a package and hears what became of it.
+ * What the platform does for Studio, which lives in another app. The signature check, the package rules, the
+ * question to the person and installing all belong to the platform. Studio only hands over a package and hears
+ * what became of it.
  */
 interface AppInstaller {
     /**
@@ -57,11 +58,13 @@ sealed interface InstallOutcome {
  * Everything Studio needs. Keep one for the whole app.
  *
  * @param folder private storage for projects.
- * @param connection null when this build has no way to a builder.
+ * @param pairing the way to the builder on the person's computer, or null when this build has none.
+ * @param demo a builder with prepared answers, or null. It is offered only while no computer is paired.
  */
 class Studio(
     folder: File,
-    internal val connection: BuilderConnection?,
+    internal val pairing: Pairing?,
+    internal val demo: BuilderConnection?,
     internal val installer: AppInstaller,
 ) {
     internal val store = ProjectStore(File(folder, "projects"))
@@ -71,6 +74,10 @@ class Studio(
 
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** A project stays with the builder that it was started with. */
+    internal fun connection(projectKey: String) =
+        if (ProjectStore.isDemo(projectKey)) demo else pairing?.connection
 
     /**
      * Apps can be installed or removed without Studio, and either app can stop while the platform installs.
@@ -86,11 +93,22 @@ class Studio(
     }
 }
 
-/** The builder with prepared answers. Its packages are only in debug builds made with a development key. */
-fun practiceBuilder(context: Context, folder: File): BuilderConnection = ScriptedBuilder(folder, { version ->
+/**
+ * The builder with prepared answers. Null when this build has no packages for it, which are only in debug builds
+ * made with a development key.
+ */
+fun demoBuilder(context: Context, folder: File): BuilderConnection? {
+    fun open(version: Int) = context.assets.open("practice-$version.miniapp")
     try {
-        context.assets.open("practice-$version.miniapp").use { it.readBytes() }
+        open(1).close()
     } catch (_: IOException) {
-        null
+        return null
     }
-})
+    return ScriptedBuilder(folder, { version ->
+        try {
+            open(version).use { it.readBytes() }
+        } catch (_: IOException) {
+            null
+        }
+    })
+}

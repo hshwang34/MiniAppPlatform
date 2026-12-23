@@ -138,6 +138,7 @@ class SystemAnswers : ActivityResultRegistryOwner {
 class StudioHost(
     private val compose: AndroidComposeTestRule<*, ComponentActivity>,
     private val fontScale: Float = 1f,
+    private val pair: ((BuilderConnection) -> Pairing)? = null,
     private val connect: (File) -> BuilderConnection? = { folder ->
         ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, 30.milliseconds)
     },
@@ -151,11 +152,13 @@ class StudioHost(
 
     private inner class Session : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
-        val studio = Studio(folder, connect(File(folder, "builder")), installer).also { it.dictation = { dictation } }
+        val studio = connect(File(folder, "builder")).let { builder ->
+            Studio(folder, builder?.let { pair?.invoke(it) }, builder, installer).also { it.dictation = { dictation } }
+        }
     }
 
     private var session by mutableStateOf(Session())
-    private val key = ProjectStore.newKey()
+    private val key = ProjectStore.newKey(demo = true)
     var exits = 0
 
     /** @param home true to begin at the list of projects, as the companion app does. */
@@ -169,7 +172,7 @@ class StudioHost(
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
                         if (home) StudioApp(session.studio, onExit = { exits++ })
-                        else StudioScreen(session.studio, key, onBack = {})
+                        else StudioScreen(session.studio, key, onBack = {}, onPair = {})
                     }
                 }
             }

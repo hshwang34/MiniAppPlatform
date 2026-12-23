@@ -58,12 +58,12 @@ import dev.miniapp.studio.connection.BuilderEvent
  * @param projectKey a new one from [ProjectStore.newKey], or that of a project.
  */
 @Composable
-internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit) {
-    val connection = studio.connection
+internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onPair: () -> Unit) {
+    val connection = studio.connection(projectKey)
     if (connection == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column {
-                TopBar("New app", practice = false, onBack)
+                TopBar("New app", demo = false, onBack)
                 Text(
                     "Studio isn't connected to a computer yet, so it can't make apps in this version.",
                     Modifier.padding(16.dp),
@@ -75,7 +75,17 @@ internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit
     val model = viewModel(key = "studio-$projectKey") { StudioModel(studio, connection, projectKey) }
     val context = LocalContext.current.applicationContext
     val dictation = remember(studio) { studio.dictation(context) }
-    StudioChat(model, dictation, onBack)
+    if (!ProjectStore.isDemo(projectKey)) studio.pairing?.let { FollowPairing(it, model.sync) }
+    StudioChat(model, dictation, onBack, onPair)
+}
+
+/** Tells each about the other: a refused token means a new code, and a new code is worth another try. */
+@Composable
+private fun FollowPairing(pairing: Pairing, sync: ProjectSync) {
+    val link by sync.link.collectAsStateWithLifecycle()
+    LaunchedEffect(link) { if (link == Link.NOT_PAIRED) pairing.check() }
+    val usable = pairing.state.collectAsStateWithLifecycle().value?.isUsable == true
+    LaunchedEffect(usable) { if (usable) sync.retryNow() }
 }
 
 @Composable
@@ -83,6 +93,7 @@ internal fun StudioChat(
     model: StudioModel,
     dictation: Dictation,
     onBack: () -> Unit,
+    onPair: () -> Unit,
 ) {
     // Blank for the moment that it takes to read the project.
     val project = model.project.collectAsStateWithLifecycle().value ?: return
@@ -95,13 +106,13 @@ internal fun StudioChat(
         Column(Modifier.imePadding()) {
             TopBar(if (conversation.items.isEmpty()) "New app" else project.title, scripted, onBack)
             Thread(model, project, conversation, install, Modifier.weight(1f))
-            Composer(model, dictation, conversation, project.draft.photos, scripted)
+            Composer(model, dictation, conversation, project.draft.photos, scripted, onPair)
         }
     }
 }
 
 @Composable
-internal fun TopBar(title: String, practice: Boolean, onBack: () -> Unit) = Row(
+internal fun TopBar(title: String, demo: Boolean, onBack: () -> Unit) = Row(
     Modifier.fillMaxWidth()
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
         .heightIn(min = 56.dp).padding(start = 4.dp, end = 16.dp),
@@ -110,7 +121,7 @@ internal fun TopBar(title: String, practice: Boolean, onBack: () -> Unit) = Row(
     IconAction(R.drawable.ic_studio_back, "Back", onClick = onBack)
     Column(Modifier.weight(1f).padding(start = 4.dp)) {
         Heading(title)
-        if (practice) Support("Practice builder, not real AI. Its answers are prepared and don't follow your words.")
+        if (demo) Support("Demo, not real AI. Its answers are prepared and don't follow your words.")
     }
 }
 
@@ -174,6 +185,7 @@ private fun Composer(
     conversation: Conversation,
     photos: List<String>,
     scripted: Boolean,
+    onPair: () -> Unit,
 ) {
     val resolver = LocalContext.current.contentResolver
     val adding by model.addingPhotos.collectAsStateWithLifecycle()
@@ -197,10 +209,10 @@ private fun Composer(
         ) {
             Support(
                 if (link == Link.LOST) "Can't reach your computer. Trying again. Nothing you sent is lost."
-                else "Your computer doesn't accept this phone any more. Pair them again. Nothing you sent is lost.",
+                else "This phone isn't paired with your computer. Pair them to go on. Nothing you sent is lost.",
                 Modifier.weight(1f),
             )
-            SmallButton("Try now", model.sync::retryNow)
+            if (link == Link.LOST) SmallButton("Try now", model.sync::retryNow) else SmallButton("Pair", onPair)
         }
         notice?.let { why ->
             Row(

@@ -22,6 +22,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures { compose = true }
+    // Stand-ins that both kinds of tests use.
+    for (tests in listOf("test", "androidTest")) sourceSets.getByName(tests).kotlin.directories += "src/sharedTest/kotlin"
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

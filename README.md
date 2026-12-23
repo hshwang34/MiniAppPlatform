@@ -37,7 +37,7 @@ adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 
 Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
 
-**Make an app** opens Studio in the companion app, which is not finished yet. Until there is a real builder, Studio works with a practice builder with prepared answers. A message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+**Make an app** opens Studio in the companion app, which is not finished yet. Until a computer can be paired, Studio offers a demo with prepared answers. A message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
 A release build trusts no key yet, so it cannot install packages.
 

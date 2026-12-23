@@ -27,7 +27,8 @@ You tap **Make an app** and write "My whole year as one picture. One square a da
 - **Nothing happens without a tap.** Studio never sends, approves or installs by itself.
 - **The builder's words are only words.** They are shown as plain text in the builder's own message or card, with hidden characters made visible. They never appear on a main button or on the install screen.
 - **The platform installs, not Studio.** Studio hands over the package. The platform checks the signature and asks on its own screen, using only the signed package.
-- **A stand-in never passes for real AI.** While the builder says its agent is scripted, Studio shows "Practice builder, not real AI" at the top, and marks everything it wrote, also later.
+- **A stand-in never passes for real AI.** While the builder says its agent is scripted, Studio shows "Demo, not real AI" at the top, and marks everything it wrote, also later. The demo is offered only while no computer is paired, and a demo conversation never moves to the computer.
+- **Your computer proves itself first.** Studio sends the pairing code to nothing that has not just proved that it knows it.
 - **Only what you approved here can be installed.** The phone records your approval itself. A change can only replace the app from the same conversation, and Studio says so first if a new app would replace one from elsewhere.
 - **Nothing is done twice.** Each thing you do is saved on the phone first and carries its own number, so sending it again after a lost connection has no second effect.
 - **You can always leave.** The conversation, unsent words and photos survive closing the app or restarting the phone.
@@ -54,6 +55,12 @@ Checked against the scripted builder. Boxes are ticked only for what has been ru
 - [ ] A scripted builder is named as one before anything is sent, and on everything it wrote.
 - [ ] Studio installs nothing itself, and shows whether the platform installed, declined or refused.
 
+**Pairing**
+- [ ] A person can enter or paste the code that the computer shows, and a typing mistake is caught before anything is contacted.
+- [ ] A wrong code, a computer that isn't found, something else that answers and a new code on the computer are each explained, with what to do.
+- [ ] The code is kept only after the computer proved that it knows it, encrypted, outside backups, and gone after unpairing.
+- [ ] A new code or unpairing loses no conversation.
+
 **Dictation and photos**
 - [ ] Dictated words are blue until Stop, then become text that can be edited. They are never sent by themselves.
 - [ ] With no speech service, or with the microphone refused, Studio says so and typing still works.
@@ -64,7 +71,7 @@ Checked against the scripted builder. Boxes are ticked only for what has been ru
 - [ ] At 200% text, every action can still be reached.
 
 ## Out of scope
-- Real AI, and pairing the phone with a real computer from the screen.
+- Real AI.
 - Live voice in Studio (D-017).
 - Changing single parts of a layout by hand, which the design flow shows as "Change one part".
 - Notifications when a build is done. Studio catches up when you open it.
@@ -86,7 +93,7 @@ All answers below are the lead engineer's recommendations, used so that work can
    → *Proposed:* A.
 6. **How many photos, and how large?** Options: A (up to 4 per message, 1,600 pixels long), B (one, full size). **Recommendation:** A. It is enough to read handwriting and small enough to send quickly.
    → *Proposed:* A.
-7. **What does Studio show before a real computer is connected?** Options: A (a practice version with a line that says so), B (hide Studio). **Recommendation:** A in development builds, and in a release a sentence saying that no computer is connected.
+7. **What does Studio show before a real computer is connected?** Options: A (pairing, and beside it a demo that says what it is), B (only pairing). **Recommendation:** A in development builds and B in a release, which has no demo app yet.
    → *Proposed:* A.
 
 ## Engineering decisions (filled in by the lead while building)
@@ -94,16 +101,18 @@ All answers below are the lead engineer's recommendations, used so that work can
 - **The platform app holds only a button.** It opens the companion by package name and sends nothing along.
 - **Installing is behind `AppInstaller`:** whether one named app is installed, `install`, which answers installed, declined or refused with a reason, and `open`. Studio never learns which other mini-apps a person has. What was handed over is noted first, so an install that finishes while Studio is stopped is still recognised.
 - **OkHttp 5.5.1 for the real connection,** with its event stream part. Apache 2.0, released in October 2026, under 1 MB, made for Android. Android's built-in `HttpURLConnection` was rejected because it has no event stream reader and stopping a read that is waiting is unreliable. OkHttp adds no code of ours to keep.
-- **Only this device.** The real connection refuses any address other than the phone itself, which `adb reverse` or the companion leads to the computer. This keeps the pairing token off the network, but doesn't prove who answers. While nothing forwards the port, another app on the phone could listen on it and be sent the token. The contract needs a way for the builder to prove itself before Studio is used outside development.
+- **Only this device.** The real connection refuses any address other than the phone itself, which `adb reverse` or the companion leads to the computer. This keeps the pairing token off the network, but doesn't prove who answers, because another app on the phone could listen on the same port. So `BuilderDoor` asks for a proof first. Until the contract for it is in, only a stand-in in the tests implements it, and the real connection must not be used outside development.
+- **The pairing token** is encrypted with a key that stays in Android's Keystore, in the folder that Android never backs up. Android's own parts are enough, so there is no new library. A failed proof never deletes it, so nothing that answers in place of the computer can unpair the phone.
+- **A project's key says whether it is a demo,** so it can't be sent to another builder by mistake.
 - **Projects are files, not a database.** Each project is one JSON file, replaced in one step, beside its pictures. It is always read and written whole, so a database would add tables and migrations for nothing.
 - **Android's own parts for the rest:** `SpeechRecognizer`, the system photo picker and `ImageDecoder`. No new library.
 - **Studio needs the microphone permission** for dictation. Mini-app pages still can't use it: the platform refuses every page's request.
 - **Photos are drawn again,** not copied, so nothing of the original file is kept. A second step then removes every part of the new file that isn't needed to draw it.
-- **The practice builder has one app.** A second practice project offers the same app again, so it can be refused as an older version. Real projects each have their own.
+- **The demo has one app.** A second demo project offers the same app again, so it can be refused as an older version. Real projects each have their own.
 - **The practice package** is a small test page signed during a debug build with your own key in `.keys/`. It is a stand-in for testing, not an example app, and a release build doesn't contain it.
 
 ## Risks / what could go wrong for users
 - **A picture can lie.** The builder supplies the preview's pictures, and one could imitate a platform screen. They stay inside a blue draft frame and can't be tapped. The install screen has no pictures.
-- **Practice mode can look like magic.** It ignores what you wrote. The screen says so the whole time.
+- **The demo can look like magic.** It ignores what you wrote. The screen says so the whole time.
 - **Words can be misheard.** That is why they must be sent by hand.
 - **The builder signs apps.** If the computer is taken over, a harmful app could carry a good signature. The gateway's limits still apply to it.

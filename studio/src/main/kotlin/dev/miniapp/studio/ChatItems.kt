@@ -116,7 +116,7 @@ private fun FromBuilder(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().widthIn(max = 560.dp),
     Arrangement.spacedBy(12.dp),
 ) {
-    Support(if (LocalStandIn.current) "Practice builder" else "Builder")
+    Support(if (LocalStandIn.current) "Demo" else "Builder")
     content()
 }
 
@@ -267,7 +267,7 @@ private fun Ready(
             return@SpacedPanel
         }
         Heading("Your app is made")
-        if (event.id <= project.scriptedUpTo) Text("It is a prepared practice app. It wasn't made from your words.")
+        if (event.id <= project.scriptedUpTo) Text("It is a prepared demo app. It wasn't made from your words.")
         Text("Nothing is installed yet. The platform checks it first, then asks you.")
         when (install) {
             is InstallState.Failed -> Text(install.message)

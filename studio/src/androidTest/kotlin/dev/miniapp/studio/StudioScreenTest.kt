@@ -53,7 +53,7 @@ class StudioScreenTest {
 
     @Test
     fun fromASentenceToAnInstalledAppAndAChange() = with(show()) {
-        waitFor("Practice builder, not real AI")
+        waitFor("Demo, not real AI")
         say("My whole year as one picture")
         waitFor("What it assumed")
         waitFor("Pick a layout")
@@ -175,19 +175,19 @@ class StudioScreenTest {
     fun theHomeScreenKeepsEveryProjectForTheNextChange() = with(StudioHost(compose)) {
         host = this
         show(home = true)
-        tap("Make an app")
+        tap("Try the demo")
         make("My year")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Practice. Installed. Open to change it")
+        waitFor("Demo. Installed. Open to change it")
 
         // Removed in the platform meanwhile.
         installer.apps = emptyList()
         restart()
-        waitFor("Practice. Ready to install")
+        waitFor("Demo. Ready to install")
         tap("My year")
         waitFor("Check and install")
         compose.onNodeWithContentDescription("Back").performClick()
-        waitFor("Practice. Ready to install")
+        waitFor("Demo. Ready to install")
         compose.onNodeWithContentDescription("Back").performClick()
         compose.waitUntil(StudioHost.TIMEOUT) { exits == 1 }
     }
@@ -283,7 +283,7 @@ class StudioScreenTest {
         show(StudioHost(compose) { Saying(ScriptedBuilder(it, { null }), "<b>Pay</b>\u202E https://example.com") }),
     ) {
         say("My year")
-        waitFor("Practice builder")
+        waitFor("Demo")
         val words = waitFor("<b>Pay</b>⟦U+202E⟧ https://example.com")
         words.assertIsDisplayed()
         assertFalse(words.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))

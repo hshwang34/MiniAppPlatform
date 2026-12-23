@@ -234,7 +234,7 @@ class ScriptedBuilder(
 
     private fun Run.sign(preview: Preview): Run {
         val bytes = packages(preview.version) ?: return then(
-            progress(Step.PREVIEW, "Signing didn't work. This practice builder has no package for this version."),
+            progress(Step.PREVIEW, "Signing didn't work. This demo has no package for this version."),
             preview,
         )
         return copy(signedVersion = preview.version).then(

@@ -63,8 +63,8 @@ internal fun DraftPhotos(
         Support(
             when {
                 adding -> "Adding photos"
-                model.isOnPhone -> "Photos stay on this phone, because this is a practice builder."
-                scripted -> "Photos go to your computer. No AI sees them, because this is a practice builder."
+                model.isOnPhone -> "Photos stay on this phone, because this is a demo."
+                scripted -> "Photos go to your computer. No AI sees them, because this is a demo."
                 else -> "Photos go to your computer, and from there to the AI service it uses." +
                     " They are made smaller, and the place and time are taken out."
             } + if (hasWords || adding) "" else " Write a few words to send them.",

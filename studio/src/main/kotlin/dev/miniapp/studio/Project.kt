@@ -209,11 +209,15 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     private fun file(key: String) = File(folder(key), PROJECT)
 
     companion object {
+        private const val DEMO = "demo-"
         private const val PROJECT = "project.json"
         private const val PHOTO_GRACE_MILLIS = 10 * 60_000L
-        private val projectKey = Regex("[0-9a-f-]{36}")
+        private val projectKey = Regex("($DEMO)?[0-9a-f-]{36}")
         private val photoName = Regex("[0-9a-f-]{36}\\.jpg")
 
-        fun newKey(): String = UUID.randomUUID().toString()
+        fun newKey(demo: Boolean = false): String = (if (demo) DEMO else "") + UUID.randomUUID()
+
+        /** Part of the key, so that a project can never move to another builder. */
+        fun isDemo(key: String) = key.startsWith(DEMO)
     }
 }
