@@ -56,6 +56,30 @@ class ConversationTest {
         assertEquals("Working", confirmed.working)
     }
 
+    private fun checked(version: Int, replaces: String? = null, id: String = "a.b") =
+        CheckedApp(id, "Year", version, emptyList(), emptyList(), replaces) { error("Not in this test") }
+
+    @Test
+    fun `only the version that was approved on this phone can be installed`() {
+        val project = project(said, file(2))
+        // The builder saying that it is ready is not an approval.
+        assertFalse(project.allows(checked(2), file(2)))
+        val approved = project.copy(approved = setOf(2))
+        assertTrue(approved.allows(checked(2), file(2)))
+        assertFalse(approved.allows(checked(3), file(3)))
+        assertFalse(approved.allows(checked(3), file(2)))
+        assertFalse(approved.allows(checked(2, id = "c.d"), file(2)))
+    }
+
+    @Test
+    fun `a change can only replace the app from the same conversation`() {
+        val project = project(said).copy(approved = setOf(2), installed = Installed("app-1", "Year", 1))
+        assertTrue(project.allows(checked(2, replaces = "app-1"), file(2)))
+        assertFalse(project.allows(checked(2, replaces = "app-2"), file(2)))
+        // Removed from the phone since, so there is nothing to replace.
+        assertTrue(project.allows(checked(2), file(2)))
+    }
+
     @Test
     fun `an older choice never opens again`() {
         val conversation = Conversation(

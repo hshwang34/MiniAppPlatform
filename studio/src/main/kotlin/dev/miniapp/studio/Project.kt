@@ -40,10 +40,17 @@ internal data class Project(
     /** What the builder didn't take, until it is back in the message field. */
     val returned: Draft? = null,
     val installed: Installed? = null,
+    /** Versions whose draft the person approved on this phone. The builder's own word for it is not enough. */
+    val approved: Set<Int> = emptySet(),
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
 ) {
     val isEmpty get() = serverId == null && outbox.isEmpty() && draft.isEmpty && returned == null
+
+    /** True when [app] is what the person approved here, and doesn't replace an app from somewhere else. */
+    fun allows(app: CheckedApp, ready: BuilderEvent.Ready) =
+        app.packageId == ready.appId && app.versionCode == ready.version && app.versionCode in approved &&
+            (installed == null || app.replaces == null || app.replaces == installed.appId)
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(

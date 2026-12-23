@@ -123,14 +123,21 @@ internal fun PlainText(text: String, modifier: Modifier = Modifier, style: TextS
     Text(shown, modifier, style = style.copy(textDirection = TextDirection.Content))
 }
 
-/** A titled list. The title is Studio's own, the lines may be the builder's. */
+/**
+ * A titled list. The title is Studio's own, the lines may be the builder's.
+ *
+ * @param complete shows every line in full. Without it, a long list or line is cut, and says so.
+ */
 @Composable
-internal fun PlainList(title: String, lines: List<String>) {
+internal fun PlainList(title: String, lines: List<String>, complete: Boolean = false) {
     if (lines.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Heading(title, MaterialTheme.typography.titleSmall)
-        for (line in lines.take(MAX_LIST)) PlainText("•  ${plainLine(line, 300)}")
-        if (lines.size > MAX_LIST) Support("And ${lines.size - MAX_LIST} more")
+        for (line in if (complete) lines else lines.take(MAX_LIST)) Text(
+            "•  ${plainLine(line, if (complete) Int.MAX_VALUE else 300)}",
+            style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+        )
+        if (!complete && lines.size > MAX_LIST) Support("And ${lines.size - MAX_LIST} more")
     }
 }
 

@@ -1,6 +1,14 @@
 package dev.miniapp.studio
 
+import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.core.app.ActivityOptionsCompat
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -35,22 +43,83 @@ import java.io.Closeable
 import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Stands in for the platform's checks and its gateway. */
 class FakeInstaller : AppInstaller {
     var refuses = false
     var packageId = ScriptedBuilder.APP_ID
+    var replaces: String? = null
     val installed = mutableListOf<Int>()
 
     override suspend fun check(packageBytes: ByteArray): CheckedApp {
         if (refuses) throw Refusal(RefusalCode.PACKAGE_BAD_SIGNATURE, "This package is not signed by anyone you trust.")
         val version = packageBytes.decodeToString().removePrefix("package ").toInt()
         return CheckedApp(
-            packageId, "Checked name", version, listOf("Day" to listOf("Date", "Mood")), listOf("Find Day"),
-            isUpdate = installed.isNotEmpty(),
+            packageId, "Checked name", version, listOf("Day" to listOf("Date", "Mood")), listOf(CheckedTool("Add day", changesData = true)),
+            replaces = replaces ?: "app-1".takeIf { installed.isNotEmpty() },
         ) {
             installed += version
             InstallResult("app-1", assistantAccessTurnedOff = version == 2)
+        }
+    }
+}
+
+/** Hears what a test tells it to. */
+internal class FakeDictation : Dictation {
+    override val state = MutableStateFlow<DictationState>(DictationState.Off)
+    override var service: SpeechService? = SpeechService.ON_DEVICE
+    override var allowed = true
+    private var onWords: ((String) -> Unit)? = null
+
+    override fun start(onWords: (String) -> Unit) {
+        this.onWords = onWords
+        state.value =
+            if (service == null) DictationState.Problem(DictationProblem.NO_SERVICE) else DictationState.Listening()
+    }
+
+    fun hear(words: String) {
+        state.value = DictationState.Listening(words)
+    }
+
+    override fun stop() {
+        val words = (state.value as DictationState.Listening).words
+        state.value = DictationState.Off
+        onWords?.invoke(words)
+    }
+
+    override fun leave() {
+        if (state.value is DictationState.Listening) stop()
+    }
+
+    override fun refused() {
+        state.value = DictationState.Problem(DictationProblem.REFUSED)
+    }
+
+    override fun dismissProblem() {
+        state.value = DictationState.Off
+    }
+}
+
+/** Answers for the system's own screens, which a test can't tap: the photo picker and the permission question. */
+class SystemAnswers : ActivityResultRegistryOwner {
+    var photos = emptyList<Uri>()
+    var microphone = false
+    var asked = 0
+
+    override val activityResultRegistry = object : ActivityResultRegistry() {
+        override fun <I, O> onLaunch(
+            requestCode: Int,
+            contract: ActivityResultContract<I, O>,
+            input: I,
+            options: ActivityOptionsCompat?,
+        ) {
+            val answer: Any = when (contract) {
+                is PickMultipleVisualMedia -> photos
+                is RequestPermission -> microphone.also { asked++ }
+                else -> error("Not expected: $contract")
+            }
+            dispatchResult(requestCode, answer)
         }
     }
 }
@@ -68,10 +137,12 @@ class StudioHost(
     )
     val installer = FakeInstaller()
     val opened = mutableListOf<String>()
+    internal val dictation = FakeDictation()
+    val system = SystemAnswers()
 
     private inner class Session : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
-        val studio = Studio(folder, connect(File(folder, "builder")), installer)
+        val studio = Studio(folder, connect(File(folder, "builder")), installer).also { it.dictation = { dictation } }
     }
 
     private var session by mutableStateOf(Session())
@@ -79,7 +150,10 @@ class StudioHost(
 
     fun show() = compose.setContent {
         val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density, fontScale),
+            LocalActivityResultRegistryOwner provides system,
+        ) {
             MaterialTheme {
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {

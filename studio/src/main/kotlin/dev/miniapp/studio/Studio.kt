@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import android.content.Context
 import dev.miniapp.studio.connection.BuilderConnection
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
@@ -23,14 +24,18 @@ class CheckedApp(
     /** What it saves: a title and its fields. */
     val stores: List<Pair<String, List<String>>>,
     /** What the assistant can do with it, if the person allows that. */
-    val tools: List<String>,
-    /** True when this replaces a version that is on the phone. */
-    val isUpdate: Boolean,
+    val tools: List<CheckedTool>,
+    /** The installed app that this would replace, or null when it is new on this phone. */
+    val replaces: String?,
     /** Set when exactly this package is on the phone already. */
     val installedAppId: String? = null,
     /** Installs exactly the package that was checked. Call it only after the person's tap. */
     val install: suspend () -> InstallResult,
-)
+) {
+    val isUpdate get() = replaces != null
+}
+
+class CheckedTool(val label: String, val changesData: Boolean)
 
 class InstallResult(val appId: String, val assistantAccessTurnedOff: Boolean)
 
@@ -46,6 +51,9 @@ class Studio(
     internal val installer: AppInstaller,
 ) {
     internal val store = ProjectStore(File(folder, "projects"))
+
+    /** Replaced in tests, which can't speak. */
+    internal var dictation: (Context) -> Dictation = ::AndroidDictation
 
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

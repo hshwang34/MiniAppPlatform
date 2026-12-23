@@ -119,6 +119,18 @@ class StudioScreenTest {
     }
 
     @Test
+    fun replacingAnAppFromElsewhereIsSaid() = with(show()) {
+        installer.replaces = "someone-elses-app"
+        say("My year")
+        tap("Use this layout")
+        tap("Approve this draft")
+        tap("Check and install")
+        waitFor("wasn't installed from this conversation")
+        waitFor("Add day (changes what you saved)")
+        assertEquals(emptyList<Int>(), installer.installed)
+    }
+
+    @Test
     fun anImpossibleRequestOffersTheClosestVersion() = with(show()) {
         say("Use the camera to find the colour")
         waitFor("Mini-apps can't use the camera yet.")

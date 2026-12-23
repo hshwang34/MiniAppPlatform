@@ -40,7 +40,8 @@ internal sealed interface InstallState {
     /** Fetching the package, or checking it. */
     data object Checking : InstallState
 
-    class Asking(val app: CheckedApp) : InstallState
+    /** @param madeElsewhere it would replace an app that this conversation never installed. */
+    class Asking(val app: CheckedApp, val madeElsewhere: Boolean) : InstallState
 
     data object Installing : InstallState
 
@@ -99,6 +100,13 @@ internal class StudioModel(
         store.update(key) { it.copy(draft = it.draft.copy(text = text)) }
     }
 
+    /** Adds dictated words to the field, where they can be changed. It never sends them. */
+    fun addWords(words: String) {
+        val before = message.text.toString().trimEnd()
+        val text = if (before.isEmpty()) words.trim() else "$before ${words.trim()}"
+        message.setTextAndPlaceCursorAtEnd(text.take(MAX_TEXT))
+    }
+
     /** Only ever called by the Send button. */
     fun send() {
         val text = message.text.toString().trim().take(MAX_TEXT)
@@ -115,7 +123,11 @@ internal class StudioModel(
     }
 
     fun choose(event: OpensChoice, choice: String) = act { project ->
-        project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))
+        project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
+            if (event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE) {
+                it.copy(approved = it.approved + event.version)
+            } else it
+        }
     }
 
     fun stop() = act { project -> project.takeIf { Conversation(it).canStop }?.add(Action.Cancel) }
@@ -140,13 +152,13 @@ internal class StudioModel(
                 val app = studio.installer.check(bytes)
                 val installed = app.installedAppId
                 when {
-                    app.packageId != ready.appId || app.versionCode != ready.version ->
+                    !store.read(key).allows(app, ready) ->
                         InstallState.Failed("This package is not the app you approved. Nothing was installed.")
                     installed != null -> {
                         keepInstalled(app, installed)
                         InstallState.Idle
                     }
-                    else -> InstallState.Asking(app)
+                    else -> InstallState.Asking(app, madeElsewhere = app.isUpdate && store.read(key).installed == null)
                 }
             } catch (e: CancellationException) {
                 throw e

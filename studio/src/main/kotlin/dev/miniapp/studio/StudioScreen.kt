@@ -34,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -41,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.studio.connection.BuilderEvent
@@ -67,11 +69,18 @@ fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onOpenA
         return
     }
     val model = viewModel(key = "studio-$projectKey") { StudioModel(studio, connection, projectKey) }
-    StudioChat(model, onBack, onOpenApp)
+    val context = LocalContext.current.applicationContext
+    val dictation = remember(studio) { studio.dictation(context) }
+    StudioChat(model, dictation, onBack, onOpenApp)
 }
 
 @Composable
-internal fun StudioChat(model: StudioModel, onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+internal fun StudioChat(
+    model: StudioModel,
+    dictation: Dictation,
+    onBack: () -> Unit,
+    onOpenApp: (String) -> Unit,
+) {
     // Blank for the moment that it takes to read the project.
     val project = model.project.collectAsStateWithLifecycle().value ?: return
     val conversation = remember(project) { Conversation(project) }
@@ -81,10 +90,10 @@ internal fun StudioChat(model: StudioModel, onBack: () -> Unit, onOpenApp: (Stri
         Column(Modifier.imePadding()) {
             TopBar(if (conversation.items.isEmpty()) "New app" else project.title, model.isPractice, onBack)
             Thread(model, project, conversation, install, onOpenApp, Modifier.weight(1f))
-            Composer(model, conversation)
+            Composer(model, dictation, conversation)
         }
     }
-    (install as? InstallState.Asking)?.let { InstallSheet(it.app, model::confirmInstall, model::closeInstall) }
+    (install as? InstallState.Asking)?.let { InstallSheet(it.app, it.madeElsewhere, model::confirmInstall, model::closeInstall) }
 }
 
 @Composable
@@ -156,7 +165,7 @@ private fun Working(conversation: Conversation, onStop: () -> Unit) = Column(
 }
 
 @Composable
-private fun Composer(model: StudioModel, conversation: Conversation) {
+private fun Composer(model: StudioModel, dictation: Dictation, conversation: Conversation) {
     val link by model.sync.link.collectAsStateWithLifecycle()
     val notice by model.sync.notice.collectAsStateWithLifecycle()
     val storageFailed by model.storageFailed.collectAsStateWithLifecycle()
@@ -190,8 +199,18 @@ private fun Composer(model: StudioModel, conversation: Conversation) {
                 SmallButton("Dismiss") { model.sync.notice.value = null }
             }
         }
+        val dictating by dictation.state.collectAsStateWithLifecycle()
+        // The microphone is never left on behind another app.
+        LifecycleStartEffect(dictation) { onStopOrDispose { dictation.leave() } }
+        (dictating as? DictationState.Problem)?.let { DictationTrouble(it.kind, dictation::dismissProblem) }
+        (dictating as? DictationState.Listening)?.let {
+            // Takes the place of the field and of Send, so that nothing unfinished can be sent.
+            Listening(it, model.message.text.toString(), dictation.service, dictation::stop)
+            return@Column
+        }
         MessageField(model, conversation)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            DictateButton(dictation, model::addWords)
             Box(Modifier.weight(1f))
             IconAction(
                 R.drawable.ic_studio_send, "Send",

@@ -32,7 +32,7 @@ import kotlinx.coroutines.flow.first
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(app: CheckedApp, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(app: CheckedApp, madeElsewhere: Boolean, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
     // A second tap meant for the chat could otherwise land on Install while the sheet slides up.
@@ -58,8 +58,20 @@ internal fun InstallSheet(app: CheckedApp, onInstall: () -> Unit, onClose: () ->
                 Heading("$verb ${app.name}?")
                 Support("Version ${app.versionCode}. The platform checked its signature and its contents.")
                 if (app.stores.isEmpty()) Text("It keeps nothing on this phone.")
-                PlainList("It keeps on this phone", app.stores.map { (title, fields) -> "$title: ${fields.joinToString()}" })
-                PlainList("The assistant could use, if you allow it", app.tools)
+                if (madeElsewhere) Text(
+                    "This replaces an app that is already on this phone and wasn't installed from this conversation.",
+                )
+                // Complete, however long, because the person agrees to all of it.
+                PlainList(
+                    "It keeps on this phone",
+                    app.stores.map { (title, fields) -> "$title: ${fields.joinToString()}" },
+                    complete = true,
+                )
+                PlainList(
+                    "The assistant could use, if you allow it",
+                    app.tools.map { if (it.changesData) "${it.label} (changes what you saved)" else it.label },
+                    complete = true,
+                )
                 Text(
                     if (app.isUpdate) "What you saved stays. If the app now keeps or does something else, the " +
                         "assistant's access is turned off until you turn it on again."

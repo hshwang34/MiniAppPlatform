@@ -10,10 +10,12 @@ import dev.miniapp.core.DataType
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.platform.BuildConfig
 import dev.miniapp.studio.AppInstaller
 import dev.miniapp.studio.CheckedApp
+import dev.miniapp.studio.CheckedTool
 import dev.miniapp.studio.InstallResult
 import dev.miniapp.studio.Studio
 import dev.miniapp.studio.connection.ScriptedBuilder
@@ -40,8 +42,10 @@ class PlatformInstaller @Inject constructor(
             name = manifest.name,
             versionCode = manifest.versionCode,
             stores = manifest.dataTypes.map { it.title to it.fieldTitles() },
-            tools = manifest.offeredTools.map { it.label },
-            isUpdate = current != null,
+            // The app's own tools first. The platform's basic ones are the same for every app.
+            tools = manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }
+                .map { CheckedTool(it.label, changesData = !it.readOnly) },
+            replaces = current?.appId,
             installedAppId = current?.takeIf { it.revision == pkg.revision }?.appId,
             install = { install(pkg, current) },
         )
