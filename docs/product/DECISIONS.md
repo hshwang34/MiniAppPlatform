@@ -423,3 +423,26 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only the text box: Nothing to build, but a harder start for new people
 
 **Why:** The owner chose this on 2026-12-22. Each gallery app is made through the platform. People get their own copy with its own data, and each card says what the assistant can do with the app. No copies of well-known apps.
+
+## D-036: Save every assistant change at once, and make undo easy
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Every change by the assistant opened an approval screen. Asking for something small, such as setting today's mood, took over the screen and needed a tap.
+
+- **Save every change at once, with easy undo** (chosen): Fast and works in the background, but a mistake, even a deletion, is saved until the person undoes it
+- Save simple changes, ask before deletions and several items: Catches the bigger mistakes first, but still interrupts
+- Ask before every change: Safest, but slow, and it interrupts whatever is on screen
+
+**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
+
+## D-038: Use the Drawer layout for the gallery
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The gallery (D-035) needed a layout. Two were drawn with the same eight apps.
+
+- **Drawer: pictures in a two-column grid, with the text box always at the top** (chosen): You see what an app is before reading, but past about twenty apps it needs groups or search
+- Index: one list in large type: Calm and has room for many apps, but shows mostly names that people don't know yet
+
+**Why:** The owner chose this on 2026-12-22.
