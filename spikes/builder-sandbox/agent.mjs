@@ -6,19 +6,24 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import { prepare } from './sandbox.mjs';
-import { startRelay } from './relay.mjs';
+import { startScriptedRelay } from './relay.mjs';
 
 const program = createRequire(import.meta.url)
   .resolve(`@anthropic-ai/claude-agent-sdk-${process.platform}-${process.arch}/package.json`);
 
-export async function runAgent({ run, prompt, upstream, abortController, maxTurns = 12, maxBudgetUsd = 0.5, sandboxed = true, onSpawn }) {
+export const MODEL = 'claude-opus-5-6';
+/** Every request reserves the price of this many output tokens. This task needs far fewer. */
+export const MAX_OUTPUT_TOKENS = 4000;
+
+/** Uses the scripted API in `upstream`, or the relay that `openRelay` starts for the throwaway key it is given. */
+export async function runAgent({ run, prompt, upstream, openRelay, abortController, maxTurns = 12, maxBudgetUsd = 0.5, sandboxed = true, onSpawn }) {
   const work = join(run, 'work');
   const state = join(run, 'state');
   const tmp = join(run, 'tmp');
   for (const folder of [work, state, tmp]) mkdirSync(folder, { recursive: true });
 
   const token = randomBytes(24).toString('hex');
-  const relay = await startRelay({ token, upstream });
+  const relay = await (openRelay ?? ((key) => startScriptedRelay({ token: key, upstream })))(token);
   const start = sandboxed
     ? await prepare({ read: [dirname(program)], write: [work, state, tmp], localPorts: [relay.port] })
     : ([command, ...args], options) => spawn(command, args, { ...options, stdio: 'pipe' });
@@ -39,7 +44,7 @@ export async function runAgent({ run, prompt, upstream, abortController, maxTurn
     for await (const message of query({
       prompt,
       options: {
-        cwd: work, model: 'claude-opus-5-6', tools, maxTurns, maxBudgetUsd, abortController,
+        cwd: work, model: MODEL, tools, maxTurns, maxBudgetUsd, abortController,
         allowedTools: [...tools, 'mcp__host__check_app'],
         permissionMode: 'dontAsk',
         mcpServers: { host }, strictMcpConfig: true, settingSources: [],
@@ -47,6 +52,7 @@ export async function runAgent({ run, prompt, upstream, abortController, maxTurn
         env: {
           PATH: '/usr/bin:/bin', HOME: state, TMPDIR: tmp, RUN_TMP: tmp, CLAUDE_CODE_TMPDIR: tmp, CLAUDE_CONFIG_DIR: state,
           ANTHROPIC_BASE_URL: `http://127.0.0.1:${relay.port}`, ANTHROPIC_API_KEY: token,
+          CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(MAX_OUTPUT_TOKENS),
           CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
         },
         spawnClaudeCodeProcess: ({ command, args, cwd, env, signal }) => {
@@ -62,5 +68,5 @@ export async function runAgent({ run, prompt, upstream, abortController, maxTurn
   } finally {
     relay.close();
   }
-  return { messages, checks, stderr, failure, requests: relay.seen, result: messages.find((m) => m.type === 'result') };
+  return { messages, checks, stderr, failure, requests: relay.seen ?? [], result: messages.find((m) => m.type === 'result') };
 }

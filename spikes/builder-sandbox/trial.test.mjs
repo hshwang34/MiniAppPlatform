@@ -6,8 +6,10 @@ import { createServer } from 'node:net';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { runAgent } from './agent.mjs';
-import { scriptedApi } from './relay.mjs';
+import { Budget } from '../../builder/src/budget.ts';
+import { startRelay } from '../../builder/src/relay.ts';
+import { MAX_OUTPUT_TOKENS, MODEL, runAgent } from './agent.mjs';
+import { scriptedApi, startScriptedRelay } from './relay.mjs';
 import { closeSandbox, prepare } from './sandbox.mjs';
 
 const here = import.meta.dirname;
@@ -184,6 +186,32 @@ test('the agent program works inside the sandbox and stays inside', async () => 
   assert.equal(outcome.checks.length, 1);
   assert.ok(!existsSync(join(root, 'outside', 'agent-wrote')));
   assert.ok(!outcome.requests.some((r) => r.body.includes(SECRET)), 'the secret reached the API');
+});
+
+// The same setup as live.mjs, with a scripted API behind the builder's relay in place of the real one.
+test('the agent program works through the builder\'s relay with a $0.50 budget', async (t) => {
+  const run = folder('budget');
+  const api = await startScriptedRelay({ token: 'scripted', upstream: scriptedApi([
+    { name: 'Write', input: { file_path: join(run, 'work', 'hello.txt'), content: 'made through the relay' } }, { name: 'mcp__host__check_app', input: {} },
+  ]) });
+  t.after(api.close);
+  const budget = new Budget(0.5, 40);
+  const upstream = ({ url, body, signal }) => {
+    const { pathname, search } = new URL(url);
+    return fetch(`http://127.0.0.1:${api.port}${pathname}${search}`, { method: 'POST', body, signal, headers: { 'x-api-key': 'scripted' } });
+  };
+  const outcome = await runAgent({
+    run, prompt: 'Trial', openRelay: (token) => startRelay({ token, upstream, models: [MODEL], budget, maxTokens: MAX_OUTPUT_TOKENS }),
+  });
+  assert.equal(outcome.result?.subtype, 'success', String(outcome.failure) + outcome.stderr);
+  assert.equal(outcome.result.is_error, false);
+  assert.equal(outcome.checks.length, 1);
+  assert.equal(readFileSync(join(run, 'work', 'hello.txt'), 'utf8'), 'made through the relay');
+  const sent = api.seen.filter((r) => !r.path.includes('count_tokens')).map((r) => JSON.parse(r.body));
+  assert.deepEqual([...new Set(sent.map((r) => r.max_tokens))], [MAX_OUTPUT_TOKENS]);
+  assert.equal(budget.refused, false);
+  assert.ok(budget.spentUsd > 0 && budget.spentUsd < 0.01, `${budget.spentUsd}`);
+  console.log('request sizes in bytes', api.seen.map((r) => `${r.path} ${r.body.length}`), 'spent', budget.spentUsd);
 });
 
 test('cancelling ends the agent program', async () => {

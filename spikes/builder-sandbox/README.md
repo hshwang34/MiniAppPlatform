@@ -2,11 +2,11 @@
 
 Task 1 of the [stage 2 plan](../../docs/product/plans/003-coding-agent.md). It asks one question: can the Claude Agent SDK's program and a Vite build do their work on a Mac while locked to one folder? This is a trial, not product code.
 
-**Result, 2026-12-22:** yes, on one Mac (macOS 26.5, Apple silicon, Node 24.16). All 12 tests pass. The agent was driven by a scripted stand-in for the Claude API, so **no real model has run yet**.
+**Result, 2026-12-22:** yes, on one Mac (macOS 26.5, Apple silicon, Node 24.16). All 9 tests pass. The agent was driven by a scripted stand-in for the Claude API, so **no real model has run yet**.
 
 ## Run it
 
-Needs macOS and Node 22.12 or later.
+Needs macOS and Node 24.16 or later.
 
 ```bash
 npm ci --ignore-scripts
@@ -15,7 +15,7 @@ npm test
 
 The tests are free. They make a temporary keychain and stand-in secrets in `.run/`, then delete them. Two attacks contact the internet: a connection to 1.1.1.1 and a lookup of example.com.
 
-`npm run live` does one small task with the real model and costs money, about $0.50 at most. It reads `ANTHROPIC_API_KEY` from a git-ignored `.env` file here. **It has not been run.**
+`npm run live` does one small task with the real model and costs money. It uses the builder's own [relay](../../builder/src/relay.ts), which refuses any request that could take the total past $0.50. The relay in this folder only plays back a script and can't reach the real API. The command reads `ANTHROPIC_API_KEY` from a git-ignored `.env` file here. **It has not been run.**
 
 ## What was tested
 
@@ -34,7 +34,7 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 
 - **Agent program:** it wrote and read a file, and called a builder tool through the SDK. Reading the key, searching its folder, writing outside and using a shell all failed. The key never appeared in a request to the API. Without the sandbox, it did.
 - **Build:** a React and Tailwind app builds. A `?raw` import of the key and a hostile Tailwind `@plugin` both work without the sandbox and fail inside it.
-- **Key relay:** it accepts four exact request targets, each mapped to a fixed address. Raw-socket tests send 35 hostile targets and none causes a call. Redirects and bodies over 32 MB are refused.
+- **Key relay:** the agent program also ran through the builder's relay with the $0.50 budget and a scripted API. The relay's own tests are in [`builder/test/relay.test.ts`](../../builder/test/relay.test.ts).
 - **Cancelling** ends the agent program and leaves nothing running.
 
 ## What the builder must do
@@ -46,7 +46,7 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 
 ## Not covered
 
-- A real model, the real API through the relay, and spending limits.
+- A real model, and the real API through the relay.
 - Reading macOS's own programs and libraries, which is still allowed. Everything else is denied unless listed.
 - macOS keychain items that are not stored in a keychain file.
 - The test browser, which runs outside this sandbox.

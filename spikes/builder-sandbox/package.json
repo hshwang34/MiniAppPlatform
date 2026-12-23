@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=24.16"
   },
   "scripts": {
-    "test": "node --test relay.test.mjs trial.test.mjs",
+    "test": "node --test trial.test.mjs",
     "live": "node --env-file-if-exists=.env live.mjs"
   },
   "dependencies": {
