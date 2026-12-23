@@ -180,6 +180,12 @@ interface PlatformDao {
     @Query("SELECT * FROM receipts WHERE requestId = :requestId ORDER BY position")
     suspend fun receiptsOf(requestId: String): List<ReceiptRow>
 
+    @Query("SELECT * FROM receipts WHERE appId = :appId AND undoneAt IS NULL ORDER BY position")
+    suspend fun receiptsNotUndone(appId: String): List<ReceiptRow>
+
+    @Query("UPDATE receipts SET changes = :changes, sizeBytes = :sizeBytes WHERE changeId = :changeId")
+    suspend fun putChanges(changeId: String, changes: String, sizeBytes: Int)
+
     @Query("SELECT * FROM receipts WHERE requestId IS NOT NULL AND undoneAt IS NULL ORDER BY position DESC LIMIT 1")
     suspend fun lastRequested(): ReceiptRow?
 

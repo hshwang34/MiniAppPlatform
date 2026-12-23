@@ -130,6 +130,8 @@ interface ReadTransaction {
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
     /** Everything one request saved, in the order of saving. */
     suspend fun receiptsOf(requestId: String): List<Receipt>
+    /** Every change in one app that is not undone, in the order of saving. */
+    suspend fun receiptsNotUndone(appId: String): List<Receipt>
     /** The newest change that a request saved and that is not undone. */
     suspend fun lastRequested(): Receipt?
     /** The size of what requests saved since [since], undone or not, in every app. */
@@ -148,6 +150,8 @@ interface Transaction : ReadTransaction {
     suspend fun putRecord(record: Record)
     suspend fun deleteRecord(appId: String, id: String)
     suspend fun addReceipt(receipt: Receipt)
+    /** Replaces only [Receipt.changes]. */
+    suspend fun putChanges(receipt: Receipt)
     /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
     suspend fun markUndone(changeId: String, undoneAt: Long)

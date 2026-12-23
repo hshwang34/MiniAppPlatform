@@ -458,8 +458,8 @@ class Gateway(
                 "Part of this is no longer in the history, so it can't be undone.",
             )
             val now = clock.wallMillis()
-            for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
             for (receipt in receipts) tx.markUndone(receipt.changeId, now)
+            for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
             tx.inWords(receipts)
         }
         for (app in undone) changedElsewhere(app.appId)
@@ -489,12 +489,14 @@ class Gateway(
             val newest = steps.maxOf { maxOf(it.before?.version ?: 0, it.after?.version ?: 0) }
             last.copy(before = steps.first().before) to newest
         }
+        val restored = mutableMapOf<String, Restored>()
         for ((change, newest) in whole) {
             val before = change.before
             if (before == null) {
                 deleteRecord(appId, change.recordId)
             } else {
-                // The version keeps going up, so older receipts can't match the restored record.
+                // The version keeps going up, so nobody who still has the item from earlier can write over it.
+                restored[change.recordId] = Restored(before.version, newest + 1)
                 putRecord(
                     Record(
                         appId, change.recordId, change.type, newest + 1,
@@ -510,6 +512,24 @@ class Gateway(
             )
         }
         requireRoom(appId, app.name, usageBefore)
+        followRestored(appId, restored)
+    }
+
+    private data class Restored(val from: Long, val to: Long)
+
+    /**
+     * A restored item is exactly what the change before left, only with a new version. So the receipt of that
+     * change gets the new version too. Otherwise it could never be undone after this.
+     */
+    private suspend fun Transaction.followRestored(appId: String, restored: Map<String, Restored>) {
+        if (restored.isEmpty()) return
+        for (receipt in receiptsNotUndone(appId)) {
+            val changes = receipt.changes.map { change ->
+                val version = restored[change.recordId]?.takeIf { it.from == change.after?.version }?.to
+                if (version == null) change else change.copy(after = change.after?.copy(version = version))
+            }
+            if (changes != receipt.changes) putChanges(receipt.copy(changes = changes))
+        }
     }
 
     private suspend fun ReadTransaction.inWords(receipts: List<Receipt>): List<SavedChanges> =

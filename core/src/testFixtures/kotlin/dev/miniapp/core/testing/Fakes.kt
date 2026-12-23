@@ -63,6 +63,14 @@ class InMemoryStore : Store {
 
     override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = lock.withLock { block(View()) }
 
+    /** What an upgrade of the platform does to an app where changes were on. */
+    fun turnChangesOff(appId: String) {
+        val access = state.access.getValue(appId).copy(change = false)
+        state = state.copy(
+            access = state.access + (appId to access), changesTurnedOff = state.changesTurnedOff + appId,
+        )
+    }
+
     override val readOnly = object : ReadStore {
         override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = this@InMemoryStore.read(block)
     }
@@ -111,6 +119,8 @@ class InMemoryStore : Store {
         override suspend fun receiptUsage(appId: String) = state.receipts.filter { it.appId == appId }
             .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun receiptsOf(requestId: String) = state.receipts.filter { it.requestId == requestId }
+        override suspend fun receiptsNotUndone(appId: String) =
+            state.receipts.filter { it.appId == appId && it.undoneAt == null }
         override suspend fun lastRequested() =
             state.receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
         override suspend fun requestedSince(since: Long) =
@@ -127,6 +137,13 @@ class InMemoryStore : Store {
         override suspend fun addReceipt(receipt: Receipt) {
             check(receipt(receipt.changeId) == null)
             state = state.copy(receipts = state.receipts + receipt)
+        }
+        override suspend fun putChanges(receipt: Receipt) {
+            state = state.copy(
+                receipts = state.receipts.map {
+                    if (it.changeId == receipt.changeId) it.copy(changes = receipt.changes) else it
+                },
+            )
         }
         override suspend fun markUndone(changeId: String, undoneAt: Long) {
             state = state.copy(

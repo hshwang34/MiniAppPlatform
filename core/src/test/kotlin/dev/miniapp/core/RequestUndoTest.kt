@@ -63,6 +63,51 @@ class RequestUndoTest {
     }
 
     @Test
+    fun `requests that changed the same item can be undone one after another`() = runTest {
+        val app = install()
+        val id = touch(app, "first")
+        request(app, "request-1") { it.update(id, 1, text("second")) }
+        request(app, "request-2") { it.update(id, 2, text("third")) }
+        request(app, "request-3") { it.delete(id, 3) }
+        for (expected in listOf("third", "second", "first")) {
+            gateway.undoLastRequest()
+            assertEquals(mapOf(id to expected), records(app))
+        }
+        assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest() }
+        // The change by hand comes next, from the history.
+        gateway.undo(gateway.activity().last().changeId)
+        assertEquals(emptyMap<String, Any>(), records(app))
+    }
+
+    @Test
+    fun `an item that was added and then deleted is gone after two undos`() = runTest {
+        val app = install()
+        request(app, "request-1") { it.create("note", text("tea")) }
+        val id = records(app).keys.single()
+        request(app, "request-2") { it.delete(id, 1) }
+        gateway.undoLastRequest()
+        assertEquals(mapOf(id to "tea"), records(app))
+        gateway.undoLastRequest()
+        assertEquals(emptyMap<String, Any>(), records(app))
+    }
+
+    @Test
+    fun `a change after an undo blocks the undo before it`() = runTest {
+        val app = install()
+        val id = touch(app, "first")
+        request(app, "request-1") { it.update(id, 1, text("second")) }
+        request(app, "request-2") { it.update(id, 2, text("third")) }
+        gateway.undoLastRequest()
+        val restored = store.read { it.record(app.appId, id) }!!.version
+        // Whoever still has the item from before the undo can't write over it.
+        val writer = gateway.openScreen(app.appId).writer!!
+        assertRefused(RefusalCode.RECORD_CHANGED) { writer.update(id, 2, text("late")) }
+        writer.update(id, restored, text("by hand"))
+        assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest() }
+        assertEquals(mapOf(id to "by hand"), records(app))
+    }
+
+    @Test
     fun `nothing is undone when one item changed since, and it says which`() = runTest {
         val notes = install()
         val other = install("dev.miniapp.other", "Other")

@@ -69,6 +69,7 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun receiptSummaries(appId: String?, limit: Int) =
         dao.receiptSummaries(appId, limit).map { it.toSummary() }
     override suspend fun receiptsOf(requestId: String) = dao.receiptsOf(requestId).map { it.toReceipt() }
+    override suspend fun receiptsNotUndone(appId: String) = dao.receiptsNotUndone(appId).map { it.toReceipt() }
     override suspend fun lastRequested() = dao.lastRequested()?.toReceipt()
     override suspend fun requestedSince(since: Long) = dao.requestedSince(since).toUsage()
     override suspend fun receiptUsage(appId: String) = dao.receiptUsage(appId).toUsage()
@@ -138,6 +139,9 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
             incomplete = receipt.incomplete,
         ),
     )
+
+    override suspend fun putChanges(receipt: Receipt) =
+        dao.putChanges(receipt.changeId, Json.encodeToString(receipt.changes), receipt.sizeBytes)
 
     override suspend fun deleteOldestReceipt(appId: String) {
         dao.markOldestRequestIncomplete(appId)

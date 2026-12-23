@@ -196,6 +196,27 @@ class RoomStoreTest {
     }
 
     @Test
+    fun onlyTheContentsOfAReceiptAreReplaced() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val item = record("a", "1")
+        fun added(version: Long) =
+            listOf(RecordChange(ChangeKind.CREATE, "1", item.type, "Note", after = Snapshot(version, 0, item.data)))
+        val first = receipt("a", "a1").copy(changes = added(1))
+        val second = receipt("a", "a2").copy(changes = added(1), undoneAt = 1)
+        store.transaction { tx ->
+            for (receipt in listOf(first, second, receipt("b", "b1"))) tx.addReceipt(receipt)
+            tx.putChanges(first.copy(changes = added(1_000_000)))
+        }
+        val replaced = first.copy(changes = added(1_000_000))
+        assertEquals(listOf(replaced), store.read { it.receiptsNotUndone("a") })
+        assertEquals(second, store.read { it.receipt("a2") })
+        assertEquals(
+            replaced.sizeBytes.toLong() + second.sizeBytes, store.read { it.receiptUsage("a") }.bytes,
+        )
+    }
+
+    @Test
     fun anUnknownTileSizeBecomesSmall() = runBlocking<Unit> {
         putApp("a")
         store.transaction { it.setTiles(listOf(Tile("a", TileSize.WIDE))) }
