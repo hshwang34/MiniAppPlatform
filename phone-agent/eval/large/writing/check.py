@@ -1,4 +1,4 @@
-"""Checks the files in `v1/` against the app definitions and the shape that `brief-v1.md` asks for."""
+"""Checks the files in `v1/` and `v2/` against the app definitions and the shape that `brief-v1.md` asks for."""
 
 import json
 import sys
@@ -40,8 +40,25 @@ def problems(app: dataset.App, written: dict) -> list[str]:
     return sorted(set(out))
 
 
+def problems_v2(app: dataset.App, written: dict) -> list[str]:
+    out = []
+    for tool in app.tools:
+        entry = written.get("types", {}).get(tool.type, {}).get(tool.name.partition("-")[0]) if tool.type \
+            else written.get("tools", {}).get(tool.name)
+        if not entry or not all(entry.get(f) for f in ("does", "when", "not_for", "tags")):
+            out.append(f"{tool.name}: does, when, not_for or tags is missing")
+        elif not entry["when"].startswith("For when") or not entry["not_for"].startswith("Not for"):
+            out.append(f"{tool.name}: when must start 'For when' and not_for 'Not for'")
+    return out
+
+
 def main() -> None:
     bad = 0
+    for path in sorted((HERE / "v2").glob("*.json")):
+        found = problems_v2(dataset.apps()[path.stem], json.loads(path.read_text()))
+        bad += len(found)
+        for line in found:
+            print(f"v2/{path.stem}: {line}")
     for path in sorted((HERE / "v1").glob("*.json")):
         found = problems(dataset.apps()[path.stem], json.loads(path.read_text()))
         bad += len(found)

@@ -1,0 +1,206 @@
+{
+  "types": {
+    "expense": {
+      "find": {
+        "does": "Shows your own past purchases, with what, where, when, how much and which category.",
+        "when": "For when you wonder what you paid for something, where you bought it, or what you have been spending money on lately.",
+        "not_for": "Not for adding up a whole month or splitting a month by category.",
+        "tags": ["what I paid", "purchases", "spending", "bought", "show expenses", "look up", "shop", "cost", "paid for", "receipts"]
+      },
+      "add": {
+        "does": "Records money you spent yourself, with what it was, the shop and the category.",
+        "when": "For when you have just bought or paid for something with your own money and want it written down.",
+        "not_for": "Not for money you got back, money you earned, or a day without spending.",
+        "tags": ["I bought", "I paid", "spent money", "new purchase", "write down", "record spending", "cost me", "shopping", "log expense", "paid for"]
+      },
+      "change": {
+        "does": "Corrects one saved purchase, such as its amount, day, category or shop.",
+        "when": "For when a purchase was written down wrong, the price was different, or it belongs under another category.",
+        "not_for": "Not for moving every purchase of a shop, or dividing one purchase into several categories.",
+        "tags": ["fix expense", "wrong amount", "correct", "edit purchase", "change category", "wrong day", "typo", "update spending", "mistake"]
+      },
+      "delete": {
+        "does": "Removes one saved purchase from your spending.",
+        "when": "For when a purchase was entered twice, entered by mistake, or never actually happened.",
+        "not_for": "Not for wiping a whole month, or saving money you got back.",
+        "tags": ["delete expense", "remove purchase", "entered twice", "duplicate", "by mistake", "erase", "undo entry", "take off"]
+      }
+    },
+    "income": {
+      "find": {
+        "does": "Shows money that came in to you, with when it arrived and who it was from.",
+        "when": "For when you wonder whether pay has arrived, how much you received, or who money came from.",
+        "not_for": "Not for looking up what you spent, or loose coins you picked up.",
+        "tags": ["income", "earnings", "got paid", "salary", "wages", "received money", "pay arrived", "money in", "who paid me"]
+      },
+      "add": {
+        "does": "Records money that came in to you and who it was from.",
+        "when": "For when you have been paid, were given money, or sold something and want the incoming money written down.",
+        "not_for": "Not for money back on a purchase, your hourly rate, or coins found somewhere.",
+        "tags": ["got paid", "salary came", "earned money", "received money", "payday", "wages", "money in", "new income", "was given money", "sold something"]
+      },
+      "change": {
+        "does": "Corrects a saved payment to you, such as its amount, day or sender.",
+        "when": "For when money you received was written down with the wrong sum, day or source.",
+        "not_for": "Not for updating your hourly pay, or correcting something you bought.",
+        "tags": ["fix income", "wrong salary", "correct payment", "edit earnings", "wrong sender", "wrong day", "update income", "mistake"]
+      },
+      "delete": {
+        "does": "Removes a saved entry of money that came in.",
+        "when": "For when incoming money was recorded twice, by mistake, or the payment never arrived.",
+        "not_for": "Not for removing a purchase or a budget.",
+        "tags": ["delete income", "remove payment", "duplicate pay", "never arrived", "entered twice", "erase earnings", "by mistake", "undo income"]
+      }
+    },
+    "budget": {
+      "find": {
+        "does": "Shows the monthly spending limits you set for each category.",
+        "when": "For when you wonder how much you allowed yourself for a kind of spending each month.",
+        "not_for": "Not for working out how much you can still spend per day.",
+        "tags": ["budget", "monthly limit", "spending limit", "allowance", "how much allowed", "category limit", "my budgets", "cap", "plan"]
+      },
+      "add": {
+        "does": "Sets a new monthly spending limit for one category.",
+        "when": "For when you decide to cap a kind of spending, start planning your month, or want to stop overspending somewhere.",
+        "not_for": "Not for recording a purchase, or changing a limit that already exists.",
+        "tags": ["set budget", "new limit", "cap spending", "monthly allowance", "spend less", "category budget", "plan month", "limit myself"]
+      },
+      "change": {
+        "does": "Raises or lowers the monthly limit of a category.",
+        "when": "For when an existing limit turns out too tight or too generous, or your circumstances have changed.",
+        "not_for": "Not for setting a first limit, or moving purchases between categories.",
+        "tags": ["raise budget", "lower budget", "adjust limit", "change allowance", "increase", "decrease", "too tight", "update cap"]
+      },
+      "delete": {
+        "does": "Removes the monthly spending limit of a category.",
+        "when": "For when you no longer want to limit a kind of spending.",
+        "not_for": "Not for deleting the purchases in that category.",
+        "tags": ["delete budget", "remove limit", "drop cap", "no more limit", "stop budgeting", "cancel allowance", "clear budget", "scrap limit"]
+      }
+    },
+    "found_coin": {
+      "find": {
+        "does": "Shows the coins you have picked up, where you found them and which were lucky.",
+        "when": "For when you wonder about coins you found, where you came across them, or your lucky ones.",
+        "not_for": "Not for salary or other money paid to you.",
+        "tags": ["found coins", "lucky coins", "picked up", "where found", "pennies", "small change", "coin collection", "lucky penny"]
+      },
+      "add": {
+        "does": "Saves a coin you found, with its value, the place and whether it was lucky.",
+        "when": "For when you have just spotted a coin on the ground, in a pocket or somewhere unexpected and picked it up.",
+        "not_for": "Not for money you earned, or counting the cash in your wallet.",
+        "tags": ["found a coin", "picked up", "penny", "on the ground", "lucky coin", "street money", "cents", "stumbled on"]
+      },
+      "change": {
+        "does": "Corrects a saved coin find, such as its value, place or luck.",
+        "when": "For when a found coin was noted wrong, or you now think it did or did not bring luck.",
+        "not_for": "Not for correcting purchases or incoming pay.",
+        "tags": ["fix coin", "wrong value", "wrong place", "mark lucky", "not lucky", "edit find", "correct coin", "update penny"]
+      },
+      "delete": {
+        "does": "Removes a saved coin find.",
+        "when": "For when a found coin was entered twice or by mistake.",
+        "not_for": "Not for removing purchases or income.",
+        "tags": ["delete coin", "remove find", "erase penny", "duplicate coin", "entered twice", "by mistake", "undo coin", "scrap find"]
+      }
+    }
+  },
+  "tools": {
+    "month_total": {
+      "does": "Adds up everything you spent in one month and gives the single total.",
+      "when": "For when you want to know how much money went out over a whole month, or compare months.",
+      "not_for": "Not for a breakdown by category, or listing single purchases.",
+      "tags": ["month total", "how much spent", "sum", "altogether", "this month", "last month", "total spending", "monthly spending"]
+    },
+    "where_it_went": {
+      "does": "Splits one month of spending by category so you see where the money went.",
+      "when": "For when your money seems to have vanished, or you want to know which kinds of things cost you most.",
+      "not_for": "Not for one overall total, or dividing a single purchase into categories.",
+      "tags": ["where money went", "breakdown", "by category", "biggest costs", "month overview", "spending split", "what eats money", "categories", "analysis"]
+    },
+    "left_per_day": {
+      "does": "Works out how much you can still spend each day until the month ends.",
+      "when": "For when money feels tight, payday is far off, or you wonder what you can afford today.",
+      "not_for": "Not for showing the set monthly limits, or what was already spent.",
+      "tags": ["per day", "daily allowance", "money left", "afford today", "until month end", "can spend", "make it last", "remaining", "tight"]
+    },
+    "sort_shop": {
+      "does": "Moves all purchases from one shop into another category.",
+      "when": "For when a shop's purchases keep landing in the wrong category and you want them all filed differently at once.",
+      "not_for": "Not for fixing just one purchase, or dividing one into parts.",
+      "tags": ["recategorise shop", "move all", "file under", "wrong category", "everything from shop", "bulk change", "sort purchases", "reassign", "tidy up"]
+    },
+    "refund": {
+      "does": "Records money you got back for something you bought.",
+      "when": "For when you returned an item, were reimbursed or compensated, or a shop gave you your money back.",
+      "not_for": "Not for pay or gifts of money, or deleting a wrong entry.",
+      "tags": ["refund", "money back", "returned item", "reimbursed", "sent it back", "return", "compensation", "got refunded", "deposit returned"]
+    },
+    "split_receipt": {
+      "does": "Divides one saved purchase into parts under different categories.",
+      "when": "For when a single shopping trip covered different kinds of things that should be counted separately.",
+      "not_for": "Not for sharing costs with other people, or splitting a month by category.",
+      "tags": ["split receipt", "divide purchase", "several categories", "mixed shopping", "break up", "separate items", "part was", "one bill", "itemise"]
+    },
+    "worth_it": {
+      "does": "Rates a past purchase with one to five stars for how worthwhile it was.",
+      "when": "For when you have used something for a while and feel glad, disappointed or regretful about buying it.",
+      "not_for": "Not for listing regretted buys, or judging something not yet bought.",
+      "tags": ["rate purchase", "worth it", "stars", "regret buying", "great buy", "waste of money", "love it", "disappointed", "review"]
+    },
+    "not_worth_it": {
+      "does": "Lists the things you bought and later rated one or two stars.",
+      "when": "For when you want to look back at regretted buys, learn from mistakes, or check before buying something similar.",
+      "not_for": "Not for giving a new rating to a purchase.",
+      "tags": ["regrets", "bad buys", "waste of money", "low rated", "not worth it", "mistakes", "disappointing purchases", "never again"]
+    },
+    "set_wage": {
+      "does": "Saves your take-home pay per hour, after tax.",
+      "when": "For when you start a job, get a raise, or your net hourly rate changes.",
+      "not_for": "Not for recording pay that arrived, or turning a price into hours.",
+      "tags": ["hourly pay", "my wage", "net rate", "per hour", "got a raise", "hourly rate", "I earn", "new job", "after tax"]
+    },
+    "hours_of_work": {
+      "does": "Turns a price into the number of hours you must work to pay for it.",
+      "when": "For when you are weighing up a purchase and want to feel what it really costs you in working time.",
+      "not_for": "Not for saving your hourly pay, or parking a wish for later.",
+      "tags": ["hours of work", "work time", "is it worth", "how long working", "price in hours", "cost in time", "shifts", "convert price"]
+    },
+    "sleep_on_it": {
+      "does": "Parks something you want to buy for some days before you may decide.",
+      "when": "For when you are tempted by an impulse buy, want to think it over, or wish to stop yourself buying right away.",
+      "not_for": "Not for something already bought, or removing a parked wish.",
+      "tags": ["sleep on it", "want to buy", "tempted", "wait a while", "think it over", "wish list", "impulse buy", "park it", "cooling off", "not yet"]
+    },
+    "waiting_over": {
+      "does": "Lists parked wishes whose waiting time has passed, so you may decide now.",
+      "when": "For when you wonder which postponed purchases are ready for a decision, or whether you may buy something yet.",
+      "not_for": "Not for parking a new wish, or dropping one.",
+      "tags": ["ready to decide", "waiting over", "may I buy", "parked wishes", "time is up", "wish list", "postponed buys", "cooled off"]
+    },
+    "drop_wish": {
+      "does": "Removes a parked wish and counts its price as money kept.",
+      "when": "For when you no longer want something you had been thinking about buying, or decide to skip it.",
+      "not_for": "Not for deleting a purchase already made.",
+      "tags": ["don't want it", "changed my mind", "drop wish", "not buying", "money saved", "skip it", "resisted", "remove wish", "lost interest"]
+    },
+    "count_wallet": {
+      "does": "Saves the cash in your wallet and shows the gap to what was written down.",
+      "when": "For when you have counted your cash, or suspect some spending was never recorded.",
+      "not_for": "Not for a single found coin or a single purchase.",
+      "tags": ["count wallet", "cash left", "in my purse", "money missing", "doesn't add up", "check cash", "difference", "reconcile", "notes and coins"]
+    },
+    "zero_day": {
+      "does": "Marks a day on which you spent nothing at all.",
+      "when": "For when a whole day has gone by without paying for anything and you want the credit for it.",
+      "not_for": "Not for recording a purchase, or removing expenses.",
+      "tags": ["spent nothing", "no spend day", "zero day", "bought nothing", "free day", "didn't pay", "mark day", "good streak"]
+    },
+    "clear_month": {
+      "does": "Deletes every expense of one month at once.",
+      "when": "For when you want to wipe a whole month of spending, for instance after test entries or to start it over.",
+      "not_for": "Not for removing a single purchase, or just seeing the month's total.",
+      "tags": ["clear month", "delete all", "wipe expenses", "start over", "erase month", "reset spending", "remove everything", "bulk delete"]
+    }
+  }
+}

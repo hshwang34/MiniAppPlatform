@@ -4,32 +4,29 @@ A person's request is compared with a few short texts of every tool. The coding 
 finishes an app. This folder tests which way of writing them makes the right tool easiest to find, and gives the
 rules that came out of it.
 
-## The rules (version 2, proposed)
+## The rules (version 3, proposed)
 
-For the coding agent, at the end of building an app:
+For the coding agent, at the end of building an app. For every tool of its own, and for every action (find, add,
+change, delete) of every data type:
 
-1. **Write eight example requests for every tool, and for every action of every data type.** This is the rule that
-   matters. Everything else below is small next to it.
-2. **Write them as a person speaks to an assistant with a hundred apps.** They say what happened or what they want.
-   They rarely name the app, and they rarely use the tool's title.
-3. **Mix the forms.** Of the eight:
-   - three say what happened, with no command word: "I just opened the Kenya bag". This form found the most.
-   - two are plain commands with typical details: "add a medium roast, 250 grams".
-   - one is a question: "how much of the dark roast is left?"
-   - two give the need or the situation without the item's usual name: "I'm nearly out of coffee at home".
-4. **Every example fits this tool and no other tool of the app.** Where an own tool and a shared action are close
-   (marking a job done, and changing a job), give the special case to the own tool and keep it out of the shared one.
-5. **Describe an own tool in one plain sentence** that starts with a verb, names the thing and says what changes or
+1. **`does`: one sentence that starts with a verb.** Everyday words. It names the thing, and says what changes or
    what the person gets. No one-word descriptions.
-6. **Keep the purpose to one sentence** of everyday nouns, and give each data type four to eight everyday names.
+2. **`when`: one sentence that starts "For when".** Two or three situations in which a person would want this.
+   General: no names, amounts or dates.
+3. **`tags`: eight to twelve everyday words or short phrases** a person may use when they want this, with the verbs
+   they would use and other names for the thing. This field found the most of the three.
+4. **Keep the three apart.** The search stores each as a vector of its own and takes the closest. Joined into one
+   text they find less by meaning.
+5. **No app name in front of them,** and the purpose stays one sentence of everyday nouns.
+6. **Example requests are an addition, not the base.** Eight of them (three that say what happened, two commands,
+   one question, two that give the need) found more than any description here. But the writers of the examples and
+   of the test requests are of one family of models, so that gain is the least certain figure in this folder. If
+   they are used, every app gets the same number.
 
-The tested mix had two "what happened" examples and one short one. Giving the short one's place to a third
-"what happened" example follows from the results, but that exact mix has not been measured yet.
+A "not for" sentence did nothing for the search. Whether it helps the model choose between two tools is not
+measured here.
 
-Not needed: requests of two to four words, "use it when" lists in the purpose, and "not for" sentences in a
-description. None of them found more.
-
-## What was measured
+## What was measured: example requests (version 1)
 
 Seven writers, who had not seen the requests, rewrote the texts of 35 apps (seven development groups) by the draft
 rules in `brief-v1.md`. The requests stayed as they are. `compare.py` then swapped in one part at a time. The
@@ -60,6 +57,68 @@ so that all apps are written the same way (`--alone`).
   the other apps lost 2.5 points. So the number of examples has to be the same for every app, and the platform
   should enforce it.
 
+## What was measured: descriptions only (version 2)
+
+The same 35 apps, and no example requests for any app. Seven writers wrote four fields for every tool and action by
+`brief-v2.md`, again without seeing the requests. The fields follow "Tools are under-documented" (arXiv 2510.22670).
+
+| Texts, without example requests | Keyword | Meaning (MiniLM) | Both joined |
+|---|---|---|---|
+| As the test set has them | 57.1% | 59.9% | 66.9% |
+| `does` | 59.9% | 61.3% | 69.7% |
+| `when` | 61.3% | 55.1% | 70.0% |
+| `tags` | 71.4% | 60.6% | 78.0% |
+| `does` and `when` | 67.2% | 63.1% | 76.7% |
+| `does`, `when` and `tags`, one text | 73.9% | 63.4% | 79.4% |
+| All four, one text | 74.9% | 63.8% | 80.1% |
+| `does`, `when` and `tags`, each a vector | 73.9% | 68.6% | 81.9% |
+| All four, each a vector | 74.9% | 64.8% | 81.9% |
+| The same three, with the app's name in front | 73.9% | 63.8% | 79.1% |
+| For comparison: 3 example requests, old descriptions | 79.4% | 73.5% | 83.3% |
+| For comparison: 8 example requests, old descriptions | 84.7% | 79.1% | 89.5% |
+| 8 example requests and the three fields | 87.5% | 80.8% | 89.5% |
+
+- **Descriptions alone go from 66.9% to 81.9%.** 48 requests were gained and 5 lost. That is about what three
+  example requests reach, and 7 to 8 points under eight example requests.
+- **Tags carry the most,** then the two sentences together. A sentence alone adds 3 points.
+- **One text for each action of a data type matters.** Before, find, add, change and delete of a type shared one
+  description, and without examples the search could not tell them apart.
+- **On top of eight examples the fields add nothing** with both searches joined.
+
+All measures of the five shown, both searches joined (`--measures`; "found" here is without the rule that a change
+tool brings its find tool, so it differs a little from the table):
+
+| Texts | Found | Recall | Precision | F1 | nDCG | MRR |
+|---|---|---|---|---|---|---|
+| No examples, as the test set has them | 65.2% | 68.6% | 16.7% | 26.4% | 55.1% | 53.1% |
+| No examples, three fields, each a vector | 81.9% | 84.3% | 20.1% | 32.0% | 70.7% | 68.6% |
+| 3 example requests | 82.2% | 84.7% | 20.3% | 32.3% | 72.6% | 70.9% |
+| 8 example requests | 87.5% | 89.5% | 21.4% | 34.0% | 78.7% | 77.6% |
+
+Precision can't be high: most requests need one tool and five are shown, so 20% is one right tool in five.
+
+## What was measured: the app first, then its tools (`routing.py`)
+
+All 563 development requests, all apps on the phone, the test set's texts, both searches joined.
+
+| | Found | Recall | Precision | F1 | nDCG | MRR | Second round |
+|---|---|---|---|---|---|---|---|
+| All tools at once | 80.8% | 82.7% | 20.0% | 31.7% | 71.2% | 69.7% | |
+| Apps by purpose, first 3, only their tools | 51.9% | 53.4% | 13.2% | 20.8% | 46.4% | 45.7% | |
+| Apps by all their text, first 3, only their tools | 72.8% | 74.6% | 18.2% | 28.8% | 64.9% | 63.5% | |
+| The same, or all tools when the two disagree | 80.3% | 82.1% | 19.9% | 31.5% | 70.8% | 69.0% | |
+| Apps of the best tools, first 3, only their tools | 81.3% | 83.1% | 20.1% | 31.9% | 71.4% | 69.6% | |
+| Apps of the best tools, first 1, or all tools when the model finds nothing | 83.7% | 84.9% | 20.6% | 32.6% | 72.8% | 70.4% | 25% |
+
+- **Choosing the app first does not find more.** The app's purpose puts every needed app among the first three
+  for 59% of the requests, all of the app's text for 81%, and the apps of the best tools for 93%. So the best way
+  to find the app is to search the tools, and then nothing is left to gain.
+- **The fallback is what saves it.** With a rule that distrusts the routing, the result returns to that of one
+  search. With a model that always notices a bad list, it gains 3 points for a second round on a quarter of the
+  requests. That is the most this path can reach, and a small model will notice less.
+- Without example requests the picture is the same, 20 points lower: 60.6% at once, 64.1% at most.
+- What routing may still give is not measured here: a shorter and tidier list for a small model to choose from.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools
@@ -78,8 +137,9 @@ one place on the list for a whole data type, a second search for a second action
 
 ## Files
 
-- `brief-v1.md`: the draft rules the writers got.
-- `v1/<app>.json`: what they wrote. Each example request carries its form.
+- `brief-v1.md`, `v1/<app>.json`: the draft rules for example requests, and what the writers wrote.
+- `brief-v2.md`, `v2/<app>.json`: the same for the four description fields.
+- `routing.py`: the app first, then its tools.
 - `check.py`: checks those files against the apps.
 - `compare.py`: the measurement. Keyword search runs alone. For the search by meaning, set `MINIAPP_SEARCH` to the
   folder of `phone-agent/search` and run it with that folder's Python environment.

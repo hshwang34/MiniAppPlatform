@@ -1,0 +1,204 @@
+{
+  "types": {
+    "jar": {
+      "find": {
+        "does": "Shows your savings goals, their targets, deadlines and reasons.",
+        "when": "For when you wonder what you are saving for, how big a goal is or when you wanted it.",
+        "not_for": "Not for how full a goal is, or finished ones.",
+        "tags": ["savings jars", "my goals", "saving for", "target", "deadline", "look up", "which jars", "why saving"]
+      },
+      "add": {
+        "does": "Starts a new savings goal with a target amount, date and reason.",
+        "when": "For when you decide to save up for a thing, trip or event.",
+        "not_for": "Not for putting money into an existing goal.",
+        "tags": ["new jar", "start saving", "save up for", "new goal", "savings target", "want to afford", "open a pot", "by a date"]
+      },
+      "change": {
+        "does": "Updates a savings goal's name, target, deadline or reason.",
+        "when": "For when the thing costs more or less than thought, or you need it earlier or later.",
+        "not_for": "Not for moving money, locking, or ranking the jars.",
+        "tags": ["change target", "new deadline", "rename jar", "postpone goal", "costs more", "raise goal", "edit jar", "adjust"]
+      },
+      "delete": {
+        "does": "Removes a savings goal altogether.",
+        "when": "For when you give up on a goal or created one by mistake.",
+        "not_for": "Not for closing a full jar after buying the thing.",
+        "tags": ["delete jar", "remove goal", "give up", "no longer saving", "abandon", "scrap target", "by mistake", "drop jar"]
+      }
+    },
+    "deposit": {
+      "find": {
+        "does": "Shows money put into your savings jars, with dates and sources.",
+        "when": "For when you wonder what you have paid in, when you last saved or where the money came from.",
+        "not_for": "Not for withdrawals, or how much is still missing.",
+        "tags": ["deposits", "paid in", "savings history", "last saved", "came from", "contributions", "what went in", "look up"]
+      },
+      "add": {
+        "does": "Puts money into a savings jar and notes where it came from.",
+        "when": "For when you have set some money aside, or received some that should go towards a goal.",
+        "not_for": "Not for rounding up a price, skip rules, or moving between jars.",
+        "tags": ["put aside", "add to jar", "save money", "deposit", "pay in", "stash", "towards my goal", "birthday money", "top up"]
+      },
+      "change": {
+        "does": "Corrects a recorded deposit, such as its amount, jar, day or source.",
+        "when": "For when money paid into savings was entered with a wrong detail.",
+        "not_for": "Not for moving saved money between jars.",
+        "tags": ["fix deposit", "wrong amount", "wrong jar", "correct saving", "edit entry", "wrong day", "wrong source", "mistake"]
+      },
+      "delete": {
+        "does": "Removes a recorded deposit from a jar.",
+        "when": "For when a saving was entered twice or never really happened.",
+        "not_for": "Not for really taking saved money out to spend.",
+        "tags": ["delete deposit", "remove entry", "entered twice", "duplicate", "never happened", "undo saving", "erase", "by mistake"]
+      }
+    },
+    "skip_rule": {
+      "find": {
+        "does": "Shows your rules for what to skip and how much then goes into which jar.",
+        "when": "For when you wonder which treats you agreed to save on and what each is worth.",
+        "not_for": "Not for recording that you actually went without.",
+        "tags": ["skip rules", "my rules", "what counts", "go without", "saving habits", "treat value", "which jar", "show rules"]
+      },
+      "add": {
+        "does": "Creates a rule that skipping a certain treat puts a set amount into a jar.",
+        "when": "For when you want to turn giving something up into a savings habit.",
+        "not_for": "Not for the moment you have just resisted something.",
+        "tags": ["new rule", "whenever I skip", "give up habit", "cut back", "set up rule", "resist treats", "saving trick", "instead of buying"]
+      },
+      "change": {
+        "does": "Updates a skip rule's treat, amount or jar.",
+        "when": "For when the price of the treat has changed, or the savings should go elsewhere.",
+        "not_for": "Not for correcting a single deposit.",
+        "tags": ["edit rule", "change amount", "other jar", "adjust skip", "update habit", "new value", "redirect savings", "correct rule"]
+      },
+      "delete": {
+        "does": "Removes a skip rule.",
+        "when": "For when you no longer want to save by giving that thing up.",
+        "not_for": "Not for removing money already saved through it.",
+        "tags": ["delete rule", "remove skip", "stop habit", "cancel rule", "allow treat again", "drop rule", "no longer skip", "scrap"]
+      }
+    }
+  },
+  "tools": {
+    "take_out": {
+      "does": "Takes money out of a jar and notes why.",
+      "when": "For when you have to dip into your savings for an emergency, a temptation or another need.",
+      "not_for": "Not for moving money to another jar, or buying the goal once full.",
+      "tags": ["take out", "withdraw", "dip into", "raid jar", "need the money", "use savings", "emergency", "borrow from myself"]
+    },
+    "how_far": {
+      "does": "Says how full a jar is and how much is still missing.",
+      "when": "For when you wonder about your progress towards something you are saving for.",
+      "not_for": "Not for the finishing date, or the weekly amount needed.",
+      "tags": ["how far", "progress", "how much saved", "still missing", "balance", "almost there", "how full", "left to go"]
+    },
+    "per_week": {
+      "does": "Works out how much to set aside each week to reach a goal in time.",
+      "when": "For when there is a deadline and you want to know the pace you must keep.",
+      "not_for": "Not for guessing the finish date at your current pace.",
+      "tags": ["per week", "weekly amount", "in time", "how much aside", "savings pace", "meet deadline", "plan saving", "must save"]
+    },
+    "when_full": {
+      "does": "Guesses the day a jar will be full if you carry on as now.",
+      "when": "For when you wonder how long it will take until you can afford your goal.",
+      "not_for": "Not for the weekly sum needed to meet a deadline.",
+      "tags": ["when full", "how long", "finish date", "at this rate", "when can I", "estimate", "forecast", "reach goal"]
+    },
+    "between_jars": {
+      "does": "Moves money from one savings jar to another.",
+      "when": "For when one goal has become more urgent, or money ended up in the wrong jar.",
+      "not_for": "Not for withdrawing to spend, or only suggesting a division.",
+      "tags": ["move money", "transfer", "between jars", "shift savings", "swap goals", "reallocate", "from one pot", "to another"]
+    },
+    "break_jar": {
+      "does": "Closes a full jar and saves what you bought with the money.",
+      "when": "For when you have reached a goal and finally bought the thing.",
+      "not_for": "Not for early withdrawals, or deleting an abandoned goal.",
+      "tags": ["break the jar", "goal reached", "finally bought", "cash it in", "close jar", "smash piggy bank", "mission done", "got it"]
+    },
+    "lock_jar": {
+      "does": "Locks a jar so its money stays untouched until a chosen day.",
+      "when": "For when you do not trust yourself and want savings kept out of reach for a while.",
+      "not_for": "Not for opening a jar that is already locked.",
+      "tags": ["lock jar", "hands off", "don't touch", "freeze savings", "protect money", "until a date", "no access", "stop myself"]
+    },
+    "unlock_early": {
+      "does": "Opens a locked jar before its day, after you give a reason.",
+      "when": "For when something urgent means you need locked savings sooner than planned.",
+      "not_for": "Not for locking a jar, or the withdrawal itself.",
+      "tags": ["unlock", "open early", "break lock", "need it now", "give reason", "release savings", "override", "before time"]
+    },
+    "round_up": {
+      "does": "Rounds a price up and puts the difference into a jar.",
+      "when": "For when you have just paid for something and want to save the spare change.",
+      "not_for": "Not for an ordinary deposit, or skipping a purchase.",
+      "tags": ["round up", "spare change", "difference", "after paying", "to next ten", "micro saving", "leftover cents", "I paid"]
+    },
+    "share_out": {
+      "does": "Suggests how to divide a sum among your jars without moving any money.",
+      "when": "For when you have extra money and wonder which goals should get how much.",
+      "not_for": "Not for actually depositing or transferring money.",
+      "tags": ["share out", "divide money", "which jar", "suggestion", "bonus", "windfall", "extra cash", "allocate", "advise me"]
+    },
+    "jar_order": {
+      "does": "Saves the order of importance of your savings jars.",
+      "when": "For when your priorities change and you want to decide which goal comes first.",
+      "not_for": "Not for moving money, or suggesting how to divide it.",
+      "tags": ["priority", "rank jars", "order", "comes first", "most important", "reorder goals", "top goal", "sort jars"]
+    },
+    "behind_plan": {
+      "does": "Lists the jars that will not be full in time.",
+      "when": "For when you worry about missing savings deadlines or want to know which goals need attention.",
+      "not_for": "Not for one jar's weekly amount or progress.",
+      "tags": ["behind plan", "not on track", "falling short", "late goals", "won't make it", "at risk", "need attention", "missing deadline"]
+    },
+    "somebody_adds": {
+      "does": "Saves that another person adds a percentage on top of each deposit.",
+      "when": "For when a relative or friend promises to match or boost whatever you save.",
+      "not_for": "Not for a one-off gift of money into a jar.",
+      "tags": ["matching", "tops up", "adds percent", "sponsor", "parents help", "boost savings", "promised extra", "bonus on deposits"]
+    },
+    "old_jars": {
+      "does": "Lists your past jars that are no longer running.",
+      "when": "For when you want to look back at goals you finished and what you once saved for.",
+      "not_for": "Not for current goals, or withdrawals.",
+      "tags": ["old jars", "past goals", "finished", "closed jars", "history", "achieved", "former savings goals", "look back"]
+    },
+    "went_without": {
+      "does": "Applies a skip rule, putting its amount into the jar because you went without.",
+      "when": "For when you have just resisted a treat or habit covered by one of your rules.",
+      "not_for": "Not for creating or editing the rule.",
+      "tags": ["went without", "skipped it", "resisted", "didn't buy", "made it myself", "said no", "walked instead", "willpower", "count it"]
+    },
+    "picture_it": {
+      "does": "Adds a sentence about how it will feel when a jar is full.",
+      "when": "For when you want to motivate yourself by imagining the day you reach a goal.",
+      "not_for": "Not for reading those words back when tempted.",
+      "tags": ["picture it", "imagine the day", "motivation", "how it feels", "dream", "write words", "note to self", "vision"]
+    },
+    "pep_talk": {
+      "does": "Reads back your own motivating words about a savings goal.",
+      "when": "For when you are about to give in and spend, or are losing heart about saving.",
+      "not_for": "Not for writing the words, or listing past withdrawals.",
+      "tags": ["pep talk", "about to spend", "tempted", "stop me", "motivate me", "remind me why", "losing willpower", "encouragement"]
+    },
+    "jar_raids": {
+      "does": "Lists every time money was taken out of a jar, with your excuse.",
+      "when": "For when you want to face how often you dipped into savings and why.",
+      "not_for": "Not for making a withdrawal.",
+      "tags": ["jar raids", "withdrawal history", "excuses", "how often", "times I took", "where savings went", "past reasons", "confess"]
+    },
+    "rain_money": {
+      "does": "Puts a set amount into a jar for each rainy day of the past week.",
+      "when": "For when the weather has been wet and you save by the number of rainy days.",
+      "not_for": "Not for ordinary deposits or skip rules.",
+      "tags": ["rain money", "rainy days", "it rained", "wet week", "weather saving", "per rainy day", "bad weather", "weekly ritual"]
+    },
+    "weigh_coins": {
+      "does": "Estimates what a heap of coins is worth from its weight.",
+      "when": "For when you have a pile of loose change and do not want to count it.",
+      "not_for": "Not for depositing the money into a jar.",
+      "tags": ["weigh coins", "loose change", "grams", "pile of coins", "piggy bank", "estimate value", "kitchen scale", "without counting"]
+    }
+  }
+}

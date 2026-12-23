@@ -1,0 +1,206 @@
+{
+  "types": {
+    "bill": {
+      "find": {
+        "does": "Shows your subscriptions and regular payments, with price, rhythm, renewal day and payment method.",
+        "when": "For when you wonder what you are subscribed to, what a service costs, or which card pays for it.",
+        "not_for": "Not for adding all costs together, or listing only upcoming renewals.",
+        "tags": ["my subscriptions", "what I pay", "membership", "price of service", "paid with", "regular payments", "look up", "renewal date", "streaming"]
+      },
+      "add": {
+        "does": "Saves a new paid subscription or regular bill with its price and renewal day.",
+        "when": "For when you have just signed up for a paid service or membership, or want to start watching one.",
+        "not_for": "Not for a free trial, or an unexplained charge.",
+        "tags": ["new subscription", "signed up", "membership", "joined", "add service", "monthly fee", "yearly plan", "regular bill", "started paying"]
+      },
+      "change": {
+        "does": "Corrects a subscription's name, price, rhythm, renewal day or payment method.",
+        "when": "For when a detail was saved wrong, you pay with another card now, or the renewal day has moved.",
+        "not_for": "Not for a price increase to remember, pausing, or cancelling.",
+        "tags": ["edit subscription", "new card", "payment method", "wrong price", "change date", "switch to yearly", "correct", "update details"]
+      },
+      "delete": {
+        "does": "Removes a subscription entry and its record completely.",
+        "when": "For when a subscription was added by mistake or twice and should disappear from the list.",
+        "not_for": "Not for a service you cancelled and want to remember.",
+        "tags": ["delete entry", "remove subscription", "added by mistake", "duplicate", "erase", "wrong entry", "take off list", "wipe record"]
+      }
+    },
+    "trial": {
+      "find": {
+        "does": "Shows your free trials, when they end and what they cost afterwards.",
+        "when": "For when you wonder which trials are running, when they turn into payments, or whether you gave your card.",
+        "not_for": "Not for subscriptions you already pay for.",
+        "tags": ["free trials", "trial ends", "test period", "free month", "card given", "then costs", "about to charge", "running trials"]
+      },
+      "add": {
+        "does": "Saves a new free trial with its end day and later price.",
+        "when": "For when you have just started something free for a limited time and fear forgetting to stop it.",
+        "not_for": "Not for a subscription that charges from the start.",
+        "tags": ["free trial", "started trial", "free month", "test period", "trying out", "don't forget", "ends soon", "gave my card"]
+      },
+      "change": {
+        "does": "Updates a free trial's end day, later price or whether a card was given.",
+        "when": "For when a trial was extended, the later price differs, or something about it was noted wrong.",
+        "not_for": "Not for changing a paid subscription.",
+        "tags": ["trial extended", "new end date", "edit trial", "price after", "card details given", "correct trial", "longer free", "update"]
+      },
+      "delete": {
+        "does": "Removes a free trial from the list.",
+        "when": "For when you have ended a trial, it expired harmlessly, or it was saved by mistake.",
+        "not_for": "Not for marking a paid subscription as cancelled.",
+        "tags": ["delete trial", "remove trial", "stopped trial", "expired", "quit free month", "not continuing", "by mistake", "clear trial"]
+      }
+    },
+    "use": {
+      "find": {
+        "does": "Shows when and for how long you used each subscription.",
+        "when": "For when you wonder how much you actually use a service, or when you last did.",
+        "not_for": "Not for listing unused subscriptions, or the price per use.",
+        "tags": ["time used", "usage", "last used", "how often", "minutes", "watch time", "visits", "usage history"]
+      },
+      "add": {
+        "does": "Records a session in which you used a subscription, with its length.",
+        "when": "For when you have just watched, listened, trained or played on something you pay for.",
+        "not_for": "Not for recording a payment, or feeling bad about not using it.",
+        "tags": ["I used", "watched", "listened", "went to gym", "played", "log usage", "session", "minutes spent", "made use"]
+      },
+      "change": {
+        "does": "Corrects a recorded session, such as its length, day or service.",
+        "when": "For when a usage entry has the wrong duration, date or subscription.",
+        "not_for": "Not for editing the subscription's price or details.",
+        "tags": ["fix usage", "wrong minutes", "wrong day", "edit session", "correct time", "longer than", "shorter than", "mistake"]
+      },
+      "delete": {
+        "does": "Removes a recorded session of using a subscription.",
+        "when": "For when usage was logged twice, by mistake, or was not actually you.",
+        "not_for": "Not for removing the subscription itself.",
+        "tags": ["delete usage", "remove session", "logged twice", "not me", "erase time", "undo log", "by mistake", "duplicate session"]
+      }
+    },
+    "seat": {
+      "find": {
+        "does": "Shows who shares your subscriptions and what each pays you back.",
+        "when": "For when you wonder who is on your family or group plan, or how much comes back.",
+        "not_for": "Not for the full price of your subscriptions.",
+        "tags": ["shared seats", "family plan", "who shares", "pays me back", "group account", "members", "shared subscription", "their share"]
+      },
+      "add": {
+        "does": "Saves that someone shares one of your subscriptions and pays part back.",
+        "when": "For when a friend or relative joins your family plan or starts using a shared login.",
+        "not_for": "Not for signing up to a new subscription yourself.",
+        "tags": ["add person", "joined my plan", "family plan", "share account", "chips in", "new seat", "splits with me", "gave access"]
+      },
+      "change": {
+        "does": "Updates who holds a shared seat or how much they pay back.",
+        "when": "For when a sharer's contribution changes, or the seat passes to another person.",
+        "not_for": "Not for changing the subscription's own price.",
+        "tags": ["new share", "pays more", "pays less", "swap person", "edit seat", "change contribution", "update sharer", "correct"]
+      },
+      "delete": {
+        "does": "Removes a person from a shared subscription.",
+        "when": "For when somebody stops sharing your plan or you take away their spot.",
+        "not_for": "Not for cancelling the whole subscription.",
+        "tags": ["remove seat", "kick off plan", "stopped sharing", "left the plan", "no longer pays", "revoke access", "delete sharer", "free spot"]
+      }
+    }
+  },
+  "tools": {
+    "all_together": {
+      "does": "Adds up what all your subscriptions cost per month or per year.",
+      "when": "For when you wonder how much recurring payments drain from you altogether.",
+      "not_for": "Not for one service's price, or upcoming renewals.",
+      "tags": ["total cost", "all together", "per month", "per year", "sum of subscriptions", "how much altogether", "monthly burden", "yearly total"]
+    },
+    "renewing_soon": {
+      "does": "Lists the payments that renew within the coming days.",
+      "when": "For when you want to know what will be charged soon, perhaps because money is tight.",
+      "not_for": "Not for the deadline to cancel one service.",
+      "tags": ["renewing soon", "coming charges", "next payments", "due this week", "upcoming", "about to renew", "what's next", "soon billed"]
+    },
+    "cost_per_use": {
+      "does": "Divides what a subscription costs by how often you used it.",
+      "when": "For when you doubt a service pays off and want the real price of each visit or session.",
+      "not_for": "Not for listing all unused services, or total spending.",
+      "tags": ["cost per use", "worth it", "price per visit", "value for money", "paying off", "each time", "per session", "good deal"]
+    },
+    "gathering_dust": {
+      "does": "Lists subscriptions nobody has used for some weeks.",
+      "when": "For when you want to cut costs and find what you pay for but never touch.",
+      "not_for": "Not for the price per use of one service, or cancelling it.",
+      "tags": ["unused", "gathering dust", "never use", "wasting money", "forgotten subscriptions", "what to cancel", "not touched", "idle"]
+    },
+    "price_rise": {
+      "does": "Saves a subscription's new price and keeps the old one for comparison.",
+      "when": "For when a service announces or charges a higher rate than before.",
+      "not_for": "Not for fixing a typo in the price, or showing past prices.",
+      "tags": ["price increase", "went up", "more expensive", "new price", "now charges", "raised fee", "from next month", "record change"]
+    },
+    "price_history": {
+      "does": "Shows how a subscription's price has changed from then to now.",
+      "when": "For when you wonder what a service used to cost or how much dearer it has become.",
+      "not_for": "Not for saving a new price.",
+      "tags": ["price history", "used to cost", "then and now", "how much dearer", "old price", "increases over time", "compare prices", "since I joined"]
+    },
+    "cancelled": {
+      "does": "Marks a subscription as cancelled, with its last working day and the reason.",
+      "when": "For when you have ended a service and want to note until when it still works.",
+      "not_for": "Not for writing the letter, pausing, or erasing the entry.",
+      "tags": ["cancelled it", "quit", "ended subscription", "unsubscribed", "last day", "stopped paying", "mark cancelled", "terminated", "reason why"]
+    },
+    "cancel_letter": {
+      "does": "Writes a letter that ends a subscription, without sending it.",
+      "when": "For when a provider wants written notice and you need the wording to quit.",
+      "not_for": "Not for noting that it is already cancelled.",
+      "tags": ["cancellation letter", "write notice", "quit in writing", "draft letter", "terminate contract", "customer number", "email wording", "end membership"]
+    },
+    "hold": {
+      "does": "Puts a subscription on a break until a chosen day.",
+      "when": "For when you pause a service for a while because of travel, illness or lack of time.",
+      "not_for": "Not for ending it for good.",
+      "tags": ["pause", "on hold", "take a break", "freeze membership", "suspend", "until later", "temporarily stop", "skip a while"]
+    },
+    "yearly_or_monthly": {
+      "does": "Compares a monthly price with a yearly one to show which is cheaper.",
+      "when": "For when a service offers both payment plans and you are deciding which to take.",
+      "not_for": "Not for totalling what you already pay.",
+      "tags": ["yearly or monthly", "annual plan", "which is cheaper", "compare plans", "pay upfront", "discount", "savings per year", "better deal"]
+    },
+    "notice_period": {
+      "does": "Saves how many weeks of notice a subscription needs before cancelling.",
+      "when": "For when you read in the terms how far ahead you must give notice.",
+      "not_for": "Not for calculating the latest cancel date.",
+      "tags": ["notice period", "weeks notice", "terms", "in advance", "contract says", "how early", "save notice", "cancellation period"]
+    },
+    "last_chance": {
+      "does": "Works out the latest day to cancel and avoid the next payment.",
+      "when": "For when you plan to quit a service but want to wait as long as safely possible.",
+      "not_for": "Not for saving the notice period, or marking it cancelled.",
+      "tags": ["last cancel day", "deadline", "cancel by when", "avoid next charge", "too late", "latest date", "before it renews", "in time"]
+    },
+    "graveyard": {
+      "does": "Lists your buried subscriptions with their epitaphs.",
+      "when": "For when you want to look back at services you have ended and the last words you gave them.",
+      "not_for": "Not for writing new last words.",
+      "tags": ["graveyard", "cancelled list", "past subscriptions", "buried", "epitaphs", "what I quit", "former services", "rest in peace"]
+    },
+    "epitaph": {
+      "does": "Adds a few last words to a cancelled subscription.",
+      "when": "For when you want to say a funny or wistful goodbye to a service you have ended.",
+      "not_for": "Not for cancelling it, or listing old ones.",
+      "tags": ["epitaph", "last words", "goodbye message", "farewell", "tombstone", "say something", "eulogy", "rest in peace"]
+    },
+    "guilt": {
+      "does": "Saves how guilty you feel about paying for something you do not use.",
+      "when": "For when you feel bad about neglecting a service or membership you still pay for.",
+      "not_for": "Not for recording actual use, or listing unused services.",
+      "tags": ["feel guilty", "guilt score", "bad conscience", "should use more", "wasting it", "ashamed", "neglected", "rate guilt"]
+    },
+    "mystery_charge": {
+      "does": "Saves a bank statement amount that nobody can explain yet.",
+      "when": "For when money has left your account and you do not recognise what it was for.",
+      "not_for": "Not for a known subscription or bill.",
+      "tags": ["mystery charge", "unknown payment", "bank statement", "don't recognise", "strange debit", "what is this", "unexplained", "possible fraud", "taken from account"]
+    }
+  }
+}

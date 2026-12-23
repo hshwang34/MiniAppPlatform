@@ -1,0 +1,206 @@
+{
+  "types": {
+    "given": {
+      "find": {
+        "does": "Shows presents you have given, to whom, when, for what occasion and at what cost.",
+        "when": "For when you wonder what you gave somebody before, or what you bought for a past occasion.",
+        "not_for": "Not for presents you got, or totals spent on a person.",
+        "tags": ["gifts given", "what I gave", "past presents", "last birthday", "last christmas", "look up", "for whom", "gift history"]
+      },
+      "add": {
+        "does": "Records a present you have given, with recipient, occasion and cost.",
+        "when": "For when you have just handed over or sent a present to someone.",
+        "not_for": "Not for presents you received, ideas, or ones still hidden.",
+        "tags": ["I gave", "handed over", "sent a present", "birthday gift", "wedding present", "record gift", "brought something", "christmas"]
+      },
+      "change": {
+        "does": "Corrects a record of a present you gave.",
+        "when": "For when the recipient, item, day, occasion or price of a given present was noted wrong.",
+        "not_for": "Not for editing ideas or received presents.",
+        "tags": ["fix gift", "wrong price", "wrong person", "edit given", "correct occasion", "wrong date", "update present", "mistake"]
+      },
+      "delete": {
+        "does": "Removes a record of a present you gave.",
+        "when": "For when a given present was entered by mistake or twice, or never changed hands.",
+        "not_for": "Not for removing ideas or received presents.",
+        "tags": ["delete gift", "remove given", "never gave it", "entered twice", "by mistake", "erase record", "duplicate", "take off"]
+      }
+    },
+    "received": {
+      "find": {
+        "does": "Shows presents you got, who they were from and whether you thanked them.",
+        "when": "For when you wonder who gave you something or what somebody gave you.",
+        "not_for": "Not for listing only those still awaiting thanks.",
+        "tags": ["gifts received", "who gave me", "what I got", "from whom", "my presents", "look up", "got last year", "thanked or not"]
+      },
+      "add": {
+        "does": "Records a present somebody gave you.",
+        "when": "For when you have just been given or sent something and want to remember who it was from.",
+        "not_for": "Not for presents you give, or saying you thanked someone.",
+        "tags": ["I got", "was given", "received present", "from someone", "unwrapped", "gift arrived", "note gift", "they brought me"]
+      },
+      "change": {
+        "does": "Corrects a record of a present you received.",
+        "when": "For when the giver, item or day of a present you got was noted wrong.",
+        "not_for": "Not for recording how you said thank you.",
+        "tags": ["fix received", "wrong giver", "wrong item", "edit present", "correct date", "actually from", "update record", "mistake"]
+      },
+      "delete": {
+        "does": "Removes a record of a present you received.",
+        "when": "For when a received present was entered twice or by mistake.",
+        "not_for": "Not for marking it to be given onward.",
+        "tags": ["delete received", "remove present", "entered twice", "by mistake", "erase entry", "duplicate", "wrong record", "clear"]
+      }
+    },
+    "idea": {
+      "find": {
+        "does": "Shows saved present ideas, with who they suit, price and shop.",
+        "when": "For when an occasion is coming and you wonder what to get somebody.",
+        "not_for": "Not for presents already bought or given.",
+        "tags": ["gift ideas", "what to get", "inspiration", "for them", "wish they mentioned", "birthday coming", "present ideas", "where to buy"]
+      },
+      "add": {
+        "does": "Saves an idea for a present, for whom, its price and shop.",
+        "when": "For when somebody mentions wanting something, or you spot an item that would suit them.",
+        "not_for": "Not for something you have already bought.",
+        "tags": ["new idea", "they would love", "mentioned wanting", "saw something", "remember for later", "gift idea", "note it", "perfect for"]
+      },
+      "change": {
+        "does": "Updates a present idea's person, item, price or shop.",
+        "when": "For when the price or shop of an idea changes, or it suits someone else better.",
+        "not_for": "Not for turning an idea into a bought present.",
+        "tags": ["edit idea", "new price", "other shop", "change person", "update idea", "refine", "correct idea", "cheaper elsewhere"]
+      },
+      "delete": {
+        "does": "Removes a present idea from the list.",
+        "when": "For when an idea no longer fits, or the person already has the thing.",
+        "not_for": "Not for an idea you have just bought.",
+        "tags": ["delete idea", "remove idea", "bad idea", "already has it", "scrap", "not getting that", "forget it", "cross off"]
+      }
+    },
+    "hidden": {
+      "find": {
+        "does": "Shows where presents are hidden, for whom, and who might snoop.",
+        "when": "For when you cannot remember where you put a present, or wonder what is stashed away.",
+        "not_for": "Not for listing presents still to wrap.",
+        "tags": ["hiding place", "where did I", "hidden present", "stashed", "can't find it", "secret spot", "snoopers", "put away"]
+      },
+      "add": {
+        "does": "Saves where you hid a present, for whom, and who to beware of.",
+        "when": "For when you have just tucked a present away and do not want to forget the spot.",
+        "not_for": "Not for ideas not yet bought, or turning a saved idea into one.",
+        "tags": ["I hid", "stashed away", "hiding spot", "in the wardrobe", "secret present", "remember where", "keep from them", "tucked away"]
+      },
+      "change": {
+        "does": "Updates a hidden present's hiding place, recipient or possible snoopers.",
+        "when": "For when you have moved a present because someone got close, or a detail is wrong.",
+        "not_for": "Not for marking it wrapped.",
+        "tags": ["moved it", "new hiding place", "rehide", "almost found", "change spot", "update snooper", "edit hidden", "safer place"]
+      },
+      "delete": {
+        "does": "Removes a hidden present from the list.",
+        "when": "For when the present has come out of hiding, was discovered, or was noted by mistake.",
+        "not_for": "Not for recording it as given.",
+        "tags": ["remove hidden", "out of hiding", "they found it", "took it out", "delete stash", "no longer hidden", "by mistake", "clear spot"]
+      }
+    }
+  },
+  "tools": {
+    "thanks_to_say": {
+      "does": "Lists the presents you have not yet said thank you for.",
+      "when": "For when you wonder whom you still owe thanks, perhaps after a celebration.",
+      "not_for": "Not for marking thanks as done, or writing a note.",
+      "tags": ["thanks to say", "who to thank", "not thanked", "still owe thanks", "forgot to thank", "pending thanks", "after party", "manners"]
+    },
+    "thanked": {
+      "does": "Marks that you thanked somebody, by card, call, message or in person.",
+      "when": "For when you have just expressed your thanks for a present.",
+      "not_for": "Not for writing the words, or listing who awaits thanks.",
+      "tags": ["said thanks", "thanked them", "sent card", "called them", "messaged", "told in person", "done", "tick off"]
+    },
+    "thank_you_note": {
+      "does": "Writes a few lines of thanks for a present, without sending them.",
+      "when": "For when you need words to thank a giver, in a warm, funny or formal tone.",
+      "not_for": "Not for noting that thanks were already given.",
+      "tags": ["thank you note", "write thanks", "draft card", "what to write", "wording", "warm", "funny", "formal", "compose message"]
+    },
+    "had_before": {
+      "does": "Checks whether you already gave somebody something similar.",
+      "when": "For when you are about to buy a present and fear repeating yourself.",
+      "not_for": "Not for browsing all past presents, or regifting safety.",
+      "tags": ["given before", "already got them", "repeat gift", "same thing again", "double check", "similar present", "did I give", "duplicate"]
+    },
+    "gift_limit": {
+      "does": "Saves the most you want to spend on presents for a person.",
+      "when": "For when you decide or agree on a ceiling for what somebody's present may cost.",
+      "not_for": "Not for adding up what was already spent.",
+      "tags": ["gift limit", "max spend", "price cap", "budget per person", "no more than", "agreed amount", "set ceiling", "spending limit"]
+    },
+    "spent_on": {
+      "does": "Adds up what your presents for one person have cost.",
+      "when": "For when you wonder how much money you have put into gifts for somebody, perhaps in a given year.",
+      "not_for": "Not for comparing with what they gave you, or setting a maximum.",
+      "tags": ["spent on them", "total cost", "gift spending", "yearly gift total", "adds up", "money on presents", "sum per person", "expensive"]
+    },
+    "give_and_take": {
+      "does": "Compares what you gave somebody with what you got from them.",
+      "when": "For when you wonder whether the exchange with someone is balanced or one-sided.",
+      "not_for": "Not for only your own spending on them.",
+      "tags": ["give and take", "compare gifts", "even exchange", "one sided", "fair", "they gave me", "I gave them", "reciprocity"]
+    },
+    "wrapped": {
+      "does": "Marks a present as wrapped.",
+      "when": "For when you have just finished putting paper around a present.",
+      "not_for": "Not for listing what still needs wrapping, or marking it given.",
+      "tags": ["wrapped it", "paper on", "wrapping done", "tied the bow", "gift paper", "ribbon", "mark wrapped", "ready to give"]
+    },
+    "to_wrap": {
+      "does": "Lists presents that are bought but not yet wrapped.",
+      "when": "For when you have wrapping paper out, or an occasion is near and you want to know what is left.",
+      "not_for": "Not for marking one as wrapped, or finding hiding places.",
+      "tags": ["still to wrap", "unwrapped", "wrapping list", "left to do", "need paper", "before the party", "bought not wrapped", "prepare presents"]
+    },
+    "idea_bought": {
+      "does": "Turns a gift idea into a bought present kept at home, with cost and hiding place.",
+      "when": "For when you have just purchased something that was on your list of ideas.",
+      "not_for": "Not for saving a new idea, or a present already handed over.",
+      "tags": ["bought the idea", "got it", "purchased present", "tick off idea", "now at home", "ordered it", "arrived", "picked it up"]
+    },
+    "pass_on": {
+      "does": "Marks a received present as one to give to somebody else.",
+      "when": "For when you do not want or need a present and someone else would enjoy it.",
+      "not_for": "Not for checking whether regifting is safe.",
+      "tags": ["pass it on", "regift", "give away", "not my taste", "already have one", "for someone else", "recycle present", "hand down"]
+    },
+    "pass_on_check": {
+      "does": "Warns if a present would go back to its giver or their friends.",
+      "when": "For when you consider regifting something and want to avoid an awkward moment.",
+      "not_for": "Not for marking the present to be passed on.",
+      "tags": ["safe to regift", "awkward", "who gave this", "would they know", "check first", "risk of embarrassment", "their friends", "pass on safely"]
+    },
+    "save_fit": {
+      "does": "Saves a person's clothing, shoe or ring size.",
+      "when": "For when you learn what size somebody wears, or it has changed.",
+      "not_for": "Not for looking up sizes already saved.",
+      "tags": ["their size", "shoe size", "ring size", "clothes size", "wears", "remember size", "small medium large", "new size", "fits them"]
+    },
+    "sizes_of": {
+      "does": "Shows the clothes, shoe and ring sizes you know for a person.",
+      "when": "For when you are shopping for somebody and need to know what fits.",
+      "not_for": "Not for saving or updating a size.",
+      "tags": ["what size", "their sizes", "shoe size", "ring size", "clothing size", "will it fit", "look up size", "shopping for them"]
+    },
+    "joint_gift": {
+      "does": "Saves a shared present, who chips in and how much each pays.",
+      "when": "For when several people club together to buy one present.",
+      "not_for": "Not for a present from you alone.",
+      "tags": ["joint present", "chip in", "group gift", "club together", "split present", "from several people", "each pays", "collecting money"]
+    },
+    "happy_face": {
+      "does": "Scores how well you pretended to like a present and saves what you said.",
+      "when": "For when you have just faked delight over a present you did not really like.",
+      "not_for": "Not for saying thanks, or regifting it.",
+      "tags": ["pretended to like", "fake smile", "acting", "didn't like it", "white lie", "performance score", "what I said", "polite face", "awful present"]
+    }
+  }
+}
