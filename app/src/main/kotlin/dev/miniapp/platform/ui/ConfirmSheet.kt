@@ -89,7 +89,9 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
     var settled by remember(change) { mutableStateOf(false) }
     val list = remember(change) { LazyListState() }
     var seenAll by remember(change) { mutableStateOf(false) }
-    LaunchedEffect(change) {
+    // A sliver of a list can be at its end without anyone having read it.
+    val enoughToRead = with(LocalDensity.current) { 96.dp.roundToPx() }
+    LaunchedEffect(change, enoughToRead) {
         launch {
             snapshotFlow { sheet.currentValue }.first { it == SheetValue.Expanded }
             delay(SETTLE_MILLIS)
@@ -97,7 +99,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
             // Nothing can be approved that was never on screen.
             snapshotFlow {
                 val shown = list.layoutInfo
-                shown.totalItemsCount > 0 && shown.viewportSize.height > 0 && !list.canScrollForward
+                shown.totalItemsCount > 0 && shown.viewportSize.height >= enoughToRead && !list.canScrollForward
             }.first { it }
             seenAll = true
         }

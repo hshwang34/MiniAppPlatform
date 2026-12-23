@@ -42,7 +42,10 @@ fun PlatformTheme(content: @Composable () -> Unit) {
     }
 }
 
-/** Every role is set, so that no color of Material's own can appear. */
+/**
+ * Every role is set, so that no color of Material's own can appear. Material finds the text color on a card by
+ * comparing backgrounds, so the card color must not also be the background of an error or a variant.
+ */
 private fun scheme(c: PlatformColors, dark: Boolean): ColorScheme =
     (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = c.ink, onPrimary = c.sheet, primaryContainer = c.sheetInset, onPrimaryContainer = c.ink,
@@ -51,9 +54,10 @@ private fun scheme(c: PlatformColors, dark: Boolean): ColorScheme =
         tertiary = c.draftText, onTertiary = c.sheet,
         tertiaryContainer = c.draftFill, onTertiaryContainer = c.onDraft,
         background = c.board, onBackground = c.ink, surface = c.board, onSurface = c.ink,
-        surfaceVariant = c.sheet, onSurfaceVariant = c.inkSoft, surfaceTint = Color.Transparent,
+        surfaceVariant = c.sheetInset, onSurfaceVariant = c.inkSoft, surfaceTint = Color.Transparent,
         inverseSurface = c.ink, inverseOnSurface = c.sheet,
-        error = c.danger, onError = c.sheet, errorContainer = c.sheet, onErrorContainer = c.danger,
+        error = c.danger, onError = c.sheet,
+        errorContainer = c.danger, onErrorContainer = c.sheet,
         outline = c.control, outlineVariant = c.line, scrim = Color.Black,
         surfaceBright = c.sheet, surfaceDim = c.board, surfaceContainerLowest = c.board,
         surfaceContainerLow = c.sheet, surfaceContainer = c.sheet, surfaceContainerHigh = c.sheetInset,

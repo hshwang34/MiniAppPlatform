@@ -9,6 +9,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.setContent
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.contentColorFor
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
@@ -263,7 +265,11 @@ class ScreenTest {
                 val layouts = mutableListOf<TextLayoutResult>()
                 compose.onNode(hasText(button) and !hasClickAction(), useUnmergedTree = true)
                     .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
-                assertFalse("$button is cut off", layouts.single().hasVisualOverflow)
+                val layout = layouts.single()
+                val width = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+                // The size is in whole pixels, so up to one pixel of difference is only rounding.
+                val fits = layout.multiParagraph.height <= layout.size.height + 1 && width <= layout.size.width + 1
+                assertTrue("$button is cut off: $width in ${layout.size}", fits && !layout.multiParagraph.didExceedMaxLines)
             }
             // The question and the source stay readable, even when they have to scroll.
             compose.onNodeWithTag("changes").performScrollToNode(hasText("Note 3"))
@@ -292,6 +298,24 @@ class ScreenTest {
                 scenario = null
             }
         }
+    }
+
+    @Test
+    fun ordinaryCardsNeverUseTheErrorColor() {
+        launch()
+        val text = mutableListOf<Pair<Color, Color>>()
+        scenario!!.onActivity { activity ->
+            activity.setContent {
+                PlatformTheme {
+                    val scheme = MaterialTheme.colorScheme
+                    for (card in listOf(scheme.surface, scheme.surfaceContainer, scheme.surfaceContainerHigh)) {
+                        text += contentColorFor(card) to scheme.onSurface
+                    }
+                }
+            }
+        }
+        compose.waitUntil(TIMEOUT) { text.size >= 3 }
+        for ((actual, expected) in text) assertEquals(expected, actual)
     }
 
     @Test

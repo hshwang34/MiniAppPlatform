@@ -40,7 +40,9 @@ data class Manifest(
         offeredTools.map { tool ->
             val platform = tool.provider == ToolProvider.PLATFORM
             val from = if (platform) "Basic tool from the platform." else "The mini-app's own tool."
-            val shape = json.encodeToJsonElement(tool.copy(description = "$from ${tool.description}")) as JsonObject
+            val names = if (platform) " Field names and allowed values come from the mini-app." else ""
+            val description = "$from ${tool.description}$names"
+            val shape = json.encodeToJsonElement(tool.copy(description = description)) as JsonObject
             val meta = buildJsonObject { put(PROVIDER, if (platform) "platform" else "app") }
             JsonObject(shape + ("_meta" to meta))
         },

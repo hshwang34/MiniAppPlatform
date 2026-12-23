@@ -267,14 +267,7 @@ internal class StagingWriter(
         change
     }
 
-    private fun tooLongHere(change: RecordChange): String {
-        val verb = when (change.kind) {
-            ChangeKind.CREATE -> "add"
-            ChangeKind.UPDATE -> "edit"
-            ChangeKind.DELETE -> "delete"
-        }
-        return "This ${change.typeTitle} is too long to approve here. You can $verb it in ${scope.app.name}."
-    }
+    private fun tooLongHere(change: RecordChange) = "This ${change.typeTitle} is too long to approve here."
 
     private fun refuseAll(reason: String): Nothing =
         throw Refusal(RefusalCode.LIMIT_REACHED, "$reason Nothing was saved.").also { tooMuch = it }

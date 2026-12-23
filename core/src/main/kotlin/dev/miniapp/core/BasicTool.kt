@@ -74,7 +74,7 @@ internal class BasicTool private constructor(private val type: DataType, private
         },
         inputSchema = when (action) {
             BasicAction.FIND -> RecordQuery.inputSchema(type)
-            BasicAction.ADD -> JsonObject(type.schema + ("additionalProperties" to JsonPrimitive(false)))
+            BasicAction.ADD -> JsonObject(type.schema.withoutProse() + ("additionalProperties" to JsonPrimitive(false)))
             BasicAction.CHANGE -> changeSchema(type)
             BasicAction.DELETE -> itemSchema(emptyMap())
         },
@@ -182,7 +182,7 @@ internal class BasicTool private constructor(private val type: DataType, private
                     }
                 },
             )
-            return itemSchema(type.properties + remove)
+            return itemSchema(type.properties.mapValues { it.value.withoutProse() } + remove)
         }
 
         private fun itemSchema(more: Map<String, JsonObject>) = buildJsonObject {
@@ -211,3 +211,21 @@ internal class BasicTool private constructor(private val type: DataType, private
         }
     }
 }
+
+private val PROSE = setOf("description", "default", "examples", "\$comment")
+private val VALUES = setOf("enum", "const", "required")
+
+/** The rules of an app's schema without its free text, which could pass for the platform's words in a basic tool. */
+internal fun JsonObject.withoutProse(): JsonObject = JsonObject(
+    filterKeys { it !in PROSE }.mapValues { (keyword, value) ->
+        when {
+            keyword in VALUES -> value
+            // Here the keys are the app's field names, and a field may well be called "description".
+            keyword == "properties" && value is JsonObject ->
+                JsonObject(value.mapValues { (it.value as? JsonObject)?.withoutProse() ?: it.value })
+            value is JsonObject -> value.withoutProse()
+            value is JsonArray -> JsonArray(value.map { (it as? JsonObject)?.withoutProse() ?: it })
+            else -> value
+        }
+    },
+)

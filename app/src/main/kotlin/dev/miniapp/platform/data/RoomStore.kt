@@ -1,5 +1,7 @@
 package dev.miniapp.platform.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.miniapp.core.Actor
@@ -26,7 +28,11 @@ class RoomStore @Inject constructor(private val database: PlatformDatabase) : St
 
     override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
         val transaction = RoomTransaction(database.dao())
-        return database.withWriteTransaction { block(transaction) }
+        return database.useWriterConnection {
+            // Room's default can lose the last saves if the phone loses power. "Saved" has to mean saved.
+            it.executeSQL("PRAGMA synchronous = FULL")
+            database.withWriteTransaction { block(transaction) }
+        }
     }
 }
 
