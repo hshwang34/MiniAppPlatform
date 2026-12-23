@@ -1,0 +1,30 @@
+{
+  "about": "Birthdays, cakes, cards and parties, with who has been congratulated",
+  "types": {
+    "birthday": {"alsoCalled": ["bday", "date of birth", "birth date"], "asks": {"find": ["when is my uncle's birthday", "which birthdays are in March", "what's her favourite cake"], "add": ["my colleague's birthday is 12 June", "new baby, born in 2026, save the birthday", "add grandpa, he loves cherry cake"], "change": ["she was born in 1980", "his birthday is a day later", "her favourite cake is lemon now"], "delete": ["remove that birthday", "delete my old boss's birthday", "that person is in there twice"]}},
+    "cake": {"alsoCalled": ["birthday cake", "gateau", "tart"], "asks": {"find": ["which cake did I bake for her last year", "which cakes were gone in minutes", "what cake did we have in 2024"], "add": ["I made a carrot cake for dad", "the chocolate cake was gone in minutes", "save this year's cake for my son"], "change": ["there were leftovers of that cake", "it was a cheesecake, not a tart", "that cake was last year"], "delete": ["delete that cake", "remove the cake I never baked", "take the wrong cake out"]}},
+    "party": {"alsoCalled": ["birthday celebration", "bash", "kids party"], "asks": {"find": ["when is the birthday party", "who's invited to the party", "which themes did we have"], "add": ["party for my daughter on Saturday, pirates", "plan a birthday party in the garden", "celebration with ten guests"], "change": ["move the party to Sunday", "the party is at the bowling place", "add two guests to the birthday"], "delete": ["the party is off", "cancel that birthday party", "remove the celebration"]}}
+  },
+  "tools": {
+    "next_up": ["whose birthday is next", "any birthdays this week", "birthdays in the next 30 days"],
+    "how_old": ["how old is my aunt", "what age is he turning", "how old will she be"],
+    "round_ones": ["who turns 40 this year", "any big birthdays next year", "round birthdays in 2027"],
+    "card_sent": ["I posted her birthday card", "the card is on its way", "card sent today"],
+    "cards_due": ["which birthday cards must I post now", "do I have to send a card today", "the post takes four days, who's next"],
+    "greeting": ["write a birthday wish for my boss", "a funny happy birthday text", "a rhyme for grandma's birthday"],
+    "wished": ["I congratulated him", "said happy birthday to my aunt", "done, I called her on her birthday"],
+    "missed": ["whose birthday did I forget", "did I miss any birthdays", "whom do I owe late wishes"],
+    "star_sign": ["what star sign is she", "is he a Leo", "zodiac sign of my brother"],
+    "cake_allergy": ["no nuts in cake for my nephew", "she can't have gluten cake", "he's allergic to eggs, note it for baking"],
+    "cake_for": ["which cake should I bake for my mother", "a cake he can eat", "cake idea for her birthday"],
+    "name_day": ["her name day is 6 December", "save the name day of my uncle", "when they celebrate his name, add that date"],
+    "surprise": ["surprise party, my sister knows, he must not find out", "who's in on the secret", "keep the party secret from her"],
+    "no_fuss": ["he hates being congratulated", "don't mention her birthday to her", "no birthday wishes for my colleague, please"],
+    "same_day": ["who has the same birthday", "do any of my people share a birthday", "birthday twins"],
+    "half_birthday": ["when is my son's half birthday", "when is she six and a half", "half a year older, which day"],
+    "days_alive": ["how many days old am I", "when is he 10000 days old", "age of my daughter in days"],
+    "born_on": ["was I born on a Sunday", "which weekday was she born", "day of the week of his birth"],
+    "candles_needed": ["how many candles do I need in May", "candles for all cakes this month", "do I need more than fifty candles"],
+    "candle_box": ["there are 12 candles left", "I bought birthday candles, now 40", "number of candles in the drawer"]
+  }
+}

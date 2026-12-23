@@ -1,0 +1,24 @@
+{
+  "about": "For stargazers: your nights outside, what you saw in the sky, dark places and eyepieces",
+  "types": {
+    "night": {"alsoCalled": ["observing night", "stargazing", "evening under the stars"], "asks": {"find": ["when was I last out stargazing", "which nights had a full moon", "how clear was it at the lake"], "add": ["I was out under the stars last night, very clear", "save tonight's stargazing in the garden", "add a night with thin moon, clearness four"], "change": ["it was a half moon, not full", "the sky was only a three", "change the place of that night"], "delete": ["delete last night, it was all clouds", "remove that stargazing night", "take that evening out"]}},
+    "seen": {"alsoCalled": ["observation", "planet", "galaxy", "nebula", "comet", "satellite"], "asks": {"find": ["which planets have I seen", "when did I see that comet", "what did I look at with the binoculars"], "add": ["I saw Saturn through the telescope", "spotted a satellite with my own eyes tonight", "save a galaxy I found yesterday"], "change": ["that was a cluster, not a nebula", "I used binoculars for that one", "add a note about the rings"], "delete": ["that was only a plane, delete it", "remove that observation", "take the comet out, I wasn't sure"]}},
+    "dark_spot": {"alsoCalled": ["dark place", "observing site", "place without lights"], "asks": {"find": ["where is it really dark", "dark places less than 30 minutes away", "which spot has a warning"], "add": ["save this field, really dark, two out of nine", "new observing place, 40 minutes by car", "add the hill behind the farm as a dark spot"], "change": ["there's a new street lamp, it's a five now", "the drive takes 25 minutes", "watch out for the ditch there, note it"], "delete": ["they built houses there, remove the spot", "delete that dark place", "I can't go there any more, take it off"]}},
+    "eyepiece": {"alsoCalled": ["telescope lens", "ocular"], "asks": {"find": ["which eyepieces do I have", "do I own a wide one", "what's my shortest eyepiece"], "add": ["I bought a 10 mm eyepiece", "add a wide 25 mm lens", "save my new ocular"], "change": ["it's 12 mm, not 15", "that eyepiece is a wide one", "rename my long eyepiece"], "delete": ["I sold the 6 mm one", "remove that eyepiece", "delete the lens I gave away"]}},
+    "own_constellation": {"alsoCalled": ["invented star picture", "star pattern", "made-up constellation"], "asks": {"find": ["which constellations did we invent", "the one that looks like a teapot", "who made up the giant spoon"], "add": ["those stars look like a snail, save it", "we invented a new constellation", "name this star pattern the broken umbrella"], "change": ["it looks more like a duck", "add another star to our snail", "rename our constellation"], "delete": ["delete the spoon constellation", "remove that star picture", "nobody can see that one, take it out"]}}
+  },
+  "tools": {
+    "tonight_sky": ["what can I see in the sky tonight", "is anything worth going out for this evening", "what's up there for binoculars"],
+    "still_to_find": ["what's left on my sky list", "which nebulas haven't I found yet", "what do I still want to spot"],
+    "want_to_see": ["I'd love to see the northern crown one day", "put that comet on my wish list", "remember I want to catch Mercury in spring"],
+    "count_meteors": ["I counted 14 shooting stars in half an hour", "save three meteors in ten minutes", "twenty falling stars last night in one hour"],
+    "magnification": ["how much does the 10 mm make bigger", "what power do I get with my 1200 mm telescope", "work out the zoom for this eyepiece"],
+    "dark_from": ["when does it get fully dark tonight", "from what time is it black outside on Saturday", "how long is the night dark in June"],
+    "moonless_night": ["when is there no moon", "next weekend without moonlight", "find me a good dark night soon"],
+    "clearest_nights": ["what were my best nights", "when was the sky clearest", "the clearest evenings at the lake"],
+    "eyes_adapt": ["start getting my eyes used to the dark", "a car blinded me, start again", "twenty minutes for my night vision"],
+    "star_wish": ["I saw a falling star and made a wish", "keep my wish secret", "save what I wished for tonight"],
+    "stray_light": ["the neighbour's lamp ruins everything", "that floodlight goes off at eleven", "note an annoying light at the car park"],
+    "light_age": ["what happened on earth when this light started", "how long has the light of Vega travelled", "how old is what I'm seeing there"]
+  }
+}

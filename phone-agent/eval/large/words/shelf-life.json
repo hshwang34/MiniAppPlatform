@@ -1,0 +1,28 @@
+{
+  "about": "Your books, how your reading is going and the library books that have to go back in time",
+  "types": {
+    "book": {"alsoCalled": ["novel", "paperback", "title on my shelf", "reading list"], "asks": {"find": ["which books haven't I read yet", "show my five star books", "what's on the top shelf"], "add": ["I got a new book", "put this novel on my to read list", "add a book of 320 pages that I've just started"], "change": ["I finished that book", "give the novel four stars", "the book is on another shelf now"], "delete": ["I gave that book away, remove it", "delete the book I entered twice", "take that novel off my shelf"]}},
+    "reading": {"alsoCalled": ["reading time", "pages read", "time with a book"], "asks": {"find": ["how much did I read this week", "when did I last sit down with a book", "show my reading sessions from May"], "add": ["I read for half an hour", "log 40 pages from last night", "read on the train for 20 minutes today"], "change": ["it was 50 minutes of reading, not 15", "I read that yesterday, not today", "correct the pages of my last session"], "delete": ["remove my last reading session", "I logged that reading twice", "delete the reading from Monday"]}},
+    "library_book": {"alsoCalled": ["borrowed book", "loan from the library", "library loan"], "asks": {"find": ["which library books do I have at home", "when is that library book due", "how often did I renew this one"], "add": ["I borrowed a book from the library", "add a library book, due in three weeks", "got this one from the city library today"], "change": ["the due date of the library book is the 12th", "that one came from the other library", "correct the library loan"], "delete": ["remove that library loan", "I never borrowed that one, delete it", "take the library book off the list"]}},
+    "found_inside": {"alsoCalled": ["bookmark somebody left", "pressed flower", "old bus ticket", "note in a book"], "asks": {"find": ["what have I found in old books", "which book had the pressed flower in it", "show the things from between the pages"], "add": ["there was an old train ticket in this book", "I found a letter between the pages", "a dried leaf fell out at page 80"], "delete": ["remove the ticket I found in the book", "delete that find", "forget the note between the pages"]}}
+  },
+  "tools": {
+    "set_bookmark": ["I'm on page 143", "put my bookmark at page 60", "stopped reading at page 212"],
+    "where_was_i": ["what page was I on", "where did I stop in this book", "how far did I get in the novel"],
+    "story_so_far": ["save a recap of the plot so far", "note what has happened until now, for when I pick it up again", "short summary of the story up to here"],
+    "done_by": ["when will I be finished with this book", "how many more days for this novel", "can I finish it before the holidays"],
+    "pick_next": ["what should I read next", "I want something short and funny to read", "choose an unread book for me"],
+    "who_is_who": ["who are all these characters again", "how are the people in this book related", "list the characters of the novel"],
+    "add_character": ["add a character to this book", "note who that new person in the story is", "remember that she is the inspector's sister"],
+    "give_up": ["I can't get through this book, I'm stopping", "mark the novel as abandoned at page 90", "not finishing this one, too boring"],
+    "return_library": ["I took the library book back", "returned it to the library today", "that loan is back at the library"],
+    "renew": ["extend my library book", "renew the loan by two weeks", "I need the library book for longer"],
+    "due_soon": ["what has to go back to the library this week", "any library books due soon", "which loans run out in the next ten days"],
+    "top_authors": ["who do I read the most", "my favourite writers", "which author do I have the most books by"],
+    "first_line": ["the first sentence hooked me", "save the opening line of this book", "this novel starts badly, note the first line"],
+    "shelf_length": ["how much shelf space do my books need", "how wide are all my books together", "will they fit on one metre of shelf"],
+    "blind_date": ["surprise me with a mystery book", "describe a book without telling me which", "set me up on a blind date with a novel"],
+    "spoiler_lock": ["hide my notes until I'm past page 200", "don't let me see spoilers for this book", "lock the notes about the ending"],
+    "cried_at": ["this book made me cry", "I was in tears at page 301", "note where I had to cry"]
+  }
+}

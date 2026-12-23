@@ -1,0 +1,27 @@
+{
+  "about": "Collects new words from any language and helps you remember and use them",
+  "types": {
+    "word": {"alsoCalled": ["vocabulary", "new word", "term", "expression"], "asks": {"find": ["what does that Spanish word mean", "show my French words", "where did I pick up this word"], "add": ["new word, saudade, it means longing", "save this Italian word", "I learned a word from a film today"], "change": ["that word means something else", "add an example to the word", "it's Portuguese, not Spanish"], "delete": ["remove that word", "I don't need this vocabulary any more", "delete the word I saved twice"]}},
+    "mix_up": {"alsoCalled": ["confused words", "false friends", "similar words"], "asks": {"find": ["which words do I always confuse", "how do I tell affect and effect apart", "show my mixed-up pairs"], "add": ["I keep mixing up these two words", "save a trick for their and there", "lay and lie confuse me"], "change": ["I have a better trick for that pair", "correct the second word of the pair", "reword how to tell them apart"], "delete": ["I don't confuse them any more, remove the pair", "delete that mix-up", "take out this pair of words"]}},
+    "origin": {"alsoCalled": ["etymology", "root of a word", "where a word comes from"], "asks": {"find": ["where does the word salary come from", "which origins have I saved", "what's the story behind that word"], "add": ["this word comes from Latin, save it", "robot comes from a Czech word", "note the etymology of this one"], "change": ["it comes from Greek, not Latin", "add the story to that origin", "correct the root of the word"], "delete": ["that etymology was wrong, delete it", "remove the origin", "take out this word story"]}},
+    "banned": {"alsoCalled": ["forbidden word", "word to avoid", "filler word"], "asks": {"find": ["which words do I want to avoid", "what should I say instead of basically", "why did I ban that word"], "add": ["I want to stop saying literally", "ban this buzzword", "never say synergy again, say teamwork"], "change": ["say something else instead of that word", "change the reason for the ban", "I found a better replacement"], "delete": ["I may use that word again", "lift the ban on this word", "remove it from the forbidden words"]}}
+  },
+  "tools": {
+    "quiz_me": ["test my vocabulary", "ask me ten words", "quiz me on Spanish"],
+    "quiz_answer": ["I knew that word", "I got it wrong", "no idea what it meant, mark it"],
+    "weak_words": ["which words do I keep getting wrong", "my hardest vocabulary", "words I need to practise"],
+    "word_for_today": ["give me a word to use today", "which word should I drop into a conversation", "daily word from my collection"],
+    "used_it": ["I used that word in a meeting", "I finally said it to a real person", "I got my new word into an email"],
+    "never_used": ["which saved words have I never used", "words that just lie around", "vocabulary I never said out loud"],
+    "rhymes": ["what rhymes with moon in my words", "find me a rhyme for this", "saved words that end the same"],
+    "sounds_like": ["you say it like kee-osk", "save how this word is pronounced", "note the pronunciation my way"],
+    "known_now": ["I know this word for good", "stop asking me that one", "that word is learned"],
+    "forgot_again": ["I forgot that word again", "put it back into the quiz", "I thought I knew it, but no"],
+    "instead_of": ["another word for happy from my collection", "do I have a synonym for big", "words that mean the same"],
+    "tiny_story": ["make a story from five of my words", "use my vocabulary in a short tale", "a little story with my new words"],
+    "mouthfeel": ["this word feels lovely to say, five stars", "it's like chewing gravel", "rate how nice the word is in the mouth"],
+    "tastiest": ["which words are the most fun to say", "my most beautiful sounding words", "words that feel best to pronounce"],
+    "made_up": ["I invented a word for the last crumb in the bag", "save my own word", "we call it flumping at home, that's new"],
+    "no_word_for": ["is there a word for missing a step in the dark", "I need a word for this feeling", "note a thing that has no name yet"]
+  }
+}

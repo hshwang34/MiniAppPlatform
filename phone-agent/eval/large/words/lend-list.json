@@ -1,0 +1,27 @@
+{
+  "about": "Keeps track of what you lent out and what you borrowed",
+  "types": {
+    "loan": {"alsoCalled": ["lent item", "thing I lent", "thing on loan"], "asks": {"find": ["what have I lent out", "when did I lend him the drill", "which lent things are worth the most"], "add": ["I lent my drill to my neighbour", "my sister has my tent until Sunday", "gave him a book on loan"], "change": ["I lent it to her, not to him", "the drill is worth 90", "it was last week that I lent it"], "delete": ["remove that loan", "I never lent the tent, delete it", "the book is in there twice"]}},
+    "borrowed": {"alsoCalled": ["thing I borrowed", "not mine"], "asks": {"find": ["what have I borrowed", "when must I return the ladder", "whose book is this"], "add": ["I borrowed a ladder from my uncle", "I have her suitcase until Friday", "borrowed a drill today"], "change": ["I can keep the ladder until May", "it's from someone else", "I borrowed it on Monday"], "delete": ["delete the thing I borrowed", "that was a present and not borrowed", "remove the ladder entry"]}},
+    "lendable": {"alsoCalled": ["thing to lend", "tool people may borrow"], "asks": {"find": ["which things can people borrow from me", "where do I keep the tent", "what do I lend only to family"], "add": ["people may borrow my raclette grill", "the tent can be lent, it's in the cellar", "add the drill, only for friends"], "change": ["the drill is kept in the shed", "the camera is only for family now", "rename that thing I lend"], "delete": ["I don't lend the camera any more", "delete the grill from what I lend", "it broke, nobody can borrow it now"]}},
+    "lending_rule": {"alsoCalled": ["principle", "lesson about lending"], "asks": {"find": ["what are my rules for lending", "why did I decide never to lend books", "which rule did I make after the tent"], "add": ["never lend books again, I learned it the hard way", "new rule, nothing without a deposit", "no power tools for beginners, that's a rule"], "change": ["soften the rule about books", "add the story behind that rule", "reword my lending rule"], "delete": ["that rule is silly, remove it", "delete the rule about books", "I don't follow that rule any more"]}}
+  },
+  "tools": {
+    "came_back": ["he returned my drill", "the tent came back dirty", "I have my book again"],
+    "gave_back": ["I returned the ladder", "her suitcase is back with her", "I gave him his drill back"],
+    "who_has": ["who has my tent", "where's my drill", "did I lend the book to somebody"],
+    "overdue": ["what should have come back by now", "who's late with my things", "are any lent things overdue"],
+    "longer": ["he can keep the tent until Sunday", "extend the loan of the drill", "she needs my book two more weeks"],
+    "reminder_text": ["write him a nice message that I need the drill", "ask for my book back, sternly", "how do I remind her about the tent"],
+    "reminded": ["I asked her for the tent again", "reminded him about the drill", "told him once more that I want it back"],
+    "get_in_line": ["my cousin wants the tent next", "put her in the queue for the drill", "he'd like to borrow it afterwards"],
+    "next_in_line": ["who gets the drill after him", "who's waiting for the tent", "next person for my grill"],
+    "deposit": ["I kept his bike key as a deposit", "she left 20 euros until the tent is back", "note what I hold in return"],
+    "state_before": ["the drill already has a scratch", "the tent had a hole before I lent it", "note the condition of the camera"],
+    "most_wanted": ["what do people borrow most", "my most popular thing", "which of my things is always gone"],
+    "trust_score": ["does he always bring things back", "can I trust her with my camera", "how reliable is my neighbour with loans"],
+    "give_up": ["I'll never see that book again, let him have it", "forget the umbrella, it's a gift now", "I give up on my tent"],
+    "ransom_note": ["write a ransom note for my drill", "I want my book back, make it funny like a kidnapping", "a silly threat about the tent"],
+    "adventures": ["my tent has been on a mountain with him", "the drill built a tree house", "note what my suitcase saw on its trip"]
+  }
+}

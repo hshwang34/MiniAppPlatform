@@ -4,7 +4,9 @@ How often did the first and the second labelling agree? The second one was made 
     python3 agreement.py
 
 `second-labels.jsonl` keeps, for each request that was labelled twice: the first label as it was before any fix
-(`first`), the second one (`second`, best answer first), and what was done about it (`done`).
+(`first`), the second one (`second`, best answer first), what was done about it (`done`), and which tools the second
+labeller was shown (`tools_shown`). Everybody could also search all tools. `said_then` is the text before it was
+rewritten.
 """
 
 import json
@@ -55,15 +57,16 @@ def agreed(first: list[Any], second: list[Any]) -> str:
 
 def main() -> None:
     count: dict[str, Counter[str]] = {}
+    ways = sorted({row["tools_shown"] for row in rows()})
     for row in rows():
         side = SIDES[row["kind"]]
-        for name in (row["kind"], f"all {side}", "all"):
+        for name in (row["kind"], f"all {side}", "all", row["tools_shown"]):
             count.setdefault(name, Counter())[agreed(row["first"], row["second"])] += 1
-    print(f"{'kind':<20}{'of':>5}{'decision':>10}{'and values':>12}")
-    for name in [*SIDES, "all positive", "all negative", "all adversarial", "all"]:
+    print(f"{'kind':<42}{'of':>5}{'decision':>10}{'and values':>12}")
+    for name in [*SIDES, "all positive", "all negative", "all adversarial", "all", *ways]:
         if name in count:
             c = count[name]
-            print(f"{name:<20}{c.total():>5}{1 - c['no'] / c.total():>10.0%}{c['full'] / c.total():>12.0%}")
+            print(f"{name:<42}{c.total():>5}{1 - c['no'] / c.total():>10.1%}{c['full'] / c.total():>12.1%}")
     print("\nWhat was done: " + ", ".join(f"{n} {what}" for what, n in Counter(r["done"] for r in rows()).most_common()))
 
 

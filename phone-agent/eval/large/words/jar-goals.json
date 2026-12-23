@@ -1,0 +1,30 @@
+{
+  "about": "Helps you save up for things, with a jar for each goal",
+  "types": {
+    "jar": {"alsoCalled": ["savings goal", "saving pot", "piggy bank", "fund"], "asks": {"find": ["what am I saving for", "when do I want the holiday money together", "what's the target of the bike jar"], "add": ["I want to save 800 for a bike", "new jar for a trip to the sea, by June", "start a savings pot for a sofa"], "change": ["the bike costs 900, raise the target", "I need the holiday money by May", "rename that savings jar"], "delete": ["I don't want the sofa any more, delete the jar", "remove that savings goal", "take the empty pot away"]}},
+    "deposit": {"alsoCalled": ["money put in", "saving", "payment into a jar"], "asks": {"find": ["when did I last put money in the holiday jar", "how much did I save in March", "where did that money come from"], "add": ["put 50 in the bike jar", "20 from grandma goes into the holiday pot", "save 100 for the sofa today"], "change": ["I put in 40, not 50", "that money was for the other jar", "correct where the deposit came from"], "delete": ["remove the last deposit", "I didn't put that money in, delete it", "take out the double payment"]}},
+    "skip_rule": {"alsoCalled": ["going without", "saving habit", "no coffee rule"], "asks": {"find": ["which skip rules do I have", "what do I save when I skip a coffee", "which rule feeds the bike jar"], "add": ["each time I skip a taxi, 10 goes in the jar", "no takeaway means 15 for the holiday", "new rule for not smoking"], "change": ["skipping coffee is worth 4 now", "that rule should fill another jar", "make the taxi rule 12"], "delete": ["remove the coffee rule", "I don't want that skip rule any more", "delete the rule about takeaway"]}}
+  },
+  "tools": {
+    "take_out": ["I need 30 from the holiday jar", "take money out of the savings pot", "I borrowed 50 from the bike fund for the dentist"],
+    "how_far": ["how full is the bike jar", "how much is missing for the holiday", "am I halfway there"],
+    "per_week": ["how much must I save per week for the trip", "weekly amount to reach my goal", "what do I put aside to make it by June"],
+    "when_full": ["when will I have the money for the bike", "how long do I still have to save", "date when the sofa jar is full"],
+    "between_jars": ["move 40 from the sofa to the holiday", "shift money to another jar", "take it from one pot and put it in the other"],
+    "break_jar": ["the jar is full, I bought the bike", "smash the piggy bank", "goal reached, close the holiday jar"],
+    "lock_jar": ["don't let me touch the holiday money until June", "lock this jar", "close the savings pot till my birthday"],
+    "unlock_early": ["I need the locked money now, the car broke down", "open the jar before the date", "unlock the holiday pot, it's an emergency"],
+    "round_up": ["round 3.60 up and save the rest", "I paid 17.20, put the change to 20 in the jar", "round up my shopping"],
+    "share_out": ["I got 200, how should I divide it among my jars", "spread this bonus over my goals", "which jar gets how much"],
+    "jar_order": ["the holiday is more important than the sofa", "put my goals in order", "the bike jar comes first"],
+    "behind_plan": ["which goals won't I reach in time", "am I late with any jar", "where do I need to save faster"],
+    "somebody_adds": ["my mother adds 20 percent to everything I save", "dad doubles what I put in", "someone tops up my bike jar"],
+    "old_jars": ["what have I saved for in the past", "show my finished goals", "the jars I already broke"],
+    "went_without": ["I skipped the coffee today", "no taxi, I walked", "I resisted the takeaway, use my rule"],
+    "picture_it": ["when the jar is full I'll sit at the sea", "write down how it will feel to ride the new bike", "imagine the day I reach the goal"],
+    "pep_talk": ["I'm about to spend it all, stop me", "remind me why I'm saving", "I need motivation for the jar"],
+    "jar_raids": ["how often did I take money out", "my excuses for robbing the jar", "when did I plunder the holiday money"],
+    "rain_money": ["it rained three days, one euro each", "put rain money in the jar", "wet week, five days at 50 cents"],
+    "weigh_coins": ["what are 900 grams of 10 cent coins worth", "I have a heap of coins, weigh them", "value of a jar full of pennies"]
+  }
+}

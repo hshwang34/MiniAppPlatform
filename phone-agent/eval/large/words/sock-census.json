@@ -1,0 +1,27 @@
+{
+  "about": "For socks that lost their partner: singles, pairs, holes, wash losses and other lost things",
+  "types": {
+    "sock": {"alsoCalled": ["single sock", "odd sock", "missing partner"], "asks": {"find": ["which single socks are blue", "which socks are alone since winter", "do we have a lonely striped one"], "add": ["a red sock came out of the wash alone", "another single, grey with dots", "save this lonely wool sock"], "change": ["it's green, not blue", "that sock is made of wool", "it has been alone since May"], "delete": ["delete that sock", "I threw the grey one away", "that one isn't ours, remove it"]}},
+    "pair": {"alsoCalled": ["socks", "matching socks", "warm socks"], "asks": {"find": ["which are my warmest socks", "what pairs does my son have", "where are the hiking socks from"], "add": ["I bought new socks", "add a warm pair for my daughter", "save the wool socks from the market"], "change": ["those socks belong to someone else", "they're not that warm, a two", "rename the striped pair"], "delete": ["that pair is worn out, delete it", "remove the old sports socks", "I gave those socks away"]}},
+    "lost_thing": {"alsoCalled": ["lost item", "missing keys", "something I can't find"], "asks": {"find": ["what have I lost lately", "where did I last see my umbrella", "is there a reward for anything"], "add": ["I lost my gloves, last seen on the bus", "my keys are gone since this morning", "save a lost scarf with a reward"], "change": ["I last saw it in the car", "raise the reward", "it's my sister's, not mine"], "delete": ["it turned up, delete it", "remove the umbrella from the lost things", "I don't care about it any more, take it out"]}},
+    "suspect": {"alsoCalled": ["sock thief", "culprit", "washing machine"], "asks": {"find": ["who are the sock suspects", "what evidence is there against the dog", "who has an alibi"], "add": ["I suspect the washing machine", "the cat was seen with a sock", "add my brother as a suspect, guilt four"], "change": ["the dog has an alibi", "more evidence against the dryer", "she's less guilty than I thought, a two"], "delete": ["he's innocent, remove him", "delete that suspect", "the cat didn't do it, take her off"]}}
+  },
+  "tools": {
+    "reunite": ["the lonely sock has its partner back", "found the other one behind the dryer", "these two belong together again"],
+    "find_match": ["I'm holding a blue one with stripes, is there another", "does this sock have a partner", "look for a match for a grey sock"],
+    "census": ["how many single socks are there", "count the lonely ones", "how many singles do I own"],
+    "longest_alone": ["which sock has waited the longest", "the oldest single in the drawer", "who has been without a partner most of the time"],
+    "into_wash": ["14 socks are going into the wash", "count for the machine, 20 socks", "washing socks now, there are nine"],
+    "out_of_wash": ["only 13 came out", "count after the wash, 18", "that's how many socks the machine gave back"],
+    "loss_rate": ["how many socks do we lose in the wash", "is the machine eating socks", "average loss per ten washes"],
+    "hole": ["there's a hole in the toe", "my grey sock is worn through at the heel", "I darned the hole in the wool sock"],
+    "to_darn": ["which socks need mending", "what holes are waiting for me", "socks with holes please"],
+    "buy_again": ["where did I get those socks", "I want the same pair again", "which shop sold me the warm ones"],
+    "whose": ["this sock belongs to my daughter", "that one is mine", "say whose sock it is"],
+    "new_job": ["the old sock becomes a duster", "make a puppet out of the striped one", "the dog can have this sock as a toy"],
+    "odd_couple": ["the red and the green one are a pair now", "marry these two different socks", "I'll wear these two together from now on"],
+    "lonely_ad": ["write a dating ad for my single sock", "this sock is looking for love", "a lonely hearts text for the blue one"],
+    "farewell": ["it's time to say goodbye to this sock", "I give up on the yellow one, a few last words", "a funeral for the lonely sock"],
+    "prime_suspect": ["who is stealing our socks", "who's most likely the thief", "whom should I blame for the missing socks"]
+  }
+}

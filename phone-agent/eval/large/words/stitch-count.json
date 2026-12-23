@@ -1,0 +1,27 @@
+{
+  "about": "Knitting and crochet: which row you are on, your yarn, needles and unfinished projects",
+  "types": {
+    "project": {"alsoCalled": ["knitting", "sweater", "scarf", "crochet work", "work in progress"], "asks": {"find": ["what am I knitting at the moment", "which projects are finished", "who was that hat for"], "add": ["I'm starting a scarf", "new knitting project, a sweater on 4 mm needles", "add planned socks"], "change": ["the sweater is blocking now", "the hat is finished", "I'm using thinner needles for that project"], "delete": ["delete that knitting project", "remove the planned blanket", "I entered the scarf twice"]}},
+    "material": {"alsoCalled": ["yarn", "wool", "skein", "ball of wool"], "asks": {"find": ["how much blue wool do I have", "which yarn is cotton", "what's the dye lot of that skein"], "add": ["I bought 200 grams of merino", "add grey sock yarn", "two new balls of wool"], "change": ["only 50 grams of that yarn are left", "the wool is green, not blue", "note the dye lot"], "delete": ["that wool is used up", "remove the yarn, moths got it", "delete the cotton skein"]}},
+    "needle": {"alsoCalled": ["knitting needles", "crochet hook", "circular needle"], "asks": {"find": ["do I have 5 mm needles", "which hooks do I own", "where is my long circular needle"], "add": ["I got new 3.5 mm needles", "add a crochet hook", "circular needle, 80 cm long"], "change": ["the 4 mm needles are in the sweater", "it's a hook, not a needle", "that circular one is 60 cm"], "delete": ["I broke a knitting needle", "remove the 3 mm needles", "lost that hook, delete it"]}},
+    "stitch_pattern": {"alsoCalled": ["cable pattern", "lace pattern", "ribbing", "knit stitch"], "asks": {"find": ["how does the lace pattern go", "which patterns repeat over 8 stitches", "show me my cable patterns"], "add": ["save this stitch pattern", "new ribbing, two knit two purl", "add a lace pattern over 12 stitches"], "change": ["row 3 of the pattern was wrong", "the cable repeats after 10 stitches", "rename that stitch"], "delete": ["remove that stitch pattern", "delete the lace", "I don't need that ribbing any more"]}}
+  },
+  "tools": {
+    "row_done": ["one more row", "I knitted six rows", "next row on the sweater"],
+    "which_row": ["what row am I on", "what do I have to do in this row", "how far is the scarf"],
+    "rip_back": ["I had to undo ten rows", "dropped a stitch, went back four rows", "take five rows off the count"],
+    "every_few_rows": ["decrease every sixth row", "remind me to cable every eight rows", "do something every four rows of this project"],
+    "spread_increases": ["I need 12 more stitches over 96", "how do I increase evenly", "where do I put the extra stitches"],
+    "swatch": ["my gauge is 22 stitches and 30 rows", "save the test square", "swatch for the sweater done"],
+    "cast_on_for": ["how many stitches for 50 cm", "what do I cast on for this width", "stitches for a scarf 20 cm wide"],
+    "enough_yarn": ["will my wool last for this sweater", "do I need to buy more yarn", "is there enough for the second sleeve"],
+    "lifeline": ["I put a safety thread in row 60", "lifeline at this row", "mark where I can rip back to"],
+    "second_sock": ["which sock still lacks its partner", "do I have a single sock to finish", "how bad is my second sock problem"],
+    "marker_means": ["the red marker is the start of the round", "blue ring means decrease", "save what the stitch marker is for"],
+    "tv_knitting": ["I can knit this in front of the TV", "this one needs full attention, one star", "rate how easy it is to knit while watching"],
+    "cursed": ["I swore at this project again", "count one more curse", "this sweater makes me furious"],
+    "frog_it": ["rip the whole thing out", "I give up on this hat, unravel it", "undo the project and save the wool"],
+    "finish_in_time": ["can I finish the blanket before Christmas", "how many rows a day until the birthday", "will the sweater be ready by June"],
+    "free_needles": ["which needles aren't in use", "is a 4 mm needle free", "what can I start with right now"]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "about": "Scores on arcade and pinball machines, where the machines stand and what they cost you",
+  "types": {
+    "score": {"alsoCalled": ["record", "points", "personal best"], "asks": {"find": ["what's my best on that pinball", "who has the most points in the space game", "show last week's scores"], "add": ["I got 84,000 points", "new score on the racing game", "save her record on the old machine"], "change": ["I missed a zero, fix the score", "that was on the other machine", "the record is from Saturday"], "delete": ["delete that score", "remove the points I typed wrong", "that one was the kids, take it out"]}},
+    "machine": {"alsoCalled": ["pinball", "arcade cabinet", "claw machine"], "asks": {"find": ["which pinballs are in that arcade", "what does a game cost there", "which machines are broken"], "add": ["there's a new racing machine at the pier", "add a claw machine, one euro a go", "save this old video cabinet"], "change": ["a game costs two coins now", "that one is a pinball, not a video game", "fix which arcade it stands in"], "delete": ["they took the machine away", "delete that cabinet", "remove the pinball from the list"]}},
+    "arcade": {"alsoCalled": ["gaming hall", "amusement arcade", "game centre"], "asks": {"find": ["which arcades are open late", "where is it not so crowded", "arcades in the next town"], "add": ["save this arcade, open until midnight", "found a new games hall", "add the one at the station, always full"], "change": ["it closes at ten now", "the arcade is less crowded these days", "correct the town"], "delete": ["that arcade closed for good", "delete the games hall", "take it off my list"]}},
+    "trick": {"alsoCalled": ["cheat", "tip", "strategy", "secret"], "asks": {"find": ["how do I beat level seven", "what tricks do I know for that game", "which trick always works"], "add": ["hide in the corner on level three", "save a trick for the pinball ramp", "jump twice before the boss, remember that"], "change": ["it doesn't always work", "that trick is for level nine", "reword the tip for the boss"], "delete": ["that trick is nonsense, delete it", "remove the tip", "they fixed it, take the cheat out"]}},
+    "attempt": {"alsoCalled": ["try", "run", "go"], "asks": {"find": ["how far did I get last time", "what ended my runs this week", "how many tries did I need"], "add": ["died on level six again", "save a run, the ghost got me", "one more try, reached level twelve"], "delete": ["delete that attempt", "remove the last run", "that try doesn't count"]}}
+  },
+  "tools": {
+    "to_beat": ["what score do I have to beat", "how far am I from the record", "I have 50,000, is that enough"],
+    "family_ranking": ["who's the best at home", "rank the family in this game", "am I better than my kids"],
+    "coins_in": ["I spent ten coins today", "that was six more coins in the machine", "save how much I fed it"],
+    "coin_total": ["how many coins have I wasted", "the total I spent at the pier", "do I want to know what this hobby cost"],
+    "out_of_order": ["the left flipper is broken", "the racing machine doesn't take coins", "mark the claw machine as dead"],
+    "works_again": ["they repaired the pinball", "that machine is running again", "the broken one is fixed"],
+    "where_to_play": ["where can I find that game", "which arcade has a working one", "I want to play the space game, where do I go"],
+    "prize_tickets": ["I won 40 tickets", "spent 200 tickets on a teddy", "take 50 off my prize tickets"],
+    "initials": ["I always enter ZAP", "change the letters she uses on the scoreboard", "save my three letters"],
+    "nemesis": ["what kills me the most in this game", "who is my worst enemy there", "why do I keep losing"],
+    "lucky_ritual": ["I tap the machine twice before I start", "blowing on the coin brings luck", "save my lucky habit for the pinball"],
+    "so_close": ["only 300 points short of the record", "I nearly had it, the ball got stuck", "so close, 1200 missing"],
+    "stranger_above": ["somebody called KIP is above me", "an unknown player beat my score", "who is that at number one, save the letters"]
+  }
+}

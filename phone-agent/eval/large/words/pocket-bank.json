@@ -1,0 +1,25 @@
+{
+  "about": "A small family bank: allowance, paid jobs, what the children buy and what they save for",
+  "types": {
+    "payment": {"alsoCalled": ["pocket money", "payout", "money for a child", "bonus"], "asks": {"find": ["what did I pay her last month", "when did he last get money", "show the payments in cash"], "add": ["I gave him five euros in cash", "pay her three for good grades", "put ten on paper for my son today"], "change": ["it was four, not five", "that payment was for the garden, fix the reason", "I paid by bank transfer, not cash"], "delete": ["delete that payment", "I never paid that, remove it", "take out the double payout"]}},
+    "account": {"alsoCalled": ["pocket money", "weekly money", "allowance plan"], "asks": {"find": ["how much allowance does she get", "when is payday for the kids", "show the allowance of each child"], "add": ["my daughter gets four euros a week from now on", "set up an allowance with payday on Friday", "start pocket money for the little one"], "change": ["raise his allowance to six", "move payday to Sunday", "she gets five a week now"], "delete": ["stop his allowance completely", "delete that allowance account", "she earns her own money now, remove the allowance"]}},
+    "paid_job": {"alsoCalled": ["chore for money", "household job", "extra work"], "asks": {"find": ["which jobs can the kids do for money", "what does washing the car pay", "jobs for a six year old"], "add": ["mowing the lawn pays five euros", "add a job, cleaning windows, once a week", "new paid job for kids over ten"], "change": ["washing the car pays eight now", "raking leaves is only once, not weekly", "change the age for that job"], "delete": ["remove the lawn job", "we don't pay for tidying up any more", "delete that job from the list"]}},
+    "purchase": {"alsoCalled": ["toy bought", "spending of a child", "something they bought"], "asks": {"find": ["what did he spend his money on", "which purchases did she regret", "what was the last thing my son bought"], "add": ["she bought a slime kit for six euros", "he spent four on stickers today", "save what my daughter bought"], "change": ["he regrets buying that toy", "it cost seven, not nine", "fix the day she bought the cards"], "delete": ["he returned the toy, remove it", "delete that purchase", "take that out, I bought it, not her"]}},
+    "wish": {"alsoCalled": ["savings goal", "saving up", "dream toy"], "asks": {"find": ["what are the kids saving for", "which wish costs the most", "show his saving wishes"], "add": ["she wants to save for a skateboard, 60 euros", "new wish, a toy castle by summer", "he's saving up for headphones"], "delete": ["he doesn't want the drone any more", "remove that wish", "delete the skateboard from her wishes"]}}
+  },
+  "tools": {
+    "balance": ["how much money does she have", "what's in my son's account", "can he afford something for ten euros"],
+    "pay_everyone": ["it's payday, pay all the kids", "give everybody their allowance", "allowance for all children today"],
+    "job_done": ["he washed the car, pay him", "she finished the dishes job", "tick off the lawn and add the money"],
+    "advance": ["he wants money now and will pay it back", "lend her ten euros over four weeks", "give my son an advance on his allowance"],
+    "still_owed": ["how much do the kids still owe me", "what's left of her loan", "who has debts at the family bank"],
+    "parent_interest": ["pay five percent on their savings", "add interest for the kids", "reward the money they didn't spend"],
+    "wish_progress": ["how long until she can buy the bike", "how much is he missing for the game", "is the skateboard getting closer"],
+    "wish_price": ["the bike is on sale now, 80 euros", "that toy got more expensive", "change what the headphones cost in the shop"],
+    "fine": ["take two euros off for the broken window", "one euro fine for swearing", "he has to pay for the mess"],
+    "raise_talk": ["she wants more pocket money, here are her reasons", "he argued for a raise and I said later", "note our allowance negotiation"],
+    "match_savings": ["I'll double what she saves for the camera", "match his savings up to 30 euros", "for every euro he saves I add one"],
+    "three_jars": ["half to spend, 40 to save, 10 to give", "split his allowance into three parts", "change how her money is divided"],
+    "bank_letter": ["write my son a bank statement", "make an official letter about her savings", "a statement for March that a kid understands"]
+  }
+}

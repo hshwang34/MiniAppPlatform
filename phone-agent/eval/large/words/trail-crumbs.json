@@ -1,0 +1,27 @@
+{
+  "about": "For walkers and hikers: walks, trails, boots and finding the way back",
+  "types": {
+    "walk": {"alsoCalled": ["hike", "hiking tour", "stroll", "day out on foot"], "asks": {"find": ["which hikes did I do this summer", "how far was Sunday's hike", "who did I walk with last time"], "add": ["hiked 14 kilometres today", "we walked round the lake, eight km", "did 600 metres of climb on the ridge route"], "change": ["the hike was 16 kilometres", "add that a friend came along", "we climbed 800 metres, not 600"], "delete": ["remove that hike", "delete yesterday's walk", "I saved the tour twice"]}},
+    "trail": {"alsoCalled": ["path", "route", "hiking trail", "footpath"], "asks": {"find": ["which easy trails do I know", "where does the ridge path start", "how is the forest trail signed"], "add": ["save this trail, 12 km and medium hard", "new path along the river", "add the loop that starts at the car park"], "change": ["that trail is hard, not medium", "it starts at the church", "the signs are yellow now"], "delete": ["that path doesn't exist any more", "remove the trail", "delete the loop"]}},
+    "spot": {"alsoCalled": ["viewpoint", "picnic place", "resting place", "mountain hut"], "asks": {"find": ["where can I swim on the way", "is there a hut on that trail", "show my best views"], "add": ["great view here, save it", "there's a spring by the old oak", "remember this shelter on the ridge"], "change": ["the hut is closed in winter, add a note", "that is a spring, not a hut", "it's on the other trail"], "delete": ["the shelter is gone", "remove that viewpoint", "delete the swimming place"]}},
+    "boots": {"alsoCalled": ["hiking boots", "walking shoes", "footwear"], "asks": {"find": ["how many kilometres are on my boots", "which shoes are waterproof", "how old are my hiking boots"], "add": ["I bought new boots", "add my light walking shoes", "new waterproof pair since today"], "change": ["the brown boots aren't waterproof any more", "set them to 300 kilometres", "rename my old boots"], "delete": ["I threw my old boots away", "remove those shoes", "gave the boots away, delete them"]}}
+  },
+  "tools": {
+    "drop_crumb": ["turned left at the big rock", "remember the red barn, went right there", "mark this fork, straight on"],
+    "way_back": ["how do I get back", "guide me back the way I came", "read the turns backwards"],
+    "sweep_crumbs": ["I'm home, clear the markers", "remove all the landmarks of today's walk", "delete my crumbs"],
+    "how_long": ["how long do I need for 12 km with 500 metres up", "walking time for eight kilometres with kids", "how many hours is that hike"],
+    "before_dark": ["when do I have to turn round before it gets dark", "sunset is at five, how far can I still go", "will I make it back in daylight"],
+    "some_day": ["I want to walk that trail one day", "put the coast path on my wish list", "hike for next autumn"],
+    "pick_trail": ["which trail for three hours in the rain", "suggest a hike for today, it's hot", "I've got half a day, where shall I walk"],
+    "blister": ["I got a blister on my heel", "the new boots rubbed my toes", "sore ankle from the leather boots"],
+    "mud": ["the forest path was knee deep in mud", "trail is dry again", "sticky ground on the river path today"],
+    "got_lost": ["we lost our way behind the quarry", "went wrong at the fork and followed the stream back", "got lost in the woods today"],
+    "snack": ["the nut bar gets five stars", "dried mango was a good trail snack", "cheese sandwich on the hike, four stars"],
+    "year_km": ["how many kilometres did I walk this year", "total hiking distance in 2024", "my yearly km"],
+    "path_blocked": ["a tree has fallen across the trail", "the bridge is out, path closed until May", "you can't get through on the ridge path"],
+    "path_open": ["the trail is free again", "they've cleared the fallen tree", "ridge path can be walked now"],
+    "met_on_trail": ["met a shepherd on the way", "talked with a couple about mushrooms", "got chatting to someone at the pass"],
+    "new_soles": ["the cobbler put new soles on my boots", "boots are resoled", "reset the wear, they've got fresh soles"]
+  }
+}

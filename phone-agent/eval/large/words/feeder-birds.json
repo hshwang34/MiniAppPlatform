@@ -1,0 +1,24 @@
+{
+  "about": "For watching wild birds in the garden: sightings, feeders, nest boxes and the dawn song",
+  "types": {
+    "sighting": {"alsoCalled": ["bird seen", "birdwatching", "bird spotted"], "asks": {"find": ["when did I last see a woodpecker", "which birds were here this week", "how many finches did I see"], "add": ["I just saw a robin", "three goldfinches on the lawn", "spotted a kingfisher by the river"], "change": ["that was a sparrow, not a finch", "there were five birds, not three", "correct where I saw the owl"], "delete": ["remove that bird sighting", "I'm not sure it was a hawk, delete it", "take out the last bird I saved"]}},
+    "feeding": {"alsoCalled": ["bird food", "seeds", "refilling the feeder", "bird seed"], "asks": {"find": ["when did I last put out seeds", "how much bird food did I use this month", "what did I give the birds yesterday"], "add": ["I filled the feeder with sunflower seeds", "200 grams of peanuts for the birds", "put out fat for the birds today"], "change": ["that was 300 grams of seeds", "it went into the window feeder", "they got nuts, not seeds"], "delete": ["remove the last bird feeding", "delete that seed refill", "I didn't feed the birds that day"]}},
+    "feeder": {"alsoCalled": ["bird table", "seed tube", "fat ball holder"], "asks": {"find": ["where do my feeders hang", "which feeder is for fat balls", "when did I buy the tube"], "add": ["I hung up a new bird table", "add a window feeder", "new seed tube in the apple tree"], "change": ["the feeder hangs by the kitchen window now", "rename the bird table", "it's a tube, not a table"], "delete": ["the feeder broke, remove it", "delete the old bird table", "I took down the window feeder"]}},
+    "nest_box": {"alsoCalled": ["birdhouse", "nesting box"], "asks": {"find": ["who lives in the nest boxes", "which birdhouse is empty", "how big is the hole of that box"], "add": ["I put up a birdhouse facing east", "new nest box with a 32 mm hole", "tits moved into a new box"], "change": ["a sparrow lives in that box now", "the birdhouse faces south", "fix the hole size"], "delete": ["the birdhouse fell down, remove it", "delete a nest box", "take that nesting box off the list"]}},
+    "regular": {"alsoCalled": ["known bird", "familiar bird", "garden visitor"], "asks": {"find": ["which birds do I know by name", "how do I recognise that blackbird", "since when does the one-legged robin come"], "add": ["a blackbird with a white feather comes every day, give it a name", "new regular at the feeder", "I can tell this pigeon apart now"], "change": ["rename our regular robin", "describe that bird better", "the known crow has a bent beak"], "delete": ["that bird hasn't come for a year, remove it", "delete a regular guest", "take the old blackbird off my regulars"]}}
+  },
+  "tools": {
+    "first_of_year": ["when did the first swallow come this year", "first cuckoo of each year", "are the swifts earlier than last year"],
+    "life_list": ["how many bird species have I ever seen", "show my life list", "all the birds I've spotted so far"],
+    "who_is_it": ["a small bird with a red chest, what is it", "what bird is black and as big as a pigeon", "help me find out which bird I saw"],
+    "garden_hour": ["I counted birds for an hour", "one hour in the garden, sparrow, tit and robin", "save my bird count"],
+    "eggs_in_box": ["there are five eggs in the nest box", "the tits have laid eggs", "update the egg number in the birdhouse"],
+    "fledged": ["the chicks have left the nest box", "four young birds flew out today", "the birdhouse is empty, they're gone"],
+    "clean_feeder": ["I washed the bird feeder", "the bird table got a scrub with hot water", "feeder is clean again"],
+    "squirrel_raid": ["a squirrel emptied the feeder", "that thief stole the peanuts again", "squirrel took 200 grams"],
+    "squirrel_score": ["who's winning, me or the squirrels", "how often do squirrels rob the feeder", "squirrel statistics"],
+    "window_hit": ["a bird flew into the window", "something hit the kitchen glass, but it flew off", "note a bird strike"],
+    "first_singer": ["the robin started singing at half past four", "which bird was first this morning, a blackbird, save it", "note the first song of the day"],
+    "dawn_order": ["who sings first in the morning", "order of the dawn chorus", "when does the blackbird start compared to the others"]
+  }
+}

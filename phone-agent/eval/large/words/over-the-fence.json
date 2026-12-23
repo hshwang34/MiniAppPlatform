@@ -1,0 +1,27 @@
+{
+  "about": "All about the neighbours: favours, parcels, keys, noise and what you agreed",
+  "types": {
+    "neighbour": {"alsoCalled": ["next door", "people upstairs", "person in our building"], "asks": {"find": ["who lives at number 12", "which neighbours have a cat", "since when do they live here"], "add": ["new neighbours moved in at number 8", "save the family upstairs, they have a dog", "add the man from across the road"], "change": ["they got a second cat", "correct the house number", "the neighbour's name is spelled differently"], "delete": ["they moved away, remove them", "delete that neighbour", "the old tenants are gone"]}},
+    "favour": {"alsoCalled": ["help", "good turn", "helping hand"], "asks": {"find": ["what did the neighbour do for us", "whom did I help this month", "when did she lend us a hand"], "add": ["he fixed my bike, they helped me", "I watered her plants today", "the neighbour jump-started my car"], "change": ["I helped them, not the other way round", "that favour was on Sunday", "correct what he did for us"], "delete": ["remove that favour", "delete the help I logged twice", "that never happened, take the favour out"]}},
+    "visit": {"alsoCalled": ["drop by", "neighbour came over", "coffee with the neighbour"], "asks": {"find": ["when was the neighbour last here", "what did they bring", "who came round this week"], "add": ["the lady from next door came for coffee", "he dropped by and brought eggs", "neighbours visited us today"], "change": ["they brought cake, not wine", "she came on Tuesday", "add why he dropped by"], "delete": ["remove that visit from next door", "delete the last neighbour visit", "they didn't come after all"]}},
+    "parcel": {"alsoCalled": ["package", "delivery", "post for the neighbours"], "asks": {"find": ["which packages did I accept this week", "from whom is that big parcel", "when did the delivery for upstairs come"], "add": ["I took in a parcel for number 5", "a huge package for the neighbour", "the postman left a small box for them with me"], "change": ["the parcel is for somebody else", "it's a large one", "it arrived yesterday"], "delete": ["remove that parcel", "delete the package I entered twice", "that delivery was for me, take it out"]}}
+  },
+  "tools": {
+    "favour_balance": ["do I owe the neighbour something", "who has helped more, me or them", "are we even with next door"],
+    "parcel_gone": ["she picked up her package", "I handed the parcel over", "the neighbour got his delivery"],
+    "parcels_here": ["which parcels are still here", "do I have packages for the neighbours", "who hasn't collected their delivery"],
+    "their_key": ["the neighbour gave me her key, it's on hook three", "I keep the key of number 8", "save whose key this is"],
+    "my_keys": ["who has my spare key", "does any neighbour have our key", "I'm locked out, who can let me in"],
+    "house_watch": ["they're away for two weeks, I feed the cat", "look after the plants next door until Sunday", "I'm emptying their letterbox while they're gone"],
+    "next_door_today": ["what do I have to do next door today", "do I need to feed their cat today", "jobs for the neighbours who are away"],
+    "noise": ["they're playing loud music again", "drilling next door at seven in the morning", "the dog upstairs won't stop"],
+    "noise_report": ["make a list of the noise for the landlord", "when were they loud since May", "write down all the noise from upstairs"],
+    "quiet_hours": ["quiet time is from ten to six", "save the rest hours of our building", "it has to be quiet between one and three"],
+    "street_party": ["we bring salad to the street party", "number 9 brings the benches", "who takes care of the grill, note it"],
+    "treaty": ["we agreed to cut the hedge to two metres", "he pays half of the fence", "note our deal about the tree"],
+    "treaties": ["what did we agree about the hedge", "show the deals on the fence", "was there an agreement about the apple tree"],
+    "passed_over": ["she gave us a bowl of soup over the fence", "I handed them some plums", "got cake from next door on a blue plate"],
+    "dish_back": ["I returned her bowl with cookies in it", "the blue plate is back with them", "gave the neighbour's dish back"],
+    "curtain_news": ["I heard that number 4 is for sale", "gossip, those two are a couple", "saw a moving van, note the rumour"]
+  }
+}

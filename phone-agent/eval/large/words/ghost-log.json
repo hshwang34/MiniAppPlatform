@@ -1,0 +1,27 @@
+{
+  "about": "A diary for a haunted house: strange events, the ghosts in it and other creepy places",
+  "types": {
+    "haunting": {"alsoCalled": ["strange noise", "spooky event", "paranormal thing"], "asks": {"find": ["what happened in the attic", "which events are still unexplained", "who else saw the shadow"], "add": ["the door closed by itself last night", "footsteps in the hall at three", "save a strange light in the cellar"], "change": ["it was in the kitchen, not the hall", "my sister saw it as well", "it happened at midnight"], "delete": ["delete that event, I dreamt it", "remove the noise from last night", "take the shadow out"]}},
+    "ghost": {"alsoCalled": ["spirit", "spectre", "phantom", "poltergeist"], "asks": {"find": ["which ghosts live here", "who haunts the stairs", "is there a friendly one"], "add": ["there's a grumpy one in the attic", "save a new ghost, here since 1850", "we call the ghost in the bathroom the Drip"], "change": ["she's sad, not angry", "he moved to the cellar", "rename the ghost on the stairs"], "delete": ["delete that ghost", "there never was one in the garage", "remove the spirit I made up"]}},
+    "rated_place": {"alsoCalled": ["creepy place", "haunted spot", "scary building"], "asks": {"find": ["which places gave me the creeps", "how many stars has the old mill", "creepy places I saw at night"], "add": ["the old hospital, four stars for creepiness", "rate this cemetery by night", "save the tunnel as a scary place"], "change": ["that castle deserves only two stars", "I was there by day", "change why it was creepy"], "delete": ["delete that place", "it wasn't scary at all, remove it", "take the castle out"]}},
+    "lost_thing": {"alsoCalled": ["vanished object", "missing thing", "disappeared"], "asks": {"find": ["what has disappeared in this house", "did my glasses ever come back", "what did the ghost take"], "add": ["my ring vanished from the shelf", "the candle was here yesterday, now it's gone", "the ghost took my slippers"], "change": ["the ring is back", "I last saw it in the hall", "another ghost took it, I think"], "delete": ["delete the slippers, I had them on", "remove that missing thing", "it never was lost, take it out"]}}
+  },
+  "tools": {
+    "harmless_cause": ["what could that knocking be, apart from ghosts", "is there a normal reason for the cold hall", "explain the scratching in the wall"],
+    "solved": ["it was only the cat", "mystery solved, the window was open", "the ghost light was a car"],
+    "worst_room": ["which room is the most haunted", "where does the most happen", "which room should I avoid"],
+    "quiet_nights": ["how long has it been quiet", "nights in a row without a ghost", "when was the last strange night"],
+    "cold_corner": ["the corner by the window is five degrees colder", "there's a cold spot in the hall", "save how icy that corner is"],
+    "night_watch": ["we stay up in the attic tonight", "start a ghost watch until three", "I'm guarding the cellar with my brother"],
+    "moon_link": ["is there more haunting at full moon", "does the moon wake the ghosts", "check the moon against our events"],
+    "house_tour": ["make a tour for our visitors, very scary", "what do I tell people about the house", "a twenty minute ghost tour please"],
+    "former_resident": ["a widow lived here until 1910", "save what I found out about the old owner", "who used to live here, add the doctor"],
+    "goosebumps": ["I've got goosebumps, eight out of ten", "that was only a three on the scare scale", "save how scared I am in the cellar"],
+    "warn_guest": ["my friend sleeps in the blue room, what should she know", "a warning for our overnight guest", "what do I say about the haunted bedroom"],
+    "knock_answer": ["I asked if anyone is there, three knocks", "no answer to my question", "it knocked twice when I asked its age"],
+    "offering": ["I put out a biscuit for the ghost", "the milk was gone in the morning", "leave a candle to calm him down, save that"],
+    "ghost_deal": ["we agreed, no noise after midnight", "the ghost gets the attic, I get the rest", "save our agreement with the lady on the stairs"],
+    "banish": ["the ghost is gone after we burned sage", "I drove out the one in the cellar", "the ritual worked, take him off the list"],
+    "creaky_spot": ["the third stair creaks by itself", "that floorboard makes the noise, not a ghost", "remember the squeaky step"]
+  }
+}

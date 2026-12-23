@@ -24,7 +24,8 @@ Ranker = Callable[[Request], list[str]]
 def pack(ranked: list[str], size: int) -> list[str]:
     """
     The first [size] tools. A shared change or delete tool brings its find tool, which counts too (brief 011). When
-    only one place is left for the two, neither goes in.
+    only one place is left for the two, neither goes in and the next tool gets the place. So a longer list can now and
+    then miss a tool that a shorter one has.
     """
     shown: list[str] = []
     for name in ranked:

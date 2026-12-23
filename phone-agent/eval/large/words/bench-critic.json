@@ -1,0 +1,29 @@
+{
+  "about": "Reviews of park benches and other places: comfort, view, shade, pigeons and people",
+  "types": {
+    "bench": {"alsoCalled": ["park bench", "seat", "place to sit"], "asks": {"find": ["which benches face the river", "where is that stone bench", "benches with a backrest"], "add": ["a new bench by the pond", "save this wooden one, facing the hills", "add the metal bench at the bus stop"], "change": ["it has no backrest", "the bench faces the road, not the park", "rename the one under the oak"], "delete": ["delete that bench", "I saved it twice, remove one", "take the bench at the station out"]}},
+    "review": {"alsoCalled": ["rating", "verdict", "bench test"], "asks": {"find": ["what did I think of the bench at the lake", "reviews with five stars", "which had the best view"], "add": ["four stars, great view, hard seat", "review this bench, comfort two", "tested the stone bench today"], "change": ["give it three stars instead", "the view is a five", "add a remark about the smell"], "delete": ["delete my review", "remove that verdict", "I was in a bad mood, take it out"]}},
+    "rated_place": {"alsoCalled": ["viewpoint", "spot", "lovely place"], "asks": {"find": ["which places did I rate", "quiet places with a view of the sea", "how many stars had the tower"], "add": ["the hill by the church, five stars", "rate this square, noisy, two stars", "save the view over the harbour"], "change": ["it was much noisier than that", "make it four stars", "you can see the castle from there, add it"], "delete": ["delete that place", "remove the noisy square", "take the rating of the tower out"]}},
+    "plaque": {"alsoCalled": ["memorial sign", "inscription", "dedication"], "asks": {"find": ["what does the sign on that bench say", "which benches are in memory of somebody", "the plaque with the poem"], "add": ["there's a plaque on this bench", "save the words on the little sign", "in memory of a gardener, write that down"]}}
+  },
+  "tools": {
+    "best_bench": ["what's the best bench in town", "a really good bench near the park", "my top rated seat"],
+    "sun_or_shade": ["is that bench in the sun at three", "which side has shade in the afternoon", "will I sit in the sun there now"],
+    "sit_down": ["I'm sitting on the bench by the pond", "sat there for 20 minutes with my dad", "save a short rest without rating it"],
+    "damage_letter": ["a plank is broken, write to the council", "complain about the wobbly bench", "I need a letter about the damage"],
+    "repaired": ["they fixed the broken bench", "the plank is new", "that bench is fine again"],
+    "bench_gone": ["the bench at the corner has disappeared", "they took my favourite one away", "mark it as removed since May"],
+    "comfort_formula": ["the seat is 45 high and 40 deep, is that comfortable", "work out the comfort from the measures", "no backrest, 50 centimetres high, any good"],
+    "dries_first": ["which bench is dry after the rain", "where can I sit, it just stopped raining", "the quickest one to dry near here"],
+    "lunch_bench": ["where can four of us eat our sandwiches", "a bench with a table nearby", "a good place for lunch outside"],
+    "bench_to_bench": ["a slow walk with a rest every ten minutes", "plan a way for my grandmother with places to sit", "go from one bench to the next"],
+    "compare_two": ["which is better, the one at the lake or the one on the hill", "put two benches side by side", "compare my reviews of these two"],
+    "carving": ["someone scratched a heart into it", "the bench says I was here", "save the words cut into the wood"],
+    "how_many_fit": ["five people fit on this one", "it's only big enough for two", "room for three on the stone bench"],
+    "not_reviewed": ["which benches do I still have to review", "benches without a rating", "what have I not tested yet"],
+    "my_bench": ["this one belongs to me now", "somebody is sitting on my bench", "claim the bench under the oak"],
+    "pigeon_level": ["pigeons everywhere, a nine", "hardly any birds bother you here, one", "how bad the pigeons are at this bench"],
+    "stranger_talk": ["a man told me about his boat on the bench", "nice chat with a woman who sat down", "save my talk with a stranger"],
+    "golden_bench": ["the award for the best bench of 2025", "give this one the golden bench", "crown the bench of the year with a speech"]
+  }
+}

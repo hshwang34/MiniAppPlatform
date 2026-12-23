@@ -1,0 +1,27 @@
+{
+  "about": "Working in shifts: your roster, swaps with colleagues, overtime, time off and handovers",
+  "types": {
+    "shift": {"alsoCalled": ["duty", "roster", "working day", "night duty"], "asks": {"find": ["when do I work next week", "how many night shifts in May", "who is with me on Saturday"], "add": ["I have an early shift on Monday", "add a night duty on the 9th", "late shift from two to ten"], "change": ["my shift starts an hour later", "Friday is a late one now", "I'm at another station that day"], "delete": ["I'm not working on Sunday, remove the shift", "delete that duty", "the night shift was cancelled"]}},
+    "colleague": {"alsoCalled": ["coworker", "workmate", "teammate"], "asks": {"find": ["who likes night shifts", "which coworkers can do intensive care", "who can I phone after eight"], "add": ["we have a new colleague", "add a coworker who prefers early shifts", "save my teammate, no calls in the evening"], "change": ["he prefers late shifts now", "she can work at the front desk too", "don't phone that colleague after eight"], "delete": ["that coworker left", "remove my old colleague", "delete the teammate"]}},
+    "swap": {"alsoCalled": ["shift exchange", "trade of shifts", "cover"], "asks": {"find": ["which swaps are agreed", "who took my Friday shift", "are there swaps I'm waiting for"], "add": ["I'm swapping Friday with a colleague", "she covers my night, I take her Sunday", "I asked him to trade shifts"], "change": ["the swap is agreed", "he said no to the trade", "we do it on another day"], "delete": ["forget the swap", "remove that shift trade", "the exchange isn't happening, delete it"]}},
+    "time_off": {"alsoCalled": ["holiday", "leave", "sick leave", "vacation", "days off"], "asks": {"find": ["when is my next holiday", "is my leave approved", "how many days was I sick"], "add": ["I'm on holiday from the 3rd to the 14th", "I called in sick for two days", "request leave in August"], "change": ["my leave got approved", "the holiday ends a day later", "it's training, not holiday"], "delete": ["I'm not taking that leave", "remove my days off in May", "delete the holiday"]}}
+  },
+  "tools": {
+    "next_shift": ["when do I work next", "what's my next shift and who's on", "do I have to work tomorrow"],
+    "ask_swap": ["write to my colleague about swapping Friday", "ask nicely if she can take my shift", "message for a swap, I offer my Sunday"],
+    "who_could": ["who could cover for me on Saturday", "which colleagues are free that day", "somebody to take my night shift"],
+    "who_owes": ["who owes me a shift", "do I owe anybody a swap", "am I even with my colleagues"],
+    "hours": ["how many hours did I work in March", "my hours this month", "total working time"],
+    "overtime": ["I stayed an hour longer today", "45 minutes of overtime because of an emergency", "log extra time"],
+    "overtime_left": ["how much overtime do I have", "can I take a day off from my extra hours", "overtime balance please"],
+    "enough_rest": ["is there enough time between those two shifts", "late then early, is that allowed", "do I get eleven hours of rest"],
+    "repeat_pattern": ["early, early, late, off, for six weeks", "fill in my usual rotation", "repeat this week until summer"],
+    "handover": ["leave a note for the next shift", "tell the night team the printer is broken", "urgent handover for whoever comes after me"],
+    "read_handover": ["what did the last shift leave me", "any notes for me at work", "show the handover"],
+    "no_break": ["I didn't get a break today", "only ten minutes of pause", "worked right through again"],
+    "staff_fridge": ["somebody stole my lunch at work", "my yoghurt vanished from the staff fridge", "I suspect the new guy ate my sandwich"],
+    "full_moon": ["are full moon nights really worse", "was it a full moon on my crazy shift", "compare my wild nights with the moon"],
+    "q_word": ["she said it was quiet and then all hell broke loose", "somebody used the forbidden word", "who jinxed the shift, save it"],
+    "uniforms": ["I have two clean uniforms left", "washed my work clothes, five are ready", "count of clean scrubs"]
+  }
+}

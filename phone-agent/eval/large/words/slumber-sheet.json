@@ -1,0 +1,27 @@
+{
+  "about": "Keeps your nights and naps, and finds out what helps you sleep well",
+  "types": {
+    "night": {"alsoCalled": ["sleep", "last night", "hours slept", "night's rest"], "asks": {"find": ["how did I sleep last night", "which nights was I awake a lot", "show my sleep from last week"], "add": ["I slept seven hours", "bad night, five hours and awake three times", "slept like a baby, eight hours"], "change": ["it was six hours, not seven", "last night's sleep was a four out of five", "add a note to that night"], "delete": ["delete last night", "remove the night I saved twice", "that sleep entry is wrong, drop it"]}},
+    "nap": {"alsoCalled": ["power nap", "siesta", "afternoon sleep", "doze"], "asks": {"find": ["how often did I nap this week", "when was my last nap", "which naps made me groggy"], "add": ["I napped for 20 minutes", "dozed off on the sofa for an hour", "save a siesta, I woke up groggy"], "change": ["the nap was 30 minutes", "that was on the train, not at home", "I wasn't groggy after that nap"], "delete": ["remove today's nap", "that doesn't count as a nap, delete it", "delete the last siesta"]}},
+    "bedding": {"alsoCalled": ["pillow", "mattress", "blanket", "duvet"], "asks": {"find": ["how old is my mattress", "which pillow did I like best", "show my blankets"], "add": ["I got a new pillow", "new mattress since today", "add my wool blanket, five stars"], "change": ["give the pillow two stars", "I've had the mattress since March", "rename my blanket"], "delete": ["I threw the old pillow out", "remove that topper", "the blanket is gone"]}},
+    "habit": {"alsoCalled": ["bedtime routine", "evening ritual", "wind-down"], "asks": {"find": ["which evening habits help me", "what do I do before bed", "show the routines that don't work"], "add": ["reading before bed helps", "try a warm shower an hour before sleep", "save tea as an evening habit"], "change": ["the tea doesn't help after all", "I do my reading 30 minutes before bed", "the bath does help me sleep"], "delete": ["I stopped doing the meditation", "remove that evening habit", "delete the warm milk"]}}
+  },
+  "tools": {
+    "lights_out": ["I'm going to bed now", "good night, lights out", "off to sleep at eleven"],
+    "got_up": ["I'm up", "just got out of bed", "woke up and got up at seven"],
+    "sleep_debt": ["how far behind am I on sleep", "do I have to catch up on sleep", "my sleep debt for the last two weeks"],
+    "set_need": ["I need eight hours a night", "change my sleep need to seven and a half", "set how much sleep I should get"],
+    "bed_by": ["when should I go to bed to get up at six", "I have to be up at five, what's my bedtime", "bedtime for eight hours before seven o'clock"],
+    "sleep_week": ["how was my sleep this week", "average hours a night", "sleep summary of last week"],
+    "lay_awake": ["I was awake for an hour at three", "couldn't get back to sleep because of the heat", "lay there for 40 minutes thinking about work"],
+    "why_awake": ["why do I keep waking up", "what disturbs my sleep the most", "the usual reasons for my bad nights"],
+    "shift_clock": ["I'm flying six hours east, how do I adjust", "prepare me for jet lag", "move my bedtime before the trip"],
+    "snore_report": ["I snored badly, says my wife", "apparently I was loud last night, four out of five", "no snoring last night, I'm told"],
+    "dull_story": ["bore me to sleep", "tell me something really dull", "a boring story for ten minutes"],
+    "room": ["it's 17 degrees in the bedroom with the window open", "bedroom was hot, window closed", "note the bedroom temperature"],
+    "best_nights": ["what do my best nights have in common", "when do I sleep really well", "what was different on the good nights"],
+    "last_coffee": ["until when can I drink coffee today", "bed at eleven, when's my last espresso", "is it too late for caffeine"],
+    "lie_in": ["can I sleep in tomorrow", "how late may I stay in bed on Sunday", "what's the latest I should get up on my day off"],
+    "skip_night": ["don't count the night of the party", "leave the night flight out of my average", "that night was an exception, ignore it"]
+  }
+}

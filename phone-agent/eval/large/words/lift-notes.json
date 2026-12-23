@@ -1,0 +1,30 @@
+{
+  "about": "A gym notebook for sets, exercises, personal bests and training plans",
+  "types": {
+    "set": {"alsoCalled": ["reps", "lifting", "bench press", "squats"], "asks": {"find": ["what did I squat last week", "show my sets from Monday", "when did I last bench 80 kilos"], "add": ["bench press 60 kilos for eight reps", "did ten squats with 80", "five deadlifts at 100, that was hard"], "change": ["it was 62.5 kilos", "I did seven reps, not eight", "that set was a nine out of ten"], "delete": ["remove the last set", "delete that squat set", "I entered the set twice"]}},
+    "exercise": {"alsoCalled": ["movement", "machine at the gym", "lift"], "asks": {"find": ["which exercises do I have for the back", "what did I want to remember about the rows", "show my machine exercises"], "add": ["new exercise for the shoulders", "save the leg press, it's a machine", "add pull-ups for the back"], "change": ["that one is for the chest", "add a reminder to keep my elbows in", "rename the cable exercise"], "delete": ["I don't do that exercise any more", "remove the leg curl", "delete the shrugs"]}},
+    "session": {"alsoCalled": ["gym visit", "workout", "warm-up", "training"], "asks": {"find": ["how often was I at the gym this month", "how long was my last workout", "when did I last cool down"], "add": ["trained for an hour today", "ten minutes of warm-up", "50 minutes main part at the gym"], "change": ["the session was 70 minutes", "it was only a warm-up", "that was at the other gym"], "delete": ["delete yesterday's session", "I didn't go to the gym, remove it", "that training is doubled"]}}
+  },
+  "tools": {
+    "plates": ["which plates for 85 kilos", "how do I load the bar to 100", "what goes on each side for 60"],
+    "last_time": ["what did I do last time on the bench", "my previous squat weight", "how many reps did I get before"],
+    "one_rep": ["what's my max if I did 80 kilos five times", "estimate my one rep max", "how much could I lift once"],
+    "next_weight": ["how much should I squat today", "what weight next on the rows", "can I go up on the press"],
+    "best": ["my personal best in the deadlift", "what's the most I benched", "record for squats"],
+    "easy_week": ["I'm tired, make this week lighter", "deload by 30 percent", "lower all my weights for a week"],
+    "machine_taken": ["somebody is on the leg press, what else", "the bench is busy", "an alternative to the cable row"],
+    "skipped_part": ["which muscles have I neglected", "what haven't I trained in a while", "am I skipping leg day"],
+    "form": ["keep my back straight in the deadlift, note that", "technique tip for squats", "remember to push the knees out"],
+    "spotter": ["a friend helped me with the last two reps", "somebody spotted me on the bench", "save who stood behind me"],
+    "record_song": ["this song was on when I hit my record", "remember the track from my best squat", "my lucky song for the bench"],
+    "bar_hang": ["hung from the bar for 45 seconds", "one-handed hang, 12 seconds", "dead hang of a minute"],
+    "odd_weight": ["I lifted a goat", "carried my friend, 70 kilos", "picked up a tree trunk today"],
+    "plan_day": ["make a leg day with squats and lunges", "plan for push day: bench, dips, press", "set up a training day"],
+    "todays_plan": ["what am I training today", "which exercises are on for today", "show my workout for now"],
+    "sore": ["my legs are really sore", "muscle ache in the chest, three out of five", "my back is sore from yesterday"],
+    "weigh_in": ["I weigh 74 kilos", "body weight this morning 81.5", "stepped on the scale, 68"],
+    "lead_up": ["warm-up sets for 100 kilos", "how do I work up to my heavy set", "lighter sets before 80"],
+    "gym_busy": ["the gym was packed at six", "it's empty here at noon", "okay number of people at eight"],
+    "tonnes": ["how many tonnes did I move this week", "total weight lifted last week", "add up my week in the gym"]
+  }
+}

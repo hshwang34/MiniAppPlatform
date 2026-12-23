@@ -1,0 +1,27 @@
+{
+  "about": "Remembers wall colours, leftover paint, samples and what is behind the walls",
+  "types": {
+    "wall": {"alsoCalled": ["wall paint", "paint colour", "colour code"], "asks": {"find": ["what colour is the bedroom wall", "which paint code did we use in the hall", "when did we paint the kitchen"], "add": ["we painted the bedroom sage green, matt", "save the colour code of the hall", "the bathroom is white satin now"], "change": ["the kitchen finish is satin, not matt", "correct the code of the living room", "that wall was painted last year"], "delete": ["remove the colour of the old nursery", "delete that wall", "the hall has wallpaper now, take its paint out"]}},
+    "tin": {"alsoCalled": ["paint can", "leftover paint", "bucket of paint"], "asks": {"find": ["how much white paint is left", "where is the tin of green", "which paint tins are open"], "add": ["a new tin of blue, 5 litres", "I have half a litre of grey left", "save the paint can in the shed"], "change": ["only one litre of white is left", "the paint stands in the cellar now", "I opened that tin yesterday"], "delete": ["the paint dried out, delete the tin", "remove that can", "I gave the yellow paint away"]}},
+    "sample": {"alsoCalled": ["test patch", "swatch", "tester pot"], "asks": {"find": ["which test colour looked best in the evening", "what samples did I try in the hall", "best rated swatch"], "add": ["I painted a test patch of terracotta", "new swatch for the bedroom, four stars", "try a sample of pale blue in the kitchen"], "change": ["that patch looks better by lamplight", "give the green sample two stars", "the swatch is in another room"], "delete": ["remove the beige sample", "delete that test patch", "we painted over the swatch"]}},
+    "crack": {"alsoCalled": ["split in the wall", "gap in the plaster"], "asks": {"find": ["how long is the crack in the stairway", "where do we have cracks", "when did I first measure that crack"], "add": ["there's a crack of 30 centimetres in the bedroom", "new crack above the door, looks like a river", "measure the split in the hall, 12 cm"], "change": ["the crack is 35 centimetres long now", "it looks more like lightning", "correct the room of that crack"], "delete": ["the crack was filled, remove it", "delete that wall crack", "the plasterer fixed it, take it off"]}}
+  },
+  "tools": {
+    "litres_needed": ["how much paint do I need for a wall of 4 by 2.5 metres", "litres for two coats in the hall", "work out paint for this wall"],
+    "enough_left": ["is there enough green for 12 square metres", "will the leftover white do for the ceiling", "can I still paint one wall with this"],
+    "touch_up": ["I touched up a spot in the hall", "dabbed some paint over the scratch", "small paint repair in the kitchen today"],
+    "own_mix": ["I mixed three parts white with one part blue", "save the recipe of my own grey", "remember how I made this colour"],
+    "mix_again": ["how do I mix that grey again, 2 litres", "same mix as last time but more", "amounts for my own colour"],
+    "roller_note": ["the foam roller was great for satin", "this brush leaves hairs", "note that the short roller works on matt"],
+    "next_coat": ["when can I paint the second coat", "how long must the matt paint dry", "is it too cold for the next layer"],
+    "tin_empty": ["the white paint is used up", "no more blue left", "that can is empty"],
+    "goes_with": ["what goes with the sage green", "which of my colours fits navy", "a colour to combine with terracotta"],
+    "drill_hole": ["I drilled above the sofa and hit brick", "hole next to the window, there was a pipe", "note what's behind the plaster here"],
+    "safe_to_drill": ["can I drill in the bathroom", "are there cables in this wall", "where are the pipes in the kitchen"],
+    "colour_mood": ["the yellow kitchen makes me nervous", "after a month I still love the blue", "the hall feels gloomy with this colour"],
+    "colour_regrets": ["which colours do I regret", "rooms I'd like to repaint", "which walls don't I like any more"],
+    "silly_name": ["give this mud brown a fancy name", "what would a paint company call this green", "invent a name for a wall like old porridge"],
+    "found_underneath": ["under the wallpaper there was orange paint", "found flowers from the seventies behind the plaster", "save the old layer we uncovered"],
+    "wall_layers": ["what was on this wall before", "all colours the bedroom ever had", "history of the hall wall"]
+  }
+}

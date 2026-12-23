@@ -1,0 +1,27 @@
+{
+  "about": "Plans the vegetable garden: beds, sowing, harvests and what goes where next year",
+  "types": {
+    "bed": {"alsoCalled": ["garden bed", "raised bed", "veg patch", "plot"], "asks": {"find": ["how big is the raised bed", "which beds are in the shade", "what soil is in the back patch"], "add": ["new raised bed, two metres by one", "add the bed by the fence", "I made a plot in half shade"], "change": ["the bed is 240 cm long", "that patch gets full sun", "add compost to the soil of the front bed"], "delete": ["I removed the old bed", "delete the patch by the shed", "that bed is lawn now"]}},
+    "crop": {"alsoCalled": ["vegetables growing", "plants in the bed", "tomatoes", "planted veg"], "asks": {"find": ["what's growing in the raised bed", "where did I put the leeks", "when did I plant the potatoes"], "add": ["planted tomatoes in the front bed", "three rows of beans by the fence", "put lettuce into the raised bed today"], "change": ["there are four rows of carrots", "I planted the kale last week", "the leeks are in the other bed"], "delete": ["the lettuce is gone, take it out of the bed", "remove the peas", "delete that crop"]}},
+    "sowing": {"alsoCalled": ["planting seeds", "seeds in the ground", "sown"], "asks": {"find": ["when did I sow the carrots", "what did I sow in April", "how deep did I put the beans"], "add": ["sowed radishes today", "put pea seeds in, three centimetres deep", "I sowed spinach in the front bed"], "change": ["it was the bed by the fence", "I sowed them on Sunday", "the seeds are two cm deep"], "delete": ["remove that sowing", "I didn't sow the beets", "delete the radish seeds I entered"]}},
+    "harvest": {"alsoCalled": ["picked", "crop yield", "picking vegetables"], "asks": {"find": ["how much did I harvest last week", "when did I pick the first beans", "what came out of the raised bed"], "add": ["picked two kilos of tomatoes", "harvested 400 grams of beans today", "dug up five kilos of potatoes"], "change": ["that was 600 grams", "the courgettes came from the front bed", "I picked them yesterday"], "delete": ["remove that harvest", "delete the tomatoes I entered twice", "that picking is wrong"]}}
+  },
+  "tools": {
+    "good_neighbours": ["what can I plant next to tomatoes", "do carrots and onions get on", "good companions for beans"],
+    "grew_here": ["what was in this bed last year", "what did I grow by the fence before", "history of the raised bed"],
+    "rotation": ["what goes where next year", "plan my crop rotation", "which bed for the tomatoes next season"],
+    "how_many_fit": ["how many lettuces fit in the front bed at 30 cm", "is there room for 20 cabbages in this bed", "number of plants at 40 centimetres apart"],
+    "total": ["how many kilos did I harvest this year", "total tomatoes in 2024", "how much did the garden give"],
+    "slug_patrol": ["collected 40 slugs tonight", "slug hunt in the lettuce bed, 12", "no slugs this evening"],
+    "sow_now": ["what can I sow this month", "what goes in the ground in March", "which vegetables are due now"],
+    "gaps": ["where is there space in the garden", "which beds are empty", "room for one more vegetable"],
+    "mulch": ["covered the bed with straw", "put grass cuttings on the tomatoes", "mulched the raised bed with leaves"],
+    "net": ["the net is on the cabbages", "I took the net off the front bed", "cover the strawberries with the net"],
+    "giant": ["I grew a giant courgette, three kilos", "this carrot looks like a pair of legs", "a potato shaped like a duck"],
+    "thief": ["a deer ate my lettuce", "pigeons got the cabbages", "something nibbled the strawberries, a mouse I think"],
+    "clear_bed": ["the season's over, empty the front bed", "take everything out of the raised bed", "clear the patch by the fence"],
+    "worth_it": ["does my garden save me money", "what would these vegetables have cost in the shop", "is growing my own worth it"],
+    "moon_day": ["is today a root day", "what does the moon say for sowing", "leaf or fruit day tomorrow"],
+    "first_ripe": ["first ripe tomato today", "ate the first strawberry of the year", "the first cucumber is ready"]
+  }
+}

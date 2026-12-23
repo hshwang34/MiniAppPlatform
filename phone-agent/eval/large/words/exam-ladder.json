@@ -1,0 +1,27 @@
+{
+  "about": "Getting ready for exams: topics by how well you know them, learning cards and study time",
+  "types": {
+    "exam": {"alsoCalled": ["test", "final", "exam date", "paper"], "asks": {"find": ["when is my maths exam", "what room is the test in", "which grades did I get"], "add": ["I have a chemistry exam on the 14th", "add a test that counts 40 percent", "the final is in room B2 at nine"], "change": ["the exam was moved to Friday", "I got a B in that test", "another room for the final"], "delete": ["the test was called off", "remove that exam", "I'm not taking the exam, delete it"]}},
+    "session": {"alsoCalled": ["studying", "revision", "learning time", "cramming"], "asks": {"find": ["how much did I study for biology", "when did I last revise", "what did I do with old exams"], "add": ["I studied for an hour", "revised maths for 45 minutes with cards", "log my learning from last night"], "change": ["I studied two hours, not one", "that was reading, not exercises", "the revision was for physics"], "delete": ["remove that study session", "I didn't revise yesterday, delete it", "that learning time is in twice"]}},
+    "deadline": {"alsoCalled": ["due date", "assignment", "essay due", "hand-in"], "asks": {"find": ["what assignments are due this week", "when is the essay due", "which deadlines are still open"], "add": ["my essay is due on Friday", "add an assignment for history", "the lab report has to be in by the 20th"], "change": ["the essay is done", "the assignment is due a week later", "that report is for biology"], "delete": ["that assignment was dropped", "remove the essay deadline", "delete the due date"]}},
+    "topic": {"alsoCalled": ["subject area", "unit", "thing to learn", "chapter to know"], "asks": {"find": ["how well do I know photosynthesis", "which history topics do I have", "what's on rung two"], "add": ["add a topic for chemistry", "new unit to learn, never heard of it", "put vectors on the ladder at one"], "change": ["rename that topic", "it belongs to physics, not maths", "set the unit to rung four"], "delete": ["that topic isn't in the exam, remove it", "delete the unit", "take it off the ladder"]}}
+  },
+  "tools": {
+    "rung_up": ["I understand fractions better now", "move that topic up one", "I'm getting good at this one"],
+    "rung_down": ["I've forgotten half of it, move it down", "that topic got worse", "one step back with verbs"],
+    "weakest_topics": ["what do I know the least about", "my worst topics in chemistry", "what should I study first"],
+    "plan_until_exam": ["make me a study plan for the exam", "how do I get everything done before the test", "two hours a day until the final"],
+    "quiz": ["test me on the French Revolution", "ask me ten questions", "see if I know this topic"],
+    "card": ["make a flashcard", "new card, question on the front and answer on the back", "add a learning card for biology"],
+    "cards_today": ["which flashcards are due", "my cards for today", "what do I have to repeat now"],
+    "card_answered": ["I knew that card", "got the flashcard wrong", "didn't know this one, show it sooner"],
+    "grade_needed": ["what do I need in the final to pass", "which grade gets me a B overall", "can I still get an A"],
+    "mock": ["I got 62 out of 80 in the practice exam", "save my mock result", "old exam done, 45 points"],
+    "exam_bag": ["what do I take to the exam", "is a calculator allowed in my bag", "things to bring to the test"],
+    "memory_hook": ["a silly sentence to remember the planets", "save this mnemonic", "my trick for remembering the date"],
+    "recall_hook": ["what was my trick for the planets", "tell me the mnemonic again", "how did I want to remember that"],
+    "lucky_thing": ["my lucky pen for exams", "I'm bringing the lucky socks", "change my good luck charm"],
+    "told_teddy": ["I explained it to the cat", "told my teddy how cells work and got stuck", "taught the topic to a toy"],
+    "panic_level": ["I'm panicking about the exam, nine out of ten", "fairly calm about the test now", "save how scared I am"]
+  }
+}

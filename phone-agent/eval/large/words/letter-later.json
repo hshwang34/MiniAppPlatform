@@ -1,0 +1,28 @@
+{
+  "about": "Writes to your future self: sealed letters, questions, promises and predictions",
+  "types": {
+    "letter": {"alsoCalled": ["letter to the future", "time capsule", "note to future me"], "asks": {"find": ["which letters have I written", "is there a letter for my birthday", "when does the one about the move open"], "add": ["write a letter to myself in a year", "seal this until Christmas", "dear future me, open it in June"], "change": ["open the letter a month later", "fix the title of my letter", "add a line to the letter for next year"]}},
+    "question": {"alsoCalled": ["ask me later", "question to my future self"], "asks": {"find": ["what did I want to ask myself", "which questions are still open", "show the questions for next year"], "add": ["ask me in a year if I still live here", "in six months I want to know whether the job was right", "question for later: do I still run"], "change": ["ask me in March instead", "reword the question about the job", "correct my answer to that question"], "delete": ["remove that question", "I don't need to be asked that", "delete the one about the flat"]}},
+    "promise": {"alsoCalled": ["vow", "resolution", "commitment to myself"], "asks": {"find": ["what did I promise myself", "which resolutions run until summer", "did I keep my promises"], "add": ["I promise to call my parents every week", "no sugar until Easter, promised", "new resolution: read more"], "change": ["extend the promise to June", "reword my resolution", "I broke that promise, mark it as not kept"], "delete": ["delete that promise", "remove the sugar resolution", "that vow was a joke, take it out"]}},
+    "guess": {"alsoCalled": ["prediction", "bet on the future", "forecast"], "asks": {"find": ["what did I predict for this year", "which guesses are due soon", "show the ones I was very sure of"], "add": ["I bet we'll move by December", "I'm 80 percent sure it snows at Christmas", "prediction: my team wins the league"], "change": ["I'm only 50 percent sure now", "make that guess for next year", "reword my prediction"], "delete": ["remove that prediction", "delete the guess about the weather", "I don't want to bet on that"]}}
+  },
+  "tools": {
+    "open_letter": ["open the letter for today", "my letter is due, show it", "read me what I wrote to myself"],
+    "on_the_way": ["which letters are still sealed", "what mail is coming from my past", "list the letters that are waiting"],
+    "how_long": ["how many days until my letter opens", "when can I read the birthday letter", "how much longer is it sealed"],
+    "seal_again": ["close the letter for another year", "put it back until summer", "I'm not ready for it, seal it again"],
+    "write_back": ["answer my younger self", "reply to the letter I just read", "write back to the me from last year"],
+    "open_when": ["open this one when I get my first grey hair", "for the day I become a parent", "tie the letter to finishing school"],
+    "event_came": ["I got my first grey hair", "it happened, we bought a house", "I've finished school, unlock the letters"],
+    "life_now": ["bread costs three euros now", "remember that I hum this song all day", "facts of today: I live alone and drink too much tea"],
+    "then_and_now": ["what was life like a year ago compared to now", "compare today with back then", "how have the small things changed"],
+    "was_right": ["my prediction was right", "I was wrong about the election", "that guess came true"],
+    "guess_rate": ["how good are my predictions", "am I too sure of myself", "how often do I guess right"],
+    "give_answer": ["yes, I still live here", "here's my answer to the question from last year", "answer what I asked myself about the job"],
+    "kept_it": ["I kept my promise", "I managed the month without sugar", "tick off my resolution"],
+    "drop_promise": ["I let the running promise go", "that resolution makes no sense any more", "I'm giving up on this vow and that's fine"],
+    "burn_unread": ["burn that letter, I don't want to read it", "destroy it without opening", "get rid of the sealed letter to my ex"],
+    "some_day": ["surprise me with this some time", "seal a small note for a random day", "let this message pop up within the year"],
+    "my_topics": ["what do I write about most", "themes in my old letters", "which subjects keep coming up"]
+  }
+}

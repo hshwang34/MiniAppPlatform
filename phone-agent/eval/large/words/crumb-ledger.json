@@ -1,0 +1,28 @@
+{
+  "about": "A baker's notebook for bread and cakes, recipes, flours and the sourdough starter",
+  "types": {
+    "bake": {"alsoCalled": ["loaf", "bread", "batch of baking", "baked goods"], "asks": {"find": ["what did I bake last month", "show my five star loaves", "when did I last bake focaccia"], "add": ["I baked a rye loaf today", "bread came out great, five stars", "save this morning's rolls, 500 grams of flour"], "change": ["that loaf only deserves three stars", "I used 350 grams of water, not 300", "add a note to yesterday's bread"], "delete": ["remove that bake", "delete the failed loaf", "I saved the rolls twice, drop one"]}},
+    "recipe": {"alsoCalled": ["bread recipe", "cake recipe", "baking instructions"], "asks": {"find": ["show my cookie recipes", "how hot is the oven for the baguettes", "find my carrot cake recipe"], "add": ["save this pizza dough recipe", "new recipe for banana bread", "keep these cookies, 12 minutes at 180"], "change": ["the cake needs 45 minutes", "bake the bread at 230 instead", "add walnuts to that recipe"], "delete": ["delete the dry muffin recipe", "I don't need that recipe any more", "throw out the old brioche recipe"]}},
+    "flour": {"alsoCalled": ["bag of flour", "rye flour", "spelt flour", "baking stock"], "asks": {"find": ["how much rye flour is left", "which flours do I have", "is any flour about to expire"], "add": ["I bought a kilo of spelt flour", "new bag of wheat flour", "save my corn flour, best before June"], "change": ["there are 600 grams of rye left", "correct the date on the spelt flour", "that flour is wheat, not spelt"], "delete": ["the corn flour is used up, remove it", "delete that flour", "I threw the old rye flour out"]}},
+    "starter": {"alsoCalled": ["sourdough", "levain", "mother dough", "sourdough culture"], "asks": {"find": ["how old is my sourdough", "which starters do I have", "where does the rye starter live"], "add": ["I started a new sourdough today", "add a rye starter", "a friend gave me some starter, save it"], "change": ["the starter lives in the fridge now", "I feed it spelt from now on", "rename my sourdough"]}}
+  },
+  "tools": {
+    "feed": ["I fed the starter", "gave my sourdough 50 grams of flour and 50 of water", "starter had its breakfast"],
+    "last_fed": ["when did I last feed the starter", "is my sourdough hungry", "how long since the sourdough got flour"],
+    "float_test": ["the starter floats", "my spoonful sank", "float test passed this morning"],
+    "rise": ["the dough has doubled", "dough is up by 50 percent", "note how much the dough has risen"],
+    "fold": ["did a stretch and fold", "one more round of folding", "folded the dough again"],
+    "proof_until": ["when is my dough ready to bake", "it's 22 degrees in here, how long to proof", "mixed it at nine, when has it risen enough"],
+    "hydration": ["what hydration is 500 flour and 375 water", "how wet is this dough", "work out the water percentage"],
+    "scale_recipe": ["I want to make three loaves, not one", "double the cookie recipe", "amounts for 24 rolls"],
+    "other_tin": ["my tin is 20 cm and the recipe says 26", "convert the cake to a bigger tin", "which amounts for a smaller springform"],
+    "use_flour": ["take 500 grams off the wheat flour", "I used 300 grams of rye", "subtract the flour for today's bread"],
+    "discard": ["80 grams of starter into the discard jar", "I kept the discard for pancakes", "add today's sourdough discard"],
+    "crumb_look": ["the inside is nice and open", "the loaf has tunnels and is gummy", "tight crumb this time"],
+    "went_wrong": ["why is my bread so flat", "my loaf came out dense, what happened", "the bottom is burnt again, any idea why"],
+    "best_bake": ["what was my best bread ever", "top rated cake", "my best pizza so far"],
+    "oven_truth": ["the dial says 200 but it's really 180", "my oven runs too hot", "save what the oven thermometer shows"],
+    "plan_back": ["I want fresh bread at eight, when do I start", "plan the baking so it's done by dinner", "bread on the table at noon, give me the steps"],
+    "retire_starter": ["my sourdough is dead", "the starter went mouldy, it's over", "say goodbye to the rye starter"]
+  }
+}

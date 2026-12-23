@@ -1,0 +1,27 @@
+{
+  "about": "A mood diary that describes how you feel as weather and helps you through the storms",
+  "types": {
+    "mood": {"alsoCalled": ["feeling", "how I feel", "emotional state", "inner weather"], "asks": {"find": ["how did I feel last week", "when was I stormy", "show my sunny days"], "add": ["I feel cloudy today", "it's stormy in my head", "sunny mood, five out of five"], "change": ["yesterday was foggy, not rainy", "make today's mood a four", "add a note to my mood"], "delete": ["remove today's mood", "delete that mood entry", "I saved my mood twice"]}},
+    "good_thing": {"alsoCalled": ["something good", "gratitude", "bright spot", "nice moment"], "asks": {"find": ["what was good last week", "show the nice things from May", "which good things came from my friends"], "add": ["the best thing today was the walk", "a good thing: a stranger smiled at me", "I'm grateful for the quiet evening"], "change": ["that good thing was yesterday", "add who I owe it to", "reword today's good thing"], "delete": ["remove that good thing", "delete today's bright spot", "take that nice moment out"]}},
+    "person": {"alsoCalled": ["people around me", "who does me good", "draining person"], "asks": {"find": ["who brings me sunshine", "which people bring thunder", "who is fresh air for me"], "add": ["my sister always brings sunshine", "my boss is pure thunder", "save that my neighbour is drizzle"], "change": ["he's more fresh air than drizzle", "she brings sunshine now", "add a note about my colleague's weather"], "delete": ["remove that person from my weather", "I don't see him any more, delete him", "take her off the list"]}},
+    "shelter": {"alsoCalled": ["safe place", "thing that helps", "retreat", "comfort"], "asks": {"find": ["which shelters do I have for a storm", "what helps in the fog", "show my quick shelters"], "add": ["a hot bath helps when it rains", "my shelter in a storm is the forest", "save music as a shelter, 20 minutes"], "change": ["the bath takes 40 minutes", "that works in the fog too, not in snow", "rename my shelter"], "delete": ["running doesn't help me any more", "remove that shelter", "delete the safe place"]}}
+  },
+  "tools": {
+    "turned": ["my mood just changed, it's sunny now", "the day turned stormy after the call", "feeling foggy all of a sudden"],
+    "outlook": ["how will I feel tomorrow", "what's my mood forecast", "is tomorrow going to be better"],
+    "month_sky": ["show my moods this month", "what did the sky in April look like", "my month at a glance"],
+    "early_sign": ["I've stopped answering messages, that's a sign", "I notice I'm not eating properly", "save a warning sign: I sleep all day"],
+    "my_signs": ["how do I notice a bad spell coming", "what are my warning signs", "what happened before the last storm"],
+    "find_shelter": ["I feel stormy, what helps", "it's foggy and I've got ten minutes", "something that got me out of the rain before"],
+    "shelter_worked": ["the walk helped a lot", "the bath was only a two", "rate how much the music did for me"],
+    "clears_up": ["what makes me feel better", "why did my mood improve on those days", "what brings the sun back"],
+    "barometer": ["is my mood going up or down", "am I getting better", "which way are things heading"],
+    "seasons": ["do I feel worse in winter", "compare my moods in summer and autumn", "my best season"],
+    "rainbow": ["it was sad and beautiful at the same time", "save this bittersweet moment", "I cried and laughed at the farewell"],
+    "wind_from": ["my mood comes from work today", "it's the news getting me down", "the trouble blows in from home"],
+    "umbrella": ["tomorrow is the funeral, I'll prepare a nice tea", "plan something kind for a hard Monday", "get chocolate ready for exam day"],
+    "radio_report": ["read my week like a weather report", "give me the inner weather on the radio", "the forecast voice for last week's moods"],
+    "blank_note": ["delete the note from yesterday but keep the mood", "clear what I wrote on Monday", "empty today's note"],
+    "for_therapy": ["sum up the last month for my therapist", "what should I bring up in therapy", "overview since my last session"]
+  }
+}

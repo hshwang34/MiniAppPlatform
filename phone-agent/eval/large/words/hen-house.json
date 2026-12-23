@@ -1,0 +1,29 @@
+{
+  "about": "For people with chickens: hens, eggs, the coop, feed, broody hens and the fox",
+  "types": {
+    "hen": {"alsoCalled": ["chicken", "layer", "rooster"], "asks": {"find": ["which hens do I have", "which chicken lays blue eggs", "how old is the brown hen"], "add": ["I got a new hen", "add two chickens, hatched in spring", "new layer with white eggs"], "change": ["that hen lays brown eggs", "rename a chicken", "correct the breed of my hen"], "delete": ["delete the hen I added twice", "remove a chicken from the app", "that hen entry is wrong, take it out"]}},
+    "egg_day": {"alsoCalled": ["eggs", "eggs laid", "egg collection"], "asks": {"find": ["how many eggs were there yesterday", "show the eggs of this week", "which day had the most eggs"], "add": ["six eggs today", "I collected four eggs this morning", "no eggs today"], "change": ["it was seven eggs yesterday, not six", "add a note to today's eggs", "correct Monday's egg number"], "delete": ["remove yesterday's egg count", "delete the eggs of Sunday", "that egg number was nonsense, take it out"]}},
+    "vet_visit": {"alsoCalled": ["vet", "hen doctor", "vet bill"], "asks": {"find": ["when was the vet here for the hens", "what medicine did the hen get", "what did the vet cost for the chickens"], "add": ["the vet looked at the limping hen today", "log a vet visit for the flock", "vet gave drops against mites, 40 euros"], "change": ["the vet cost 60, not 40", "it was another hen at the vet", "add the medicine to that vet visit"], "delete": ["remove the vet visit of the hens", "delete that vet entry", "the vet never came, take it out"]}},
+    "quarrel": {"alsoCalled": ["fight", "pecking", "squabble"], "asks": {"find": ["which hens fought this week", "what do the hens quarrel about", "who lost the last fight"], "add": ["two hens fought over the perch", "the brown one won against the white one", "another squabble about food"]}}
+  },
+  "tools": {
+    "eggs_per_hen": ["how many eggs per hen in May", "are my hens laying well this month", "average eggs of each chicken"],
+    "egg_stock": ["how many eggs do we have left", "eggs in the pantry", "do I have enough eggs to give some away"],
+    "eggs_out": ["I gave ten eggs to the neighbours", "sold a dozen eggs for 4 euros", "six eggs went to grandma"],
+    "egg_money": ["do the hens pay for themselves", "what did I earn with eggs this month", "egg sales against feed costs"],
+    "feed_bought": ["I bought 25 kilos of layer feed", "new sack of corn for the chickens", "log chicken feed for 18 euros"],
+    "coop_cleaned": ["I mucked out the coop", "fresh straw for the hens", "the hen house is clean again"],
+    "door_shut": ["the coop is closed for tonight", "all hens in, door shut", "I locked the chickens up"],
+    "door_check": ["did I close the coop", "is the hen house door shut", "are the chickens locked in for the night"],
+    "broody": ["one hen won't leave the nest", "the white hen is broody since Monday", "she just sits and sits"],
+    "set_eggs": ["I put eight eggs under the broody hen", "start a hatch today", "the hen is sitting on six eggs now"],
+    "hatch_day": ["when will the chicks hatch", "how long until the eggs under the hen are ready", "chick day"],
+    "moulting": ["the hen is losing her feathers", "she's moulting, so no eggs", "mark a chicken as in the moult"],
+    "hen_gone": ["the fox took a hen", "one of the chickens died of old age", "a hen moved to a new home"],
+    "fox_seen": ["I saw the fox near the coop", "fox at ten last night, five metres away", "the fox was in the garden again"],
+    "fox_hours": ["when does the fox come", "at what time do I have to watch out for the fox", "usual fox times"],
+    "pecking_order": ["who's the boss among the hens", "ranking of my flock", "which hen is at the bottom"],
+    "strange_egg": ["a hen laid an egg with a soft shell", "double yolk today", "found a tiny weird egg"],
+    "weather_hens": ["the hens went to bed early, will it rain", "what do the chickens say about tomorrow's weather", "they roosted at six, what does it mean"]
+  }
+}

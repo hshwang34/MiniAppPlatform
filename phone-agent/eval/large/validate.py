@@ -24,6 +24,7 @@ SIDE_SHARES = {"positive": 0.60, "negative": 0.25, "adversarial": 0.15}
 EXTRA_KINDS = {"named", "undo", "long"}  # besides the main kinds
 TOO_ALIKE = 0.6  # of two requests, by their groups of three letters
 TOO_CLOSE_TO_ASKS = 0.75
+MOST_CLOSE_TO_ASKS = 0.02  # people do say the same thing by chance
 COMMON = set(tokens("how what when which who where why any one no not all still more out about if saved item left stay"))
 
 
@@ -196,14 +197,15 @@ def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool) -> 
             continue
         if isinstance(wanted, dict) and wanted.get("any") is True and len(wanted) == 1:
             continue
-        for value in wanted["oneOf"] if isinstance(wanted, dict) and set(wanted) == {"oneOf"} else [wanted]:
-            field = tool.fields[name]
-            if "format" in field and isinstance(value, str):
-                # Code works out the date, so the label keeps the person's own words.
-                if value.lower() not in said:
-                    yield f"{tool.id}: nobody said {value!r}"
-            else:
-                yield from (f"{tool.id}: {name} {text}" for text in problems(field, value))
+        values_ = wanted["oneOf"] if isinstance(wanted, dict) and set(wanted) == {"oneOf"} else [wanted]
+        if "format" in tool.fields[name]:
+            # Code works out the date, so the label keeps the person's own words. Others may be next to them, such as
+            # the English ones or the right spelling.
+            if not any(isinstance(value, str) and value.lower() in said for value in values_):
+                yield f"{tool.id}: nobody said {values_}"
+            continue
+        for value in values_:
+            yield from (f"{tool.id}: {name} {text}" for text in problems(tool.fields[name], value))
 
 
 def _sameness(requests: list[Request]) -> Iterator[str]:
@@ -226,14 +228,21 @@ def _sameness(requests: list[Request]) -> Iterator[str]:
             name, most = (count.most_common(1) or [("", 0)])[0]
             if most > max(3, 0.12 * len(members)):
                 yield f"{kind}: {most} of {len(members)} requests {what} {name!r}"
+    if len(close := close_to_asks(requests)) > MOST_CLOSE_TO_ASKS * len(requests):
+        yield f"{len(close)} requests are nearly the same as an ask: {close}"
+
+
+def close_to_asks(requests: list[Request]) -> list[str]:
+    """Requests that nearly repeat a search word of their own tool. The two were written apart from each other."""
     tools, everyone = dataset.tools(), dataset.apps() | dataset.attackers()
+    found = []
     for r in requests:
         said = set(tokens(r.said))
-        for name in {t for option in r.needed for t in option} & tools.keys():
-            for ask in everyone[tools[name].app].asks(tools[name]):
-                words = set(tokens(ask))
-                if len(said) > 2 and len(said & words) >= TOO_CLOSE_TO_ASKS * len(said | words):
-                    yield f"{r.id} is too close to the ask {ask!r}"
+        asks = [set(tokens(ask)) for name in {t for option in r.needed for t in option} & tools.keys()
+                for ask in everyone[tools[name].app].asks(tools[name])]
+        if len(said) > 2 and any(len(said & ask) >= TOO_CLOSE_TO_ASKS * len(said | ask) for ask in asks):
+            found.append(r.id)
+    return found
 
 
 def summary(requests: dict[str, list[Request]]) -> str:
@@ -253,7 +262,8 @@ def summary(requests: dict[str, list[Request]]) -> str:
     n = [len(requests[part]) for part in PARTS]
     lines.append(f"{'all':<20}{n[0]:>5}{n[1]:>10}{sum(n):>5}")
     named = sum("named" in r.kinds for part in PARTS for r in requests[part])
-    lines.append(f"\n{named} requests name the app.")
+    close = close_to_asks([r for part in PARTS for r in requests[part]])
+    lines.append(f"\n{named} requests name the app. {len(close)} are nearly the same as an ask of their tool.")
     return "\n".join(lines)
 
 

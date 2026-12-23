@@ -1,0 +1,30 @@
+{
+  "about": "For beekeepers: hives, inspections, mites, swarms, feeding and the honey harvest",
+  "types": {
+    "hive": {"alsoCalled": ["bee colony", "beehive", "bees"], "asks": {"find": ["which hives do I have", "how old is the queen in that hive", "how many boxes are on the colony by the hedge"], "add": ["I set up a new hive", "add a colony with two boxes in the orchard", "save a hive with a queen from this year"], "change": ["the hive stands in the meadow now", "rename that colony", "this hive has a new queen"], "delete": ["that colony died, remove it", "I sold a hive, take it off", "delete the hive I added by mistake"]}},
+    "inspection": {"alsoCalled": ["hive check", "looking into the hive", "brood check"], "asks": {"find": ["what did I see at the last inspection", "when was the queen last seen", "which hives were angry"], "add": ["I opened the hive today, calm bees, full brood", "log an inspection, stores are low", "checked the colony and saw the queen"], "change": ["the bees were nervous, not calm", "I did see the queen, correct the inspection", "stores were plenty in that check"], "delete": ["delete the last inspection", "remove that hive check", "wrong hive, take that inspection out"]}},
+    "harvest": {"alsoCalled": ["honey", "honey crop", "honey yield"], "asks": {"find": ["how much honey did we get last summer", "which hive gave the darkest honey", "show my honey harvests"], "add": ["12 kilos of honey from the first hive", "log today's honey, amber", "we spun honey today, 8 kilos"], "change": ["it was 14 kilos of honey, not 12", "the honey was golden", "fix the day of the harvest"], "delete": ["remove that honey harvest", "delete the harvest I typed in twice", "take out last week's honey"]}}
+  },
+  "tools": {
+    "hives_to_open": ["which hives do I have to check", "who hasn't been inspected lately", "any colony I forgot to look into"],
+    "mark_queen": ["I put a blue dot on the queen", "marked the queen yellow", "queen got her colour today"],
+    "year_colour": ["what colour do queens get this year", "marking colour for 2026", "which dot for a queen born in 2024"],
+    "mite_count": ["14 mites on the board in three days", "log the mite fall", "counted varroa under the hive"],
+    "mite_danger": ["does this hive have too many mites", "is the varroa level dangerous", "do I have to act against mites"],
+    "treat_hive": ["I treated the hive with oxalic acid", "log a formic acid treatment", "varroa treatment with thymol done today"],
+    "syrup_recipe": ["how much sugar for 10 litres of autumn syrup", "mix spring syrup for the bees", "sugar and water for bee feed"],
+    "gave_syrup": ["I fed the bees two litres of syrup", "log the sugar water for that hive", "gave the weak colony some syrup"],
+    "add_box": ["I put a honey super on the hive", "one more brood box for the strong colony", "added a box to the hive"],
+    "take_box": ["I took the honey box off", "one box less on that hive", "remove a super before winter"],
+    "split_hive": ["I split the strong colony", "make a second hive out of this one", "log an artificial swarm from my best hive"],
+    "join_hives": ["unite the weak colony with the strong one", "I merged two hives", "combine these bees for the winter"],
+    "swarm_risk": ["is this hive about to swarm", "will the bees leave soon", "how high is the risk of a swarm"],
+    "swarm_seen": ["there's a swarm in the apple tree", "bees are hanging four metres up", "note where the swarm sits"],
+    "catch_swarm": ["I caught the swarm from the apple tree", "the swarm lives in a new hive now", "got the swarm into a box"],
+    "stung": ["a bee got me in the hand", "ouch, stung twice", "log a sting on the ankle"],
+    "sting_count": ["how often was I stung this year", "where do the bees sting me most", "my number of stings"],
+    "tell_the_bees": ["I told the bees about the wedding", "tell the hives that grandpa died", "share family news with the bees"],
+    "bees_know": ["what have I told the bees so far", "which news do the hives know", "did the bees hear about the baby"],
+    "jar_label": ["write a label for my honey jars", "honey label for 500 grams", "text for the jars from the orchard hive"]
+  }
+}

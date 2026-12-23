@@ -1,0 +1,30 @@
+{
+  "about": "Your comics and manga, the gaps in your collection and which volumes come out next",
+  "types": {
+    "series": {"alsoCalled": ["comic series", "manga series", "title I collect", "webcomic"], "asks": {"find": ["which manga do I collect", "is that series still running", "how many volumes are out"], "add": ["I'm starting a new manga", "add a superhero series", "save this webcomic"], "change": ["that series has ended", "there are 24 volumes now", "correct the publisher"], "delete": ["remove that series", "I don't collect it any more", "delete the comic series I added twice"]}},
+    "comic": {"alsoCalled": ["issue", "volume", "comic book", "manga volume"], "asks": {"find": ["do I own number 12", "which signed comics do I have", "what's in box C"], "add": ["I bought volume 7", "add issue 101, good condition", "new comic for the collection, paid 15"], "change": ["that issue is damaged now", "the comic is signed, note that", "I paid less for that volume"], "delete": ["remove that issue from my collection", "I entered the volume twice", "delete number 5"]}},
+    "reading": {"alsoCalled": ["comic reading time", "manga session", "time with comics"], "asks": {"find": ["when did I last read comics", "how many volumes did I read this month", "show my manga sessions"], "add": ["I read two volumes tonight", "spent an hour with my comics", "log a comic reading session"], "change": ["it was three volumes, not two", "correct the minutes I read manga", "that session was on Sunday"], "delete": ["delete my last comic session", "remove that manga reading", "I didn't read then, take it out"]}}
+  },
+  "tools": {
+    "missing_numbers": ["which issues am I missing", "are there gaps in my series", "what do I need to complete the set"],
+    "next_volume": ["which volume do I read next", "where am I in this manga", "what comes after the one I finished"],
+    "pull_list": ["reserve this series at my comic shop", "put it on my pull list", "I want every new issue set aside"],
+    "picked_up": ["I fetched my comics today", "got numbers 14 and 15 from the shop", "picked the issues up"],
+    "waiting_at_shop": ["what's waiting for me at the comic shop", "do I have issues to collect", "which comics haven't I picked up"],
+    "release_day": ["volume 9 comes out on the 3rd", "save the release date of the next issue", "the new volume was moved to May"],
+    "coming_out": ["which comics come out soon", "new volumes in the next month", "anything released in the next two weeks"],
+    "best_panel": ["that page was amazing, save it", "best panel ever on page 44", "remember this drawing"],
+    "new_artist": ["somebody else draws it from issue 30", "the art changed, and it got worse", "note the new illustrator"],
+    "set_reading_order": ["save the order for this crossover", "read the event in this order", "first number 3, then the special, then number 4"],
+    "reading_order": ["in what order do I read the crossover", "show the event order", "which issue comes first in the big event"],
+    "sleeve": ["I put the comic in a sleeve", "bagged number 12", "this one is protected with a board now"],
+    "move_box": ["put issues 1 to 40 into box D", "I moved the manga to another box", "numbers 10 to 20 are in the new box"],
+    "sell_pile": ["I want to sell this one", "put number 8 on the sell pile", "asking 20 for that issue"],
+    "sold": ["I sold the comic for 35", "that issue is gone, somebody paid 12", "volume 1 has a new owner"],
+    "doubles": ["which comics do I have twice", "any duplicates in my collection", "show my double issues"],
+    "sound_word": ["add KABLAM to my sound words", "what a great noise, save it", "collect the noise from this fight scene"],
+    "random_sound": ["give me a comic noise", "shout something loud", "random sound effect please"],
+    "died_again": ["he died again", "count another death for this hero", "she's dead, as if that would last"],
+    "worth": ["what is my comic collection worth", "how much money is in these boxes", "total value of my comics"]
+  }
+}

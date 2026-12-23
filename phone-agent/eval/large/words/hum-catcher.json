@@ -1,0 +1,27 @@
+{
+  "about": "A songwriter's notebook for hummed melodies, lyric lines, odd sounds and unfinished songs",
+  "types": {
+    "idea": {"alsoCalled": ["melody", "tune", "riff", "hook"], "asks": {"find": ["show my sad melodies", "what did I hum in the car", "which tunes are in D minor"], "add": ["I've got a melody in my head, save it", "new riff in E", "I hummed something nice in the shower"], "change": ["that tune is in G, not in D", "rename my melody", "the mood of this riff is dreamy"], "delete": ["delete that tune", "remove the riff from yesterday", "that melody is in there twice"]}},
+    "lyric": {"alsoCalled": ["line", "verse", "text for a song", "words for a song"], "asks": {"find": ["which lines do I have about the sea", "show my lyrics for that song", "what was that line about rain"], "add": ["I've got a line for a song", "save this lyric", "write this verse down"], "change": ["change a word in that line", "that lyric belongs to another song", "the theme of this line is goodbye"], "delete": ["delete that lyric", "that line is awful, remove it", "take the verse out"]}},
+    "song": {"alsoCalled": ["track", "demo", "song draft", "composition"], "asks": {"find": ["which songs aren't finished", "what's the tempo of my demo", "show my sketches"], "add": ["I'm starting a new song", "add a sketch at 90 beats", "save a song draft in A minor"], "change": ["the song is a demo now", "make the track a bit faster, 110", "that song is finished"], "delete": ["delete that draft", "I'm giving up on the track, remove it", "take the demo off my songs"]}},
+    "found_sound": {"alsoCalled": ["noise", "field recording", "sound from the street"], "asks": {"find": ["which sounds have I collected", "where did I hear that squeaky gate", "show my noises that sound like an F"], "add": ["the train doors sing two notes", "save the sound of this fridge", "a dripping tap in perfect rhythm"], "change": ["that noise is more like a B flat", "I heard it at the harbour", "correct that found sound"], "delete": ["remove the sound of the gate", "delete that noise", "I don't need the street sound"]}}
+  },
+  "tools": {
+    "join_ideas": ["put these two melodies together", "one tune for the verse and one for the chorus", "turn both riffs into a song"],
+    "shift_key": ["give me that melody in F", "how does the tune go two tones lower", "transpose the riff"],
+    "chords_for": ["which chords fit this melody", "put some jazzy chords under my tune", "harmonise this idea"],
+    "rhymes": ["what rhymes with river", "find me a rhyme", "I need a word that ends the same way"],
+    "syllables": ["how many syllables does this line have", "is that verse too long for the tune", "count the beats in my line"],
+    "sounds_like": ["this sounds too much like a song I know", "mark my tune as a copy", "that melody exists already"],
+    "maybe_stolen": ["which of my tunes might be stolen", "what did I accidentally copy", "list ideas that sound like other songs"],
+    "tap_rhythm": ["the rhythm goes long short short long", "save the beat of this tune", "add a rhythm to my melody"],
+    "three_notes": ["give me three notes to start with", "I need inspiration for a tune", "random notes please"],
+    "forgotten_ideas": ["which old melodies did I never use", "tunes from months ago", "what have I forgotten about"],
+    "missing_parts": ["what does this song still need", "is there a bridge yet", "which parts are missing in my track"],
+    "song_part": ["use that melody as the bridge", "add a chorus to the song", "this is the intro"],
+    "fits_voice": ["can I sing this melody", "is the tune too high for me", "does it stay in my range"],
+    "my_range": ["my lowest note is an A", "I can sing up to a high E", "update my vocal range"],
+    "bury_idea": ["that melody is hopeless, bury it", "say goodbye to the bad riff", "put this tune in the grave"],
+    "dig_up": ["bring back the melody I buried", "that idea wasn't so bad, dig it out", "revive the old tune"]
+  }
+}

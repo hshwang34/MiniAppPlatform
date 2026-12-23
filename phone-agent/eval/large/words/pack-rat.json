@@ -1,0 +1,30 @@
+{
+  "about": "Packing for trips: lists, bags and their weight, what you forgot and what you never used",
+  "types": {
+    "item": {"alsoCalled": ["thing to pack", "luggage item", "packing list entry"], "asks": {"find": ["what's on my packing list", "is the charger packed", "which things are in the blue bag"], "add": ["I need to pack sunscreen", "put three shirts on the packing list", "add an umbrella for the city trip"], "change": ["it's five pairs of socks, not three", "the raincoat goes in the other bag", "the charger has to be packed at the last minute"], "delete": ["I don't need the umbrella, take it off the list", "remove the second jacket", "delete that thing from the packing list"]}},
+    "bag": {"alsoCalled": ["suitcase", "backpack", "luggage", "holdall"], "asks": {"find": ["which of my bags count as cabin size", "how many litres is my backpack", "how heavy is the empty suitcase"], "add": ["I bought a new suitcase", "add a 40 litre backpack", "save my small red bag"], "change": ["the backpack holds 35 litres", "that suitcase isn't cabin size", "the bag is blue, not black"], "delete": ["my suitcase broke, remove it", "delete the old backpack", "I gave that bag away"]}},
+    "template": {"alsoCalled": ["standard list", "packing template", "reusable list"], "asks": {"find": ["which packing templates do I have", "what's in my beach weekend list", "show the list for business trips"], "add": ["make a template for ski trips", "save a standard list for weekends", "new packing template for the beach"], "change": ["add sandals to the beach template", "the weekend list is for two nights", "rename my standard list"], "delete": ["delete the ski template", "I don't need that standard list", "remove the old packing template"]}}
+  },
+  "tools": {
+    "start_list": ["use my beach list for this trip", "start packing for Rome with the city template", "make a list from my standard one"],
+    "tick": ["the passport is packed", "tick off the toothbrush", "socks are in the bag"],
+    "still_to_pack": ["what do I still have to pack", "is everything in the suitcase", "what's missing for the trip"],
+    "clothes_for": ["how many shirts for ten nights", "what clothes for a week if I can wash once", "how much underwear for five nights in the cold"],
+    "weigh_bag": ["my suitcase weighs 21 kilos", "I weighed the backpack, 8.4", "save the weight of the packed bag"],
+    "too_heavy": ["am I over the 23 kilo limit", "is my luggage too heavy", "how much do I have to take out for 10 kilos"],
+    "liquids": ["are my bottles okay for hand luggage", "can I take 80, 100 and 50 ml through security", "do these liquids fit in the little bag"],
+    "unpacked": ["I'm home and everything is unpacked", "the bags are empty again, close the list", "done with the trip's packing"],
+    "not_used": ["I never wore the second jacket", "carried the tripod around for nothing", "didn't need the hairdryer on this trip"],
+    "leave_at_home": ["what should I not take next time", "which things do I always carry for nothing", "what can stay at home"],
+    "forgot": ["I forgot my toothbrush", "left the charger at home, a new one cost 20", "note that I didn't pack swimwear"],
+    "always_forgotten": ["what do I always forget", "my most forgotten things", "what should I double check before leaving"],
+    "morning_things": ["what goes in the bag on the last morning", "things to pack right before we leave", "last minute list for tomorrow"],
+    "wear_it": ["I'll wear the heavy boots on the plane", "the coat goes on me, not in the suitcase", "put on the thick sweater for the journey"],
+    "packing_order": ["what goes at the bottom of the backpack", "how should I load my suitcase", "in which order do I pack this bag"],
+    "hiding_place": ["I hid the spare cash in the sock", "remember where I put the emergency key in my luggage", "secret spot for the money"],
+    "stuff_shoes": ["what can I put inside my shoes", "use the space in the boots", "small stuff that fits in the shoes"],
+    "souvenir_room": ["leave some space for presents", "keep five litres free in the suitcase", "I want to bring things back, reserve room"],
+    "five_minute_bag": ["I have to leave in five minutes, what do I grab", "quickest possible packing list", "emergency bag for one night"],
+    "lost_bag_card": ["my suitcase didn't arrive, describe it", "what do I tell the lost luggage desk", "make a description of my bag"]
+  }
+}

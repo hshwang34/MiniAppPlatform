@@ -1,0 +1,27 @@
+{
+  "about": "How much it rained: your gauge, storms, weather values and the water in the barrels",
+  "types": {
+    "rain": {"alsoCalled": ["precipitation", "millimetres", "shower", "drizzle"], "asks": {"find": ["how much did it rain on Monday", "when did it last snow", "days with more than 20 millimetres"], "add": ["12 millimetres in the gauge this morning", "it rained four today", "save yesterday's rain, seven and a half"], "change": ["it was 8 millimetres, not 18", "that was melted snow", "fix the rain from Tuesday"], "delete": ["delete that rain, the sprinkler was on", "remove yesterday's value", "take out the rain I entered twice"]}},
+    "reading": {"alsoCalled": ["temperature", "humidity", "air pressure", "weather values"], "asks": {"find": ["how warm was it on the first of May", "what was the humidity yesterday", "show my temperatures from last week"], "add": ["15 degrees and 80 percent humidity", "save the pressure, 998", "it's 27 degrees right now"], "change": ["the humidity was 60, not 90", "it was one degree colder", "correct this morning's temperature"], "delete": ["delete that reading", "remove the wrong temperature from noon", "the thermometer was in the sun, take it out"]}},
+    "barrel": {"alsoCalled": ["water butt", "rain tank", "cistern"], "asks": {"find": ["how full are my barrels", "which barrel leaks", "how much fits in the green one"], "add": ["I set up a new barrel, 200 litres", "add the tank behind the shed", "save a water butt, it's half full"], "change": ["the big barrel is full now", "that barrel has a leak", "there are 90 litres in it"], "delete": ["the old barrel broke, remove it", "delete that tank", "I gave the small barrel away"]}},
+    "storm": {"alsoCalled": ["thunderstorm", "gale", "hail", "heavy weather"], "asks": {"find": ["when was the last hail", "which storm damaged the roof", "the strongest gust this year"], "add": ["a thunderstorm last night, 90 kilometres an hour", "hail today, the greenhouse is broken", "save this cloudburst"], "change": ["the gusts reached 110", "add the damage to the fence", "it was wind only, no thunder"], "delete": ["delete that storm", "it wasn't a real storm, remove it", "take out the one from Friday"]}}
+  },
+  "tools": {
+    "month_rain": ["how much rain did we have in April", "total millimetres this month", "was June wet"],
+    "without_rain": ["how long has it been dry", "when did the last drop fall", "days since the last rain"],
+    "wettest_day": ["which day had the most rain this year", "the wettest day of 2024", "when did it pour the most"],
+    "year_so_far": ["is this year wetter than the last", "compare the rain with last year", "are we behind on rain"],
+    "gauge_emptied": ["I emptied the gauge", "the rain gauge is empty again", "poured out the measuring glass today"],
+    "roof_water": ["how much water comes off my roof with 10 millimetres", "60 square metres of roof, 5 millimetres of rain", "can the roof fill my barrel"],
+    "take_water": ["I took 20 litres from the barrel", "watered the tomatoes with 40 litres of rainwater", "used some water from the green butt"],
+    "barrels_last": ["how many days does the rainwater last", "is there enough in the barrels for a dry week", "I need 30 litres a day, how long will it do"],
+    "spread_rain": ["I was away for a week and there were 35 millimetres", "divide this rain over my holiday", "share the gauge among the last four days"],
+    "melt_snow": ["how much rain is ten centimetres of snow", "turn wet snow into millimetres", "20 centimetres of powder, what is that as water"],
+    "move_gauge": ["the gauge is next to the shed now", "I put the rain gauge in a new place", "moved it away from the tree today"],
+    "month_table": ["make a table for March for the weather club", "list all values of the month", "I need the month as a table"],
+    "rival_gauge": ["my neighbour measured 14 and I only 11", "save what the other gauge says", "he claims it was 20 millimetres"],
+    "rain_sound": ["the rain is drumming on the roof", "only a whisper of rain tonight", "what a roar up there, save it"],
+    "wet_washing": ["the laundry got wet on the line again", "it rained on my clean sheets", "nobody brought the washing in"],
+    "puddle": ["the puddle at the gate is nine centimetres deep", "do I need rubber boots for this puddle", "measured the lake in front of the garage"]
+  }
+}

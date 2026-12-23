@@ -1,0 +1,27 @@
+{
+  "about": "Small talk in the lift: the people, what you talked about and what to say next",
+  "types": {
+    "rider": {"alsoCalled": ["neighbour in the lift", "colleague", "person from the fifth floor"], "asks": {"find": ["who works on the ninth floor", "what's the name of the man with the hat", "what did the woman from the third tell me"], "add": ["met someone from the sixth floor, tall, a lawyer", "save the new neighbour from the lift", "add the man with the bicycle"], "change": ["she moved to the eighth floor", "he's a teacher, not a doctor", "she told me about her knee, note it"], "delete": ["he moved out, delete him", "remove that person", "take the courier off the list"]}},
+    "chat": {"alsoCalled": ["small talk", "conversation", "talk between floors"], "asks": {"find": ["what did we talk about last time", "which chats were awkward", "when did I last speak to the woman from the fifth"], "add": ["we talked about football for six floors", "a very awkward chat this morning", "save a talk about holidays"], "change": ["it was about cats, not dogs", "not that awkward, a two", "fix the number of floors"], "delete": ["delete that chat", "we didn't talk, remove it", "take yesterday's conversation out"]}},
+    "opener": {"alsoCalled": ["ice breaker", "first sentence", "conversation starter"], "asks": {"find": ["which lines work on a Monday", "an opening line for bad weather", "short ones for two floors"], "add": ["new line for Fridays, nearly there", "save this ice breaker", "a good first sentence for the evening"], "change": ["that line needs five floors", "it's better in the morning", "reword the one about the buttons"], "delete": ["that line is terrible, delete it", "remove the Monday one", "take the lift joke out"]}},
+    "no_go": {"alsoCalled": ["sore subject", "taboo", "thing not to mention"], "asks": {"find": ["what shouldn't I mention to him", "which topics are off limits", "why can't I ask about her job"], "add": ["don't talk to him about football", "never mention her divorce", "politics is a bad topic with the man from the fourth"], "change": ["it's fine to ask about the dog now, only not the cat", "add why that topic is bad", "that taboo is for someone else"], "delete": ["that topic is all right again", "delete the thing about his job", "remove that no-go"]}}
+  },
+  "tools": {
+    "what_to_say": ["quick, what do I say, four floors", "she's getting in, give me a line", "how do I start a talk with him"],
+    "ask_about": ["what did he tell me last time", "what can I ask her about", "remind me of her story from last week"],
+    "exit_line": ["the door opens, how do I say goodbye", "a friendly last sentence", "something dry to leave with"],
+    "line_used": ["I used the weather line again", "that opening line worked", "tried the button joke, it flopped"],
+    "worst_ride": ["what was my most awkward ride", "the worst lift moment this month", "which ride made me want to disappear"],
+    "who_was_that": ["who's the woman with the red coat", "I forgot his name, he's from the seventh", "tall, glasses, always a coffee, who is it"],
+    "weather_phrase": ["something to say about the rain", "a sentence about the heat", "it's windy, what do people say"],
+    "talk_balance": ["do I talk too much with him", "who says more in the lift, she or I", "is our small talk balanced"],
+    "practise": ["let me practise with you for eight floors", "play my boss in the lift", "a trial run for small talk"],
+    "short_fact": ["a quick fact for the lift", "tell me something interesting about bees, short", "something harmless to share in two floors"],
+    "prefers_quiet": ["he doesn't like talking in the lift", "leave the woman from the second in peace", "mark her as somebody who wants silence"],
+    "got_stuck": ["the lift stopped for 15 minutes", "we were trapped between floors", "stuck in there with two neighbours today"],
+    "held_door": ["he kept the door open for me", "she let it close in my face", "save who waited for me"],
+    "lift_smell": ["it smells of fish in there", "somebody's perfume in the lift today", "what a stink this morning, write it down"],
+    "silent_ride": ["nobody said anything and it was lovely", "ten floors of peaceful silence", "a quiet ride with the man from the ninth"],
+    "dodged": ["I took the stairs to avoid my boss", "walked up so I didn't have to meet him", "escaped a chat by not taking the lift"]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "about": "Painting miniatures: which are done, your paint pots, colour recipes and brushes",
+  "types": {
+    "figure": {"alsoCalled": ["mini", "model", "soldier", "unit", "figurine"], "asks": {"find": ["which minis are only primed", "how many archers do I have", "what's finished in my dwarf army"], "add": ["I bought ten new minis", "add a dragon, still in the box", "new unit of knights for the army"], "change": ["the knights are painted", "the dragon is primed", "there are twelve soldiers, not ten"], "delete": ["I sold that unit", "remove the figurine", "delete the minis I entered twice"]}},
+    "paint": {"alsoCalled": ["model paint", "paint pot", "wash", "primer", "hobby paint"], "asks": {"find": ["do I have a dark red paint", "which pots are nearly empty", "show my metallic paints"], "add": ["I bought a new pot of paint", "add a brown wash", "new primer, full"], "change": ["the red paint is half empty", "that's a layer paint, not a base", "the black pot is empty"], "delete": ["that paint dried out, remove it", "delete the old pot", "throw the gold paint out"]}},
+    "recipe": {"alsoCalled": ["paint scheme", "colour mix", "how I painted it"], "asks": {"find": ["how did I paint the cloaks", "what's my recipe for rusty metal", "which steps for skin"], "add": ["save how I made this green", "recipe for old bronze in three steps", "new paint scheme for the shields"], "change": ["add a wash to the skin recipe", "that recipe is for leather, not wood", "swap two steps of the colour mix"], "delete": ["delete that colour mix", "the old skin recipe can go", "remove the paint scheme"]}},
+    "brush": {"alsoCalled": ["paintbrush", "detail brush", "drybrush"], "asks": {"find": ["which brush still has a sharp tip", "what do I use for details", "how many ruined brushes do I have"], "add": ["I bought a new size 0 brush", "add a drybrush", "save my new detail brush"], "change": ["that brush is frayed now", "the size 1 is ruined", "I use the old one for washes"], "delete": ["threw that brush away", "remove the size 2", "delete the ruined brush"]}}
+  },
+  "tools": {
+    "painting_step": ["first layer on the cloaks is done", "I painted the shields for an hour", "finished the wash on the horses"],
+    "pile_of_shame": ["how many unpainted minis do I have", "how big is my grey pile", "what did I buy and never paint"],
+    "unit_progress": ["how many of the archers are painted", "how far am I with this unit", "what's left to do on the knights"],
+    "closest_pot": ["which of my paints is closest to turquoise", "do I have something like dusty pink", "what can I use instead of that brown"],
+    "paint_to_buy": ["I need more black paint", "put gold on the hobby shop list", "buy a new wash next time"],
+    "paint_shopping": ["what do I need from the hobby shop", "which paints did I want to buy", "show my paint list"],
+    "base_theme": ["this army stands in the snow", "desert bases for the lizards", "make the ground a swamp with moss"],
+    "pledge": ["I promise to paint 20 minis by June", "set my painting goal", "ten figures until the end of the month"],
+    "pledge_status": ["am I on track with my painting goal", "will I keep my promise", "how many do I still have to paint in time"],
+    "hero_name": ["give this captain a name", "my dragon needs a legend", "name the hero of the unit"],
+    "dropped": ["I dropped a mini and the sword broke off", "the arm is gone after a fall", "it fell off the table"],
+    "carpet_loss": ["the carpet ate a tiny hand", "lost a part on the floor", "that shield is never coming back"],
+    "paint_water": ["I drank my paint water again", "I dipped the brush into the coffee", "licked the brush, count it"],
+    "eyes_turned_out": ["his eyes came out cross-eyed", "the eyes are perfect this time", "she looks surprised, save that"],
+    "spray_today": ["can I spray primer outside today", "is it too humid to prime", "12 degrees and damp, okay for spraying"],
+    "strip_paint": ["I'm taking the paint off this mini", "back to bare plastic", "stripped the old knight to start again"]
+  }
+}

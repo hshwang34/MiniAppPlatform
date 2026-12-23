@@ -1,0 +1,27 @@
+{
+  "about": "Collects quotes and sayings, with who said them and where they are from",
+  "types": {
+    "saying": {"alsoCalled": ["quote", "quotation", "line", "wise words"], "asks": {"find": ["what was that quote about courage", "show quotes by my favourite writer", "which lines did I save last"], "add": ["save this quote", "a line I want to keep because it comforts me", "she said something wise, write it down"], "change": ["fix the wording of that quote", "add why I kept this line", "I left out a word in the quotation"], "delete": ["remove that quote", "I don't like this line any more", "delete the quotation I saved twice"]}},
+    "source": {"alsoCalled": ["book", "speech", "where a quote is from"], "asks": {"find": ["which book is that quote from", "which films have I saved as sources", "who wrote that speech"], "add": ["add this book as a source", "the lines come from a song from 1971", "save the talk I heard"], "change": ["the book is from 1954", "correct the author", "it was a letter, not a speech"], "delete": ["remove that source", "delete the film from my sources", "this book is in there twice"]}},
+    "collection": {"alsoCalled": ["quote folder", "theme", "group of quotes"], "asks": {"find": ["which quote collections do I have", "is there a folder for wedding quotes", "what is that collection about"], "add": ["start a collection of quotes about the sea", "new folder for funny lines", "make a group for speeches"], "change": ["rename the collection", "change what that folder is about", "the sea collection is about travel now"], "delete": ["delete the empty collection", "remove that quote folder", "I don't need the wedding group any more"]}},
+    "overheard": {"alsoCalled": ["eavesdropping", "heard on the bus", "strangers talking"], "asks": {"find": ["what did I overhear on the train", "funny things strangers said", "what did I hear in the cafe"], "add": ["just heard someone on the bus say something great", "a child in the shop said this", "overheard at the next table"], "change": ["I heard that at the station, not on the bus", "fix the words I overheard", "that was yesterday"], "delete": ["remove what I overheard", "delete that line from the bus", "it isn't funny any more, take it out"]}}
+  },
+  "tools": {
+    "quote_for": ["a quote for a wedding card", "something wise for a farewell speech", "which line suits a toast"],
+    "put_in": ["put this quote in the sea collection", "sort that line into funny ones", "this belongs with the speeches"],
+    "unchecked": ["which quotes might be fake", "lines without proof of who said them", "what do I still have to verify"],
+    "mark_checked": ["I checked that quote, it's real", "found the proof in the book", "this one is verified"],
+    "wrong_author": ["he never said that, it was someone else", "correct who said the quote", "that line is by another writer"],
+    "quote_of_the_day": ["give me a quote", "a random line for today", "surprise me with something wise"],
+    "page_number": ["that quote is on page 112", "note the page in the book", "the line stands on page 9"],
+    "citation": ["how do I cite this quote", "footnote for my essay", "write the source in brackets"],
+    "shorten": ["cut this quote to ten words", "the quote is too long for the card", "make a shorter version of that line"],
+    "translation": ["the quote in German, save that too", "add a translation", "here's how it goes in Spanish"],
+    "pin": ["keep this quote at the top", "pin that line until Friday", "I want to see it first"],
+    "disagree": ["I don't agree with that quote", "this is wrong because people do change", "note my objection to the line"],
+    "quotes_that_argue": ["two quotes that contradict each other", "opposite opinions about love", "let my quotes fight"],
+    "family_line": ["dad always says we're not made of sugar", "save what grandma says all the time", "typical sentence of my brother"],
+    "said_it_again": ["he said it again", "mum's sentence, one more time", "count that dad used his line today"],
+    "fridge_magnets": ["a quote for the fridge with 40 letters", "I have 25 magnetic letters, what can I write", "short line for my magnets"]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "about": "For people with migraine: headaches, sleep, screen time and what brings on an attack",
+  "types": {
+    "headache": {"alsoCalled": ["migraine", "attack", "head pain"], "asks": {"find": ["how many migraines did I have", "which attacks came with an aura", "show my worst headaches"], "add": ["migraine today, eight out of ten", "headache and the light hurts", "bad attack with aura, I feel sick"], "change": ["that migraine was a six", "there was no aura", "I was sick with yesterday's headache"], "delete": ["delete that headache", "remove the attack from Monday", "I entered the migraine twice"]}},
+    "sleep": {"alsoCalled": ["night", "hours of sleep", "last night's rest"], "asks": {"find": ["how long did I sleep before the attack", "show my nights with a screen in bed", "which nights were under six hours"], "add": ["I slept six hours", "seven hours in a dark room", "bad sleep, I was on my phone before bed"], "change": ["it was five hours of sleep", "the room wasn't dark", "I didn't look at a screen that night"], "delete": ["remove last night's sleep", "delete that night", "that sleep entry is wrong"]}},
+    "trigger": {"alsoCalled": ["cause of a migraine", "what brings it on", "red wine", "bright light"], "asks": {"find": ["what are my triggers", "which causes are certain", "is chocolate on my trigger list"], "add": ["red wine might be a trigger", "strong perfume brings it on", "add skipped meals as a likely cause"], "change": ["I'm certain about the wine now", "cheese is only a maybe", "add a note to the weather trigger"], "delete": ["coffee isn't a trigger after all", "remove chocolate", "take stress off my trigger list"]}}
+  },
+  "tools": {
+    "look_away": ["give my eyes a break", "let me look out of the window for 20 seconds", "time to look into the distance"],
+    "pause_rhythm": ["eye break every 20 minutes", "change my screen interval to half an hour", "pause my eyes more often"],
+    "screen_hours": ["nine hours at the computer today", "I watched three hours of television", "save my phone time for yesterday"],
+    "screen_day": ["how long did I look at screens yesterday", "total screen time today", "screens on Sunday, all together"],
+    "it_starts": ["I think a migraine is coming", "I see a flicker", "my neck is stiff and I keep yawning, it's starting"],
+    "it_is_over": ["the migraine has passed", "attack is over", "my head is clear again since four"],
+    "risk_today": ["how likely is a migraine today", "do I have to be careful today", "what's my risk right now"],
+    "free_days": ["how many days without a headache", "how long have I been migraine free", "count my good days"],
+    "kit_list": ["what's in my migraine kit", "where are my emergency things", "what do I need when it hits"],
+    "kit_add": ["put an ice pack in the kit", "sunglasses belong to my emergency things, they're in the drawer", "add earplugs for an attack"],
+    "check_trigger": ["does cheese really give me headaches", "is the weather to blame", "check whether wine is a cause"],
+    "eye_test": ["the optician measured minus two on both eyes", "save my new prescription values", "eye test today, left minus 1.5, right minus 1"],
+    "next_eye_test": ["when do I need to see the optician again", "is my eye check due", "date of the next eye exam"],
+    "new_glasses": ["I got new reading glasses", "new computer glasses since today", "save my new contact lenses"],
+    "dry_eyes": ["my eyes are really dry", "itchy eyes today, four out of five", "eyes feel fine, not dry at all"],
+    "aura_shape": ["I saw zigzag lines", "there was a blind spot on the left for 20 minutes", "sparkles in both eyes this time"],
+    "blink_count": ["I blinked eight times in a minute", "count of my blinks is twelve", "save how often I blink at the screen"],
+    "last_attack": ["when was my last migraine", "what happened before the last attack", "how long did the last one take"],
+    "paper_day": ["no screens on Sunday", "plan a day offline", "tomorrow I'll read on paper all day"],
+    "month_sheet": ["headache overview of March for the doctor", "table of last month's migraines", "make the monthly sheet for the neurologist"]
+  }
+}

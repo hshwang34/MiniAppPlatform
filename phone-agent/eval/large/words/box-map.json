@@ -1,0 +1,30 @@
+{
+  "about": "Tells you what is in which storage box and where that box stands",
+  "types": {
+    "box": {"alsoCalled": ["storage box", "crate", "carton", "bin"], "asks": {"find": ["which boxes are in the attic", "which boxes are heavy", "where's the crate with the red lid"], "add": ["new box in the cellar, label Winter", "add a carton under the bed", "save a heavy crate in the garage"], "change": ["rename that box", "the lid is blue, not red", "mark the crate as heavy"], "delete": ["I threw that box away", "delete the empty carton", "remove the crate from the list"]}},
+    "thing": {"alsoCalled": ["item", "stored item", "stuff", "object"], "asks": {"find": ["what of my brother's do we store", "how many blankets are packed away", "which stored items belong to me"], "add": ["I put the camping stove into box 4", "the Christmas lights are in the green crate", "six blankets go in the bed box"], "change": ["there are four blankets, not six", "the skates belong to my sister", "the stove is in another box"], "delete": ["I sold the skates, take them out", "remove the old tent from the box", "delete that stored item"]}},
+    "place": {"alsoCalled": ["attic", "cellar", "garage", "shelf", "storage room"], "asks": {"find": ["which storage places are damp", "who has the key to the garage", "where can I store things"], "add": ["we can use the shed now, it's dry", "new storage room in the cellar", "add the loft as a place"], "change": ["the cellar is damp", "the neighbour has the key now", "rename the shed"], "delete": ["we gave up the garage, remove it", "delete that storage place", "the loft isn't ours any more"]}}
+  },
+  "tools": {
+    "where_is": ["where are the Christmas lights", "which box has the ski gloves", "I'm looking for the raclette set"],
+    "whats_in": ["what's in box 7", "show me the contents of the green crate", "what did I pack in there"],
+    "move_box": ["the winter box is in the garage now", "move that crate to the attic", "I carried box 3 down to the cellar"],
+    "took_out": ["I took the drill out of the box", "the tent is out for the weekend", "I need the cake stand, took it from the crate"],
+    "put_back": ["the drill is back in its box", "I returned the tent to the crate", "the cake stand is packed away again"],
+    "still_out": ["what did I take out and not put back", "which things are lying around that belong in boxes", "what's missing from the crates"],
+    "merge_boxes": ["I put everything from box 2 into box 5", "combine these two crates", "make one box out of both"],
+    "empty_box": ["that crate is empty now", "clear the contents of box 3", "I unpacked the whole carton"],
+    "box_label": ["make a label for the winter box", "text for the sticker on this crate", "print-ready list of what's inside, in big letters"],
+    "set_season": ["the ski box is for winter", "this crate belongs to summer", "mark the box as autumn stuff"],
+    "season_swap": ["which boxes do I need for winter", "summer's here, what do I get out and put away", "change of season, which crates"],
+    "box_opened": ["I opened box 6 today", "I was in the green crate yesterday", "note that somebody looked into this carton"],
+    "not_opened": ["which boxes haven't I touched in five years", "what can probably go because nobody opens it", "forgotten crates"],
+    "how_full": ["the bed box is 80 percent full", "that crate is only half full", "there's no more room in box 2"],
+    "stack": ["box 1 is on top of box 4 and box 9", "save how the crates are piled up", "the order of the tower in the cellar"],
+    "dig_out": ["how do I get to box 9", "what's standing on top of the winter crate", "which boxes must I lift first"],
+    "mystery_object": ["found a strange metal thing, no idea what it is", "a wooden part nobody recognises", "maybe a piece of a tent, save it as unknown"],
+    "mystery_solved": ["that weird metal thing is a cherry stoner", "now we know what it was", "the unknown part belongs to the old lamp"],
+    "treasure_hunt": ["make a treasure hunt to the green box", "write five clues for the children", "hide something in a crate and give me riddles"],
+    "time_capsule": ["nobody may open this box before 2035", "make this crate a time capsule", "seal the carton until her birthday"]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "about": "The podcasts you follow, your listening queue and the moments you want to find again",
+  "types": {
+    "show": {"alsoCalled": ["podcast", "podcast series", "audio show"], "asks": {"find": ["which podcasts do I follow", "what are my history podcasts", "which shows come out weekly"], "add": ["follow a new podcast", "save this show, it's about science", "add a daily news podcast"], "change": ["that podcast only comes monthly now", "give the show five stars", "correct the host of the podcast"], "delete": ["delete that podcast", "remove the show completely", "I added that podcast by mistake"]}},
+    "episode": {"alsoCalled": ["podcast episode", "listened episode", "instalment"], "asks": {"find": ["which episodes did I hear last week", "what was my best rated episode", "did I already listen to that one"], "add": ["I listened to an episode today", "log this episode, four stars", "heard a 50 minute episode on my walk"], "change": ["that episode gets two stars", "I heard it yesterday, not today", "fix the title of the episode"], "delete": ["remove that episode from what I heard", "I didn't listen to it after all", "delete the double episode"]}},
+    "moment": {"alsoCalled": ["clip", "timestamp", "highlight", "quote from a podcast"], "asks": {"find": ["where was that funny bit in the podcast", "show the moments I kept", "at what minute did they explain it"], "add": ["keep this moment, minute 23", "save what they just said", "bookmark this part of the episode"], "change": ["the clip starts at minute 31", "correct what I wrote about that moment", "that highlight is from another episode"], "delete": ["remove that clip", "I don't need the timestamp any more", "delete the saved moment"]}},
+    "theory": {"alsoCalled": ["suspect", "murder theory", "true crime guess"], "asks": {"find": ["who did I suspect in that case", "show my true crime theories", "how sure was I about the husband"], "add": ["I think it was the neighbour", "save my theory about the case", "my suspect is the business partner, seven out of ten"], "change": ["I'm less sure about my suspect now", "I suspect somebody else in that case", "add a reason to my theory"], "delete": ["drop that theory", "remove my suspect", "delete my guess about the case"]}}
+  },
+  "tools": {
+    "queue_episode": ["queue this episode", "play that one next", "add the new episode to my listening list"],
+    "next_up": ["I have 25 minutes, what can I listen to", "what's next in my queue", "something for a short walk"],
+    "drop_from_queue": ["take that episode out of the queue", "I won't listen to it, remove it from the queue", "skip the queued one"],
+    "save_place": ["I stopped at minute 34", "remember where I am in this episode", "paused the podcast halfway, keep the spot"],
+    "half_heard": ["which episodes did I not finish", "what was I in the middle of listening to", "list the podcasts I stopped halfway"],
+    "intro_length": ["the intro takes 90 seconds", "skip the first minute of this podcast", "save how long the opening jingle is"],
+    "speed": ["I listen to this one at 1.5", "set the podcast to normal speed", "play that show a bit faster"],
+    "catch_up_plan": ["how many episodes a day to catch up by June", "can I be up to date before the new season", "plan how I get through the backlog"],
+    "stop_following": ["unfollow this podcast", "I'm done with that show, too much talking", "stop following but keep what I heard"],
+    "told_about": ["I told my sister about this podcast", "note who I recommended the show to", "I sent him that episode"],
+    "suggest_for": ["which podcast would my dad like", "recommend one of my shows for a friend who loves history", "something for a colleague, but nothing I told her about already"],
+    "ad_break": ["that episode had six adverts", "count the ads in this podcast", "three ads for mattresses again"],
+    "most_ads": ["which podcast has the most advertising", "rank my shows by ads", "who annoys me most with adverts"],
+    "sleepy_voice": ["this podcast puts me to sleep nicely", "rate the voice for falling asleep", "that host is perfect at bedtime, five stars"],
+    "catchphrase": ["the host said it again", "count that phrase", "there it is, his favourite line"],
+    "case_solved": ["they found the killer", "the case is closed, was I right", "the culprit was the brother"]
+  }
+}
