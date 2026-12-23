@@ -138,6 +138,36 @@ So an app should be stored with what it holds and what it can do, not with its p
 88%. Whether routing with such a card then beats one search over all tools is not measured yet; the routing table
 above used the short card.
 
+## The store built from descriptions only (`store.py`)
+
+No example requests anywhere. One vector for each line:
+
+- For a tool: what it does, when it is for, its tags. Three vectors, each tied to its app.
+- For an app: its purpose, and each thing it keeps with its everyday names. A few vectors.
+
+A request is compared with every tool vector, and a tool counts with its closest one. The app's closest line is
+added to its tools with a share, and so is the mean of the app's two best tools ("the app from the hits"). The app
+of the turn before gets a head start. That order is joined with the keyword order. The 35 rewritten apps alone,
+287 requests, five tools shown:
+
+| Design | Complete | Recall | Precision | F1 | nDCG | MRR | Right apps in first 3 |
+|---|---|---|---|---|---|---|---|
+| Tools only, by meaning alone | 67.6% | 68.1% | 16.2% | 25.8% | 56.7% | 56.6% | 88.2% |
+| Tools only, with keywords | 79.4% | 81.5% | 19.7% | 31.2% | 69.3% | 68.0% | 90.9% |
+| Tools and the app's purpose (measured before) | 81.9% | 83.8% | 20.1% | 32.0% | 70.9% | 69.1% | 92.3% |
+| Tools and the app's lines, share 0.5 | 82.2% | 84.7% | 20.3% | 32.3% | 71.9% | 70.0% | 93.0% |
+| Tools and the app from the hits, share 0.5 | 81.5% | 84.0% | 20.2% | 32.1% | 71.1% | 69.3% | 92.7% |
+| Tools, app lines 0.25 and hits 0.25 | 82.2% | 84.3% | 20.3% | 32.2% | 71.6% | 69.7% | 93.0% |
+| The same, with a larger head start | 82.6% | 84.7% | 20.3% | 32.3% | 71.7% | 69.7% | 93.4% |
+
+- **The app's own vectors add 2 to 3 points to the tools alone,** whatever form they have. One purpose sentence
+  does almost as much as several lines. All rows with an app part are within one point, which is 3 requests.
+- **Keywords are worth 12 points** next to meaning. A store by meaning alone would be the wrong design.
+- **The right app is found for 93% of the requests, the right tools for 82%.** Of the 51 requests still missed, 33
+  have the right apps among the first three, and for 32 the needed tool is among the best five of its own app.
+  So what is left is choosing among one app's tools, and five places are too few for it. A longer list, or a
+  second look at the tools of the apps found, is the next thing to try. More vectors for the app are not.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools
@@ -160,6 +190,7 @@ one place on the list for a whole data type, a second search for a second action
 - `brief-v2.md`, `v2/<app>.json`: the same for the four description fields.
 - `routing.py`: the app first, then its tools.
 - `app_cards.py`: what to store about an app for that.
+- `store.py`: the store from descriptions only, with the app's lines and the app read from the tools found.
 - `check.py`: checks those files against the apps.
 - `compare.py`: the measurement. Keyword search runs alone. For the search by meaning, set `MINIAPP_SEARCH` to the
   folder of `phone-agent/search` and run it with that folder's Python environment.
