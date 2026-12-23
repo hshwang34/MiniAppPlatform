@@ -12,7 +12,7 @@ object Door {
     const val VERSION = 1
 
     const val PLATFORM_PACKAGE = "dev.miniapp.platform"
-    const val ASSISTANT_PACKAGE = "dev.miniapp.assistant"
+    const val COMPANION_PACKAGE = "dev.miniapp.companion"
     const val SERVICE_CLASS = "dev.miniapp.platform.assistant.AssistantDoorService"
 
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */

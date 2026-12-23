@@ -14,5 +14,5 @@ class CallerCheck(context: Context) {
 
     fun isAssistant(uid: Int): Boolean = uid != Process.myUid() &&
         packages.checkSignatures(uid, Process.myUid()) == PackageManager.SIGNATURE_MATCH &&
-        packages.getPackagesForUid(uid)?.toList() == listOf(Door.ASSISTANT_PACKAGE)
+        packages.getPackagesForUid(uid)?.toList() == listOf(Door.COMPANION_PACKAGE)
 }

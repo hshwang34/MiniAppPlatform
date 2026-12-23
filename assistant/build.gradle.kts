@@ -1,26 +1,17 @@
 plugins {
-    alias(libs.plugins.android.application)
+    alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
 
-/** The companion app: internet, microphone and the assistant panel. It holds no saved mini-app data. */
+/** The assistant panel and its set-up, a part of the companion app. It holds no saved mini-app data. */
 android {
     namespace = "dev.miniapp.assistant"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion = "37.0.0"
 
-    defaultConfig {
-        applicationId = "dev.miniapp.assistant"
-        minSdk = 31
-        targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
-    }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    defaultConfig { minSdk = 31 }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

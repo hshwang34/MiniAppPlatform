@@ -43,7 +43,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Set-up, once: be the phone's assistant, use the microphone, and connect to the computer with the voice agent. */
-class MainActivity : ComponentActivity() {
+class SetUpActivity : ComponentActivity() {
     private val computer by lazy { Computer(this) }
     private var isAssistant by mutableStateOf(false)
     private var canListen by mutableStateOf(false)

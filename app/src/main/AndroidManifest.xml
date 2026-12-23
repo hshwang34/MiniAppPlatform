@@ -11,7 +11,7 @@
         android:protectionLevel="signature" />
 
     <queries>
-        <package android:name="dev.miniapp.assistant" />
+        <package android:name="dev.miniapp.companion" />
     </queries>
 
     <application

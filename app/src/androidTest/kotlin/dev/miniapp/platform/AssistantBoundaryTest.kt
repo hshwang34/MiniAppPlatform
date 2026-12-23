@@ -130,7 +130,7 @@ class AssistantBoundaryTest {
         assertEquals(PackageManager.SIGNATURE_MATCH, packages.checkSignatures(tests, Process.myUid()))
         assertFalse("another app with the same signature", callers.isAssistant(tests))
         for (app in packages.getInstalledPackages(0)) {
-            if (app.packageName == Door.ASSISTANT_PACKAGE) continue
+            if (app.packageName == Door.COMPANION_PACKAGE) continue
             assertFalse(app.packageName, callers.isAssistant(app.applicationInfo!!.uid))
         }
     }
