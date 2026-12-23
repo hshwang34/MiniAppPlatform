@@ -130,7 +130,8 @@ By kind, with all three and a list of 5:
 | several | 67% | | |
 
 - **`asks` do nearly all the work.** `about` and `alsoCalled` add almost nothing by themselves.
-- Longer lists help little after 8 tools. What is missing then shares no word with the request.
+- Longer lists help little after 8 tools. With 12, tools are still missing for 112 requests. For 31 of them a needed
+  tool shares no word with the request at all. For the other 81 it does, but too many tools come before it.
 - "Reworded" requests share no word with the name, title or description of their tool. That is their definition, so
   3% without search words is no surprise.
 - A keyword search always finds something: also for all 184 development requests that need no tool. Leaving a request
@@ -145,8 +146,8 @@ all search words, 48% without them (241 requests that need a tool).
 846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 412 positive ones. The decision
 (which tools, ask or nothing) agreed for 99.5%, and the values too for 98.5%. In 160 of them the second labeller saw
 only the first ten hits of a word search instead of a list with the right tools in it, and read the tools of all apps:
-100% and 99.4%. 10 labels were widened, 6 requests rewritten and 1 app changed. Requests weren't labelled again after that. All
-requests that remain, 218 positive ones, were labelled once.
+100% and 99.4%. 10 labels were widened, 6 requests rewritten and 1 app changed. They weren't labelled again after that.
+The other 218 requests, all positive, were labelled once.
 
 This says that the labels are consistent. It doesn't say that people would agree as often: see the limits.
 
