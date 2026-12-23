@@ -49,10 +49,12 @@ object Prompts {
             else messages += message("user", note)
         }
         return Prompt(
-            system = (listOf(SYSTEM, today) + request.facts).joinToString("\n"),
-            messages = JsonArray(messages.dropLast(1)),
-            tools = JsonArray(request.tools.map { it.compact() }),
-            last = messages.last(),
+            // In the model's raw text a copied mark can't be told from a real one. So the model never reads one, whoever
+            // wrote the text: the person, an app's description, or something that was saved.
+            system = (listOf(SYSTEM, today) + request.facts).joinToString("\n").unmarked(),
+            messages = JsonArray(messages.dropLast(1)).withoutMarks() as JsonArray,
+            tools = JsonArray(request.tools.map { it.compact() }).withoutMarks() as JsonArray,
+            last = messages.last().withoutMarks(),
         )
     }
 
@@ -83,7 +85,7 @@ object Prompts {
                     addJsonObject {
                         put("type", "tool_response")
                         put("name", call.tool.forModel())
-                        put("response", result.withoutMarks())
+                        put("response", result)
                     }
                 }
             },
@@ -113,7 +115,7 @@ object Prompts {
     }
 }
 
-/** Saved text could hold the marks of a call or of the thinking. With another first sign the model sees only words. */
+/** The marks of a call or of the thinking get another first sign, so that the model sees only words. */
 private fun JsonElement.withoutMarks(): JsonElement = when (this) {
     is JsonObject -> JsonObject(entries.associate { (name, value) -> name.unmarked() to value.withoutMarks() })
     is JsonArray -> JsonArray(map { it.withoutMarks() })
@@ -153,7 +155,10 @@ object CallReader {
         val around = function.replace(answer, "")
         val inside = matches.map { parameter.replace(it.groupValues[2], "") }
         val values = matches.flatMap { match -> parameter.findAll(match.groupValues[2]).map { it.groupValues[2] } }
-        if ((inside + around + values).any { part.containsMatchIn(it) } || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
+        val twice = matches.any { match ->
+            parameter.findAll(match.groupValues[2]).map { it.groupValues[1] }.groupingBy { it }.eachCount().any { it.value > 1 }
+        }
+        if (twice || (inside + around + values).any { part.containsMatchIn(it) } || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
         val calls = matches.map { match ->
             val name = match.groupValues[1].trim().replaceFirst("__", "/")
             val fields = tools.find { it.name == name }?.inputs?.get("properties") as? JsonObject

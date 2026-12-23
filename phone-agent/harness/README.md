@@ -1,7 +1,8 @@
 # The assistant's harness
 
 The loop around the small model on the phone, in plain Kotlin without Android or a model runtime, so the same code can
-run on a phone and on a laptop. **No model is connected yet.** The plan is in
+run on a phone and on a laptop. A model file runs behind
+`Runtime`; so far only on a laptop, through `phone-agent/eval/model_server.py`. The plan is in
 [brief 012](../../docs/product/briefs/012-on-device-harness.md).
 
 | File | What it does |
@@ -9,6 +10,7 @@ run on a phone and on a laptop. **No model is connected yet.** The plan is in
 | `Agent.kt` | The loop: search, ask the model, check, run, give the result back. At most four rounds and one correction. |
 | `Checks.kt` | Six checks in code before a call runs: known tool, the app that was named, fitting values, an item that was shown, a day and a number that were said. |
 | `DateFinder.kt` | Finds "last Friday" in a sentence and works out the days it can mean. |
+| `PromptedModel.kt` | Writes the prompt and reads the model's raw text back into calls. |
 
 - A wrong call never runs. The model hears one sentence about what was wrong and doesn't see the wrong call again.
 - If one call of an answer is wrong, none of that answer runs.
@@ -32,6 +34,10 @@ copied, and it isn't a dependency (D-043).
   switched on. Numbers in another script aren't checked, and German or Spanish number words can be stopped wrongly.
 - Days are checked, times of day aren't. Texts and names aren't checked against what was said.
 - "From the 3rd to the 17th" of next month: the 17th is taken for this month's or last month's.
+- Calls are read from the model's raw text. The model never reads the marks of a call in anybody's text, and an answer
+  with a broken or nested call is refused. But a model that is talked into a normal-looking call can still make one. The
+  gateway's permissions and Undo are the protection there. Several changes in one answer are allowed on purpose, because
+  people say two things at once, and each has its own Undo (D-042).
 - The checks can't tell a remark from a wish, which is the model's largest fault.
 
 ## Tests
