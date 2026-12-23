@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -105,6 +107,37 @@ class ScreenTest {
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
         assertNotNull(gateway.activity().single().undoneAt)
+    }
+
+    @Test
+    fun aSavedItemIsFoundChangedAndDeleted() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
+        fixtures.save(gateway, quickLog, "entry", arguments("note" to "Walk\u200B", "value" to 30))
+        launch()
+        click("Command")
+        waitFor("Basic tools")
+        waitFor("Tools from Quick Log")
+
+        find()
+        // The characters that the app hid are visible here too.
+        waitFor("Walk⟦U+200B⟧", scroll = true)
+        clickBelow("Change")
+        typeInto("Number", "45")
+        clickRun()
+        confirm()
+        waitFor("Saved. You can undo this in Activity.", scroll = true)
+
+        find()
+        waitFor("45", scroll = true)
+        clickBelow("Delete")
+        clickRun()
+        confirm()
+        waitFor("Saved. You can undo this in Activity.", scroll = true)
+
+        find()
+        waitFor("Found nothing.", scroll = true)
+        assertEquals(3, gateway.activity(quickLog.appId).size)
     }
 
     @Test
@@ -224,10 +257,8 @@ class ScreenTest {
         launch()
         click("Command")
         click("Add entry")
-        compose.onNodeWithTag("command").performScrollToNode(hasSetTextAction() and hasText("Note"))
-        compose.onNode(hasSetTextAction() and hasText("Note")).performTextInput(note)
-        compose.onNodeWithTag("command").performScrollToNode(hasSetTextAction() and hasText("Number"))
-        compose.onNode(hasSetTextAction() and hasText("Number")).performTextInput("30")
+        typeInto("Note", note)
+        typeInto("Number", "30")
         clickRun()
         waitFor("Change Quick Log?")
         // The buttons work only once the sheet has come to rest.
@@ -262,9 +293,33 @@ class ScreenTest {
         compose.onNode(button).performClick()
     }
 
-    private fun clickRun() {
-        compose.onNodeWithTag("command").performScrollToNode(hasText("Run"))
-        click("Run")
+    private fun clickRun() = clickBelow("Run")
+
+    /** Clicks something further down the Command screen. */
+    private fun clickBelow(text: String) {
+        compose.onNodeWithTag("command").performScrollToNode(hasText(text) and hasClickAction())
+        compose.onNode(hasText(text) and hasClickAction()).performScrollTo()
+        click(text)
+    }
+
+    private fun typeInto(label: String, text: String) {
+        val field = hasSetTextAction() and hasText(label)
+        compose.onNodeWithTag("command").performScrollToNode(field)
+        compose.onNode(field).performTextInput(text)
+    }
+
+    /** Confirm works only after the end of the preview has been on screen. */
+    private fun confirm() {
+        waitFor("Change Quick Log?")
+        repeat(2) { compose.onNodeWithTag("changes").performTouchInput { swipeUp(durationMillis = 100) } }
+        click("Confirm")
+    }
+
+    /** Runs the platform's find tool, whose choice is at the top of the screen. */
+    private fun find() {
+        compose.onNodeWithTag("command").performScrollToIndex(0)
+        click("Find Entry")
+        clickRun()
     }
 
     /** @param scroll also looks further down the Command screen, whose list only makes the rows in view. */
