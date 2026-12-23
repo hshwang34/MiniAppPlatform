@@ -262,3 +262,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Let the mini-app draw its own preview: Looks nicer, but cannot be trusted
 
 **Why:** Confirmation is the main protection between the assistant and saved data. Deletions come first, and hidden characters are made visible.
+
+## D-022: Use Blue pencil as the design direction
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The platform needs one look for making apps, trusting them and approving what the assistant wants to change. Three directions were drawn with the same eight screens.
+
+- **Blue pencil: anything undecided is drawn in blue and turns solid when approved** (chosen): One rule covers sketches, builds and assistant changes, but blue can't be used for anything else
+- Plain words: the screen is a sentence with words you can tap: Strong for voice and approvals, but harder to scan and translate
+- Clear case: every app has a see-through back showing its data and access: Strong for trust, but harder to keep fast and readable
+
+**Why:** It makes approval easy to see and leaves mini-apps free to look different. Exact colors, sizes and timings stay a draft until tried on a real phone.
