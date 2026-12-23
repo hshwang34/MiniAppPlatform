@@ -1,19 +1,20 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { cleanMarkup } from '../browser/markup.ts';
 import { BASE, KIT_FOLDER } from '../browser/pictures.ts';
 import type { Mockup } from './mockup.ts';
 
 /** Moves between screens and keeps what was typed or ticked. It is ours, and the only code in the page. */
 const TAP = `(() => {
+  const clean = ${cleanMarkup};
   const { screens } = JSON.parse(document.getElementById('mockup').textContent);
   const shown = new Map(screens.map(({ id, title, html }) => {
     const part = document.createElement('main');
-    part.innerHTML = html;
+    part.append(clean(html).content);
     part.dataset.screen = id;
     part.hidden = true;
     part.setAttribute('aria-label', title);
-    document.body.append(part);
     return [id, part];
   }));
   const go = (id) => {
@@ -24,13 +25,7 @@ const TAP = `(() => {
     const id = event.target.closest('[data-go]')?.dataset.go;
     if (shown.has(id)) go(id);
   });
-  // Links never leave the page, whatever address they have.
-  for (const kind of ['click', 'auxclick']) {
-    document.addEventListener(kind, (event) => {
-      if (event.composedPath().some((part) => ['a', 'area'].includes(part.localName))) event.preventDefault();
-    }, true);
-  }
-  document.addEventListener('submit', (event) => event.preventDefault());
+  document.body.append(...shown.values());
   go(screens[0].id);
 })();`;
 
@@ -38,7 +33,7 @@ const hash = (text: string) => `'sha256-${createHash('sha256').update(text).dige
 
 /**
  * One file with a mockup that can be tapped. Its rules allow only the script above, by its hash, and no network. So
- * nothing the AI wrote can run, load or send anything.
+ * nothing the AI wrote can run, load or send anything. The rules don't cover links, so the script leaves their addresses out.
  */
 export async function tappable({ name, screens, css }: Mockup): Promise<string> {
   const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css'), 'utf8'), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'), 'base64')]);

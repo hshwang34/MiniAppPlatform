@@ -7,6 +7,7 @@ import { chromium } from 'playwright';
 import { Ai } from '../src/ai/ai.ts';
 import { MockupChat, MOCKUP_LIMITS } from '../src/mockup/chat.ts';
 import { change, type Mockup } from '../src/mockup/mockup.ts';
+import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
 
@@ -149,7 +150,12 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   // Our check refuses this kind of content. The page has to hold without it too.
   const hostile = `</script><script>window.bad = 1</script><img src="http://127.0.0.1:${(server.address() as AddressInfo).port}/x.png" onerror="window.bad = 1">`;
   const link = `<svg width="200" height="60"><a><set attributeName="href" to="http://127.0.0.1:${(server.address() as AddressInfo).port}/"/><text y="30">Leave</text></a></svg>`;
-  await page.setContent(await tappable(mockup('One', [YEAR, { ...DAY, html: DAY.html + link + hostile }])));
+  // Names like these can stand in front of the page's own functions, and <use> hides a link from its events.
+  const shadows = '<img name="body"><img name="addEventListener"><form name="createElement"><input name="attributes"></form>'
+    + `<svg width="200" height="60"><defs><a id="l" href="http://127.0.0.1:${(server.address() as AddressInfo).port}/"><text y="30">Hidden</text></a></defs><use href="#l"/></svg>`;
+  page.setDefaultTimeout(3000);
+  await page.setContent(await tappable(mockup('One', [{ ...YEAR, html: YEAR.html + shadows }, { ...DAY, html: DAY.html + link + hostile }])));
+  assert.equal(await page.locator('[href], use, form, [name]:not(meta)').count(), 0);
   assert.equal(await page.locator('h1:visible').innerText(), 'My year');
   await page.getByText('Today').first().click();
   await page.locator('input:visible').check();
@@ -162,4 +168,33 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   assert.equal(await page.locator('h1:visible').innerText(), 'Today', 'a link leads nowhere');
   assert.equal(await page.evaluate(() => (window as { bad?: number }).bad), undefined);
   assert.equal(asked, 0);
+});
+
+test('only known elements and attributes are accepted, whatever tricks surround them', async () => {
+  const out = 'https://other.example';
+  const refused = [
+    `<p>x</p><a href="${out}">x</a>`,
+    `<p>x</p><img name="body"><a href="${out}">x</a>`,
+    `<p>x</p><img name="querySelectorAll"><img name="createElement"><a href="${out}">x</a>`,
+    '<p>x</p><form name="body"><input name="attributes"><input name="localName"></form>',
+    `<p>x</p><svg><defs><a id="l" href="${out}"><text>x</text></a></defs><use href="#l"/></svg>`,
+    `<p>x</p><svg><a><animate attributeName="href" values="${out}"/><text>x</text></a></svg>`,
+    `<p>x</p><svg><a xlink:href="${out}"><text>x</text></a></svg>`,
+    '<p>x</p><math><mi>x</mi></math>',
+    `<p>x</p><img src="${out}/x.png">`,
+    '<p onclick="x()">x</p>',
+    '<p style="color:red">x</p>',
+  ];
+  const fine = '<h1 id="t" class="big">Hi</h1><section aria-labelledby="t"><label for="i">Name</label><input id="i" type="text" placeholder="Me" value="a">'
+    + '<label><input type="radio" name="mood" checked> Calm</label><select><option selected>One</option></select><details open><summary>More</summary><p>Text</p></details>'
+    + '<svg viewBox="0 0 10 10" width="48" height="48" role="img" aria-label="Dot"><defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs><circle cx="5" cy="5" r="4" fill="url(#g)" stroke-width="1"/><path d="M0 0L5 5"/></svg>'
+    + '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></section>';
+  const check = async (html: string) => (await drawScreens([{ id: 'one', html }], '', AbortSignal.timeout(20_000))).problems;
+  assert.deepEqual(await check(fine), []);
+  const found = await Promise.all([refused.slice(0, 4), refused.slice(4, 8), refused.slice(8)].map(async (part) => {
+    const all: [string, string][] = [];
+    for (const html of part) all.push([html, (await check(html)).join()]);
+    return all;
+  }));
+  for (const [html, problems] of found.flat()) assert.match(problems, /can't be used/, html);
 });

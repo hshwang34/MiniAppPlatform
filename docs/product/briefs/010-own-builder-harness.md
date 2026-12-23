@@ -281,7 +281,7 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 ## Engineering decisions (filled in by the lead while building)
 - The mockup conversation runs inside the builder and not in the sandbox, because its two tools can't reach files, commands or the network. The full build on Pi will need its own security review.
 - One look at the picture goes back to the AI with each round, so that it sees what the person saw.
-- Mockups are checked twice: before they are shown, and by the rules of the page they are shown in.
+- A mockup may use only elements and attributes from a list of allowed ones. The check refuses the rest before drawing anything, and the page that shows it leaves them out again. A list of forbidden ones was tried first, and reviews kept finding ways around it.
 - Submitting gives the same plan and layout that Studio's build takes today, so step 4 doesn't change the build.
 - *Proposed:* a request that finds the wrong tool is reported and tried again, but doesn't stop the app.
 - *Proposed:* the assistant check is in the shared checks, so it works with every agent.

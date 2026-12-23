@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Web } from '../build.ts';
 import { FakeGateway } from '../gateway/fake.ts';
+import { cleanMarkup } from './markup.ts';
 import { AppBrowser, firstLine, within, type AppPage } from './browser.ts';
 
 export const KIT_FOLDER = join(import.meta.dirname, '../../template/src/kit');
@@ -58,7 +59,7 @@ export function drawSketches(sketches: Sketch[], signal: AbortSignal): Promise<{
   });
 }
 
-const MAX_LINKS = 200;
+const MAX_NAMED = 20;
 
 /**
  * Draws every screen of a mockup and checks that it holds nothing but a picture of an app: no code, no way out of the
@@ -67,34 +68,25 @@ const MAX_LINKS = 200;
 export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[] }> {
   return withBrowser(signal, async (browser) => {
     const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css')), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'))]);
-    const drawn = await Promise.all(screens.map(async ({ id, html }) => {
+    // Looked at before anything is drawn, so that what is refused is never even opened.
+    const looked = await browser.inEmptyPage<{ refused: string[]; links: string[] }[]>(
+      `${JSON.stringify(screens.map((s) => s.html))}.map((html) => { const { refused, links } = (${cleanMarkup})(html); return { refused, links }; })`);
+    const drawn = await Promise.all(screens.map(async ({ id, html }, i) => {
+      const { refused, links } = looked[i]!;
+      const problems = [
+        ...refused.map((what) => `${what} can't be used.`),
+        ...links.filter((to) => !screens.some((s) => s.id === to)).slice(0, MAX_NAMED).map((to) => `data-go="${to}" leads to no screen.`),
+      ];
+      if (problems.length) return { id, links, problems, png: undefined };
       const web: Web = new Map([['index.html', page(html)], ['theme.css', theme], ['instrument-sans.woff2', font], ['sketch.css', Buffer.from(BASE + css)]]);
       try {
         return await onPage(browser, web, async (app) => {
-          const found = await within(5000, app.page.evaluate((most) => {
-            const inside = [...document.body.querySelectorAll('*')];
-            const banned = new Set(['script', 'style', 'link', 'meta', 'base', 'iframe', 'frame', 'object', 'embed', 'portal', 'template',
-              // These could give a link an address after this check.
-              'set', 'animate', 'animateMotion', 'animateTransform']);
-            return {
-              empty: !document.body.innerText.trim(),
-              elements: [...new Set(inside.map((e) => e.localName).filter((n) => banned.has(n)))],
-              attributes: [...new Set(inside.flatMap((e) => [...e.attributes]).filter((a) => /^on|^(style|action|formaction|srcdoc|srcset|ping|target)$/.test(a.localName)
-                || (['href', 'src'].includes(a.localName) && !/^(#|data:image\/)/.test(a.value))).map((a) => a.name))],
-              links: [...new Set(inside.map((e) => e.getAttribute('data-go')).filter((v) => v !== null))].slice(0, most),
-            };
-          }, MAX_LINKS));
-          const problems = [
-            ...app.problems,
-            ...(found.empty ? ['It shows no text.'] : []),
-            ...found.elements.map((n) => `<${n}> can't be used.`),
-            ...found.attributes.map((n) => `The attribute ${n} can't be used like this.`),
-            ...found.links.filter((to) => !screens.some((s) => s.id === to)).map((to) => `data-go="${to}" leads to no screen.`),
-          ];
-          return { id, links: found.links, problems, png: problems.length ? undefined : await app.page.screenshot({ timeout: 5000 }) };
+          const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));
+          const problems = [...app.problems, ...(empty ? ['It shows no text.'] : [])];
+          return { id, links, problems, png: problems.length ? undefined : await app.page.screenshot({ timeout: 5000 }) };
         });
       } catch (error) {
-        return { id, links: [], problems: [firstLine(error)], png: undefined };
+        return { id, links, problems: [firstLine(error)], png: undefined };
       }
     }));
     const problems = drawn.flatMap((d) => d.problems.map((p) => `Screen "${d.id}": ${p}`));
