@@ -434,7 +434,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Save simple changes, ask before deletions and several items: Catches the bigger mistakes first, but still interrupts
 - Ask before every change: Safest, but slow, and it interrupts whatever is on screen
 
-**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
+**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Built on 2026-12-23, and tried by typing with real Claude in the emulator.
 
 ## D-037: Use the Board as the homepage
 
@@ -471,3 +471,18 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
 
 **Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.
+
+## D-040: Try LFM3 1.7B first for the assistant on the phone, with MiniCPM5 2B as the backup
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** The assistant should work with a small model on the phone, inside an agent loop of our own. With 100 apps there may be 2,000 tools. The model has to pick the right one from a few, fill it in, and do nothing when none fits.
+
+- **LFM3 1.7B first, MiniCPM5 2B as the backup** (chosen): The two highest published tool scores of the models we compared (71 and 63 to 67 on BFCL v4). LFM3 is trained to search for tools. Both need about 2 GB of memory
+- Only models with an open license, so MiniCPM5 2B first: Nobody is excluded, but it lists only English and Chinese, and has no training for searching tools that we know of
+- Gemma 4 E2B: Needs the least memory, about 1.7 GB, but in an outside study it acted on 87% of the requests that it should have refused
+- Qwen3.5 2B: Open license, but a lower tool score (44) and about 3.2 GB of memory
+
+**Why:** The owner chose these two candidates on 2026-12-23, after a comparison of published results. Neither has been run by us. Most scores come from the makers of the models, and an outside, partial run of the same test gave LFM3 54. Our own test of 30 requests decides whether either is good enough. LFM3 has a license of its own that excludes commercial use by companies with 10 million dollars or more in yearly revenue. So the model stays a separate download that can be replaced, and is never part of this repository.
+
+**Evidence:** [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B), [Outside test of LFM3](https://huggingface.co/fabriciocarraro/LFM3-1.7B-BR), [MiniCPM5 2B](https://huggingface.co/openbmb/MiniCPM5-2B), [Study of small models in a home](https://arxiv.org/abs/2610.09021), [Study of choosing among 70 tools](https://arxiv.org/abs/2609.18672)
