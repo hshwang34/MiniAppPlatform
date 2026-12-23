@@ -24,7 +24,8 @@ const MAX_AT_ONCE = 4;
 const FIELDS = new Set(['model', 'messages', 'system', 'tools', 'tool_choice', 'metadata', 'max_tokens', 'thinking',
   'context_management', 'output_config', 'stream', 'temperature', 'stop_sequences']);
 const COUNTED = ['model', 'messages', 'system', 'tools', 'tool_choice', 'thinking', 'output_config'];
-const BLOCKS = new Set(['text', 'image', 'thinking', 'redacted_thinking', 'tool_use', 'tool_result', 'tool_reference']);
+// No tool_reference: it stands for a whole tool, and the docs don't say whether a token count includes that.
+const BLOCKS = new Set(['text', 'image', 'thinking', 'redacted_thinking', 'tool_use', 'tool_result']);
 const BETAS = new Set(['claude-code-20250219', 'interleaved-thinking-2025-05-14', 'context-management-2025-06-27',
   'per-turn-control-2026-07-01', 'mid-conversation-tool-changes-2026-07-01', 'thinking-token-count-2026-05-13',
   'effort-2025-11-24', 'thinking-display-updates-2026-08-18']);
@@ -61,9 +62,16 @@ function checked(body: Buffer, models: string[]): Fields | undefined {
     && models.includes(request.model as string)
     && (request.tools === undefined || (Array.isArray(request.tools)
       && request.tools.every((t) => isObject(t) && (t.type === undefined || t.type === 'custom'))))
+    && (request.context_management === undefined || onlyClears(request.context_management))
     && (request.system === undefined || plain(request.system))
     && (request.messages === undefined || (Array.isArray(request.messages) && request.messages.every((m) => isObject(m) && plain(m.content))));
   return good ? request as Fields : undefined;
+}
+
+/** Clearing old content makes a request smaller. Other edits, such as a summary, are extra work that costs money. */
+function onlyClears(management: unknown): boolean {
+  return isObject(management) && Object.keys(management).every((name) => name === 'edits') && Array.isArray(management.edits)
+    && management.edits.every((edit) => isObject(edit) && typeof edit.type === 'string' && edit.type.startsWith('clear_'));
 }
 
 function plain(content: unknown): boolean {
@@ -142,7 +150,7 @@ export async function startRelay(options: RelayOptions) {
 
   /**
    * Sets aside the most this request can cost. Every request is counted first, which is free. Its size in bytes
-   * says too little: a small picture or a reference to a tool can stand for thousands of tokens.
+   * says too little: a small picture can stand for thousands of tokens.
    */
   async function setAside(request: Fields, body: Buffer, headers: IncomingHttpHeaders, signal: AbortSignal) {
     const model = request.model as string;

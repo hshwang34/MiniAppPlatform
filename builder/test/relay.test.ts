@@ -83,7 +83,10 @@ test('a request cannot use a way out that the API itself offers', async (t) => {
     { model: MODEL, tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] },
     says(page), says({ type: 'tool_result', tool_use_id: 'x', content: [page] }), { model: MODEL, system: [page] },
     says({ type: 'image', source: { type: 'file', file_id: 'x' } }), says({ type: 'document', source: { type: 'url', url: 'https://other.example' } }),
-    says({ type: 'something_new' }), { model: MODEL, messages: [{ role: 'user', content: { type: 'text' } }] },
+    says({ type: 'something_new' }), says({ type: 'tool_reference', tool_name: 'a' }),
+    says({ type: 'tool_result', tool_use_id: 'x', content: [{ type: 'tool_reference', tool_name: 'a' }] }),
+    ...[{ edits: [{ type: 'compact_20260112' }] }, { edits: [{ type: 'clear_tool_uses_20250919' }, { type: 'compact_20260112' }] }, { edits: [{}] }, { edits: {} }, { edits: [], other: 1 }, []]
+      .map((context_management) => ({ model: MODEL, context_management })), { model: MODEL, messages: [{ role: 'user', content: { type: 'text' } }] },
   ];
   for (const body of bad) assert.equal(await send(relay.port, '/v1/messages', { body: JSON.stringify(body) }), 403, JSON.stringify(body));
   for (const body of bad.filter((b) => 'model' in b && !('max_tokens' in b) && Object.keys(b).length > 1)) {
@@ -92,7 +95,7 @@ test('a request cannot use a way out that the API itself offers', async (t) => {
   assert.equal(await send(relay.port, '/v1/messages', { body: 'not json' }), 403);
   assert.deepEqual(sent, []);
   const good = JSON.stringify({
-    max_tokens: 16_000, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }],
+    max_tokens: 16_000, context_management: { edits: [{ type: 'clear_thinking_20251015', keep: 'all' }, { type: 'clear_tool_uses_20250919' }] }, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }],
     ...says({ type: 'text', text: 'x' }, { type: 'tool_result', tool_use_id: 'x', content: [{ type: 'image', source: { type: 'base64', data: '' } }] }),
   });
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
@@ -286,13 +289,12 @@ test('asking for the longer cache reserves its higher price', async (t) => {
   assert.ok(budget.spentUsd > mostUsd(MODEL, 1105, 1000));
 });
 
-test('the reservation follows the count, not the size, for content that grows', async (t) => {
+test('the reservation follows the count, not the size, for a picture', async (t) => {
   const { seen, relay, budget } = await fakeApi(t, {}, (response) => { response.end(); });
   seen.tokens = 50_000;
   const picture = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } };
-  for (const block of [picture, { type: 'tool_reference', tool_name: 'large' }]) {
+  for (const content of [[picture], [{ type: 'tool_result', tool_use_id: 'x', content: [picture] }]]) {
     const before = budget.spentUsd;
-    const content = [{ type: 'tool_result', tool_use_id: 'x', content: [block] }];
     await send(relay.port, '/v1/messages', { body: JSON.stringify({ model: MODEL, max_tokens: 1000, messages: [{ role: 'user', content }] }) });
     near(budget.spentUsd - before, mostUsd(MODEL, 50_000 * 1.05 + 1000, 1000));
   }
