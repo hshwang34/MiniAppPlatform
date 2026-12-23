@@ -14,7 +14,7 @@
   "shortlist": {"share": "ordinary", "words": "poor"},
   "veto": {"share": "ordinary", "words": "poor"},
   "vote": {"share": "ordinary", "words": "good"},
-  "vote_result": {"share": "ordinary", "words": "good"},
+  "vote_result": {"share": "overlap", "words": "good", "same": ["reel-memory/vote_result"]},
   "meaning": {"share": "ordinary", "words": "poor"},
   "with_surname": {"share": "ordinary", "words": "good"},
   "initials_check": {"share": "ordinary", "words": "good"},

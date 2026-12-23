@@ -24,7 +24,7 @@
   "got_it": {"share": "ordinary", "words": "poor"},
   "clear_bought": {"share": "ordinary", "words": "good"},
   "walk_order": {"share": "ordinary", "words": "good"},
-  "box_label": {"share": "ordinary", "words": "good"},
+  "box_label": {"share": "overlap", "words": "good", "same": ["box-map/box_label"]},
   "give_box": {"share": "unusual", "words": "good"},
   "soup_swap": {"share": "unusual", "words": "good"},
   "freezer_burn": {"share": "unusual", "words": "poor"},

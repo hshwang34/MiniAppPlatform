@@ -18,7 +18,7 @@
   "next_shift": {"share": "ordinary", "words": "good"},
   "ask_swap": {"share": "ordinary", "words": "good"},
   "who_could": {"share": "ordinary", "words": "good"},
-  "who_owes": {"share": "ordinary", "words": "good"},
+  "who_owes": {"share": "overlap", "words": "good", "same": ["split-nest/who_owes"]},
   "hours": {"share": "ordinary", "words": "poor"},
   "overtime": {"share": "ordinary", "words": "poor"},
   "overtime_left": {"share": "ordinary", "words": "good"},

@@ -8,7 +8,7 @@
   "change-telling": {"share": "ordinary", "words": "platform"},
   "delete-telling": {"share": "ordinary", "words": "platform"},
   "find-character": {"share": "ordinary", "words": "platform"},
-  "add-character": {"share": "ordinary", "words": "platform"},
+  "add-character": {"share": "overlap", "words": "platform", "same": ["shelf-life/add_character"]},
   "change-character": {"share": "ordinary", "words": "platform"},
   "delete-character": {"share": "ordinary", "words": "platform"},
   "find-story_wish": {"share": "unusual", "words": "platform"},

@@ -26,7 +26,7 @@
   "gone_quiet": {"share": "ordinary", "words": "good"},
   "whose_move": {"share": "ordinary", "words": "poor"},
   "friends_in": {"share": "ordinary", "words": "good"},
-  "postcard": {"share": "unusual", "words": "good"},
+  "postcard": {"share": "overlap", "words": "good", "same": ["stamp-page/postcard"]},
   "awkward": {"share": "unusual", "words": "good"},
   "let_go": {"share": "unusual", "words": "good"},
   "friendship_age": {"share": "unusual", "words": "good"},

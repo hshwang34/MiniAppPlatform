@@ -18,7 +18,7 @@
   "join_ideas": {"share": "ordinary", "words": "good"},
   "shift_key": {"share": "ordinary", "words": "good"},
   "chords_for": {"share": "ordinary", "words": "good"},
-  "rhymes": {"share": "ordinary", "words": "poor"},
+  "rhymes": {"share": "overlap", "words": "poor", "same": ["word-pocket/rhymes"]},
   "syllables": {"share": "ordinary", "words": "good"},
   "sounds_like": {"share": "ordinary", "words": "good"},
   "maybe_stolen": {"share": "unusual", "words": "good"},

@@ -20,7 +20,7 @@
   "delete-mishap": {"share": "unusual", "words": "platform"},
   "seat_view": {"share": "ordinary", "words": "poor"},
   "best_seat": {"share": "ordinary", "words": "good"},
-  "leave_home": {"share": "ordinary", "words": "good"},
+  "leave_home": {"share": "overlap", "words": "good", "same": ["school-run/leave_home"]},
   "interval_drinks": {"share": "ordinary", "words": "good"},
   "what_i_wore": {"share": "unusual", "words": "poor"},
   "cheap_tip": {"share": "ordinary", "words": "good"},

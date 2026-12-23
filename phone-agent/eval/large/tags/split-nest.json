@@ -11,7 +11,7 @@
   "add-housemate": {"share": "ordinary", "words": "platform"},
   "change-housemate": {"share": "ordinary", "words": "platform"},
   "delete-housemate": {"share": "ordinary", "words": "platform"},
-  "who_owes": {"share": "ordinary", "words": "good"},
+  "who_owes": {"share": "overlap", "words": "good", "same": ["shift-swap/who_owes"]},
   "settle_up": {"share": "ordinary", "words": "poor"},
   "quick_split": {"share": "ordinary", "words": "good"},
   "away_days": {"share": "ordinary", "words": "good"},

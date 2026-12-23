@@ -8,6 +8,7 @@ new rule in the schema can't be skipped without anybody noticing.
 
 import datetime
 import json
+import math
 import re
 import sys
 import unicodedata
@@ -47,7 +48,7 @@ def _characters(kind: str) -> str:
 
 def _is(value: Any, kind: str) -> bool:
     if kind in ("number", "integer"):
-        return type(value) in (int, float) and (kind == "number" or value == int(value))
+        return type(value) in (int, float) and math.isfinite(value) and (kind == "number" or value == int(value))
     return type(value) is _TYPES[kind]
 
 

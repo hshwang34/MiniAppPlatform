@@ -7,10 +7,10 @@
   "add-deadline": {"share": "overlap", "words": "platform", "same": ["exam-ladder/add-deadline"]},
   "change-deadline": {"share": "overlap", "words": "platform", "same": ["exam-ladder/change-deadline"]},
   "delete-deadline": {"share": "overlap", "words": "platform", "same": ["exam-ladder/delete-deadline"]},
-  "find-source": {"share": "ordinary", "words": "platform"},
-  "add-source": {"share": "ordinary", "words": "platform"},
-  "change-source": {"share": "ordinary", "words": "platform"},
-  "delete-source": {"share": "ordinary", "words": "platform"},
+  "find-source": {"share": "overlap", "words": "platform", "same": ["quote-keeper/find-source"]},
+  "add-source": {"share": "overlap", "words": "platform", "same": ["quote-keeper/add-source"]},
+  "change-source": {"share": "overlap", "words": "platform", "same": ["quote-keeper/change-source"]},
+  "delete-source": {"share": "overlap", "words": "platform", "same": ["quote-keeper/delete-source"]},
   "words_written": {"share": "ordinary", "words": "good"},
   "bead_string": {"share": "unusual", "words": "good"},
   "bead_colour": {"share": "unusual", "words": "poor"},
@@ -28,7 +28,7 @@
   "last_backup": {"share": "ordinary", "words": "good"},
   "working_title": {"share": "ordinary", "words": "poor"},
   "stuck": {"share": "ordinary", "words": "good"},
-  "banned_word": {"share": "unusual", "words": "good"},
+  "banned_word": {"share": "overlap", "words": "good", "same": ["word-pocket/add-banned"]},
   "check_text": {"share": "ordinary", "words": "good"},
   "to_thank": {"share": "ordinary", "words": "good"}
 }

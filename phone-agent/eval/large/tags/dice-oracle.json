@@ -1,6 +1,6 @@
 {
-  "find-decision": {"share": "ordinary", "words": "platform"},
-  "add-decision": {"share": "ordinary", "words": "platform"},
+  "find-decision": {"share": "overlap", "words": "platform", "same": ["meeting-bingo/find-decision"]},
+  "add-decision": {"share": "overlap", "words": "platform", "same": ["meeting-bingo/add-decision"]},
   "change-decision": {"share": "ordinary", "words": "platform"},
   "delete-decision": {"share": "ordinary", "words": "platform"},
   "find-choice_list": {"share": "ordinary", "words": "platform"},

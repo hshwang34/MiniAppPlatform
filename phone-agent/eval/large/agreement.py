@@ -15,7 +15,7 @@ from typing import Any
 
 import dataset
 from dataset import SIDES
-from outcome import call_matches, same
+from outcome import same
 
 
 def rows() -> list[dict[str, Any]]:
@@ -28,17 +28,26 @@ def _tools(answer: Any) -> Any:
 
 
 def _values_fit(wanted: dict[str, Any], got: dict[str, Any]) -> bool:
-    """Both sides are labels here, so either may say that any words are fine or give several choices."""
-    known = wanted.get("values", {}) | wanted.get("may", {})
+    """
+    Both sides are labels here, so either may say that any words are fine or give several choices. Two labels also agree
+    when one looks for a whole title and the other for a part of it. For an answer, outcome.py is stricter about that.
+    """
+    must, may = (_plain_names(wanted.get(part, {})) for part in ("values", "may"))
+    known = must | may
     plain: dict[str, Any] = {}
-    for name, value in (got.get("values", {})).items():
+    for name, value in _plain_names(got.get("values", {})).items():
         if isinstance(value, dict):
-            options = value.get("oneOf") or [known.get(name, known.get(f"{name}-contains"))]
+            options = value.get("oneOf") or [known.get(name)]
             value = next((v for v in options if v is not None and same(v, known.get(name, v))), options[0])
             if isinstance(value, dict):
                 value = (value.get("oneOf") or ["any"])[0]
         plain[name] = value
-    return call_matches(wanted, {"tool": got["tool"], "values": plain})
+    return wanted["tool"] == got["tool"] and must.keys() <= plain.keys() <= known.keys() and all(
+        same(value, known[name]) for name, value in plain.items())
+
+
+def _plain_names(values: dict[str, Any]) -> dict[str, Any]:
+    return {name.removesuffix("-contains"): value for name, value in values.items()}
 
 
 def agreed(first: list[Any], second: list[Any]) -> str:

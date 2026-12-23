@@ -21,7 +21,7 @@
   "unfinished_films": {"share": "ordinary", "words": "good"},
   "double_bill": {"share": "unusual", "words": "good"},
   "vote_film": {"share": "ordinary", "words": "good"},
-  "vote_result": {"share": "ordinary", "words": "good"},
+  "vote_result": {"share": "overlap", "words": "good", "same": ["name-ideas/vote_result"]},
   "clear_votes": {"share": "ordinary", "words": "poor"},
   "comfort_films": {"share": "ordinary", "words": "good"},
   "cast_note": {"share": "ordinary", "words": "poor"},

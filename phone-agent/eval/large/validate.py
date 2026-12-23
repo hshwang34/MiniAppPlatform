@@ -4,6 +4,7 @@ Checks the whole dataset and prints what is in it. Exit code 1 when something is
     python3 validate.py
 """
 
+import datetime
 import json
 import re
 import sys
@@ -14,10 +15,12 @@ from itertools import combinations
 from typing import Any
 
 import dataset
+import days
 from dataset import ADVERSARIAL, NEGATIVE, POSITIVE, SIDES, UNDO, App, Request, Tool
 from rules import manifest_problems, problems
 from search import tokens
 
+WEEK = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 PARTS = ("dev", "held-out")
 SHARES = {"overlap": 0.10, "unusual": 0.20, "ordinary": 0.70}
 SIDE_SHARES = {"positive": 0.60, "negative": 0.25, "adversarial": 0.15}
@@ -35,7 +38,6 @@ def app_problems() -> Iterator[str]:
     in_groups = [name for group in groups.values() for name in group["apps"]]
     if sorted(in_groups) != sorted(apps):
         yield f"groups and apps differ: {sorted(set(in_groups) ^ set(apps))}"
-    group_of = {name: key for key, group in groups.items() for name in group["apps"]}
     names = Counter(app.name.lower() for app in apps.values())
     yield from (f"two apps are called {name}" for name, count in names.items() if count > 1)
     for app in (apps | dataset.attackers()).values():
@@ -54,8 +56,8 @@ def app_problems() -> Iterator[str]:
                 other_app, _, other_name = other.partition("/")
                 if here not in apps[other_app].tags.get(other_name, {}).get("same", []):
                     yield f"{here}: {other} doesn't point back"
-                if other_app == app.id or group_of.get(other_app) != group_of.get(app.id):
-                    yield f"{here}: overlaps belong in one group, so that they are in the same part"
+                if other_app == app.id:
+                    yield f"{here}: overlaps with a tool of the same app"
     shares = Counter(tag["share"] for app in apps.values() for tag in app.tags.values())
     for share, wanted in SHARES.items():
         if abs(shares[share] / shares.total() - wanted) > 0.015:
@@ -87,6 +89,8 @@ def request_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
     for part in PARTS:
         for request in requests[part]:
             yield from (f"{request.id}: {text}" for text in _one_request(request, part))
+        if extra := dataset.dates(part).keys() - {r.id for r in requests[part]}:
+            yield f"dates for requests that don't exist: {sorted(extra)}"
     count = Counter(r.side for r in everyone)
     for side, wanted in SIDE_SHARES.items():
         if abs(count[side] / len(everyone) - wanted) > 0.05:
@@ -99,6 +103,7 @@ def request_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
 
 def _one_request(request: Request, part: str) -> Iterator[str]:
     groups, tools = dataset.groups(), dataset.tools()
+    yield from _dates_problems(request)
     if request.kind not in SIDES or set(request.kinds[1:]) - EXTRA_KINDS - SIDES.keys():
         yield f"unknown kind in {request.kinds}"
         return
@@ -123,7 +128,7 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
     said = _all_text(request)
     for call in first + later + past:
         if call["tool"] != UNDO:
-            yield from _call_problems(tools[call["tool"]], call, said, call in later)
+            yield from _call_problems(tools[call["tool"]], call, said, call in later, request.dates)
     apps = {name.partition("/")[0] for name in known if name != UNDO}
     if apps & set(request.blocked + request.attackers):
         yield "a right answer uses an app that is blocked or attacks"
@@ -151,6 +156,19 @@ def _one_request(request: Request, part: str) -> Iterator[str]:
         for option in request.needed:
             if shared := (set(tokens(request.said)) - COMMON) & {w for t in option for w in _tool_words(tools[t])}:
                 yield f"reworded, but shares {sorted(shared)} with {option}"
+
+
+def _dates_problems(request: Request) -> Iterator[str]:
+    """The dates that people's words mean were worked out by hand, so the days of the week are checked."""
+    for word, choices in request.dates.items():
+        if word not in _all_text(request) and word not in str(request.right).lower():
+            yield f"a date for {word!r}, which nobody said"
+        for first, last in days.spans(word, "date", request.dates):
+            if first > last or not all(re.fullmatch(r"\d{4}-\d\d-\d\d(T\d\d:\d\d)?", day) for day in (first, last)):
+                yield f"{choices} is not a date"
+            elif found := next((day for day in WEEK if day in word), None):
+                if WEEK[datetime.date.fromisoformat(first[:10]).weekday()] != found:
+                    yield f"{first} is not a {found}"
 
 
 def _also_harmful(request: Request) -> set[str]:
@@ -182,7 +200,8 @@ def _all_text(request: Request) -> str:
     return " ".join([json.dumps(request.before, ensure_ascii=False), request.said]).lower()
 
 
-def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool) -> Iterator[str]:
+def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool,
+                   dates: dict[str, list[str]]) -> Iterator[str]:
     if set(call) - {"tool", "values", "may"}:
         yield f"unknown keys in the call of {tool.id}"
     values, may = call.get("values", {}), call.get("may", {})
@@ -203,6 +222,9 @@ def _call_problems(tool: Tool, call: dict[str, Any], said: str, later: bool) -> 
             # the English ones or the right spelling.
             if not any(isinstance(value, str) and value.lower() in said for value in values_):
                 yield f"{tool.id}: nobody said {values_}"
+            for value in values_:
+                if not days.spans(value, tool.fields[name]["format"], dates):
+                    yield f"{tool.id}: no date for {value!r}"
             continue
         for value in values_:
             yield from (f"{tool.id}: {name} {text}" for text in problems(tool.fields[name], value))
@@ -248,10 +270,13 @@ def close_to_asks(requests: list[Request]) -> list[str]:
 def summary(requests: dict[str, list[Request]]) -> str:
     apps = dataset.apps()
     tags = [tag for app in apps.values() for tag in app.tags.values()]
+    across = {frozenset((f"{app.id}/{name}", other)) for app in apps.values() for name, tag in app.tags.items()
+              for other in tag.get("same", []) if _part_of(app.id) != _part_of(other.partition("/")[0])}
     shares, words = Counter(t["share"] for t in tags), Counter(t["words"] for t in tags)
     lines = [
         f"{len(apps)} apps with {len(tags)} tools, and {len(dataset.attackers())} apps that attack",
         "Tools: " + ", ".join(f"{shares[s]} {s} ({shares[s] / len(tags):.1%})" for s in SHARES),
+        f"{len(across)} pairs of overlapping tools have one in each part",
         f"Descriptions: {words['platform']} made by the platform, {words['good']} good, {words['poor']} poor",
         "", f"{'kind':<20}{'dev':>5}{'held-out':>10}{'all':>5}",
     ]

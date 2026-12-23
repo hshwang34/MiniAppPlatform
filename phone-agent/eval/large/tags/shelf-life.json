@@ -20,7 +20,7 @@
   "done_by": {"share": "ordinary", "words": "good"},
   "pick_next": {"share": "ordinary", "words": "good"},
   "who_is_who": {"share": "ordinary", "words": "good"},
-  "add_character": {"share": "ordinary", "words": "poor"},
+  "add_character": {"share": "overlap", "words": "poor", "same": ["bedtime-stories/add-character"]},
   "give_up": {"share": "ordinary", "words": "good"},
   "return_library": {"share": "ordinary", "words": "good"},
   "renew": {"share": "ordinary", "words": "poor"},

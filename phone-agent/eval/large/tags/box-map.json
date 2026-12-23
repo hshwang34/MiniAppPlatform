@@ -19,7 +19,7 @@
   "still_out": {"share": "ordinary", "words": "good"},
   "merge_boxes": {"share": "ordinary", "words": "good"},
   "empty_box": {"share": "ordinary", "words": "good"},
-  "box_label": {"share": "ordinary", "words": "good"},
+  "box_label": {"share": "overlap", "words": "good", "same": ["sunday-pot/box_label"]},
   "set_season": {"share": "ordinary", "words": "poor"},
   "season_swap": {"share": "ordinary", "words": "good"},
   "box_opened": {"share": "ordinary", "words": "poor"},

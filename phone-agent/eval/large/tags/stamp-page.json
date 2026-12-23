@@ -21,7 +21,7 @@
   "days_in_country": {"share": "ordinary", "words": "good"},
   "passport_ok": {"share": "ordinary", "words": "good"},
   "empty_pages": {"share": "ordinary", "words": "poor"},
-  "postcard": {"share": "ordinary", "words": "good"},
+  "postcard": {"share": "overlap", "words": "good", "same": ["long-time-no-see/postcard"]},
   "postcard_arrived": {"share": "ordinary", "words": "good"},
   "border_story": {"share": "unusual", "words": "good"},
   "two_at_once": {"share": "unusual", "words": "good"},

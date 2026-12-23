@@ -21,14 +21,14 @@
   "who_drives": {"share": "ordinary", "words": "good"},
   "swap_turns": {"share": "ordinary", "words": "good"},
   "fair_share": {"share": "ordinary", "words": "good"},
-  "leave_home": {"share": "ordinary", "words": "good"},
+  "leave_home": {"share": "overlap", "words": "good", "same": ["stub-box/leave_home"]},
   "bag_check": {"share": "ordinary", "words": "poor"},
   "sign_form": {"share": "ordinary", "words": "good"},
   "not_coming": {"share": "ordinary", "words": "poor"},
   "may_collect": {"share": "ordinary", "words": "good"},
   "back_seat_vote": {"share": "unusual", "words": "good"},
   "seat_order": {"share": "unusual", "words": "good"},
-  "overheard": {"share": "unusual", "words": "poor"},
+  "overheard": {"share": "overlap", "words": "poor", "same": ["quote-keeper/add-overheard"]},
   "gate_talk": {"share": "unusual", "words": "good"},
   "ride_game": {"share": "unusual", "words": "good"}
 }
