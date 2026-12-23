@@ -1,0 +1,14 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.iso.denied">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+  <application android:label="Isolation denied" android:usesCleartextTraffic="true">
+    <processes>
+      <deny-permission android:name="android.permission.INTERNET"/>
+      <process android:process="dev.miniapp.iso.denied"/>
+      <process android:process=":voice"><allow-permission android:name="android.permission.INTERNET"/></process>
+    </processes>
+    <activity android:name="dev.miniapp.iso.PageActivity" android:exported="true"/>
+    <activity android:name="dev.miniapp.iso.CompanionActivity" android:exported="true" android:process=":voice"/>
+  </application>
+</manifest>
