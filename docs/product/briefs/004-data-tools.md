@@ -1,0 +1,64 @@
+# 004: Basic data tools for every mini-app
+
+**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+
+## Problem
+Most requests are simple: add, find, change or delete a saved item. Today each app's own code must provide those tools, so the platform has to start a hidden page first. That is slow, can fail, and pauses the app that is open.
+
+## Who it's for
+People who talk to the assistant about their mini-apps, and the coding agent, which no longer has to write these tools for each app.
+
+## What success looks like
+"Add a black jacket" works while Closet Agent is closed, without running any of its code. The person still approves the change and can undo it.
+
+## What you'll see
+1. **Command screen:** each app has a row of basic tools, and a separate row with the app's own tools.
+2. **Find:** results appear as cards with a Change and a Delete button, and Next page when there are more.
+3. **An open mini-app:** shows a change made by the assistant as soon as it is confirmed or undone.
+
+## Product rules
+- Every data type gets the four basic tools unless its app opts out.
+- They follow the same rules as an app's own tools: access, preview, confirmation, expiry, history, limits and undo.
+- The person can always see whether a tool comes from the platform or the app.
+- Two different apps cannot have names that look the same.
+
+## Acceptance criteria
+- [ ] With an app closed, its items can be found, added, changed and deleted, and none of its code runs.
+- [ ] Finding needs read access. Adding, changing and deleting need change access.
+- [ ] Turning access off while a basic tool runs drops its result, even if access is on again.
+- [ ] Nothing is saved before confirmation, and every confirmed change can be undone.
+- [ ] A change or deletion is refused if the item changed since it was found.
+- [ ] An app can opt a data type out of all or some basic tools. Changing this in an update turns assistant access off.
+- [ ] An app cannot use the name of a basic tool.
+- [ ] Items can be filtered by text, number, yes or no, and date, and sorted by one field or by time.
+- [ ] Reading page by page gives every item that was there all along exactly once in time order, and says when something changed on the way.
+- [ ] A mini-app can read 366 saved days.
+- [ ] An open mini-app is not paused by a basic tool, and shows the new data after a confirmed change.
+- [ ] A different app whose name looks the same as an installed one is refused with a clear reason.
+- [ ] Packages made before this change still install and work.
+
+## Out of scope
+AI and voice, searching across apps, totals and averages, several items in one basic tool call, searching inside lists and groups, and visual design.
+
+## Open product questions
+None. Proposed decisions are listed in the build report.
+
+## Risks
+- An app may have rules for its data that the platform does not know, such as "one entry per day". Its developer has to opt out.
+- The assistant sees two ways to add an item when an app also has its own tool for it.
+
+## Engineering decisions
+- **Made from the manifest, not stored.** The tools for a data type are `find-`, `add-`, `change-` and `delete-` plus its name. An app's own names cannot contain a hyphen, so a clash is impossible and needs no check at install.
+- **One write path.** Basic tools use the same session, staging and confirmation as app tools. Only the step that would start a page differs.
+- **Opt-out:** `"basicTools": ["find", "add"]` in a data type lists what is allowed, and `[]` allows none. Without it, all four are on. It is part of the data type, so changing it counts as a change to what the person agreed to.
+- **Extra inputs** such as `_id`, `_limit` and `price-min` use characters that a field name cannot have.
+- **Change** takes only the fields to change. `_remove` empties optional ones. Fields the app did not declare are kept, but cannot be set.
+- **Dates:** a text field can now declare `"format": "date"` or `"date-time"`. The platform then checks the value on every save and offers from and to filters. Times are compared as moments, so different time zones work. Text without a format gets no range filter.
+- **Finding** looks at each item of the type at most once, within the existing limit of 10,000 items or 8 MB per app. A result holds at most 50 items or 64 KB, and an item is never cut.
+- **Text:** equals is exact, and contains ignores capitals. Sorting ignores capitals and uses the first 100 characters.
+- **Cursors** hold the values of the last item, not a count, so adding and deleting do not move the next page. They work only for the same request. They are not secret or signed, because they cannot reach anything the request could not reach without them.
+- **Changes between pages:** in time order nothing is missed or repeated, because the time an item was added never changes. When sorting by a field, an edited item can move past the cursor. In both cases the result says `changed: true` if anything in the app changed since the first page.
+- **Items added in the same millisecond** are ordered by their random id. One session gives its items different times, so they keep their order.
+- **Results are untrusted.** The platform's own sentence contains no text from the app. The assistant gets the data unchanged and separately, and the screen shows it in boxes with hidden characters marked.
+- **Change event:** the page gets `notifications/records/changed` after a confirmed change or an undo in its own app. It does not get one for its own saves, which could cause endless loops, or for other apps, whose use is private.
+- **Quick Log** now reads all pages and listens for the event. It is version 2, so that it installs over version 1.

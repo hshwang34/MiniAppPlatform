@@ -78,4 +78,4 @@ None. The product rules above are proposals that approval would accept.
 - **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
 - **Updates** need the same signer and a higher version. If the tools, data types or access changed, assistant access turns off.
 - **Confirm needs the whole preview.** The button works only after the end of the list has been on screen. Deletions come first, and a count written by the platform stays beside the buttons.
-- **Not covered yet:** a second app may use the name of an installed one, or letters that look alike.
+- **Not covered yet:** a second app may use letters from another alphabet that look like an installed app's name. Since 004, a name that is the same apart from capitals, spaces or hidden characters is refused.
