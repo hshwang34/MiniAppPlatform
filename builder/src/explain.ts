@@ -1,5 +1,7 @@
 import type { Problem } from './source.ts';
 
+const MAX_TEXT = 300;
+
 /** What the person is asked when an app can't pass its checks: one problem and at most two ways on (D-025). */
 export interface Decision {
   problem: string;
@@ -38,4 +40,22 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
     case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
     default: return ask("I couldn't finish building it.", again, 'Make a simpler version');
   }
+}
+
+/** Said while the agent repairs something. */
+export function fixing(problems: Problem[]): string {
+  const code = ['rules', 'types', 'build'].includes(problems[0]?.group ?? 'build');
+  return `${code ? 'There is a mistake in the code.' : explain(problems).problem} Fixing that now.`;
+}
+
+/** Said after the final checks: what was really tried in the finished app, in the names the agent gave. */
+export function tried(scenario: Uint8Array): string {
+  const { scenarios } = JSON.parse(Buffer.from(scenario).toString()) as { scenarios: { name: string }[] };
+  const names = scenarios.map(({ name }) => ` ${name.trim().replace(/\.$/, '')}.`);
+  let text = 'Tried in the app, and it works:';
+  for (const [i, name] of names.entries()) {
+    if (text.length + name.length > MAX_TEXT - 20) return `${text} And ${names.length - i} more.`;
+    text += name;
+  }
+  return text;
 }

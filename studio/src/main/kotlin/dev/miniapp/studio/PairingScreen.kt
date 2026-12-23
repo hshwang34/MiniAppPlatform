@@ -82,6 +82,8 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                 } else if (state.step == PairingStep.NOT_FOUND || state.step == PairingStep.SOMETHING_ELSE) {
                     MainButton("Try again", pairing::check)
                 }
+                // Something else may have answered for a while, so the code can still be the right one.
+                if (state.needsCode && state.hasToken) QuietButton("Try again", pairing::check)
                 if (state.hasToken || state.step == PairingStep.NOT_FORGOTTEN) {
                     QuietButton("Unpair this phone", pairing::unpair)
                     Support("Your apps and conversations stay on this phone. To go on with them, pair it again.")

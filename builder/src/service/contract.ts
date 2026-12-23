@@ -53,7 +53,7 @@ const schema = JSON.parse(readFileSync(join(import.meta.dirname, '../../contract
 const ajv = new Ajv2020({ allowUnionTypes: true, validateFormats: false }).addSchema(schema, 'api');
 
 /** Checks a request against the same schema that Studio uses. */
-export function parse<T>(kind: 'startProject' | 'sendMessage' | 'choose' | 'cancel', body: unknown): T {
+export function parse<T>(kind: 'hello' | 'startProject' | 'sendMessage' | 'choose' | 'cancel', body: unknown): T {
   if (!ajv.validate(`api#/$defs/${kind}`, body)) throw new ApiError('bad_request', ajv.errorsText(undefined, { dataVar: 'body' }).slice(0, 300));
   return body as T;
 }

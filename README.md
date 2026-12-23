@@ -2,7 +2,7 @@
 
 An open-source Android platform where you describe an app, an agent codes it, and one voice agent can use everything you make.
 
-**Status:** stage 1, the gateway, works in the Android emulator with one hand-made mini-app, Quick Log. The [builder](builder/README.md) can check, sign and update mini-apps, but it is not connected to an AI model yet. That is next.
+**Status:** a prototype that works in the Android emulator and hasn't been tried on a real phone. You can describe an app in Studio, install it, and use it through the assistant. Claude has built one app this way, Life in Pixels, through the [builder](builder/README.md) on a computer. In Studio itself, only prepared answers have been tried so far. The [assistant](voice-agent/README.md) runs on prepared answers too: no real speech or AI yet.
 
 - [Architecture](architecture/index.html)
 - [Decision log](docs/product/DECISIONS.md)
@@ -37,7 +37,7 @@ adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 
 Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
 
-**Make an app** opens Studio in the companion app, which is not finished yet. Until a computer can be paired, Studio offers a demo with prepared answers. A message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+**Make an app** opens Studio in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
 A release build trusts no key yet, so it cannot install packages.
 

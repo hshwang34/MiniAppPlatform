@@ -84,7 +84,7 @@ test('Claude writes in its folder, uses the tools of the job, and goes on with a
   assert.equal(last.type === 'finished' && last.reason, 'done', JSON.stringify(last));
   assert.equal(await readFile(join(work.folder, 'src/App.tsx'), 'utf8'), 'made by the agent');
   assert.deepEqual(looked, [{ at: 'the screen' }]);
-  assert.deepEqual(events.slice(0, -1), [{ type: 'progress', text: 'Writing App.tsx' }, { type: 'progress', text: 'All done.' }]);
+  assert.deepEqual(events.slice(0, -1), [{ type: 'progress', text: 'Working on the screen' }, { type: 'progress', text: 'All done.' }]);
   assert.deepEqual(programs(work), []);
 
   const all = JSON.stringify(api.sent);
@@ -101,6 +101,21 @@ test('Claude writes in its folder, uses the tools of the job, and goes on with a
   assert.ok(latest.includes('The request.') && latest.includes('Fix it.'), 'the second round knows the first');
   assert.ok(again.last.type === 'finished' && again.last.reason === 'done');
   assert.ok(Math.abs(again.last.costUsd - (work.budget.spentUsd - spent)) < 1e-9, 'each round reports only its own cost');
+});
+
+test('Claude is told the date where the person is, not the one in UTC', async (t) => {
+  const before = process.env.TZ;
+  t.after(() => { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; });
+  // At any moment, at least one of these has another date than UTC.
+  for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+    process.env.TZ = zone;
+    const today = new Intl.DateTimeFormat('en-CA').format();
+    const api = scripted(() => []);
+    await play(new ClaudeAgent(api.upstream), await job(t));
+    const sent = JSON.stringify(api.sent);
+    assert.deepEqual([...new Set(sent.match(/Today's date is [\d-]+/g))], [`Today's date is ${today}`], zone);
+    assert.ok(!sent.includes(zone), 'where the person lives is not sent');
+  }
 });
 
 test('limits, a refused key and a stop end the program before the result is given', async (t) => {
