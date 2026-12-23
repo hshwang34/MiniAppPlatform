@@ -114,6 +114,18 @@ class HttpBuilderConnectionTest {
     }
 
     @Test
+    fun `an event without an end is stopped, and many small ones are not`() = test {
+        server.enqueue(stream("data: " + "x".repeat(300 * 1024)))
+        assertUnreachable { connection.events("p_1", 0).toList() }
+
+        val event = """data: {"type":"progress","id":1,"step":"building","text":"${"x".repeat(1_000)}"}"""
+        server.enqueue(stream("$event\n\n".repeat(400)))
+        var seen = 0
+        assertUnreachable { connection.events("p_1", 0).collect { seen++ } }
+        assertEquals(400, seen)
+    }
+
+    @Test
     fun `each refusal has its own meaning`() = test {
         fun error(code: String) = """{"error":{"code":"$code","message":"For a log"}}"""
         for ((status, code, expected) in listOf(
