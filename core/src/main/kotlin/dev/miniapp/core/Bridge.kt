@@ -2,6 +2,9 @@ package dev.miniapp.core
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -16,6 +19,9 @@ import kotlinx.serialization.json.putJsonObject
 /** Receives text from one mini-app page and returns the reply to send, if any. */
 interface MessageHandler {
     suspend fun onMessage(text: String): String?
+
+    /** Messages to send to the page without being asked. */
+    val outgoing: Flow<String> get() = emptyFlow()
 }
 
 /**
@@ -24,6 +30,8 @@ interface MessageHandler {
  * Nothing in a message can name an app: [session] alone decides whose data is used.
  */
 class ScreenBridge(private val session: AppSession) : MessageHandler {
+
+    override val outgoing: Flow<String> = session.changedElsewhere.map { RECORDS_CHANGED }
 
     override suspend fun onMessage(text: String): String? {
         val message = SafeJson.parseObject(text, MAX_MESSAGE_CHARS)
@@ -54,30 +62,20 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
     }
 
     private suspend fun run(method: String, params: JsonObject): JsonElement? = when (method) {
-        "records/list" -> {
-            val records = session.reader.list(params.requireText("type"), params.number("limit")?.toInt() ?: 50)
-            buildJsonObject { putJsonArray("records") { records.forEach { add(it.toJson()) } } }
-        }
+        "records/list" -> session.reader.list(
+            params.requireText("type"),
+            params.number("limit")?.toInt() ?: 50,
+            params["cursor"]?.takeIf { it !is JsonNull }?.let { params.requireText("cursor") },
+        ).toJson()
         "records/get" -> session.reader.get(params.requireText("id")).toJson()
-        "records/create" -> requireWriter().create(params.requireText("type"), params.requireObject("data")).toJson()
-        "records/update" -> requireWriter().update(
+        "records/create" ->
+            session.requireWriter().create(params.requireText("type"), params.requireObject("data")).toJson()
+        "records/update" -> session.requireWriter().update(
             params.requireText("id"), params.requireNumber("expectedVersion"), params.requireObject("data"),
         ).toJson()
         "records/delete" ->
-            requireWriter().delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()
+            session.requireWriter().delete(params.requireText("id"), params.requireNumber("expectedVersion")).toJson()
         else -> null
-    }
-
-    private fun requireWriter() = session.writer
-        ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
-
-    private fun Record.toJson() = buildJsonObject {
-        put("id", id)
-        put("type", type)
-        put("version", version)
-        put("createdAt", createdAt)
-        put("updatedAt", updatedAt)
-        put("data", data)
     }
 
     private fun RecordChange.toJson() = buildJsonObject {
@@ -110,6 +108,9 @@ class ScreenBridge(private val session: AppSession) : MessageHandler {
 
     companion object {
         const val MAX_MESSAGE_CHARS = 256 * 1024
+
+        /** Tells the page to read its data again. */
+        const val RECORDS_CHANGED = """{"jsonrpc":"2.0","method":"notifications/records/changed"}"""
         private const val PARSE_ERROR = -32700
         private const val METHOD_NOT_FOUND = -32601
         private const val INTERNAL_ERROR = -32603
@@ -178,6 +179,21 @@ class ToolCall internal constructor(
         /** Sent by the page when its tools can be called, as in MCP. */
         const val READY = "notifications/initialized"
     }
+}
+
+private fun Record.toJson() = buildJsonObject {
+    put("id", id)
+    put("type", type)
+    put("version", version)
+    put("createdAt", createdAt)
+    put("updatedAt", updatedAt)
+    put("data", data)
+}
+
+internal fun RecordPage.toJson() = buildJsonObject {
+    putJsonArray("records") { records.forEach { add(it.toJson()) } }
+    if (nextCursor != null) put("nextCursor", nextCursor)
+    if (changed) put("changed", true)
 }
 
 private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.takeIf { it.isString }?.content

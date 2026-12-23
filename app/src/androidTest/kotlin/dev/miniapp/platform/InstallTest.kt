@@ -35,9 +35,10 @@ class InstallTest {
         val model = model()
         withContext(Dispatchers.Main) { model.install(save(platform.packageOf("quick-log"))) }
         val apps = withTimeout(10_000) { model.apps.filterNotNull().first { it.isNotEmpty() } }
-        assertEquals("Quick Log", apps.single().name)
+        assertEquals("Quick Log", apps.single().app.name)
         assertNull(model.problem.value)
-        platform.deleteFiles(apps.single())
+        assertEquals(0, apps.single().savedItems)
+        platform.deleteFiles(apps.single().app)
     }
 
     @Test

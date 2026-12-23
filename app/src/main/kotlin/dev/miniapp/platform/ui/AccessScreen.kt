@@ -1,14 +1,16 @@
 package dev.miniapp.platform.ui
 
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +24,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
+import dev.miniapp.platform.Shortcuts
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -35,7 +41,10 @@ import kotlinx.coroutines.sync.withLock
 data class AppAccess(val app: InstalledApp, val manifest: Manifest, val assistant: AssistantAccess)
 
 @HiltViewModel
-class AccessViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
+class AccessViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val gateway: Gateway,
+) : PlatformViewModel() {
     val access = MutableStateFlow<AppAccess?>(null)
 
     /** Fair, so taps are saved in the order they were made. */
@@ -58,6 +67,13 @@ class AccessViewModel @Inject constructor(private val gateway: Gateway) : Platfo
         }
     }
 
+    fun addShortcut(app: InstalledApp) = attempt {
+        if (!Shortcuts.requestPin(context, app)) throw Refusal(
+            RefusalCode.PHONE_UNSUPPORTED,
+            "Your home screen app doesn't support shortcuts.",
+        )
+    }
+
     private suspend fun refresh(appId: String) {
         val app = gateway.app(appId)
         access.value = AppAccess(app, Manifest.parse(app.manifestText), gateway.assistantAccess(appId))
@@ -73,24 +89,34 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
     PlatformScaffold("Access", navigation) { padding ->
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(padding),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.L.dp),
         ) {
             ProblemCard(problem, model::dismissProblem)
             val current = access ?: return@Column
-            Text("What ${current.app.name} can use", style = MaterialTheme.typography.titleMedium)
-            if (current.manifest.access.isEmpty()) Text("Nothing on this phone.")
-            for (request in current.manifest.access) Text("Its own saved data. The developer says: ${request.reason}")
-            Text("It can't use the internet, your files or other mini-apps.")
-
-            Text("What the assistant can do", style = MaterialTheme.typography.titleMedium)
-            Choice("Read ${current.app.name}", "Lets commands see what is saved in it.", current.assistant.read) { on ->
-                model.set(appId) { it.copy(read = on) }
+            val name = current.app.name
+            Panel {
+                Heading("What the assistant can do")
+                Choice("Can read $name", "It can see what is saved in it.", current.assistant.read) { on ->
+                    model.set(appId) { it.copy(read = on) }
+                }
+                HorizontalDivider()
+                Choice(
+                    "Can suggest changes",
+                    "You approve each one before it is saved. The basic change and delete tools also need " +
+                        "the switch above.",
+                    current.assistant.change,
+                ) { on -> model.set(appId) { it.copy(change = on) } }
             }
-            Choice(
-                "Propose changes",
-                "You still confirm every change before it is saved.",
-                current.assistant.change,
-            ) { on -> model.set(appId) { it.copy(change = on) } }
+            Panel {
+                Heading("What $name can use")
+                if (current.manifest.access.isEmpty()) Text("Nothing on this phone.")
+                for (request in current.manifest.access) {
+                    Text("Its own saved data. The developer says: ${request.reason}")
+                }
+                Support("It can't use the internet, your files or other mini-apps.")
+            }
+            QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
+            Support("Version ${current.app.version}")
         }
     }
 }
@@ -98,12 +124,14 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
 @Composable
 private fun Choice(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange),
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = Space.S.dp),
+        horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+        Column(Modifier.weight(1f)) {
             Text(title)
-            Text(detail, style = MaterialTheme.typography.bodySmall)
+            Support(detail)
         }
         Switch(checked = on, onCheckedChange = null)
     }

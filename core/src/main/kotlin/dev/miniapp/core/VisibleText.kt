@@ -18,6 +18,14 @@ internal fun visiblePair(before: String, after: String): Pair<String, String> {
     return escape(before, strict) to escape(after, strict)
 }
 
+/** The first part of safe text, without cutting through a character or a code such as `⟦U+200B⟧`. */
+internal fun String.start(max: Int): String {
+    if (length <= max) return this
+    val end = if (this[max - 1].isHighSurrogate()) max - 1 else max
+    val code = lastIndexOf('⟦', end - 1)
+    return substring(0, if (code >= 0 && indexOf('⟧', code) >= end) code else end)
+}
+
 /** What is left when hidden differences are ignored. */
 internal fun looks(text: String): String = buildString {
     for (c in Normalizer.normalize(text, Normalizer.Form.NFKC).codePoints()) {

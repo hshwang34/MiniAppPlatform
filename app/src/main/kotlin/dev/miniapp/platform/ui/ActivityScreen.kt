@@ -10,15 +10,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Card
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,38 +73,51 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
     val problem by model.problem.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    PlatformScaffold("Activity", navigation, main = true) { padding ->
+    PlatformScaffold("Activity", navigation) { padding ->
         // Outside the list, so it is visible however far down the person has scrolled.
-        Column(Modifier.padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(horizontal = Space.L.dp)) {
             ProblemCard(problem, model::dismissProblem)
-            if (apps.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                FilterChip(shownApp == null, { model.show(null) }, { Text("All apps") })
-                for (app in apps) FilterChip(shownApp == app.appId, { model.show(app.appId) }, { Text(app.name) })
+            if (apps.size > 1) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+                    ChoiceChip("All apps", shownApp == null) { model.show(null) }
+                    for (app in apps) ChoiceChip(app.name, shownApp == app.appId) { model.show(app.appId) }
+                }
             }
         }
-        LazyColumn(contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (receipts?.isEmpty() == true) item { Text("Changes will show up here.") }
+        LazyColumn(contentPadding = padding) {
+            if (receipts?.isEmpty() == true) item {
+                Text("No changes yet. Anything you or the assistant saves shows up here, with Undo.")
+            }
             items(receipts.orEmpty(), key = { it.changeId }) { receipt ->
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(receipt.appName, style = MaterialTheme.typography.titleMedium)
-                        for (change in receipt.changes) Text("${change.kind.verb(future = false)} ${change.typeTitle}")
-                        val who = when (receipt.actor) {
-                            Actor.TOUCH -> "In the app"
-                            Actor.ASSISTANT -> "Assistant, with ${receipt.toolLabel}. You confirmed it"
-                        }
-                        val time = DateUtils.formatDateTime(
-                            context, receipt.savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
-                        )
-                        Text("$who · $time", style = MaterialTheme.typography.bodySmall)
-                        if (receipt.undoneAt != null) Text("Undone")
-                        else TextButton(onClick = { model.undo(receipt) }) { Text("Undo") }
-                    }
-                }
+                val time = DateUtils.formatDateTime(
+                    context, receipt.savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                )
+                Entry(receipt, time) { model.undo(receipt) }
+                HorizontalDivider()
             }
             if (shownApp == null && receipts.orEmpty().size >= Gateway.MAX_HISTORY) {
                 item { Text("Older changes are not shown here. Choose an app to see all of its changes.") }
             }
         }
     }
+}
+
+@Composable
+private fun Entry(receipt: ReceiptSummary, time: String, onUndo: () -> Unit) = Column(
+    Modifier.fillMaxWidth().padding(vertical = Space.M.dp),
+    verticalArrangement = Arrangement.spacedBy(Space.XS.dp),
+) {
+    val changes = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        for (change in changes) Text(change, style = MaterialTheme.typography.titleSmall)
+        Text(receipt.appName)
+        val who = when (receipt.actor) {
+            Actor.TOUCH -> "By you, in the app"
+            Actor.ASSISTANT -> "By the assistant. You approved it"
+        }
+        Support("$who · $time")
+        receipt.tool?.let { Support(it.describe(receipt.appName)) }
+    }
+    if (receipt.undoneAt != null) Text("Undone")
+    else SmallButton("Undo", onUndo, "Undo. ${changes.first()}, ${receipt.appName}")
 }

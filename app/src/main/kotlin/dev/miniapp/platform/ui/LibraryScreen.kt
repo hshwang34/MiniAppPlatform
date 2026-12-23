@@ -4,20 +4,29 @@ import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,9 +37,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
-import dev.miniapp.core.Refusal
-import dev.miniapp.core.RefusalCode
-import dev.miniapp.platform.Shortcuts
+import dev.miniapp.platform.R
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +46,8 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withContext
 
+data class LibraryApp(val app: InstalledApp, val savedItems: Int)
+
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -46,11 +55,13 @@ class LibraryViewModel @Inject constructor(
     private val reader: PackageReader,
 ) : PlatformViewModel() {
     /** Null until the first load. */
-    val apps = MutableStateFlow<List<InstalledApp>?>(null)
+    val apps = MutableStateFlow<List<LibraryApp>?>(null)
     val installing = MutableStateFlow(false)
 
     init {
-        gateway.version.onEach { attempt { apps.value = gateway.apps() } }.launchIn(viewModelScope)
+        gateway.version.onEach {
+            attempt { apps.value = gateway.apps().map { LibraryApp(it, gateway.savedItems(it.appId)) } }
+         }.launchIn(viewModelScope)
     }
 
     fun install(file: Uri) {
@@ -69,13 +80,6 @@ class LibraryViewModel @Inject constructor(
             }
         }
     }
-
-    fun addShortcut(app: InstalledApp) = attempt {
-        if (!Shortcuts.requestPin(context, app)) throw Refusal(
-            RefusalCode.PHONE_UNSUPPORTED,
-            "Your home screen app doesn't support shortcuts.",
-        )
-    }
 }
 
 @Composable
@@ -87,33 +91,75 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
     }
+    val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) GridCells.Fixed(1) else GridCells.Adaptive(150.dp)
 
-    PlatformScaffold("Library", navigation, main = true) { padding ->
-        LazyColumn(contentPadding = padding, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item {
-                Button(onClick = { picker.launch(arrayOf("*/*")) }, enabled = !installing) {
-                    Text(if (installing) "Installing…" else "Install")
-                }
+    PlatformScaffold(
+        "Your apps",
+        navigation,
+        home = true,
+        actions = { IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
+        bottom = {
+            MainButton(
+                if (installing) "Installing…" else "Install a mini-app",
+                onClick = { picker.launch(arrayOf("*/*")) },
+                enabled = !installing,
+            )
+        },
+    ) { padding ->
+        LazyVerticalGrid(
+            columns,
+            contentPadding = padding,
+            horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
+            verticalArrangement = Arrangement.spacedBy(Space.M.dp),
+        ) {
+            if (problem != null) wide { ProblemCard(problem, model::dismissProblem) }
+            if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Install one from a .miniapp file.") }
+            items(apps.orEmpty(), key = { it.app.appId }) { item ->
+                AppTile(
+                    item,
+                    onOpen = { navigation.open(AppRoute(item.app.appId)) },
+                    onAccess = { navigation.open(AccessRoute(item.app.appId)) },
+                )
             }
-            item { ProblemCard(problem, model::dismissProblem) }
-            if (apps?.isEmpty() == true) {
-                item { Text("No mini-apps yet. Tap Install and choose a .miniapp file.") }
-            }
-            items(apps.orEmpty(), key = { it.appId }) { app ->
-                Card(Modifier.fillMaxWidth()) {
-                    Text(
-                        app.name,
-                        Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                    Text("Version ${app.version}", Modifier.padding(horizontal = 16.dp))
-                    Row(Modifier.padding(horizontal = 4.dp)) {
-                        TextButton(onClick = { navigation.navigate(AppRoute(app.appId)) }) { Text("Open") }
-                        TextButton(onClick = { navigation.navigate(AccessRoute(app.appId)) }) { Text("Access") }
-                        TextButton(onClick = { model.addShortcut(app) }) { Text("Add to home") }
-                    }
+            if (apps?.isNotEmpty() == true) wide {
+                Column(
+                    Modifier.clickable(role = Role.Button) { navigation.open(CommandRoute) }
+                        .heightIn(min = Size.TOUCH.dp).padding(vertical = Space.S.dp),
+                ) {
+                    Text("Command", style = MaterialTheme.typography.titleSmall)
+                    Support("Try the assistant's tools by hand. For testing, until voice is ready.")
                 }
             }
         }
     }
 }
+
+private fun LazyGridScope.wide(content: @Composable () -> Unit) =
+    item(span = { GridItemSpan(maxLineSpan) }) { content() }
+
+/** Only what is true and known. A picture has to come from the app itself, which can't supply one yet. */
+@Composable
+private fun AppTile(item: LibraryApp, onOpen: () -> Unit, onAccess: () -> Unit) = Surface(
+    onClick = onOpen,
+    modifier = Modifier.semantics { role = Role.Button },
+    shape = MaterialTheme.shapes.large,
+    color = MaterialTheme.colorScheme.surfaceContainer,
+) {
+    Column(Modifier.heightIn(min = 120.dp).padding(start = Space.L.dp, top = Space.L.dp)) {
+        Column(Modifier.padding(end = Space.L.dp)) {
+            Text(item.app.name, style = MaterialTheme.typography.titleMedium)
+            Support(
+                when (item.savedItems) {
+                    0 -> "Nothing saved yet"
+                    1 -> "1 saved item"
+                    else -> "${item.savedItems} saved items"
+                },
+            )
+        }
+        // Reachable without opening the app, so access can be turned off without running its code.
+        Box(Modifier.align(Alignment.End)) { IconAction(R.drawable.ic_access, "Access for ${item.app.name}", onAccess) }
+    }
+}
+
+/** From here on, a layout made for normal text has to change. */
+internal const val LARGE_TEXT = 1.5f

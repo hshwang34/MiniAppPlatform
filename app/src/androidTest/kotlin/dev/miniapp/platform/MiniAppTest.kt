@@ -265,6 +265,58 @@ class MiniAppTest {
     }
 
     @Test
+    fun anOpenScreenShowsWhatADataToolChangedWithoutBeingPaused() = runBlocking<Unit> {
+        val app = install("quick-log")
+        platform.allow(app, read = true, change = true)
+        platform.save(app, "entry", arguments("note" to "Walk", "value" to 7))
+        val stopped = CompletableDeferred<String>()
+        val open = platform.open(app) { stopped.complete(it) }
+        open.waitForText("Walk")
+
+        val found = platform.gateway.callTool(app.appId, "find-entry", arguments("value-min" to 7))
+        val item = (found as ToolOutcome.Completed).found!!.items.single()
+        val proposed = platform.gateway.callTool(
+            app.appId, "change-entry", arguments("_id" to item.id, "_version" to item.version, "note" to "Swim"),
+        ) as ToolOutcome.NeedsConfirmation
+        platform.gateway.confirm(proposed.change.changeId)
+        open.waitForText("Swim")
+        platform.gateway.undo(proposed.change.changeId)
+        open.waitForText("Walk")
+
+        assertFalse(stopped.isCompleted)
+        open.close()
+    }
+
+    @Test
+    fun aBasicToolAddsAnItemWithoutTheAppsCode() = runBlocking<Unit> {
+        // Probe has no tool of its own that adds and finishes, so only the platform can have done this.
+        val probe = install("probe-app")
+        platform.allow(probe, read = true, change = true)
+        val proposed = platform.gateway.callTool(probe.appId, "add-entry", arguments("note" to "Added", "value" to 7))
+            as ToolOutcome.NeedsConfirmation
+        platform.gateway.confirm(proposed.change.changeId)
+        suspend fun count() =
+            (platform.gateway.callTool(probe.appId, "find-entry", arguments()) as ToolOutcome.Completed)
+                .found!!.items.size
+        assertEquals(1, count())
+        platform.gateway.undo(proposed.change.changeId)
+        assertEquals(0, count())
+    }
+
+    @Test
+    fun anAppReadsAllItsRecordsInPages() = runBlocking<Unit> {
+        val app = install("quick-log")
+        val days = (1..366).map { arguments("note" to "Day $it", "value" to it) }
+        platform.save(app, "entry", *days.toTypedArray())
+        val open = platform.open(app)
+        withTimeout(20_000) { while (open.run("document.querySelectorAll('li').length") != "366") delay(100) }
+        val different = "new Set([...document.querySelectorAll('li span')].map((note) => note.textContent)).size"
+        assertEquals("366", open.run(different))
+        assertEquals("\"Day 366\"", open.run("document.querySelector('li span').textContent"))
+        open.close()
+    }
+
+    @Test
     fun aReadOnlyToolCannotWrite() = runBlocking<Unit> {
         val probe = install("probe-app")
         platform.allow(probe, read = true, change = true)

@@ -32,10 +32,10 @@ node tools/package.mjs miniapps/quick-log
 ```sh
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb push build/packages/dev.miniapp.quick-log-1.miniapp /sdcard/Download/
+adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 ```
 
-Open MiniApps, tap **Install** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access under **Access**.
+Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
 
 A release build trusts no key yet, so it cannot install packages.
 
@@ -54,8 +54,9 @@ The second command needs Quick Log built first (step 2). It tests a separate bui
 - `app/`: the Android app
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
+- `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
 - `tools/`: signing key and packaging scripts
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The app bundles the Instrument Sans font under the [SIL Open Font License](app/src/main/assets/licenses/instrument-sans-OFL.txt).

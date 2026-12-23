@@ -1,6 +1,8 @@
 package dev.miniapp.platform.data
 
 import android.content.Context
+import android.system.Os
+import android.system.OsConstants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.AppFiles
 import dev.miniapp.core.InstalledApp
@@ -25,11 +27,26 @@ class DiskAppFiles @Inject constructor(@ApplicationContext context: Context) : A
             for ((path, bytes) in files) {
                 val file = File(draft, path)
                 file.parentFile!!.mkdirs()
-                file.writeBytes(bytes)
+                // On storage before the database says that the app is installed.
+                file.outputStream().use {
+                    it.write(bytes)
+                    it.fd.sync()
+                }
             }
             target.deleteRecursively()
             if (!draft.renameTo(target)) throw IOException("Could not store the app's files")
+            sync(target.parentFile!!)
         }
+
+    /** Makes a rename inside [folder] last through a power loss. */
+    private fun sync(folder: File) {
+        val descriptor = Os.open(folder.path, OsConstants.O_RDONLY, 0)
+        try {
+            Os.fsync(descriptor)
+        } finally {
+            Os.close(descriptor)
+        }
+    }
 
     override suspend fun deleteOtherRevisions(appId: String, keep: String) = withContext(Dispatchers.IO) {
         File(root, appId).listFiles().orEmpty().filter { it.name != keep }.forEach { it.deleteRecursively() }

@@ -70,6 +70,9 @@ class MiniAppPage private constructor(
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
     private var closed = false
+
+    /** Where the page listens. Known once the page has sent its first message. */
+    private var listener: JavaScriptReplyProxy? = null
     private val gone = CompletableDeferred<Unit>()
     private val storage: WebStorage
 
@@ -112,6 +115,8 @@ class MiniAppPage private constructor(
                 if (reply != null) page.postMessage(reply)
             }
         }
+        // A page that has not sent anything yet has read nothing either, so it misses nothing.
+        scope.launch { handler.outgoing.collect { listener?.postMessage(it) } }
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
@@ -154,6 +159,7 @@ class MiniAppPage private constructor(
         if (closed || !isMainFrame || sourceOrigin.toString() != origin) return
         if (message.type != WebMessageCompat.TYPE_STRING) return
         val text = message.data ?: return
+        listener = page
         if (!inbox.offer(text, page)) stop("This mini-app sent too many requests and was stopped.")
     }
 

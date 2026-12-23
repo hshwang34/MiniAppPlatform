@@ -81,6 +81,23 @@ class TestPlatform(databaseName: String? = null) : Closeable {
         }
     }
 
+    /** Saves through the app's own bridge, as its screen does. */
+    suspend fun save(app: InstalledApp, type: String, vararg records: JsonObject) =
+        save(gateway, app, type, *records)
+
+    suspend fun save(gateway: Gateway, app: InstalledApp, type: String, vararg records: JsonObject) {
+        val session = gateway.openScreen(app.appId)
+        val bridge = ScreenBridge(session)
+        for (data in records) {
+            val reply = bridge.onMessage(
+                arguments("jsonrpc" to "2.0", "id" to 1, "method" to "records/create")
+                    .plus("params" to arguments("type" to type, "data" to data)).let(::JsonObject).toString(),
+            )
+            check("\"result\"" in reply.orEmpty()) { reply.orEmpty() }
+        }
+        session.close()
+    }
+
     override fun close() = database.close()
 
     fun deleteFiles(vararg apps: InstalledApp) {

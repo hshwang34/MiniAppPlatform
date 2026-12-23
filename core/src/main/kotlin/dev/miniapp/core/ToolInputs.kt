@@ -44,7 +44,9 @@ private fun ToolInput.parse(text: String): JsonElement {
     val value = when (type) {
         "string" -> JsonPrimitive(text)
         "integer" -> text.trim().toLongOrNull()?.let { JsonPrimitive(it) }
-        "number" -> text.trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let { JsonPrimitive(it) }
+        // Whole numbers stay whole, so 45 is not saved as 45.0.
+        "number" -> text.trim().toLongOrNull()?.let { JsonPrimitive(it) }
+            ?: text.trim().toDoubleOrNull()?.takeIf { it.isFinite() }?.let { JsonPrimitive(it) }
         "boolean" -> text.trim().toBooleanStrictOrNull()?.let { JsonPrimitive(it) }
         else -> try {
             json.parseToJsonElement(text)

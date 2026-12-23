@@ -1,5 +1,7 @@
 package dev.miniapp.platform.data
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.room3.withReadTransaction
 import androidx.room3.withWriteTransaction
 import dev.miniapp.core.Actor
@@ -10,9 +12,12 @@ import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.Store
+import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
+import dev.miniapp.core.UsedTool
 import javax.inject.Inject
 import kotlinx.serialization.json.Json
 
@@ -23,7 +28,11 @@ class RoomStore @Inject constructor(private val database: PlatformDatabase) : St
 
     override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
         val transaction = RoomTransaction(database.dao())
-        return database.withWriteTransaction { block(transaction) }
+        return database.useWriterConnection {
+            // Room's default can lose the last saves if the phone loses power. "Saved" has to mean saved.
+            it.executeSQL("PRAGMA synchronous = FULL")
+            database.withWriteTransaction { block(transaction) }
+        }
     }
 }
 
@@ -43,8 +52,9 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
         dao.access(appId)?.let { AssistantAccess(it.assistantRead, it.assistantChange) } ?: AssistantAccess()
 
     override suspend fun record(appId: String, id: String) = dao.record(appId, id)?.toRecord()
-    override suspend fun records(appId: String, type: String, limit: Int) =
-        dao.records(appId, type, limit).map { it.toRecord() }
+    override suspend fun records(appId: String, type: String, limit: Int, after: RecordPosition) =
+        dao.records(appId, type, limit, after.createdAt, after.id).map { it.toRecord() }
+    override suspend fun recordStamp(appId: String) = dao.recordStamp(appId)
     override suspend fun recordUsage(appId: String) = dao.recordUsage(appId).toUsage()
 
     override suspend fun receipt(changeId: String) = dao.receipt(changeId)?.toReceipt()
@@ -60,14 +70,17 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
         Record(appId, id, type, version, Json.decodeFromString(data), createdAt, updatedAt)
 
     private fun ReceiptRow.toReceipt() = Receipt(
-        changeId, appId, appName, Actor.valueOf(actor), toolLabel,
+        changeId, appId, appName, Actor.valueOf(actor), usedTool(toolLabel, toolProvider),
         Json.decodeFromString(changes), savedAt, undoneAt,
     )
 
     private fun ReceiptSummaryRow.toSummary() = ReceiptSummary(
-        changeId, appId, appName, Actor.valueOf(actor), toolLabel,
+        changeId, appId, appName, Actor.valueOf(actor), usedTool(toolLabel, toolProvider),
         Json.decodeFromString(labels), savedAt, undoneAt,
     )
+
+    private fun usedTool(label: String?, provider: String?) =
+        label?.let { UsedTool(it, provider?.let(ToolProvider::valueOf)) }
 
     private fun UsageRow.toUsage() = Usage(count, bytes)
 }
@@ -98,7 +111,8 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
             appId = receipt.appId,
             appName = receipt.appName,
             actor = receipt.actor.name,
-            toolLabel = receipt.toolLabel,
+            toolLabel = receipt.tool?.label,
+            toolProvider = receipt.tool?.provider?.name,
             changes = Json.encodeToString(receipt.changes),
             labels = Json.encodeToString(receipt.summary.changes),
             savedAt = receipt.savedAt,

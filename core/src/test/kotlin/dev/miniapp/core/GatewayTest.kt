@@ -133,7 +133,7 @@ class GatewayTest {
         touchCreate(app, "secret")
         allow(app, read = true, change = true)
         toolCode = { call ->
-            val read = call.session.reader.list("note", 1).single().data
+            val read = call.session.reader.list("note", 1).records.single().data
             allow(app, change = true)
             read
         }
@@ -611,7 +611,7 @@ class GatewayTest {
         gateway.openScreen(app.appId).writer!!.create("note", text(value))
 
     private suspend fun texts(app: InstalledApp) = gateway.openScreen(app.appId)
-        .reader.list("note", 100).map { it.data["text"]!!.jsonPrimitive.content }
+        .reader.list("note", 100).records.map { it.data["text"]!!.jsonPrimitive.content }
 
     private fun text(value: String) = JsonObject(mapOf("text" to JsonPrimitive(value)))
 

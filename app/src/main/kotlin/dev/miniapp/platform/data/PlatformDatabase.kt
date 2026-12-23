@@ -1,5 +1,6 @@
 package dev.miniapp.platform.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
@@ -60,6 +61,8 @@ data class ReceiptRow(
     val appName: String,
     val actor: String,
     val toolLabel: String?,
+    /** Null for changes saved before version 2, and for changes made in the app itself. */
+    val toolProvider: String?,
     val changes: String,
     val labels: String,
     val savedAt: Long,
@@ -74,6 +77,7 @@ data class ReceiptSummaryRow(
     val appName: String,
     val actor: String,
     val toolLabel: String?,
+    val toolProvider: String?,
     val labels: String,
     val savedAt: Long,
     val undoneAt: Long?,
@@ -107,9 +111,17 @@ interface PlatformDao {
 
     @Query(
         "SELECT * FROM records WHERE appId = :appId AND type = :type " +
-            "ORDER BY createdAt DESC, rowid DESC LIMIT :limit",
+            "AND createdAt <= :createdAt AND (createdAt < :createdAt OR id < :id) " +
+            "ORDER BY createdAt DESC, id DESC LIMIT :limit",
     )
-    suspend fun records(appId: String, type: String, limit: Int): List<RecordRow>
+    suspend fun records(appId: String, type: String, limit: Int, createdAt: Long, id: String): List<RecordRow>
+
+    // Every save adds a receipt and every undo marks one, so together these change with the data.
+    @Query(
+        "SELECT COALESCE((SELECT changeId FROM receipts WHERE appId = :appId ORDER BY position DESC LIMIT 1), '') " +
+            "|| ':' || COUNT(undoneAt) FROM receipts WHERE appId = :appId",
+    )
+    suspend fun recordStamp(appId: String): String
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM records WHERE appId = :appId")
     suspend fun recordUsage(appId: String): UsageRow
@@ -124,8 +136,8 @@ interface PlatformDao {
     suspend fun receipt(changeId: String): ReceiptRow?
 
     @Query(
-        "SELECT changeId, appId, appName, actor, toolLabel, labels, savedAt, undoneAt FROM receipts " +
-            "WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
+        "SELECT changeId, appId, appName, actor, toolLabel, toolProvider, labels, savedAt, undoneAt " +
+            "FROM receipts WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
     )
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummaryRow>
 
@@ -145,7 +157,8 @@ interface PlatformDao {
 
 @Database(
     entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
-    version = 1,
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao
