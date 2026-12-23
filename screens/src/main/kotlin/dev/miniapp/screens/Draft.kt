@@ -8,25 +8,16 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Size
 
-/** The sign of a draft: blue construction lines that run past the corners. Never used for anything finished. */
+/** The sign of a draft: blue construction lines that run past the corners. Never used for anything finished. [there] fades them out from 1 to 0. */
 @Composable
-fun Modifier.draftFrame(): Modifier {
+fun Modifier.draftFrame(there: Float = 1f): Modifier {
     val color = LocalPlatformColors.current.draftLine
     return drawWithContent {
         drawContent()
-        val over = Size.DRAFT_OVERRUN.dp.toPx()
+        if (there <= 0f) return@drawWithContent
+        val over = Size.DRAFT_OVERRUN.dp.toPx() * there
         val stroke = Size.DRAFT_STROKE.dp.toPx()
-        for (y in listOf(0f, size.height)) drawLine(color, Offset(-over, y), Offset(size.width + over, y), stroke)
-        for (x in listOf(0f, size.width)) drawLine(color, Offset(x, -over), Offset(x, size.height + over), stroke)
-    }
-}
-
-/** Marks where the gallery's rows and columns cross. */
-@Composable
-internal fun Modifier.pins(): Modifier {
-    val color = LocalPlatformColors.current.control
-    return drawWithContent {
-        drawContent()
-        for (x in listOf(0f, size.width / 2, size.width)) drawCircle(color, 2.dp.toPx(), Offset(x, 0f))
+        for (y in listOf(0f, size.height)) drawLine(color, Offset(-over, y), Offset(size.width + over, y), stroke, alpha = there)
+        for (x in listOf(0f, size.width)) drawLine(color, Offset(x, -over), Offset(x, size.height + over), stroke, alpha = there)
     }
 }

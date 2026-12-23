@@ -1,6 +1,7 @@
 package dev.miniapp.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -10,7 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -41,18 +45,21 @@ internal const val LARGE_TEXT = 1.5f
 /**
  * A title, the content and what stays at the bottom. The top bar grows with the text.
  *
+ * @param bar true if the bar with the four places is under this screen.
  * @param onBack null on the first screen, whose title is larger.
  */
 @Composable
 internal fun Frame(
     title: String,
     onBack: (() -> Unit)? = null,
+    bar: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) = Column(
     Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-        .windowInsetsPadding(WindowInsets.safeDrawing),
+        // The keyboard covers the bar, so the taller of the two counts.
+        .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.union(WindowInsets.navigationBars.add(WindowInsets(bottom = barHeight()))) else WindowInsets.safeDrawing),
 ) {
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Space.XS.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconAction(R.drawable.ic_back, "Back", onBack)
@@ -72,8 +79,8 @@ internal fun Frame(
 
 /** Content that scrolls between the title and the bottom. */
 @Composable
-internal fun ColumnScope.Scrolling(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(Space.L.dp), content = content)
+internal fun ColumnScope.Scrolling(modifier: Modifier = Modifier, state: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.weight(1f).fillMaxWidth().verticalScroll(state).padding(Space.L.dp), content = content)
 
 /** Something that rises over the screen. It is part of the same window, so it follows the same text size and colors. */
 @Composable

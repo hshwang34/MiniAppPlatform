@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -56,10 +58,12 @@ import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
+import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Size
 import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import kotlinx.coroutines.flow.first
 
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
 enum class TileStatus { READY, STARTING, CHANGED, UPDATING, STOPPED, DRAFT }
@@ -90,6 +94,7 @@ class HomeActions(
     val open: (String) -> Unit,
     val access: (String) -> Unit,
     val make: () -> Unit,
+    val discover: () -> Unit,
     val history: () -> Unit,
     /** Starts arranging, with one tile selected or none. */
     val arrange: (String?) -> Unit,
@@ -121,18 +126,20 @@ fun HomeScreen(
                 IconAction(R.drawable.ic_activity, "Recent changes", actions.history)
             }
         },
-        bottom = {
-            if (state.arranging) ArrangeBar(state, actions, canResize = !largeText)
-            else MainButton("Make an app", actions.make)
-        },
+        bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize = !largeText) }) else null,
+        bar = !state.arranging,
     ) {
-        Scrolling {
-            if (tiles?.isEmpty() == true) EmptyBoard()
+        val scroll = rememberScrollState()
+        // A new app is last. It is in view before its drawing arrives from the screen where it was made.
+        val new = state.show != null && tiles?.lastOrNull()?.id == state.show
+        LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
+        Scrolling(state = scroll) {
+            if (tiles?.isEmpty() == true) EmptyBoard(actions)
             if (tiles != null) Board(tiles, oneColumn = largeText) { tile, modifier ->
                 val place = tiles.indexOf(tile)
                 Tile(
                     tile, modifier.then(tileMotion(tile.id)), largeText,
-                    show = tile.id == state.show,
+                    show = tile.id == state.show && !new,
                     selected = if (state.arranging) tile.id == state.selected else null,
                     actions = actions,
                     changes = buildList {
@@ -148,13 +155,15 @@ fun HomeScreen(
 }
 
 @Composable
-private fun EmptyBoard() {
+private fun EmptyBoard(actions: HomeActions) {
     Column(
         Modifier.fillMaxWidth().padding(vertical = Space.XL.dp),
         Arrangement.spacedBy(Space.XS.dp),
     ) {
         Heading("Nothing here yet")
-        Support("Describe an app, and it takes its place here.")
+        Text("Find an app someone made, or describe your own. It takes its place here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        MainButton("Look around", actions.discover, Modifier.padding(top = Space.L.dp))
+        QuietButton("Make an app", actions.make, Modifier.padding(top = Space.XS.dp))
     }
 }
 

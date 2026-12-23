@@ -20,6 +20,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
@@ -50,25 +51,51 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.AccessScreen
+import dev.miniapp.screens.AppPageActions
+import dev.miniapp.screens.AppPageScreen
 import dev.miniapp.screens.AppScreen
 import dev.miniapp.screens.AssistantPanel
 import dev.miniapp.screens.AssistantState
 import dev.miniapp.screens.BottomPanel
-import dev.miniapp.screens.BuildScreen
+import dev.miniapp.screens.CareActions
+import dev.miniapp.screens.CareScreen
 import dev.miniapp.screens.ChatActions
-import dev.miniapp.screens.GalleryAppScreen
+import dev.miniapp.screens.CombineScreen
+import dev.miniapp.screens.CombineState
+import dev.miniapp.screens.DiscoverActions
+import dev.miniapp.screens.DiscoverScreen
+import dev.miniapp.screens.DiscoverState
+import dev.miniapp.screens.FixScreen
 import dev.miniapp.screens.HistoryScreen
 import dev.miniapp.screens.HomeActions
 import dev.miniapp.screens.HomeScreen
-import dev.miniapp.screens.LayoutsScreen
-import dev.miniapp.screens.MakeScreen
+import dev.miniapp.screens.MakeStartScreen
+import dev.miniapp.screens.MakerPageScreen
 import dev.miniapp.screens.Notice
-import dev.miniapp.screens.TileStatus
+import dev.miniapp.screens.Place
+import dev.miniapp.screens.PlacesBar
+import dev.miniapp.screens.Pointed
+import dev.miniapp.screens.Reach
+import dev.miniapp.screens.RemixActions
+import dev.miniapp.screens.RemixScreen
+import dev.miniapp.screens.RemixState
+import dev.miniapp.screens.ShareActions
+import dev.miniapp.screens.ShareScreen
+import dev.miniapp.screens.ShareState
 import dev.miniapp.screens.UndoNotice
+import dev.miniapp.screens.Unfinished
+import dev.miniapp.screens.WorkActions
+import dev.miniapp.screens.WorkState
+import dev.miniapp.screens.WorkspaceScreen
+import dev.miniapp.screens.YouActions
+import dev.miniapp.screens.YouScreen
+import dev.miniapp.screens.YouState
+import dev.miniapp.screens.barHeight
 
 class MainActivity : ComponentActivity() {
     val demo by lazy {
-        Demo(lifecycleScope) { window.decorView.performHapticFeedback(HapticFeedbackConstants.CONFIRM) }
+        fun touch(kind: Int): () -> Unit = { window.decorView.performHapticFeedback(kind) }
+        Demo(lifecycleScope, touch(HapticFeedbackConstants.CLOCK_TICK), touch(HapticFeedbackConstants.CONFIRM))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,7 +139,7 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
     val pages = rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
         SharedTransitionLayout {
-            AnimatedContent(demo.screen, transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) }, label = "screen") { screen -> pages.SaveableStateProvider(screen.toString()) {
+            AnimatedContent(demo.screen, transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) }, label = "screen") { screen -> pages.SaveableStateProvider(if (screen == Screen.Discover || screen == Screen.You || screen == Screen.Make) "$screen ${demo.again}" else screen.toString()) {
                 // An app grows out of its tile and returns to it.
                 val grow: @Composable (String) -> Modifier = { id ->
                     Modifier.sharedBounds(
@@ -123,12 +150,18 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
                 Show(demo, screen, grow)
             } }
         }
+        var place by remember { mutableStateOf(Place.HOME) }
+        demo.place?.let { place = it }
+        AnimatedVisibility(
+            demo.place != null, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(240)) { it }, exit = slideOutVertically(tween(200)) { it },
+        ) { PlacesBar(place, demo::goTo, waiting = Place.YOU.takeIf { demo.needs.isNotEmpty() }) }
         val answer = remember { mutableStateOf(AssistantState("", false)) }
         demo.assistant?.let { answer.value = it }
         Rising(demo.assistant != null) {
             AssistantPanel(answer.value, demo::closeAssistant, onSettings = {
                 demo.closeAssistant()
-                demo.go(Screen.Access(LIFE, justMade = false))
+                demo.go(Screen.Access(LIFE))
             })
         }
         var last by remember { mutableStateOf(Notice("", "")) }
@@ -136,7 +169,7 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
         AnimatedVisibility(
             demo.notice != null && demo.assistant == null, Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically(tween(260)) { it } + fadeIn(tween(160)), exit = slideOutVertically(tween(200)) { it } + fadeOut(tween(200)),
-        ) { UndoNotice(last, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = if (demo.screen == Screen.Home) 80.dp else 12.dp)) }
+        ) { UndoNotice(last, demo::undo, Modifier.safeDrawingPadding().padding(start = 16.dp, end = 16.dp, bottom = when { demo.place != null -> barHeight() + 8.dp; demo.screen is Screen.Page || demo.screen is Screen.Care -> 84.dp; else -> 12.dp })) }
         Rising(demo.controls) { Controls(demo) }
     }
 }
@@ -149,42 +182,130 @@ private fun Rising(shown: Boolean, content: @Composable () -> Unit) = AnimatedVi
 @Composable
 private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modifier) {
     val art: @Composable (String) -> Unit = { Widget(demo, it, wide = false) }
-    val making: @Composable () -> Unit = {
-        if (demo.making.base() == PLANTS) PlantsInTheMaking(demo.progress()) else InTheMaking(demo, demo.making, demo.progress())
+    // Apps in Discover can be used where they are. Nothing is kept.
+    val play: @Composable (String) -> Unit = { id ->
+        val design = SHARED.firstOrNull { it.id == id && !it.ownPicture }?.design
+        if (design != null) DesignArt(design, play = true) else Widget(demo, id, wide = true)
     }
+    val badge: @Composable () -> Unit = {
+        val design = demo.made.firstOrNull()?.let { demo.designOf(it.id) }?.copy(form = Form.RING, scale = 1.3f)
+        DesignArt(design ?: Design(Glyph.PERSON, Form.ONE), pad = 6.dp)
+    }
+    val chat = ChatActions(demo::type, demo::dictate, demo::stopDictating, demo::send, demo::photo)
     when (screen) {
         Screen.Home -> HomeScreen(
             demo.home,
             HomeActions(
-                open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it, false)) }, make = demo::make,
-                history = { demo.go(Screen.History) }, arrange = demo::arrange, select = demo::select, move = demo::move,
-                resize = demo::resize, undoStep = demo::undoStep, done = demo::doneArranging,
+                open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) }, make = { demo.make() },
+                discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) }, arrange = demo::arrange, select = demo::select,
+                move = demo::move, resize = demo::resize, undoStep = demo::undoStep, done = demo::doneArranging,
             ),
             tileMotion = grow,
-        ) { id, wide ->
-            if (demo.home.tiles.orEmpty().firstOrNull { it.id == id }?.status == TileStatus.DRAFT) making() else Widget(demo, id, wide)
-        }
-        Screen.Make -> MakeScreen(
-            demo.chat, ChatActions(demo::back, demo::type, demo::dictate, demo::stopDictating, demo::send, demo::choose),
-            demo.gallery(), { demo.go(Screen.Pick(it)) }, art,
+        ) { id, wide -> Widget(demo, id, wide) }
+        Screen.Discover -> DiscoverScreen(
+            DiscoverState(demo.query, demo.store(HERO), "Tap it to spin.", THEME, THEMED.map(demo::store), FILTERS, demo.filter, demo.found(), demo.requests),
+            DiscoverActions(
+                search = { demo.query = it }, open = { demo.go(Screen.Page(it)) }, remix = demo::remix, filter = { demo.filter = it },
+                make = demo::start, ask = demo::ask, want = demo::want, joinTheme = { demo.make("Something for $THEME") },
+            ), play, art,
         )
-        is Screen.Pick -> GalleryAppScreen(
-            demo.sample(screen.app), demo::back, onTry = { demo.go(Screen.Open(screen.app, sample = true)) },
-            onCopy = { demo.copy(screen.app) }, onOpen = { demo.open(screen.app) },
-        ) { Widget(demo, screen.app, wide = true) }
-        Screen.Layouts -> LayoutsScreen(LAYOUTS, demo::back, { demo.startBuild() }, demo::back) { LayoutArt(it) }
-        Screen.Build -> demo.build?.let { BuildScreen(it, demo::back, demo::stopBuild, demo::chooseFix, demo::fix, making) }
+        is Screen.Page -> AppPageScreen(
+            demo.store(screen.app), demo.remixesOf(screen.app),
+            AppPageActions(demo::back, { demo.get(screen.app) }, { demo.open(screen.app) }, { demo.remix(screen.app) }, { demo.combine(screen.app) }, { demo.go(Screen.Page(it)) }),
+            { play(screen.app) }, art,
+        )
+        is Screen.Remix -> demo.remix?.let { remix ->
+            val abouts = demo.abouts()
+            val looks = demo.looks()
+            RemixScreen(
+                RemixState(
+                    demo.remixName(), "${demo.nameOf(remix.from)} by ${demo.store(remix.from).maker}", abouts.map { it.many.replaceFirstChar(Char::uppercase) }, abouts.indexOf(remix.design.glyph),
+                    looks.map(::lookOf), looks.indexOf(remix.design.form),
+                    PAINTS.mapIndexed { i, paint -> Triple(paint.name, groundOf(i, isSystemInDarkTheme()), paint.main) }, remix.design.paint,
+                ),
+                RemixActions(
+                    demo::back, { i -> demo.remixed { it.copy(glyph = abouts[i]) } }, { i -> demo.remixed { it.copy(form = looks[i]) } },
+                    { i -> demo.remixed { it.copy(paint = i, ground = i) } }, { demo.keepRemix(talk = false) }, { demo.keepRemix(talk = true) },
+                ),
+                { DesignArt(remix.design) },
+            ) { DesignArt(remix.design.copy(form = looks[it]), pad = 6.dp) }
+        }
+        Screen.Make -> MakeStartScreen(
+            demo.idea, chat, demo.theme,
+            demo.projects.values.filter { it.done == null && !it.ready && it.target == null }
+                .map { Unfinished(it.id, it.name, if (it.answers.isNotEmpty()) "Waiting for your answer" else "Version ${it.versions.size}") },
+            STARTERS.map(demo::store), { demo.go(Screen.Work(it)) }, demo::remix, { demo.combine() }, { demo.goTo(Place.DISCOVER) },
+            { DesignArt(demo.mixed()) }, art,
+        )
+        Screen.Combine -> {
+            val design = demo.mixed()
+            CombineScreen(
+                CombineState(COMBINABLE.map { it to demo.nameOf(it) }, demo.mix.first, demo.mix.second, demo.titleOf(design), "Every ${design.glyph.one} you keep, ${design.form.how}."),
+                demo::back, { first, id -> demo.mix = if (first) demo.mix.copy(first = id) else demo.mix.copy(second = id) }, demo::anotherMix, demo::keepMix,
+                { DesignArt(design) }, art,
+            )
+        }
+        is Screen.Work -> demo.projects[screen.project]?.let { Work(demo, it, chat, grow) }
         is Screen.Access -> AccessScreen(
-            demo.nameOf(screen.app), screen.justMade, demo.canRead[screen.app] == true, demo.canChange[screen.app] == true,
+            demo.nameOf(screen.app), demo.canRead[screen.app] == true, demo.canChange[screen.app] == true,
             { demo.canRead[screen.app] = it }, { demo.canChange[screen.app] = it }, { demo.open(screen.app) }, demo::back,
         ) { Widget(demo, screen.app, wide = true) }
-        is Screen.Open -> Box(if (screen.sample) Modifier else grow(screen.app)) {
+        is Screen.Open -> Box(grow(screen.app)) {
             Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-                AppScreen(demo.nameOf(screen.app), demo::back, { demo.go(Screen.Access(screen.app, false)) }) { SampleApp(demo, screen.app, screen.sample) }
+                AppScreen(demo.nameOf(screen.app), demo::back, { demo.go(Screen.Access(screen.app)) }) { SampleApp(demo, screen.app) }
             }
         }
+        Screen.You -> YouScreen(
+            YouState(demo.myName, demo.made, demo.measures(), demo.needs, demo.countUse),
+            YouActions({ demo.go(Screen.Care(it)) }, demo::need, { demo.go(Screen.MakerPage) }, { demo.countUse = it }, { demo.make() }, { demo.goTo(Place.DISCOVER) }), badge, art,
+        )
+        Screen.MakerPage -> MakerPageScreen(demo.myName, demo.made.filter { it.reach == Reach.DISCOVER }.map { demo.store(it.id) }, demo::back, { demo.go(Screen.Page(it)) }, badge, art)
+        is Screen.Care -> CareScreen(
+            demo.care(screen.app),
+            CareActions(
+                demo::back, { demo.open(screen.app) }, { demo.change(screen.app) }, { demo.share(screen.app) }, demo::need,
+                { demo.goBackTo(screen.app, it) }, { demo.reach(screen.app, Reach.ONLY_YOU) },
+            ),
+        ) { Widget(demo, screen.app, wide = true) }
+        is Screen.Fix -> {
+            // Stays as it was while the screen leaves.
+            val before = remember { demo.designOf(screen.app)!! }
+            val after = remember { demo.fixed(screen.app) }
+            FixScreen(
+                "The pets are easier to tap", "3 people tapped next to a pet several times. This makes them bigger.", demo::back, { demo.sendFix(screen.app) },
+                { demo.back(); demo.change(screen.app, after) }, { DesignArt(before) }, { DesignArt(after) },
+            )
+        }
+        is Screen.Share -> ShareScreen(
+            ShareState(demo.nameOf(screen.app), demo.made.first { it.id == screen.app }.reach, demo.myName, demo.shared),
+            ShareActions(demo::back) { reach, name -> demo.send(screen.app, reach, name) },
+        ) { Widget(demo, screen.app, wide = true) }
         Screen.History -> HistoryScreen(demo.history, demo::back) { demo.undo() }
     }
+}
+
+@Composable
+private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composable (String) -> Modifier) {
+    val id = project.id
+    val many = project.design.glyph.many.replaceFirstChar(Char::uppercase)
+    fun nameOf(part: Part) = if (part == Part.THINGS) many else "Background"
+    WorkspaceScreen(
+        WorkState(
+            project.name, demo.idea.copy(lines = project.lines), project.thinking, project.answers.map { it.first }, project.ideas, project.versions.size, project.at,
+            project.part?.let { (part, x, y) ->
+                Pointed(nameOf(part), x, y, if (part == Part.THINGS) listOf("Bigger", "Smaller", "Another color", "Another layout") else listOf("Another color", "Night"), part in project.kept)
+            },
+            project.kept.map(::nameOf), canFinish = project.step >= 2 && !project.stuck && !project.thinking,
+            check = project.done?.let { CHECKS[it] }, checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready,
+        ),
+        WorkActions(
+            chat, { demo.leave(id) }, { demo.answer(id, it) }, { demo.say(id, it) }, { demo.showVersion(id, it) }, { demo.changePart(id, it) }, { demo.keepPart(id) },
+            { demo.leavePart(id) }, { demo.finish(id) }, { demo.putHome(id) }, { demo.share(project.target ?: id) },
+        ),
+        canvasMotion = grow(project.target ?: id),
+        canvas = { DesignArt(project.design, drawOn = !project.design.inked, onTouch = { thing, x, y -> demo.point(id, thing, x, y) }) },
+        version = { DesignArt(project.versions[it], pad = 4.dp) },
+    ) { i -> project.answers.getOrNull(i)?.let { DesignArt(it.second, pad = 6.dp) } }
 }
 
 /** Chooses what to look at. It is not part of the design. */
@@ -195,7 +316,7 @@ private fun Controls(demo: Demo) = BottomPanel("Preview", { demo.controls = fals
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((name, on, pick) in options) ChoiceChip(name, on, onClick = pick) }
     }
     choices(
-        "Start again with", Triple("Five apps", false) { demo.fill() }, Triple("No apps", false) { demo.empty() },
+        "Start again with", Triple("My apps", false) { demo.fill() }, Triple("A new person", false) { demo.empty() },
         Triple("Every tile state", false) { demo.everyState() },
     )
     choices(

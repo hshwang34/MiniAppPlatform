@@ -60,61 +60,22 @@ data class ChatLine(val text: String, val mine: Boolean)
 /** @param dictated words that are not settled yet, or null while the microphone is off. */
 data class ChatState(
     val lines: List<ChatLine> = emptyList(),
-    val choices: List<String> = emptyList(),
     val typed: String = "",
     val dictated: String? = null,
+    /** A picture that goes with the words. */
+    val photo: Boolean = false,
 )
 
 class ChatActions(
-    val back: () -> Unit,
     val type: (String) -> Unit,
     val dictate: () -> Unit,
     val stopDictating: () -> Unit,
     val send: () -> Unit,
-    val choose: (String) -> Unit,
+    val photo: () -> Unit,
 )
 
 @Composable
-fun MakeScreen(
-    state: ChatState,
-    actions: ChatActions,
-    gallery: List<GalleryApp>,
-    onPick: (String) -> Unit,
-    art: @Composable (String) -> Unit,
-) = Frame("New app", actions.back) {
-    if (state.lines.isEmpty()) {
-        // The box stays in reach while the gallery scrolls.
-        Heading(
-            "What do you want to make?", Modifier.padding(horizontal = Space.L.dp, vertical = Space.S.dp),
-            MaterialTheme.typography.headlineLarge,
-        )
-        Composer(state, actions)
-        if (state.typed.isEmpty() && state.dictated == null) Gallery(gallery, onPick, art)
-        return@Frame
-    }
-    val scroll = rememberScrollState()
-    LaunchedEffect(state.lines.size, state.choices.size) { scroll.animateScrollTo(scroll.maxValue) }
-    Column(
-        Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll).padding(Space.L.dp),
-        Arrangement.spacedBy(Space.M.dp),
-    ) {
-        for (line in state.lines) {
-            if (line.mine) Surface(
-                Modifier.align(Alignment.End).padding(start = Space.XXL.dp),
-                shape = RoundedCornerShape(18.dp, 18.dp, 4.dp, 18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-            ) { Text(line.text, Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp)) }
-            else Text(line.text, Modifier.padding(end = Space.XL.dp).semantics { liveRegion = LiveRegionMode.Polite })
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-            for (choice in state.choices) SmallButton(choice, { actions.choose(choice) })
-        }
-    }
-    Composer(state, actions)
-}
-
-@Composable
-private fun Composer(state: ChatState, actions: ChatActions) {
+internal fun Composer(state: ChatState, actions: ChatActions, hint: String) {
     val colors = LocalPlatformColors.current
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
     Surface(Modifier.padding(horizontal = Space.L.dp, vertical = Space.S.dp).fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.sheet) {
@@ -129,7 +90,7 @@ private fun Composer(state: ChatState, actions: ChatActions) {
                     style = style,
                 ) else {
                     if (state.typed.isEmpty()) Text(
-                        if (state.lines.isEmpty()) "An app that…" else "Reply or change something",
+                        hint,
                         style = style, color = colors.inkSoft,
                     )
                     BasicTextField(
@@ -142,6 +103,8 @@ private fun Composer(state: ChatState, actions: ChatActions) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (state.dictated == null) {
                     Round(R.drawable.ic_mic, "Dictate", false, actions.dictate)
+                    Round(R.drawable.ic_photo, if (state.photo) "Remove the photo" else "Add a photo", false, actions.photo)
+                    if (state.photo) Support("1 photo")
                     Spacer(Modifier.weight(1f))
                     Round(R.drawable.ic_send, "Send", true, actions.send)
                 } else Surface(
@@ -168,117 +131,10 @@ private fun Round(icon: Int, label: String, main: Boolean, onClick: () -> Unit) 
     ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(Size.ICON.dp)) } }
 }
 
-/** @param why one honest trade-off. */
-data class LayoutDraft(val name: String, val why: String)
-
-@Composable
-fun LayoutsScreen(
-    drafts: List<LayoutDraft>,
-    onBack: () -> Unit,
-    onUse: (Int) -> Unit,
-    onAskAgain: () -> Unit,
-    art: @Composable (Int) -> Unit,
-) {
-    val pager = rememberPagerState { drafts.size }
-    Frame(
-        "Pick a layout", onBack,
-        bottom = {
-            MainButton("Use this layout", { onUse(pager.currentPage) })
-            QuietButton("Ask for something else", onAskAgain, Modifier.padding(top = Space.S.dp))
-        },
-    ) {
-        HorizontalPager(
-            pager, Modifier.weight(1f).fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 52.dp), pageSpacing = 30.dp,
-        ) { page ->
-            Box(
-                Modifier.fillMaxSize().padding(vertical = Space.L.dp).draftFrame()
-                    .semantics { contentDescription = "Draft ${page + 1} of ${drafts.size}, ${drafts[page].name}" },
-            ) { art(page) }
-        }
-        val draft = drafts[pager.currentPage]
-        Column(Modifier.padding(Space.L.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-            Heading(draft.name)
-            Text(draft.why, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-
-data class Fix(val name: String, val why: String)
-
-/** @param fixes ways to go on after [title], which says what is wrong. */
-data class BuildProblem(val title: String, val detail: String, val fixes: List<Fix>)
-
-data class BuildState(val name: String, val checks: List<String>, val passed: Int, val problem: BuildProblem? = null, val fix: Int = 0)
-
-/** Counts only checks that have passed. It never shows a made-up percentage. */
-@Composable
-fun BuildScreen(
-    state: BuildState,
-    onBack: () -> Unit,
-    onStop: () -> Unit,
-    onChooseFix: (Int) -> Unit,
-    onFix: () -> Unit,
-    art: @Composable () -> Unit,
-) = Frame(
-    state.name, onBack,
-    bottom = {
-        if (state.problem != null) MainButton("Fix it this way", onFix) else {
-            Support("You can leave this screen. We'll tell you when it's ready.", Modifier.padding(bottom = Space.S.dp))
-            QuietButton("Stop", onStop)
-        }
-    },
-) {
-    val colors = LocalPlatformColors.current
-    Scrolling {
-        Box(Modifier.align(Alignment.CenterHorizontally).padding(Space.M.dp).size(220.dp, 180.dp).background(colors.sheet).draftFrame()) { art() }
-        val problem = state.problem
-        if (problem != null) {
-            Heading(problem.title, Modifier.padding(top = Space.L.dp), MaterialTheme.typography.headlineSmall)
-            Text(problem.detail, Modifier.padding(top = Space.XS.dp, bottom = Space.M.dp))
-            problem.fixes.forEachIndexed { i, fix ->
-                Surface(
-                    Modifier.fillMaxWidth().padding(bottom = Space.S.dp).clip(MaterialTheme.shapes.large)
-                        .selectable(i == state.fix, role = Role.RadioButton) { onChooseFix(i) },
-                    shape = MaterialTheme.shapes.large, color = colors.sheet,
-                    border = BorderStroke(if (i == state.fix) 2.5.dp else 1.dp, if (i == state.fix) colors.ink else colors.line),
-                ) {
-                    Column(Modifier.padding(Space.L.dp)) {
-                        Text(fix.name, style = MaterialTheme.typography.titleSmall)
-                        Support(fix.why)
-                    }
-                }
-            }
-        } else {
-            Heading(
-                if (state.passed == state.checks.size) "Your app is ready" else "Making your app, ${state.passed + 1} of ${state.checks.size}",
-                Modifier.padding(vertical = Space.M.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            state.checks.forEachIndexed { i, check ->
-                Row(Modifier.padding(vertical = 6.dp), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(Size.ICON.dp), Alignment.Center) {
-                        if (i < state.passed) Icon(painterResource(R.drawable.ic_check), "Done")
-                        else Box(
-                            Modifier.size(14.dp).background(if (i == state.passed) colors.draftFill else colors.board)
-                                .border(1.75.dp, if (i == state.passed) colors.draftText else colors.inkSoft),
-                        )
-                    }
-                    Text(
-                        check,
-                        color = if (i < state.passed) colors.ink else if (i == state.passed) colors.draftText else colors.inkSoft,
-                        fontWeight = if (i == state.passed) FontWeight.SemiBold else null,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** An app that was just made, or the access settings of one that is already here. */
+/** What the assistant may do in an app. */
 @Composable
 fun AccessScreen(
     name: String,
-    justMade: Boolean,
     canRead: Boolean,
     canChange: Boolean,
     onRead: (Boolean) -> Unit,
@@ -292,10 +148,6 @@ fun AccessScreen(
             Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth(),
             shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
         ) { Box(Modifier.heightIn(max = 164.dp)) { art() } }
-        if (justMade) {
-            Heading("It's ready", Modifier.padding(top = Space.XL.dp), MaterialTheme.typography.headlineLarge)
-            Text("What you save in it stays on this phone.")
-        }
         Heading("Assistant", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp))
         AccessSwitch("Can read what you saved", null, canRead, onRead)
         AccessSwitch("Can make changes", "They save at once. You can undo the last one.", canChange, onChange)
@@ -303,7 +155,7 @@ fun AccessScreen(
 }
 
 @Composable
-private fun AccessSwitch(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+internal fun AccessSwitch(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp),
     Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
 ) {

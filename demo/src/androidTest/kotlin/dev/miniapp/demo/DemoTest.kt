@@ -1,13 +1,21 @@
 package dev.miniapp.demo
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import dev.miniapp.screens.Place
+import dev.miniapp.screens.Reach
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -15,21 +23,128 @@ class DemoTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val demo get() = rule.activity.demo
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
+    private fun press(name: String) = rule.onNodeWithContentDescription(name).performClick()
     private fun waitFor(text: String) = rule.waitUntil(15_000) { rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    private fun go(place: Place) = rule.runOnUiThread { demo.goTo(place) }
 
     @Test fun anIdeaBecomesAnAppOnTheHomepage() {
-        tap("Make an app")
+        tap("Make")
         rule.runOnUiThread { demo.type("Which of my plants needs water today?"); demo.problemNext = true }
-        rule.onNodeWithContentDescription("Send").performClick()
-        waitFor("Tap to mark it"); tap("Tap to mark it")
-        waitFor("Use this layout"); tap("Use this layout")
-        waitFor("Show only the thirsty ones"); tap("Show only the thirsty ones")
-        rule.runOnUiThread { demo.fix() }
-        rule.waitUntil(15_000) { demo.screen == Screen.Access(PLANTS, justMade = true) }
-        rule.runOnUiThread { demo.open(PLANTS); demo.back() }
-        rule.runOnIdle { assertEquals(Screen.Home, demo.screen) }
+        press("Send")
+        waitFor("On a shelf"); tap("On a shelf")
+        waitFor("They come first"); tap("They come first")
+        waitFor("Finish"); tap("Finish")
+        // The check finds something, and asks.
+        waitFor("Bigger"); tap("Bigger")
+        waitFor("Put it on your homepage"); tap("Put it on your homepage")
         waitFor("Thirsty Plants")
         rule.onNodeWithText("Thirsty Plants").assertIsDisplayed()
+        rule.runOnIdle {
+            val id = demo.home.tiles!!.last().id
+            assertEquals(Screen.Home, demo.screen)
+            assertEquals(Stand.FIRST, demo.designOf(id)?.stand)
+            assertEquals(1.25f, demo.designOf(id)?.scale)
+            assertNull("A new app starts without assistant access", demo.canRead[id])
+            assertEquals(Reach.ONLY_YOU, demo.made.last().reach)
+        }
+    }
+
+    @Test fun eachPlaceOpensAndBackLeadsHome() {
+        for ((name, screen) in listOf("Discover" to Screen.Discover, "Make" to Screen.Make, "You" to Screen.You)) {
+            tap(name)
+            rule.runOnIdle { assertEquals(screen, demo.screen); assertEquals(2, demo.stack.size) }
+        }
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.runOnIdle { assertEquals(Screen.Home, demo.screen) }
+    }
+
+    @Test fun aSearchWithNoResultOffersToMakeItOrAskForIt() {
+        go(Place.DISCOVER)
+        rule.runOnUiThread { demo.query = "tides at the beach" }
+        waitFor("Nobody has made that yet"); tap("Ask someone to make it")
+        rule.runOnIdle { assertTrue(demo.requests.first().byYou); assertEquals("tides at the beach", demo.requests.first().text) }
+        rule.runOnUiThread { demo.query = "water my plants" }
+        waitFor("Thirsty Plants")
+    }
+
+    @Test fun anAppFromDiscoverStartsWithoutAssistantAccess() {
+        rule.runOnUiThread { demo.go(Screen.Page("tea")) }
+        waitFor("Get"); tap("Get")
+        rule.runOnIdle { assertEquals("tea", demo.home.tiles?.last()?.id); assertNull(demo.canRead["tea"]); assertNull(demo.canChange["tea"]) }
+        waitFor("Open")
+    }
+
+    @Test fun aRemixIsAnAppOfItsOwn() {
+        val original = SHARED.first { it.id == HERO }.design
+        rule.runOnUiThread { demo.remix(HERO) }
+        waitFor("Pets"); tap("Pets")
+        rule.onNodeWithText("On a shelf").performScrollTo().performClick()
+        tap("Make it mine")
+        waitFor("Put it on your homepage")
+        rule.runOnIdle {
+            val made = demo.home.tiles!!.last()
+            assertEquals(Glyph.PET, demo.designOf(made.id)?.glyph)
+            assertEquals(Form.SHELF, demo.designOf(made.id)?.form)
+            assertEquals(original, demo.designOf(HERO))
+        }
+    }
+
+    @Test fun partsThatShouldStayAreLeftAlone() {
+        rule.runOnUiThread { demo.change("pets"); val id = (demo.screen as Screen.Work).project; demo.point(id, 0, 0.5f, 0.5f) }
+        waitFor("Keep it like this"); tap("Keep it like this"); press("Done")
+        val id = (demo.screen as Screen.Work).project
+        val before = demo.projects.getValue(id).design
+        rule.runOnUiThread { demo.say(id, "Surprise me") }
+        rule.waitUntil(5_000) { demo.projects.getValue(id).versions.size == 2 }
+        rule.runOnIdle {
+            val after = demo.projects.getValue(id).design
+            assertEquals(before.copy(ground = after.ground), after)
+            assertNotEquals(before.ground, after.ground)
+        }
+    }
+
+    @Test fun goingBackKeepsLaterVersions() {
+        rule.runOnUiThread { demo.change("pets") }
+        val id = (demo.screen as Screen.Work).project
+        rule.runOnUiThread {
+            demo.point(id, 0, 0.5f, 0.5f); demo.changePart(id, "Bigger"); demo.changePart(id, "Another color")
+            demo.showVersion(id, 0); demo.point(id, 0, 0.5f, 0.5f); demo.changePart(id, "Smaller")
+        }
+        rule.runOnIdle { assertEquals(4, demo.projects.getValue(id).versions.size); assertEquals(3, demo.projects.getValue(id).at) }
+    }
+
+    @Test fun nothingIsSharedUntilThePersonSendsIt() {
+        rule.runOnUiThread { demo.go(Screen.Care("moon")) }
+        waitFor("Share it"); tap("Share it")
+        waitFor("Everything you saved in it.")
+        rule.onNode(hasText("Discover", substring = false)).performClick()
+        rule.runOnIdle { assertEquals(Reach.ONLY_YOU, demo.made.first { it.id == "moon" }.reach) }
+        tap("Send it to Discover")
+        rule.runOnIdle { assertEquals(Reach.CHECKING, demo.made.first { it.id == "moon" }.reach); assertFalse(demo.found().any { it.id == "moon" }) }
+        rule.waitUntil(15_000) { demo.made.first { it.id == "moon" }.reach == Reach.DISCOVER }
+        rule.runOnIdle { assertTrue(demo.found().any { it.id == "moon" }) }
+        rule.runOnUiThread { demo.reach("moon", Reach.ONLY_YOU) }
+        rule.runOnIdle { assertFalse(demo.found().any { it.id == "moon" }) }
+    }
+
+    @Test fun aFixGoesOutOnlyWhenSentAndCanBeUndone() {
+        val before = rule.runOnUiThread<Design?> { demo.go(Screen.Care("pets")); demo.designOf("pets") }
+        waitFor("See a fix")
+        rule.onNodeWithText("See a fix").performScrollTo().performClick()
+        waitFor("Send this update")
+        rule.runOnIdle { assertEquals(before, demo.designOf("pets")) }
+        tap("Send this update")
+        waitFor("Pets are easier to tap")
+        rule.runOnIdle { assertNotEquals(before, demo.designOf("pets")); assertEquals(7, demo.made.first { it.id == "pets" }.version) }
+        rule.onNodeWithContentDescription("Go back to version 6").performSemanticsAction(SemanticsActions.OnClick)
+        rule.runOnIdle { assertEquals(before, demo.designOf("pets")) }
+    }
+
+    @Test fun aNewPersonFindsAWayInFromEveryPlace() {
+        rule.runOnUiThread { demo.empty() }
+        waitFor("Look around")
+        tap("You"); waitFor("Make your first app")
+        tap("Make"); waitFor("What do you want to make?")
     }
 
     @Test fun theAssistantSavesAtOnceAndUndoPutsItBack() {
@@ -49,11 +164,5 @@ class DemoTest {
         rule.runOnUiThread { demo.canChange[LIFE] = false; demo.talk() }
         waitFor("I can't change Life in Pixels")
         rule.runOnIdle { assertNull(demo.today); assertEquals(0, demo.history.size) }
-    }
-
-    @Test fun aGalleryAppCanBeTriedWithoutKeepingIt() {
-        tap("Make an app"); tap("Tea Timer"); tap("Try it first")
-        waitFor("You're trying it with sample days. Nothing is kept.")
-        rule.runOnIdle { assertEquals(5, demo.home.tiles?.size) }
     }
 }
