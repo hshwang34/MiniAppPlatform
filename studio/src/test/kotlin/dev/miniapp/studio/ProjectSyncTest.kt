@@ -157,7 +157,7 @@ class ProjectSyncTest {
             waitFor { it.serverId != null }
             act(Action.Say("Greener"))
             sync.notice.first { it == Notice.BUSY }
-            assertEquals("Greener", waitFor { it.outbox.isEmpty() }.draft.text)
+            assertEquals("Greener", waitFor { it.outbox.isEmpty() }.returned?.text)
         }
     }
 
@@ -172,6 +172,13 @@ class ProjectSyncTest {
             waitFor { it.events.last() is BuilderEvent.Stopped }
         }
         assertTrue(store.read(key).outbox.isEmpty())
+    }
+
+    @Test
+    fun `what was sent still goes out after leaving`() = test {
+        act(Action.Say("My year"))
+        ProjectSync(store, builder, key).sendRest()
+        assertEquals(1, builder.real.projects().size)
     }
 
     @Test

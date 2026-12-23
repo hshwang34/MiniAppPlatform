@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.practice-year",
+  "name": "Practice year",
+  "version": "@VERSION@",
+  "versionCode": 0,
+  "access": [
+    {
+      "capability": "records",
+      "reason": "Save your days."
+    }
+  ],
+  "dataTypes": [
+    {
+      "name": "day",
+      "title": "Day",
+      "schema": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "title": "Date",
+            "format": "date"
+          },
+          "mood": {
+            "type": "string",
+            "title": "Mood",
+            "enum": [
+              "Good",
+              "Calm",
+              "Flat",
+              "Low",
+              "Hard"
+            ]
+          }
+        },
+        "required": [
+          "date",
+          "mood"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "tools": []
+}

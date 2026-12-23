@@ -38,6 +38,8 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
 import dev.miniapp.platform.R
+import dev.miniapp.studio.Studio
+import dev.miniapp.studio.StudioProjects
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
@@ -83,7 +85,11 @@ class LibraryViewModel @Inject constructor(
 }
 
 @Composable
-fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewModel()) {
+fun LibraryScreen(
+    navigation: NavController,
+    model: LibraryViewModel = hiltViewModel(),
+    studio: Studio = hiltViewModel<StudioHolder>().studio,
+) {
     val apps by model.apps.collectAsStateWithLifecycle()
     val installing by model.installing.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -99,11 +105,14 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
         home = true,
         actions = { IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
         bottom = {
-            MainButton(
-                if (installing) "Installing…" else "Install a mini-app",
-                onClick = { picker.launch(arrayOf("*/*")) },
-                enabled = !installing,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+                MainButton("Make an app", onClick = { navigation.open(StudioRoute(studio.newKey())) })
+                QuietButton(
+                    if (installing) "Installing…" else "Install a mini-app",
+                    onClick = { picker.launch(arrayOf("*/*")) },
+                    enabled = !installing,
+                )
+            }
         },
     ) { padding ->
         LazyVerticalGrid(
@@ -113,7 +122,8 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
             if (problem != null) wide { ProblemCard(problem, model::dismissProblem) }
-            if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Install one from a .miniapp file.") }
+            if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Make one, or install one from a .miniapp file.") }
+            wide { StudioProjects(studio) { navigation.open(StudioRoute(it)) } }
             items(apps.orEmpty(), key = { it.app.appId }) { item ->
                 AppTile(
                     item,

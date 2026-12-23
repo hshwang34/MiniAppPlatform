@@ -1,6 +1,11 @@
-package dev.miniapp.studio.connection
+package dev.miniapp.studio.http
 
+import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Speaker
+import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.ContractJson
+import dev.miniapp.studio.connection.Photo
+import dev.miniapp.studio.connection.Step
 import io.github.optimumcode.json.schema.JsonSchema
 import io.github.optimumcode.json.schema.ValidationError
 import java.io.File

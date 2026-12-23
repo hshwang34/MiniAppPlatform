@@ -92,15 +92,12 @@ internal class Conversation(project: Project) {
     }
 }
 
-/** What the person calls this project: the installed app's checked name, or else its first words. */
+/**
+ * The installed app's checked name, or else the person's own first words. The builder's name for a draft is not
+ * used, because this stands where the platform speaks.
+ */
 internal val Project.title: String
-    get() {
-        installed?.let { return it.name }
-        val named = events.lastOrNull { it is BuilderEvent.Preview } as? BuilderEvent.Preview
-        val said = (events.firstOrNull() as? BuilderEvent.Said)?.text
-            ?: (outbox.firstOrNull()?.action as? Action.Say)?.text ?: draft.text
-        return plainLine(named?.name ?: said, 40).ifEmpty { "New app" }
-    }
+    get() = installed?.name ?: plainLine(firstWords.ifEmpty { draft.text }, 40).ifEmpty { "New app" }
 
 /** One line for the Library: what this project is waiting for. */
 internal val Project.status: String

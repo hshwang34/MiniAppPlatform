@@ -45,6 +45,13 @@ internal class ProjectSync(
         launch { receive() }
     }
 
+    /** Sends what is still waiting, and nothing else. For when the person has left the screen. */
+    suspend fun sendRest() = coroutineScope {
+        val sending = launch { send() }
+        store.project(key).first { project -> project.outbox.all { it.shownBy != null } }
+        sending.cancel()
+    }
+
     private suspend fun send() = store.project(key)
         .map { project -> project.outbox.firstOrNull { it.shownBy == null } }
         .distinctUntilChanged()
@@ -108,10 +115,7 @@ internal class ProjectSync(
             project.copy(
                 outbox = project.outbox - item,
                 gone = project.gone || code == RefusedCode.NOT_FOUND,
-                draft = if (say == null) project.draft else Draft(
-                    listOf(say.text, project.draft.text).filter(String::isNotBlank).joinToString("\n"),
-                    (say.photos + project.draft.photos).take(MAX_PHOTOS),
-                ),
+                returned = say?.let { Draft(it.text, it.photos) } ?: project.returned,
             )
         }
         notice.value = when (code) {

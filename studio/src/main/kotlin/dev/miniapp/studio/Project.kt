@@ -29,17 +29,21 @@ internal data class Project(
     val key: String,
     val serverId: String? = null,
     val updatedAt: Long = 0,
+    /** The first thing the person wrote, which names the project until an app is installed. */
+    val firstWords: String = "",
     val events: List<BuilderEvent> = emptyList(),
     /** The number of the last event received, whether or not it is still in [events]. */
     val lastEventId: Int = 0,
     /** What the person did that the builder has not confirmed yet, oldest first. */
     val outbox: List<Outgoing> = emptyList(),
     val draft: Draft = Draft(),
+    /** What the builder didn't take, until it is back in the message field. */
+    val returned: Draft? = null,
     val installed: Installed? = null,
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
 ) {
-    val isEmpty get() = serverId == null && outbox.isEmpty() && draft.text.isBlank() && draft.photos.isEmpty()
+    val isEmpty get() = serverId == null && outbox.isEmpty() && draft.isEmpty && returned == null
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(
@@ -50,7 +54,9 @@ internal data class Project(
 }
 
 @Serializable
-internal data class Draft(val text: String = "", val photos: List<String> = emptyList())
+internal data class Draft(val text: String = "", val photos: List<String> = emptyList()) {
+    val isEmpty get() = text.isBlank() && photos.isEmpty()
+}
 
 @Serializable
 internal data class Installed(val appId: String, val name: String, val version: Int)
@@ -161,7 +167,7 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     }.also { projects.value = it }
 
     private fun removeOldPhotos(project: Project) {
-        val used = project.draft.photos + project.outbox.flatMap { (it.action as? Action.Say)?.photos.orEmpty() }
+        val used = project.draft.photos + project.returned?.photos.orEmpty() + project.outbox.flatMap { (it.action as? Action.Say)?.photos.orEmpty() }
         val old = System.currentTimeMillis() - PHOTO_GRACE_MILLIS
         folder(project.key).listFiles { file -> photoName.matches(file.name) && file.name !in used }.orEmpty()
             // A photo is written just before it is added to the draft.

@@ -1,5 +1,14 @@
-package dev.miniapp.studio.connection
+package dev.miniapp.studio.http
 
+import dev.miniapp.studio.connection.Accepted
+import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderEvent
+import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.ContractJson
+import dev.miniapp.studio.connection.Photo
+import dev.miniapp.studio.connection.ProjectInfo
+import dev.miniapp.studio.connection.RefusedCode
+import dev.miniapp.studio.connection.isFileId
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume

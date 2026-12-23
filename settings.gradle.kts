@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MiniAppPlatform"
-include(":core", ":app", ":studio", ":studio:connection")
+include(":core", ":app", ":studio", ":studio:connection", ":studio:http")

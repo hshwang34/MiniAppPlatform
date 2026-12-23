@@ -156,7 +156,7 @@ class ScriptedBuilderTest {
     }
 }
 
-suspend fun assertRefused(code: RefusedCode, block: suspend () -> Unit) {
+private suspend fun assertRefused(code: RefusedCode, block: suspend () -> Unit) {
     try {
         block()
     } catch (e: BuilderProblem.Refused) {

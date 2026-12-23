@@ -1,0 +1,147 @@
+package dev.miniapp.studio
+
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
+import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.ScriptedBuilder
+import java.io.Closeable
+import java.io.File
+import java.util.UUID
+import kotlin.time.Duration.Companion.milliseconds
+
+/** Stands in for the platform's checks and its gateway. */
+class FakeInstaller : AppInstaller {
+    var refuses = false
+    var packageId = ScriptedBuilder.APP_ID
+    val installed = mutableListOf<Int>()
+
+    override suspend fun check(packageBytes: ByteArray): CheckedApp {
+        if (refuses) throw Refusal(RefusalCode.PACKAGE_BAD_SIGNATURE, "This package is not signed by anyone you trust.")
+        val version = packageBytes.decodeToString().removePrefix("package ").toInt()
+        return CheckedApp(
+            packageId, "Checked name", version, listOf("Day" to listOf("Date", "Mood")), listOf("Find Day"),
+            isUpdate = installed.isNotEmpty(),
+        ) {
+            installed += version
+            InstallResult("app-1", assistantAccessTurnedOff = version == 2)
+        }
+    }
+}
+
+/** Shows Studio as an app would, and can start it again as if the process had ended. */
+class StudioHost(
+    private val compose: AndroidComposeTestRule<*, ComponentActivity>,
+    private val fontScale: Float = 1f,
+    private val connect: (File) -> BuilderConnection? = { folder ->
+        ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, 30.milliseconds)
+    },
+) : Closeable {
+    private val folder = File(
+        InstrumentationRegistry.getInstrumentation().targetContext.cacheDir, "studio-${UUID.randomUUID()}",
+    )
+    val installer = FakeInstaller()
+    val opened = mutableListOf<String>()
+
+    private inner class Session : ViewModelStoreOwner {
+        override val viewModelStore = ViewModelStore()
+        val studio = Studio(folder, connect(File(folder, "builder")), installer)
+    }
+
+    private var session by mutableStateOf(Session())
+    private val key = session.studio.newKey()
+
+    fun show() = compose.setContent {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+            MaterialTheme {
+                key(session) {
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
+                        StudioScreen(session.studio, key, onBack = {}, onOpenApp = { opened += it })
+                    }
+                }
+            }
+        }
+    }
+
+    fun restart() = compose.runOnUiThread {
+        session.viewModelStore.clear()
+        session = Session()
+    }
+
+    fun waitFor(text: String): SemanticsNodeInteraction {
+        compose.waitUntil(TIMEOUT) {
+            try {
+                compose.onNodeWithTag("thread").performScrollToNode(hasText(text, substring = true))
+                true
+            } catch (_: AssertionError) {
+                compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+        return compose.onAllNodesWithText(text, substring = true)[0]
+    }
+
+    fun shows(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** Waits until the button can be used, then taps it. */
+    fun tap(text: String) {
+        waitFor(text)
+        val button = compose.onNode(hasText(text) and hasClickAction())
+        compose.waitUntil(TIMEOUT) { runCatching { button.assertIsEnabled() }.isSuccess }
+        button.performClick()
+    }
+
+    fun type(text: String) = compose.onNode(hasSetTextAction()).performTextInput(text)
+
+    fun typed(): String = compose.onNode(hasSetTextAction()).fetchSemanticsNode()
+        .config.getOrNull(SemanticsProperties.EditableText)?.text.orEmpty()
+
+    fun say(text: String) {
+        type(text)
+        compose.onNodeWithContentDescription("Send").performClick()
+    }
+
+    /** To the point where the app is installed. */
+    fun make(text: String) {
+        say(text)
+        tap("Use this layout")
+        tap("Approve this draft")
+        tap("Check and install")
+        tap("Install Checked name")
+        waitFor("It's ready")
+    }
+
+    override fun close() {
+        folder.deleteRecursively()
+    }
+
+    companion object {
+        const val TIMEOUT = 15_000L
+    }
+}

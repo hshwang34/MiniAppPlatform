@@ -48,6 +48,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object ActivityRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
+@Serializable data class StudioRoute(val projectKey: String)
 
 @Composable
 fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
@@ -65,6 +66,7 @@ fun PlatformUi(requestedApp: MutableStateFlow<String?>) {
             composable<CommandRoute> { CommandScreen(navigation) }
             composable<ActivityRoute> { ActivityScreen(navigation) }
             composable<AppRoute> { AppScreen(it.toRoute<AppRoute>().appId, navigation) }
+            composable<StudioRoute> { StudioEntry(it.toRoute<StudioRoute>().projectKey, navigation) }
             composable<AccessRoute> { AccessScreen(it.toRoute<AccessRoute>().appId, navigation) }
         }
         LaunchedEffect(requested) {

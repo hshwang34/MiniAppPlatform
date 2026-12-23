@@ -87,7 +87,8 @@ All answers below are the lead engineer's recommendations, used so that work can
    → *Proposed:* A.
 
 ## Engineering decisions (filled in by the lead while building)
-- **Two Gradle modules.** `studio/` holds the screens. `studio/connection/` is plain Kotlin with the requests, the events, the scripted builder and the real connection. It knows nothing about Android, so it can live in the platform or in the companion app (D-033).
+- **Three Gradle modules.** `studio/` holds the screens. `studio/connection/` is plain Kotlin with the requests, the events and the scripted builder. `studio/http/` is the real connection. Neither of the last two knows about Android, so they can live in any app (D-033).
+- **The platform app does not include `studio/http/`.** OkHttp's Android build asks for the INTERNET permission by itself, and the platform's build check refused it. Only the app that may use the internet includes this module.
 - **OkHttp 5.5.1 for the real connection,** with its event stream part. Apache 2.0, released in October 2026, under 1 MB, made for Android. Android's built-in `HttpURLConnection` was rejected because it has no event stream reader and stopping a read that is waiting is unreliable. OkHttp adds no code of ours to keep.
 - **Only this device.** The real connection refuses any address other than the phone itself, which `adb reverse` or the companion leads to the computer. This keeps the pairing token off the network, but doesn't prove who answers. While nothing forwards the port, another app on the phone could listen on it and be sent the token. The contract needs a way for the builder to prove itself before Studio is used outside development.
 - **Projects are files, not a database.** Each project is one JSON file, replaced in one step, beside its pictures. It is always read and written whole, so a database would add tables and migrations for nothing.

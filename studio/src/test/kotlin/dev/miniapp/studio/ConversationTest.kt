@@ -86,7 +86,9 @@ class ConversationTest {
         val installed = ready.copy(installed = Installed("id", "Checked name", 1))
         assertEquals("Installed. Open to change it", installed.status)
         assertEquals("Checked name", installed.title)
-        assertEquals("My year as a picture", project(said).title)
+        assertEquals("My year", project(said).copy(firstWords = "My year").title)
+        // The builder's name for a draft never stands in the title.
+        assertEquals("New app", ready.title)
     }
 
     @Test

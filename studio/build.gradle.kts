@@ -56,7 +56,8 @@ abstract class SignPracticePackages : DefaultTask() {
         for (version in 1..5) {
             // Version 2 brings the note, as if the person had asked for it.
             val manifest = source.get().file(if (version == 1) "manifest-1.json" else "manifest-2.json").asFile
-            val files = sortedMapOf("manifest.json" to manifest.readText().replace("@VERSION@", "$version").toByteArray())
+            val files = sortedMapOf("manifest.json" to manifest.readText()
+                .replace("@VERSION@", "$version").replace("\"versionCode\": 0", "\"versionCode\": $version").toByteArray())
             web.walk().filter { it.isFile }.forEach {
                 files["web/" + it.relativeTo(web).invariantSeparatorsPath] =
                     it.readText().replace("@VERSION@", "$version").toByteArray()
@@ -92,6 +93,12 @@ androidComponents {
     }
 }
 
+tasks.withType<Test>().configureEach {
+    inputs.files(signPracticePackages).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("studio.packages", signPracticePackages.get().output.get().asFile.path)
+    systemProperty("studio.key", rootProject.file(".keys/dev-signing.pub").path)
+}
+
 dependencies {
     api(project(":studio:connection"))
     implementation(project(":core"))
@@ -104,6 +111,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.tink.jvm)
     testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(platform(libs.compose.bom))

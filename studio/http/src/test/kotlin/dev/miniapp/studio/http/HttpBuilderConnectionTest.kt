@@ -1,5 +1,12 @@
-package dev.miniapp.studio.connection
+package dev.miniapp.studio.http
 
+import dev.miniapp.studio.connection.Accepted
+import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderEvent
+import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.ContractJson
+import dev.miniapp.studio.connection.Photo
+import dev.miniapp.studio.connection.RefusedCode
 import java.util.concurrent.TimeUnit
 import kotlin.io.encoding.Base64
 import kotlin.time.Duration.Companion.seconds
@@ -189,5 +196,15 @@ class HttpBuilderConnectionTest {
             return
         }
         throw AssertionError("Expected a lost connection")
+    }
+
+    private suspend fun assertRefused(code: RefusedCode, block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: BuilderProblem.Refused) {
+            assertEquals(code, e.code)
+            return
+        }
+        throw AssertionError("Expected $code")
     }
 }
