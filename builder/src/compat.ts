@@ -36,6 +36,8 @@ function narrower(old: ValueSchema, now: ValueSchema, place: string, problems: s
     else if (!wasOneOf.every((v) => kept.has(JSON.stringify(v)))) refuse('choices may be added but not removed.');
   }
 
+  if (now.format && now.format !== old.format) refuse(`text can't become a ${now.format}, because older items may hold something else.`);
+
   const lower = (s: ValueSchema): [number, boolean] => {
     const at = s.minimum ?? -Infinity, above = s.exclusiveMinimum ?? -Infinity;
     return above >= at && above !== -Infinity ? [above, true] : [at, false];
@@ -70,7 +72,8 @@ function narrower(old: ValueSchema, now: ValueSchema, place: string, problems: s
 
 /** The gateway turns assistant access off when any of these change, and the person should hear that first. */
 export function resetsAssistantAccess(before: Manifest, after: Manifest): boolean {
-  const seen = (m: Manifest) => stable([m.access, m.dataTypes, m.tools]);
+  const types = (m: Manifest) => m.dataTypes.map((t) => ({ ...t, basicTools: [...t.basicTools ?? ['add', 'change', 'delete', 'find']].sort() }));
+  const seen = (m: Manifest) => stable([m.access, types(m), m.tools]);
   return seen(before) !== seen(after);
 }
 

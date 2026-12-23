@@ -1,6 +1,5 @@
-import type { Json, JsonObject, ValueSchema } from './manifest.ts';
+import { firstProblem, isDay, isMoment, type Json, type JsonObject, type ValueSchema } from './manifest.ts';
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const MANY = 400;
 
 /** Makes a valid value. The same schema and index always give the same value. */
@@ -12,9 +11,10 @@ export function sampleValue(schema: ValueSchema, index = 0): Json {
     case 'integer':
     case 'number': return sampleNumber(schema, index);
     case 'string': {
+      const day = shiftDay('2026-07-15', -index);
+      if (schema.format) return schema.format === 'date' ? day : `${day}T09:00:00Z`;
       const text = `Sample ${index + 1}`;
       const least = schema.minLength ?? 0, most = schema.maxLength ?? 200;
-      if (least === 10 && most === 10) return shiftDay('2026-07-15', -index);
       return text.padEnd(least, ' text').slice(0, most);
     }
     case 'array': return Array.from({ length: Math.max(schema.minItems ?? 0, Math.min(1, schema.maxItems ?? 1)) }, (_, i) => sampleValue(schema.items ?? { type: 'string' }, index + i));
@@ -36,13 +36,18 @@ export function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 }
 
-/** Repeats the agent's examples. Plain dates move back a day each time, so there is one item a day. */
+/** The smallest item the platform's own Add tool could save. */
+export const leastItem = (schema: ValueSchema): JsonObject =>
+  Object.fromEntries((schema.required ?? []).map((name) => [name, sampleValue(schema.properties![name]!)]));
+
+/** Repeats the agent's examples. Dates move back a day each time, so there is one item a day. */
 export function manyFrom(examples: JsonObject[], count = MANY): JsonObject[] {
   if (!examples.length) return [];
   return Array.from({ length: count }, (_, i) => {
     const day = count - 1 - i; // Oldest first, as they would have been saved.
-    return Object.fromEntries(Object.entries(examples[i % examples.length]!).map(([key, value]) =>
-      [key, typeof value === 'string' && DAY.test(value) ? shiftDay('2026-07-15', -day) : value]));
+    const moved = (value: Json) => (typeof value !== 'string' ? value
+      : isDay(value) || isMoment(value) ? shiftDay('2026-07-15', -day) + value.slice(10) : value);
+    return Object.fromEntries(Object.entries(examples[i % examples.length]!).map(([key, value]) => [key, moved(value)]));
   });
 }
 
@@ -52,14 +57,7 @@ export function toolInput(schema: ValueSchema, saved: { id: string; data: JsonOb
   for (const [name, child] of Object.entries(schema.properties ?? {})) {
     if (onlyRequired && !schema.required?.includes(name)) continue;
     const known = /(^|_)id$|Id$/.test(name) ? saved[0]?.id : saved.find((item) => name in item.data)?.data[name];
-    input[name] = known !== undefined && fits(child, known) ? known : sampleValue(child);
+    input[name] = known !== undefined && !firstProblem(child, known) ? known : sampleValue(child);
   }
   return input;
 }
-
-const fits = (schema: ValueSchema, value: Json) => (schema.enum ? schema.enum.includes(value as never)
-  : schema.type === 'integer' ? Number.isInteger(value) && inRange(schema, value as number)
-  : schema.type === 'number' ? typeof value === 'number' && inRange(schema, value)
-  : schema.type === 'string' && typeof value === 'string' && value.length >= (schema.minLength ?? 0) && value.length <= (schema.maxLength ?? Infinity));
-const inRange = (s: ValueSchema, v: number) => v >= (s.minimum ?? -Infinity) && v <= (s.maximum ?? Infinity)
-  && v > (s.exclusiveMinimum ?? -Infinity) && v < (s.exclusiveMaximum ?? Infinity);

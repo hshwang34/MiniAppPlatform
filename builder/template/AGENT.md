@@ -1,6 +1,6 @@
 # How to make a mini-app
 
-You make one small app for one person, from their own words. It runs on their Android phone inside a platform that keeps its data. A voice assistant can use the app through the tools you give it.
+You make one small app for one person, from their own words. It runs on their Android phone inside a platform that keeps its data. A voice assistant can use what it saves, through the platform's basic tools and any you add.
 
 ## Order of work
 
@@ -31,13 +31,22 @@ There is no internet, camera, microphone, location, notification, timer in the b
 - All data goes through `records` in `src/kit/host.ts`. `records.list` returns at most 200 items. Use `records.all` when the screen or an answer needs every item.
 - `update` replaces the whole item, so start from its current data.
 - A save can fail. Show the message and keep what the person typed.
-- Save a day as text such as `2026-07-15`, made with `format(new Date(), 'yyyy-MM-dd')`. Never use `toISOString` for a day, because it can give tomorrow or yesterday.
+- Declare dates. A day is text with `"format": "date"`, such as `2026-07-15`. A moment is text with `"format": "date-time"`, made with `new Date().toISOString()`. The platform checks them and lets the assistant search by them.
+- Make a day `format(new Date(), 'yyyy-MM-dd')`. Never use `toISOString` for a day, because it can give tomorrow or yesterday.
+- The assistant or an undo can change saved items while the app is open. Load them again when that happens: `useEffect(() => onRecordsChanged(() => void load()), [])`.
+- The assistant can save anything your data type allows, without running your code. So the screen must cope with an item that has only its required fields, and with two items for the same day.
 - Give each data type a JSON schema with `"additionalProperties": false`, sensible lengths, and `enum` for fixed choices.
-- When you change an existing app, only add to its data types. Never remove or rename a field, make one required or narrow it. Older items will not have your new fields, so the screen and tools must work without them.
+- When you change an existing app, only add to its data types. Never remove or rename a field, make one required, narrow it or give it a format. Older items will not have your new fields, so the screen and tools must work without them.
 
 ## Tools
 
-- Give the assistant the few things a person would ask for aloud. Write each description so that someone who has never seen the app would pick the right one.
+The platform already gives the assistant tools to find, add, change and delete items of every data type, even while your app is closed. They search by text, number, yes or no and date. Titles of data types and fields are what the assistant and the person see, so make them clear.
+
+Most apps need no tools of their own. Leave `tools` empty unless a person would ask for something the basic tools can't do, such as a total, an average, a pick from several items, or a change that follows a rule of your app.
+
+- If your tool replaces a basic one, leave that one out: `"basicTools": ["find", "change", "delete"]` in the data type when you have your own way to add. The assistant should see only one way to do each thing.
+- Tool names use lowercase letters, numbers and `_`. A hyphen is not allowed.
+- Write each description so that someone who has never seen the app would pick the right one.
 - `readOnlyHint` is true only if the tool never saves.
 - A changing tool proposes its change. The person sees it and taps Confirm, so word the answer as a proposal.
 - Answer in short plain sentences. Throw `new Error('...')` with a helpful message when something can't be found.
@@ -50,14 +59,14 @@ Start from the controls in `src/kit/ui.tsx` and the default look. Then make the 
 These rules are checked and cannot be turned off:
 
 - Text has a contrast of at least 4.5 to 1, and large text and field edges 3 to 1.
-- Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them one picture that opens a larger view.
+- Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month.
 - It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
-- Every control and picture has a name for screen readers.
+- Every control and picture has a name for screen readers. A control's name includes the words shown on it.
 
 These are not checked for you, so take care:
 
-- Color never carries meaning alone. Add a word, a shape or a pattern.
+- Color never carries meaning alone. Add a word, a shape or a pattern. A picture may use color first if the view it opens names everything in words, on the screen and for screen readers.
 - Only real buttons, links and fields react to taps, never a plain `div`.
 - Say what to do when nothing is saved yet.
 
@@ -70,7 +79,7 @@ The platform around your app uses light blue, rough outlines and the word "Draft
   "name": "Short name",
   "recordsReason": "Why it saves things, in a few words",
   "dataTypes": [{ "name": "note", "title": "Note", "schema": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "text": { "type": "string", "title": "Text", "minLength": 1, "maxLength": 500 } } } }],
-  "tools": [{ "name": "list_notes", "description": "Lists the saved notes.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } }],
+  "tools": [{ "name": "count_notes", "description": "Says how many notes there are and how long they are together.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } }],
   "examples": { "note": [{ "text": "Three or more realistic items" }] }
 }
 ```
@@ -79,6 +88,6 @@ The platform around your app uses light blue, rough outlines and the word "Draft
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the screen is reloaded.
+Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
 
-You need a scenario that saves by touch, reloads and expects to see the result. Every changing tool needs a `callTool` step. Test every statement in your plan, not just that a title is there.
+You need a scenario that saves by touch, reloads and expects to see the result. Every changing tool of your own needs a `callTool` step. Test every statement in your plan, not just that a title is there.

@@ -31,7 +31,7 @@ test("the agent's instructions match what the builder accepts", () => {
   const steps = [
     { do: 'type', label: 'a', text: 'b' }, { do: 'choose', label: 'a', option: 'b' }, { do: 'tap', role: 'button', name: 'a', index: 2 },
     { do: 'reload' }, { do: 'expectText', text: 'a' }, { do: 'expectNoText', text: 'a' }, { do: 'expectCount', role: 'listitem', count: 1 },
-    { do: 'callTool', tool: 'list_notes', input: {}, expectText: 'a', expectChanges: 0 },
+    { do: 'callTool', tool: 'count_notes', input: {}, expectText: 'a', expectChanges: 0 },
   ];
   for (const step of steps) assert.ok(guide.includes(`\`${step.do}\``), step.do);
   assert.deepEqual(readScenarios(JSON.stringify({ scenarios: [{ name: 'a', data: 'many', steps }] }), manifest!).problems, []);

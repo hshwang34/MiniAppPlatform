@@ -27,7 +27,7 @@ The last command checks any app folder. Add `--shots <folder>` to keep the scree
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
 
 ```bash
-npm run app -- add test/apps/books
+npm run app -- add test/apps/rain
 ```
 
 It prints the new app's ID. Use it here:
@@ -74,11 +74,13 @@ Every app must pass these, on its first screen and wherever its scenarios end. A
 | Names for screen readers | Whether those names make sense, or TalkBack itself |
 | | Whether color alone carries meaning |
 
+A whole year can't be 366 buttons of that size. The year is a picture, each month is one button, and days are picked in the open month. The checks judge the month buttons and the open month, not the drawn days. `test/apps/rain` shows this.
+
 ## Limits to know about
 
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
-- `contract/bridge-examples.json` is meant to run against both gateways, but only the fake one uses it so far.
-- Reading more than 200 items uses a `cursor` that the platform doesn't have yet.
+- `contract/bridge-examples.json` runs against both gateways. After changing it, run `./gradlew :core:test --rerun`, because Gradle doesn't notice a change to this file.
+- The platform's basic data tools are not in the fake gateway, so a scenario can't call them. Instead, the checks open every app with the kind of items those tools can save, and make sure the screen loads again after a change.
 - The checks use Chrome on a computer, not Android WebView. An app still needs a try on a phone.
 - The 200% text check doubles each text size on the page. That should match the phone's setting closely, but has not been compared on a phone.
 - After going back, an old screen that edits a newer item may drop fields it doesn't know.

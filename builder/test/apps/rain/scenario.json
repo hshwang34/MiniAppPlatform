@@ -1,0 +1,26 @@
+{
+  "scenarios": [
+    {
+      "name": "Mark a day by touch", "data": "empty",
+      "steps": [
+        { "do": "tap", "role": "button", "name": "Jul 2026, 0 days marked" },
+        { "do": "tap", "role": "button", "name": "4 July, not marked" },
+        { "do": "tap", "role": "button", "name": "Heavy rain" },
+        { "do": "expectText", "text": "4 July: Heavy rain" },
+        { "do": "reload" },
+        { "do": "tap", "role": "button", "name": "Jul 2026, 1 day marked" },
+        { "do": "expectText", "text": "4 July: Heavy rain" }
+      ]
+    },
+    {
+      "name": "A whole year is counted", "data": "many",
+      "steps": [
+        { "do": "expectText", "text": "196 days marked in 2026" },
+        { "do": "tap", "role": "button", "name": "Earlier year" },
+        { "do": "expectText", "text": "204 days marked in 2025" },
+        { "do": "tap", "role": "button", "name": "Dec 2025, 31 days marked" },
+        { "do": "expectText", "text": "31 December" }
+      ]
+    }
+  ]
+}

@@ -14,7 +14,7 @@
     {
       "name": "Ask the assistant", "data": "examples",
       "steps": [
-        { "do": "callTool", "tool": "list_books", "input": {}, "expectText": "Night Trains", "expectChanges": 0 },
+        { "do": "callTool", "tool": "count_books", "input": {}, "expectText": "1 reading", "expectChanges": 0 },
         { "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },
         { "do": "expectText", "text": "Paper Boats" }
       ]

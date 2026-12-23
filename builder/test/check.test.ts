@@ -13,6 +13,7 @@ import { template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
+const { source: rain } = await collect(join(import.meta.dirname, 'apps/rain'));
 const text = (path: string) => books.get(path)!.toString();
 const identity = { id: 'dev.miniapp.made.books', versionCode: 1 };
 
@@ -25,6 +26,10 @@ const change = (path: string, from: string, to: string) => {
   assert.ok(text(path).includes(from), `${path} no longer has ${from}`);
   return { [path]: text(path).replace(from, () => to) };
 };
+const tagged = JSON.parse(text('app.json')) as AppDescription;
+tagged.dataTypes[0]!.schema.properties!.tags = { type: 'array', maxItems: 5, items: { type: 'string', maxLength: 20 } };
+for (const item of tagged.examples.book!) item.tags = ['a'];
+const withTags = JSON.stringify(tagged);
 const atStart = (code: string) => change('src/App.tsx', '  useEffect(() => void load(), []);', `  useEffect(() => void load(), []);\n  useEffect(() => { ${code} }, []);`);
 
 // Three browsers at a time, to stay light on a shared computer.
@@ -39,6 +44,18 @@ describe('checks', { concurrency: 3 }, () => {
     assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout']);
   });
 
+  test('a year of days passes as a picture of months, with every day read and named', async () => {
+    const result = await new AppChecker({ identity }).check(rain);
+    assert.deepEqual(result.problems, []);
+    // The same days as buttons of their own are too small, so the rule still holds.
+    const source = rain.get('src/App.tsx')!.toString();
+    const cell = "<Fill key={day.getDate()} amount={days.get(iso(day))?.data.amount} className=\"h-2.5\" />";
+    assert.ok(source.includes(cell));
+    const tiny = source.replace(cell, '<i key={day.getDate()} role="button" tabIndex={0} aria-label={iso(day)} className="h-2.5 bg-accent" />');
+    const small = await new AppChecker({ identity }).check(withFiles(rain, { 'src/App.tsx': tiny }));
+    assert.match(small.problems.map((p) => p.message).join(), /48 by 48/);
+  });
+
   const broken: [string, Record<string, string>, RegExp][] = [
     ['crashes on start', atStart("throw new Error('boom');"), /\[start\].*(boom|crashed)/],
     ['uses the internet', atStart("void fetch('https://other.example/a').catch(() => {});"), /\[start\].*connect-src 'none'/],
@@ -51,9 +68,14 @@ describe('checks', { concurrency: 3 }, () => {
     ['uses WebRTC', atStart('new RTCPeerConnection();'), /\[start\].*RTCPeerConnection is not a constructor/],
     ['sends data its own type does not allow', atStart("void addBook('').catch(() => {});"), /\[start\].*platform refused/],
     ['loads only the newest 200', change('src/books.ts', "records.all<Book>('book')", "records.list<Book>('book', 200)"), /\[scenario\] "A full shelf".*"400 books" is not on the screen/],
+    ['ignores what the assistant changed', { 'src/App.tsx': text('src/App.tsx').replace("import { onRecordsChanged } from './kit/host';\n", '').replace('  useEffect(() => onRecordsChanged(() => void load()), []);\n', '') }, /\[data\].*keeps showing old data/],
+    ['breaks on an item without its optional field', { ...change('src/App.tsx', '<strong>{b.data.title}</strong>', '<strong>{b.data.title}</strong>{b.data.tags!.join()}'), ...change('src/books.ts', "status: 'want' | 'reading' | 'done' }", "status: 'want' | 'reading' | 'done'; tags?: string[] }"), 'app.json': withTags }, /\[data\] With items added by the assistant/],
+    ['repeats a basic tool', change('app.json', ', "basicTools": ["find", "change", "delete"]', ''), /\[rules\] add_book does what the platform's own add tool/],
+    ['does not say that a field holds dates', change('app.json', ', "format": "date"', ''), /\[rules\] Data type book\.added holds dates/],
+    ['uses a hyphen in a tool name', change('app.json', '"name": "add_book"', '"name": "add-book"'), /\[rules\].*tools\/1\/name/],
     ['takes today from UTC', change('src/books.ts', "format(new Date(), 'yyyy-MM-dd')", 'new Date().toISOString().slice(0, 10)'), /\[scenario\] "Add a book by touch" at 2026-07-15 08:00 in Auckland.*Added 15 July/],
-    ['writes from a read-only tool', change('src/tools.ts', '    const books = await allBooks();', "    await addBook('x').catch(() => {});\n    const books = await allBooks();"), /\[tools\] list_books.*only reads, but it tried to save/],
-    ['has a tool that crashes', change('src/tools.ts', 'books.length ?', '(undefined as unknown as string[]).length ?'), /\[tools\] list_books.*reading 'length'/],
+    ['writes from a read-only tool', change('src/tools.ts', '    const books = await allBooks();', "    await addBook('x').catch(() => {});\n    const books = await allBooks();"), /\[tools\] count_books.*only reads, but it tried to save/],
+    ['has a tool that crashes', change('src/tools.ts', 'books.length ?', '(undefined as unknown as string[]).length ?'), /\[tools\] count_books.*reading 'length'/],
     ['forgets to write a tool', change('src/tools.ts', 'async add_book', 'async other'), /\[scenario\].*callTool add_book.*could not finish/],
     ['has a small button', change('src/App.tsx', '<Button onClick', '<button aria-label="More">+</button><Button onClick'), /48 by 48/],
     ['runs off the side', change('src/App.tsx', '      <Card>', '      <p style={{ width: 900 }}>Wide</p>\n      <Card>'), /wider than the screen/],
@@ -85,7 +107,7 @@ describe('checks', { concurrency: 3 }, () => {
       check(change('src/tools.ts', '    const books = await allBooks();', '    await new Promise(() => {});\n    const books = await allBooks();')),
     ]);
     assert.match(start.text, /\[start\].*endless loop/);
-    assert.match(tool.text, /\[tools\] list_books.*took too long/);
+    assert.match(tool.text, /\[tools\] count_books.*took too long/);
   });
 
   test('a time limit and a cancel both end the checks', async () => {

@@ -28,7 +28,7 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
   const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({ problem, stillWorks, question: 'What should I do?', fixes });
   switch (group) {
     case 'compatibility': return ask('This change would lose something you already saved.', 'Keep the old details and add the new ones', 'Leave the app as it is');
-    case 'data': return ask(/earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
+    case 'data': return ask(/assistant/.test(message) ? "It doesn't show everything the assistant changes." : /earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
     case 'tools': return ask("The assistant can't use part of it yet.", again, 'Leave that part out');
     case 'scenario': {
       const name = /^"(.+?)" at /.exec(message)?.[1];

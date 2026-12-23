@@ -5,7 +5,7 @@ import { after, test } from 'node:test';
 import { ScriptedAgent } from '../src/agent/scripted.ts';
 import type { CheckedApp } from '../src/checks.ts';
 import { incompatibilities, resetsAssistantAccess } from '../src/compat.ts';
-import { describeApp, type AppDescription, type DataType, type ValueSchema } from '../src/manifest.ts';
+import { describeApp, type AppDescription, type BasicAction, type DataType, type ValueSchema } from '../src/manifest.ts';
 import { runBuilder } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
@@ -21,7 +21,7 @@ test('data types may only grow', () => {
   const allowed: [Partial<ValueSchema>, Partial<ValueSchema>][] = [
     [{ maxLength: 5 }, { maxLength: 6 }], [{ minLength: 2 }, {}], [{ enum: ['a'] }, { enum: ['b', 'a'] }], [{ enum: ['a'] }, {}], [{ const: 'a' }, { enum: ['a', 'b'] }],
     [{ type: 'integer' }, { type: 'number' }], [{ type: 'integer', minimum: 1, maximum: 5 }, { type: 'integer', minimum: 0, maximum: 9 }],
-    [{ type: 'integer', exclusiveMinimum: 0 }, { type: 'integer', minimum: 0 }], [{ title: 'A' }, { title: 'B' }],
+    [{ type: 'integer', exclusiveMinimum: 0 }, { type: 'integer', minimum: 0 }], [{ title: 'A' }, { title: 'B' }], [{ format: 'date' }, {}],
   ];
   for (const [a, b] of allowed) assert.deepEqual(incompatibilities(type(a), type(b)), [], JSON.stringify([a, b]));
   const refused: [Partial<ValueSchema>, Partial<ValueSchema>][] = [
@@ -30,6 +30,7 @@ test('data types may only grow', () => {
     [{ type: 'integer', minimum: 0 }, { type: 'integer', minimum: 1 }], [{ type: 'integer', minimum: 0 }, { type: 'integer', exclusiveMinimum: 0 }],
     [{ type: 'number', maximum: 5 }, { type: 'number', maximum: 4 }], [{ type: 'array' }, { type: 'array', items: { type: 'string' } }],
     [{ type: 'array', items: { type: 'string' } }, { type: 'array', items: { type: 'string', maxLength: 3 } }], [{ type: 'array' }, { type: 'array', maxItems: 3 }],
+    [{}, { format: 'date' }], [{ format: 'date' }, { format: 'date-time' }],
   ];
   for (const [a, b] of refused) assert.equal(incompatibilities(type(a), type(b)).length, 1, JSON.stringify([a, b]));
 
@@ -45,6 +46,9 @@ test('the person hears when assistant access will turn off', () => {
   const manifest = describeApp(JSON.stringify(description), { id: 'dev.miniapp.made.a', versionCode: 1 }).manifest!;
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, versionCode: 2, version: '1.1', name: 'New name' }), false);
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, tools: manifest.tools.slice(1) }), true);
+  const offering = (basicTools?: BasicAction[]) => ({ ...manifest, dataTypes: manifest.dataTypes.map(({ basicTools: _, ...t }) => ({ ...t, ...(basicTools ? { basicTools } : {}) })) });
+  assert.equal(resetsAssistantAccess(offering(), offering(['find'])), true);
+  assert.equal(resetsAssistantAccess(offering(), offering(['delete', 'find', 'add', 'change'])), false, 'all four is what an app gets anyway');
 });
 
 const finished = (id: string, versionCode: number): CheckedApp => {

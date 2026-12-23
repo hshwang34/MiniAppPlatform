@@ -2,6 +2,7 @@ import { format, parseISO } from 'date-fns';
 import { BookOpen } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { addBook, allBooks, type SavedBook } from './books';
+import { onRecordsChanged } from './kit/host';
 import { Button, Card, Empty, Notice, Page, TextField } from './kit/ui';
 
 export function App() {
@@ -10,6 +11,7 @@ export function App() {
   const [problem, setProblem] = useState('');
   const load = () => allBooks().then(setBooks, (e: Error) => setProblem(e.message));
   useEffect(() => void load(), []);
+  useEffect(() => onRecordsChanged(() => void load()), []);
 
   async function add() {
     try {

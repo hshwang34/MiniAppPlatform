@@ -1,0 +1,25 @@
+{
+  "name": "Rain year",
+  "recordsReason": "To keep how much it rained each day",
+  "dataTypes": [
+    {
+      "name": "rain", "title": "Rain",
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["day", "amount"],
+        "properties": {
+          "day": { "type": "string", "title": "Day", "format": "date" },
+          "amount": { "type": "string", "title": "Amount", "enum": ["dry", "light", "heavy"] },
+          "note": { "type": "string", "title": "Note", "maxLength": 200 }
+        }
+      }
+    }
+  ],
+  "tools": [],
+  "examples": {
+    "rain": [
+      { "day": "2026-07-13", "amount": "dry" },
+      { "day": "2026-07-14", "amount": "light", "note": "Only in the morning" },
+      { "day": "2026-07-15", "amount": "heavy" }
+    ]
+  }
+}

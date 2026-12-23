@@ -8,8 +8,8 @@ import { readScenarios, showStep, takeStep, type Scenario, type Step } from './b
 import type { Checked, Checker, Shot } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
-import { describeApp, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
-import { manyFrom, toolInput } from './samples.ts';
+import { describeApp, newAppProblems, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
+import { leastItem, manyFrom, sampleValue, toolInput } from './samples.ts';
 import type { Problem, Source } from './source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
@@ -46,6 +46,8 @@ export class AppChecker implements Checker {
     const described = describeApp(source.get('app.json')?.toString() ?? '', identity);
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
+    const early = earlier ? [] : newAppProblems(app);
+    if (early.length) return failed(as('rules', early));
     const { scenarios, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
     if (problems.length) return failed(as('rules', problems));
 
@@ -167,8 +169,30 @@ class Trial {
     if (!this.manifest.dataTypes.length) return [];
     return (await Promise.all([
       this.opens('With 400 items', this.many(), PLACES[0]!),
+      this.opens('With items added by the assistant', this.addedByAssistant(), PLACES[0]!),
+      this.hearsChanges(),
       ...(earlier ? [this.opens('With items from earlier versions', earlier, PLACES[0]!), this.readAll(earlier)] : []),
     ])).flat();
+  }
+
+  /** The platform's Add and Change tools follow the data type but not the app's own habits, such as one item a day. */
+  private addedByAssistant(): Saved {
+    return Object.fromEntries(this.manifest.dataTypes.filter((t) => ['add', 'change'].some((a) => t.basicTools?.includes(a as 'add') ?? true)).map(({ name, schema }) => {
+      const full = sampleValue(schema) as JsonObject;
+      return [name, [leastItem(schema), full, full]];
+    }));
+  }
+
+  /** The assistant can change saved items while the app is open. */
+  private async hearsChanges(): Promise<string[]> {
+    const gateway = this.gateway(this.examples, PLACES[0]!);
+    return this.screen(gateway, PLACES[0]!, async (page) => {
+      const before = page.session.reads;
+      if (!before) return [];
+      gateway.changedElsewhere();
+      await page.settle();
+      return page.session.reads > before ? [] : ['The screen keeps showing old data when the assistant changes something. Load it again with onRecordsChanged.'];
+    });
   }
 
   private async readAll(saved: Saved) {
@@ -259,8 +283,8 @@ class Trial {
       return `It proposed ${count} changes, not ${step.expectChanges ?? 'at least 1'}.`;
     }
     if (count) {
-      gateway.confirm(outcome.changes);
-      await page.load();
+      gateway.confirm(outcome.changes); // The open screen is told, as on the phone.
+      await page.settle();
     }
     return undefined;
   }

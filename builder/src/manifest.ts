@@ -12,6 +12,8 @@ export interface ValueSchema {
   title?: string;
   description?: string;
   default?: Json;
+  /** For text only. The platform checks it on every save and lets the assistant search by it. */
+  format?: 'date' | 'date-time';
   enum?: Json[];
   const?: Json;
   minimum?: number;
@@ -28,7 +30,9 @@ export interface ValueSchema {
   additionalProperties?: boolean;
 }
 
-export interface DataType { name: string; title: string; schema: ValueSchema }
+export type BasicAction = 'find' | 'add' | 'change' | 'delete';
+/** `basicTools` lists what the platform may offer for this data without running the app. All four by default. */
+export interface DataType { name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[] }
 export interface Tool {
   name: string;
   title?: string;
@@ -69,6 +73,16 @@ const appShape = z.strictObject({
 /** The platform's own schema, which the Android app and the signing tool also use. */
 export const schemaPath = join(import.meta.dirname, '../../schema/manifest.schema.json');
 
+/** A real day such as 2026-02-28. */
+export const isDay = (text: string) => /^\d{4}-\d{2}-\d{2}$/.test(text) && Date.parse(`${text}T00:00:00Z`) > -Infinity
+  && new Date(`${text}T00:00:00Z`).toISOString().startsWith(text);
+/** A time with its offset, such as 2026-01-31T09:00:00Z. The usual library, ajv-formats, also allows a space instead of the T. */
+export const isMoment = (text: string) => {
+  const parts = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d+)?(Z|[+-]([01]\d|2[0-3]):[0-5]\d)$/.exec(text);
+  return !!parts && isDay(parts[1]!);
+};
+const formats = { date: isDay, 'date-time': isMoment };
+
 const ajv = new Ajv2020({ strict: false, allErrors: true });
 const validateManifest = ajv.compile(JSON.parse(readFileSync(schemaPath, 'utf8')));
 const compiled = new WeakMap<object, ValidateFunction>();
@@ -76,7 +90,7 @@ const compiled = new WeakMap<object, ValidateFunction>();
 /** Describes the first problem, or returns undefined when `value` fits. */
 export function firstProblem(schema: ValueSchema, value: unknown): string | undefined {
   let validate = compiled.get(schema);
-  if (!validate) compiled.set(schema, validate = new Ajv2020({ strict: false }).compile(schema));
+  if (!validate) compiled.set(schema, validate = new Ajv2020({ strict: false, formats }).compile(schema));
   if (validate(value)) return undefined;
   return describe(validate);
 }
@@ -146,6 +160,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
 
 function schemaProblems(schema: ValueSchema, place: string): string[] {
   const problems: string[] = [];
+  if (schema.format && schema.type !== 'string') problems.push(`${place}: only text can have a format.`);
   if (schema.type === 'object') {
     // Without this, a field added later could clash with something already saved under its name.
     if (schema.additionalProperties !== false) problems.push(`${place}: objects need "additionalProperties": false.`);
@@ -155,5 +170,28 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
     for (const [name, child] of Object.entries(schema.properties ?? {})) problems.push(...schemaProblems(child, `${place}.${name}`));
   }
   if (schema.items) problems.push(...schemaProblems(schema.items, `${place}[]`));
+  return problems;
+}
+
+const VERBS: Record<BasicAction, string> = { find: 'find|list|get|search|show', add: 'add|create|new|save', change: 'change|update|edit', delete: 'delete|remove' };
+
+/**
+ * Advice for a new app that can be checked. A change to an existing app is not held to it, because a field
+ * that was saved without a format can't be given one later.
+ */
+export function newAppProblems({ dataTypes, tools, examples }: AppDescription): string[] {
+  const problems: string[] = [];
+  for (const type of dataTypes) {
+    for (const [name, field] of Object.entries(type.schema.properties ?? {})) {
+      const values = (examples[type.name] ?? []).map((item) => item[name]).filter((v) => typeof v === 'string');
+      if (field.type !== 'string' || field.format || !values.length) continue;
+      const format = values.every(isDay) ? 'date' : values.every(isMoment) ? 'date-time' : undefined;
+      if (format) problems.push(`Data type ${type.name}.${name} holds dates, so it needs "format": "${format}".`);
+    }
+    for (const action of type.basicTools ?? Object.keys(VERBS) as BasicAction[]) {
+      const same = tools.find((tool) => new RegExp(`^(${VERBS[action]})_${type.name}(s|es)?$`).test(tool.name));
+      if (same) problems.push(`${same.name} does what the platform's own ${action} tool already does for ${type.name}. Remove it, or leave "${action}" out of basicTools if yours follows rules the platform can't know.`);
+    }
+  }
   return problems;
 }

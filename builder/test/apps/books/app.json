@@ -3,21 +3,21 @@
   "recordsReason": "To keep your list of books",
   "dataTypes": [
     {
-      "name": "book", "title": "Book",
+      "name": "book", "title": "Book", "basicTools": ["find", "change", "delete"],
       "schema": {
         "type": "object", "additionalProperties": false, "required": ["title", "added", "status"],
         "properties": {
           "title": { "type": "string", "title": "Title", "minLength": 1, "maxLength": 200 },
-          "added": { "type": "string", "title": "Added", "description": "A day, such as 2026-07-15", "minLength": 10, "maxLength": 10 },
+          "added": { "type": "string", "title": "Added", "format": "date" },
           "status": { "type": "string", "title": "Status", "enum": ["want", "reading", "done"] }
         }
       }
     }
   ],
   "tools": [
-    { "name": "list_books", "description": "Lists the books on the shelf.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } },
+    { "name": "count_books", "description": "Says how many books are on the shelf, by status.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } },
     {
-      "name": "add_book", "description": "Adds a book to the shelf.",
+      "name": "add_book", "description": "Adds a book to the shelf with today's date.",
       "inputSchema": { "type": "object", "required": ["title"], "additionalProperties": false, "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200 } } },
       "annotations": { "readOnlyHint": false, "destructiveHint": false }
     }
