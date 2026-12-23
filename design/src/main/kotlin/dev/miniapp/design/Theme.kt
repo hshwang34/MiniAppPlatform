@@ -1,4 +1,4 @@
-package dev.miniapp.platform.ui
+package dev.miniapp.design
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -24,10 +24,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
-import dev.miniapp.platform.R
 
 /** Blue marks what is not decided yet, so it is used only for a waiting change. See docs/design. */
-internal val LocalPlatformColors = staticCompositionLocalOf { LightColors }
+val LocalPlatformColors = staticCompositionLocalOf { LightColors }
 
 /** The Blue pencil look. It follows dark mode, but never the wallpaper, whose blue would mean "undecided". */
 @Composable

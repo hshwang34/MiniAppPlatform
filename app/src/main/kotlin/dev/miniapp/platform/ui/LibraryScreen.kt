@@ -37,6 +37,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.Size
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.R
 import java.io.IOException
 import javax.inject.Inject

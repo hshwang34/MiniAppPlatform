@@ -60,11 +60,11 @@ import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
+import dev.miniapp.design.DarkColors
+import dev.miniapp.design.LightColors
+import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
-import dev.miniapp.platform.ui.DarkColors
-import dev.miniapp.platform.ui.LightColors
-import dev.miniapp.platform.ui.PlatformTheme
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking

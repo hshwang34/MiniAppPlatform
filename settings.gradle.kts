@@ -12,5 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
+include(":design")
 rootProject.name = "MiniAppPlatform"
 include(":core", ":app")
