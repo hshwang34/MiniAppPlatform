@@ -2,7 +2,7 @@
 
 An open-source Android platform where you describe an app, an agent codes it, and one voice agent can use everything you make.
 
-**Status:** a prototype that works in the Android emulator and hasn't been tried on a real phone. You can describe an app in Studio, install it, and use it through the assistant. Claude has built one app this way, Life in Pixels, through the [builder](builder/README.md) on a computer. In Studio itself, only prepared answers have been tried so far. The [assistant](voice-agent/README.md) runs on prepared answers too: no real speech or AI yet.
+**Status:** a prototype that works in the Android emulator and hasn't been tried on a real phone. You can describe an app in Studio, install it, and use it through the assistant. Claude has built one app this way, Life in Pixels, through the [builder](builder/README.md) on a computer. In Studio itself, only prepared answers have been tried so far. The [assistant](voice-agent/README.md) answers typed questions with real Claude. Real speech hasn't been tried yet.
 
 - [Architecture](architecture/index.html)
 - [Decision log](docs/product/DECISIONS.md)
