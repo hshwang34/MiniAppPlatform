@@ -24,12 +24,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,8 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
@@ -63,6 +60,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.MainButton
 
 /** What the panel can do besides talking. */
 interface PanelActions {
@@ -159,7 +158,7 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
 private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    val blue = LocalLook.current.draftLine
+    val blue = LocalPlatformColors.current.draftLine
     val moving = stage != Stage.WAITING && stage != Stage.STOPPED && (stage != Stage.LISTENING || microphone)
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
@@ -235,7 +234,7 @@ private fun Said(words: List<Words>) {
 /** Blue while the words can still change. */
 @Composable
 private fun Mine(words: Words) = Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) {
-    val look = LocalLook.current
+    val look = LocalPlatformColors.current
     Text(
         words.text,
         Modifier.widthIn(max = 300.dp)
@@ -266,21 +265,8 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
         Problem.CONNECTION_LOST -> Triple("The voice agent went away. Nothing changes by itself.", "Try again", actions::retry)
     }
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (button != null) WideButton(button, action)
+    if (button != null) MainButton(button, action)
 }
-
-@Composable
-internal fun WideButton(text: String, onClick: () -> Unit, enabled: Boolean = true) = Button(
-    onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = enabled, shape = MaterialTheme.shapes.medium,
-) { Text(text) }
-
-/** For steps beside the main one. */
-@Composable
-internal fun QuietButton(text: String, onClick: () -> Unit) = OutlinedButton(
-    onClick, Modifier.fillMaxWidth().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium,
-    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-) { Text(text) }
 
 @Composable
 private fun Composer(enabled: Boolean, onSend: (String) -> Unit) {

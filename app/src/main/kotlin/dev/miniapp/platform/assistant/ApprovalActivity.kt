@@ -13,10 +13,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.core.PendingChange
+import dev.miniapp.design.PlatformTheme
+import dev.miniapp.design.SmallButton
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
-import dev.miniapp.platform.ui.PlatformTheme
-import dev.miniapp.platform.ui.SmallButton
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch

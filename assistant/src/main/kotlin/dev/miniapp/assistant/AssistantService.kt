@@ -38,6 +38,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.miniapp.assistant.door.Door
+import dev.miniapp.design.PlatformTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -98,7 +99,7 @@ class PanelSession(private val service: PanelService) :
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
         return ComposeView(service).apply {
             setContent {
-                AssistantLook {
+                PlatformTheme {
                     val state by conversation.state.collectAsState()
                     if (state.stage == Stage.WAITING) {
                         WaitingStrip(Modifier.safeDrawingPadding().padding(8.dp))

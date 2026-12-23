@@ -1,5 +1,3 @@
-import groovy.json.JsonSlurper
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -29,60 +27,9 @@ android {
     }
 }
 
-/**
- * Takes the colors and the font from docs/design, so that both apps look alike. The platform has a fuller
- * version of this in its own build. Sharing one would be better.
- */
-abstract class GenerateLook : DefaultTask() {
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val tokens: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.NONE)
-    abstract val font: RegularFileProperty
-
-    @get:OutputDirectory
-    abstract val kotlin: DirectoryProperty
-
-    @get:OutputDirectory
-    abstract val resources: DirectoryProperty
-
-    @TaskAction
-    fun generate() {
-        val all = JsonSlurper().parse(tokens.get().asFile) as Map<*, *>
-        val colors = (all["color"] as Map<*, *>).filterKeys { !(it as String).startsWith("$") }
-        fun palette(name: String, mode: String) = colors.entries.joinToString("\n", "internal val $name = Look(\n", "\n)\n") {
-            "    ${it.key} = Color(0xFF${((it.value as Map<*, *>)[mode] as String).removePrefix("#")}),"
-        }
-        kotlin.get().file("Look.kt").asFile.writeText(
-            listOf(
-                "// Generated from docs/design/tokens.json. Do not edit.\npackage dev.miniapp.assistant\n",
-                "import androidx.compose.ui.graphics.Color\n",
-                colors.keys.joinToString("\n", "internal data class Look(\n", "\n)\n") { "    val $it: Color," },
-                palette("LightLook", "light"),
-                palette("DarkLook", "dark"),
-            ).joinToString("\n"),
-        )
-        val folder = resources.get().dir("font").asFile.apply { mkdirs() }
-        font.get().asFile.copyTo(folder.resolve("instrument_sans.ttf"), overwrite = true)
-    }
-}
-
-val generateLook = tasks.register<GenerateLook>("generateLook") {
-    tokens = rootProject.file("docs/design/tokens.json")
-    font = rootProject.file("app/src/main/res/font/instrument_sans.ttf")
-}
-
-androidComponents {
-    onVariants { variant ->
-        variant.sources.kotlin!!.addGeneratedSourceDirectory(generateLook, GenerateLook::kotlin)
-        variant.sources.res!!.addGeneratedSourceDirectory(generateLook, GenerateLook::resources)
-    }
-}
-
 dependencies {
     implementation(project(":assistant:door"))
+    implementation(project(":design"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

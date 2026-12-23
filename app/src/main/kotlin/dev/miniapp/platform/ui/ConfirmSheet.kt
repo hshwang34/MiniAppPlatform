@@ -49,6 +49,14 @@ import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
+import dev.miniapp.design.Heading
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Radius
+import dev.miniapp.design.Size
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first

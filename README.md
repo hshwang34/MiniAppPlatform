@@ -59,4 +59,4 @@ The second command needs Quick Log built first (step 2). It tests a separate bui
 
 ## License
 
-[MIT](LICENSE). The app bundles the Instrument Sans font under the [SIL Open Font License](app/src/main/assets/licenses/instrument-sans-OFL.txt).
+[MIT](LICENSE). The app bundles the Instrument Sans font under the [SIL Open Font License](design/src/main/assets/licenses/instrument-sans-OFL.txt).

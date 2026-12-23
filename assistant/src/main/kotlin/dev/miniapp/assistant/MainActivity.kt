@@ -36,6 +36,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.PlatformTheme
+import dev.miniapp.design.QuietButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -57,7 +60,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { AssistantLook { Surface(Modifier.fillMaxSize()) { SetUp() } } }
+        setContent { PlatformTheme { Surface(Modifier.fillMaxSize()) { SetUp() } } }
     }
 
     override fun onResume() {
@@ -102,7 +105,7 @@ class MainActivity : ComponentActivity() {
             var code by rememberSaveable { mutableStateOf("") }
             OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("Address") }, singleLine = true)
             OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth(), label = { Text("Pairing code") }, singleLine = true)
-            WideButton(if (connecting) "Connecting" else "Connect", {
+            MainButton(if (connecting) "Connecting" else "Connect", {
                 computer.save(address, code)
                 if (Build.VERSION.SDK_INT >= 37) askNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else tryComputer()
             }, enabled = !connecting && address.isNotBlank() && code.isNotBlank())

@@ -85,7 +85,7 @@ All answers below are the lead engineer's recommendations, used so that work can
 - **The agent runs on a computer,** not on the phone. The phone never holds an AI key. It gets a short pass for one conversation.
 - **A mini-app cannot start another app,** which could then use the internet for it. Tested with a real tap on screen and in the background, for web, phone, mail, store and `intent:` links.
 - **The approve button waits until nothing lies over it.** The panel can take a moment to move away on a slow phone, and a tap meant for it must not approve anything. The button turns off again if another window comes to the front.
-- **The panel's colors and font are generated** from the design tokens and the platform's font file, because the platform's theme is not a shared module yet. One shared module would be better.
+- **Both apps share one look,** the `design` module. The approve button and the draft frame are not in it, so nothing outside the platform is offered a way to show an approval.
 - **LiveKit's Android library needs JitPack** for one package, `audioswitch` (Apache-2.0). The build allows JitPack for that package only.
 - **Two parts of LiveKit's agent package are left out,** because of their licenses. See the [voice agent's notes](../../../voice-agent/README.md).
 - **Development stays on one computer.** The agent and its server listen only there, so for now a real phone cannot connect. That needs encryption first.
