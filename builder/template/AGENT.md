@@ -32,7 +32,7 @@ There is no internet, camera, microphone, location, notification, timer in the b
 - `update` replaces the whole item, so start from its current data.
 - A save can fail. Show the message and keep what the person typed.
 - Save a day as text such as `2026-07-15`, made with `format(new Date(), 'yyyy-MM-dd')`. Never use `toISOString` for a day, because it can give tomorrow or yesterday.
-- Write a comment-free JSON schema for each data type, with `"additionalProperties": false`, sensible lengths, and `enum` for fixed choices.
+- Give each data type a JSON schema with `"additionalProperties": false`, sensible lengths, and `enum` for fixed choices.
 - When you change an existing app, only add to its data types. Never remove or rename a field, make one required or narrow it. Older items will not have your new fields, so the screen and tools must work without them.
 
 ## Tools

@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -18,4 +20,23 @@ test('a slow or cancelled program ends with everything it started', async (t) =>
   assert.equal(stopped.ended, 'stopped');
   await new Promise((done) => setTimeout(done, 3200));
   assert.ok(!existsSync(join(folder, 'slow')) && !existsSync(join(folder, 'stopped')));
+});
+
+test('closing the terminal ends the browser too', async () => {
+  const builder = join(import.meta.dirname, '..');
+  const cli = spawn(process.execPath, ['src/cli.ts', 'check', 'test/apps/books'], { cwd: builder });
+  const ended = once(cli, 'exit');
+  const everything = () => execFileSync('/bin/ps', ['-Ao', 'pid=,ppid=,command=']).toString().trim().split('\n')
+    .map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)!).map(([, pid, parent, command]) => ({ pid: Number(pid), parent: Number(parent), command: command! }));
+  const chrome = () => everything().filter((p) => p.parent === cli.pid && p.command.includes('Chrome'));
+  let browser = chrome();
+  for (const until = Date.now() + 20_000; !browser.length && Date.now() < until; browser = chrome()) await new Promise((done) => setTimeout(done, 100));
+  assert.ok(browser.length, 'the browser started');
+  const helpers = everything().filter((p) => p.parent === browser[0]!.pid).map((p) => p.pid);
+  cli.kill('SIGHUP');
+  const [code] = await ended;
+  assert.equal(code, 1);
+  await new Promise((done) => setTimeout(done, 500));
+  const left = everything().filter((p) => [browser[0]!.pid, ...helpers].includes(p.pid));
+  assert.deepEqual(left, []);
 });

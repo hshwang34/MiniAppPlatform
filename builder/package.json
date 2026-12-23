@@ -8,7 +8,7 @@
   "scripts": {
     "setup": "npm ci --ignore-scripts && npm ci --ignore-scripts --prefix toolchain",
     "types": "tsc",
-    "test": "node --test 'test/*.test.ts'",
+    "test": "node --test --test-concurrency=3 'test/*.test.ts'",
     "check-app": "node src/cli.ts check"
   },
   "dependencies": {

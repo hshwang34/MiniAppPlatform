@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
+import { ScriptedAgent } from '../src/agent/scripted.ts';
+import type { CheckedApp } from '../src/checks.ts';
+import { incompatibilities, resetsAssistantAccess } from '../src/compat.ts';
+import { describeApp, type AppDescription, type DataType, type ValueSchema } from '../src/manifest.ts';
+import { runBuilder } from '../src/run.ts';
+import { closeSandbox } from '../src/sandbox.ts';
+import { collect } from '../src/source.ts';
+import { newAppId, Versions } from '../src/versions.ts';
+import { tempFolder, withFiles } from './helpers.ts';
+
+after(closeSandbox);
+const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
+const description = JSON.parse(books.get('app.json')!.toString()) as AppDescription;
+
+test('data types may only grow', () => {
+  const type = (schema: Partial<ValueSchema>): DataType[] => [{ name: 't', title: 'T', schema: { type: 'object', additionalProperties: false, properties: { v: { type: 'string', ...schema } as ValueSchema } } }];
+  const allowed: [Partial<ValueSchema>, Partial<ValueSchema>][] = [
+    [{ maxLength: 5 }, { maxLength: 6 }], [{ minLength: 2 }, {}], [{ enum: ['a'] }, { enum: ['b', 'a'] }], [{ enum: ['a'] }, {}], [{ const: 'a' }, { enum: ['a', 'b'] }],
+    [{ type: 'integer' }, { type: 'number' }], [{ type: 'integer', minimum: 1, maximum: 5 }, { type: 'integer', minimum: 0, maximum: 9 }],
+    [{ type: 'integer', exclusiveMinimum: 0 }, { type: 'integer', minimum: 0 }], [{ title: 'A' }, { title: 'B' }],
+  ];
+  for (const [a, b] of allowed) assert.deepEqual(incompatibilities(type(a), type(b)), [], JSON.stringify([a, b]));
+  const refused: [Partial<ValueSchema>, Partial<ValueSchema>][] = [
+    [{}, { maxLength: 6 }], [{ maxLength: 6 }, { maxLength: 5 }], [{ minLength: 1 }, { minLength: 2 }], [{}, { enum: ['a'] }], [{ enum: ['a', 'b'] }, { enum: ['a'] }],
+    [{ enum: ['a', 'b'] }, { const: 'a' }], [{ type: 'number' }, { type: 'integer' }], [{}, { type: 'boolean' }], [{ type: 'integer' }, { type: 'string' }],
+    [{ type: 'integer', minimum: 0 }, { type: 'integer', minimum: 1 }], [{ type: 'integer', minimum: 0 }, { type: 'integer', exclusiveMinimum: 0 }],
+    [{ type: 'number', maximum: 5 }, { type: 'number', maximum: 4 }], [{ type: 'array' }, { type: 'array', items: { type: 'string' } }],
+    [{ type: 'array', items: { type: 'string' } }, { type: 'array', items: { type: 'string', maxLength: 3 } }], [{ type: 'array' }, { type: 'array', maxItems: 3 }],
+  ];
+  for (const [a, b] of refused) assert.equal(incompatibilities(type(a), type(b)).length, 1, JSON.stringify([a, b]));
+
+  const whole = (schema: Partial<ValueSchema>): DataType[] => [{ name: 't', title: 'T', schema: { type: 'object', additionalProperties: false, properties: { a: { type: 'string' } }, ...schema } as ValueSchema }];
+  assert.deepEqual(incompatibilities(whole({}), [...whole({ properties: { a: { type: 'string' }, b: { type: 'string' } } }), { ...whole({})[0]!, name: 'u' }]), []);
+  assert.equal(incompatibilities(whole({}), []).length, 1, 'a removed type');
+  assert.equal(incompatibilities(whole({}), whole({ properties: {} })).length, 1, 'a removed field');
+  assert.equal(incompatibilities(whole({}), whole({ required: ['a'] })).length, 1, 'a newly required field');
+  assert.equal(incompatibilities(whole({ properties: { constructor: { type: 'string' } } as unknown as Record<string, ValueSchema> }), whole({ properties: {} })).length, 1, 'a name every object has');
+});
+
+test('the person hears when assistant access will turn off', () => {
+  const manifest = describeApp(JSON.stringify(description), { id: 'dev.miniapp.made.a', versionCode: 1 }).manifest!;
+  assert.equal(resetsAssistantAccess(manifest, { ...manifest, versionCode: 2, version: '1.1', name: 'New name' }), false);
+  assert.equal(resetsAssistantAccess(manifest, { ...manifest, tools: manifest.tools.slice(1) }), true);
+});
+
+const finished = (id: string, versionCode: number): CheckedApp => {
+  const { app, manifest } = describeApp(JSON.stringify(description), { id, versionCode });
+  return { source: books, description: app!, manifest: manifest!, web: new Map([['assets/a.js', Buffer.from('x')]]) };
+};
+
+test('versions are numbered, whole, and never replaced', async (t) => {
+  const folder = await tempFolder(t);
+  const versions = new Versions(folder);
+  const id = newAppId();
+  assert.match(id, /^dev\.miniapp\.made\.a[0-9a-f]{12}$/);
+  await versions.add(finished(id, 1));
+  const two = await Promise.allSettled([versions.add(finished(id, 2)), versions.add(finished(id, 2))]);
+  assert.equal(two.filter((r) => r.status === 'fulfilled').length, 1, 'only one of two at once');
+  await assert.rejects(versions.add(finished(id, 2)), /finished first/);
+  await assert.rejects(versions.add(finished(id, 4)), /finished first/);
+  assert.deepEqual((await readdir(join(folder, id))).sort(), ['1', '2'], 'no drafts are left');
+  assert.deepEqual((await versions.read(id, 1)).source, books);
+  await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
+});
+
+test('make an app, change it, then go back without losing anything saved since', async (t) => {
+  const versions = new Versions(join(await tempFolder(t), 'apps'));
+  const id = newAppId();
+  const files = (source: Map<string, Buffer>) => Object.fromEntries([...source].map(([k, v]) => [k, v.toString()]));
+  const PLAN = { decision: 'build', summary: 'Books', assumptions: [], statements: ['a', 'b', 'c'] };
+  const make = async (request: string, write: Record<string, string>, start = books) => {
+    const report = await runBuilder({
+      request, model: 'test', instructions: '', start, checker: await versions.checker(id),
+      agent: new ScriptedAgent([{ async act(h) { await h.call('submit_plan', PLAN); await h.write(write); } }]),
+      accept: async (app) => void await versions.add(app), limits: { repairs: 0 },
+    });
+    assert.equal(report.outcome, 'ready', report.message);
+  };
+  await make('A book list', files(books));
+
+  // Version 2 adds a rating and one more status.
+  const next = structuredClone(description);
+  const { properties } = next.dataTypes[0]!.schema;
+  properties!.rating = { type: 'integer', title: 'Rating', minimum: 1, maximum: 5 };
+  properties!.status!.enum!.push('stopped');
+  next.examples.book = [...next.examples.book!, { title: 'Glass Harbour', added: '2026-07-12', status: 'stopped', rating: 4 }];
+  await make('Add ratings', {
+    'app.json': JSON.stringify(next),
+    'src/books.ts': books.get('src/books.ts')!.toString().replace("'done' }", "'done' | 'stopped'; rating?: number }"),
+    'src/App.tsx': books.get('src/App.tsx')!.toString().replace('<br />', '{b.data.rating ? ` ${b.data.rating} of 5` : null}<br />'),
+  }, (await versions.latest(id))!.source);
+
+  const { checked, version } = await versions.goBack(id, 1);
+  assert.deepEqual(checked.problems, []);
+  assert.equal(version!.number, 3);
+  assert.equal(version!.bringsBack, 1);
+  assert.equal(version!.resetsAccess, false, 'the same tools and data types as version 2');
+  assert.deepEqual(version!.manifest.dataTypes, next.dataTypes, 'the data types of version 2 stay');
+  assert.equal(version!.source.get('src/App.tsx')!.toString(), books.get('src/App.tsx')!.toString(), 'the screen of version 1');
+  assert.ok(version!.samples.book!.some((b) => b.rating === 4), 'samples from every version are kept');
+  assert.deepEqual(await versions.numbers(id), [1, 2, 3]);
+});
+
+test('going back stops if the old screen cannot show newer items', async (t) => {
+  const versions = new Versions(join(await tempFolder(t), 'apps'));
+  const id = newAppId();
+  // Version 1 crashes on any status it does not know.
+  const strict = withFiles(books, {
+    'src/App.tsx': books.get('src/App.tsx')!.toString().replace('<br />', ' {{ want: "Want", reading: "Reading", done: "Done" }[b.data.status].toUpperCase()}<br />'),
+  });
+  await versions.add({ ...finished(id, 1), source: strict });
+  const next = structuredClone(description);
+  next.dataTypes[0]!.schema.properties!.status!.enum!.push('stopped');
+  next.examples.book = [...next.examples.book!, { title: 'Glass Harbour', added: '2026-07-12', status: 'stopped' }];
+  const { app, manifest } = describeApp(JSON.stringify(next), { id, versionCode: 2 });
+  await versions.add({ ...finished(id, 2), source: withFiles(books, { 'app.json': JSON.stringify(next) }), description: app!, manifest: manifest! });
+  const { checked, version } = await versions.goBack(id, 1);
+  assert.equal(version, undefined);
+  assert.match(checked.problems.map((p) => `[${p.group}] ${p.message}`).join(), /\[data\] With items from earlier versions/);
+  assert.deepEqual(await versions.numbers(id), [1, 2]);
+});
