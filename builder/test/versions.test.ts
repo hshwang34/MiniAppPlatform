@@ -7,6 +7,7 @@ import type { CheckedApp } from '../src/checks.ts';
 import { incompatibilities, resetsAssistantAccess } from '../src/compat.ts';
 import { describeApp, type AppDescription, type BasicAction, type DataType, type ValueSchema } from '../src/manifest.ts';
 import { runBuilder } from '../src/run.ts';
+import { manyFrom, sampleValue } from '../src/samples.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
@@ -47,8 +48,47 @@ test('the person hears when assistant access will turn off', () => {
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, versionCode: 2, version: '1.1', name: 'New name' }), false);
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, tools: manifest.tools.slice(1) }), true);
   const offering = (basicTools?: BasicAction[]) => ({ ...manifest, dataTypes: manifest.dataTypes.map(({ basicTools: _, ...t }) => ({ ...t, ...(basicTools ? { basicTools } : {}) })) });
+  const only = (unique?: string[]) => ({ ...manifest, dataTypes: manifest.dataTypes.map((t) => ({ ...t, ...(unique ? { unique } : {}) })) });
+  assert.equal(resetsAssistantAccess(only(), only(['a'])), true, 'a rule about what may be saved');
+  assert.equal(resetsAssistantAccess(only(['a', 'b']), only(['b', 'a'])), false, 'the same rule');
   assert.equal(resetsAssistantAccess(offering(), offering(['find'])), true);
   assert.equal(resetsAssistantAccess(offering(), offering(['delete', 'find', 'add', 'change'])), false, 'all four is what an app gets anyway');
+});
+
+test('a schema that asks for huge items is refused before any are made', () => {
+  const problems = (field: object) => describeApp(JSON.stringify({
+    name: 'A', recordsReason: 'r', examples: { a: [{}, {}, {}] },
+    dataTypes: [{ name: 'a', title: 'A', schema: { type: 'object', additionalProperties: false, properties: { f: field } } }],
+    tools: [{ name: 't', description: 't', annotations: { readOnlyHint: true }, inputSchema: { type: 'object', additionalProperties: false, properties: { f: field } } }],
+  }), { id: 'dev.miniapp.made.a', versionCode: 1 }).problems;
+  const list = (minItems: number, items: object) => ({ type: 'array', minItems, items });
+  const text = { type: 'string' };
+  for (const huge of [
+    { type: 'string', minLength: 1e9 }, list(1e9, text), list(1e300, list(1e300, text)),
+    [1, 2, 3, 4, 5, 6].reduce<object>((inner) => list(100, inner), text),
+    list(1000, { type: 'string', enum: ['x'.repeat(1000)] }), list(1000, { type: 'string', const: 'x'.repeat(1000) }),
+  ]) {
+    const found = problems(huge);
+    assert.equal(found.filter((p) => /more than 64 KB/.test(p)).length, 2, JSON.stringify(found).slice(0, 300));
+    assert.throws(() => sampleValue(huge as ValueSchema), /too large/);
+  }
+  assert.deepEqual(problems(list(7, { type: 'string', minLength: 10, maxLength: 5000 })), []);
+});
+
+test('a unique rule is checked, in the examples too, and the test data follows it', () => {
+  const made = (unique: string[], items = ['Dune', 'Emma', 'Ulysses']) => describeApp(JSON.stringify({
+    name: 'Books', recordsReason: 'r', tools: [], examples: { book: items.map((title) => ({ title, at: '2026-07-15T09:00:00Z', pages: 1 })) },
+    dataTypes: [{ name: 'book', title: 'Book', unique, schema: { type: 'object', additionalProperties: false, required: ['title', 'at', 'pages'], properties: {
+      title: { type: 'string', maxLength: 20 }, at: { type: 'string', format: 'date-time' }, pages: { type: 'integer' }, note: { type: 'string' },
+    } } }],
+  }), { id: 'dev.miniapp.made.a', versionCode: 1 });
+  const { manifest, app, problems } = made(['title']);
+  assert.deepEqual(problems, []);
+  for (const wrong of ['at', 'pages', 'note', 'author', 'constructor']) assert.match(made([wrong]).problems[0]!, /can only be in "unique"/, wrong);
+  assert.match(made(['title'], ['Dune', 'Emma', 'Dune']).problems.join(), /two items with the same title/);
+  const many = manyFrom(app!.examples.book!, manifest!.dataTypes[0]);
+  assert.equal(new Set(many.map((b) => b.title)).size, 400);
+  assert.equal(many.length, 400);
 });
 
 const finished = (id: string, versionCode: number): CheckedApp => {
@@ -69,6 +109,22 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   assert.deepEqual((await readdir(join(folder, id))).sort(), ['1', '2'], 'no drafts are left');
   assert.deepEqual((await versions.read(id, 1)).source, books);
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
+});
+
+test('a version can follow an earlier one than the latest', async (t) => {
+  const versions = new Versions(await tempFolder(t));
+  const id = newAppId();
+  const version = (n: number, status: string) => {
+    const app = finished(id, n);
+    return { ...app, description: { ...app.description, examples: { book: [{ title: 'x', added: '2026-07-12', status }] } } };
+  };
+  await versions.add(version(1, 'reading'));
+  await versions.add(version(2, 'stopped'));
+  await versions.add(version(3, 'finished'), { after: 1 });
+  const statuses = async (n: number) => (await versions.read(id, n)).samples.book!.map((b) => b.status);
+  assert.deepEqual(await statuses(3), ['reading', 'finished'], 'nobody ever had version 2');
+  await versions.add(version(4, 'x'), { after: null });
+  assert.deepEqual(await statuses(4), ['x']);
 });
 
 test('make an app, change it, then go back without losing anything saved since', async (t) => {

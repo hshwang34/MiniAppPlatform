@@ -3,7 +3,7 @@
   "recordsReason": "To keep how much it rained each day",
   "dataTypes": [
     {
-      "name": "rain", "title": "Rain",
+      "name": "rain", "title": "Rain", "unique": ["day"],
       "schema": {
         "type": "object", "additionalProperties": false, "required": ["day", "amount"],
         "properties": {

@@ -1,4 +1,5 @@
 node_modules/
 .runs/
 .apps/
+.studio/
 .env

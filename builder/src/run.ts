@@ -6,7 +6,8 @@ import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { Budget } from './budget.ts';
 import { explain, type Decision } from './explain.ts';
-import type { Checked, CheckedApp, Checker } from './checks.ts';
+import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
+import { planTool, type Plan } from './plan.ts';
 import { collectLive, hashes, writeSource, type Source } from './source.ts';
 
 export const LIMITS = {
@@ -20,16 +21,6 @@ export const LIMITS = {
   repairs: 2,
 };
 export type Limits = typeof LIMITS;
-
-const planShape = z.strictObject({
-  decision: z.enum(['build', 'offer_alternative', 'decline']),
-  summary: z.string().min(1).max(600).describe('What you will make, in plain words for the person.'),
-  assumptions: z.array(z.string().min(1).max(200)).max(8),
-  statements: z.array(z.string().min(1).max(200)).max(8).describe('For "build": 3 to 8 things that will be true and can be checked by using the app.'),
-  reason: z.string().max(400).optional().describe('For the other decisions: what is not possible or not allowed, in plain words.'),
-}).refine((p) => p.decision !== 'build' || p.statements.length >= 3, 'A plan to build needs at least 3 statements.')
-  .refine((p) => p.decision === 'build' || p.reason, 'Say why in "reason".');
-export type Plan = z.infer<typeof planShape>;
 
 export type Outcome = 'ready' | 'not-possible' | 'declined' | 'checks-failed' | 'limit' | 'stopped' | 'agent-failed';
 
@@ -54,6 +45,12 @@ export interface Report {
 
 export interface RunOptions {
   request: string;
+  /** Already cleaned. They go to the coding agent and nowhere else. */
+  photos?: Uint8Array[];
+  /** A plan the person has already seen. Without one, the agent must make a plan first. */
+  plan?: Plan;
+  /** Receives a plan to build. Without it, the plan is reported as progress. */
+  onPlan?: (plan: Plan) => void;
   agent: CodingAgent;
   model: string;
   instructions: string;
@@ -66,7 +63,7 @@ export interface RunOptions {
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
   /** Receives the app only after the final checks pass. Signing and delivery belong here. */
-  accept: (app: CheckedApp, report: Report) => Promise<void>;
+  accept: (app: CheckedApp, report: Report, shots: Shot[]) => Promise<void>;
   /** Where to keep the report and the agent's files. */
   keepIn?: string;
 }
@@ -85,6 +82,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const report: Report = {
     outcome: 'agent-failed', message: '', request: options.request, agent: options.agent.name, model: options.model,
     instructions: createHash('sha256').update(options.instructions).digest('hex').slice(0, 12),
+    ...(options.plan ? { plan: options.plan } : {}),
     checks: [], estimatedCostUsd: 0, startedAt: new Date(started).toISOString(), seconds: 0,
   };
   // Outside the home folder, because the agent sees this path and it would hold the person's user name.
@@ -113,24 +111,13 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
 
   let calls = 0;
   let checking = false;
-  const tools: HostTool[] = [{
-    name: 'submit_plan',
-    description: 'Call this once, before writing any code.',
-    input: planShape,
-    async run(input) {
-      if (report.plan) return { isError: true, text: 'The plan was already accepted.' };
-      const plan = planShape.safeParse(input);
-      if (!plan.success) return { isError: true, text: z.prettifyError(plan.error) };
-      report.plan = plan.data;
-      if (plan.data.decision !== 'build') {
-        planned.abort();
-        return { text: 'The person will be asked. Stop here.' };
-      }
-      say(plan.data.summary);
-      for (const assumption of plan.data.assumptions) say(`Assuming: ${assumption}`);
-      return { text: 'Accepted. Write the app, then call check_app.' };
-    },
-  }, {
+  const tools: HostTool[] = [...(options.plan ? [] : [planTool('Write the app, then call check_app.', (plan) => {
+    report.plan = plan;
+    if (plan.decision !== 'build') return planned.abort();
+    if (options.onPlan) return options.onPlan(plan);
+    say(plan.summary);
+    for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
+  })]), {
     name: 'check_app',
     description: 'Checks, builds and tries out the app in your folder. Returns problems to fix, or screenshots.',
     input: z.strictObject({}),
@@ -169,7 +156,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
       for await (const event of options.agent.run({
-        folder: work, instructions: options.instructions, request, tools, model: options.model,
+        folder: work, instructions: options.instructions, request, photos: session ? [] : options.photos ?? [], tools, model: options.model,
         limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}),
       }, signal)) {
         if (event.type === 'progress') { say(event.text); continue; }
@@ -201,7 +188,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (result.passed && result.app) {
         Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) } });
         report.seconds = Math.round((Date.now() - started) / 1000);
-        await options.accept(result.app, report);
+        await options.accept(result.app, report, result.shots);
         break;
       }
       if (round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd) {

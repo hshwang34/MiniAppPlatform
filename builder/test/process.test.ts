@@ -22,6 +22,22 @@ test('a slow or cancelled program ends with everything it started', async (t) =>
   assert.ok(!existsSync(join(folder, 'slow')) && !existsSync(join(folder, 'stopped')));
 });
 
+test('a program that left the group and holds the output open delays nothing', async (t) => {
+  const folder = await tempFolder(t);
+  // Prints its own process ID, so that the test can end it.
+  const leaver = `const c = require('child_process').spawn('/bin/sleep', ['30'], { detached: true, stdio: ['ignore', 'inherit', 'inherit'] }); c.unref(); console.log(c.pid);`;
+  const command = (after: string) => ({ argv: [process.execPath, '-e', leaver + after], cwd: folder, env: { PATH: '/bin:/usr/bin' } });
+  const started = Date.now();
+  const done = await Promise.all([
+    run(command(''), { timeoutMs: 20_000 }),
+    run(command('setInterval(() => {}, 1000)'), { timeoutMs: 1000 }),
+    run(command('setInterval(() => {}, 1000)'), { timeoutMs: 20_000, signal: AbortSignal.timeout(1000) }),
+  ]);
+  for (const { output } of done) process.kill(Number(output), 'SIGKILL');
+  assert.deepEqual(done.map((d) => d.ended), ['exit', 'timeout', 'stopped']);
+  assert.ok(Date.now() - started < 10_000);
+});
+
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) test(`${signal} ends the browser too, after the builder's own cleanup`, async () => {
   const builder = join(import.meta.dirname, '..');
   const cli = spawn(process.execPath, ['src/cli.ts', 'check', 'test/apps/books'], { cwd: builder });

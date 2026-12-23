@@ -15,18 +15,18 @@ export interface Round {
   reason?: Extract<AgentEvent, { type: 'finished' }>['reason'];
 }
 
-/** Plays back prepared work, one round for each call to `run`. It tests the whole pipeline for free. */
+/** Plays back prepared work, one round for each call to `run`, or one that fits the job. It tests the whole pipeline for free. */
 export class ScriptedAgent implements CodingAgent {
   readonly name = 'scripted';
   readonly jobs: AgentJob[] = [];
-  private readonly rounds: Round[];
+  private readonly rounds: Round[] | ((job: AgentJob) => Round);
 
-  constructor(rounds: Round[]) {
+  constructor(rounds: Round[] | ((job: AgentJob) => Round)) {
     this.rounds = rounds;
   }
 
   async *run(job: AgentJob, signal: AbortSignal): AsyncIterable<AgentEvent> {
-    const round = this.rounds[this.jobs.length];
+    const round = typeof this.rounds === 'function' ? this.rounds(job) : this.rounds[this.jobs.length];
     this.jobs.push(job);
     const finished = { type: 'finished', session: 'scripted', costUsd: round?.costUsd ?? 0 } as const;
     if (!round) return yield { ...finished, reason: 'done' };

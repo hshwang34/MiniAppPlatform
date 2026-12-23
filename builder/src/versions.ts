@@ -62,13 +62,26 @@ export class Versions {
     return web;
   }
 
-  /** Adds a finished version. A half-written or second copy of a number can never appear. */
-  async add(app: CheckedApp, options: { bringsBack?: number } = {}): Promise<Version & Notice> {
+  /** The version that the next one is compared with. */
+  private async before(id: string, after: number | null | undefined) {
+    return after === undefined ? this.latest(id) : after === null ? undefined : this.read(id, after);
+  }
+
+  private next = async (id: string) => ((await this.numbers(id)).at(-1) ?? 0) + 1;
+
+  /**
+   * Adds a finished version. A half-written or second copy of a number can never appear.
+   *
+   * `after` names the version that people have, or null for none. It is the latest one when left out, but a
+   * version that could not be signed was never on a phone.
+   */
+  async add(app: CheckedApp, options: { bringsBack?: number; after?: number | null } = {}): Promise<Version & Notice> {
     const { manifest, source, web } = app;
-    const before = await this.latest(manifest.id);
-    if (manifest.versionCode !== (before?.number ?? 0) + 1) throw new Error('Another version of this app was finished first. Start the change again.');
+    const { after, ...about } = options;
+    const before = await this.before(manifest.id, after);
+    if (manifest.versionCode !== await this.next(manifest.id)) throw new Error('Another version of this app was finished first. Start the change again.');
     const version: Version = {
-      number: manifest.versionCode, manifest, source, samples: merge(before?.samples ?? {}, app.description.examples), web: hashes(web), ...options,
+      number: manifest.versionCode, manifest, source, samples: merge(before?.samples ?? {}, app.description.examples), web: hashes(web), ...about,
     };
     const home = this.home(manifest.id);
     await mkdir(home, { recursive: true });
@@ -76,8 +89,8 @@ export class Versions {
     try {
       await writeSource(source, join(draft, 'source'));
       await writeWeb(web, join(draft, 'web'));
-      const { source: _, ...about } = version;
-      await writeFile(join(draft, 'version.json'), JSON.stringify(about, null, 2) + '\n');
+      const { source: _, ...rest } = version;
+      await writeFile(join(draft, 'version.json'), JSON.stringify(rest, null, 2) + '\n');
       await rename(draft, join(home, String(version.number)));
     } catch (error) {
       await rm(draft, { recursive: true, force: true });
@@ -87,10 +100,10 @@ export class Versions {
   }
 
   /** The checker for the next version of an app. It knows what earlier versions could save. */
-  async checker(id: string): Promise<AppChecker> {
-    const before = await this.latest(id);
+  async checker(id: string, after?: number | null): Promise<AppChecker> {
+    const before = await this.before(id, after);
     return new AppChecker({
-      identity: { id, versionCode: (before?.number ?? 0) + 1 },
+      identity: { id, versionCode: await this.next(id) },
       ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples } } : {}),
     });
   }

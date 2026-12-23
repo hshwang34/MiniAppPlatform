@@ -141,7 +141,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
             // How much text fits, whatever makes it little: a small screen, landscape or large text.
             val room = maxHeight / LocalDensity.current.fontScale
             val titlePinned = room >= 440.dp
-            val notePinned = room >= 240.dp || timeLeft == null
+            val notePinned = room >= 240.dp || timeLeft == null || change.conflict != null
             Column(verticalArrangement = Arrangement.spacedBy(Space.M.dp)) {
                 if (titlePinned) Title(words, change)
                 LazyColumn(
@@ -154,13 +154,13 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
                     verticalArrangement = Arrangement.spacedBy(Space.L.dp),
                 ) {
                     if (!titlePinned) item { Title(words, change) }
-                    if (!notePinned) item { Note(words, timeLeft, waitsForScroll = false) }
+                    if (!notePinned) item { Note(words, change.conflict, timeLeft, waitsForScroll = false) }
                     // Deletions come first, because they matter most.
                     for (item in change.preview.sortedBy { it.kind != ChangeKind.DELETE }) changePreview(item)
                 }
                 Text(summary(change), style = MaterialTheme.typography.titleSmall)
-                if (notePinned) Note(words, timeLeft, waitsForScroll = settled && !seenAll)
-                if (timeLeft == null) {
+                if (notePinned) Note(words, change.conflict, timeLeft, waitsForScroll = settled && !seenAll)
+                if (timeLeft == null || change.conflict != null) {
                     MainButton("Close", onCancel, Modifier.padding(bottom = Space.L.dp))
                 } else {
                     val sideBySide = this@BoxWithConstraints.maxWidth >= 560.dp
@@ -178,7 +178,8 @@ private fun Title(words: ChangeWords, change: PendingChange) = Column {
 }
 
 @Composable
-private fun Note(words: ChangeWords, timeLeft: String?, waitsForScroll: Boolean) = when {
+private fun Note(words: ChangeWords, conflict: String?, timeLeft: String?, waitsForScroll: Boolean) = when {
+    conflict != null -> Text("$conflict This can't be saved.")
     timeLeft == null -> Text(
         "This change expired. Nothing was saved.",
         // The one moment that a screen reader should speak up about.

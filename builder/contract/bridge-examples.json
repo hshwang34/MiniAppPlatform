@@ -7,6 +7,13 @@
         "type": "object", "additionalProperties": false, "required": ["day", "mood"],
         "properties": { "seen": { "type": "string", "format": "date-time" }, "day": { "type": "string", "format": "date" }, "mood": { "enum": ["good", "bad"], "type": "string" } }
       }
+    },
+    {
+      "name": "weight", "title": "Weight", "unique": ["day"],
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["day", "kg"],
+        "properties": { "day": { "type": "string", "format": "date" }, "kg": { "type": "integer" } }
+      }
     }
   ],
   "sessions": [
@@ -75,6 +82,28 @@
       "exchanges": [
         { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "result": { "id": "$new", "type": "mood", "version": 1, "createdAt": "*", "data": "*" } },
         { "send": { "method": "records/list", "params": { "type": "mood" } }, "result": { "records": [] } }
+      ]
+    },
+    {
+      "name": "no two items may share a value that must be unique", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-01", "kg": 70 } } }, "result": { "id": "$one", "type": "weight", "version": 1, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-01", "kg": 71 } } }, "error": { "code": -32000, "reason": "ITEM_EXISTS" } },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-02", "kg": 71 } } }, "result": { "id": "$two", "type": "weight", "version": 1, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/update", "params": { "id": "$two", "expectedVersion": 1, "data": { "day": "2026-01-01", "kg": 71 } } }, "error": { "code": -32000, "reason": "ITEM_EXISTS" } },
+        { "send": { "method": "records/update", "params": { "id": "$two", "expectedVersion": 1, "data": { "day": "2026-01-02", "kg": 72 } } }, "result": { "id": "$two", "type": "weight", "version": 2, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/update", "params": { "id": "$one", "expectedVersion": 1, "data": { "day": "2026-01-03", "kg": 70 } } }, "result": { "id": "$one", "type": "weight", "version": 2, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-01", "kg": 70 } } }, "result": "*" },
+        { "send": { "method": "records/delete", "params": { "id": "$two", "expectedVersion": 2 } }, "result": "*" },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-02", "kg": 70 } } }, "result": "*" }
+      ]
+    },
+    {
+      "name": "a changing tool can't propose two items for one unique value", "as": "changingTool",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-01", "kg": 70 } } }, "result": "*" },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-01", "kg": 71 } } }, "error": { "code": -32000, "reason": "ITEM_EXISTS" } },
+        { "send": { "method": "records/create", "params": { "type": "weight", "data": { "day": "2026-01-02", "kg": 71 } } }, "result": "*" }
       ]
     }
   ]

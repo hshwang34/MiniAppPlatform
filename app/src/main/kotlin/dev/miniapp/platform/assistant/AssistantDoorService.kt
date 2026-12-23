@@ -52,7 +52,7 @@ class AssistantDoorService : Service() {
         return try {
             block()
         } catch (e: Refusal) {
-            throw IllegalStateException(e.message)
+            throw IllegalStateException(e.forAssistant)
         }
     }
 

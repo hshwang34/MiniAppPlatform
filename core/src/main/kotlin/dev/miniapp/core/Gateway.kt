@@ -39,6 +39,11 @@ data class PendingChange(
     val expiresAt: Long,
     internal val revision: String,
     internal val blockedBy: Refusal? = null,
+    /**
+     * Why this can't be saved as things are now, for the approval screen. Like the rest of this class, it is
+     * not for the assistant, which only hears that the change is waiting and later that it was not approved.
+     */
+    val conflict: String? = null,
 )
 
 sealed interface ToolOutcome {
@@ -206,7 +211,7 @@ class Gateway(
         val writer = SavingWriter(
             scope, newId, clock, store,
             save = { tx, change ->
-                tx.save(app, newId(), Actor.TOUCH, tool = null, changes = listOf(change))
+                tx.save(app, scope.manifest, newId(), Actor.TOUCH, tool = null, changes = listOf(change))
             },
             saved = ::changed,
         )
@@ -258,10 +263,17 @@ class Gateway(
         } finally {
             session.close()
         }
-        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") refuse(
-            RefusalCode.TOOL_FAILED,
-            "${app.name} could not finish ${tool.label}. Nothing was saved.",
-        )
+        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") {
+            writer?.itemExists?.let { exists ->
+                // It names a saved item, so read access must have been on until now.
+                val mayTell = store.transaction { tx ->
+                    tx.requireToolAccess(app, tool, needsRead)
+                    tx.access(appId).read && (timesOff[appId] ?: TimesOff()).read == offBefore.read
+                }
+                if (mayTell) throw exists
+            }
+            refuse(RefusalCode.TOOL_FAILED, "${app.name} could not finish ${tool.label}. Nothing was saved.")
+        }
 
         val changes = writer?.staged().orEmpty()
         return store.transaction { tx ->
@@ -290,6 +302,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
+                conflict = tx.findDuplicate(app.appId, manifest, changes)?.reason,
             )
             waiting[change.changeId] = change
             while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
@@ -317,7 +330,8 @@ class Gateway(
                 )
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-                tx.save(app, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
+                val manifest = Manifest.parse(app.manifestText)
+                tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -378,6 +392,10 @@ class Gateway(
                     )
                 }
             }
+            val manifest = Manifest.parse(tx.requireApp(receipt.appId).manifestText)
+            tx.findDuplicate(receipt.appId, manifest, receipt.changes.map { it.reversed() })?.let {
+                refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}")
+            }
             tx.requireRoom(receipt.appId, receipt.appName, usageBefore)
             tx.markUndone(changeId, now)
             receipt.appId
@@ -393,6 +411,7 @@ class Gateway(
 
     private suspend fun Transaction.save(
         app: InstalledApp,
+        manifest: Manifest,
         changeId: String,
         actor: Actor,
         tool: UsedTool?,
@@ -417,6 +436,9 @@ class Gateway(
                     ),
                 )
             }
+        }
+        findDuplicate(app.appId, manifest, changes)?.let {
+            throw it.refusal(mayRead = access(app.appId).read)
         }
         val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {

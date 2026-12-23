@@ -78,7 +78,19 @@ data class Manifest(
             }
             if (looksTwice(manifest.tools.map { it.label })) invalid("two tools have the same title")
             if (looksTwice(manifest.dataTypes.map { it.title })) invalid("two data types have the same title")
+            manifest.dataTypes.forEach(::checkUnique)
             return manifest
+        }
+
+        private fun checkUnique(type: DataType) {
+            for (name in type.unique) {
+                val field = type.properties[name]
+                if (field?.get("type").textOrNull() != "string" || name !in type.required) {
+                    invalid("${type.title} can only be unique by required text fields")
+                }
+                // The same moment can be written in several ways.
+                if (field?.get("format").textOrNull() == "date-time") invalid("${type.title} can't be unique by a time")
+            }
         }
 
         private fun invalid(reason: String): Nothing = refuse(
@@ -101,6 +113,8 @@ data class DataType(
      * of these actions should leave that action out, so that the assistant sees only one way to do it.
      */
     val basicTools: Set<BasicAction> = BasicAction.entries.toSet(),
+    /** Fields whose values, taken together, only one item may have. */
+    val unique: Set<String> = emptySet(),
 ) {
     internal val properties: Map<String, JsonObject>
         get() = (schema["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }

@@ -68,9 +68,12 @@ class AssistantDoorTest {
             if (screenOpens) door.shown(door.waiting.value!!.changeId)
         }
 
-        suspend fun install(name: String, read: Boolean = false, change: Boolean = false): InstalledApp {
+        suspend fun install(
+            name: String, read: Boolean = false, change: Boolean = false, unique: Boolean = false,
+        ): InstalledApp {
             val id = name.lowercase().filter { it.isLetter() }
-            val pkg = TestPackage(MANIFEST.replace("\$id", id).replace("\$name", name)).build(signer)
+            val pkg = TestPackage(MANIFEST.replace("\$id", id).replace("\$name", name)
+                .replace("\$unique", if (unique) """"unique": ["text"],""" else "")).build(signer)
             val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(pkg.inputStream()))
             gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
             return app
@@ -272,6 +275,40 @@ class AssistantDoorTest {
         assertEquals(declined.decisions, caller.decisions)
     }
 
+    @Test
+    fun `only the person learns that an item exists when the assistant may not read`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Notes", change = true, unique = true)
+        platform.add(app, "tea")
+        assertNull(platform.door.approve(platform.changeId))
+
+        val taken = platform.add(app, "tea")
+        assertNotNull("the person sees it", platform.door.waiting.value!!.conflict)
+        platform.door.leave(platform.changeId)
+        val tapped = platform.add(app, "tea")
+        assertNotNull("the person is told why", platform.door.approve(platform.changeId))
+        val declined = platform.add(app, "milk")
+        platform.door.leave(platform.changeId)
+
+        fun heard(caller: TestCaller) = caller.results.map { it.copy(ticket = null) } to caller.decisions
+        assertEquals(DoorOutcome.DECLINED, declined.outcome)
+        assertEquals(heard(declined), heard(taken))
+        assertEquals(heard(declined), heard(tapped))
+    }
+
+    @Test
+    fun `with read access the assistant hears which item exists, in the words meant for it`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Notes", read = true, change = true, unique = true)
+        platform.add(app, "tea")
+        assertNull(platform.door.approve(platform.changeId))
+        val answer = platform.add(app, "tea").results.single()
+        assertEquals(DoorStatus.REFUSED, answer.status)
+        assertTrue(answer.message, "Offer to change that one" in answer.message!!)
+        assertNull(answer.code)
+        assertNull(platform.door.waiting.value)
+    }
+
     // When either app stops
 
     @Test
@@ -359,7 +396,7 @@ class AssistantDoorTest {
         const val MANIFEST = """
 {"formatVersion": 1, "id": "dev.miniapp.${'$'}id", "name": "${'$'}name", "version": "1.0", "versionCode": 1,
  "access": [{"capability":"records","reason":"Save your notes."}],
- "dataTypes": [{"name": "note", "title": "Note", "schema": {
+ "dataTypes": [{"name": "note", "title": "Note", ${'$'}unique "schema": {
    "type": "object", "properties": {"text": {"type": "string", "maxLength": 100}},
    "required": ["text"], "additionalProperties": false}}],
  "tools": [

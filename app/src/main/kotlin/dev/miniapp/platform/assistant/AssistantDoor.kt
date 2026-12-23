@@ -105,8 +105,8 @@ class AssistantDoor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Refusal) {
-            // Without the code, which can say more about saved data than the message does.
-            DoorResult(DoorStatus.REFUSED, message = e.message)
+            // Never the code or the message for the person, which can reveal saved data.
+            DoorResult(DoorStatus.REFUSED, message = e.forAssistant)
         } catch (_: Exception) {
             refused("FAILED", "Something went wrong. Nothing was saved.")
         }
