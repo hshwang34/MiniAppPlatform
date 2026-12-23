@@ -1,0 +1,73 @@
+/* DRAFT. Generated from tokens.json by build.mjs. Do not edit. */
+:root {
+  color-scheme: light dark;
+  --font: "Instrument Sans", "Noto Sans", sans-serif;
+  --board: #DCE0E2;
+  --sheet: #F7F8F8;
+  --sheet-inset: #ECEFF0;
+  --ink: #14181A;
+  --ink-soft: #495156;
+  --line: #B9C1C5;
+  --control: #6E797E;
+  --draft-line: #1580B0;
+  --draft-text: #075F88;
+  --draft-fill: #A9DFF6;
+  --on-draft: #0B1B23;
+  --danger: #A3261B;
+  --type-title: 560 1.75rem/1.143 var(--font);
+  --type-heading: 560 1.25rem/1.25 var(--font);
+  --type-body: 400 1rem/1.5 var(--font);
+  --type-support: 400 0.875rem/1.429 var(--font);
+  --type-note: 400 0.8125rem/1.385 var(--font);
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --radius-check: 0;
+  --radius-chip: 14px;
+  --radius-button: 16px;
+  --radius-tile: 20px;
+  --radius-sheet: 24px;
+  --size-touch: 48px;
+  --size-button: 56px;
+  --size-icon: 24px;
+  --size-icon-stroke: 1.75px;
+  --size-draft-stroke: 1.5px;
+  --size-draft-overrun: 9px;
+  --motion-tap: 120ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-move: 240ms cubic-bezier(0.2, 0, 0, 1);
+  --motion-ink-in: 480ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --board: #171B1D;
+  --sheet: #24292C;
+  --sheet-inset: #2F3639;
+  --ink: #F1F4F5;
+  --ink-soft: #B1BABF;
+  --line: #434C51;
+  --control: #7F8B91;
+  --draft-line: #64BFE6;
+  --draft-text: #93D5F2;
+  --draft-fill: #A9DFF6;
+  --on-draft: #0B1B23;
+  --danger: #FF9C8F;
+} }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --board: #171B1D;
+  --sheet: #24292C;
+  --sheet-inset: #2F3639;
+  --ink: #F1F4F5;
+  --ink-soft: #B1BABF;
+  --line: #434C51;
+  --control: #7F8B91;
+  --draft-line: #64BFE6;
+  --draft-text: #93D5F2;
+  --draft-fill: #A9DFF6;
+  --on-draft: #0B1B23;
+  --danger: #FF9C8F;
+}
+@media (prefers-reduced-motion: reduce) { :root { --motion-tap: 0ms; --motion-move: 0ms; --motion-ink-in: 0ms; } }

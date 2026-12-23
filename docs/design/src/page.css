@@ -1,0 +1,19 @@
+:root{color-scheme:light;--p:#fff;--pi:#14181A;--p2:#525B60;--pl:#D5DADC;--ps:#EEF1F2;--pa:#075F88;--pf:#A9DFF6}
+:root[data-mode=dark]{color-scheme:dark;--p:#0E1112;--pi:#F1F4F5;--p2:#A9B3B8;--pl:#30383C;--ps:#1D2325;--pa:#93D5F2}
+html{scroll-padding-top:80px}body{margin:0;background:var(--p);color:var(--pi);font:400 17px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.pgnav{position:sticky;top:0;z-index:20;background:var(--p);border-bottom:1px solid var(--pl);display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;padding:8px max(20px,calc(50vw - 640px))}
+.pgnav a{color:inherit;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;font-weight:550}.pgnav a:hover{text-decoration:underline;text-underline-offset:4px}.pgnav .sp{flex:1}
+.ctl{display:inline-flex;background:var(--ps);border-radius:12px;padding:3px}.ctl button{min-height:44px;padding:0 14px;border:0;border-radius:9px;background:none;color:inherit;font:550 15px "Instrument Sans",sans-serif;cursor:pointer}.ctl [aria-pressed=true]{background:var(--p);box-shadow:0 0 0 1.5px var(--pi)}
+:where(.pgnav,.wrap,.side) :focus-visible{outline:3px solid var(--pa);outline-offset:2px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 20px}
+h1{font-size:clamp(34px,5vw,54px);line-height:1.04;letter-spacing:-.03em;font-weight:560;margin:56px 0 16px;max-width:17ch}
+.wrap>p,.lead{max-width:66ch}.wrap>h2,.dirhead h2{font-size:clamp(28px,3.6vw,40px);line-height:1.08;letter-spacing:-.025em;font-weight:560;margin:0 0 10px}
+.dirhead{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px 56px;padding-top:80px}.dirhead dl{margin:0;display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 20px}.dirhead dt{font-weight:600}.dirhead dd{margin:0;color:var(--p2)}
+.reelp,.cmp{scrollbar-width:thin}.reelp{display:flex;gap:28px;overflow-x:auto;padding:28px max(20px,calc(50vw - 640px)) 36px;scroll-snap-type:x proximity}.reelp figure{margin:0;flex:none;scroll-snap-align:center}figcaption{padding:12px 4px 0;color:var(--p2);font-size:15px;max-width:350px}
+.cmp{display:grid;grid-template-columns:repeat(3,360px);gap:28px;justify-content:start;overflow-x:auto;padding:12px max(20px,calc(50vw - 600px)) 40px}.cmp figure{margin:0}
+.flow{display:grid;grid-template-columns:360px minmax(0,1fr);gap:28px 64px;align-items:center;padding:36px 0 20px}.side h3{font-size:22px;line-height:1.25;letter-spacing:-.01em;margin:0 0 8px;font-weight:560}.side .hint{font-size:20px;line-height:1.4;min-height:5.6em;max-width:30ch;margin:0}
+.bt{min-height:48px;padding:0 18px;border-radius:14px;border:1.5px solid var(--pl);background:none;color:inherit;font:550 16px "Instrument Sans",sans-serif;cursor:pointer}.bt.on{background:var(--pf);color:#0B1B23;border-color:transparent}.side .r{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.jump{margin-top:24px}.jump p{margin:0;color:var(--p2);font-size:15px}
+@media(max-width:860px){.dirhead,.flow{grid-template-columns:minmax(0,1fr)}.dirhead{padding-top:56px}.dirhead dl{grid-template-columns:1fr;gap:2px}.dirhead dd{margin-bottom:10px}.flow{justify-items:center}.side{width:100%}.side .hint{min-height:0}h1{margin-top:36px}}
+@media(max-width:400px){.flow{margin:0 -20px;padding-inline:0}.side{padding:0 20px}}
+@media(max-width:860px){.pgnav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.pgnav>*{flex:none}.pgnav .sp{display:none}.pgnav .ctl{order:-1}}

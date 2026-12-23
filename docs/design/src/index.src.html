@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MiniAppPlatform design directions</title>
+<meta name="claude:search" content="Three visual directions for MiniAppPlatform, an Android app for making mini-apps by describing them. Phone mockups of eight screens per direction, a clickable build flow, and a light and dark switch.">
+<style>/*FONTS*//*CSS*/</style></head><body>
+<nav class="pgnav" aria-label="Page"><a href="#try">Try it</a><a href="#a">Blue pencil</a><a href="#b">Plain words</a><a href="#c">Clear case</a><a href="#side">Side by side</a><span class="sp"></span><div class="ctl" id="mode" role="group" aria-label="Colour mode"><button data-m="light">Light</button><button data-m="dark">Dark</button></div></nav>
+<main>
+<div class="wrap"><h1>Three ways the platform could look and feel</h1>
+<p>Each direction shows the same eight screens with the same sample apps. The differences are in how a person makes an app, trusts it, and approves what the assistant wants to change. No direction has been chosen yet. Blue pencil is the recommendation, so its build flow is clickable.</p>
+<section id="try" class="flow" aria-label="Clickable build flow"><div id="flowroot"></div>/*SIDE*/</section></div>
+<section id="a"><div class="wrap dirhead"><div><h2>Blue pencil</h2><p class="lead">Blue is a draft. Ink is real. Draughtsmen sketched in a pale blue that never reached the final print. Here, anything not yet decided is drawn that way, and turns to ink when you approve it.</p></div>
+<dl><dt>Good at</dt><dd>One rule explains the whole product: dictated words, rough layouts, unfinished builds and assistant suggestions are all blue until you say yes.</dd><dt>Costs</dt><dd>Blue can't be used for anything else, so plain links and selected states must work without it. Drafts need their own drawing style.</dd><dt>Verdict</dt><dd>Recommended. It makes approval easy to see, leaves mini-apps free to use any colour, and is simple to build.</dd></dl></div>
+<div class="reelp" id="reelA" tabindex="0" aria-label="Blue pencil screens"></div></section>
+<section id="b"><div class="wrap dirhead"><div><h2>Plain words</h2><p class="lead">The interface is a sentence, and the things in it are live. You read what an app is or what will change, and tap a word to edit it.</p></div>
+<dl><dt>Good at</dt><dd>Confirmations and voice. What you hear, read and approve is the same sentence.</dd><dt>Costs</dt><dd>Word order changes between languages, so every sentence needs care in translation. Long libraries are slower to scan. Large text fills the screen fast.</dd><dt>Verdict</dt><dd>The most distinctive, and the riskiest beyond English.</dd></dl></div>
+<div class="reelp" id="reelB" tabindex="0" aria-label="Plain words screens"></div></section>
+<section id="c"><div class="wrap dirhead"><div><h2>Clear case</h2><p class="lead">Every app has a back you can see. An app is four layers, its screen, saved days, tools and access, held in a translucent case you can turn over.</p></div>
+<dl><dt>Good at</dt><dd>Showing what an app keeps and what the assistant can reach. Building is layers dropping into place.</dd><dt>Costs</dt><dd>Blur is slow on older phones and needs a solid fallback. Contrast over live content is hard to guarantee. Layers show structure, not how a layout will feel.</dd><dt>Verdict</dt><dd>The most physical, and the most work to make fast and readable.</dd></dl></div>
+<div class="reelp" id="reelC" tabindex="0" aria-label="Clear case screens"></div></section>
+<section id="side"><div class="wrap" style="padding-top:80px"><h2>Side by side</h2><div style="overflow-x:auto"><div class="ctl" id="pickscreen" role="group" aria-label="Screen to compare"></div></div></div><div class="cmp" id="byscreen" tabindex="0" aria-label="The same screen in each direction"></div></section>
+</main><script>/*JS*/</script></body></html>
