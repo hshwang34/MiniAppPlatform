@@ -164,8 +164,8 @@ def _two_apps_problems(request: Request, options: list[dict[str, Any]]) -> Itera
     """D-041: the likelier app is used, and the assistant asks only when two apps fit equally well."""
     apps = [{name.partition("/")[0] for name in some}
             for some in [*request.needed, *([call["tool"] for call in option["calls"]] for option in options)]]
-    if request.kind == "tie" and ("ask" not in request.right or any(len(some) != 2 for some in apps)):
-        yield "in a tie, asking is right, and otherwise both apps are used"
+    if request.kind == "tie" and ("ask" not in request.right or not any(len(some) == 2 for some in apps)):
+        yield "in a tie, asking is right, and two apps fit"
     if request.kind == "likelier" and ("ask" in request.right or any(some != apps[0] or len(some) != 1 for some in apps)):
         yield "the likelier app alone is right"
 

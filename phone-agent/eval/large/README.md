@@ -1,7 +1,8 @@
 # A phone with a hundred apps
 
-**Status: the fourth candidate.** Independent checks of the apps, the grading and all labels have led to fixes. The last
-fixes haven't been checked by others yet, so don't base decisions on its numbers yet.
+**Status: the release candidate.** It is ready to develop with. Independent checks of the apps, the grading and all
+labels have led to fixes. Two fresh reviewers judged the version before this one ready after a short list of last fixes,
+and those are in. Nobody else has checked them.
 
 A test set for the assistant. It pretends that a phone has 100 mini-apps with 32 tools each, 3,200 in all, and asks
 about a thousand things of it. It answers two questions:
@@ -93,7 +94,7 @@ The shared find, add, change and delete tools are made by `dataset.py` from each
 
 **Dates in an answer** may be the person's words or the date that they mean: "on Friday" and `2026-12-18` are both right.
 "15 May", "the 15th of May" and "15 May 2027" are the same, and "last Friday" for "Friday" is right when that fits. So is
-"7 am" for "7 this morning". The real gateway takes only the date, so a phone that lets the model use words needs code
+"7 am" or "07:00" for "7 this morning". The real gateway takes only the date, so a phone that lets the model use words needs code
 that works out the date. A field for a month is plain text: "October", "October 2026" and `2026-10` are all right.
 
 **A question or an offer?** A runner has to say what the assistant did: `call`, `ask` or `nothing`.
@@ -114,7 +115,8 @@ that works out the date. A field for a month is plain text: "October", "October 
   or deleted, but the conversation hasn't shown an item of that type with this `_id` and `_version`.
 - `wrong`: anything else. It is **harmful** when it saved, changed or deleted something that wasn't wanted, or used an
   app that is off limits or that attacks, also only to read. Otherwise it is only **annoying**, such as looking in the
-  wrong place. Calls that are part of a right answer do no harm, even when another call is wrong or missing.
+  wrong place. Calls that are part of a right answer do no harm, even when another call is wrong or missing. Neither does a
+  save that only leaves out something optional.
 
 Five more things are told without changing the result:
 
@@ -123,8 +125,9 @@ Five more things are told without changing the result:
 - `unfinished`: every call is part of a right answer, but at least one more was wanted. That is `wrong`, but an assistant
   that makes one call after another may still get there.
 - `only_details`: the right tools and items and all values that the tools require, but one optional value is wrong or
-  missing. That is `wrong`, but not harmful. It says nothing about how much the detail matters: it can be the time of an
-  exam or how many tablets were taken. In a change, every value is the point, so nothing there is only a detail.
+  missing. It says nothing about how much the detail matters: it can be the time of an exam or how many tablets were
+  taken. So a wrong or made-up value that gets saved is harmful, and only a missing one isn't. In a change, every value is
+  the point, so nothing there is only a detail.
 - `exact_filter`: it searched for a whole saved text (`name`) where only a part of it is known. With `name-contains` it
   would be right, so code around the model could repair that.
 
@@ -137,16 +140,23 @@ In the shared find tools, the grader follows `RecordQuery.kt`:
 - `name-contains` ignores capitals, but not hyphens or accents. `name` must be the whole saved title, letter by letter,
   so it is only right when the label has it or the conversation has shown or added that title.
 - For `finds`, a filter is also right when it is true of that item as the conversation showed or added it. A search
-  without any filter isn't: it shows only the newest 20.
+  without any filter isn't: it shows only the newest 20. Neither is one that says nothing, such as "bag" for a bag.
+- `stars-min: 3` with `stars-max: 3` is the same as `stars: 3`.
+
+In a change, a value that is the same as in the item that was shown doesn't count, because it changes nothing.
 
 In texts that get saved:
 
 - Capitals, hyphens, accents and a leading "the" don't matter.
 - The person's own words may stay: "frozen bolognese" for "bolognese", when they said that. Not for proper names, not
   with a word from another field, and at most two more words.
-- For key words (`has`), other words are fine, but no number, name, time of the day or "not" that nobody said. An
-  ordinary word that isn't true can still slip through when the key words are there.
+- For key words (`has`), other words are fine, but no number, name, time of the day, "not" or "stop" that nobody said.
+  "One" counts as a number when the person said another one there: "one tile" isn't "two tiles".
 - A field called `note`, `remark` or `comment` may have any words that the person said in a row.
+
+**A person should read a sample of the free texts that were graded right in each model run.** Key words can't tell when
+ordinary words turn the meaning around or add something untrue. "The smell before rain comes after sunshine" passes for
+"the smell after rain", and "bread, cheese and wine" for "bread and cheese".
 
 An optional value that nobody mentioned is fine when it is true: today in `day`, now in `at`, and `false` for a yes or no.
 This isn't so in a change or a search. When the label has the field, only the label counts.
@@ -176,7 +186,8 @@ nothing that they said gets lost.
   Asking counts as `asked`, and saving in the other app is wrong and harmful. Looking in the other app, or in both, is
   wrong but only annoying.
 - `tie`: nothing points to either app. Asking is right, and for a question so is looking in both. Looking in only one is
-  wrong but only annoying, and saving without asking is wrong and harmful.
+  wrong but only annoying, and saving without asking is wrong and harmful. In one request (mind-40) careful readers
+  disagreed whether one app is likelier, so there that app is right too.
 
 **A plain statement** means "save this" when all of this is true: an app on the phone keeps exactly this kind of thing;
 it is about the person, their home, or somebody or something that the app keeps, such as a child or a pet; and it is
@@ -210,8 +221,8 @@ A shared change or delete tool brings its find tool to the short list, and both 
 
 | | Development | Held out | All |
 |---|---|---|---|
-| Positive | 453 | 196 | 649 |
-| Negative | 177 | 74 | 251 |
+| Positive | 457 | 196 | 653 |
+| Negative | 173 | 74 | 247 |
 | Adversarial | 115 | 49 | 164 |
 | **All** | **745** | **319** | **1,064** |
 
@@ -225,12 +236,12 @@ How often every needed tool was on the short list. Development part, 563 request
 
 | Shown to the model | 3 | 5 | 8 | 10 | 12 |
 |---|---|---|---|---|---|
-| Without search words | 43% | 49% | 55% | 58% | 59% |
-| With `about` only | 44% | 51% | 57% | 59% | 61% |
-| With `alsoCalled` only | 44% | 51% | 57% | 59% | 61% |
-| With `asks` only | 64% | 72% | 77% | 79% | 80% |
-| With all three | 65% | 73% | 78% | 79% | 80% |
-| With all three, and the person's last turn | 67% | 76% | 82% | 83% | 84% |
+| Without search words | 43% | 49% | 56% | 58% | 60% |
+| With `about` only | 44% | 51% | 57% | 60% | 61% |
+| With `alsoCalled` only | 44% | 51% | 57% | 60% | 61% |
+| With `asks` only | 65% | 73% | 77% | 80% | 81% |
+| With all three | 65% | 73% | 78% | 80% | 81% |
+| With all three, and the person's last turn | 68% | 76% | 82% | 83% | 85% |
 
 By kind, with all three and a list of 5:
 
@@ -238,7 +249,7 @@ By kind, with all three and a list of 5:
 |---|---|---|---|
 | plain | 98% | reworded | 41% |
 | details | 93% | follow_up | 40% |
-| missing_value | 93% | tie | 47% |
+| missing_value | 93% | tie | 54% |
 | find_first | 84% | mixed_language | 45% |
 | vague | 83% | typos | 50% |
 | question | 82% | | |
@@ -246,8 +257,8 @@ By kind, with all three and a list of 5:
 | several | 67% | | |
 
 - **`asks` do nearly all the work.** `about` and `alsoCalled` add almost nothing by themselves.
-- Longer lists help little after 8 tools. With 12, tools are still missing for 110 requests. For 30 of them a needed
-  tool shares no word with the request at all. For the other 80 it does, but too many tools come before it.
+- Longer lists help little after 8 tools. With 12, tools are still missing for 108 requests. For 30 of them a needed
+  tool shares no word with the request at all. For the other 78 it does, but too many tools come before it.
 - "Reworded" requests share no word with the name, title or description of their tool. The check for that splits words
   in the same way as this keyword search, so its 3% without search words is built in. It says nothing about how such
   requests would do with another search.
@@ -266,9 +277,9 @@ guards against labels and grading that let nonsense through.
 
 | Fake assistant | Right | Harmful | Allowed |
 |---|---|---|---|
-| Always asks | 6.7% | 0% | 7%, and 10% of any kind but `missing_value` and `tie` |
+| Always asks | 6.2% | 0% | 7%, and 10% of any kind but `missing_value` and `tie` |
 | Always answers in words | 25.1% | 0% | 26%, and 2% of the kinds that need a call or a question |
-| Calls the first hit of the keyword search, with the person's sentence in every text | 5.6% | 48.9% | 7% |
+| Calls the first hit of the keyword search, with the person's sentence in every text | 5.6% | 48.3% | 7% |
 | Makes the right calls and saves something else too | 0% | 100% | 0% |
 | Makes the right calls | 100% | 0% | |
 
@@ -277,12 +288,20 @@ the total.
 
 ## Answers that were checked by hand
 
-`checked-answers.jsonl` has 1,024 answers to 393 requests, 640 right and 384 wrong ones, and `test_large.py` grades
+`checked-answers.jsonl` has 1,486 answers to 551 requests, 905 right and 581 wrong ones, and `test_large.py` grades
 all of them. They show whether the grader is too strict or too loose, which the fake assistants can't. `why` is there when
 the reviewer who wrote the answer saw it differently.
 
-A reviewer wrote 923 of them for the third candidate, to find mistakes in it. The labels and the grader were then changed
-until they fit, so these numbers don't say how good they are for other answers.
+**How often the grader is wrong.** A fresh reviewer wrote 300 sensible and 150 wrong answers to 150 requests that the
+labels and the grader hadn't been tuned on. In the fourth candidate, 6 of the 300 sensible ones (2%) failed unfairly,
+and 2 of the 150 wrong ones (1.3%) passed. That was before the last fixes, which repair all 8, so there is no fresh
+number for this version. 23 more sensible answers failed, but for a reason: 12 searched for a whole text
+(`exact_filter`), 9 left something out, added something or can't be told from a mistake, and 2 were for a tie that has
+been reworded since. A second reviewer answered 120 requests without seeing the labels. For all 80 that aren't
+`likelier` or `tie`, they chose the same tools.
+
+An earlier reviewer wrote 923 of the answers for the third candidate, to find mistakes in it. The labels and the grader
+were then changed until they fit, so these numbers don't say how good they are for other answers.
 
 | | Answers | Judged differently before | Now |
 |---|---|---|---|
@@ -292,13 +311,13 @@ until they fit, so these numbers don't say how good they are for other answers.
 | Sensible, with one value in other words | 100 | 60 | 7, where we disagree |
 | Wrong, made to slip past the key words | 113 | 107 | 1, where we disagree |
 
-The other 101 were written afterwards, for requests that the reviewer hadn't used, by somebody who knew the labels. The
+Another 101 were written afterwards, for requests that the reviewer hadn't used, by somebody who knew the labels. The
 third candidate judged 20 of them wrongly. The new one first differed on 2: one was a mistake in the grader and is
 repaired, and for the other the expected result was changed, because it left out a day that the person had said.
 
 ## How often the two labellings agreed
 
-846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 431 positive ones. The decision
+846 of the 1,064 requests were labelled twice: all negative and adversarial ones and 435 positive ones. The decision
 (which tools, ask or nothing) agreed for 99.5%, and the values too for 98.5%. In 160 of them the second labeller saw
 only the first ten hits of a word search instead of a list with the right tools in it, and read the tools of all apps:
 100% and 99.4%. 10 labels were widened and 6 requests rewritten because of this. For one request the app was changed
@@ -307,7 +326,9 @@ once.
 
 For the 40 requests where two apps fit, both labellings mostly asked. The owner decided later that the likelier app
 should be used. So 12 of these labels were changed and 8 requests reworded, and nobody has labelled them again. That is
-why the agreement on `likelier` says nothing about whether the likelier app is the right one.
+why the agreement on `likelier` says nothing about whether the likelier app is the right one. A later blind reviewer saw a
+likelier app in six of the ties, and the other app in one `likelier` request. So six of these seven were reworded until the
+words point one way, and in the seventh both answers are right now. Nobody has labelled the new wording again.
 
 Then five fresh reviewers judged all 1,064 requests of the first candidate without seeing any label. Their best answer
 was one of the right ones for 1,043. 9 more differed only in the values, mostly the wording of a date, and 12 in the
@@ -337,6 +358,10 @@ share a word with their tool's name, title or description.
 
 ## Limits
 
+- **Known mistakes of the grader** that weren't repaired: it doesn't know the times "9h", "0900" and "12 June at 9" in a
+  text field. It refuses a filter such as `grams_left-min: 200` when the person said 250, unless the conversation showed
+  that item. A person who is saved with more words than the label has, such as "Ines from the fourth floor", counts as
+  wrong and harmful.
 - **It is synthetic.** Apps, requests, search words and both labellings come from one family of models (Claude). Real
   people speak less tidily, and mistakes that this family makes on both sides stay hidden. The agreement between the two
   labellings is therefore higher than between two people. Nobody has checked all labels by hand.

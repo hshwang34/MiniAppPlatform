@@ -48,6 +48,8 @@ def _characters(kind: str) -> str:
 
 def _is(value: Any, kind: str) -> bool:
     if kind in ("number", "integer"):
+        if type(value) is int and abs(value) > sys.float_info.max:
+            return False
         return type(value) in (int, float) and math.isfinite(value) and (kind == "number" or value == int(value))
     return type(value) is _TYPES[kind]
 

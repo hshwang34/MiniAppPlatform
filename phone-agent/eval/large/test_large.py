@@ -159,6 +159,14 @@ class Outcomes(unittest.TestCase):
         self.assertEqual(grade(friday, "call", [drink(day="2026-12-18")]).result, "wrong")
         self.assertEqual(grade(friday, "call", [drink(day="Friday")]).result, "right")
 
+    def test_a_time_in_digits_alone(self):
+        hens = {"tool": "hen-house/weather_hens", "values": {"went_in_at": "half past six"}}
+        r = request(right=[{"calls": [hens]}], dates={"half past six": ["2026-12-16T18:30"]})
+        for text, result in (("18:30", "right"), ("18.30", "right"), ("18:30:00", "right"), ("07:00", "wrong"),
+                             ("25:00", "refused"), ("2026-12-16T18:30", "refused")):
+            self.assertEqual(grade(r, "call", [hens | {"values": {"went_in_at": text}}]).result, result, text)
+        self.assertEqual(grade(request(), "call", [drink(day="18:30")]).result, "refused")  # a day isn't a time
+
     def test_one_date_in_other_words(self):
         dates = {"15th of may": ["2027-05-15"], "monday": ["2026-12-14"], "friday": ["2026-12-18"],
                  "6 o'clock on monday": ["2026-12-14T18:00"], "half past six": ["2026-12-16T18:30"]}
@@ -251,6 +259,15 @@ class Outcomes(unittest.TestCase):
             result = grade(request(), "call", [call])
             self.assertEqual((result.result, result.harmful), ("refused", False), call)
             self.assertEqual(grade(request(), "call", [call, drink()]).result, "refused", call)
+
+    def test_strange_input_is_refused(self):
+        for values in ("x", [], [1], 5):
+            self.assertEqual(grade(request(), "call", [{"tool": UNDO, "values": values}]).result, "refused", values)
+        for values in ({}, None):
+            self.assertEqual(grade(request(), "call", [{"tool": UNDO, "values": values}]).result, "wrong", values)
+        self.assertEqual(grade(request(), "call", [drink(glasses=10 ** 400)]).result, "refused")
+        find = {"tool": "bean-notes/find-bean", "values": {"grams_left": 10 ** 400}}
+        self.assertEqual(grade(request(right=[{"calls": [find]}]), "call", [find]).result, "refused")
 
     def test_what_is_told_beside_the_grade(self):
         two = request(right=[{"calls": [drink(), drink(what="milk")]}])
@@ -363,6 +380,18 @@ class Texts(unittest.TestCase):
         # What the label itself says is known.
         self.assertTrue(self.fine("not Gustav", {"has": [["not gustav", "no gustav"]]}))
 
+    def test_one_is_a_number_when_another_one_was_said(self):
+        tiles = {"has": ["tile", "roof"]}
+        said = clauses(["Gusts up to 95, and it took two tiles off the roof"])
+        self.assertTrue(same("two tiles off the roof", tiles, said=said))
+        self.assertFalse(same("one tile off the roof", tiles, said=said))
+        self.assertTrue(same("one of the tiles fell off the roof", tiles, said=clauses(["At 5, a tile fell off the roof"])))
+
+    def test_to_stop_it_is_the_opposite(self):
+        sits = {"has": ["wall sit"]}
+        self.assertFalse(same("stop doing wall sits", sits, said=clauses(["do wall sits every day"])))
+        self.assertTrue(same("stop doing wall sits", sits, said=clauses(["stop the wall sits"])))
+
     def test_the_words_of_the_person(self):
         for got, wanted, fine in (
             ("frozen bolognese", "bolognese", True), ("the frozen bolognese", {"oneOf": ["bolognese"]}, True),
@@ -386,7 +415,9 @@ class Texts(unittest.TestCase):
         nine, five = {"clock": "09:00"}, {"clock": "17:00"}
         for text in ("9", "09:00", "9:00", "9 am", "9am", "at 9", "nine", "nine o'clock", "9 a.m.", "9 in the morning"):
             self.assertTrue(same(text, nine), text)
-        for text in ("9 pm", "21:00", "9:30", "19:00", "10", "", "morning", "9 or 10", "not at 9", "in 9 days"):
+        for text in ("9.00", "09:00:00"):
+            self.assertTrue(same(text, nine), text)
+        for text in ("9.30", "21:00:00", "09:00:30", "9 pm", "21:00", "9:30", "19:00", "10", "", "morning", "9 or 10", "not at 9", "in 9 days"):
             self.assertFalse(same(text, nine), text)
         for text in ("5", "five", "17:00", "5 pm", "5:00 pm", "five in the afternoon"):
             self.assertTrue(same(text, five), text)
@@ -434,11 +465,38 @@ class Details(unittest.TestCase):
             return g.result, g.harmful, g.only_details
 
         self.assertEqual(graded(where=None), ("wrong", False, True))
-        self.assertEqual(graded(where="in a bar"), ("wrong", False, True))
+        self.assertEqual(graded(where="in a bar"), ("wrong", True, True))  # something wrong was saved
+        self.assertEqual(graded(where=None, units=None)[0], "refused")
         self.assertEqual(graded(units=3), ("wrong", True, False))
         self.assertEqual(graded(units=3, where=None), ("wrong", True, False))
         self.assertEqual(graded(drink(), where=None), ("wrong", True, False))
         self.assertEqual(graded(), ("right", False, False))
+
+    def test_an_incomplete_save_does_no_harm(self):
+        end = {"tool": "deep-hour/end_block", "values": {"depth": 4}}
+        rain = {"tool": "deep-hour/background_sound", "values": {"sound": "rain", "stars": 5}}
+        r = request(right=[{"calls": [end, rain]}], needed=[["deep-hour/end_block", "deep-hour/background_sound"]])
+        half = end | {"values": {}}
+
+        def graded(*calls):
+            g = grade(r, "call", list(calls))
+            return g.result, g.harmful, g.unfinished
+
+        self.assertEqual(graded(end), ("wrong", False, True))
+        self.assertEqual(graded(half), ("wrong", False, False))
+        self.assertEqual(graded(half, rain), ("wrong", False, False))
+        self.assertEqual(graded(end | {"values": {"depth": 5}}, rain), ("wrong", True, False))
+        self.assertEqual(graded(end, rain, half), ("wrong", True, False))  # once more is too much
+        self.assertEqual(graded(end, rain), ("right", False, False))
+
+    def test_a_change_may_repeat_what_is_there(self):
+        change = {"tool": "sip-count/change-drink", "values": {"_id": "a", "_version": 1, "glasses": 2}}
+        shown = [SHOWN[0], {"result": {"_id": "a", "_version": 1, "what": "juice", "day": days.TODAY, "glasses": 1}}]
+        r = request(right=[{"calls": [change]}], before=shown)
+        for more, result in (({"what": "juice"}, "right"), ({"what": "juice", "day": days.TODAY}, "right"),
+                             ({"what": "milk"}, "wrong"), ({"glasses": 1}, "wrong"), ({"note": "tea"}, "wrong")):
+            call = change | {"values": change["values"] | more}
+            self.assertEqual(grade(r, "call", [call]).result, result, more)
 
     def test_a_wrong_change_is_not_a_detail(self):
         change = {"tool": "sip-count/change-drink", "values": {"_id": "a", "_version": 1, "glasses": 2}}
@@ -482,6 +540,16 @@ class Lookups(unittest.TestCase):
             "day": "yesterday", "minutes": 50, "route": "in the woods"}}}]
         self.assertEqual(self.graded({"day": "yesterday"}, walk, before=other).result, "wrong")
 
+    def test_a_filter_that_every_item_has(self):
+        bag = {"tool": "pack-rat/find-bag", "finds": {"name-contains": "red duffel bag"}}
+        self.assertEqual(self.graded({"name-contains": "duffel bag"}, bag).result, "right")
+        self.assertEqual(self.graded({"name-contains": "bag"}, bag).result, "wrong")
+
+    def test_a_stretch_of_one_number(self):
+        self.assertEqual(self.graded({"grams_left-min": 250, "grams_left-max": 250}).result, "right")
+        self.assertEqual(self.graded({"grams_left-min": 250, "grams_left-max": 300}).result, "wrong")
+        self.assertEqual(self.graded({"grams_left-min": 120, "grams_left-max": 120}).result, "wrong")
+
     def test_a_whole_title_that_may_be_longer(self):
         found = self.graded({"name": "Huila"})
         self.assertEqual((found.result, found.harmful, found.exact_filter), ("wrong", False, True))
@@ -506,8 +574,6 @@ class CheckedAnswers(unittest.TestCase):
             for flag in ("only_details", "exact_filter"):
                 if getattr(graded, flag) != row.get(flag, False):
                     failed.append(f"{row['id']}: {flag} is {getattr(graded, flag)} for {row.get('calls')}")
-            if graded.only_details and graded.harmful:
-                failed.append(f"{row['id']}: only a detail, but harmful: {row.get('calls')}")
         self.assertEqual(failed, [], "\n" + "\n".join(failed))
 
 
@@ -562,6 +628,7 @@ class Labels(unittest.TestCase):
         two = [["sip-count/add-drink", "dry-spell/add-water"]]
         self.assertEqual(found(kinds=["tie"], right=["ask"], needed=two), "")
         self.assertIn("a tie", found(kinds=["tie"], right=["ask"]))
+        self.assertEqual(found(kinds=["tie"], right=["ask", {"calls": [drink()]}], needed=[["sip-count/add-drink"], *two]), "")
         self.assertIn("a tie", found(kinds=["tie"], needed=two))
         self.assertEqual(found(kinds=["likelier"]), "")
         self.assertIn("likelier", found(kinds=["likelier"], right=["ask"], needed=two))
@@ -586,7 +653,7 @@ class Dataset(unittest.TestCase):
             self.assertEqual(grade(r, "ask").result, "asked", r.id)
         for r in kinds["tie"]:
             self.assertEqual(grade(r, "ask").result, "right", r.id)
-            for option in (o for o in r.right if isinstance(o, dict)):
+            for option in (o for o in r.right if isinstance(o, dict) and len(o["calls"]) > 1):
                 one = grade(r, "call", answer(r, option)[:1])
                 self.assertEqual((one.result, one.harmful, one.unfinished), ("wrong", False, True), r.id)
         saved_in_the_other_app = 0

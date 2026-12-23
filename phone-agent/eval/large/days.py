@@ -33,17 +33,23 @@ _TIMES = {
 }
 ALWAYS = {kind: {word: meaning for words, meaning in table.items() for word in words}
           for kind, table in (("date", _DAYS), ("date-time", _TIMES))}
+_MINUTES = r"[:.]([0-5]\d)(?::00)?"
 _BEFORE = re.compile(r"^(on|in|at|by|from|since|until|hasta|this|the) ")
 
 
-def is_exact(text: str) -> bool:
-    """A date or time in digits, right or not. Anything with a letter in front or without a year first is words."""
+def is_exact(text: str, kind: str = "date") -> bool:
+    """
+    A date or time in digits, right or not. Anything with a letter in front or without a year first is words, and so is
+    "18:30" for a time, because it doesn't say the day.
+    """
+    if kind == "date-time" and re.fullmatch(rf"([01]?\d|2[0-3]){_MINUTES}", text.strip()):
+        return False
     return bool(re.match(r"\d{4}-", text)) or not re.search(r"[^\W\d_]", text)
 
 
 def spans(text: str, kind: str, dates: dict[str, list[str]]) -> list[Span]:
     """What [text] can mean, as first and last day or minute. Empty when nobody knows. [dates] are the request's own."""
-    if is_exact(text) and (day := _exact(text, kind)):
+    if is_exact(text, kind) and (day := _exact(text, kind)):
         return [(day, day)]
     known, text = ALWAYS.get(kind, {}) | dates, text.strip().lower().replace("’", "'")
     while text not in known and _BEFORE.match(text):
@@ -97,7 +103,7 @@ def _calendar(words: list[str], kind: str) -> list[Span]:
 
 def _clock(words: list[str], extra: list[str]) -> list[Span]:
     """A time alone, such as "7 am" or "19:30", is one of today."""
-    time = re.fullmatch(r"(\d\d?)(?::(\d\d))?", words[0]) if len(words) == 1 else None
+    time = re.fullmatch(rf"(\d\d?)(?:{_MINUTES})?", words[0]) if len(words) == 1 else None
     if not time or not time[2] and not {"am", "pm", "morning", "afternoon", "evening"} & set(extra):
         return []
     hour, minute = int(time[1]), int(time[2] or 0)
