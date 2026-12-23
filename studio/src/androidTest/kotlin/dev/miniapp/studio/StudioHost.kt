@@ -35,8 +35,6 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.miniapp.core.Refusal
-import dev.miniapp.core.RefusalCode
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.Closeable
@@ -45,23 +43,23 @@ import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Stands in for the platform's checks and its gateway. */
+/** Stands in for the platform: its checks, its question to the person and its list of apps. */
 class FakeInstaller : AppInstaller {
-    var refuses = false
-    var packageId = ScriptedBuilder.APP_ID
-    var replaces: String? = null
-    val installed = mutableListOf<Int>()
+    var answer: (FinishedApp) -> InstallOutcome = { app ->
+        val updates = apps.any { it.packageId == app.packageId }
+        val installed = InstalledApp(app.packageId, "Checked name", app.version)
+        apps = apps.filter { it.packageId != app.packageId } + installed
+        InstallOutcome.Installed(installed, assistantAccessTurnedOff = updates)
+    }
+    var apps = emptyList<InstalledApp>()
+    val asked = mutableListOf<Int>()
 
-    override suspend fun check(packageBytes: ByteArray): CheckedApp {
-        if (refuses) throw Refusal(RefusalCode.PACKAGE_BAD_SIGNATURE, "This package is not signed by anyone you trust.")
-        val version = packageBytes.decodeToString().removePrefix("package ").toInt()
-        return CheckedApp(
-            packageId, "Checked name", version, listOf("Day" to listOf("Date", "Mood")), listOf(CheckedTool("Add day", changesData = true)),
-            replaces = replaces ?: "app-1".takeIf { installed.isNotEmpty() },
-        ) {
-            installed += version
-            InstallResult("app-1", assistantAccessTurnedOff = version == 2)
-        }
+    override suspend fun installed() = apps
+
+    override suspend fun install(app: FinishedApp): InstallOutcome {
+        check(app.bytes.decodeToString() == "package ${app.version}")
+        asked += app.version
+        return answer(app)
     }
 }
 
@@ -146,9 +144,11 @@ class StudioHost(
     }
 
     private var session by mutableStateOf(Session())
-    private val key = session.studio.newKey()
+    private val key = ProjectStore.newKey()
+    var exits = 0
 
-    fun show() = compose.setContent {
+    /** @param home true to begin at the list of projects, as the companion app does. */
+    fun show(home: Boolean = false) = compose.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, fontScale),
@@ -157,7 +157,8 @@ class StudioHost(
             MaterialTheme {
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
-                        StudioScreen(session.studio, key, onBack = {}, onOpenApp = { opened += it })
+                        if (home) StudioApp(session.studio, onExit = { exits++ }, onOpenApp = { opened += it })
+                        else StudioScreen(session.studio, key, onBack = {}, onOpenApp = { opened += it })
                     }
                 }
             }
@@ -207,7 +208,6 @@ class StudioHost(
         tap("Use this layout")
         tap("Approve this draft")
         tap("Check and install")
-        tap("Install Checked name")
         waitFor("It's ready")
     }
 

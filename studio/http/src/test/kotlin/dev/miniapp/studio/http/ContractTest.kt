@@ -86,6 +86,7 @@ class ContractTest {
                         connection.choose(project, text("requestId"), sent!!.getValue("eventId").jsonPrimitive.int, text("choice"))
                     })
                     line.endsWith("/cancel") -> ({ connection.cancel(project, text("requestId")) })
+                    line == "GET /v1/status" -> ({ connection.status().also { assertTrue(it.isScripted) } })
                     line == "GET /v1/projects" -> ({ connection.projects() })
                     line.startsWith("GET /v1/projects/") -> ({ connection.project(project) })
                     else -> null
@@ -104,7 +105,7 @@ class ContractTest {
                 // The example's photo is a different one.
                 assertEquals(JsonObject(sent - "photos"), JsonObject(really - "photos"))
             }
-            assertTrue("Only $tried examples were tried", tried >= 9)
+            assertTrue("Only $tried examples were tried", tried >= 10)
         }
     }
 

@@ -34,14 +34,19 @@ internal data class Project(
     val events: List<BuilderEvent> = emptyList(),
     /** The number of the last event received, whether or not it is still in [events]. */
     val lastEventId: Int = 0,
+    /** True when the builder was a stand-in the last time it answered. */
+    val scripted: Boolean = false,
+    /** The last event that a stand-in wrote. */
+    val scriptedUpTo: Int = 0,
     /** What the person did that the builder has not confirmed yet, oldest first. */
     val outbox: List<Outgoing> = emptyList(),
     val draft: Draft = Draft(),
     /** What the builder didn't take, until it is back in the message field. */
     val returned: Draft? = null,
-    val installed: Installed? = null,
-    /** True once the person tapped Install here, even if the phone stopped before [installed] was written. */
-    val installTapped: Boolean = false,
+    /** The app from this project that is on the phone. */
+    val installed: InstalledApp? = null,
+    /** What the platform was asked to install, until it is known what became of it. */
+    val handedOver: HandedOver? = null,
     /** The previews that the person approved on this phone. The builder's own word for it is not enough. */
     val approved: Set<Int> = emptySet(),
     /** True when the builder no longer has this project. */
@@ -49,22 +54,26 @@ internal data class Project(
 ) {
     val isEmpty get() = serverId == null && outbox.isEmpty() && draft.isEmpty && returned == null
 
-    /** True when [app] is what the person approved here, and doesn't replace an app from somewhere else. */
-    fun allows(app: CheckedApp, ready: BuilderEvent.Ready): Boolean {
+    /** True when [ready] is what the person approved here, and changes no other app than this project's own. */
+    fun allows(ready: BuilderEvent.Ready): Boolean {
         // A newer preview, even of the same version, needs its own approval.
         val preview = events.filterIsInstance<BuilderEvent.Preview>().lastOrNull { it.id < ready.id }
-        return preview != null && preview.id in approved && preview.version == app.versionCode &&
-            app.packageId == ready.appId && app.versionCode == ready.version &&
-            (installed == null || app.replaces == null || app.replaces == installed.appId)
+        return preview != null && preview.id in approved && preview.version == ready.version &&
+            (installed == null || installed.packageId == ready.appId)
     }
 
-    /** True when [app] would take the place of one that was not installed from this conversation. */
-    fun isFromElsewhere(app: CheckedApp) = app.isUpdate && installed == null && !installTapped
+    /** What is really on the phone, which can differ from what this project last heard. */
+    fun withInstalled(apps: List<InstalledApp>): Project {
+        val arrived = apps.find { it.packageId == handedOver?.packageId && it.version == handedOver.version }
+        if (arrived != null) return copy(installed = arrived, handedOver = null)
+        return if (installed == null) this else copy(installed = apps.find { it.packageId == installed.packageId })
+    }
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
         lastEventId = event.id,
+        scriptedUpTo = if (scripted) event.id else scriptedUpTo,
         outbox = outbox.filterNot { it.shownBy != null && it.shownBy <= event.id },
     )
 }
@@ -75,7 +84,7 @@ internal data class Draft(val text: String = "", val photos: List<String> = empt
 }
 
 @Serializable
-internal data class Installed(val appId: String, val name: String, val version: Int)
+internal data class HandedOver(val packageId: String, val version: Int)
 
 /** Something the person did. The number stays the same however often it is sent, so it is done once. */
 @Serializable

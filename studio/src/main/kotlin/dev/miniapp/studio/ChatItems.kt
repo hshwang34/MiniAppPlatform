@@ -23,6 +23,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -52,20 +54,34 @@ internal fun ChatItemView(
     onOpenApp: (String) -> Unit,
 ) = when (item) {
     is ChatItem.FromPerson -> FromPerson(item, model)
-    is ChatItem.FromBuilder -> when (val event = item.event) {
-        is BuilderEvent.Said -> FromBuilder { PlainText(event.text) }
-        is BuilderEvent.Plan -> Plan(event)
-        is BuilderEvent.Layouts -> Layouts(event, item, model)
-        is BuilderEvent.Question -> Question(event, item, model)
-        is Preview -> PreviewCard(event, item, model)
-        is BuilderEvent.Ready -> Ready(event, item, model, project, install, onOpenApp)
-        is BuilderEvent.Stopped -> FromBuilder {
-            PlainText(event.text)
-            event.stillWorks?.let { PlainText(it) }
-            Support("Write a message to go on.")
-        }
-        is BuilderEvent.Progress, is BuilderEvent.Answered, is BuilderEvent.Unknown -> Unit
+    is ChatItem.FromBuilder -> CompositionLocalProvider(
+        LocalStandIn provides (item.event.id <= project.scriptedUpTo),
+    ) { Event(item, model, project, install, onOpenApp) }
+}
+
+/** True for what a stand-in wrote, also after real AI has taken over the project. */
+private val LocalStandIn = compositionLocalOf { false }
+
+@Composable
+private fun Event(
+    item: ChatItem.FromBuilder,
+    model: StudioModel,
+    project: Project,
+    install: InstallState,
+    onOpenApp: (String) -> Unit,
+) = when (val event = item.event) {
+    is BuilderEvent.Said -> FromBuilder { PlainText(event.text) }
+    is BuilderEvent.Plan -> Plan(event)
+    is BuilderEvent.Layouts -> Layouts(event, item, model)
+    is BuilderEvent.Question -> Question(event, item, model)
+    is Preview -> PreviewCard(event, item, model)
+    is BuilderEvent.Ready -> Ready(event, item, model, project, install, onOpenApp)
+    is BuilderEvent.Stopped -> FromBuilder {
+        PlainText(event.text)
+        event.stillWorks?.let { PlainText(it) }
+        Support("Write a message to go on.")
     }
+    is BuilderEvent.Progress, is BuilderEvent.Answered, is BuilderEvent.Unknown -> Unit
 }
 
 @Composable
@@ -98,7 +114,7 @@ private fun FromBuilder(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().widthIn(max = 560.dp),
     Arrangement.spacedBy(12.dp),
 ) {
-    Support("Builder")
+    Support(if (LocalStandIn.current) "Practice builder" else "Builder")
     content()
 }
 
@@ -241,22 +257,30 @@ private fun Ready(
             if ((install as? InstallState.Done)?.accessTurnedOff == true) {
                 Text("The assistant's access was turned off, because the app changed. You can turn it on again.")
             }
-            QuietButton("Open ${installed.name}", onClick = { onOpenApp(installed.appId) })
+            QuietButton("Open ${installed.name}", onClick = { onOpenApp(installed.packageId) })
             Support("To change it, write what you want below.")
             return@Panel
         }
         Heading("Your app is made")
+        if (event.id <= project.scriptedUpTo) Text("It is a prepared practice app. It wasn't made from your words.")
         Text("Nothing is installed yet. The platform checks it first, then asks you.")
-        if (install is InstallState.Failed) Text(install.message)
-        val busy = install is InstallState.Checking || install is InstallState.Installing
+        when (install) {
+            is InstallState.Failed -> Text(install.message)
+            is InstallState.Replaces -> Text(
+                "${install.app.name}, version ${install.app.version}, is already on this phone and wasn't installed " +
+                    "from this conversation. This would replace it.",
+            )
+            else -> Unit
+        }
         MainButton(
             when (install) {
-                is InstallState.Checking -> "Checking…"
-                is InstallState.Installing -> "Installing…"
+                is InstallState.Fetching -> "Fetching…"
+                is InstallState.Asking -> "Waiting for your answer…"
+                is InstallState.Replaces -> "Replace it"
                 else -> "Check and install"
             },
-            onClick = { model.checkPackage(event) },
-            enabled = !busy,
+            onClick = { model.install(event, replace = install is InstallState.Replaces) },
+            enabled = install !is InstallState.Fetching && install !is InstallState.Asking,
         )
     }
 }

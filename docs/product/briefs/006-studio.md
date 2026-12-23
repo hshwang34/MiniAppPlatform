@@ -12,7 +12,7 @@ Someone with an idea for a small personal app and no wish to code. They may be o
 You tap **Make an app** and write "My whole year as one picture. One square a day, coloured by how I felt." You pick one of three layouts, look at pictures of the finished app, approve it and install it. A week later you open the same conversation and write "Add a note to each day". Your saved days stay.
 
 ## What you'll see
-1. **Library:** a **Make an app** button, and the apps you are making with what each one is waiting for.
+1. **Library:** a **Make an app** button that opens Studio. Studio lists the apps you are making, with what each one is waiting for.
 2. **A chat:** type, dictate or add photos. Nothing is sent until you tap Send.
 3. **The plan:** what will be made and what was assumed.
 4. **Layouts:** two or three rough drafts with a name and one honest trade-off each.
@@ -26,8 +26,9 @@ You tap **Make an app** and write "My whole year as one picture. One square a da
 - **Blue is a draft, ink is real.** Layouts, the preview and words being dictated are blue. Buttons are ink, except Stop while dictating.
 - **Nothing happens without a tap.** Studio never sends, approves or installs by itself.
 - **The builder's words are only words.** They are shown as plain text in the builder's own message or card, with hidden characters made visible. They never appear on a main button or on the install screen.
-- **The install screen uses only the signed package,** and lists everything the app keeps and can do, however long. What the builder said about the app is not repeated there.
-- **Only what you approved here can be installed.** The phone records your approval itself. A change can only replace the app from the same conversation, and the screen says so if a new app would replace one from elsewhere.
+- **The platform installs, not Studio.** Studio hands over the package. The platform checks the signature and asks on its own screen, using only the signed package.
+- **A stand-in never passes for real AI.** While the builder says its agent is scripted, Studio shows "Practice builder, not real AI" at the top, and marks everything it wrote, also later.
+- **Only what you approved here can be installed.** The phone records your approval itself. A change can only replace the app from the same conversation, and Studio says so first if a new app would replace one from elsewhere.
 - **Nothing is done twice.** Each thing you do is saved on the phone first and carries its own number, so sending it again after a lost connection has no second effect.
 - **You can always leave.** The conversation, unsent words and photos survive closing the app or restarting the phone.
 - **Photos lose their location and other hidden details** before they leave Studio, and the screen says where they go.
@@ -50,7 +51,8 @@ Checked against the scripted builder. Boxes are ticked only for what has been ru
 
 **Trust**
 - [ ] Builder text with links, markup or hidden characters is shown as plain, visible text.
-- [ ] The install screen shows nothing until the platform has checked the signature.
+- [ ] A scripted builder is named as one before anything is sent, and on everything it wrote.
+- [ ] Studio installs nothing itself, and shows whether the platform installed, declined or refused.
 
 **Dictation and photos**
 - [ ] Dictated words are blue until Stop, then become text that can be edited. They are never sent by themselves.
@@ -76,8 +78,8 @@ All answers below are the lead engineer's recommendations, used so that work can
    → *Proposed:* A.
 2. **What does the phone say while it can't reach the computer?** Options: A (keep everything readable, say that it is trying again, and keep what you sent in line), B (block the screen until it is back). **Recommendation:** A.
    → *Proposed:* A.
-3. **Where do started apps live?** Options: A (in the Library, above the finished apps, with what each is waiting for), B (in a separate Studio screen). **Recommendation:** A, so that nothing is forgotten.
-   → *Proposed:* A.
+3. **Where do started apps live?** Options: A (in the Library, above the finished apps), B (on Studio's own first screen). **Recommendation:** B, because Studio lives in the companion app (D-033) and the Library then needs nothing from it.
+   → *Proposed:* B.
 4. **How do you change a finished app?** Options: A (open its conversation again), B (a Change button on each tile as well). **Recommendation:** A now, B once tiles are redesigned.
    → *Proposed:* A.
 5. **May dictation use a speech service that needs the internet?** Options: A (on the phone when possible, otherwise the phone's own speech service, with a line that says it may send your voice to its maker), B (only on the phone). **Recommendation:** A, because many phones have no on-device speech yet.
@@ -88,8 +90,9 @@ All answers below are the lead engineer's recommendations, used so that work can
    → *Proposed:* A.
 
 ## Engineering decisions (filled in by the lead while building)
-- **Three Gradle modules.** `studio/` holds the screens. `studio/connection/` is plain Kotlin with the requests, the events and the scripted builder. `studio/http/` is the real connection. Neither of the last two knows about Android, so they can live in any app (D-033).
-- **The platform app does not include `studio/http/`.** OkHttp's Android build asks for the INTERNET permission by itself, and the platform's build check refused it. Only the app that may use the internet includes this module.
+- **Studio is a library for the companion app** (D-033). `studio/` holds the screens, with `StudioApp` as its one entry, and knows nothing about `app/`. `studio/connection/` is plain Kotlin with the requests, the events and the scripted builder. `studio/http/` is the real connection, tested against `builder/contract/studio-api/`.
+- **The platform app holds only a button.** It opens the companion by package name and sends nothing along.
+- **Installing is behind `AppInstaller`:** which apps are installed, and `install`, which answers installed, declined or refused with a reason. What was handed over is noted first, so an install that finishes while Studio is stopped is still recognised.
 - **OkHttp 5.5.1 for the real connection,** with its event stream part. Apache 2.0, released in October 2026, under 1 MB, made for Android. Android's built-in `HttpURLConnection` was rejected because it has no event stream reader and stopping a read that is waiting is unreliable. OkHttp adds no code of ours to keep.
 - **Only this device.** The real connection refuses any address other than the phone itself, which `adb reverse` or the companion leads to the computer. This keeps the pairing token off the network, but doesn't prove who answers. While nothing forwards the port, another app on the phone could listen on it and be sent the token. The contract needs a way for the builder to prove itself before Studio is used outside development.
 - **Projects are files, not a database.** Each project is one JSON file, replaced in one step, beside its pictures. It is always read and written whole, so a database would add tables and migrations for nothing.

@@ -2,42 +2,48 @@ package dev.miniapp.studio
 
 import android.content.Context
 import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
+import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
 
 /**
- * What the platform does for Studio. The signature check, the package rules and installing all stay with the
- * platform. Failures are a `Refusal`, whose message is written for the person.
+ * What the platform does for Studio. The signature check, the package rules, the question to the person and
+ * installing all belong to the platform. Studio only hands over a package and hears what became of it.
  */
 interface AppInstaller {
-    /** Checks a signed package completely and describes it. Installs nothing. */
-    suspend fun check(packageBytes: ByteArray): CheckedApp
+    /** The mini-apps on this phone, or null when the platform can't be asked right now. */
+    suspend fun installed(): List<InstalledApp>?
+
+    /**
+     * Has the platform check the package and ask the person, and waits for the answer. The platform must refuse
+     * a package that is not [FinishedApp.packageId] in [FinishedApp.version].
+     *
+     * Throw an exception only when it isn't known what happened, for example because the platform stopped.
+     */
+    suspend fun install(app: FinishedApp): InstallOutcome
 }
 
-/** Facts from a package whose signature has been checked. Nothing in here comes from the builder's messages. */
-class CheckedApp(
-    val packageId: String,
-    val name: String,
-    val versionCode: Int,
-    /** What it saves: a title and its fields. */
-    val stores: List<Pair<String, List<String>>>,
-    /** What the assistant can do with it, if the person allows that. */
-    val tools: List<CheckedTool>,
-    /** The installed app that this would replace, or null when it is new on this phone. */
-    val replaces: String?,
-    /** Set when exactly this package is on the phone already. */
-    val installedAppId: String? = null,
-    /** Installs exactly the package that was checked. Call it only after the person's tap. */
-    val install: suspend () -> InstallResult,
-) {
-    val isUpdate get() = replaces != null
+/** @param packageId and [version] are what the person approved in Studio. The package itself is unchecked. */
+class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray)
+
+/** As the platform knows it from a checked package. */
+@Serializable
+data class InstalledApp(val packageId: String, val name: String, val version: Int)
+
+sealed interface InstallOutcome {
+    data class Installed(val app: InstalledApp, val assistantAccessTurnedOff: Boolean) : InstallOutcome
+
+    /** The person said no, or left the platform's screen. */
+    data object Declined : InstallOutcome
+
+    /** @param reason the platform's own sentence for the person. */
+    data class Refused(val reason: String) : InstallOutcome
 }
-
-class CheckedTool(val label: String, val changesData: Boolean)
-
-class InstallResult(val appId: String, val assistantAccessTurnedOff: Boolean)
 
 /**
  * Everything Studio needs. Keep one for the whole app.
@@ -58,6 +64,18 @@ class Studio(
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** For a new project. Nothing is kept until the person writes something. */
-    fun newKey(): String = ProjectStore.newKey()
+    /** Apps can be installed or removed without Studio, and Studio can stop while the platform installs. */
+    internal suspend fun refreshInstalled() {
+        val apps = installer.installed() ?: return
+        for (project in store.all.first()) store.update(project.key) { it.withInstalled(apps) }
+    }
 }
+
+/** The builder with prepared answers. Its packages are only in debug builds made with a development key. */
+fun practiceBuilder(context: Context, folder: File): BuilderConnection = ScriptedBuilder(folder, { version ->
+    try {
+        context.assets.open("practice-$version.miniapp").use { it.readBytes() }
+    } catch (_: IOException) {
+        null
+    }
+})

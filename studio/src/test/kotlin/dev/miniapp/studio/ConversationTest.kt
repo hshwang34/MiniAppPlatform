@@ -56,44 +56,52 @@ class ConversationTest {
         assertEquals("Working", confirmed.working)
     }
 
-    @Test
-    fun `an app from elsewhere is known as such until the person installs over it`() {
-        val project = project(said)
-        assertTrue(project.isFromElsewhere(checked(1, replaces = "app-1")))
-        assertFalse(project.isFromElsewhere(checked(1)))
-        assertFalse(project.copy(installTapped = true).isFromElsewhere(checked(1, replaces = "app-1")))
-    }
-
     private fun preview(id: Int, version: Int) = BuilderEvent.Preview(
         id, Step.PREVIEW, "Year", version, emptyList(), emptyList(), emptyList(), false, emptyList(),
     )
 
-    private fun checked(version: Int, replaces: String? = null, id: String = "a.b") =
-        CheckedApp(id, "Year", version, emptyList(), emptyList(), replaces) { error("Not in this test") }
-
     @Test
-    fun `only the version that was approved on this phone can be installed`() {
+    fun `only the draft that was approved on this phone can be installed`() {
         val project = project(said, preview(3, version = 2), file(2))
         // The builder saying that it is ready is not an approval.
-        assertFalse(project.allows(checked(2), file(2)))
+        assertFalse(project.allows(file(2)))
         val approved = project.copy(approved = setOf(3))
-        assertTrue(approved.allows(checked(2), file(2)))
-        assertFalse(approved.allows(checked(3), file(3)))
-        assertFalse(approved.allows(checked(3), file(2)))
-        assertFalse(approved.allows(checked(2, id = "c.d"), file(2)))
-        // The same version, shown again with other contents.
+        assertTrue(approved.allows(file(2)))
+        assertFalse(approved.allows(file(3)))
+        // The same version, shown again with other contents, or because signing failed.
         val again = project(said, preview(3, version = 2), preview(5, version = 2), file(2)).copy(approved = setOf(3))
-        assertFalse(again.allows(checked(2), file(2)))
-        assertTrue(again.copy(approved = setOf(3, 5)).allows(checked(2), file(2)))
+        assertFalse(again.allows(file(2)))
+        assertTrue(again.copy(approved = setOf(3, 5)).allows(file(2)))
+        // A change to another app than the one from this conversation.
+        val other = InstalledApp("c.d", "Other", 1)
+        assertFalse(approved.copy(installed = other).allows(file(2)))
+        assertTrue(approved.copy(installed = other.copy(packageId = "a.b")).allows(file(2)))
     }
 
     @Test
-    fun `a change can only replace the app from the same conversation`() {
-        val project = project(said, preview(3, version = 2)).copy(approved = setOf(3), installed = Installed("app-1", "Year", 1))
-        assertTrue(project.allows(checked(2, replaces = "app-1"), file(2)))
-        assertFalse(project.allows(checked(2, replaces = "app-2"), file(2)))
-        // Removed from the phone since, so there is nothing to replace.
-        assertTrue(project.allows(checked(2), file(2)))
+    fun `what is on the phone is what the platform says`() {
+        val one = InstalledApp("a.b", "Year", 1)
+        val project = project(said).copy(installed = one)
+        assertEquals(one.copy(version = 2), project.withInstalled(listOf(one.copy(version = 2))).installed)
+        assertNull(project.withInstalled(emptyList()).installed)
+        // An app from elsewhere is not this project's.
+        assertNull(project(said).withInstalled(listOf(one)).installed)
+    }
+
+    @Test
+    fun `an install that finished while Studio was gone is recognised, and only that one`() {
+        val project = project(said).copy(handedOver = HandedOver("a.b", 2))
+        val old = InstalledApp("a.b", "Year", 1)
+        assertNull(project.withInstalled(listOf(old)).installed)
+        val arrived = project.withInstalled(listOf(old.copy(version = 2)))
+        assertEquals(2, arrived.installed?.version)
+        assertNull(arrived.handedOver)
+    }
+
+    @Test
+    fun `what a stand-in wrote stays marked after real AI takes over`() {
+        val project = project().copy(scripted = true).receive(said).copy(scripted = false).receive(question)
+        assertEquals(1, project.scriptedUpTo)
     }
 
     @Test
@@ -123,7 +131,7 @@ class ConversationTest {
         assertEquals("Has a question for you", project(said, question).status)
         val ready = project(said, file(1))
         assertEquals("Ready to install", ready.status)
-        val installed = ready.copy(installed = Installed("id", "Checked name", 1))
+        val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
         assertEquals("Installed. Open to change it", installed.status)
         assertEquals("Checked name", installed.title)
         assertEquals("My year", project(said).copy(firstWords = "My year").title)

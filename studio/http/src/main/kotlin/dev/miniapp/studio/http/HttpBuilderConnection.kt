@@ -4,6 +4,7 @@ import dev.miniapp.studio.connection.Accepted
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.BuilderStatus
 import dev.miniapp.studio.connection.ContractJson
 import dev.miniapp.studio.connection.Photo
 import dev.miniapp.studio.connection.ProjectInfo
@@ -84,7 +85,15 @@ class HttpBuilderConnection(address: String, private val token: () -> String) : 
         }.build(),
     )
 
-    override val isPractice = false
+    override val isOnPhone = false
+
+    override suspend fun status(): BuilderStatus {
+        val status = read(get("status"), Status.serializer())
+        if (status.service != "miniapp-builder" || status.apiVersion != 1) {
+            throw BuilderProblem.Unreachable("Something else answered, or a version that this app doesn't know")
+        }
+        return BuilderStatus(status.agent)
+    }
 
     override suspend fun projects() = read(get("projects"), Projects.serializer()).projects
 
@@ -226,6 +235,9 @@ class HttpBuilderConnection(address: String, private val token: () -> String) : 
             return count
         }
     }
+
+    @Serializable
+    private class Status(val service: String, val apiVersion: Int, val agent: String)
 
     @Serializable
     private class Projects(val projects: List<ProjectInfo>)

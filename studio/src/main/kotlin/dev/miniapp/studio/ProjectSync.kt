@@ -9,6 +9,7 @@ import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -36,6 +37,9 @@ internal class ProjectSync(
 ) {
     val link = MutableStateFlow(Link.FINE)
     val notice = MutableStateFlow<Notice?>(null)
+
+    /** Whether the builder that answers now is a stand-in. Null until it has said so. */
+    val scripted = MutableStateFlow<Boolean?>(null)
     private val retries = MutableStateFlow(0)
 
     fun retryNow() = retries.update { it + 1 }
@@ -128,12 +132,45 @@ internal class ProjectSync(
         }
     }
 
-    private suspend fun receive() {
-        val serverId = store.project(key).mapNotNull { it.serverId }.first()
+    /** Asked again for every connection, because the service can be started differently. */
+    private suspend fun askWhoAnswers(): Boolean = try {
+        connection.status().isScripted.also { scripted.value = it }
+    } catch (e: BuilderProblem.Refused) {
+        // Says nothing about the project.
+        throw BuilderProblem.Unreachable("The builder didn't say what it is", e)
+    }
+
+    /** For a new project, so that the person knows who will answer before they send anything. */
+    private suspend fun askEarly() {
         var wait = FIRST_WAIT
         while (true) {
             val seen = retries.value
             try {
+                askWhoAnswers()
+                link.value = Link.FINE
+                return
+            } catch (e: BuilderProblem) {
+                lost(e)
+            }
+            wait = pause(wait, seen)
+        }
+    }
+
+    private suspend fun receive() = coroutineScope {
+        val early = launch { askEarly() }
+        val serverId = store.project(key).mapNotNull { it.serverId }.first()
+        early.cancelAndJoin()
+        receive(serverId)
+    }
+
+    private suspend fun receive(serverId: String) {
+        var wait = FIRST_WAIT
+        while (true) {
+            val seen = retries.value
+            try {
+                // First, so that every event is kept with the kind of builder that wrote it.
+                val standIn = askWhoAnswers()
+                store.update(key) { it.copy(scripted = standIn) }
                 val after = store.read(key).lastEventId
                 connection.events(serverId, after) { link.value = Link.FINE }.collect { event ->
                     val last = store.read(key).lastEventId

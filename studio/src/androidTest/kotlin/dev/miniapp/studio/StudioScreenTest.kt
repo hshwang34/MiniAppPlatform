@@ -53,11 +53,11 @@ class StudioScreenTest {
 
     @Test
     fun fromASentenceToAnInstalledAppAndAChange() = with(show()) {
-        waitFor("Practice builder.")
+        waitFor("Practice builder, not real AI")
         say("My whole year as one picture")
         waitFor("What it assumed")
         waitFor("Pick a layout")
-        assertEquals(emptyList<Int>(), installer.installed)
+        assertEquals(emptyList<Int>(), installer.asked)
         tap("Twelve small months")
         tap("Use this layout")
         waitFor("You picked a layout: Twelve small months")
@@ -65,69 +65,95 @@ class StudioScreenTest {
         waitFor("What it would keep on this phone")
         waitFor("What the assistant could do, if you allow it")
         tap("Approve this draft")
+        waitFor("It wasn't made from your words")
+        assertEquals(emptyList<Int>(), installer.asked)
         tap("Check and install")
-        // The question uses the name from the signed package, not the one the builder gave.
-        waitFor("Install Checked name?")
-        assertEquals(emptyList<Int>(), installer.installed)
-        tap("Install Checked name")
         waitFor("It's ready")
-        assertEquals(listOf(1), installer.installed)
+        // The name is the platform's, not the one the builder gave.
+        waitFor("Checked name, version 1, is on this phone")
+        assertEquals(listOf(1), installer.asked)
 
         say("Add a note to each day")
         waitFor("turn off the assistant's access")
         tap("Approve this draft")
         tap("Check and install")
-        tap("Update Checked name")
         waitFor("version 2, is on this phone")
         waitFor("The assistant's access was turned off")
-        assertEquals(listOf(1, 2), installer.installed)
+        assertEquals(listOf(1, 2), installer.asked)
         tap("Open Checked name")
-        assertEquals(listOf("app-1"), opened)
+        assertEquals(listOf(ScriptedBuilder.APP_ID), opened)
     }
 
-    @Test
-    fun closingTheQuestionInstallsNothing() = with(show()) {
+    private fun StudioHost.approve() {
         say("My year")
         tap("Use this layout")
         tap("Approve this draft")
         tap("Check and install")
-        tap("Not now")
-        waitFor("Check and install")
-        assertEquals(emptyList<Int>(), installer.installed)
+    }
+
+    @Test
+    fun sayingNoToThePlatformLeavesTheAppReadyToInstall() = with(show()) {
+        installer.answer = { InstallOutcome.Declined }
+        approve()
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 1 }
+        tap("Check and install")
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 2 }
+        assertFalse(shows("It's ready"))
     }
 
     @Test
     fun aRefusedPackageSaysWhy() = with(show()) {
-        installer.refuses = true
-        say("My year")
-        tap("Use this layout")
-        tap("Approve this draft")
-        tap("Check and install")
+        installer.answer = { InstallOutcome.Refused("This package is not signed by anyone you trust.") }
+        approve()
         waitFor("not signed by anyone you trust")
-        assertFalse(shows("Install Checked name"))
+        assertFalse(shows("It's ready"))
     }
 
     @Test
-    fun aPackageOtherThanTheApprovedOneIsRefused() = with(show()) {
-        installer.packageId = "dev.miniapp.other"
-        say("My year")
-        tap("Use this layout")
-        tap("Approve this draft")
+    fun aPlatformThatStoppedIsAskedWhatHappened() = with(show()) {
+        val works = installer.answer
+        installer.answer = { error("The platform stopped") }
+        approve()
+        waitFor("Look at your apps before you try again")
+        installer.answer = {
+            works(it)
+            error("It stopped after installing")
+        }
         tap("Check and install")
-        waitFor("not the app you approved")
-        assertFalse(shows("Install Checked name"))
+        waitFor("Checked name, version 1, is on this phone")
+        Unit
     }
 
     @Test
-    fun replacingAnAppFromElsewhereIsSaid() = with(show()) {
-        installer.replaces = "someone-elses-app"
-        say("My year")
-        tap("Use this layout")
-        tap("Approve this draft")
-        tap("Check and install")
-        waitFor("wasn't installed from this conversation")
-        waitFor("Add day (changes what you saved)")
-        assertEquals(emptyList<Int>(), installer.installed)
+    fun replacingAnAppFromElsewhereIsSaidFirst() = with(show()) {
+        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 1))
+        approve()
+        waitFor("My other app, version 1, is already on this phone")
+        assertEquals(emptyList<Int>(), installer.asked)
+        tap("Replace it")
+        waitFor("It's ready")
+        assertEquals(listOf(1), installer.asked)
+    }
+
+    @Test
+    fun theHomeScreenKeepsEveryProjectForTheNextChange() = with(StudioHost(compose)) {
+        host = this
+        show(home = true)
+        tap("Make an app")
+        make("My year")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("Practice. Installed. Open to change it")
+
+        // Removed in the platform meanwhile.
+        installer.apps = emptyList()
+        restart()
+        waitFor("Practice. Ready to install")
+        tap("My year")
+        waitFor("Check and install")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("Practice. Ready to install")
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntil(StudioHost.TIMEOUT) { exits == 1 }
     }
 
     @Test
@@ -221,7 +247,7 @@ class StudioScreenTest {
         show(StudioHost(compose) { Saying(ScriptedBuilder(it, { null }), "<b>Pay</b>\u202E https://example.com") }),
     ) {
         say("My year")
-        waitFor("Builder")
+        waitFor("Practice builder")
         val words = waitFor("<b>Pay</b>⟦U+202E⟧ https://example.com")
         words.assertIsDisplayed()
         assertFalse(words.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
@@ -243,7 +269,7 @@ class StudioScreenTest {
         make("My year")
         compose.onNodeWithContentDescription("Send").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
-        assertEquals(listOf(1), installer.installed)
+        assertEquals(listOf(1), installer.asked)
     }
 
     @Test

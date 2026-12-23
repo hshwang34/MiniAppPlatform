@@ -183,7 +183,6 @@ room3 { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
     implementation(project(":core"))
-    implementation(project(":studio"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.viewmodel.compose)

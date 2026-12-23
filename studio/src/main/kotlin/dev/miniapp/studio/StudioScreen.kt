@@ -50,11 +50,11 @@ import dev.miniapp.studio.connection.BuilderEvent
 /**
  * The chat for one project.
  *
- * @param projectKey from [Studio.newKey], or of a project in [StudioProjects].
- * @param onOpenApp opens an installed mini-app by its app ID.
+ * @param projectKey a new one from [ProjectStore.newKey], or that of a project.
+ * @param onOpenApp opens an installed mini-app by its package ID.
  */
 @Composable
-fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onOpenApp: (String) -> Unit) {
+internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit, onOpenApp: (String) -> Unit) {
     val connection = studio.connection
     if (connection == null) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
@@ -85,19 +85,20 @@ internal fun StudioChat(
     val project = model.project.collectAsStateWithLifecycle().value ?: return
     val conversation = remember(project) { Conversation(project) }
     val install by model.install.collectAsStateWithLifecycle()
+    // What it says now, or what it was when this project last heard from it.
+    val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: (model.isOnPhone || project.scripted)
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.imePadding()) {
-            TopBar(if (conversation.items.isEmpty()) "New app" else project.title, model.isPractice, onBack)
+            TopBar(if (conversation.items.isEmpty()) "New app" else project.title, scripted, onBack)
             Thread(model, project, conversation, install, onOpenApp, Modifier.weight(1f))
-            Composer(model, dictation, conversation, project.draft.photos)
+            Composer(model, dictation, conversation, project.draft.photos, scripted)
         }
     }
-    (install as? InstallState.Asking)?.let { InstallSheet(it.app, it.madeElsewhere, model::confirmInstall, model::closeInstall) }
 }
 
 @Composable
-private fun TopBar(title: String, practice: Boolean, onBack: () -> Unit) = Row(
+internal fun TopBar(title: String, practice: Boolean, onBack: () -> Unit) = Row(
     Modifier.fillMaxWidth()
         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
         .heightIn(min = 56.dp).padding(start = 4.dp, end = 16.dp),
@@ -106,7 +107,7 @@ private fun TopBar(title: String, practice: Boolean, onBack: () -> Unit) = Row(
     IconAction(R.drawable.ic_studio_back, "Back", onClick = onBack)
     Column(Modifier.weight(1f).padding(start = 4.dp)) {
         Heading(title)
-        if (practice) Support("Practice builder. Its answers are prepared and don't follow your words.")
+        if (practice) Support("Practice builder, not real AI. Its answers are prepared and don't follow your words.")
     }
 }
 
@@ -170,6 +171,7 @@ private fun Composer(
     dictation: Dictation,
     conversation: Conversation,
     photos: List<String>,
+    scripted: Boolean,
 ) {
     val resolver = LocalContext.current.contentResolver
     val adding by model.addingPhotos.collectAsStateWithLifecycle()
@@ -217,7 +219,7 @@ private fun Composer(
             Listening(it, model.message.text.toString(), dictation.service, dictation::stop)
             return@Column
         }
-        DraftPhotos(model, photos, adding, hasWords)
+        DraftPhotos(model, photos, adding, hasWords, scripted)
         photoProblem?.let { Support(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         MessageField(model, conversation)
         Row(verticalAlignment = Alignment.CenterVertically) {

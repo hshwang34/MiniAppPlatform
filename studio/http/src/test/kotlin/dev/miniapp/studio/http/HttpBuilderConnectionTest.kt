@@ -26,6 +26,7 @@ import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -161,6 +162,20 @@ class HttpBuilderConnectionTest {
         assertUnreachable { connection.projects() }
         answer("not json")
         assertUnreachable { connection.projects() }
+    }
+
+    @Test
+    fun `it says whether real AI does the work, and knows its own service`() = test {
+        fun status(agent: String, service: String = "miniapp-builder", version: Int = 1) =
+            answer("""{"service":"$service","apiVersion":$version,"agent":"$agent","maxRequestBytes":9}""")
+        status("scripted")
+        assertTrue(connection.status().isScripted)
+        status("claude")
+        assertFalse(connection.status().isScripted)
+        status("claude", service = "something-else")
+        assertUnreachable { connection.status() }
+        status("claude", version = 2)
+        assertUnreachable { connection.status() }
     }
 
     @Test

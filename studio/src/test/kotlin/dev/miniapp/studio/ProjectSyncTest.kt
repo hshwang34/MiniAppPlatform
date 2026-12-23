@@ -4,6 +4,7 @@ import dev.miniapp.studio.connection.Accepted
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.BuilderStatus
 import dev.miniapp.studio.connection.Photo
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
@@ -45,6 +46,11 @@ class ProjectSyncTest {
         var repeats = false
         var skips = 0
         val started = mutableListOf<String>()
+
+        /** Null when the service doesn't answer. */
+        var agent: String? = "scripted"
+
+        override suspend fun status() = BuilderStatus(agent ?: throw BuilderProblem.Unreachable("Test"))
 
         private suspend fun answer(call: suspend () -> Accepted): Accepted {
             if (unreachable) throw BuilderProblem.Unreachable("Test")
@@ -179,6 +185,27 @@ class ProjectSyncTest {
         act(Action.Say("My year"))
         ProjectSync(store, builder, key).sendRest()
         assertEquals(1, builder.real.projects().size)
+    }
+
+    @Test
+    fun `it is known who answers, before anything is sent and after every new connection`() = test {
+        builder.agent = null
+        whileSyncing { sync ->
+            sync.link.first { it == Link.LOST }
+            assertNull(sync.scripted.value)
+            builder.agent = "scripted"
+            assertEquals(true, sync.scripted.first { it != null })
+            assertEquals(Link.FINE, sync.link.first { it == Link.FINE })
+        }
+        act(Action.Say("My year"))
+        whileSyncing { waitForChoice() }
+        val before = store.read(key)
+        assertTrue(before.scripted)
+        assertEquals(before.lastEventId, before.scriptedUpTo)
+
+        builder.agent = "claude"
+        whileSyncing { waitFor { !it.scripted } }
+        assertEquals(before.lastEventId, store.read(key).scriptedUpTo)
     }
 
     @Test

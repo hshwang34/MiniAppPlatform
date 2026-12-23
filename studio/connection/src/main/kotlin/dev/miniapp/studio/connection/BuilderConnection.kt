@@ -17,8 +17,11 @@ import kotlinx.serialization.Serializable
  * All functions throw [BuilderProblem] and nothing else, apart from cancellation.
  */
 interface BuilderConnection {
-    /** True when the answers are prepared and no app is really made from the person's words. */
-    val isPractice: Boolean
+    /** True when there is no computer, so nothing that the person sends leaves the phone. */
+    val isOnPhone: Boolean
+
+    /** Checks the connection and the pairing, and says what does the work. */
+    suspend fun status(): BuilderStatus
 
     suspend fun projects(): List<ProjectInfo>
 
@@ -41,6 +44,16 @@ interface BuilderConnection {
 
     /** A picture or package. A file never changes, so it can be kept. */
     suspend fun file(fileId: String, maxBytes: Long): ByteArray
+}
+
+@Serializable
+data class BuilderStatus(val agent: String) {
+    /** True for a stand-in with prepared answers. No AI is used, and no app is really made from the text. */
+    val isScripted get() = agent == SCRIPTED
+
+    companion object {
+        const val SCRIPTED = "scripted"
+    }
 }
 
 /** A photo as it leaves the phone: small, and without hidden details. */

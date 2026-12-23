@@ -78,7 +78,9 @@ class ScriptedBuilder(
     private val file = File(folder, "scripted-builder.json")
     private var loaded: State? = null
 
-    override val isPractice = true
+    override val isOnPhone = true
+
+    override suspend fun status() = BuilderStatus(BuilderStatus.SCRIPTED)
 
     override suspend fun projects() = lock.withLock { state().projects.map { (id, run) -> run.info(id) }.reversed() }
 

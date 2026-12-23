@@ -31,7 +31,13 @@ internal fun AddPhotosButton(enabled: Boolean, onPicked: (List<Uri>) -> Unit) {
 
 /** The photos that go with the message, and where they go. */
 @Composable
-internal fun DraftPhotos(model: StudioModel, photos: List<String>, adding: Boolean, hasWords: Boolean) {
+internal fun DraftPhotos(
+    model: StudioModel,
+    photos: List<String>,
+    adding: Boolean,
+    hasWords: Boolean,
+    scripted: Boolean,
+) {
     if (photos.isEmpty() && !adding) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
@@ -51,7 +57,8 @@ internal fun DraftPhotos(model: StudioModel, photos: List<String>, adding: Boole
         Support(
             when {
                 adding -> "Adding photos"
-                model.isPractice -> "Photos stay on this phone, because this is a practice builder."
+                model.isOnPhone -> "Photos stay on this phone, because this is a practice builder."
+                scripted -> "Photos go to your computer. No AI sees them, because this is a practice builder."
                 else -> "Photos go to your computer, and from there to the AI service it uses." +
                     " They are made smaller, and the place and time are taken out."
             } + if (hasWords || adding) "" else " Write a few words to send them.",

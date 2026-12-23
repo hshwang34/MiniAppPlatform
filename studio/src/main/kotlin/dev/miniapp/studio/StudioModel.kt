@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import dev.miniapp.core.Refusal
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.OpensChoice
@@ -39,13 +38,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 internal sealed interface InstallState {
     data object Idle : InstallState
 
-    /** Fetching the package, or checking it. */
-    data object Checking : InstallState
+    data object Fetching : InstallState
 
-    /** @param madeElsewhere it would replace an app that this conversation never installed. */
-    class Asking(val app: CheckedApp, val madeElsewhere: Boolean) : InstallState
+    /** Would replace [app], which this conversation never installed. */
+    class Replaces(val app: InstalledApp) : InstallState
 
-    data object Installing : InstallState
+    /** The platform has the package, and asks the person on its own screen. */
+    data object Asking : InstallState
 
     class Failed(val message: String) : InstallState
 
@@ -59,7 +58,7 @@ internal class StudioModel(
 ) : ViewModel() {
     private val store = studio.store
     val sync = ProjectSync(store, connection, key)
-    val isPractice = connection.isPractice
+    val isOnPhone = connection.isOnPhone
 
     /** Null until it has been read from storage. */
     val project = MutableStateFlow<Project?>(null)
@@ -186,38 +185,68 @@ internal class StudioModel(
 
     // Installing
 
-    /** Fetches the package and has the platform check it. It is installed only by [confirmInstall]. */
-    fun checkPackage(ready: BuilderEvent.Ready) {
-        if (install.value is InstallState.Checking || install.value is InstallState.Installing) return
-        install.value = InstallState.Checking
-        viewModelScope.launch {
+    /**
+     * The person tapped Install. The platform then checks the package and asks them itself. Goes on when they
+     * leave this screen, because the platform's screen covers it.
+     *
+     * @param replace true once the person was told that this replaces an app from somewhere else.
+     */
+    fun install(ready: BuilderEvent.Ready, replace: Boolean = false) {
+        if (install.value is InstallState.Fetching || install.value is InstallState.Asking) return
+        install.value = InstallState.Fetching
+        studio.scope.launch {
             install.value = try {
-                val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
-                val app = studio.installer.check(bytes)
-                val installed = app.installedAppId
-                val project = store.read(key)
-                when {
-                    !project.allows(app, ready) ->
-                        InstallState.Failed("This package is not the app you approved. Nothing was installed.")
-                    installed != null && project.isFromElsewhere(app) -> InstallState.Failed(
-                        "This app is already on your phone, but it wasn't installed from this conversation.",
-                    )
-                    installed != null -> {
-                        keepInstalled(app, installed)
-                        InstallState.Idle
-                    }
-                    else -> InstallState.Asking(app, madeElsewhere = project.isFromElsewhere(app))
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Refusal) {
-                InstallState.Failed(e.message)
+                fetchAndInstall(ready, replace)
             } catch (_: BuilderProblem) {
                 InstallState.Failed("The app couldn't be fetched from your computer. Nothing was installed.")
-            } catch (_: Exception) {
-                InstallState.Failed("The app couldn't be checked. Nothing was installed.")
+            } catch (_: IOException) {
+                InstallState.Failed("This phone couldn't save the app. Free some space, then try again.")
             }
         }
+    }
+
+    private suspend fun fetchAndInstall(ready: BuilderEvent.Ready, replace: Boolean): InstallState {
+        val project = store.read(key)
+        if (!project.allows(ready)) {
+            return InstallState.Failed("This is not the draft that you approved. Nothing was installed.")
+        }
+        val there = askPlatform { studio.installer.installed() }?.find { it.packageId == ready.appId }
+        if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
+
+        if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
+        val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
+        store.update(key) { it.copy(handedOver = HandedOver(ready.appId, ready.version)) }
+        install.value = InstallState.Asking
+        val app = FinishedApp(ready.appId, ready.version, bytes)
+        return when (val outcome = askPlatform { studio.installer.install(app) }) {
+            is InstallOutcome.Installed -> {
+                store.update(key) { it.copy(installed = outcome.app, handedOver = null) }
+                InstallState.Done(outcome.assistantAccessTurnedOff)
+            }
+            is InstallOutcome.Declined -> {
+                store.update(key) { it.copy(handedOver = null) }
+                InstallState.Idle
+            }
+            is InstallOutcome.Refused -> {
+                store.update(key) { it.copy(handedOver = null) }
+                InstallState.Failed(outcome.reason)
+            }
+            // What was handed over stays noted, so that it is recognised if it did arrive.
+            null -> {
+                askPlatform { studio.refreshInstalled() }
+                if (store.read(key).handedOver == null) InstallState.Idle
+                else InstallState.Failed("The platform didn't answer. Look at your apps before you try again.")
+            }
+        }
+    }
+
+    /** Null when it failed. The platform is another app, so anything can go wrong on the way. */
+    private suspend fun <T> askPlatform(call: suspend () -> T): T? = try {
+        call()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     private suspend fun download(file: BuilderEvent.PackageFile): ByteArray {
@@ -228,32 +257,6 @@ internal class StudioModel(
         // Not a safety check, which is the platform's signature check. It keeps a broken download from staying.
         if (hash != file.sha256) throw BuilderProblem.Unreachable("The package arrived damaged")
         return bytes
-    }
-
-    /** The person tapped Install. Goes on even if they leave the screen at once. */
-    fun confirmInstall() {
-        val app = (install.value as? InstallState.Asking)?.app ?: return
-        install.value = InstallState.Installing
-        studio.scope.launch {
-            install.value = try {
-                store.update(key) { it.copy(installTapped = true) }
-                val result = app.install()
-                keepInstalled(app, result.appId)
-                InstallState.Done(result.assistantAccessTurnedOff)
-            } catch (e: Refusal) {
-                InstallState.Failed(e.message)
-            } catch (_: Exception) {
-                InstallState.Failed("The app couldn't be installed. Please try again.")
-            }
-        }
-    }
-
-    fun closeInstall() {
-        if (install.value !is InstallState.Installing) install.value = InstallState.Idle
-    }
-
-    private suspend fun keepInstalled(app: CheckedApp, appId: String) {
-        store.update(key) { it.copy(installed = Installed(appId, app.name, app.versionCode)) }
     }
 
     // Pictures

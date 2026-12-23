@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderStatus
 import dev.miniapp.studio.connection.Photo
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
@@ -102,8 +103,10 @@ class PhotosTest {
     private class Watching(
         private val real: BuilderConnection,
         private val sent: MutableList<Photo>,
-        override val isPractice: Boolean,
+        override val isOnPhone: Boolean,
     ) : BuilderConnection by real {
+        override suspend fun status() = if (isOnPhone) real.status() else BuilderStatus("real")
+
         override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
             real.start(requestId, text, photos).also { synchronized(sent) { sent += photos } }
     }
