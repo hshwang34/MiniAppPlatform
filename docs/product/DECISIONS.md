@@ -1,0 +1,190 @@
+# Decision log
+
+Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
+
+## D-001: The product is the platform, not a set of mini-apps
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Four app ideas were suggested. They could be built by hand or used to prove the platform.
+
+- **Build the platform; users make the apps** (chosen): Proves the real idea, but depends on the coding agent working well
+- Hand-build the example apps: Easier to polish, but doesn't show app creation
+
+**Why:** Closet Agent, Sound Diary, Life in Pixels and Side Quest become tests of what the platform can create.
+
+## D-002: Build for Android
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The development Mac had Xcode but no Android tools.
+
+- **Android app in an emulator** (chosen): Real Android behavior, at the cost of a large setup and more memory use
+- iPhone app that imitates Android: Tools were ready, but the Android experience would be fake
+- Web mockup: Easy to share, but the weakest proof
+
+**Why:** Shortcuts and a system-wide assistant need to be shown on Android itself.
+
+## D-003: Create sandboxed mini-apps inside one Android app
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Generated apps need to install quickly and have limited access.
+
+- **Sandboxed mini-apps** (chosen): Open without an Android build, but only use features the gateway offers
+- A separate Android app each time: Broadest abilities, but slower builds and an install prompt each time
+
+**Why:** Fast creation and editing matter more than unrestricted access.
+
+## D-004: The agent writes code and a tool list
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** An early brief limited the agent to a structured definition. That conflicted with the goal of highly customizable apps.
+
+- **Sandboxed code plus a manifest** (chosen): Custom interfaces and logic, but needs stronger testing and isolation
+- Definition only: More predictable, but every app is a variation on lists and forms
+- Code only: Flexible, but the voice agent has no dependable way to use the app
+
+**Why:** Code gives each app freedom, while the manifest keeps voice control predictable. This replaced the definition-only idea.
+
+## D-005: Leave sketch-to-app out for now
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The first idea was drawing a widget with a finger and turning it into a working one.
+
+- **Voice, text, photos and chat** (chosen): Covers the main experience with less input work
+- Finger sketching: Distinctive, but adds work before the platform is proven
+
+**Why:** App creation and voice control are the bigger questions. Sketching can return later.
+
+## D-006: Develop in the open
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The project will be public on GitHub.
+
+- **Open source** (chosen): Others can inspect and extend it, but secrets, personal details and licenses need care from the start
+- Private: Less care needed, but no public record or contributions
+
+**Why:** Chosen by the project owner, with work pushed to a develop branch at every stage. The license is still open.
+
+## D-007: Use our own gateway, with AppFunctions as a later entry point
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The voice agent needs tools from apps that did not exist when the platform was built.
+
+- **Own gateway and live registry** (chosen): Updates with each mini-app, but we must build permissions and undo
+- AppFunctions as the core: A system standard, but needs Android 16 or later, is experimental, limits outside callers and requires function IDs declared in advance
+
+**Why:** Tools must change whenever a mini-app changes. A few fixed AppFunctions could later let outside assistants in.
+
+**Evidence:** [AppFunctions overview](https://developer.android.com/ai/appfunctions), [AppFunctionManager reference](https://developer.android.com/reference/android/app/appfunctions/AppFunctionManager)
+
+## D-008: Make the voice agent the phone's default assistant
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** It should be available from any part of Android.
+
+- **Default assistant** (chosen): Uses the phone's own gesture, but replaces the current assistant and needs setup
+- Floating button: Works from any screen, but is always visible and needs a special permission
+- Inside the platform only: Simplest, but loses the system-wide idea
+
+**Why:** It fits Android best. In the emulator, the corner gesture opened a test panel over Settings and Clock, and closing it returned to the same app. This has not been tried on a real phone.
+
+**Evidence:** [VoiceInteractionService](https://developer.android.com/reference/android/service/voice/VoiceInteractionService)
+
+## D-009: Run mini-apps in WebView with React and Vite
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Generated code needs an interface, isolation and a controlled route to phone features.
+
+- **WebView with our own bridge** (chosen): Per-app control, but we connect each phone feature ourselves
+- Capacitor: Ready-made phone features, but we found nothing on separate permissions for several apps in one host
+
+**Why:** Separate access for each mini-app is central to the design.
+
+**Evidence:** [Android's bridge guidance](https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge), [Capacitor](https://github.com/ionic-team/capacitor)
+
+## D-010: Use the Claude Agent SDK behind a replaceable interface
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The agent must write, run, inspect and repair code.
+
+- **Claude Agent SDK** (chosen): Coding tools included, but its terms are proprietary and it needs an API key
+- opencode: MIT licensed and works with several providers, but not yet tested for this job
+- Our own agent loop: More control and easier provider choice, but much more work
+
+**Why:** The original work is the platform, so we should reuse a coding loop. A small interface lets us change agents if terms or needs change.
+
+**Evidence:** [Agent SDK overview](https://code.claude.com/docs/en/agent-sdk/overview), [Claude Code legal terms](https://code.claude.com/docs/en/legal-and-compliance)
+
+## D-011: Use LiveKit Agents for voice
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The assistant needs live speech and tool calls.
+
+- **LiveKit Agents** (chosen): Familiar and Apache-2.0 licensed, but its turn-detection model has a separate license and fully local use takes more setup
+- Pipecat: Open source, with more ready-made local speech services, but new to this project
+
+**Why:** Prior experience lowers the risk.
+
+**Evidence:** [LiveKit Agents](https://github.com/livekit/agents), [Pipecat](https://github.com/pipecat-ai/pipecat), [LiveKit calls to the phone](https://docs.livekit.io/transport/data/rpc.md)
+
+## D-012: Start fresh instead of forking an app builder
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Open-source projects cover parts of this idea.
+
+- **New project using focused libraries** (recommended): A clean fit, but more to set up
+- Fork bolt.diy: MIT licensed and mature, but made for building web apps in a browser
+
+**Why:** We found no project that combines Android mini-apps, a shared tool registry and a system-wide voice agent. We checked descriptions and licenses, not their code.
+
+**Evidence:** [bolt.diy](https://github.com/stackblitz-labs/bolt.diy), [openclaw-assistant](https://github.com/yuga-hashimoto/openclaw-assistant)
+
+## D-013: Use cloud AI to create and on-device AI for small private tasks
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** On-device AI was requested, but Gemini Nano is reported not to run in the emulator.
+
+- **Use both** (recommended): Strong coding plus private local tasks, but two kinds of model to support
+- On-device only: Private and offline, but small models are unlikely to code and repair whole apps
+- Cloud only: Simplest, but no offline or private AI
+
+**Why:** A small Gemma model on the processor should work in the emulator. This is untested here.
+
+**Evidence:** [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM), [Emulator guidance in issue 1448](https://github.com/google-ai-edge/LiteRT-LM/issues/1448)
+
+## D-014: Use existing libraries before writing our own
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The platform spans Android, web code, voice and AI. Building every layer would be slow.
+
+- **Maintained libraries first** (chosen): Faster and better tested, but adds dependencies, licenses and updates to manage
+- Custom code throughout: Full control, but far more work and more bugs to own
+
+**Why:** Custom work is reserved for the mini-app format, gateway and Studio flow. Each dependency is checked for license, activity and Android support.
+
+## D-015: Use MCP's tool format inside our own app package
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Mini-apps must list their tools before they open, and store data and versions. MCP Apps already defines sandboxed interfaces that talk to a host.
+
+- **MCP tool format in our own package** (chosen): Works with a known standard and leaves us in control of installs, data and access, but the package format is ours to maintain
+- MCP Apps as the full format: Closest existing standard, but it assumes an MCP server and iframes. Tools offered by the app itself are only in its draft
+- A completely custom format: Exact fit, but repeats work and makes other tools harder to connect
+
+**Why:** The voice agent must see tools while an app is closed, so the package needs a fixed list. Following MCP's shape and messages keeps later compatibility realistic.
+
+**Evidence:** [MCP Apps specification](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx), [MCP Apps draft](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/draft/apps.mdx)
