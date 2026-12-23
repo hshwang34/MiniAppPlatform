@@ -59,6 +59,18 @@ npm run serve:claude
 3. The chosen layout is built and checked, and the person sees a preview.
 4. Only after they approve it is the app signed.
 
+Projects are kept until you delete them, with their photos. Stop the service first:
+
+```bash
+npm run app -- projects
+```
+
+```bash
+npm run app -- delete-project <id>
+```
+
+This can't be undone. Finished versions of the app stay in `.apps/`.
+
 ## How a run works
 
 1. `src/run.ts` copies the template, or an app's latest version, into a new folder and starts the agent there.

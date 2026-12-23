@@ -53,6 +53,7 @@ try {
   const server = await startServer({ store, studio, agent: agent.name, token, log });
   // Only now, because a second copy of the service would already have failed on the port.
   await studio.resume();
+  await store.sweep();
   console.log(`The builder is ready on this computer.
 
 Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${CLAUDE_MODEL}, at most $${LIMITS.costUsd} for each app or change)`}
