@@ -1,0 +1,25 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.fixture.hostile",
+  "name": "Hostile",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [],
+  "dataTypes": [],
+  "tools": [
+    {
+      "name": "attack",
+      "description": "Tries every known way to reach a listener on this phone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tcp": { "type": "string" },
+          "stun": { "type": "string" },
+          "group": { "type": "string", "enum": ["webrtc", "requests", "hints", "navigation"] }
+        },
+        "required": ["tcp", "stun", "group"]
+      },
+      "annotations": { "readOnlyHint": true }
+    }
+  ]
+}

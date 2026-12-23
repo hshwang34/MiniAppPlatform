@@ -5,6 +5,7 @@ import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.awaitCancellation
@@ -181,6 +182,7 @@ class GatewayTest {
         assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.callTool("nope", "add", empty) }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `a tool that hangs is stopped and its late writes are refused`() = runTest {
         val app = install()
@@ -235,7 +237,7 @@ class GatewayTest {
         assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
         toolCode = {
             it.session.writer!!.update(saved.recordId, 1, text("b"))
-            it.session.writer!!.delete(saved.recordId, 1)
+            it.session.writer.delete(saved.recordId, 1)
             empty
         }
         assertRefused(RefusalCode.INVALID_INPUT) { gateway.callTool(app.appId, "add", text("x")) }
@@ -330,7 +332,7 @@ class GatewayTest {
         allow(app, read = true, change = true)
         toolCode = {
             it.session.writer!!.create("note", text("also new"))
-            it.session.writer!!.update(saved.recordId, 1, text("assistant"))
+            it.session.writer.update(saved.recordId, 1, text("assistant"))
             empty
         }
         val outcome = gateway.callTool(app.appId, "add", text("x")) as ToolOutcome.NeedsConfirmation
@@ -376,7 +378,7 @@ class GatewayTest {
         assertEquals(listOf("first"), texts(app))
 
         val version = screen.reader.get(saved.recordId).version
-        screen.writer!!.delete(saved.recordId, version)
+        screen.writer.delete(saved.recordId, version)
         gateway.undo(gateway.activity().first().changeId)
         assertEquals(listOf("first"), texts(app))
         assertTrue(screen.reader.get(saved.recordId).version > version)

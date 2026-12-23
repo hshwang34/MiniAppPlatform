@@ -2,6 +2,7 @@ package dev.miniapp.core
 
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
+import java.util.Base64
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -18,6 +19,16 @@ class PackageReaderTest {
         assertEquals("dev.miniapp.notes", pkg.manifest.id)
         assertEquals(setOf("index.html", "assets/a.js"), pkg.webFiles.keys)
         assertArrayEquals(bytes("1"), pkg.webFiles["assets/a.js"])
+    }
+
+    /** To renew the files, run tools/package.mjs on the probe fixture and copy the package and public key. */
+    @Test
+    fun `accepts a package made by the packaging tool`() {
+        fun resource(name: String) = javaClass.getResourceAsStream("/$name")!!
+        val key = Base64.getDecoder().decode(resource("node-signed.pub").reader().readText().trim())
+        val pkg = resource("node-signed.miniapp").use { PackageReader(listOf(key)).read(it) }
+        assertEquals("Probe", pkg.manifest.name)
+        assertEquals(setOf("index.html", "app.js"), pkg.webFiles.keys)
     }
 
     @Test

@@ -60,7 +60,42 @@ abstract class CheckNoInternet : DefaultTask() {
     }
 }
 
+/** Puts the built Quick Log next to the fixtures in the test APK. */
+abstract class CopyQuickLog : DefaultTask() {
+    @get:Internal
+    abstract val source: DirectoryProperty
+
+    @get:InputFiles
+    val inputs: FileTree get() = source.asFileTree.matching {
+        include("manifest.json", "dist/**")
+    }
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        if (!source.file("dist/index.html").get().asFile.exists()) {
+            throw GradleException("Build Quick Log first: cd miniapps/quick-log && npm ci && npm run build")
+        }
+        files.sync {
+            into(output.dir("quick-log"))
+            from(source.file("manifest.json"))
+            from(source.dir("dist")) { into("web") }
+        }
+    }
+}
+val copyQuickLog = tasks.register<CopyQuickLog>("copyQuickLog") {
+    source = rootProject.layout.projectDirectory.dir("miniapps/quick-log")
+}
+
 androidComponents {
+    onVariants(selector().withBuildType("isolation")) { variant ->
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyQuickLog, CopyQuickLog::output)
+    }
     onVariants(selector().all()) { variant ->
         if (variant.buildType == "isolation") return@onVariants
         val name = variant.name.replaceFirstChar(Char::uppercase)

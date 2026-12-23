@@ -26,6 +26,7 @@ import dev.miniapp.core.ScreenBridge
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.web.MiniAppPage
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class OpenApp(val session: AppSession, val page: MiniAppPage)
@@ -38,10 +39,16 @@ class AppViewModel @Inject constructor(
     val open = MutableStateFlow<OpenApp?>(null)
     val stopped = MutableStateFlow<String?>(null)
 
-    fun open(appId: String, activity: Context) = attempt {
+    private var opening: Job? = null
+
+    fun open(appId: String, activity: Context) {
         close()
         stopped.value = null
         dismissProblem()
+        opening = attempt { start(appId, activity) }
+    }
+
+    private suspend fun start(appId: String, activity: Context) {
         val session = gateway.openScreen(appId)
         val page = MiniAppPage(
             context = activity,
@@ -59,6 +66,7 @@ class AppViewModel @Inject constructor(
     }
 
     fun close() {
+        opening?.cancel()
         val app = open.value ?: return
         open.value = null
         app.session.close()

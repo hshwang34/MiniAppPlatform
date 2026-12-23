@@ -27,7 +27,7 @@ class RoomStore @Inject constructor(private val database: PlatformDatabase) : St
     }
 }
 
-/** Room gives read transactions a connection on which SQLite itself refuses writes. */
+/** Room's read transactions cannot write, and this class offers no way to start any other kind. */
 private class RoomReadStore(private val database: PlatformDatabase) : ReadStore {
     override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T {
         val transaction = RoomReadTransaction(database.dao())

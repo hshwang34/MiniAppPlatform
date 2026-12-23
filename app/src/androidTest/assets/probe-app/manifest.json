@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "id": "dev.miniapp.fixture.probe",
+  "name": "Probe",
+  "version": "1.0",
+  "versionCode": 1,
+  "access": [{ "capability": "records", "reason": "Test fixture." }],
+  "dataTypes": [
+    {
+      "name": "entry",
+      "title": "Entry",
+      "schema": {
+        "type": "object",
+        "properties": { "note": { "type": "string" }, "value": { "type": "number" } },
+        "required": ["note", "value"]
+      }
+    }
+  ],
+  "tools": [
+    {
+      "name": "send",
+      "description": "Sends any platform request as a read-only tool and returns the reply.",
+      "inputSchema": {
+        "type": "object",
+        "properties": { "method": { "type": "string" }, "params": { "type": "object" } },
+        "required": ["method", "params"]
+      },
+      "annotations": { "readOnlyHint": true }
+    },
+    {
+      "name": "stage_then_hang",
+      "description": "Proposes an entry, then never stops working.",
+      "inputSchema": { "type": "object" },
+      "annotations": { "readOnlyHint": false }
+    }
+  ]
+}

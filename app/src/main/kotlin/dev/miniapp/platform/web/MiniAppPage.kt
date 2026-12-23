@@ -44,7 +44,8 @@ import kotlinx.coroutines.withContext
  * @param onStopped called when the page ends by itself, with a message for the person.
  */
 @MainThread
-@SuppressLint("SetJavaScriptEnabled")
+// Mini-apps are JavaScript, and WebViewSupport checks every required feature before the WebView is made.
+@SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class MiniAppPage(
     context: Context,
     appId: String,
