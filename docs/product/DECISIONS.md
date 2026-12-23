@@ -141,14 +141,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Status:** Proposed · **Date:** 2026-12-22
 
-**Context:** Open-source projects cover parts of this idea.
+**Context:** Open-source projects cover much of this idea. Jenny is the closest: an Android agent that builds mini-apps in chat and can call their functions.
 
 - **New project using focused libraries** (recommended): A clean fit, but more to set up
 - Fork bolt.diy: MIT licensed and mature, but made for building web apps in a browser
+- Fork Jenny: Already has chat-built apps, callable functions and undo, but its AGPL license conflicts with our MIT license, and app Python code runs without a real sandbox
 
-**Why:** We found no project that combines Android mini-apps, a shared tool registry and a system-wide voice agent. We checked descriptions and licenses, not their code.
+**Why:** Jenny's license and isolation do not fit this project. In the projects we checked, we did not find a default voice assistant that uses people's generated apps, or a preview and tap before every assistant change. That does not prove none exists. We read source code but did not run these projects.
 
-**Evidence:** [bolt.diy](https://github.com/stackblitz-labs/bolt.diy), [openclaw-assistant](https://github.com/yuga-hashimoto/openclaw-assistant)
+**Evidence:** [Jenny, ideas only](https://github.com/flagdizero/jenny-android-ai-agent), [bolt.diy](https://github.com/stackblitz-labs/bolt.diy), [openclaw-assistant](https://github.com/yuga-hashimoto/openclaw-assistant)
 
 ## D-013: Use cloud AI to create and on-device AI for small private tasks
 
@@ -212,3 +213,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Live voice agent in Studio too: Hands-free, but adds cost and delay, and spoken back-and-forth suits visual editing poorly
 
 **Why:** Building is visual and iterative, so chat fits it. Live conversation belongs to the master agent, which uses finished mini-apps from anywhere on the phone. LiveKit is therefore needed only for the master agent.
+
+## D-018: Let the gateway provide basic data tools for every mini-app
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Most mini-apps need to add, find, change and delete saved items. Today each app's own code would provide those tools, which means starting a hidden web page when the app is closed.
+
+- **Basic tools from the gateway, custom tools from app code** (recommended): Common requests are faster and more dependable, but there are two ways for a tool to run
+- All tools run in the app's code: One path to build and test, but simple requests depend on starting a hidden page
+- Only basic data tools: Simplest and most predictable, but too limited for capable apps
+
+**Why:** An app already declares its data types, so the gateway can offer these actions without running generated code. Custom tools still cover everything else. This would follow stage 1.
+
+**Evidence:** [Jenny, ideas only](https://github.com/flagdizero/jenny-android-ai-agent)
