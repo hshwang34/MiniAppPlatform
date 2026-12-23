@@ -1,0 +1,16 @@
+/* C. Clear case. Every app has a back you can see through to. */
+.C{--bg:#EE7F66;--ink:#1F0D08;--ink2:#331409;--case:rgba(255,246,242,.72);--solid:#FFF3EE;--rim:rgba(255,255,255,.75);--edge:#C85F48;--focus:#1F0D08;--btn:#1F0D08;--onbtn:#FFF3EE;--pencil:#8A4A39;--pencil-text:#4A251A;--font:"Geist",system-ui,sans-serif;background:radial-gradient(120% 60% at 90% 0,#F7A68B,transparent),radial-gradient(120% 60% at 0 100%,#D9604C,transparent),var(--bg)}
+[data-mode=dark] .C{--bg:#3A140C;--ink:#FFEDE6;--ink2:#EBC0B1;--case:rgba(40,15,9,.66);--solid:#2C110A;--rim:rgba(255,190,170,.28);--edge:#6d2f21;--focus:#FFEDE6;--btn:#FFEDE6;--onbtn:#2C110A;--pencil:#D59784;--pencil-text:#EBC0B1;background:radial-gradient(120% 60% at 90% 0,#7A2F1E,transparent),radial-gradient(120% 60% at 0 100%,#5A1F13,transparent),var(--bg)}
+.C .t1{font-size:calc(30px*var(--fs));line-height:1.1;font-weight:500;letter-spacing:-.035em}.C .t2{font-size:calc(20px*var(--fs));line-height:1.25;font-weight:550;letter-spacing:-.02em}.C .t3{font-size:calc(14px*var(--fs));line-height:1.4;color:var(--ink2)}
+.C .pad{padding:0 16px}.C header{display:flex;align-items:center;min-height:56px;padding:0 4px}
+.C .case{background:var(--case);box-shadow:inset 0 0 0 1.25px var(--rim),0 10px 24px -12px rgba(60,15,5,.5);border-radius:28px;backdrop-filter:blur(14px) saturate(1.3);position:relative}
+.C .btn{min-height:56px;border-radius:28px;background:var(--btn)!important;color:var(--onbtn)!important;font-weight:550;width:100%;text-align:center!important;padding:0 20px!important}
+.C .btn.g{background:var(--case)!important;color:var(--ink)!important;box-shadow:inset 0 0 0 1.25px var(--rim)}
+.C .stack{position:relative}.C .stack .case{position:absolute;left:0;right:0;height:210px;padding:14px 16px;overflow:hidden}
+.C .stack .nm{display:flex;align-items:center;justify-content:space-between;height:32px;margin-bottom:10px}
+.C .iso{position:relative;height:100%;perspective:1100px}.C .iso .ly{position:absolute;left:50%;width:160px;height:160px;margin-left:-140px;transform:rotateX(58deg) rotateZ(-38deg);border-radius:24px;background:var(--case);box-shadow:inset 0 0 0 1.5px var(--rim),0 16px 24px -10px rgba(60,15,5,.35);padding:16px;overflow:hidden}
+.C .iso .ly.ghost{background:transparent;box-shadow:none;border:1.5px dashed var(--ink2)}
+.C .iso .lb{position:absolute;right:0;font-size:calc(14px*var(--fs));font-weight:550;width:92px;border-top:1.5px solid var(--ink);padding-top:4px;line-height:1.25}
+.C .ly .dbrow{display:block;height:10px;border-radius:5px;background:var(--ink);opacity:.55;margin-bottom:10px}
+.C .bub{border-radius:22px;padding:11px 15px;background:var(--solid);max-width:86%}.C .bub.me{align-self:flex-end;background:var(--btn);color:var(--onbtn)}
+.C .tabs{display:flex;gap:6px}.C .tabs button{flex:1;min-height:48px;border-radius:24px;text-align:center;font-weight:550;font-size:calc(15px*var(--fs))}.C .tabs [aria-pressed=true]{background:var(--btn)!important;color:var(--onbtn)!important}
