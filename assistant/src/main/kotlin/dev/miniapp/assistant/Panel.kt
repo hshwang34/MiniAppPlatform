@@ -133,6 +133,7 @@ internal fun stageName(stage: Stage, problem: Problem?, microphone: Boolean = tr
         Problem.LOCKED -> "Unlock your phone first"
         Problem.NOT_SET_UP -> "Almost ready"
         Problem.PLATFORM_MISSING -> "MiniApps didn't answer"
+        Problem.OTHER_PLATFORM -> "I can't use this MiniApps app"
         Problem.OUTDATED -> "One app needs an update"
         Problem.NO_APPS -> "No mini-app allows me yet"
         Problem.NO_CONNECTION -> "No connection"
@@ -259,6 +260,7 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
         Problem.NOT_SET_UP -> Triple("Connect me to the computer that runs the voice agent.", "Set up", actions::openSetUp)
         Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
+        Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
         Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)
         Problem.NO_APPS -> Triple("Choose what I may read and suggest, under Access.", "Open MiniApps", actions::openPlatform)
         Problem.NO_CONNECTION -> Triple("I can't reach the voice agent. Check that it is running and that you are online.", "Try again", actions::retry)

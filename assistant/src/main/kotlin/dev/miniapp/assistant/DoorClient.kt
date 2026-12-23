@@ -16,6 +16,7 @@ import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.assistant.door.DoorTools
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
+import dev.miniapp.assistant.door.OtherApp
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -93,6 +94,9 @@ class DoorClient(private val context: Context) : PhoneDoor {
     }
 
     private suspend fun <T> ask(block: (IAssistantDoor) -> T): T {
+        if (OtherApp.find(context, Door.PLATFORM_PACKAGE) == OtherApp.OTHER_SIGNER) {
+            throw DoorClosed(DoorClosed.Why.OTHER_SIGNER)
+        }
         if (!bound) throw DoorClosed(DoorClosed.Why.MISSING)
         val open = withTimeoutOrNull(OPEN_MILLIS) { door.filterNotNull().first() }
             ?: throw DoorClosed(DoorClosed.Why.MISSING)

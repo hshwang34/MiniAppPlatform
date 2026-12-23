@@ -9,6 +9,15 @@
     <permission
         android:name="${applicationId}.permission.USE_ASSISTANT_DOOR"
         android:protectionLevel="signature" />
+    <!-- The same for handing over a package and asking about one. -->
+    <permission
+        android:name="${applicationId}.permission.USE_STUDIO_DOOR"
+        android:protectionLevel="signature" />
+    <!-- Only this app may open Studio, which is in the companion. -->
+    <permission
+        android:name="${applicationId}.permission.OPEN_STUDIO"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.OPEN_STUDIO" />
 
     <queries>
         <package android:name="dev.miniapp.companion" />
@@ -53,6 +62,19 @@
             android:exported="false"
             android:launchMode="singleInstance"
             android:taskAffinity=""
+            android:theme="@style/Theme.Platform.Approval" />
+
+        <service
+            android:name=".install.StudioDoorService"
+            android:exported="true"
+            android:permission="${applicationId}.permission.USE_STUDIO_DOOR" />
+
+        <!-- Opens over Studio and gives it an answer. It never handles a second request. -->
+        <activity
+            android:name=".install.InstallActivity"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+            android:exported="true"
+            android:permission="${applicationId}.permission.USE_STUDIO_DOOR"
             android:theme="@style/Theme.Platform.Approval" />
     </application>
 </manifest>

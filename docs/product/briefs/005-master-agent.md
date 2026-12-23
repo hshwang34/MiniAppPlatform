@@ -82,6 +82,10 @@ All answers below are the lead engineer's recommendations, used so that work can
 ## Engineering decisions (filled in by the lead while building)
 - **The door** is one bound service in the platform. It offers a list of apps, a list of tools and a tool call, and nothing else. Android lets in only apps with the same signature, and the platform checks the caller again on every call.
 - **The platform opens the approval screen,** never the companion. The companion is told only "waiting", then "approved", "declined" or "expired".
+- **A change that couldn't be saved sounds like a no.** The person sees the platform's reason, for example that the item already exists. The assistant hears only "declined", because the reason could reveal data it may not read.
+- **Studio hands a finished app to the platform's own install screen.** The platform reads the file once, checks its own copy with the same code as the Library's button, and asks. Only the companion can start that screen, and only the platform can open Studio.
+- **The install question comes from a trial run.** The gateway installs inside a transaction that is then undone, so the screen can't promise something that installing would refuse.
+- **Studio asks about one app at a time,** by its ID. An ID that isn't installed gets the same answer as one that never existed. These calls are apart from the assistant's door.
 - **The agent runs on a computer,** not on the phone. The phone never holds an AI key. It gets a short pass for one conversation.
 - **A mini-app cannot start another app,** which could then use the internet for it. Tested with a real tap on screen and in the background, for web, phone, mail, store and `intent:` links.
 - **The approve button waits until nothing lies over it.** The panel can take a moment to move away on a slow phone, and a tap meant for it must not approve anything. The button turns off again if another window comes to the front.

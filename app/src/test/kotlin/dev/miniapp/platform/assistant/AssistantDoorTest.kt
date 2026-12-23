@@ -127,7 +127,9 @@ class AssistantDoorTest {
             for (name in all - names.toSet()) {
                 val caller = TestCaller()
                 platform.door.call(app.appId, name, inputFor(name), caller)
-                assertTrue(name, caller.results.single().code!!.startsWith("ASSISTANT_"))
+                val answer = caller.results.single()
+                assertEquals(name, DoorStatus.REFUSED, answer.status)
+                assertTrue(name, "in Access" in answer.message!!)
             }
         }
         assertEquals(emptyList<String>(), platform.door.tools("unknown").tools)
@@ -241,7 +243,8 @@ class AssistantDoorTest {
         val app = platform.install("Notes", read = true, change = true)
         val refused = TestCaller()
         platform.door.call(app.appId, "add-note", """{"wrong":1}""", refused)
-        assertEquals("INVALID_INPUT", refused.results.single().code)
+        assertEquals(DoorStatus.REFUSED, refused.results.single().status)
+        assertNull("the reason's code stays here", refused.results.single().code)
         platform.door.call(app.appId, "clear", "{}", TestCaller())
         platform.toolCode = { error("broken") }
         val failed = TestCaller()
@@ -260,8 +263,13 @@ class AssistantDoorTest {
         platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
         platform.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
         assertNotNull(platform.door.approve(platform.changeId))
-        assertEquals(DoorOutcome.REFUSED, caller.outcome)
         assertFalse("tea" in platform.find(app))
+
+        // The person is told why. The assistant can't tell it from a no.
+        val declined = platform.add(app, "milk")
+        platform.door.leave(platform.changeId)
+        assertEquals(DoorOutcome.DECLINED, declined.outcome)
+        assertEquals(declined.decisions, caller.decisions)
     }
 
     // When either app stops

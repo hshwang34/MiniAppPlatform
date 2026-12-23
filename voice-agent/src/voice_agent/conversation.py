@@ -21,7 +21,7 @@ async def talk(ctx: JobContext) -> None:
         if data.caller_identity != person.identity:
             raise rtc.RpcError(403, "Only the phone can report a decision.")
         decision = json.loads(data.payload)
-        await agent.decided(decision["callId"], decision["outcome"], decision.get("message"))
+        await agent.decided(decision["callId"], decision["outcome"])
         return ""
 
     async def typed(_session: AgentSession, event: TextInputEvent) -> None:

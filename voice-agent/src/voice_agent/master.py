@@ -63,12 +63,12 @@ class MasterAgent(Agent):
         await self.refresh()
         self.session.generate_reply(user_input=text)
 
-    async def decided(self, call_id: str, outcome: str, message: str | None) -> None:
+    async def decided(self, call_id: str, outcome: str) -> None:
         # A report about nothing we know must not cut off what is being said.
         if not self.toolbox.is_waiting_for(call_id):
             return
         await self.session.interrupt()
-        await self.toolbox.decided(call_id, outcome, message)
+        await self.toolbox.decided(call_id, outcome)
 
 
 def make_session(voices: Voices) -> AgentSession:

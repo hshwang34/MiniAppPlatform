@@ -62,7 +62,7 @@ async def test_a_change_is_reported_only_after_the_phone_says_so(phone):
         await asyncio.sleep(0.2)
         assert talk.spoken() == [CHECK_THE_SCREEN]
         waiting = asyncio.create_task(talk.next_words())
-        await talk.agent.decided(phone.waiting[0], "approved", None)
+        await talk.agent.decided(phone.waiting[0], "approved")
         assert await waiting == "Saved in Quick Log. You can undo it in Activity."
 
 
@@ -83,9 +83,9 @@ async def test_saying_yes_does_not_approve(phone):
 async def test_a_decision_is_told_once_and_an_unknown_one_is_ignored(phone):
     async with Talk(phone) as talk:
         await talk.ask("Add tea with a 2")
-        await talk.agent.decided("someone-else", "approved", None)
+        await talk.agent.decided("someone-else", "approved")
         for _ in range(2):
-            await talk.agent.decided(phone.waiting[0], "declined", None)
+            await talk.agent.decided(phone.waiting[0], "declined")
         await asyncio.sleep(0.5)
         assert talk.spoken().count("Okay, nothing was saved.") == 1
         assert not any("Saved in" in words for words in talk.spoken())
@@ -127,7 +127,7 @@ async def test_a_phone_that_does_not_answer_can_still_report_later(phone):
         assert await talk.ask("Add tea with a 2") == "The phone did not answer."
         call_id = next(iter(talk.agent.toolbox._waiting))
         waiting = asyncio.create_task(talk.next_words())
-        await talk.agent.decided(call_id, "approved", None)
+        await talk.agent.decided(call_id, "approved")
         assert (await waiting).startswith("Saved in")
 
 

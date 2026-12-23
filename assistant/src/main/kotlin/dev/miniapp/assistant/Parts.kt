@@ -24,7 +24,7 @@ interface PhoneDoor {
 }
 
 class DoorClosed(val why: Why, cause: Throwable? = null) : Exception(why.name, cause) {
-    enum class Why { MISSING, OUTDATED, STOPPED }
+    enum class Why { MISSING, OTHER_SIGNER, OUTDATED, STOPPED }
 }
 
 /** Lets this phone into one conversation, once. */

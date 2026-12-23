@@ -30,11 +30,11 @@ async def test_a_pass_needs_the_pairing_code_and_opens_one_new_room():
 
 
 @pytest.mark.parametrize(
-    "outcome", ["declined", "expired", "refused", "not_shown", "not_saved", "unknown", "something new"]
+    "outcome", ["declined", "expired", "not_shown", "not_saved", "unknown", "something new"]
 )
 @pytest.mark.parametrize("tool", ["add-entry", "delete-entry", "own_tool"])
 def test_only_an_approval_is_reported_as_saved(outcome, tool):
-    words = report(Waiting(App("a", "Log"), tool), outcome, None)
+    words = report(Waiting(App("a", "Log"), tool), outcome)
     assert not any(done in words for done in ("Added", "Deleted", "Changed", "Saved in"))
 
 

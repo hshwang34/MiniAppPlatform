@@ -32,7 +32,7 @@ data class Words(val id: String, val mine: Boolean, val text: String, val settle
 enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, WAITING, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
-enum class Problem { LOCKED, NOT_SET_UP, PLATFORM_MISSING, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
+enum class Problem { LOCKED, NOT_SET_UP, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
 
 data class PanelState(
     val stage: Stage = Stage.CONNECTING,
@@ -90,7 +90,13 @@ class Conversation(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: DoorClosed) {
-                stop(if (e.why == DoorClosed.Why.OUTDATED) Problem.OUTDATED else Problem.PLATFORM_MISSING)
+                stop(
+                    when (e.why) {
+                        DoorClosed.Why.OUTDATED -> Problem.OUTDATED
+                        DoorClosed.Why.OTHER_SIGNER -> Problem.OTHER_PLATFORM
+                        else -> Problem.PLATFORM_MISSING
+                    },
+                )
             } catch (_: Exception) {
                 stop(Problem.NO_CONNECTION)
             }
@@ -246,7 +252,6 @@ class Conversation(
                 it.tell(DECISION, buildJsonObject {
                     put("callId", callId)
                     put("outcome", outcomeName(decision.outcome))
-                    if (decision.message != null) put("message", decision.message)
                 }.toString())
                 true
             } catch (e: CancellationException) {
@@ -265,7 +270,6 @@ class Conversation(
     private fun inWords(decision: DoorDecision) = when (decision.outcome) {
         DoorOutcome.APPROVED -> "It was saved. You can undo it in Activity."
         DoorOutcome.DECLINED, DoorOutcome.EXPIRED, DoorOutcome.NOT_SHOWN, DoorOutcome.NOT_SAVED -> "Nothing was saved."
-        DoorOutcome.REFUSED -> decision.message ?: "Nothing was saved."
         DoorOutcome.WAITING -> "I can't tell whether that was saved. Please check Activity in MiniApps."
     }
 

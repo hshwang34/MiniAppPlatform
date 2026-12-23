@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 /**
@@ -17,7 +18,9 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -26,4 +29,42 @@ android {
 
 dependencies {
     implementation(project(":assistant"))
+    implementation(project(":assistant:door"))
+    implementation(project(":design"))
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.kotlinx.coroutines.android)
+
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+}
+
+/** Signs the test apps with your own development key, which the platform's debug build trusts. */
+abstract class PackTestApps @Inject constructor(private val processes: ExecOperations) : DefaultTask() {
+    @get:Internal
+    abstract val script: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun pack() {
+        processes.exec { commandLine("node", script.get().asFile.path, output.get().asFile.path) }
+    }
+}
+
+val packTestApps = tasks.register<PackTestApps>("packTestApps") {
+    script = layout.projectDirectory.file("src/androidTest/packages.mjs")
+    // Every run needs new apps.
+    outputs.upToDateWhen { false }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(packTestApps, PackTestApps::output)
+    }
 }

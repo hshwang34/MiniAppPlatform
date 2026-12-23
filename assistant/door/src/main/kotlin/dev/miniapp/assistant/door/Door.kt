@@ -50,6 +50,7 @@ data class DoorResult(
     /** Names the waiting change when asking for its outcome. It can't be used to approve anything. */
     val ticket: String? = null,
     val expiresInMillis: Long? = null,
+    /** Only for the door's own reasons, never for what the platform found in saved data. */
     val code: String? = null,
     /** Why it was refused, in the platform's words. It can contain the app's name. */
     val message: String? = null,
@@ -59,10 +60,12 @@ data class DoorResult(
 enum class DoorOutcome {
     @SerialName("waiting") WAITING,
     @SerialName("approved") APPROVED,
+    /**
+     * Not approved. Also when the person tapped approve and the platform could not save it. Only the person is
+     * told why, because the reason can say something about saved data that the assistant may not read.
+     */
     @SerialName("declined") DECLINED,
     @SerialName("expired") EXPIRED,
-    /** The person approved, but the platform could not save it any more, for example because access was turned off. */
-    @SerialName("refused") REFUSED,
     /** Android did not let the platform show its approval screen. */
     @SerialName("not_shown") NOT_SHOWN,
     /** The platform was restarted before the person decided, so it can never be saved. */
@@ -70,4 +73,4 @@ enum class DoorOutcome {
 }
 
 @Serializable
-data class DoorDecision(val outcome: DoorOutcome, val message: String? = null)
+data class DoorDecision(val outcome: DoorOutcome)

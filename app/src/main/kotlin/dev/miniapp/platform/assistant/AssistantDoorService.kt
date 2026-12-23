@@ -45,7 +45,7 @@ class AssistantDoorService : Service() {
     }
 
     private fun <T> checked(block: () -> T): T {
-        if (!callers.isAssistant(Binder.getCallingUid())) {
+        if (!callers.isCompanion(Binder.getCallingUid())) {
             throw SecurityException("Only the platform's own assistant can use this.")
         }
         // Android passes only a few kinds of exception on to the caller.

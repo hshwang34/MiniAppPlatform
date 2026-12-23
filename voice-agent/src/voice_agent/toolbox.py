@@ -94,26 +94,24 @@ class Toolbox:
     def is_waiting_for(self, call_id: str) -> bool:
         return call_id in self._waiting
 
-    async def decided(self, call_id: str, outcome: str, message: str | None) -> None:
+    async def decided(self, call_id: str, outcome: str) -> None:
         """Tells the person what the phone reported about a change."""
         change = self._waiting.pop(call_id, None)
         if change is not None:
-            await self._say(report(change, outcome, message))
+            await self._say(report(change, outcome))
 
 
-def report(change: Waiting, outcome: str, message: str | None) -> str:
+def report(change: Waiting, outcome: str) -> str:
     match outcome:
         case "approved":
             done = next(
                 (words for start, words in _DONE.items() if change.tool.startswith(start)), "Saved in"
             )
             return f"{done} {change.app.name}. You can undo it in Activity."
-        case "declined":
+        case "declined":  # Also when saving failed. The phone tells only the person why.
             return "Okay, nothing was saved."
         case "expired":
             return "That took too long, so nothing was saved. Ask me again if you still want it."
-        case "refused":
-            return message or "MiniApps could not save it. Nothing was changed."
         case "not_shown":
             return "The approval screen could not open, so nothing was saved. Open MiniApps and try again."
         case "not_saved":

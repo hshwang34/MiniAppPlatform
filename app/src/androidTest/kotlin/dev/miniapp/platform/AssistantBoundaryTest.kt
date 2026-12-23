@@ -123,15 +123,15 @@ class AssistantBoundaryTest {
     fun theDoorRefusesEveryoneButTheCompanion() {
         val callers = CallerCheck(platform.context)
         val packages = platform.context.packageManager
-        assertFalse("this app itself", callers.isAssistant(Process.myUid()))
-        assertFalse("Android", callers.isAssistant(Process.SYSTEM_UID))
+        assertFalse("this app itself", callers.isCompanion(Process.myUid()))
+        assertFalse("Android", callers.isCompanion(Process.SYSTEM_UID))
         // The test package has the same signature, but it is not the companion.
         val tests = packages.getPackageUid(instrumentation.context.packageName, 0)
         assertEquals(PackageManager.SIGNATURE_MATCH, packages.checkSignatures(tests, Process.myUid()))
-        assertFalse("another app with the same signature", callers.isAssistant(tests))
+        assertFalse("another app with the same signature", callers.isCompanion(tests))
         for (app in packages.getInstalledPackages(0)) {
             if (app.packageName == Door.COMPANION_PACKAGE) continue
-            assertFalse(app.packageName, callers.isAssistant(app.applicationInfo!!.uid))
+            assertFalse(app.packageName, callers.isCompanion(app.applicationInfo!!.uid))
         }
     }
 }

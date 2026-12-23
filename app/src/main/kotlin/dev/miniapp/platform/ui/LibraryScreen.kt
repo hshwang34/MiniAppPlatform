@@ -36,7 +36,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
-import dev.miniapp.core.PackageReader
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.ProblemCard
@@ -44,13 +43,12 @@ import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.R
+import dev.miniapp.platform.install.Installer
 import java.io.IOException
 import javax.inject.Inject
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.withContext
 
 data class LibraryApp(val app: InstalledApp, val savedItems: Int)
 
@@ -58,7 +56,7 @@ data class LibraryApp(val app: InstalledApp, val savedItems: Int)
 class LibraryViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gateway: Gateway,
-    private val reader: PackageReader,
+    private val installer: Installer,
 ) : PlatformViewModel() {
     /** Null until the first load. */
     val apps = MutableStateFlow<List<LibraryApp>?>(null)
@@ -76,11 +74,10 @@ class LibraryViewModel @Inject constructor(
         dismissProblem()
         attempt {
             try {
-                val pkg = withContext(Dispatchers.IO) {
-                    val input = context.contentResolver.openInputStream(file) ?: throw IOException("No file")
-                    input.use(reader::read)
+                val pkg = installer.read {
+                    context.contentResolver.openInputStream(file) ?: throw IOException("No file")
                 }
-                gateway.install(pkg)
+                installer.install(pkg)
             } finally {
                 installing.value = false
             }

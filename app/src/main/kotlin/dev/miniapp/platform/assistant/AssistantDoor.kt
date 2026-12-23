@@ -105,7 +105,8 @@ class AssistantDoor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Refusal) {
-            refused(e.code.name, e.message)
+            // Without the code, which can say more about saved data than the message does.
+            DoorResult(DoorStatus.REFUSED, message = e.message)
         } catch (_: Exception) {
             refused("FAILED", "Something went wrong. Nothing was saved.")
         }
@@ -178,24 +179,24 @@ class AssistantDoor(
         approval?.takeIf { it.change.changeId == changeId }?.shown?.complete(Unit)
     }
 
-    /** Saves the change on the screen, or returns why that was not possible. */
+    /** Saves the change on the screen, or returns why that was not possible. Only the person gets the reason. */
     suspend fun approve(changeId: String): String? = withContext(NonCancellable) {
         deciding.withLock {
             val asked = approval?.takeIf { it.change.changeId == changeId }
                 ?: return@withLock "This change is no longer waiting, so nothing was saved now."
-            val decision = try {
+            val (outcome, reason) = try {
                 gateway.confirm(changeId)
-                DoorDecision(DoorOutcome.APPROVED)
+                DoorOutcome.APPROVED to null
             } catch (e: Refusal) {
                 val expired = e.code == RefusalCode.CHANGE_EXPIRED
-                DoorDecision(if (expired) DoorOutcome.EXPIRED else DoorOutcome.REFUSED, e.message)
+                (if (expired) DoorOutcome.EXPIRED else DoorOutcome.DECLINED) to e.message
             } catch (_: Exception) {
                 // A save that was cut off is undone as a whole, but only the history knows for certain.
-                if (isSaved(changeId)) DoorDecision(DoorOutcome.APPROVED)
-                else DoorDecision(DoorOutcome.REFUSED, "Something went wrong. Nothing was saved.")
+                if (isSaved(changeId)) DoorOutcome.APPROVED to null
+                else DoorOutcome.DECLINED to "Something went wrong. Nothing was saved."
             }
-            finish(asked, decision)
-            decision.message
+            finish(asked, DoorDecision(outcome))
+            reason
         }
     }
 
