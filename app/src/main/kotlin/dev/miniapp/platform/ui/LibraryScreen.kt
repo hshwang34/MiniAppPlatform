@@ -15,11 +15,13 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -101,6 +103,9 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
     }
+    val grid = rememberLazyGridState()
+    // A message is at the top, and nobody would see it from further down.
+    LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) grid.scrollToItem(0) }
     val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) GridCells.Fixed(1) else GridCells.Adaptive(150.dp)
 
     PlatformScaffold(
@@ -121,6 +126,7 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     ) { padding ->
         LazyVerticalGrid(
             columns,
+            state = grid,
             contentPadding = padding,
             horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),

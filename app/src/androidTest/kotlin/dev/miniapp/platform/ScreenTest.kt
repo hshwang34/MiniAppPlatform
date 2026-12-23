@@ -108,11 +108,15 @@ class ScreenTest {
     }
 
     @Test
-    fun withoutTheCompanionMakingAnAppSaysWhatIsMissing() {
+    fun withoutTheCompanionMakingAnAppSaysWhatIsMissing() = runBlocking<Unit> {
         assumeTrue("The companion is installed", context.packageManager.resolveActivity(studioIntent(), 0) == null)
+        // The message must be seen above apps that are already on the screen.
+        install("quick-log")
         launch()
+        waitFor("Quick Log")
         click("Make an app")
-        waitFor("Making apps needs the companion app")
+        waitFor("Making apps needs the companion app, which isn't on this phone yet.")
+        compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
     }
 
     @Test
