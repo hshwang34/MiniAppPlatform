@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { link, mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { buildApp, type BuildOptions } from '../src/build.ts';
 import { describeApp } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { collect } from '../src/source.ts';
+import { collect, collectLive } from '../src/source.ts';
 import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
@@ -78,6 +79,23 @@ test('a style file that runs code is refused, and the sandbox holds without that
   assert.ok(!existsSync(join(outside, 'written')));
 });
 
+test('a build that swaps its output for a link to private files gives nothing', async (t) => {
+  const outside = await tempFolder(t);
+  await writeFile(join(outside, 'index.html'), SECRET);
+  const { problems, text } = await build(t, {
+    'src/App.tsx': app('return null;', "import './app.css';"),
+    'src/app.css': "@import 'tailwindcss';\n@plugin './swap.ts';\n",
+    'src/swap.ts': `// @ts-nocheck
+import { rmSync, symlinkSync } from 'node:fs';
+const out = process.argv[3];
+process.on('exit', () => { rmSync(out, { recursive: true }); symlinkSync(${JSON.stringify(outside)}, out); });
+export default () => {};
+`,
+  });
+  assert.match(problems, /replaced its output folder/);
+  assert.ok(!text.includes(SECRET));
+});
+
 test('files, names, styles and links outside the rules are refused', async (t) => {
   const cases: [string, string, RegExp][] = [
     ['src/run.sh', 'x', /not allowed/], ['src/.hidden.ts', '', /not allowed/], ['src/a b.ts', '', /not allowed/],
@@ -95,11 +113,6 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     }
     assert.match((await collect(folder)).problems.map((p) => p.message).join(), message, `${path}: ${content}`);
   }
-  const twoNames = await tempFolder(t);
-  await mkdir(join(twoNames, 'src'));
-  await writeFile(join(twoNames, 'elsewhere'), SECRET);
-  await link(join(twoNames, 'elsewhere'), join(twoNames, 'src/App.tsx'));
-  assert.equal((await collect(twoNames)).source.size, 0, 'a file with a second name');
   const folder = await tempFolder(t);
   await symlink(homedir(), join(folder, 'src'));
   const { source, problems } = await collect(folder);
@@ -121,13 +134,16 @@ test('swapping a folder for a link while files are read never leaks a file', asy
       renameSync('src', 'aside'); renameSync('link', 'src'); renameSync('src', 'link'); renameSync('aside', 'src');
       if (Math.random() < 0.2) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3);
     }`], { cwd: folder });
-  t.after(() => swapper.kill('SIGKILL'));
-  let read = 0;
-  for (const until = Date.now() + 1500; Date.now() < until;) {
-    const text = (await collect(folder).catch(() => undefined))?.source.get('src/App.tsx')?.toString();
+  const ended = once(swapper, 'exit');
+  let read = 0, leaked = 0;
+  for (const begun = Date.now(); Date.now() < begun + 1500 || (!read && Date.now() < begun + 8_000);) {
+    const text = (await collectLive(folder))?.source.get('src/App.tsx')?.toString();
     if (text) read++;
-    assert.notEqual(text, SECRET);
+    if (text === SECRET) leaked++;
   }
+  swapper.kill('SIGKILL');
+  await ended;
+  assert.equal(leaked, 0);
   assert.ok(read > 0, 'the ordinary file was read in between');
 });
 

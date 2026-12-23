@@ -69,16 +69,39 @@ test('a refused redirect becomes an error, and the relay keeps working', async (
 
 test('a request cannot use a way out that the API itself offers', async (t) => {
   const { sent, relay } = await setup(t, { maxRequests: 2 });
+  const says = (...content: object[]) => ({ model: 'm', messages: [{ role: 'user', content }] });
+  const page = { type: 'image', source: { type: 'url', url: 'https://other.example/?q=private' } };
   const bad = [
-    { model: 'other' }, {}, { model: 'm', mcp_servers: [] }, { model: 'm', container: 'x' }, { model: 'm', max_tokens: 1e6 }, { model: 'm', max_tokens: 'many' },
-    { model: 'm', fallbacks: 'default' }, { model: 'm', tools: [{ type: 'web_fetch_20260318', name: 'web_fetch' }] },
-    { model: 'm', tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] }, { model: 'm', tools: {} }, [],
+    { model: 'other' }, {}, [], { model: 'm', mcp_servers: [] }, { model: 'm', container: 'x' }, { model: 'm', fallbacks: 'default' },
+    { model: 'm', something_new: 1 }, { model: 'm', max_tokens: 1e6 }, { model: 'm', max_tokens: 'many' }, { model: 'm', tools: {} },
+    { model: 'm', tools: [{ type: 'web_fetch_20260318', name: 'web_fetch' }] },
+    { model: 'm', tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] },
+    says(page), says({ type: 'tool_result', tool_use_id: 'x', content: [page] }), { model: 'm', system: [page] },
+    says({ type: 'image', source: { type: 'file', file_id: 'x' } }), says({ type: 'document', source: { type: 'url', url: 'https://other.example' } }),
+    says({ type: 'something_new' }), { model: 'm', messages: [{ role: 'user', content: { type: 'text' } }] },
   ];
   for (const body of bad) assert.equal(await send(relay.port, '/v1/messages', { body: JSON.stringify(body) }), 403, JSON.stringify(body));
   assert.equal(await send(relay.port, '/v1/messages', { body: 'not json' }), 403);
   assert.deepEqual(sent, []);
-  const good = JSON.stringify({ model: 'm', max_tokens: 100, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }] });
+  const good = JSON.stringify({
+    max_tokens: 128_000, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }],
+    ...says({ type: 'text', text: 'x' }, { type: 'tool_result', tool_use_id: 'x', content: [{ type: 'image', source: { type: 'base64', data: '' } }] }),
+  });
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 429, 'the request limit');
+});
+
+test('the API receives exactly what was checked, and only known beta features', async (t) => {
+  const { sent, relay } = await setup(t);
+  // JSON readers differ on repeated names, so the second reading must not see the first model.
+  assert.equal(await send(relay.port, '/v1/messages', { body: '{"model":"other","model":"m"}' }), 200);
+  assert.equal(Buffer.from(sent[0]!.init.body as Uint8Array).toString(), '{"model":"m"}');
+  const answer = await new Promise<number>((done) => {
+    const socket = connect(relay.port, '127.0.0.1', () => socket.write(
+      `POST /v1/messages HTTP/1.1\r\nHost: relay\r\nx-api-key: throwaway\r\nanthropic-beta: effort-2025-11-24, mcp-client-2025-11-20\r\nContent-Length: ${GOOD.length}\r\nConnection: close\r\n\r\n${GOOD}`));
+    socket.on('data', (d) => done(Number(String(d).split(' ')[1])));
+  });
+  assert.equal(answer, 200);
+  assert.equal(sent[1]!.init.headers['anthropic-beta'], 'effort-2025-11-24');
 });

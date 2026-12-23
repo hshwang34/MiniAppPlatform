@@ -2,13 +2,15 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { readFile, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
+import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { tempFolder, template } from './helpers.ts';
 
+after(closeSandbox);
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: ['One list'], statements: ['a', 'b', 'c'] };
 const pass = (source: Source): Checked => ({
   passed: true, problems: [], ran: ['rules'], shots: [{ name: 'home', png: new Uint8Array([1]) }],

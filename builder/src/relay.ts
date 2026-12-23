@@ -12,7 +12,14 @@ const TARGETS = new Map(
     .map((target) => [target, API + target]),
 );
 const MAX_BODY = 32 * 1024 * 1024;
-const MAX_TOKENS = 64_000;
+const MAX_TOKENS = 128_000;
+// What the agent program was seen to send. Anything new is refused until someone has looked at it.
+const FIELDS = new Set(['model', 'messages', 'system', 'tools', 'tool_choice', 'metadata', 'max_tokens', 'thinking',
+  'context_management', 'output_config', 'stream', 'temperature', 'stop_sequences']);
+const BLOCKS = new Set(['text', 'image', 'thinking', 'redacted_thinking', 'tool_use', 'tool_result', 'tool_reference']);
+const BETAS = new Set(['claude-code-20250219', 'interleaved-thinking-2025-05-14', 'context-management-2025-06-27',
+  'per-turn-control-2026-07-01', 'mid-conversation-tool-changes-2026-07-01', 'thinking-token-count-2026-05-13',
+  'effort-2025-11-24', 'thinking-display-updates-2026-08-18']);
 
 export interface RelayOptions {
   token: string;
@@ -24,22 +31,38 @@ export interface RelayOptions {
   maxRequests?: number;
 }
 
+type Fields = Record<string, unknown>;
+const isObject = (value: unknown): value is Fields => typeof value === 'object' && value !== null && !Array.isArray(value);
+
 /**
- * The API can itself open web pages, call other servers and run code. Any of those would be a way out of the
- * sandbox, so a request may only hold tools that run here.
+ * The API can itself open web addresses, call other servers and run code. Any of those would be a way out of
+ * the sandbox, so a request may hold only plain content and tools that run here. Returns what to send on, so
+ * that the API reads exactly what was checked.
  */
-function allowed(body: Buffer, models: string[]): boolean {
-  let request: Record<string, unknown>;
+function checked(body: Buffer, models: string[]): Buffer | undefined {
+  let request: unknown;
   try {
     request = JSON.parse(body.toString());
   } catch {
-    return false;
+    return undefined;
   }
-  if (typeof request !== 'object' || request === null || !models.includes(request.model as string)) return false;
-  if ('mcp_servers' in request || 'container' in request || 'fallbacks' in request) return false;
-  if (request.max_tokens !== undefined && !(Number(request.max_tokens) <= MAX_TOKENS)) return false;
-  const tools = request.tools ?? [];
-  return Array.isArray(tools) && tools.every((t) => t && typeof t === 'object' && (t.type === undefined || t.type === 'custom'));
+  const good = isObject(request) && Object.keys(request).every((name) => FIELDS.has(name))
+    && models.includes(request.model as string)
+    && (request.max_tokens === undefined || (typeof request.max_tokens === 'number' && request.max_tokens <= MAX_TOKENS))
+    && (request.tools === undefined || (Array.isArray(request.tools)
+      && request.tools.every((t) => isObject(t) && (t.type === undefined || t.type === 'custom'))))
+    && (request.system === undefined || plain(request.system))
+    && (request.messages === undefined || (Array.isArray(request.messages) && request.messages.every((m) => isObject(m) && plain(m.content))));
+  return good ? Buffer.from(JSON.stringify(request)) : undefined;
+}
+
+function plain(content: unknown): boolean {
+  if (typeof content === 'string') return true;
+  return Array.isArray(content) && content.every((block) => {
+    if (!isObject(block) || !BLOCKS.has(block.type as string)) return false;
+    if (block.type === 'image') return isObject(block.source) && block.source.type === 'base64';
+    return block.type !== 'tool_result' || block.content === undefined || plain(block.content);
+  });
 }
 
 /** A local door to the Claude API. The agent holds only a throwaway token, and the real key stays here. */
@@ -57,8 +80,8 @@ export async function startRelay(options: RelayOptions) {
         if (size > (options.maxBody ?? MAX_BODY)) return refuse(413);
         chunks.push(chunk);
       }
-      const body = Buffer.concat(chunks);
-      if (!allowed(body, options.models)) return refuse(403);
+      const body = checked(Buffer.concat(chunks), options.models);
+      if (!body) return refuse(403);
       if (left-- <= 0) return refuse(429);
       await options.upstream({ url, body, headers: request.headers, response });
     } catch {
@@ -79,10 +102,9 @@ export async function startRelay(options: RelayOptions) {
 export function claudeApi(key: string): Upstream {
   return async ({ url, body, headers, response }) => {
     const pass: Record<string, string> = {};
-    for (const name of ['anthropic-version', 'anthropic-beta']) {
-      const value = headers[name];
-      if (typeof value === 'string') pass[name] = value;
-    }
+    if (typeof headers['anthropic-version'] === 'string') pass['anthropic-version'] = headers['anthropic-version'];
+    const betas = String(headers['anthropic-beta'] ?? '').split(',').map((b) => b.trim()).filter((b) => BETAS.has(b));
+    if (betas.length) pass['anthropic-beta'] = betas.join(',');
     const answer = await fetch(url, {
       method: 'POST', redirect: 'error', body: new Uint8Array(body),
       headers: { ...pass, 'content-type': 'application/json', 'x-api-key': key },

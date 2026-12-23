@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import type { Checked, CheckedApp, Checker } from './checks.ts';
-import { collect, hashes, writeSource, type Source } from './source.ts';
+import { collectLive, hashes, writeSource, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The last reply can pass this slightly. The spend limit on the AI account is the real stop. */
@@ -94,7 +94,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (time.aborted) throw new Stop('limit', `I stopped at the ${duration(limits.timeMs)} limit before the app was ready. Nothing was installed.`);
   };
   const check = async (final: boolean): Promise<Checked> => {
-    const { source, problems } = await collect(work);
+    const { source, problems } = await collectLive(work, signal);
     const result: Checked = problems.length
       ? { passed: false, problems, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal);

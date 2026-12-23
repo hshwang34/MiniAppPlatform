@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
-import { lstat, mkdir, open, readdir, realpath, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, open, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { run } from './process.ts';
+import { prepareSandbox } from './sandbox.ts';
 
 /** The files an agent wrote, by path from the app folder. Everything later works from this copy. */
 export type Source = Map<string, Buffer>;
@@ -18,7 +21,26 @@ const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
 
-/** Reads what the agent wrote. It follows no links and reads nothing outside `folder`. */
+/**
+ * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
+ * two steps, so a sandboxed copy is made first by a program that can read nothing else.
+ */
+export async function collectLive(folder: string, signal?: AbortSignal): Promise<{ source: Source; problems: Problem[] }> {
+  const safe = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-copy-'));
+  try {
+    const copy = join(safe, 'copy'), tmp = join(safe, 'tmp');
+    await mkdir(copy);
+    await mkdir(tmp);
+    const sandboxed = await prepareSandbox({ read: [folder], write: [copy, tmp] }, tmp);
+    const done = await run(sandboxed({ argv: ['/bin/cp', '-RP', `${folder}/.`, copy], cwd: copy, env: { PATH: '/usr/bin:/bin' } }), { timeoutMs: 20_000, signal });
+    if (done.code !== 0) return { source: new Map(), problems: [{ group: 'rules', message: 'The app folder could not be read. Wait until every file is written, then check again.' }] };
+    return await collect(copy);
+  } finally {
+    await rm(safe, { recursive: true, force: true });
+  }
+}
+
+/** Reads an app folder that nothing is changing. It follows no links and reads nothing outside `folder`. */
 export async function collect(folder: string): Promise<{ source: Source; problems: Problem[] }> {
   const root = await realpath(folder);
   const source: Source = new Map();
@@ -41,17 +63,12 @@ export async function collect(folder: string): Promise<{ source: Source; problem
     if (!APP_FILES.includes(path) && !NAME.test(path)) {
       return refuse(`${path} is not allowed. Use .ts, .tsx, .css, .svg, .png, .jpg or .webp files in src/ with simple names.`);
     }
-    const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW).catch(() => undefined);
-    if (!file) return refuse(`${path} changed while it was being read.`);
+    // A folder on the way could be a link, which NOFOLLOW does not cover.
+    if (await realpath(full) !== full) return refuse(`${path} leads outside the app folder.`);
+    const file = await open(full, constants.O_RDONLY | constants.O_NOFOLLOW);
     try {
-      // The agent may still be running and could swap a folder for a link at any moment. So the open file
-      // itself must be the one at the real path, and must have no second name.
-      const opened = await file.stat();
-      const [real, now] = await Promise.all([realpath(full).catch(() => ''), lstat(full).catch(() => undefined)]);
-      if (real !== full || !now || now.dev !== opened.dev || now.ino !== opened.ino || !opened.isFile() || opened.nlink !== 1) {
-        return refuse(`${path} leads outside the app folder.`);
-      }
-      if (bytes + opened.size > MAX_BYTES) { bytes = MAX_BYTES + 1; return; }
+      const { size } = await file.stat();
+      if (bytes + size > MAX_BYTES) { bytes = MAX_BYTES + 1; return; }
       const content = await file.readFile();
       bytes += content.length;
       source.set(path, content);

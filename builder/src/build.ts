@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { cp, mkdir, open, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { cp, lstat, mkdir, open, readdir, readFile, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { dirname, join, relative } from 'node:path';
 import { deflateRawSync } from 'node:zlib';
 import type { Manifest } from './manifest.ts';
@@ -56,6 +56,7 @@ export async function buildApp(source: Source, manifest: Manifest, folder: strin
   // A process that outlived the build may write only to the old path, so the files can't change from here on.
   const built = join(root, 'built');
   await rename(out, built);
+  if (!(await lstat(built)).isDirectory()) return { problems: [{ group: 'build', message: 'The build replaced its output folder.' }] };
   return readWeb(built);
 }
 
