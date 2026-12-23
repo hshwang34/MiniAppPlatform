@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { readFile, symlink } from 'node:fs/promises';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
+import type { Checked, Checker } from '../src/checks.ts';
+import { runBuilder, type RunOptions } from '../src/run.ts';
+import type { Source } from '../src/source.ts';
+import { tempFolder, template } from './helpers.ts';
+
+const PLAN = { decision: 'build', summary: 'A list.', assumptions: ['One list'], statements: ['a', 'b', 'c'] };
+const pass = (source: Source): Checked => ({
+  passed: true, problems: [], ran: ['rules'], shots: [{ name: 'home', png: new Uint8Array([1]) }],
+  app: { source, web: new Map([['index.html', Buffer.from('built')]]), manifest: {} as never, description: {} as never },
+});
+const fail: Checked = { passed: false, problems: [{ group: 'types', message: 'Broken.' }], ran: ['rules', 'types'], shots: [] };
+/** Passes only when App.tsx says "good". */
+const checker: Checker = { check: async (source) => (source.get('src/App.tsx')!.includes('good') ? pass(source) : fail) };
+
+async function go(rounds: Round[], options: Partial<RunOptions> = {}) {
+  const accepted: Source[] = [];
+  const agent = new ScriptedAgent(rounds);
+  const progress: string[] = [];
+  const report = await runBuilder({
+    request: 'Make a list', agent, model: 'test', instructions: 'Be good', start: await template(), checker,
+    accept: async (app) => { accepted.push(app.source); }, onProgress: (text) => progress.push(text), ...options,
+  });
+  return { report, accepted, agent, progress };
+}
+const good = async (h: Hands) => { await h.call('submit_plan', PLAN); await h.write({ 'src/App.tsx': 'good' }); };
+
+test('a good run is accepted with exactly the files that were checked', async (t) => {
+  const keepIn = join(await tempFolder(t), 'kept');
+  let folder = '';
+  const { report, accepted, progress } = await go([{
+    costUsd: 1.25,
+    async act(h) {
+      folder = h.job.folder;
+      await good(h);
+      const reply = await h.call('check_app');
+      assert.ok(!reply.isError);
+      assert.equal(reply.images?.length, 1);
+    },
+  }], { keepIn });
+  assert.equal(report.outcome, 'ready');
+  assert.equal(accepted.length, 1);
+  assert.equal(accepted[0]!.get('src/App.tsx')!.toString(), 'good');
+  assert.equal(report.estimatedCostUsd, 1.25);
+  assert.deepEqual(report.checks.map((c) => c.final), [false, true]);
+  assert.match(report.files!.source['src/App.tsx']!, /^[0-9a-f]{64}$/);
+  assert.ok(progress.includes('Assuming: One list'));
+  assert.deepEqual(JSON.parse(await readFile(join(keepIn, 'report.json'), 'utf8')), report);
+  assert.ok(existsSync(join(keepIn, 'work/src/App.tsx')));
+  assert.ok(!existsSync(folder), 'the run folder is removed');
+  assert.ok(!folder.startsWith(process.env.HOME!), 'the agent never sees the user name');
+});
+
+test('an agent that only claims success gets nothing accepted', async () => {
+  const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); } }]);
+  assert.equal(report.outcome, 'checks-failed');
+  assert.match(report.message, /Broken\./);
+  assert.equal(accepted.length, 0);
+  assert.equal(agent.jobs.length, 3, 'the first try and two repairs');
+  assert.match(agent.jobs[1]!.request, /\[types\] Broken/);
+  assert.equal(agent.jobs[1]!.resume, 'scripted');
+});
+
+test('a repair after the final check can still succeed, and costs add up', async () => {
+  const { report, agent } = await go([
+    { costUsd: 1, async act(h) { await h.call('submit_plan', PLAN); } },
+    { costUsd: 0.5, async act(h) { await h.write({ 'src/App.tsx': 'good' }); } },
+  ]);
+  assert.equal(report.outcome, 'ready');
+  assert.equal(report.estimatedCostUsd, 1.5);
+  assert.equal(agent.jobs[0]!.limits.costUsd, 4.5);
+  assert.equal(agent.jobs[1]!.limits.costUsd, 3.5);
+});
+
+test('nothing can be checked before a plan, and a plan is accepted once', async () => {
+  await go([{
+    async act(h) {
+      assert.match((await h.call('check_app')).text, /submit_plan first/);
+      assert.ok((await h.call('submit_plan', { ...PLAN, statements: ['only one'] })).isError);
+      assert.ok((await h.call('submit_plan', { ...PLAN, extra: 1 })).isError);
+      await good(h);
+      assert.ok((await h.call('submit_plan', PLAN)).isError);
+    },
+  }]);
+});
+
+for (const [decision, outcome] of [['decline', 'declined'], ['offer_alternative', 'not-possible']] as const) {
+  test(`"${decision}" stops before any code is checked`, async () => {
+    const { report, accepted } = await go([{
+      async act(h) {
+        await h.call('submit_plan', { decision, summary: 'A typed version.', assumptions: [], statements: [], reason: "Mini-apps can't use the camera yet." });
+        await new Promise(() => {}); // An agent that ignores the instruction to stop.
+      },
+    }]);
+    assert.equal(report.outcome, outcome);
+    assert.match(report.message, /can't use the camera/);
+    assert.equal(accepted.length + report.checks.length, 0);
+  });
+}
+
+test('every limit stops the run with nothing accepted', async () => {
+  const cases: [string, Round, Partial<RunOptions>, RegExp][] = [
+    ['time', { async act(h) { await good(h); await new Promise(() => {}); } }, { limits: { timeMs: 100 } }, /limit/],
+    ['cost', { act: good, reason: 'cost', costUsd: 4.6 }, {}, /\$5 limit/],
+    ['cost passed by the last reply', { act: good, costUsd: 5.2 }, {}, /\$5 limit/],
+    ['turns', { act: good, reason: 'turns' }, {}, /too many steps/],
+  ];
+  for (const [name, round, options, message] of cases) {
+    const { report, accepted } = await go([round], options);
+    assert.equal(report.outcome, 'limit', name);
+    assert.match(report.message, message, name);
+    assert.equal(accepted.length, 0, name);
+  }
+});
+
+test('check_app has a limit of its own', async () => {
+  await go([{
+    async act(h) {
+      await good(h);
+      await h.call('check_app');
+      await h.call('check_app');
+      assert.match((await h.call('check_app')).text, /No checks are left/);
+    },
+  }], { limits: { checks: 2 } });
+});
+
+test('cancelling stops the run, even in the middle of a check', async () => {
+  const stop = new AbortController();
+  const slow: Checker = {
+    check: (source, signal) => new Promise((done) => { signal.addEventListener('abort', () => done(pass(source))); stop.abort(); }),
+  };
+  const { report, accepted } = await go([{ act: good }], { checker: slow, signal: stop.signal });
+  assert.equal(report.outcome, 'stopped');
+  assert.equal(accepted.length, 0);
+});
+
+test('a failing AI service or a link in the folder accepts nothing', async () => {
+  const down = await go([{ act: good, reason: 'error' }]);
+  assert.equal(down.report.outcome, 'agent-failed');
+  assert.equal(down.accepted.length, 0);
+  const linked = await go([{ async act(h) { await good(h); await symlink('/etc/hosts', join(h.job.folder, 'src/hosts.ts')); } }]);
+  assert.equal(linked.report.outcome, 'checks-failed');
+  assert.match(linked.report.message, /src\/hosts\.ts is a link/);
+});
