@@ -25,19 +25,22 @@ A piece that needs a change in another's folder asks its owner. New Android code
 Today Android itself blocks mini-apps, because the platform has no internet permission. Voice and Studio need that permission. The proposal is a second Android app, the **companion**, with internet and microphone access. The platform keeps the gateway, saved data, mini-app pages and approvals, and still has no internet permission. The two talk through a bound service that only an app with the same signature can use. Workstream B first proves this in the emulator, or shows why another way is better. Workstream C keeps its network code behind `BuilderConnection`, so it can live in either app.
 
 ## Studio and the builder service
-The service runs on the person's computer, listens only on that computer, and needs a pairing token on every request. The emulator reaches it through `adb reverse`. Requests are JSON. Workstream A turns this into a JSON Schema with examples in `builder/contract/studio-api/`, and both sides test against those examples.
+The service runs on the person's computer, listens only on that computer, and needs a pairing token on every request. The emulator reaches it through `adb reverse`. Requests are JSON. The exact shapes are in [`builder/contract/studio-api/`](../../../builder/contract/studio-api/README.md), and both sides test against the examples there.
 
 | Request | Purpose |
 |---|---|
+| `GET /v1/status` | Check the connection, the token and whether the agent is only the scripted stand-in |
 | `POST /v1/projects` | Start an app from `{text, photos?}`. Returns `{projectId}` |
 | `GET /v1/projects`, `GET /v1/projects/{id}` | List projects, or read one with its current step |
-| `POST /v1/projects/{id}/messages` | Say something: `{text, photos?}`. Asks for a change once there is a version |
+| `POST /v1/projects/{id}/messages` | Say something: `{text, photos?}`. Asks for other layouts at that step, and for a change once there is a preview |
 | `POST /v1/projects/{id}/choices` | Answer an open question: `{eventId, choice}` |
 | `POST /v1/projects/{id}/cancel` | Stop the current work |
 | `GET /v1/projects/{id}/events?after=N` | Server-sent events, numbered from 1, so a lost connection continues where it stopped |
 | `GET /v1/files/{fileId}` | A picture or a signed package named in an event |
 
-Every write takes a `requestId`, so that sending it twice does the work once.
+Every write takes a `requestId`, so that sending it twice does the work once. Each answer names the last event, and errors share one format.
+
+Every event also holds its number, the time and the project's step.
 
 | Event | Holds |
 |---|---|
@@ -45,8 +48,9 @@ Every write takes a `requestId`, so that sending it twice does the work once.
 | `plan` | Summary, assumptions, and statements that can be checked |
 | `layouts` | Two or three pictures to choose from (D-024) |
 | `progress` | A short line in plain words |
-| `preview` | Pictures of the checked app, and what it stores and can do |
+| `preview` | Pictures of the checked app, what it stores and can do, and whether assistant access will be reset. Waits for `approve` or `discard` |
 | `question` | One decision with its options (D-025), such as a closer version of an impossible request |
+| `answered` | Which choice was closed and how, so that a phone that reconnects knows |
 | `ready` | Version number, package file, and whether assistant access will be reset |
 | `stopped` | Why, in plain words, and what still works |
 
