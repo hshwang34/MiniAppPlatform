@@ -6,7 +6,7 @@
     "node": ">=22.12"
   },
   "scripts": {
-    "test": "node --test trial.test.mjs",
+    "test": "node --test relay.test.mjs trial.test.mjs",
     "live": "node --env-file-if-exists=.env live.mjs"
   },
   "dependencies": {

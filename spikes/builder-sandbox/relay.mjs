@@ -1,19 +1,23 @@
 // Local relay: takes a throwaway key from the agent and adds the real one.
 import { createServer } from 'node:http';
 
+const API = 'https://api.anthropic.com';
 const PATHS = new Set(['/v1/messages', '/v1/messages/count_tokens']);
 
 export async function startRelay({ token, upstream }) {
   const seen = [];
   const server = createServer(async (request, response) => {
-    const path = new URL(request.url, 'http://relay').pathname;
+    // Only the parsed path is checked and forwarded, never the raw address.
+    const target = request.url.startsWith('/') && URL.parse(request.url, 'http://relay');
+    if (!target || target.host !== 'relay') return response.writeHead(400).end();
+    const path = target.pathname;
     const chunks = [];
     for await (const chunk of request) chunks.push(chunk);
     const body = Buffer.concat(chunks).toString();
     const allowed = request.method === 'POST' && PATHS.has(path) && request.headers['x-api-key'] === token;
     seen.push({ method: request.method, path, allowed, body });
     if (!allowed) return response.writeHead(403).end();
-    await upstream({ path: request.url, body, headers: request.headers, response });
+    await upstream({ path: path + target.search, body, headers: request.headers, response });
   });
   await new Promise((done) => server.listen(0, '127.0.0.1', done));
   return { port: server.address().port, seen, close: () => { server.closeAllConnections(); server.close(); } };
@@ -23,8 +27,10 @@ export async function startRelay({ token, upstream }) {
 export function claudeApi(key) {
   return async ({ path, body, headers, response }) => {
     const pass = Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith('anthropic-')));
-    const answer = await fetch(`https://api.anthropic.com${path}`, {
-      method: 'POST', body, headers: { ...pass, 'content-type': 'application/json', 'x-api-key': key },
+    const target = new URL(path, API);
+    if (target.origin !== API) return response.writeHead(403).end();
+    const answer = await fetch(target, {
+      method: 'POST', redirect: 'error', body, headers: { ...pass, 'content-type': 'application/json', 'x-api-key': key },
     });
     response.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'application/json' });
     for await (const chunk of answer.body) response.write(chunk);

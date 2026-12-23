@@ -2,7 +2,7 @@
 
 Task 1 of the [stage 2 plan](../../docs/product/plans/003-coding-agent.md). It asks one question: can the Claude Agent SDK's program and a Vite build do their work on a Mac while locked to one folder? This is a trial, not product code.
 
-**Result, 2026-12-22:** yes, on one Mac (macOS 26.5, Apple silicon, Node 24.16). All 8 tests pass. The agent was driven by a scripted stand-in for the Claude API, so **no real model has run yet**.
+**Result, 2026-12-22:** yes, on one Mac (macOS 26.5, Apple silicon, Node 24.16). All 9 tests pass. The agent was driven by a scripted stand-in for the Claude API, so **no real model has run yet**.
 
 ## Run it
 
@@ -34,6 +34,7 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 
 - **Agent program:** it wrote and read a file, and called a builder tool through the SDK. Reading the key, searching its folder, writing outside and using a shell all failed. The key never appeared in a request to the API. Without the sandbox, it did.
 - **Build:** a React and Tailwind app builds. A `?raw` import of the key and a hostile Tailwind `@plugin` both work without the sandbox and fail inside it.
+- **Key relay:** it forwards only the two Messages API paths, only to `api.anthropic.com`. Malformed addresses and redirects are refused.
 - **Cancelling** ends the agent program and leaves nothing running.
 
 ## What the builder must do
