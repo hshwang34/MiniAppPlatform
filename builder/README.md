@@ -6,7 +6,9 @@ Makes a mini-app from a request. A coding agent writes the app in a sandbox, and
 
 ## Try it
 
-It needs macOS, Node 24.16 and Google Chrome. Linux should be possible but is untested.
+It needs macOS, Google Chrome and Node 24.16 or later. Linux should be possible but is untested.
+
+Node 24.16 must be the **active** version in your terminal, not just installed. Check with `node --version`. The commands below stop with a message if it is older.
 
 ```bash
 npm run setup

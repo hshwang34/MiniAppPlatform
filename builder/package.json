@@ -3,14 +3,14 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.16"
   },
   "scripts": {
-    "setup": "npm ci --ignore-scripts && npm ci --ignore-scripts --prefix toolchain && npm ci --ignore-scripts --prefix ../tools",
+    "setup": "node node-version.mjs && npm ci --ignore-scripts && npm ci --ignore-scripts --prefix toolchain && npm ci --ignore-scripts --prefix ../tools",
     "types": "tsc",
-    "test": "node --test --test-concurrency=3 'test/*.test.ts'",
-    "check-app": "node src/cli.ts check",
-    "app": "node src/cli.ts"
+    "test": "node node-version.mjs && node --test --test-concurrency=3 'test/*.test.ts'",
+    "check-app": "node node-version.mjs && node src/cli.ts check",
+    "app": "node node-version.mjs && node src/cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/sandbox-runtime": "0.0.84",

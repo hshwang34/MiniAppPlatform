@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -47,4 +48,13 @@ test("the default look has the design system's values", () => {
   for (const name of ['instrument-sans.woff2', 'instrument-sans-OFL.txt']) {
     assert.deepEqual(readFileSync(join(import.meta.dirname, '../template/src/kit', name)), readFileSync(join(import.meta.dirname, '../../docs/design/fonts', name)));
   }
+});
+
+test('an older Node gets a clear message', () => {
+  const check = (version: string) => spawnSync(process.execPath, [join(import.meta.dirname, '../node-version.mjs'), version], { encoding: 'utf8' });
+  for (const old of ['20.20.0', '24.15.0']) {
+    assert.equal(check(old).status, 1);
+    assert.match(check(old).stderr, new RegExp(`needs Node 24\\.16 or later, but Node ${old}`));
+  }
+  for (const good of ['24.16.0', '25.0.0']) assert.equal(check(good).status, 0);
 });
