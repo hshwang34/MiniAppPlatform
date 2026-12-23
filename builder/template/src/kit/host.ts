@@ -66,6 +66,8 @@ async function runTool(message: Message) {
     if (!handler) throw new Error('Unknown tool');
     result = await handler(message.params?.arguments ?? {});
   } catch (error) {
+    // Errors the app throws on purpose are an answer. Anything else is a bug, and the checks look for it here.
+    if (error instanceof Error && error.constructor !== Error && !(error instanceof PlatformError)) console.error(error);
     result = { isError: true, content: [{ type: 'text', text: error instanceof Error ? error.message : String(error) }] };
   }
   send({ id: message.id, result });

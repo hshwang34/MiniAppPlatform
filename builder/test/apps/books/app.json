@@ -1,0 +1,32 @@
+{
+  "name": "Book shelf",
+  "recordsReason": "To keep your list of books",
+  "dataTypes": [
+    {
+      "name": "book", "title": "Book",
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["title", "added", "status"],
+        "properties": {
+          "title": { "type": "string", "title": "Title", "minLength": 1, "maxLength": 200 },
+          "added": { "type": "string", "title": "Added", "description": "A day, such as 2026-07-15", "minLength": 10, "maxLength": 10 },
+          "status": { "type": "string", "title": "Status", "enum": ["want", "reading", "done"] }
+        }
+      }
+    }
+  ],
+  "tools": [
+    { "name": "list_books", "description": "Lists the books on the shelf.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } },
+    {
+      "name": "add_book", "description": "Adds a book to the shelf.",
+      "inputSchema": { "type": "object", "required": ["title"], "additionalProperties": false, "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200 } } },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false }
+    }
+  ],
+  "examples": {
+    "book": [
+      { "title": "The Long Way Home", "added": "2026-07-13", "status": "done" },
+      { "title": "A Field Guide to Moss", "added": "2026-07-14", "status": "want" },
+      { "title": "Night Trains", "added": "2026-07-15", "status": "reading" }
+    ]
+  }
+}

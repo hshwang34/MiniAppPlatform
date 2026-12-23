@@ -1,0 +1,24 @@
+{
+  "scenarios": [
+    {
+      "name": "Add a book by touch", "data": "empty",
+      "steps": [
+        { "do": "expectText", "text": "No books yet." },
+        { "do": "type", "label": "Title", "text": "Small Rivers" },
+        { "do": "tap", "role": "button", "name": "Add" },
+        { "do": "expectText", "text": "Added 15 July" },
+        { "do": "reload" },
+        { "do": "expectText", "text": "Small Rivers" }
+      ]
+    },
+    {
+      "name": "Ask the assistant", "data": "examples",
+      "steps": [
+        { "do": "callTool", "tool": "list_books", "input": {}, "expectText": "Night Trains", "expectChanges": 0 },
+        { "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },
+        { "do": "expectText", "text": "Paper Boats" }
+      ]
+    },
+    { "name": "A full shelf", "data": "many", "steps": [{ "do": "expectText", "text": "400 books" }] }
+  ]
+}

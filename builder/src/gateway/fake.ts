@@ -1,0 +1,294 @@
+import { randomUUID } from 'node:crypto';
+import { firstProblem, toolLabel, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
+
+/**
+ * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows stage 1's
+ * draft, and `contract/bridge-examples.json` checks that the two still agree.
+ *
+ * `cursor` and `nextCursor` in `records/list` are proposed and not in stage 1 yet.
+ */
+export interface SavedRecord { id: string; type: string; version: number; createdAt: number; updatedAt: number; data: JsonObject }
+export interface Change { kind: 'create' | 'update' | 'delete'; id: string; type: string; before?: JsonObject; after?: JsonObject; expectedVersion?: number }
+export interface ToolOutcome { text: string; result: JsonObject; changes: Change[] }
+
+export const TOOL_TIMEOUT_MS = 10_000;
+const MAX_LIST = 200, MAX_STAGED = 20, MAX_RECORDS = 10_000;
+const MAX_RECORD_BYTES = 64 * 1024, MAX_ALL_BYTES = 8 * 1024 * 1024, MAX_MESSAGE = 256 * 1024;
+const MAX_PREVIEW_FIELDS = 60, MAX_PREVIEW_CHARS = 10_000;
+
+export class Refusal extends Error {
+  readonly reason: string;
+  constructor(reason: string, message: string) {
+    super(message);
+    this.reason = reason;
+  }
+}
+const refuse = (reason: string, message: string): never => { throw new Refusal(reason, message); };
+const size = (data: JsonObject) => Buffer.byteLength(JSON.stringify(data));
+
+export class FakeGateway {
+  readonly manifest: Manifest;
+  /** Oldest first. */
+  private readonly saved = new Map<string, SavedRecord>();
+  private bytes = 0;
+  private readonly now: () => number;
+
+  constructor(manifest: Manifest, options: { now?: () => number } = {}) {
+    this.manifest = manifest;
+    this.now = options.now ?? Date.now;
+  }
+
+  /** Puts in records as an older version of the app may have left them, so they are not checked. */
+  seed(type: string, items: JsonObject[], createdAt: (index: number) => number = () => this.now()) {
+    items.forEach((data, i) => {
+      const at = createdAt(i);
+      this.put({ id: randomUUID(), type, version: 1, createdAt: at, updatedAt: at, data });
+    });
+  }
+
+  all(type?: string): SavedRecord[] {
+    return [...this.saved.values()].filter((r) => type === undefined || r.type === type)
+      .map((r, i) => ({ r, i })).sort((a, b) => b.r.createdAt - a.r.createdAt || b.i - a.i).map(({ r }) => r);
+  }
+
+  openScreen(): Session {
+    return new Session(this, (change) => this.save([change]));
+  }
+
+  openTool(tool: Tool, input: JsonObject): ToolSession {
+    const problem = firstProblem(tool.inputSchema, input);
+    if (problem) refuse('INVALID_INPUT', `${toolLabel(tool)} can't use that input. ${problem}`);
+    return new ToolSession(this, tool, input);
+  }
+
+  /** What tapping Confirm does. */
+  confirm(changes: Change[]) {
+    for (const change of changes) {
+      if (change.expectedVersion !== undefined && this.saved.get(change.id)?.version !== change.expectedVersion) {
+        refuse('RECORD_CHANGED', 'This item has changed since it was opened.');
+      }
+    }
+    this.save(changes);
+  }
+
+  record(id: string): SavedRecord | undefined {
+    return this.saved.get(id);
+  }
+
+  time() {
+    return this.now();
+  }
+
+  private put(record: SavedRecord) {
+    const old = this.saved.get(record.id);
+    this.bytes += size(record.data) - (old ? size(old.data) : 0);
+    this.saved.set(record.id, record);
+  }
+
+  private save(changes: Change[]) {
+    const added = changes.filter((c) => c.kind === 'create').length;
+    const growth = changes.reduce((sum, c) => sum + (c.after ? size(c.after) : 0) - (c.before ? size(c.before) : 0), 0);
+    if ((added && this.saved.size + added > MAX_RECORDS) || (growth > 0 && this.bytes + growth > MAX_ALL_BYTES)) {
+      refuse('LIMIT_REACHED', `${this.manifest.name} has no room for more. Nothing was saved.`);
+    }
+    for (const change of changes) {
+      const old = this.saved.get(change.id);
+      if (change.kind === 'delete') {
+        this.saved.delete(change.id);
+        this.bytes -= size(old!.data);
+      } else {
+        const at = this.now();
+        this.put({ id: change.id, type: change.type, version: (old?.version ?? 0) + 1, createdAt: old?.createdAt ?? at, updatedAt: at, data: change.after! });
+      }
+    }
+  }
+}
+
+/** One open page. The app it belongs to comes from here and never from what the page sends. */
+export class Session {
+  closed = false;
+  private readonly gateway: FakeGateway;
+  private readonly handle: ((change: Change) => void) | undefined;
+  /** Every refusal the page caused, for the checks. */
+  readonly refusals: Refusal[] = [];
+
+  constructor(gateway: FakeGateway, handle: ((change: Change) => void) | undefined) {
+    this.gateway = gateway;
+    this.handle = handle;
+  }
+
+  /** Answers one message from the page. Returns undefined when there is nothing to send back. */
+  receive(text: string): string | undefined {
+    const message = parse(text);
+    if (!message) return reply(null, { error: { code: -32700, message: 'The message is not readable JSON or is too large.' } });
+    const { method, id } = message;
+    if (typeof method !== 'string' || id === undefined || id === null || typeof id === 'object') return undefined;
+    try {
+      const params = isObject(message.params) ? message.params : {};
+      const result = this.run(method, params);
+      return reply(id, result ? { result } : { error: { code: -32601, message: 'Unknown method.' } });
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      this.refusals.push(error);
+      return reply(id, { error: { code: -32000, message: error.message, data: { reason: error.reason } } });
+    }
+  }
+
+  private run(method: string, params: JsonObject): JsonObject | undefined {
+    const text = (name: string) => (typeof params[name] === 'string' ? params[name] : refuse('INVALID_INPUT', `"${name}" must be text.`)) as string;
+    const whole = (name: string) => (Number.isSafeInteger(params[name]) ? params[name] : refuse('INVALID_INPUT', `"${name}" must be a whole number.`)) as number;
+    const object = (name: string) => (isObject(params[name]) ? params[name] : refuse('INVALID_INPUT', `"${name}" must be an object.`)) as JsonObject;
+    switch (method) {
+      case 'records/list': return this.list(text('type'), params.limit === undefined ? 50 : whole('limit'), params.cursor);
+      case 'records/get': return { ...this.need(text('id')) };
+      case 'records/create': {
+        this.needWriter();
+        const type = text('type'), data = object('data');
+        this.checkData(type, data);
+        return this.change({ kind: 'create', id: randomUUID(), type, after: data });
+      }
+      case 'records/update': {
+        this.needWriter();
+        const id = text('id'), expected = whole('expectedVersion'), data = object('data');
+        const old = this.need(id, expected);
+        this.checkData(old.type, data);
+        return this.change({ kind: 'update', id: old.id, type: old.type, before: old.data, after: data, expectedVersion: old.version });
+      }
+      case 'records/delete': {
+        this.needWriter();
+        const old = this.need(text('id'), whole('expectedVersion'));
+        return this.change({ kind: 'delete', id: old.id, type: old.type, before: old.data, expectedVersion: old.version });
+      }
+      default: return undefined;
+    }
+  }
+
+  private live() {
+    if (this.closed) refuse('SESSION_CLOSED', `${this.gateway.manifest.name} was closed.`);
+    if (!this.gateway.manifest.access.length) refuse('APP_ACCESS_MISSING', `${this.gateway.manifest.name} did not ask to save data.`);
+  }
+
+  private list(type: string, limit: number, cursor: Json | undefined): JsonObject {
+    if (limit < 1 || limit > MAX_LIST) refuse('INVALID_INPUT', `The limit must be between 1 and ${MAX_LIST}.`);
+    this.live();
+    this.typeOf(type);
+    const all = this.gateway.all(type);
+    let from = 0;
+    if (cursor !== undefined) {
+      from = all.findIndex((r) => r.id === cursor) + 1;
+      if (from === 0) refuse('INVALID_INPUT', 'This list has changed. Load it again.');
+    }
+    const records = all.slice(from, from + limit);
+    const more = from + limit < all.length;
+    return { records: records.map((r) => ({ ...r })), ...(more ? { nextCursor: records.at(-1)!.id } : {}) };
+  }
+
+  private need(id: string, expectedVersion?: number): SavedRecord {
+    this.live();
+    const record = this.gateway.record(id) ?? refuse('RECORD_NOT_FOUND', 'This item no longer exists.');
+    if (expectedVersion !== undefined && record.version !== expectedVersion) refuse('RECORD_CHANGED', 'This item has changed since it was opened.');
+    return record;
+  }
+
+  private needWriter() {
+    if (!this.handle) refuse('TOOL_READ_ONLY', "This tool may only read, so it can't save anything.");
+    this.live();
+  }
+
+  private typeOf(name: string) {
+    return this.gateway.manifest.dataTypes.find((t) => t.name === name)
+      ?? refuse('INVALID_INPUT', `${this.gateway.manifest.name} has no data type called ${name}.`);
+  }
+
+  private checkData(typeName: string, data: JsonObject) {
+    const type = this.typeOf(typeName);
+    if (size(data) > MAX_RECORD_BYTES) refuse('LIMIT_REACHED', `This ${type.title} is too large to save.`);
+    const problem = firstProblem(type.schema, data);
+    if (problem) refuse('INVALID_INPUT', `This ${type.title} is not valid. ${problem}`);
+  }
+
+  private change(change: Change): JsonObject {
+    this.handle!(change);
+    if (!change.after) return { id: change.id, type: change.type };
+    const old = change.kind === 'update' ? this.gateway.record(change.id) : undefined;
+    return { id: change.id, type: change.type, version: (change.expectedVersion ?? 0) + 1, createdAt: old?.createdAt ?? this.gateway.time(), data: change.after };
+  }
+}
+
+/** One tool call. Changes are only collected, and dropped unless the tool finishes. */
+export class ToolSession extends Session {
+  readonly changes: Change[];
+  private readonly token = randomUUID();
+  private readonly tool: Tool;
+  private readonly input: JsonObject;
+  private readonly name: string;
+  private sent = false;
+  private tooMuch: Refusal | undefined;
+  private readonly answered = Promise.withResolvers<ToolOutcome>();
+
+  constructor(gateway: FakeGateway, tool: Tool, input: JsonObject) {
+    const changes: Change[] = [];
+    let fields = 0, chars = 0;
+    super(gateway, tool.annotations.readOnlyHint ? undefined : (change) => {
+      if (this.tooMuch) throw this.tooMuch;
+      const tooMuch = (what: string) => { throw this.tooMuch = new Refusal('LIMIT_REACHED', `${this.name} ${what} Nothing was saved.`); };
+      if (changes.length >= MAX_STAGED) tooMuch(`tried to change more than ${MAX_STAGED} items at once.`);
+      if (changes.some((c) => c.id === change.id)) refuse('INVALID_INPUT', 'One tool call can change each item only once.');
+      // Close to stage 1's count, which uses the field titles shown to the person.
+      for (const key of new Set([...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})])) {
+        fields++;
+        chars += key.length + shown(change.before?.[key]) + shown(change.after?.[key]);
+      }
+      if (fields > MAX_PREVIEW_FIELDS || chars > MAX_PREVIEW_CHARS) tooMuch('proposed a change that is too large to check on one screen.');
+      changes.push(change);
+    });
+    this.changes = changes;
+    this.tool = tool;
+    this.input = input;
+    this.name = gateway.manifest.name;
+    this.answered.promise.catch(() => {});
+  }
+
+  outcome(timeoutMs = TOOL_TIMEOUT_MS): Promise<ToolOutcome> {
+    const timer = setTimeout(() => this.fail('TOOL_TIMED_OUT', 'took too long and was stopped.'), timeoutMs);
+    return this.answered.promise.finally(() => { clearTimeout(timer); this.closed = true; });
+  }
+
+  fail(reason: string, what: string) {
+    this.answered.reject(new Refusal(reason, `${this.name} ${what} Nothing was saved.`));
+  }
+
+  override receive(text: string): string | undefined {
+    const message = parse(text);
+    if (message?.method === 'notifications/initialized') {
+      if (this.sent) return undefined;
+      this.sent = true;
+      return JSON.stringify({ jsonrpc: '2.0', id: this.token, method: 'tools/call', params: { name: this.tool.name, arguments: this.input } });
+    }
+    if (!message || 'method' in message) return super.receive(text);
+    if (this.sent && message.id === this.token) this.finish(isObject(message.result) ? message.result : { isError: true, content: [] });
+    return undefined;
+  }
+
+  private finish(result: JsonObject) {
+    const parts = Array.isArray(result.content) ? result.content : [];
+    const text = parts.map((p) => (isObject(p) && typeof p.text === 'string' ? p.text : '')).join('\n');
+    if (this.tooMuch) this.answered.reject(this.tooMuch);
+    else if (result.isError === true) this.fail('TOOL_FAILED', `could not finish ${toolLabel(this.tool)}: ${text.slice(0, 300)}.`);
+    else this.answered.resolve({ text, result, changes: this.changes });
+  }
+}
+
+const shown = (value: Json | undefined) => (value === undefined ? 0 : typeof value === 'string' ? value.length : JSON.stringify(value).length);
+const isObject = (value: unknown): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
+const reply = (id: Json, rest: object) => JSON.stringify({ jsonrpc: '2.0', id, ...rest });
+
+function parse(text: string): JsonObject | undefined {
+  if (text.length > MAX_MESSAGE) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    return isObject(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}

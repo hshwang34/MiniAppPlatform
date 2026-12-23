@@ -1,0 +1,56 @@
+{
+  "about": "Requests a mini-app page may send and what the platform must answer. The fake gateway and the Kotlin gateway should both pass these. '$name' in a reply saves a value, and in a request uses it. '*' accepts any value.",
+  "status": "provisional",
+  "dataTypes": [
+    {
+      "name": "mood", "title": "Mood",
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["day", "mood"],
+        "properties": { "day": { "type": "string", "minLength": 10, "maxLength": 10 }, "mood": { "enum": ["good", "bad"], "type": "string" } }
+      }
+    }
+  ],
+  "sessions": [
+    {
+      "name": "the app's own screen saves straight away", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "records/list", "params": { "type": "mood" } }, "result": { "records": [] } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "result": { "id": "$first", "type": "mood", "version": 1, "createdAt": "*", "data": { "day": "2026-01-01", "mood": "good" } } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-02", "mood": "bad" } } }, "result": { "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 1 } }, "result": { "records": [{ "id": "$second", "type": "mood", "version": 1, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-02", "mood": "bad" } }] }, "allowExtra": ["nextCursor"] },
+        { "send": { "method": "records/update", "params": { "id": "$first", "expectedVersion": 1, "data": { "day": "2026-01-01", "mood": "bad" } } }, "result": { "id": "$first", "type": "mood", "version": 2, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/update", "params": { "id": "$first", "expectedVersion": 1, "data": { "day": "2026-01-01", "mood": "good" } } }, "error": { "code": -32000, "reason": "RECORD_CHANGED" } },
+        { "send": { "method": "records/get", "params": { "id": "$first" } }, "result": { "id": "$first", "type": "mood", "version": 2, "createdAt": "*", "updatedAt": "*", "data": { "day": "2026-01-01", "mood": "bad" } } },
+        { "send": { "method": "records/delete", "params": { "id": "$first", "expectedVersion": 2 } }, "result": { "id": "$first", "type": "mood" } },
+        { "send": { "method": "records/get", "params": { "id": "$first" } }, "error": { "code": -32000, "reason": "RECORD_NOT_FOUND" } }
+      ]
+    },
+    {
+      "name": "wrong requests are refused", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "great" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good", "note": "x" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "other", "data": {} } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/create", "params": { "type": "mood" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 0 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/list", "params": { "type": "mood", "limit": 201 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "records/get", "params": { "id": 7 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "files/read", "params": {} }, "error": { "code": -32601 } }
+      ]
+    },
+    {
+      "name": "a read-only tool can't save", "as": "readOnlyTool",
+      "exchanges": [
+        { "send": { "method": "records/list", "params": { "type": "mood" } }, "result": { "records": [] } },
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "error": { "code": -32000, "reason": "TOOL_READ_ONLY" } }
+      ]
+    },
+    {
+      "name": "a changing tool only proposes", "as": "changingTool",
+      "exchanges": [
+        { "send": { "method": "records/create", "params": { "type": "mood", "data": { "day": "2026-01-01", "mood": "good" } } }, "result": { "id": "$new", "type": "mood", "version": 1, "createdAt": "*", "data": "*" } },
+        { "send": { "method": "records/list", "params": { "type": "mood" } }, "result": { "records": [] } }
+      ]
+    }
+  ]
+}
