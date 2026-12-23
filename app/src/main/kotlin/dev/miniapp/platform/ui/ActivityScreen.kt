@@ -92,12 +92,15 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
                         for (change in receipt.changes) Text("${change.kind.verb(future = false)} ${change.typeTitle}")
                         val who = when (receipt.actor) {
                             Actor.TOUCH -> "In the app"
-                            Actor.ASSISTANT -> "Assistant, with ${receipt.toolLabel}. You confirmed it"
+                            Actor.ASSISTANT -> "Assistant. You confirmed it"
                         }
                         val time = DateUtils.formatDateTime(
                             context, receipt.savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                         )
                         Text("$who · $time", style = MaterialTheme.typography.bodySmall)
+                        receipt.tool?.let {
+                            Text(it.describe(receipt.appName), style = MaterialTheme.typography.bodySmall)
+                        }
                         if (receipt.undoneAt != null) Text("Undone")
                         else TextButton(onClick = { model.undo(receipt) }) { Text("Undo") }
                     }

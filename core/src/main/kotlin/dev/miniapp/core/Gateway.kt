@@ -31,7 +31,7 @@ data class PendingChange(
     val changeId: String,
     val appId: String,
     val appName: String,
-    val toolLabel: String,
+    val tool: UsedTool,
     val changes: List<RecordChange>,
     /** The same changes, made safe to show. */
     val preview: List<ChangePreview>,
@@ -203,7 +203,7 @@ class Gateway(
         val writer = SavingWriter(
             scope, newId, clock, store,
             save = { tx, change ->
-                tx.save(app, newId(), Actor.TOUCH, toolLabel = null, changes = listOf(change))
+                tx.save(app, newId(), Actor.TOUCH, tool = null, changes = listOf(change))
             },
             saved = ::changed,
         )
@@ -226,8 +226,9 @@ class Gateway(
         val basic = manifest.basicTools.find { it.tool.name == toolName }
         val tool = basic?.tool ?: manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
+        val needsRead = tool.readOnly || basic?.needsRead == true
         val offBefore = store.transaction {
-            it.requireToolAccess(app, tool)
+            it.requireToolAccess(app, tool, needsRead)
             timesOff[appId] ?: TimesOff()
         }
         firstProblem(tool.inputSchema, arguments)?.let {
@@ -235,7 +236,9 @@ class Gateway(
         }
 
         val scope = AppScope(app, manifest, forAssistant = true)
-        val writer = if (tool.readOnly) null else StagingWriter(scope, newId, clock, store.readOnly)
+        val writer = if (tool.readOnly) null else {
+            StagingWriter(scope, newId, clock, store.readOnly, needsRead, platformTool = basic != null)
+        }
         val session = AppSession(scope, RecordReader(scope, store.readOnly), writer)
         val completed = try {
             if (basic != null) basic.run(session, arguments) else toolLock.withLock {
@@ -260,9 +263,10 @@ class Gateway(
         val changes = writer?.staged().orEmpty()
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
-            tx.requireToolAccess(app, tool)
+            tx.requireToolAccess(app, tool, needsRead)
             val off = timesOff[appId] ?: TimesOff()
-            val interrupted = if (tool.readOnly) off.read != offBefore.read else off.change != offBefore.change
+            val interrupted = needsRead && off.read != offBefore.read ||
+                !tool.readOnly && off.change != offBefore.change
             if (interrupted) refuse(
                 RefusalCode.ASSISTANT_ACCESS_CHANGED,
                 "Access to ${app.name} was turned off while this ran, so the result was dropped. Try again.",
@@ -278,7 +282,7 @@ class Gateway(
                 changeId = newId(),
                 appId = app.appId,
                 appName = app.name,
-                toolLabel = tool.label,
+                tool = UsedTool(tool.label, tool.provider),
                 changes = changes,
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
@@ -310,7 +314,7 @@ class Gateway(
                 )
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-                tx.save(app, changeId, Actor.ASSISTANT, change.toolLabel, change.changes).also {
+                tx.save(app, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -388,7 +392,7 @@ class Gateway(
         app: InstalledApp,
         changeId: String,
         actor: Actor,
-        toolLabel: String?,
+        tool: UsedTool?,
         changes: List<RecordChange>,
     ): Receipt {
         val now = clock.wallMillis()
@@ -411,7 +415,7 @@ class Gateway(
                 )
             }
         }
-        val receipt = Receipt(changeId, app.appId, app.name, actor, toolLabel, changes, savedAt = now)
+        val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {
             refuse(RefusalCode.LIMIT_REACHED, "This change is too large to save at once. Nothing was saved.")
         }
@@ -465,19 +469,25 @@ internal suspend fun ReadTransaction.requireRevision(appId: String, revision: St
     return app
 }
 
-private suspend fun ReadTransaction.requireToolAccess(app: InstalledApp, tool: Tool) {
+private suspend fun ReadTransaction.requireToolAccess(app: InstalledApp, tool: Tool, needsRead: Boolean) {
     requireRevision(app.appId, app.revision)
     val access = access(app.appId)
     if (tool.readOnly) {
         if (!access.read) throw assistantReadOff(app.name)
     } else {
         if (!access.change) throw assistantChangeOff(app.name)
+        if (needsRead && !access.read) throw changeNeedsRead(app.name)
     }
 }
 
 internal fun assistantReadOff(appName: String) = Refusal(
     RefusalCode.ASSISTANT_READ_OFF,
     "The assistant isn't allowed to read $appName. You can turn this on in Access.",
+)
+
+internal fun changeNeedsRead(appName: String) = Refusal(
+    RefusalCode.ASSISTANT_READ_OFF,
+    "Changing or deleting saved items also needs read access to $appName. You can turn this on in Access.",
 )
 
 internal fun assistantChangeOff(appName: String) = Refusal(

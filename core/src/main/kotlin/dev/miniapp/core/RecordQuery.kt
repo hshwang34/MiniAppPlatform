@@ -208,7 +208,7 @@ internal class RecordQuery(val type: DataType, arguments: JsonObject) {
         private const val SORT = "_sort"
         private const val ORDER = "_order"
         private const val LIMIT = "_limit"
-        private const val CURSOR = "_cursor"
+        private const val CURSOR = FoundItems.CURSOR
         private const val CREATED = "_created"
         private const val ASCENDING = "ascending"
         private const val DEFAULT_LIMIT = 20

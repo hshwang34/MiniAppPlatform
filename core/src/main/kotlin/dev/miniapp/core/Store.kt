@@ -51,13 +51,21 @@ data class Snapshot(val version: Long, val createdAt: Long, val data: JsonObject
 
 enum class Actor { TOUCH, ASSISTANT }
 
+/**
+ * The tool behind a change.
+ *
+ * @property provider null in receipts from before this was recorded.
+ */
+data class UsedTool(val label: String, val provider: ToolProvider?)
+
 /** Proof that a change was saved, holding everything needed to undo it. */
 data class Receipt(
     val changeId: String,
     val appId: String,
     val appName: String,
     val actor: Actor,
-    val toolLabel: String?,
+    /** Null for a change made in the app itself. */
+    val tool: UsedTool?,
     val changes: List<RecordChange>,
     val savedAt: Long,
     val undoneAt: Long? = null,
@@ -66,7 +74,7 @@ data class Receipt(
 
     val summary: ReceiptSummary
         get() = ReceiptSummary(
-            changeId, appId, appName, actor, toolLabel,
+            changeId, appId, appName, actor, tool,
             changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt,
         )
 }
@@ -80,7 +88,8 @@ data class ReceiptSummary(
     val appId: String,
     val appName: String,
     val actor: Actor,
-    val toolLabel: String?,
+    /** Null for a change made in the app itself. */
+    val tool: UsedTool?,
     val changes: List<ChangeLabel>,
     val savedAt: Long,
     val undoneAt: Long?,

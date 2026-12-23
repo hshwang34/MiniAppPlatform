@@ -115,7 +115,90 @@ class DataToolsTest {
         assertRefused(RefusalCode.RECORD_NOT_FOUND) { change(app, id, 1, "name" to "x") }
     }
 
+    @Test
+    fun `nothing can be added when a required field was never described`() {
+        val text = itemManifest().replace("""["name"]""", """["name", "size"]""")
+        assertEquals(listOf("find-item", "change-item", "delete-item"), platformTools(Manifest.parse(text)))
+    }
+
+    @Test
+    fun `the assistant's tool list says who provides each tool`() {
+        val claim = toolText("add", readOnly = false).replace(
+            "\"description\":", "\"title\":\"Basic tool\",\"description\":",
+        )
+        val list = manifest(tools = "[$claim]", basicTools = """["find"]""").toolList().map { it.jsonObject }
+        fun of(key: String) = list.map { it.getValue(key) }
+        assertEquals(listOf("find-item", "add"), of("name").map { it.jsonPrimitive.content })
+        val providers = of("_meta").map { it.jsonObject.getValue(Manifest.PROVIDER).jsonPrimitive.content }
+        assertEquals(listOf("platform", "app"), providers)
+        val descriptions = of("description").map { it.jsonPrimitive.content }
+        assertTrue(descriptions[0], descriptions[0].startsWith("Basic tool from the platform. Finds"))
+        assertTrue(descriptions[1], descriptions[1].startsWith("The mini-app's own tool. "))
+        assertTrue("inputSchema" in list[1] && "annotations" in list[1])
+    }
+
+    @Test
+    fun `Quick Log has one way to add an entry`() {
+        val tools = Manifest.parse(java.io.File("../miniapps/quick-log/manifest.json").readText()).offeredTools
+        assertEquals(
+            listOf("find-entry", "change-entry", "delete-entry", "latest_entry", "add_entry"),
+            tools.map { it.name },
+        )
+    }
+
     // Rules shared with every other tool
+
+    @Test
+    fun `without read access, changing and deleting say nothing about saved items`() = runTest {
+        val app = install()
+        val id = create(app, "Jacket", "price" to 80)
+        gateway.setAssistantAccess(app.appId, AssistantAccess(change = true))
+        val guesses = listOf<suspend () -> Unit>(
+            { change(app, id, 1, "price" to 80) },
+            { change(app, id, 1, "price" to 81) },
+            { change(app, id, 1, "price" to "cheap") },
+            { change(app, id, 7, "price" to 80) },
+            { change(app, "missing", 1, "price" to 80) },
+            { delete(app, id, 1) },
+            { delete(app, id, 7) },
+            { delete(app, "missing", 1) },
+        )
+        val answers = guesses.map { assertRefused(RefusalCode.ASSISTANT_READ_OFF) { it() }.message }.toSet()
+        assertEquals(1, answers.size)
+        assertTrue(answers.single(), "also needs read access" in answers.single())
+        propose { call(app, "add-item", "name" to "Adding needs no reading") }
+    }
+
+    @Test
+    fun `read access turned off before the item is looked up gives nothing away`() = runTest {
+        val app = install()
+        val id = create(app, "Jacket", "price" to 80)
+        val scope = AppScope(app, Manifest.parse(app.manifestText), forAssistant = true)
+        gateway.setAssistantAccess(app.appId, AssistantAccess(change = true))
+        // The writer checks for itself, whatever the gateway saw earlier.
+        val writer = StagingWriter(scope, { "id" }, clock, store.readOnly, needsRead = true, platformTool = true)
+        for (version in listOf(1L, 7L)) {
+            assertRefused(RefusalCode.ASSISTANT_READ_OFF) {
+                writer.change("item", id, version, arguments("price" to 80), emptySet())
+            }
+            assertRefused(RefusalCode.ASSISTANT_READ_OFF) { writer.delete(id, version, "item") }
+        }
+    }
+
+    @Test
+    fun `read access turned off during a change drops it, even if it is on again`() = runTest {
+        val app = install()
+        val id = create(app, "Jacket")
+        allow(app)
+        afterRead = { gateway.setAssistantAccess(app.appId, AssistantAccess(change = true)) }
+        assertRefused(RefusalCode.ASSISTANT_READ_OFF) { change(app, id, 1, "name" to "Coat") }
+        allow(app)
+        afterRead = {
+            gateway.setAssistantAccess(app.appId, AssistantAccess(change = true))
+            allow(app)
+        }
+        assertRefused(RefusalCode.ASSISTANT_ACCESS_CHANGED) { delete(app, id, 1) }
+    }
 
     @Test
     fun `finding needs read access and changing needs change access`() = runTest {
@@ -166,7 +249,9 @@ class DataToolsTest {
         assertEquals("Black jacket⟦U+200B⟧", change.preview.single().fields[0].after!!.text)
 
         val receipt = gateway.confirm(change.changeId)
-        assertEquals("Add Item", receipt.toolLabel)
+        assertEquals(UsedTool("Add Item", ToolProvider.PLATFORM), change.tool)
+        assertEquals(change.tool, receipt.tool)
+        assertEquals(change.tool, gateway.activity(app.appId).first().tool)
         assertEquals(Actor.ASSISTANT, receipt.actor)
         assertEquals(1, find(app).size)
         gateway.undo(change.changeId)
@@ -249,7 +334,15 @@ class DataToolsTest {
         val app = install()
         allow(app)
         val long = "x".repeat(StagingWriter.MAX_PREVIEW_CHARS)
-        assertRefused(RefusalCode.LIMIT_REACHED) { call(app, "add-item", "name" to long) }
+        val added = assertRefused(RefusalCode.LIMIT_REACHED) { call(app, "add-item", "name" to long) }
+        assertEquals(
+            "This Item is too long to approve here. You can add it in Closet. Nothing was saved.", added.message,
+        )
+        val id = create(app, long)
+        val changed = assertRefused(RefusalCode.LIMIT_REACHED) { change(app, id, 1, "price" to 1) }
+        assertTrue(changed.message, "You can edit it in Closet." in changed.message)
+        val deleted = assertRefused(RefusalCode.LIMIT_REACHED) { delete(app, id, 1) }
+        assertTrue(deleted.message, "You can delete it in Closet." in deleted.message)
     }
 
     // Finding
@@ -401,12 +494,32 @@ class DataToolsTest {
         create(app, "a\nPrice: 1\u202E")
         val outcome = call(app, "find-item") as ToolOutcome.Completed
         val item = outcome.found!!.items.single()
-        assertEquals("a⟦U+000A⟧Price: 1⟦U+202E⟧", item.fields.single().after!!.text)
+        assertEquals("a⟦U+000A⟧Price: 1⟦U+202E⟧", item.fields.single().text)
         assertEquals("change-item", outcome.found.changeTool)
         assertEquals("a\nPrice: 1\u202E", outcome.result.getValue("structuredContent").jsonObject.names().single())
         val text = outcome.result.getValue("content").jsonArray.single()
             .jsonObject.getValue("text").jsonPrimitive.content
         assertEquals("app text never mixes with the platform's words", "Found 1 item.", text)
+    }
+
+    @Test
+    fun `a found item with very much in it is shortened, and says by how much`() = runTest {
+        val app = install(open = true)
+        allow(app)
+        val undeclared = (1..2_000).map { "x$it" to "y" }.toTypedArray<Pair<String, Any>>()
+        clock.advance(1)
+        val text = "a".repeat(FoundItem.MAX_CHARACTERS - 1) + "\u202E" + "b".repeat(50)
+        writer(app).create("item", arguments(*undeclared, "name" to text))
+        val outcome = call(app, "find-item") as ToolOutcome.Completed
+        val item = outcome.found!!.items.single()
+        assertEquals(FoundItem.MAX_FIELDS, item.fields.size)
+        assertEquals(2_001 - FoundItem.MAX_FIELDS, item.moreFields)
+        val name = item.fields.first()
+        assertEquals("declared fields come first, and codes are never cut", "Name", name.name)
+        assertEquals("a".repeat(FoundItem.MAX_CHARACTERS - 1), name.text)
+        assertEquals("⟦U+202E⟧".length + 50, name.moreCharacters)
+        val record = outcome.result.getValue("structuredContent").jsonObject.getValue("records").jsonArray.single()
+        assertEquals("the assistant gets all of it", 2_001, record.jsonObject.getValue("data").jsonObject.size)
     }
 
     @Test
@@ -550,8 +663,10 @@ class DataToolsTest {
         versionCode: Int = 1,
         basicTools: String? = null,
         moreTypes: String = "",
+        open: Boolean = false,
     ): InstalledApp {
-        val text = itemManifest(id, name, versionCode, basicTools = basicTools, moreTypes = moreTypes)
+        val closed = itemManifest(id, name, versionCode, basicTools = basicTools, moreTypes = moreTypes)
+        val text = if (open) closed.replace(""""additionalProperties": false, """, "") else closed
         val bytes = TestPackage(text).build(signer)
         return gateway.install(PackageReader(listOf(signer.publicKey)).read(bytes.inputStream()))
     }

@@ -44,6 +44,8 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.PreviewField
 import dev.miniapp.core.PreviewValue
+import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
 import dev.miniapp.platform.ui.ConfirmSheet
 import java.util.concurrent.atomic.AtomicInteger
@@ -274,7 +276,8 @@ class ScreenTest {
     ) {
         val field = PreviewField("Note", before = null, after = PreviewValue(ValueKind.TEXT, text), changed = true)
         val change = PendingChange(
-            changeId = "1", appId = "1", appName = "Test", toolLabel = "Add", changes = emptyList(),
+            changeId = "1", appId = "1", appName = "Test", tool = UsedTool("Add", ToolProvider.APP),
+            changes = emptyList(),
             preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", listOf(field))),
             expiresAt = SystemClock.elapsedRealtime() + expiresIn, revision = "1",
         )

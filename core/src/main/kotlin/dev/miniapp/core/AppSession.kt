@@ -221,6 +221,10 @@ internal class StagingWriter(
     newId: () -> String,
     clock: Clock,
     private val store: ReadStore,
+    /** Set for a platform tool whose answers depend on saved data. */
+    private val needsRead: Boolean = false,
+    /** The platform's own tools explain their limits without blaming the app. */
+    private val platformTool: Boolean = false,
 ) : RecordWriter(scope, newId, clock) {
     private val lock = Mutex()
     private val staged = mutableListOf<RecordChange>()
@@ -243,6 +247,8 @@ internal class StagingWriter(
         val change = store.read { tx ->
             scope.requireLive(tx)
             if (!tx.access(scope.app.appId).change) throw assistantChangeOff(scope.app.name)
+            // Before the item is looked up, so that no answer says anything about it.
+            if (needsRead && !tx.access(scope.app.appId).read) throw changeNeedsRead(scope.app.name)
             plan(tx)
         }
         if (staged.any { it.recordId == change.recordId }) {
@@ -252,10 +258,22 @@ internal class StagingWriter(
         previewFields += preview.fields.size
         previewChars += preview.length
         if (previewFields > MAX_PREVIEW_FIELDS || previewChars > MAX_PREVIEW_CHARS) {
-            refuseAll("${scope.app.name} proposed a change that is too large to check on one screen.")
+            refuseAll(
+                if (platformTool) tooLongHere(change)
+                else "${scope.app.name} proposed a change that is too large to check on one screen.",
+            )
         }
         staged += change
         change
+    }
+
+    private fun tooLongHere(change: RecordChange): String {
+        val verb = when (change.kind) {
+            ChangeKind.CREATE -> "add"
+            ChangeKind.UPDATE -> "edit"
+            ChangeKind.DELETE -> "delete"
+        }
+        return "This ${change.typeTitle} is too long to approve here. You can $verb it in ${scope.app.name}."
     }
 
     private fun refuseAll(reason: String): Nothing =

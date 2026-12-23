@@ -59,6 +59,7 @@ import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolInput
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
@@ -113,18 +114,18 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
         CommandState(it.apps, it.appId, tool, typed = mapOf("_id" to item.id, "_version" to "${item.version}"))
     }
 
-    fun nextPage(cursor: String) {
-        type("_cursor", cursor)
-        run()
+    /** The next page belongs to the search as it was, so changing a filter takes Next page away. */
+    fun type(input: String, text: String) = state.update {
+        it.copy(typed = it.typed + (input to text), found = it.found?.copy(nextCursor = null))
     }
 
-    fun type(input: String, text: String) = state.update { it.copy(typed = it.typed + (input to text)) }
-
-    fun run() = busy {
+    /** @param cursor only for this one run, so it never stays behind in the inputs. */
+    fun run(cursor: String? = null) = busy {
         val current = state.value
         val appId = current.appId ?: return@busy
         val tool = current.tool ?: return@busy
-        when (val outcome = gateway.callTool(appId, tool.name, tool.argumentsFrom(current.typed))) {
+        val typed = if (cursor == null) current.typed else current.typed + (FoundItems.CURSOR to cursor)
+        when (val outcome = gateway.callTool(appId, tool.name, tool.argumentsFrom(typed))) {
             is ToolOutcome.NeedsConfirmation -> state.update { it.copy(waiting = outcome.change) }
             // Only what a real assistant would get, so this screen shows the true limits of its access.
             is ToolOutcome.Completed ->
@@ -199,7 +200,7 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
             }
             state.tool?.let { tool ->
                 item { Text(tool.description) }
-                items(tool.inputs) { input ->
+                items(tool.inputs.filter { it.name != FoundItems.CURSOR }) { input ->
                     InputField(input, state.typed[input.name].orEmpty()) { model.type(input.name, it) }
                 }
                 item {
@@ -212,7 +213,7 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
             state.result?.let { item { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(16.dp)) } } }
             state.found?.let { found ->
                 items(found.items) { FoundCard(it, found, model::use) }
-                found.nextCursor?.let { item { TextButton(onClick = { model.nextPage(it) }) { Text("Next page") } } }
+                found.nextCursor?.let { item { TextButton(onClick = { model.run(it) }) { Text("Next page") } } }
             }
         }
     }
@@ -241,7 +242,11 @@ private fun <T> Choices(
 private fun FoundCard(item: FoundItem, found: FoundItems, use: (FoundItem, String) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (field in item.fields) Labelled(field.name, field.after?.text.orEmpty())
+            for (field in item.fields) {
+                Labelled(field.name, field.text)
+                if (field.moreCharacters > 0) Text("${field.moreCharacters} more characters are not shown.")
+            }
+            if (item.moreFields > 0) Text("${item.moreFields} more fields are not shown.")
             Row {
                 found.changeTool?.let { tool -> TextButton(onClick = { use(item, tool) }) { Text("Change") } }
                 found.deleteTool?.let { tool -> TextButton(onClick = { use(item, tool) }) { Text("Delete") } }
@@ -296,6 +301,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
     ModalBottomSheet(onDismissRequest = onCancel, sheetState = sheet) {
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Change ${change.appName}?", style = MaterialTheme.typography.titleLarge)
+            Text(change.tool.describe(change.appName))
             LazyColumn(
                 Modifier.weight(1f, fill = false).testTag("changes"),
                 state = list,
@@ -397,6 +403,13 @@ private fun Labelled(label: String, text: String) {
             style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
         )
     }
+}
+
+/** Who provides the tool comes first, because the rest of an app's tool title is the app's own text. */
+fun UsedTool.describe(appName: String) = when (provider) {
+    ToolProvider.PLATFORM -> "Basic tool: $label"
+    ToolProvider.APP -> "Tool from $appName: $label"
+    null -> "Tool: $label" // Saved before the platform kept track of this.
 }
 
 fun ChangeKind.verb(future: Boolean) = when (this) {

@@ -1,5 +1,7 @@
 package dev.miniapp.platform
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
 import dev.miniapp.core.InstalledApp
@@ -7,6 +9,8 @@ import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.UsedTool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -70,6 +74,41 @@ class RoomStoreTest {
     }
 
     @Test
+    fun receiptsRememberWhoProvidedTheTool() = runBlocking<Unit> {
+        putApp("a")
+        for (provider in listOf(ToolProvider.PLATFORM, ToolProvider.APP, null)) {
+            val saved = receipt("a", "$provider").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add", provider))
+            store.transaction { it.addReceipt(saved) }
+            assertEquals(saved, store.read { it.receipt("$provider") })
+            assertEquals(saved.tool, store.read { it.receiptSummaries("a", 1) }.single().tool)
+        }
+    }
+
+    @Test
+    fun receiptsFromVersionOneStillLoad() = runBlocking<Unit> {
+        val name = "upgrade-test.db"
+        platform.context.deleteDatabase(name)
+        val old = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add entry", null))
+        TestPlatform(name).use { current ->
+            current.store.transaction {
+                it.putApp(InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0))
+                it.addReceipt(old)
+            }
+        }
+        // Turns the file back into what version 1 made: the same tables without the new column.
+        BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+            file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
+            file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_1'")
+            file.execSQL("PRAGMA user_version = 1")
+        }
+        TestPlatform(name).use { upgraded ->
+            assertEquals(old, upgraded.store.read { it.receipt("a1") })
+            assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
+        }
+        platform.context.deleteDatabase(name)
+    }
+
+    @Test
     fun recordsPageByTimeAndId() = runBlocking<Unit> {
         putApp("a")
         val times = mapOf("1" to 5L, "2" to 5L, "3" to 5L, "4" to 9L, "5" to 1L)
@@ -123,4 +162,9 @@ class RoomStoreTest {
 
     private fun receipt(appId: String, changeId: String) =
         Receipt(changeId, appId, appId, Actor.TOUCH, null, emptyList(), savedAt = 0)
+
+    private companion object {
+        /** The identity hash in schemas/dev.miniapp.platform.data.PlatformDatabase/1.json. */
+        const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
+    }
 }

@@ -19,8 +19,21 @@ enum class BasicAction {
     @SerialName("delete") DELETE,
 }
 
-/** One saved item, made safe to show. */
-data class FoundItem(val id: String, val version: Long, val fields: List<PreviewField>)
+/**
+ * One saved item, made safe to show and short enough for a list.
+ *
+ * @property moreFields how many fields are left out.
+ */
+data class FoundItem(val id: String, val version: Long, val fields: List<FoundField>, val moreFields: Int) {
+    companion object {
+        const val MAX_FIELDS = 12
+        const val MAX_CHARACTERS = 300
+        internal const val MAX_NAME_CHARACTERS = 60
+    }
+}
+
+/** @property moreCharacters how much of [text] is left out. */
+data class FoundField(val name: String, val text: String, val moreCharacters: Int)
 
 /**
  * What a find tool found, for showing to the person. The names of the tools that can change or delete
@@ -32,7 +45,12 @@ data class FoundItems(
     val changed: Boolean,
     val changeTool: String?,
     val deleteTool: String?,
-)
+) {
+    companion object {
+        /** The input that takes [nextCursor]. */
+        const val CURSOR = "_cursor"
+    }
+}
 
 /**
  * A tool the gateway provides for one of an app's data types. It never starts the app's code.
@@ -68,6 +86,9 @@ internal class BasicTool private constructor(private val type: DataType, private
         provider = ToolProvider.PLATFORM,
     )
 
+    /** A change or deletion is based on a saved item, and its refusals would reveal what that item holds. */
+    val needsRead = action != BasicAction.ADD
+
     /** Changes are staged in the [session], as with any other tool. Only a find has a result. */
     suspend fun run(session: AppSession, arguments: JsonObject): ToolOutcome.Completed {
         when (action) {
@@ -101,11 +122,12 @@ internal class BasicTool private constructor(private val type: DataType, private
             put("structuredContent", page.toJson())
         }
         val items = page.records.map { record ->
-            val shown = RecordChange(
-                ChangeKind.CREATE, record.id, type.name, type.title,
-                after = Snapshot(record.version, record.createdAt, record.data),
+            // An item can hold thousands of fields that the app never declared. Those come last.
+            val (declared, others) = record.data.entries.partition { it.key in type.properties }
+            val first = (declared + others).take(FoundItem.MAX_FIELDS).associate { it.toPair() }
+            FoundItem(
+                record.id, record.version, shown(record, JsonObject(first)), record.data.size - first.size,
             )
-            FoundItem(record.id, record.version, shown.preview(type).fields)
         }
         return ToolOutcome.Completed(
             result,
@@ -115,6 +137,15 @@ internal class BasicTool private constructor(private val type: DataType, private
                 deleteTool = name(type, BasicAction.DELETE).takeIf { BasicAction.DELETE in type.basicTools },
             ),
         )
+    }
+
+    private fun shown(record: Record, data: JsonObject): List<FoundField> = RecordChange(
+        ChangeKind.CREATE, record.id, type.name, type.title,
+        after = Snapshot(record.version, record.createdAt, data),
+    ).preview(type).fields.map { field ->
+        val text = field.after?.text.orEmpty()
+        val start = text.start(FoundItem.MAX_CHARACTERS)
+        FoundField(field.name.start(FoundItem.MAX_NAME_CHARACTERS), start, text.length - start.length)
     }
 
     private fun JsonObject.id() = (getValue(ID) as JsonPrimitive).content
@@ -128,15 +159,18 @@ internal class BasicTool private constructor(private val type: DataType, private
         fun of(manifest: Manifest): List<BasicTool> =
             if (manifest.access.none { it.capability == Manifest.RECORDS }) emptyList()
             else manifest.dataTypes.flatMap { type ->
-                BasicAction.entries.filter { it in type.basicTools }.map { BasicTool(type, it) }
+                BasicAction.entries.filter { it in type.basicTools && isPossible(type, it) }.map { BasicTool(type, it) }
             }
+
+        /** Nothing can be added when a required field was never described, because it can't be filled in. */
+        private fun isPossible(type: DataType, action: BasicAction) =
+            action != BasicAction.ADD || type.properties.keys.containsAll(type.required)
 
         /** An app's own tool names can't contain a hyphen, so these never clash with one. */
         private fun name(type: DataType, action: BasicAction) = "${action.name.lowercase()}-${type.name}"
 
         private fun changeSchema(type: DataType): JsonObject {
-            val required = (type.schema["required"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }
-            val optional = type.properties.keys - required.toSet()
+            val optional = type.properties.keys - type.required
             val remove = if (optional.isEmpty()) emptyMap() else mapOf(
                 REMOVE to buildJsonObject {
                     put("type", "array")

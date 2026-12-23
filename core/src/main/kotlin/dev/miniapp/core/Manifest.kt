@@ -8,9 +8,13 @@ import io.github.optimumcode.json.schema.ValidationError
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.put
 
 @Serializable
 data class Manifest(
@@ -28,6 +32,20 @@ data class Manifest(
     /** Everything the assistant can call: the platform's tools for this app's data, then the app's own. */
     val offeredTools: List<Tool> get() = basicTools.map { it.tool } + tools
 
+    /**
+     * The same tools as an MCP tool list, for the assistant. Each one starts with who provides it, in the
+     * platform's words and before any text from the app.
+     */
+    fun toolList(): JsonArray = JsonArray(
+        offeredTools.map { tool ->
+            val platform = tool.provider == ToolProvider.PLATFORM
+            val from = if (platform) "Basic tool from the platform." else "The mini-app's own tool."
+            val shape = json.encodeToJsonElement(tool.copy(description = "$from ${tool.description}")) as JsonObject
+            val meta = buildJsonObject { put(PROVIDER, if (platform) "platform" else "app") }
+            JsonObject(shape + ("_meta" to meta))
+        },
+    )
+
     fun tool(name: String): Tool? = offeredTools.find { it.name == name }
 
     fun dataType(name: String): DataType? = dataTypes.find { it.name == name }
@@ -38,6 +56,7 @@ data class Manifest(
 
     companion object {
         const val RECORDS = "records"
+        const val PROVIDER = "dev.miniapp/provider"
         private const val MAX_CHARS = 256 * 1024
 
         private val format: JsonSchema by lazy {
@@ -75,11 +94,17 @@ data class DataType(
     val name: String,
     val title: String,
     val schema: JsonObject,
-    /** What the platform may offer for this data without running the app. */
+    /**
+     * What the platform may offer for this data without running the app. An app with its own tool for one
+     * of these actions should leave that action out, so that the assistant sees only one way to do it.
+     */
     val basicTools: Set<BasicAction> = BasicAction.entries.toSet(),
 ) {
     internal val properties: Map<String, JsonObject>
         get() = (schema["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
+
+    internal val required: Set<String>
+        get() = (schema["required"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }.toSet()
 }
 
 enum class ToolProvider { PLATFORM, APP }
