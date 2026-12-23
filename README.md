@@ -46,7 +46,7 @@ A release build trusts no key yet, so it cannot install packages.
 ./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
 ```
 
-The second command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. The debug and release builds have none, and the build fails if that changes.
+The second command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
 
 ## Layout
 

@@ -62,9 +62,15 @@ None. The product rules above are proposals that approval would accept.
 ## Engineering decisions
 - **No internet permission.** The Android app does not ask for it, so no mini-app can open a connection. The build fails if a library adds it. This is the only boundary kept by Android itself.
 - **WebRTC guard.** A content security policy does not stop WebRTC, so a script removes it before the app's code runs, and frames that could bring it back are blocked. This is a guard in JavaScript, not a boundary. Before the platform app ever gets internet access, mini-apps need a stronger separation.
+- **Browser storage guard.** The same script removes IndexedDB, the Cache API, the private file system and similar storage, because they would get around the limits below. This is also a guard in JavaScript, not a boundary. Anything stored under a page's origin is deleted when the page closes.
+- **One page at a time.** A script in an endless loop outlives its WebView, so closing a page ends the process that runs it. Pages can share that process, so a tool call pauses an open mini-app screen, which then offers to try again.
+- **Only `/index.html` opens as a page.** Other packaged HTML files are not checked for frames at install.
 - **One origin per app, and a new one per tool call.** A tool cannot pass data to the app's own screen, which would get around confirmation.
 - **Waiting changes stay in memory.** They cannot outlive the app process. Expiry uses a clock the person cannot change.
 - **Read-only tools get no write handle.** Changing tools get one that only collects changes, and those are dropped unless the tool finishes.
+- **Previews show what will be saved, made safe to read.** Invisible, direction and line-break characters appear as a code such as `⟦U+200B⟧`. Joiners stay where emoji and scripts such as Persian and Hindi need them, unless they are the only difference between the old and the new value. Fields show the app's titles, or the keys if two titles look the same.
+- **A proposal must be small enough to check:** 20 items, 60 fields and 10,000 characters. A larger one is refused, never shortened.
+- **Turning access off drops running work,** even if access is on again when the tool finishes.
 - **App-written results need read access.** Without it, the assistant gets a fixed message, because the app could put its data in any text.
 - **Limits per app:** 10,000 records, 8 MB of records, and a history of 200 changes or 2 MB. The oldest history goes first and can then no longer be undone.
 - **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
