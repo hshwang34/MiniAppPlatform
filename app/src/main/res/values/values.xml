@@ -5,5 +5,6 @@
     <style name="Theme.Platform" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/board</item>
     </style>
 </resources>
