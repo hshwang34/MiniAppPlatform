@@ -269,6 +269,25 @@ class ScreenTest {
     }
 
     @Test
+    fun oneMessageTellsWhereChangesWereTurnedOff() = runBlocking<Unit> {
+        fillBoard()
+        // What the upgrade leaves behind. RoomStoreTest runs the upgrade itself.
+        for (name in BOARD.take(2)) app.database().useWriterConnection {
+            it.executeSQL("INSERT INTO access VALUES ('$name', 1, 0, 1)")
+        }
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        launch()
+        waitForPart("changes are off in Life in Pixels and Sound Diary until you allow them again")
+        waitForPart("saves at once, deletions included")
+        click("Allow changes")
+        withTimeout(TIMEOUT) { while (gateway.changesTurnedOff().isNotEmpty()) delay(50) }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Allow changes").size() == 0 }
+        assertEquals(
+            listOf(true, true, false), BOARD.map { gateway.assistantAccess(it).change },
+        )
+    }
+
+    @Test
     fun theBoardShowsOneWideTileAboveTwoSmallOnes() = runBlocking<Unit> {
         fillBoard()
         launch()

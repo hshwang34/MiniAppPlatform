@@ -47,16 +47,21 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.rows
+import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Size
+import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.R
+import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.install.Installer
 import java.io.IOException
 import javax.inject.Inject
@@ -74,10 +79,20 @@ class LibraryViewModel @Inject constructor(
     val apps = MutableStateFlow<List<BoardApp>?>(null)
     val installing = MutableStateFlow(false)
 
+    /** Where an upgrade turned changes by the assistant off, until the person decides. */
+    val changesOff = MutableStateFlow<List<InstalledApp>>(emptyList())
+
     init {
         gateway.version.onEach {
-            attempt { apps.value = gateway.board() }
+            attempt {
+                apps.value = gateway.board()
+                changesOff.value = gateway.changesTurnedOff()
+            }
          }.launchIn(viewModelScope)
+    }
+
+    fun answerAboutChanges(allow: Boolean) = changesOff.value.map { it.appId }.let { shown ->
+        attempt { gateway.answerAboutChanges(shown, allow) }
     }
 
     fun install(file: Uri) {
@@ -102,12 +117,14 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val apps by model.apps.collectAsStateWithLifecycle()
     val installing by model.installing.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val changesOff by model.changesOff.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var studioMissing by rememberSaveable { mutableStateOf(false) }
     // Package files have no registered type, so the picker shows every file.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
     }
+    val askForNotices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val list = rememberLazyListState()
     // A message is at the top, and nobody would see it from further down.
     LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) list.scrollToItem(0) }
@@ -144,6 +161,13 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
                     ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
                 }
                 if (problem != null) item { ProblemCard(problem, model::dismissProblem) }
+                if (changesOff.isNotEmpty()) item {
+                    ChangesOffCard(changesOff.map { it.name }) { allow ->
+                        model.answerAboutChanges(allow)
+                        // As in Access, because each change is then told with a notice.
+                        if (allow) ChangeNotices.missingPermission(context)?.let(askForNotices::launch)
+                    }
+                }
                 if (apps?.isEmpty() == true) item { Text("No mini-apps yet. Install one from a .miniapp file.") }
                 items(apps.orEmpty().rows(across * TileSize.SMALL.columns), key = { it.first().app.appId }) { row ->
                     // Every tile is as high as the highest one in its row.
@@ -172,6 +196,23 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
         }
     }
 }
+
+/** One message for all apps. It says what the person agrees to now, because that is not what they agreed to before. */
+@Composable
+private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = Panel {
+    Heading("The assistant can't make changes now", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "It used to ask you before each change. Now it saves at once, deletions included, and you can undo it. " +
+            "So changes are off in ${inOneLine(names)} until you allow them again.",
+        Modifier.padding(vertical = Space.S.dp),
+    )
+    SmallButton("Allow changes", { onAnswer(true) })
+    SmallButton("Keep off", { onAnswer(false) })
+    Support("You can choose for each app under Access.")
+}
+
+private fun inOneLine(names: List<String>) =
+    if (names.size == 1) names.single() else names.dropLast(1).joinToString() + " and " + names.last()
 
 private val GAP = Space.M.dp
 
