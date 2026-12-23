@@ -90,7 +90,7 @@ internal fun StudioChat(
         Column(Modifier.imePadding()) {
             TopBar(if (conversation.items.isEmpty()) "New app" else project.title, model.isPractice, onBack)
             Thread(model, project, conversation, install, onOpenApp, Modifier.weight(1f))
-            Composer(model, dictation, conversation)
+            Composer(model, dictation, conversation, project.draft.photos)
         }
     }
     (install as? InstallState.Asking)?.let { InstallSheet(it.app, it.madeElsewhere, model::confirmInstall, model::closeInstall) }
@@ -165,7 +165,16 @@ private fun Working(conversation: Conversation, onStop: () -> Unit) = Column(
 }
 
 @Composable
-private fun Composer(model: StudioModel, dictation: Dictation, conversation: Conversation) {
+private fun Composer(
+    model: StudioModel,
+    dictation: Dictation,
+    conversation: Conversation,
+    photos: List<String>,
+) {
+    val resolver = LocalContext.current.contentResolver
+    val adding by model.addingPhotos.collectAsStateWithLifecycle()
+    val photoProblem by model.photoProblem.collectAsStateWithLifecycle()
+    val hasWords = model.message.text.isNotBlank()
     val link by model.sync.link.collectAsStateWithLifecycle()
     val notice by model.sync.notice.collectAsStateWithLifecycle()
     val storageFailed by model.storageFailed.collectAsStateWithLifecycle()
@@ -208,19 +217,20 @@ private fun Composer(model: StudioModel, dictation: Dictation, conversation: Con
             Listening(it, model.message.text.toString(), dictation.service, dictation::stop)
             return@Column
         }
+        DraftPhotos(model, photos, adding, hasWords)
+        photoProblem?.let { Support(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
         MessageField(model, conversation)
         Row(verticalAlignment = Alignment.CenterVertically) {
+            AddPhotosButton(enabled = !adding && photos.size < MAX_PHOTOS) { model.addPhotos(it, resolver) }
             DictateButton(dictation, model::addWords)
             Box(Modifier.weight(1f))
             IconAction(
                 R.drawable.ic_studio_send, "Send",
-                enabled = conversation.canWrite && message(model).isNotBlank(), onClick = model::send,
+                enabled = conversation.canWrite && hasWords && !adding, onClick = model::send,
             )
         }
     }
 }
-
-private fun message(model: StudioModel): CharSequence = model.message.text
 
 private val Notice.words
     get() = when (this) {

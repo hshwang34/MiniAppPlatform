@@ -1,6 +1,8 @@
 package dev.miniapp.studio
 
+import android.content.ContentResolver
 import android.graphics.ImageDecoder
+import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
@@ -64,6 +66,9 @@ internal class StudioModel(
     val message = TextFieldState()
     val install = MutableStateFlow<InstallState>(InstallState.Idle)
 
+    val addingPhotos = MutableStateFlow(false)
+    val photoProblem = MutableStateFlow<String?>(null)
+
     /** True once something could not be written. What is on the screen may then be newer than what is kept. */
     val storageFailed = MutableStateFlow(false)
     private val onFailure = CoroutineExceptionHandler { _, problem ->
@@ -107,8 +112,47 @@ internal class StudioModel(
         message.setTextAndPlaceCursorAtEnd(text.take(MAX_TEXT))
     }
 
+    /** Adds as many as there is room for. Only the smaller copies are kept. */
+    fun addPhotos(uris: List<Uri>, resolver: ContentResolver) {
+        if (uris.isEmpty() || addingPhotos.value) return
+        addingPhotos.value = true
+        photoProblem.value = null
+        saving.launch {
+            try {
+                val room = MAX_PHOTOS - store.read(key).draft.photos.size
+                var unreadable = 0
+                for (uri in uris.take(room)) {
+                    val jpeg = try {
+                        readPhoto(resolver, uri)
+                    } catch (_: IOException) {
+                        unreadable++
+                        continue
+                    }
+                    val name = store.addPhoto(key, jpeg)
+                    store.update(key) {
+                        it.copy(draft = it.draft.copy(photos = (it.draft.photos + name).take(MAX_PHOTOS)))
+                    }
+                }
+                photoProblem.value = when {
+                    unreadable > 0 -> "Some photos couldn't be read, so they weren't added."
+                    uris.size > room -> "Only $MAX_PHOTOS photos fit in one message."
+                    else -> null
+                }
+            } finally {
+                addingPhotos.value = false
+            }
+        }
+    }
+
+    fun removePhoto(name: String) {
+        photoProblem.value = null
+        saving.launch { store.update(key) { it.copy(draft = it.draft.copy(photos = it.draft.photos - name)) } }
+    }
+
     /** Only ever called by the Send button. */
     fun send() {
+        if (addingPhotos.value) return
+        photoProblem.value = null
         val text = message.text.toString().trim().take(MAX_TEXT)
         if (text.isEmpty()) return
         saving.launch {
