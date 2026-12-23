@@ -182,7 +182,11 @@ private fun AppTile(item: BoardApp, onOpen: () -> Unit, onAccess: () -> Unit) = 
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
-    Column(Modifier.heightIn(min = if (item.size == TileSize.WIDE) 168.dp else 120.dp).padding(start = Space.L.dp, top = Space.L.dp)) {
+    Column(
+        Modifier.heightIn(min = if (item.size == TileSize.WIDE) 168.dp else 120.dp)
+            .padding(start = Space.L.dp, top = Space.L.dp),
+        Arrangement.SpaceBetween,
+    ) {
         Column(Modifier.padding(end = Space.L.dp)) {
             Text(item.app.name, style = MaterialTheme.typography.titleMedium)
             Support(

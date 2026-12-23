@@ -274,6 +274,8 @@ class ScreenTest {
         assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && wide.right == right.right)
         assertEquals(left.top, right.top)
         assertTrue(wide.bottom < left.top && left.right < right.left)
+        val access = compose.onNode(hasContentDescription("Access for ${BOARD[0]}")).fetchSemanticsNode().boundsInRoot
+        assertEquals("Access is not in the tile's corner", wide.bottom to wide.right, access.bottom to access.right)
     }
 
     @Test
