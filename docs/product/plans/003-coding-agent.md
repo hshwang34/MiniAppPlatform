@@ -145,6 +145,7 @@ Nothing outside `agent/` imports a vendor package. A third implementation, `Scri
 | `CLAUDE_CONFIG_DIR` | Inside the run folder | Separate sessions and settings |
 | `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` | `1` | One run can't influence another. Less traffic |
 | `CLAUDE_CODE_MAX_OUTPUT_TOKENS` | The relay's limit, 16,000 | The program asks for 128,000 by default, and the relay would refuse that |
+| `ENABLE_TOOL_SEARCH` | `false` | Tool search sends tool references, which the relay refuses |
 | `spawnClaudeCodeProcess` | Starts the program inside sandbox-runtime | See section 5 |
 | `maxTurns`, `maxBudgetUsd`, `abortController`, `resume` | From the job | Limits and repair rounds |
 

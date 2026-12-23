@@ -1,8 +1,9 @@
 // Runs the Claude Agent SDK's program inside the sandbox.
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createSdkMcpServer, query, tool } from '@anthropic-ai/claude-agent-sdk';
 import { prepare } from './sandbox.mjs';
@@ -14,6 +15,9 @@ const program = createRequire(import.meta.url)
 export const MODEL = 'claude-opus-5-6';
 /** Every request reserves the price of this many output tokens. This task needs far fewer. */
 export const MAX_OUTPUT_TOKENS = 4000;
+
+/** The agent program sends this path to the API, so it must not be in the home folder, which holds the user name. */
+export const newRunFolder = () => mkdtempSync(join(realpathSync(tmpdir()), 'miniapp-trial-'));
 
 /** Uses the scripted API in `upstream`, or the relay that `openRelay` starts for the throwaway key it is given. */
 export async function runAgent({ run, prompt, upstream, openRelay, abortController, maxTurns = 12, maxBudgetUsd = 0.5, sandboxed = true, onSpawn }) {
@@ -52,6 +56,7 @@ export async function runAgent({ run, prompt, upstream, openRelay, abortControll
         env: {
           PATH: '/usr/bin:/bin', HOME: state, TMPDIR: tmp, RUN_TMP: tmp, CLAUDE_CODE_TMPDIR: tmp, CLAUDE_CONFIG_DIR: state,
           ANTHROPIC_BASE_URL: `http://127.0.0.1:${relay.port}`, ANTHROPIC_API_KEY: token,
+          ENABLE_TOOL_SEARCH: 'false', // The relay refuses tool references.
           CLAUDE_CODE_MAX_OUTPUT_TOKENS: String(MAX_OUTPUT_TOKENS),
           CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
         },

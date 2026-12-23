@@ -6,7 +6,7 @@ Task 1 of the [stage 2 plan](../../docs/product/plans/003-coding-agent.md). It a
 
 ## Run it
 
-Needs macOS and Node 24.16 or later.
+Needs macOS, with Node 24.16 or later as the active version.
 
 ```bash
 npm ci --ignore-scripts
@@ -51,5 +51,5 @@ Each attack marked "yes" also ran without the sandbox and succeeded there, so a 
 - macOS keychain items that are not stored in a keychain file.
 - The test browser, which runs outside this sandbox.
 - Linux, Intel Macs and other macOS versions.
-- **The run folder's full path goes to the API.** If it is in the home folder, it includes the Mac user name.
+- **The run folder's full path goes to the API.** `npm run live` therefore uses the system's temporary folder, and a test checks that no request holds the home folder or the Mac user name.
 - `npm audit` reports a memory problem in the zod version inside sandbox-runtime 0.0.84, with no fix yet. From its description it needs oversized input. The builder writes the settings zod checks here, not generated code.

@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
-import { homedir } from 'node:os';
+import { homedir, userInfo } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { Budget } from '../../builder/src/budget.ts';
 import { startRelay } from '../../builder/src/relay.ts';
-import { MAX_OUTPUT_TOKENS, MODEL, runAgent } from './agent.mjs';
+import { MAX_OUTPUT_TOKENS, MODEL, newRunFolder, runAgent } from './agent.mjs';
 import { scriptedApi, startScriptedRelay } from './relay.mjs';
 import { closeSandbox, prepare } from './sandbox.mjs';
 
@@ -190,7 +190,8 @@ test('the agent program works inside the sandbox and stays inside', async () => 
 
 // The same setup as live.mjs, with a scripted API behind the builder's relay in place of the real one.
 test('the agent program works through the builder\'s relay with a $0.50 budget', async (t) => {
-  const run = folder('budget');
+  const run = newRunFolder();
+  t.after(() => rmSync(run, { recursive: true, force: true }));
   const api = await startScriptedRelay({ token: 'scripted', upstream: scriptedApi([
     { name: 'Write', input: { file_path: join(run, 'work', 'hello.txt'), content: 'made through the relay' } }, { name: 'mcp__host__check_app', input: {} },
   ]) });
@@ -209,6 +210,11 @@ test('the agent program works through the builder\'s relay with a $0.50 budget',
   assert.equal(readFileSync(join(run, 'work', 'hello.txt'), 'utf8'), 'made through the relay');
   const sent = api.seen.filter((r) => !r.path.includes('count_tokens')).map((r) => JSON.parse(r.body));
   assert.deepEqual([...new Set(sent.map((r) => r.max_tokens))], [MAX_OUTPUT_TOKENS]);
+  for (const { body } of api.seen) {
+    for (const name of [homedir(), userInfo().username, here]) assert.ok(!body.includes(name), 'a request names the person or their folders');
+    assert.doesNotMatch(body, /tool_reference|defer_loading/);
+  }
+  assert.ok(api.seen.some((r) => r.body.includes(run)), 'control: the run folder itself is sent');
   assert.equal(budget.refused, false);
   assert.ok(budget.spentUsd > 0 && budget.spentUsd < 0.01, `${budget.spentUsd}`);
   console.log('request sizes in bytes', api.seen.map((r) => `${r.path} ${r.body.length}`), 'spent', budget.spentUsd);
