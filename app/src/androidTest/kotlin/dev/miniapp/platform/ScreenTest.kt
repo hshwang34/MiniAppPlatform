@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -25,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeUp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.room3.executeSQL
@@ -144,6 +146,19 @@ class ScreenTest {
         showSheet(text = "long ".repeat(1_800), expiresIn = 60_000)
         compose.onNodeWithText("Confirm").assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    @Test
+    fun confirmWaitsUntilEverythingHasBeenOnScreen() {
+        val confirmed = AtomicInteger()
+        showSheet(text = "long ".repeat(400), expiresIn = 60_000, confirmed)
+        compose.onNodeWithText("1 change: 1 added").assertIsDisplayed()
+        waitFor("Scroll to the end to confirm.")
+        compose.onNodeWithText("Confirm").assertIsNotEnabled().performClick()
+        assertEquals(0, confirmed.get())
+        repeat(12) { compose.onNodeWithTag("changes").performTouchInput { swipeUp(durationMillis = 100) } }
+        click("Confirm")
+        assertEquals(1, confirmed.get())
     }
 
     @Test

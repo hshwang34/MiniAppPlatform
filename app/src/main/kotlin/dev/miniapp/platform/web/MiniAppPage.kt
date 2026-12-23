@@ -134,10 +134,12 @@ class MiniAppPage private constructor(
     }
 
     private fun finish() {
-        if (!gone.complete(Unit)) return
+        if (gone.isCompleted) return
         if (live === this) live = null
         view.destroy()
         BrowserStorage.delete(storage, origin)
+        // Last, because a waiting open() continues inside this call and must not find this page still live.
+        gone.complete(Unit)
     }
 
     // Unused parameters are part of the listener's shape.

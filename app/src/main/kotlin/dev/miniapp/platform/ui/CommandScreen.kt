@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
@@ -239,11 +240,16 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
     var timeLeft by remember(change) { mutableStateOf(timeLeft(change)) }
     // A second tap meant for Run could otherwise land on Confirm while the sheet slides up.
     var settled by remember(change) { mutableStateOf(false) }
+    val list = remember(change) { LazyListState() }
+    var seenAll by remember(change) { mutableStateOf(false) }
     LaunchedEffect(change) {
         launch {
             snapshotFlow { sheet.currentValue }.first { it == SheetValue.Expanded }
             delay(SETTLE_MILLIS)
             settled = true
+            // Nothing can be approved that was never on screen.
+            snapshotFlow { list.layoutInfo.totalItemsCount > 0 && !list.canScrollForward }.first { it }
+            seenAll = true
         }
         while (timeLeft != null) {
             delay(250)
@@ -255,10 +261,14 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
             Text("Change ${change.appName}?", style = MaterialTheme.typography.titleLarge)
             LazyColumn(
                 Modifier.weight(1f, fill = false).testTag("changes"),
+                state = list,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                for (item in change.preview) changePreview(item)
+                // Deletions come first, because they matter most.
+                for (item in change.preview.sortedBy { it.kind != ChangeKind.DELETE }) changePreview(item)
             }
+            Text(summary(change), style = MaterialTheme.typography.titleSmall)
+            if (settled && !seenAll && timeLeft != null) Text("Scroll to the end to confirm.")
             timeLeft?.let { Text("Nothing is saved yet. This expires in $it.") } ?: Text(
                 "This change expired. Nothing was saved.",
                 // The one moment that a screen reader should speak up about.
@@ -268,7 +278,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
                 if (timeLeft == null) {
                     Button(onClick = onCancel) { Text("Close") }
                 } else {
-                    Button(onClick = onConfirm, enabled = settled) { Text("Confirm") }
+                    Button(onClick = onConfirm, enabled = settled && seenAll) { Text("Confirm") }
                     TextButton(onClick = onCancel) { Text("Cancel") }
                 }
             }
@@ -277,6 +287,15 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
 }
 
 private const val SETTLE_MILLIS = 300L
+
+/** Always visible beside the buttons, and written by the platform, for example "3 changes: 2 deleted, 1 added". */
+private fun summary(change: PendingChange): String {
+    val counts = change.preview.groupingBy { it.kind }.eachCount()
+    val parts = listOf(ChangeKind.DELETE to "deleted", ChangeKind.UPDATE to "changed", ChangeKind.CREATE to "added")
+        .mapNotNull { (kind, word) -> counts[kind]?.let { "$it $word" } }
+    val total = change.preview.size
+    return "$total ${if (total == 1) "change" else "changes"}: ${parts.joinToString()}"
+}
 
 /** Null once the change has expired. Changes every ten seconds, and every second only at the end. */
 private fun timeLeft(change: PendingChange): String? {
