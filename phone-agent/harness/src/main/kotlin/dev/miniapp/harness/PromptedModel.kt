@@ -83,7 +83,7 @@ object Prompts {
                     addJsonObject {
                         put("type", "tool_response")
                         put("name", call.tool.forModel())
-                        put("response", result)
+                        put("response", result.withoutMarks())
                     }
                 }
             },
@@ -113,6 +113,17 @@ object Prompts {
     }
 }
 
+/** Saved text could hold the marks of a call or of the thinking. With another first sign the model sees only words. */
+private fun JsonElement.withoutMarks(): JsonElement = when (this) {
+    is JsonObject -> JsonObject(entries.associate { (name, value) -> name.unmarked() to value.withoutMarks() })
+    is JsonArray -> JsonArray(map { it.withoutMarks() })
+    is JsonPrimitive -> if (isString) JsonPrimitive(content.unmarked()) else this
+}
+
+private val marks = Regex("""<(?=/?(function|param|parameter|think|tool_|\|))""")
+
+private fun String.unmarked() = marks.replace(this, "\u2039")
+
 private fun String.forModel() = replace("/", "__")
 
 /**
@@ -121,6 +132,9 @@ private fun String.forModel() = replace("/", "__")
  */
 object CallReader {
     private val opening = Regex("""<function\b""")
+    private val closing = Regex("""</function>""")
+    /** Anything that looks like a piece of a call. */
+    internal val part = Regex("""</?(function|param|parameter)\b""")
     private val function = Regex("""<function(?:=|\s+name=)"?([^">\n]+)"?>(.*?)</function>""", RegexOption.DOT_MATCHES_ALL)
     private val parameter =
         Regex("""<param(?:eter)?(?:=|\s+name=)"?([^">\n]+)"?>(.*?)</param(?:eter)?>""", RegexOption.DOT_MATCHES_ALL)
@@ -128,12 +142,18 @@ object CallReader {
 
     fun read(raw: String, tools: List<AgentTool>): ModelReply {
         // LFM3 sometimes writes its thinking into the reply. A call in there was only considered, so it never runs.
+        // The marker only counts outside a call: inside one it is a value, perhaps copied from somebody's saved text.
+        val thought = raw.substringBeforeLast("</think>", "")
+        if (opening.findAll(thought).count() != closing.findAll(thought).count()) return UNUSABLE
         val answer = raw.substringAfterLast("</think>").trim()
         if ("<think>" in answer) return UNUSABLE
         val matches = function.findAll(answer).toList()
-        // Every call has to be complete, or none runs. Otherwise a cut-off call would disappear without a word.
-        val complete = opening.findAll(answer).count() == matches.size && matches.none { opening.containsMatchIn(it.groupValues[2]) }
-        if (!complete || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
+        // Every call has to be complete, or none runs. Otherwise a cut-off call would disappear without a word. Nothing
+        // that looks like a part of a call may be left over, neither around the calls nor inside a value.
+        val around = function.replace(answer, "")
+        val inside = matches.map { parameter.replace(it.groupValues[2], "") }
+        val values = matches.flatMap { match -> parameter.findAll(match.groupValues[2]).map { it.groupValues[2] } }
+        if ((inside + around + values).any { part.containsMatchIn(it) } || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
         val calls = matches.map { match ->
             val name = match.groupValues[1].trim().replaceFirst("__", "/")
             val fields = tools.find { it.name == name }?.inputs?.get("properties") as? JsonObject
