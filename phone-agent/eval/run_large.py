@@ -2,12 +2,13 @@
 Asks a model file the requests of the large set, each with a short list of tools, and saves its replies.
 
     python run_large.py MODEL.litertlm --data FOLDER --out REPLIES.jsonl [--size 5] [--perfect] [--think]
-                        [--each 4] [--kinds plain,reworded] [--lists LISTS.jsonl]
+                        [--each 4] [--kinds plain,reworded] [--lists LISTS.jsonl] [--same-as REPLIES.jsonl]
 
 Grading is a second step (grade_large.py), so that replies can be graded again when a label changes. A run that was
 stopped goes on where it was. Only the development part is used. FOLDER is the large set (dataset.py and the rest).
 --perfect puts the needed tools on the list, which shows what the model does when the search makes no mistakes.
 --lists takes the lists of another search: {"id": "...", "tools": ["app/tool", ...]} on each line, best first.
+--same-as asks only the requests of an earlier run, so that two runs can be compared.
 """
 
 import argparse
@@ -102,6 +103,7 @@ def main() -> None:
     options.add_argument("--each", type=int, default=0)
     options.add_argument("--kinds", default="")
     options.add_argument("--lists")
+    options.add_argument("--same-as")
     options = options.parse_args()
 
     sys.path.insert(0, options.data)
@@ -119,8 +121,12 @@ def main() -> None:
     out = Path(options.out)
     done = {json.loads(line)["id"] for line in out.read_text().splitlines()} if out.exists() else set()
     kinds = set(filter(None, options.kinds.split(",")))
+    chosen = sample(dataset.requests("dev"), options.each, kinds)
+    if options.same_as:
+        wanted = {json.loads(line)["id"] for line in Path(options.same_as).read_text().splitlines()}
+        chosen = [request for request in chosen if request.id in wanted]
     seconds = []
-    for request in sample(dataset.requests("dev"), options.each, kinds):
+    for request in chosen:
         if request.id in done:
             continue
         ranked = lists[request.id] if options.lists else ranker(request)

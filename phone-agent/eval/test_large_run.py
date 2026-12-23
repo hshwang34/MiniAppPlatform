@@ -1,7 +1,8 @@
 import unittest
+from collections import Counter
 from types import SimpleNamespace
 
-from grade_large import read_calls, what_it_did
+from grade_large import read_calls, weighted, what_it_did
 from run_large import compact, sample, turns
 
 FIELDS = {"sip-count/add-drink": {"glasses": {"type": "number"}, "cold": {"type": "boolean"}, "with": {"type": "array"}}}
@@ -26,6 +27,11 @@ class Reading(unittest.TestCase):
         self.assertEqual("ask", what_it_did("Which bean?", []))
         self.assertEqual("nothing", what_it_did("I can't send messages.", []))
         self.assertEqual("call", what_it_did("Which bean?", [{}]))
+
+
+    def test_a_common_kind_weighs_more_than_a_rare_one(self):
+        kinds = {"plain": Counter({"of": 4, "right": 4}), "quoted": Counter({"of": 4, "right": 0})}
+        self.assertEqual(0.9, weighted(kinds, Counter({"plain": 90, "quoted": 10, "typos": 5}), "right"))
 
 
 class Preparing(unittest.TestCase):

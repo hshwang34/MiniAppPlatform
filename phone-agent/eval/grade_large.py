@@ -1,5 +1,6 @@
 """
-Grades the replies that run_large.py saved.
+Grades the replies that run_large.py saved. A run may hold a few requests of each kind, so the last line weighs every
+kind by its share of the whole development part.
 
     python3 grade_large.py REPLIES.jsonl --data FOLDER [--show wrong] [--questions]
 
@@ -41,6 +42,12 @@ def _value(text: str, kind: str | None) -> Any:
 
 def what_it_did(reply: str, calls: list[Any]) -> str:
     return "call" if calls else "ask" if "?" in reply[-200:] else "nothing"
+
+
+def weighted(kinds: dict[str, Counter[str]], sizes: Counter[str], column: str) -> float:
+    """The share that the whole set would have, when every kind does as well as the few requests of it that ran."""
+    ran = [kind for kind in sizes if kinds.get(kind, {}).get("of")]
+    return sum(sizes[k] * kinds[k][column] / kinds[k]["of"] for k in ran) / max(sum(sizes[k] for k in ran), 1)
 
 
 def main() -> None:
@@ -88,6 +95,8 @@ def main() -> None:
     for name in dict.fromkeys([*order, *kinds]):
         if name in kinds:
             print(f"{name:<20}" + "".join(f"{kinds[name][column]:>{len(column) + 2}}" for column in columns))
+    sizes = Counter(request.kind for request in requests.values())
+    print("Weighted by kind: " + ", ".join(f"{weighted(kinds, sizes, c):.0%} {c}" for c in columns[1:]))
     for name, count in kinds["all"].items():
         if name.startswith("left out"):
             print(f"{count} {name}")
