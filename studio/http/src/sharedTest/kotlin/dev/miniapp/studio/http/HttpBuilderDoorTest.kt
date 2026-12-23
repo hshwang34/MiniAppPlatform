@@ -10,13 +10,16 @@ import kotlin.concurrent.thread
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import okhttp3.tls.HandshakeCertificates
 import okhttp3.tls.HeldCertificate
 import org.junit.After
@@ -106,22 +109,70 @@ class HttpBuilderDoorTest {
     fun anotherCertificateIsRefusedBeforeAnythingIsSent() = runBlocking {
         val certificate = newCertificate()
         val real = server(ServiceAnswers(CODE, certificate))
-        val (door, known) = real.startSecurely(certificate)
+        val (_, known) = real.startSecurely(certificate)
+        val impostor = server(answer { MockResponse(200, body = "{}") })
+        impostor.startSecurely(newCertificate())
+        val cable = Cable(real.port).also { open += it }
+        val door = HttpBuilderDoor("https://127.0.0.1:${cable.port}")
         val connection = door.connect { known }
         connection.status()
-        val port = real.port
-        real.close()
 
-        val impostor = server(answer { MockResponse(200, body = "{}") })
-        impostor.startSecurely(newCertificate(), port)
+        cable.plugInto(impostor.port)
         assertEquals(DoorAnswer.OtherCode, door.check(known))
-        // The first call may still find the old connection, which is dead by now.
-        runCatching { connection.status() }
         assertNotPaired { connection.status() }
         assertNotPaired { connection.start("request-1", "My year") }
         assertNotPaired { connection.file("f_" + "a".repeat(32), 10) }
         assertNotPaired { connection.events("p_1", 0).toList() }
         assertEquals(0, impostor.requestCount)
+
+        // The real one goes on without a new code.
+        cable.plugInto(real.port)
+        assertTrue(door.check(known) is DoorAnswer.Proven)
+    }
+
+    /** The service ends a connection after a few idle seconds, and the phone still has it in its pool. */
+    @Test
+    fun aConnectionThatEndedWhileIdleIsNotNoticed() = runBlocking {
+        val certificate = newCertificate()
+        val event = """{"type":"progress","id":1,"step":"building","text":"One"}"""
+        val server = server(answer { request ->
+            when (request.url.encodedPath.substringAfterLast('/')) {
+                "status" -> ServiceAnswers(CODE, certificate).dispatch(request)
+                "events" -> MockResponse.Builder().addHeader("Content-Type", "text/event-stream")
+                    .body("data: $event\n\n").build()
+                "projects" -> MockResponse(202, body = """{"projectId":"p_1","lastEventId":1}""")
+                else -> MockResponse(200, body = "file")
+            }
+        })
+        val (_, known) = server.startSecurely(certificate)
+        val cable = Cable(server.port).also { open += it }
+        val connection = HttpBuilderDoor("https://127.0.0.1:${cable.port}").connect { known }
+        val calls = listOf<suspend () -> Unit>(
+            { connection.file("f_" + "a".repeat(32), 10) },
+            { connection.start("request-1", "My year") },
+            { assertEquals(1, connection.events("p_1", 0).first().id) },
+        )
+        for (call in calls) {
+            connection.status()
+            cable.plugInto(server.port)
+            delay(100)
+            call()
+        }
+        // Each arrived once.
+        assertEquals(2 * calls.size, server.requestCount)
+    }
+
+    /** Sending again is only for a connection that was already dead, so this must not go on for ever. */
+    @Test
+    fun aServiceThatNeverAnswersIsReported() = runBlocking {
+        val certificate = newCertificate()
+        val server = server(answer {
+            MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build()
+        })
+        val (door, known) = server.startSecurely(certificate)
+        val problem = runCatching { door.connect { known }.start("request-1", "My year") }.exceptionOrNull()
+        assertTrue("$problem", problem is BuilderProblem.Unreachable)
+        assertEquals(1, server.requestCount)
     }
 
     /** Hello accepts any certificate. What it opened must not help a later connection past the check. */
@@ -158,9 +209,11 @@ class HttpBuilderDoorTest {
     /** With the cable in and the builder stopped, `adb` takes the connection and ends it at once. */
     @Test
     fun aConnectionThatEndsAtOnceIsNotAReasonForANewCode() = runBlocking {
-        val door = HttpBuilderDoor("https://127.0.0.1:${rawServer(null)}")
-        assertEquals(DoorAnswer.NotFound, door.meet(token))
-        assertEquals(DoorAnswer.NotFound, door.check(KnownBuilder(token, "print")))
+        for (reset in listOf(false, true)) {
+            val door = HttpBuilderDoor("https://127.0.0.1:${rawServer(null, reset)}")
+            assertEquals("reset: $reset", DoorAnswer.NotFound, door.meet(token))
+            assertEquals("reset: $reset", DoorAnswer.NotFound, door.check(KnownBuilder(token, "print")))
+        }
     }
 
     @Test
@@ -170,12 +223,12 @@ class HttpBuilderDoorTest {
         assertEquals(DoorAnswer.SomethingElse, door.check(KnownBuilder(token, "print")))
     }
 
-    private fun rawServer(text: String?): Int {
+    private fun rawServer(text: String?, reset: Boolean = false): Int {
         val socket = ServerSocket(0).also { open += it }
         thread(isDaemon = true) {
             while (!socket.isClosed) runCatching {
                 socket.accept().use {
-                    // Reads first, because closing with unread bytes would be a reset.
+                    if (reset) it.setSoLinger(true, 0)
                     it.getInputStream().read(ByteArray(4_096))
                     if (text != null) it.getOutputStream().write(text.encodeToByteArray())
                 }
