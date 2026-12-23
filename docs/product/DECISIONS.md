@@ -374,3 +374,25 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Offer both: Nothing to configure, but easy to pick the wrong one
 
 **Why:** Every tool also says whether the platform or the mini-app provides it.
+
+## D-032: A mini-app can allow only one item per value
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** The assistant added a second entry for a day that already had one, and the first was hidden. A year of moods needs one entry per day.
+
+- **The app names the fields that must be unique and the gateway checks them** (recommended): Works for touch, tools and voice, at the cost of one more rule in the format
+- Each app checks for itself: Nothing to add, but the basic tools go around it
+
+**Why:** The gateway is the only place that sees every save.
+
+## D-033: Keep the internet in a second Android app
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Voice and Studio need internet access, and today mini-apps are blocked because the platform has none.
+
+- **A companion app with internet and microphone, joined to the platform by signature** (recommended): Android keeps blocking mini-apps, but there are two apps to install
+- One app, with mini-app traffic blocked by our own code: Simpler to install, but one mistake could let a mini-app send saved data out
+
+**Why:** The strongest protection is the one Android already gives. The voice work will test this first.
