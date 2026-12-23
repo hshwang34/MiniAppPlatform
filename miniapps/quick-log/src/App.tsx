@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type SubmitEvent } from 'react';
-import { records, type SavedRecord } from './host';
+import { onRecordsChanged, records, type SavedRecord } from './host';
 
 export interface Entry {
   note: string;
@@ -15,14 +15,17 @@ export function App() {
 
   const refresh = useCallback(async () => {
     try {
-      setEntries(await records.list<Entry>('entry'));
+      setEntries(await records.all<Entry>('entry'));
     } catch (error) {
       // Also expected in the hidden page that runs tools, where reading may be turned off.
       setProblem((error as Error).message);
     }
   }, []);
 
-  useEffect(() => void refresh(), [refresh]);
+  useEffect(() => {
+    onRecordsChanged(() => void refresh());
+    void refresh();
+  }, [refresh]);
 
   async function save(event: SubmitEvent) {
     event.preventDefault();

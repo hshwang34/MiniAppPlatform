@@ -32,7 +32,7 @@ node tools/package.mjs miniapps/quick-log
 ```sh
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb push build/packages/dev.miniapp.quick-log-1.miniapp /sdcard/Download/
+adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 ```
 
 Open MiniApps, tap **Install** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access under **Access**.

@@ -48,6 +48,8 @@ import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.ChangeKind
 import dev.miniapp.core.ChangePreview
+import dev.miniapp.core.FoundItem
+import dev.miniapp.core.FoundItems
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
@@ -56,6 +58,7 @@ import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolInput
 import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.ValueKind
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
@@ -80,6 +83,7 @@ data class CommandState(
     val typed: Map<String, String> = emptyMap(),
     val busy: Boolean = false,
     val result: String? = null,
+    val found: FoundItems? = null,
     val waiting: PendingChange? = null,
 ) {
     val app get() = apps?.find { it.app.appId == appId }
@@ -96,13 +100,23 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
     }
 
     private suspend fun loadApps() {
-        val apps = gateway.apps().map { AppTools(it, Manifest.parse(it.manifestText).tools) }
+        val apps = gateway.apps().map { AppTools(it, Manifest.parse(it.manifestText).offeredTools) }
         state.update { it.copy(apps = apps, appId = it.appId ?: apps.singleOrNull()?.app?.appId) }
     }
 
     fun chooseApp(appId: String) = state.update { CommandState(apps = it.apps, appId = appId) }
 
     fun chooseTool(name: String) = state.update { CommandState(it.apps, it.appId, toolName = name) }
+
+    /** Starts a tool on an item that was found, with the item already filled in. */
+    fun use(item: FoundItem, tool: String) = state.update {
+        CommandState(it.apps, it.appId, tool, typed = mapOf("_id" to item.id, "_version" to "${item.version}"))
+    }
+
+    fun nextPage(cursor: String) {
+        type("_cursor", cursor)
+        run()
+    }
 
     fun type(input: String, text: String) = state.update { it.copy(typed = it.typed + (input to text)) }
 
@@ -113,7 +127,9 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
         when (val outcome = gateway.callTool(appId, tool.name, tool.argumentsFrom(current.typed))) {
             is ToolOutcome.NeedsConfirmation -> state.update { it.copy(waiting = outcome.change) }
             // Only what a real assistant would get, so this screen shows the true limits of its access.
-            else -> state.update { it.copy(result = readable(outcome.forAssistant)) }
+            is ToolOutcome.Completed ->
+                state.update { it.copy(result = readable(outcome.forAssistant), found = outcome.found) }
+            ToolOutcome.NothingToChange -> state.update { it.copy(result = readable(outcome.forAssistant)) }
         }
     }
 
@@ -130,7 +146,7 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
     private fun busy(block: suspend () -> Unit) {
         if (state.value.busy) return
         dismissProblem()
-        state.update { it.copy(busy = true, result = null) }
+        state.update { it.copy(busy = true, result = null, found = null) }
         attempt {
             // Whatever happens next, the preview on screen has been used.
             state.update { it.copy(waiting = null) }
@@ -173,9 +189,12 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
                     model.chooseApp(it.app.appId)
                 }
             }
-            item {
-                Choices("Tool", state.app?.tools.orEmpty(), { it.label }, { it.name == state.toolName }, !state.busy) {
-                    model.chooseTool(it.name)
+            state.app?.let { app ->
+                val (basic, own) = app.tools.partition { it.provider == ToolProvider.PLATFORM }
+                for ((title, tools) in listOf("Basic tools" to basic, "Tools from ${app.app.name}" to own)) item {
+                    Choices(title, tools, { it.label }, { it.name == state.toolName }, !state.busy) {
+                        model.chooseTool(it.name)
+                    }
                 }
             }
             state.tool?.let { tool ->
@@ -191,6 +210,10 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
             }
             item { ProblemCard(problem, model::dismissProblem) }
             state.result?.let { item { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(16.dp)) } } }
+            state.found?.let { found ->
+                items(found.items) { FoundCard(it, found, model::use) }
+                found.nextCursor?.let { item { TextButton(onClick = { model.nextPage(it) }) { Text("Next page") } } }
+            }
         }
     }
 }
@@ -209,6 +232,20 @@ private fun <T> Choices(
     Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         for (option in options) {
             FilterChip(selected(option), { onChoose(option) }, { Text(label(option)) }, enabled = enabled)
+        }
+    }
+}
+
+/** The item's text is the app's, so it gets the same separate boxes as a change preview. */
+@Composable
+private fun FoundCard(item: FoundItem, found: FoundItems, use: (FoundItem, String) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (field in item.fields) Labelled(field.name, field.after?.text.orEmpty())
+            Row {
+                found.changeTool?.let { tool -> TextButton(onClick = { use(item, tool) }) { Text("Change") } }
+                found.deleteTool?.let { tool -> TextButton(onClick = { use(item, tool) }) { Text("Delete") } }
+            }
         }
     }
 }
