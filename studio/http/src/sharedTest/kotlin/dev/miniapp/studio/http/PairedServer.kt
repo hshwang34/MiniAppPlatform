@@ -34,10 +34,10 @@ fun prove(code: String, nonce: String, certificate: HeldCertificate): String = M
     base64Url.encode(doFinal("miniapp-builder:hello:v1:$nonce:${certificate.print()}".encodeToByteArray()))
 }
 
-fun MockWebServer.startSecurely(certificate: HeldCertificate, port: Int = 0): Pair<HttpBuilderDoor, KnownBuilder> {
+fun MockWebServer.startSecurely(certificate: HeldCertificate): Pair<HttpBuilderDoor, KnownBuilder> {
     useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
     protocols = listOf(Protocol.HTTP_1_1)
-    start(port)
+    start()
     return HttpBuilderDoor("https://127.0.0.1:${this.port}") to KnownBuilder(PairingToken(CODE), certificate.print())
 }
 

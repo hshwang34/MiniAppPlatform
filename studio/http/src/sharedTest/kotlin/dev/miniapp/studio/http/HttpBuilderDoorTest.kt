@@ -106,14 +106,15 @@ class HttpBuilderDoorTest {
     fun anotherCertificateIsRefusedBeforeAnythingIsSent() = runBlocking {
         val certificate = newCertificate()
         val real = server(ServiceAnswers(CODE, certificate))
-        val (door, known) = real.startSecurely(certificate)
+        val (_, known) = real.startSecurely(certificate)
+        val impostor = server(answer { MockResponse(200, body = "{}") })
+        impostor.startSecurely(newCertificate())
+        val cable = Cable(real.port).also { open += it }
+        val door = HttpBuilderDoor("https://127.0.0.1:${cable.port}")
         val connection = door.connect { known }
         connection.status()
-        val port = real.port
-        real.close()
 
-        val impostor = server(answer { MockResponse(200, body = "{}") })
-        impostor.startSecurely(newCertificate(), port)
+        cable.plugInto(impostor.port)
         assertEquals(DoorAnswer.OtherCode, door.check(known))
         // The first call may still find the old connection, which is dead by now.
         runCatching { connection.status() }
@@ -122,6 +123,10 @@ class HttpBuilderDoorTest {
         assertNotPaired { connection.file("f_" + "a".repeat(32), 10) }
         assertNotPaired { connection.events("p_1", 0).toList() }
         assertEquals(0, impostor.requestCount)
+
+        // The real one goes on without a new code.
+        cable.plugInto(real.port)
+        assertTrue(door.check(known) is DoorAnswer.Proven)
     }
 
     /** Hello accepts any certificate. What it opened must not help a later connection past the check. */
@@ -158,9 +163,11 @@ class HttpBuilderDoorTest {
     /** With the cable in and the builder stopped, `adb` takes the connection and ends it at once. */
     @Test
     fun aConnectionThatEndsAtOnceIsNotAReasonForANewCode() = runBlocking {
-        val door = HttpBuilderDoor("https://127.0.0.1:${rawServer(null)}")
-        assertEquals(DoorAnswer.NotFound, door.meet(token))
-        assertEquals(DoorAnswer.NotFound, door.check(KnownBuilder(token, "print")))
+        for (reset in listOf(false, true)) {
+            val door = HttpBuilderDoor("https://127.0.0.1:${rawServer(null, reset)}")
+            assertEquals("reset: $reset", DoorAnswer.NotFound, door.meet(token))
+            assertEquals("reset: $reset", DoorAnswer.NotFound, door.check(KnownBuilder(token, "print")))
+        }
     }
 
     @Test
@@ -170,12 +177,12 @@ class HttpBuilderDoorTest {
         assertEquals(DoorAnswer.SomethingElse, door.check(KnownBuilder(token, "print")))
     }
 
-    private fun rawServer(text: String?): Int {
+    private fun rawServer(text: String?, reset: Boolean = false): Int {
         val socket = ServerSocket(0).also { open += it }
         thread(isDaemon = true) {
             while (!socket.isClosed) runCatching {
                 socket.accept().use {
-                    // Reads first, because closing with unread bytes would be a reset.
+                    if (reset) it.setSoLinger(true, 0)
                     it.getInputStream().read(ByteArray(4_096))
                     if (text != null) it.getOutputStream().write(text.encodeToByteArray())
                 }

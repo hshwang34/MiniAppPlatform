@@ -193,7 +193,7 @@ class StudioScreenTest {
     }
 
     @Test
-    fun anImpossibleRequestOffersTheClosestVersion() = with(show()) {
+    fun anImpossibleRequestOffersTheClosestVersion(): Unit = with(show()) {
         say("Use the camera to find the colour")
         waitFor("Mini-apps can't use the camera yet.")
         compose.onNode(hasText("Do it this way") and hasClickAction()).assertIsNotEnabled()

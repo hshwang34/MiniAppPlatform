@@ -1,11 +1,15 @@
 package dev.miniapp.studio.http
 
 import dev.miniapp.studio.connection.BuilderProblem
+import java.io.EOFException
+import java.io.InterruptedIOException
 import java.net.Proxy
+import java.net.SocketException
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLContext
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLProtocolException
 import javax.net.ssl.X509TrustManager
 import okhttp3.ConnectionSpec
@@ -76,10 +80,11 @@ internal class WrongCertificate : CertificateException("Not the certificate of t
  */
 internal fun problem(failure: Throwable?): BuilderProblem {
     val causes = generateSequence(failure) { it.cause }.take(10).toList()
+    // Goes by the kinds, because Android and the JVM have different words for the same thing.
+    val lost = causes.any { it is EOFException || it is SocketException || it is InterruptedIOException }
     return when {
         causes.any { it is WrongCertificate } -> BuilderProblem.NotPaired()
-        // Android has a kind of exception for an answer that isn't TLS. The JVM has only a message.
-        causes.any { it is SSLProtocolException || it.message.orEmpty().contains("unrecognized SSL message") } ->
+        !lost && causes.any { it is SSLProtocolException || it.javaClass == SSLException::class.java } ->
             BuilderProblem.NotTheBuilder("The answer was not TLS 1.3", failure)
         else -> BuilderProblem.Unreachable("The builder didn't answer", failure)
     }
