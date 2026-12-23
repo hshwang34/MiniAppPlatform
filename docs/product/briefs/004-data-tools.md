@@ -24,7 +24,7 @@ People who talk to the assistant about their mini-apps, and the coding agent, wh
 
 ## Acceptance criteria
 - [ ] With an app closed, its items can be found, added, changed and deleted, and none of its code runs.
-- [ ] Finding needs read access. Adding, changing and deleting need change access.
+- [ ] Finding needs read access. Adding needs change access. Changing and deleting need both.
 - [ ] Turning access off while a basic tool runs drops its result, even if access is on again.
 - [ ] Nothing is saved before confirmation, and every confirmed change can be undone.
 - [ ] A change or deletion is refused if the item changed since it was found.
@@ -45,12 +45,17 @@ None. Proposed decisions are listed in the build report.
 
 ## Risks
 - An app may have rules for its data that the platform does not know, such as "one entry per day". Its developer has to opt out.
-- The assistant sees two ways to add an item when an app also has its own tool for it.
+- An app that offers its own tool for an action and forgets to opt out gives the assistant two ways to do it.
 
 ## Engineering decisions
 - **Made from the manifest, not stored.** The tools for a data type are `find-`, `add-`, `change-` and `delete-` plus its name. An app's own names cannot contain a hyphen, so a clash is impossible and needs no check at install.
 - **One write path.** Basic tools use the same session, staging and confirmation as app tools. Only the step that would start a page differs.
 - **Opt-out:** `"basicTools": ["find", "add"]` in a data type lists what is allowed, and `[]` allows none. Without it, all four are on. It is part of the data type, so changing it counts as a change to what the person agreed to.
+- **One way to do each thing.** An app with its own tool for an action should leave that basic action out. Quick Log does this for add.
+- **Changing and deleting also need read access.** Their answers, such as "this would not change anything", would otherwise let a caller test guesses against saved values. The check comes before the item is looked up.
+- **No Add tool** when a type requires a field that it never describes, because nobody could fill it in.
+- **Too long to approve:** a basic tool refuses an item that is over the preview limit, and says to use the app instead.
+- **Who provides a tool** is shown on the confirmation and in Activity, and starts each description in the assistant's tool list. Changes saved before this was recorded show only the tool's name.
 - **Extra inputs** such as `_id`, `_limit` and `price-min` use characters that a field name cannot have.
 - **Change** takes only the fields to change. `_remove` empties optional ones. Fields the app did not declare are kept, but cannot be set.
 - **Dates:** a text field can now declare `"format": "date"` or `"date-time"`. The platform then checks the value on every save and offers from and to filters. Times are compared as moments, so different time zones work. Text without a format gets no range filter.
@@ -59,6 +64,6 @@ None. Proposed decisions are listed in the build report.
 - **Cursors** hold the values of the last item, not a count, so adding and deleting do not move the next page. They work only for the same request. They are not secret or signed, because they cannot reach anything the request could not reach without them.
 - **Changes between pages:** in time order nothing is missed or repeated, because the time an item was added never changes. When sorting by a field, an edited item can move past the cursor. In both cases the result says `changed: true` if anything in the app changed since the first page.
 - **Items added in the same millisecond** are ordered by their random id. One session gives its items different times, so they keep their order.
-- **Results are untrusted.** The platform's own sentence contains no text from the app. The assistant gets the data unchanged and separately, and the screen shows it in boxes with hidden characters marked.
+- **Results are untrusted.** The platform's own sentence contains no text from the app. The assistant gets the data unchanged and separately, and the screen shows it in boxes with hidden characters marked. The screen shows at most 12 fields and 300 characters of each, and says how much is left out.
 - **Change event:** the page gets `notifications/records/changed` after a confirmed change or an undo in its own app. It does not get one for its own saves, which could cause endless loops, or for other apps, whose use is private.
 - **Quick Log** now reads all pages and listens for the event. It is version 2, so that it installs over version 1.

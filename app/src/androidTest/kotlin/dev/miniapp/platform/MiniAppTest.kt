@@ -268,21 +268,39 @@ class MiniAppTest {
     fun anOpenScreenShowsWhatADataToolChangedWithoutBeingPaused() = runBlocking<Unit> {
         val app = install("quick-log")
         platform.allow(app, read = true, change = true)
+        platform.save(app, "entry", arguments("note" to "Walk", "value" to 7))
         val stopped = CompletableDeferred<String>()
         val open = platform.open(app) { stopped.complete(it) }
-        open.waitForText("Nothing logged yet.")
+        open.waitForText("Walk")
 
-        val proposed = platform.gateway.callTool(app.appId, "add-entry", arguments("note" to "Added", "value" to 7))
-            as ToolOutcome.NeedsConfirmation
-        platform.gateway.confirm(proposed.change.changeId)
-        open.waitForText("Added")
         val found = platform.gateway.callTool(app.appId, "find-entry", arguments("value-min" to 7))
-        assertEquals(1, (found as ToolOutcome.Completed).found!!.items.size)
+        val item = (found as ToolOutcome.Completed).found!!.items.single()
+        val proposed = platform.gateway.callTool(
+            app.appId, "change-entry", arguments("_id" to item.id, "_version" to item.version, "note" to "Swim"),
+        ) as ToolOutcome.NeedsConfirmation
+        platform.gateway.confirm(proposed.change.changeId)
+        open.waitForText("Swim")
         platform.gateway.undo(proposed.change.changeId)
-        open.waitForText("Nothing logged yet.")
+        open.waitForText("Walk")
 
         assertFalse(stopped.isCompleted)
         open.close()
+    }
+
+    @Test
+    fun aBasicToolAddsAnItemWithoutTheAppsCode() = runBlocking<Unit> {
+        // Probe has no tool of its own that adds and finishes, so only the platform can have done this.
+        val probe = install("probe-app")
+        platform.allow(probe, read = true, change = true)
+        val proposed = platform.gateway.callTool(probe.appId, "add-entry", arguments("note" to "Added", "value" to 7))
+            as ToolOutcome.NeedsConfirmation
+        platform.gateway.confirm(proposed.change.changeId)
+        suspend fun count() =
+            (platform.gateway.callTool(probe.appId, "find-entry", arguments()) as ToolOutcome.Completed)
+                .found!!.items.size
+        assertEquals(1, count())
+        platform.gateway.undo(proposed.change.changeId)
+        assertEquals(0, count())
     }
 
     @Test

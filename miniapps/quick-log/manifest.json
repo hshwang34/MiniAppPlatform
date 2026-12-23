@@ -9,6 +9,7 @@
     {
       "name": "entry",
       "title": "Entry",
+      "basicTools": ["find", "change", "delete"],
       "schema": {
         "type": "object",
         "properties": {

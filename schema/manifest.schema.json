@@ -42,7 +42,7 @@
           "title": { "$ref": "#/$defs/label" },
           "schema": { "$ref": "#/$defs/objectSchema" },
           "basicTools": {
-            "description": "The tools the platform may offer for this data type without running the app. All four by default. Leave some out when only the app's own code knows the rules for this data.",
+            "description": "The tools the platform may offer for this data type without running the app. All four by default. Leave an action out when the app has its own tool for it, or when only the app's own code knows the rules for this data.",
             "type": "array",
             "uniqueItems": true,
             "items": { "enum": ["find", "add", "change", "delete"] }
