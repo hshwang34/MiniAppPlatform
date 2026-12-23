@@ -341,3 +341,36 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Follow the wallpaper: Feels more personal, but a blue wallpaper would make everything look undecided
 
 **Why:** Approvals must be unmistakable. Light and dark mode still follow the phone.
+
+## D-029: A save must survive a power loss
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** The database's usual setting confirms a save before it has reached storage. In a test, cutting the emulator's power four seconds after a save lost the entry.
+
+- **Wait for storage on every save** (recommended): Saved means saved, at the cost of a slightly slower save
+- Keep the usual setting: Faster, but the last few saves can vanish
+
+**Why:** People save one thing at a time here, so the extra wait is not noticeable, and losing a diary entry is.
+
+## D-030: Changing or deleting an item by assistant also needs read access
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** Read and change access are separate switches. With only change access, the answers could be used to guess what an item holds.
+
+- **Need both switches** (recommended): No guessing, but one more switch to turn on
+- Need only change access: Simpler, but leaks saved values
+
+**Why:** An item has to be found before it can be changed, so nothing useful is lost. Adding still needs only change access.
+
+## D-031: One tool for each action
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** A mini-app can bring its own tool for something the platform already offers, such as adding an entry. Two similar tools confuse people and the voice agent.
+
+- **The mini-app leaves out the basic tool that it replaces** (recommended): One clear choice, but it relies on the coding agent to follow the rule
+- Offer both: Nothing to configure, but easy to pick the wrong one
+
+**Why:** Every tool also says whether the platform or the mini-app provides it.
