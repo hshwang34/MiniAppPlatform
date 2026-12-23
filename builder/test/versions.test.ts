@@ -111,6 +111,22 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
 });
 
+test('a version can follow an earlier one than the latest', async (t) => {
+  const versions = new Versions(await tempFolder(t));
+  const id = newAppId();
+  const version = (n: number, status: string) => {
+    const app = finished(id, n);
+    return { ...app, description: { ...app.description, examples: { book: [{ title: 'x', added: '2026-07-12', status }] } } };
+  };
+  await versions.add(version(1, 'reading'));
+  await versions.add(version(2, 'stopped'));
+  await versions.add(version(3, 'finished'), { after: 1 });
+  const statuses = async (n: number) => (await versions.read(id, n)).samples.book!.map((b) => b.status);
+  assert.deepEqual(await statuses(3), ['reading', 'finished'], 'nobody ever had version 2');
+  await versions.add(version(4, 'x'), { after: null });
+  assert.deepEqual(await statuses(4), ['x']);
+});
+
 test('make an app, change it, then go back without losing anything saved since', async (t) => {
   const versions = new Versions(join(await tempFolder(t), 'apps'));
   const id = newAppId();

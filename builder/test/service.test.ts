@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 import { after, test, type TestContext } from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { unzipSync } from 'fflate';
-import { demoAgent } from '../src/agent/demo.ts';
+import { demoAgent, prepared } from '../src/agent/demo.ts';
+import { ScriptedAgent } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
 import { packageVersion } from '../src/deliver.ts';
 import type { Checked, Checker } from '../src/checks.ts';
@@ -29,12 +30,13 @@ const ajv = new Ajv2020({ allowUnionTypes: true, formats: { 'date-time': isMomen
 const fits = (kind: string, body: unknown) => assert.ok(ajv.validate(`api#/$defs/${kind}`, body), `${kind}: ${ajv.errorsText()} ${JSON.stringify(body)}`);
 
 /** Reads the description but skips the build and the browser, which have their own tests. */
-const quick = (versions: Versions) => async (id: string): Promise<Checker> => {
+const quick = (versions: Versions, compared: (number | null)[]) => async (id: string, delivered: number | null): Promise<Checker> => {
+  compared.push(delivered);
   const versionCode = ((await versions.latest(id))?.number ?? 0) + 1;
   return {
     async check(source): Promise<Checked> {
       const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id, versionCode });
-      if (source.get('src/App.tsx')!.includes('data-broken')) return { passed: false, ran: ['types'], shots: [], problems: [{ group: 'types', message: 'missing is not defined' }] };
+      if (source.get('src/App.tsx')!.includes('data-broken')) return { passed: false, ran: ['types'], shots: [], problems: [{ group: versionCode > 1 ? 'data' : 'types', message: 'missing is not defined' }] };
       const web = new Map([['index.html', Buffer.from(`<p>${versionCode}</p>`)]]);
       return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First screen', png: Buffer.from(PNG, 'base64') }], app: { source, description: app!, manifest: manifest!, web } };
     },
@@ -53,12 +55,14 @@ async function service(t: TestContext, { real, agent = demoAgent(), folder, sign
   const home = folder ?? await tempFolder(t);
   const signed: number[] = [];
   const logs: string[] = [];
+  /** The version that each build was compared with. */
+  const compared: (number | null)[] = [];
   const store = await Store.open(join(home, 'studio'));
   const versions = new Versions(join(home, 'apps'));
   const log = (text: string) => void logs.push(text);
   const studio = new Studio({
     store, versions, agent, model: 'test', instructions: { design: '', build: '' }, template: await template(), log,
-    ...(real ? {} : { checker: quick(versions) }),
+    ...(real ? {} : { checker: quick(versions, compared) }),
     sign: real ? async (version) => packageVersion(versions, version, await signingTools(t)) : sign ?? (async (version) => {
       signed.push(version.number);
       const file = join(home, `package-${version.number}`);
@@ -109,7 +113,7 @@ async function service(t: TestContext, { real, agent = demoAgent(), folder, sign
     fits('project', body);
     return body;
   };
-  return { home, base, headers, port: server.port, get, post, until, project, signed, logs, close, versions, studio };
+  return { home, base, headers, port: server.port, get, post, until, project, signed, logs, compared, close, versions, studio, store };
 }
 
 const types = (events: StudioEvent[]) => events.filter((e) => e.type !== 'progress').map((e) => e.type).join(' ');
@@ -358,6 +362,101 @@ test('an app that changed after its preview is not signed, and a failed signing 
   await approve();
   const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
   assert.ok(ready.type === 'ready' && ready.version === 1);
+});
+
+test('a version that could not be signed is not what the next one is compared with', async (t) => {
+  let broken = false;
+  // "[shelf]" adds a field, which turns off the assistant's access.
+  const agent = new ScriptedAgent((job) => ({ act: async (hands) => {
+    if (job.tools.some((tool) => tool.name === 'submit_plan')) await hands.call('submit_plan', { decision: 'build', summary: 's', assumptions: ['a'], statements: ['One', 'Two', 'Three'] });
+    const files = await prepared('books');
+    const app = JSON.parse(String(files['app.json']));
+    if (job.request.includes('[shelf]')) app.dataTypes[0].schema.properties.shelf = { type: 'string', title: 'Shelf' };
+    await hands.write({ ...files, 'app.json': JSON.stringify(app) });
+  } }));
+  const s = await service(t, { agent, sign: async () => {
+    if (broken) throw new Error('No signing key yet.');
+    return join(import.meta.dirname, 'service.test.ts');
+  } });
+  // The layouts have their own tests, so this one starts with a picked one.
+  const { projectId: id } = await s.post('projects', { text: 'A list' });
+  let last = (await s.until(id, 'stopped')).at(-1)!;
+  await s.store.change(id, ({ work }) => { work.layout = { name: 'n', description: 'd', html: '<p>', css: '' }; });
+  const change = async (text: string) => {
+    await s.post(`projects/${id}/messages`, { text });
+    last = (await s.until(id, 'preview', last.id)).at(-1)!;
+    return last.type === 'preview' && last.resetsAccess;
+  };
+  const choose = async (choice: string, then: string) => {
+    await s.post(`projects/${id}/choices`, { eventId: last.id, choice });
+    last = (await s.until(id, then, last.id)).at(-1)!;
+  };
+  assert.equal(await change('Go'), false);
+  await choose('approve', 'ready');
+  assert.equal(await change('[shelf]'), true);
+  broken = true;
+  await choose('approve', 'preview');
+  await choose('discard', 'stopped');
+  broken = false;
+  assert.equal(await change('[shelf] again'), true, 'the phone still has version 1');
+  await choose('approve', 'ready');
+  assert.ok(last.type === 'ready' && last.resetsAccess && last.version === 3);
+  assert.equal(await change('[shelf] once more'), false);
+  assert.deepEqual(s.compared, [null, 1, 1, 3]);
+});
+
+test('what the person turned down is not asked for again', async (t) => {
+  const agent = demoAgent();
+  const s = await service(t, { agent });
+  const { projectId: id } = await s.post('projects', { text: 'A list' });
+  let last = (await s.until(id, 'layouts')).at(-1)!;
+  const choose = async (choice: string, then: string) => {
+    await s.post(`projects/${id}/choices`, { eventId: last.id, choice });
+    last = (await s.until(id, then, last.id)).at(-1)!;
+  };
+  await choose('layout-1', 'preview');
+  await choose('approve', 'ready');
+  const photos = [{ type: 'image/png', data: PNG }];
+  for (const [text, then, choice] of [['Make it pink', 'preview', 'discard'], ['Use the internet [alternative]', 'question', 'no'], ['Shake it [problem]', 'question', 'leave']] as const) {
+    await s.post(`projects/${id}/messages`, { text, photos });
+    last = (await s.until(id, then, last.id)).at(-1)!;
+    const picked = choice !== 'leave' ? choice : last.type === 'question' ? last.choices.find((c) => c.label === 'Leave the app as it is')!.id : '';
+    await choose(picked, 'stopped');
+    await s.post(`projects/${id}/messages`, { text: 'Bigger titles' });
+    last = (await s.until(id, 'preview', last.id)).at(-1)!;
+    const job = agent.jobs.at(-1)!;
+    assert.ok(job.request.includes('Bigger titles') && !job.request.includes(text), job.request);
+    assert.equal(job.photos.length, 0);
+    await choose('discard', 'stopped');
+  }
+  const said = (await s.until(id, 'stopped', last.id - 1), s.store.get(id).events).flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+  assert.ok(said.includes('Make it pink'), 'the person still sees what they wrote');
+});
+
+test('deleting a project removes its photos and pictures, and nothing of another project', async (t) => {
+  const s = await service(t);
+  const start = async (text: string) => {
+    const { projectId } = await s.post('projects', { text, photos: [{ type: 'image/png', data: PNG }] });
+    await s.until(projectId, 'layouts');
+    return projectId;
+  };
+  const [gone, stays] = [await start('One'), await start('Two')];
+  const lost = await s.store.putFile(Buffer.from('from a request that failed'));
+  const folder = join(s.home, 'studio/files');
+  assert.equal((await readdir(folder)).length, 7);
+  await s.store.remove(gone!);
+  assert.equal((await readdir(folder)).length, 4, 'one photo and two layouts went');
+  assert.deepEqual(await readdir(join(s.home, 'studio/projects')), [stays]);
+  await assert.rejects(s.store.remove(gone!), /no such project/);
+  await assert.rejects(s.store.remove('../..'), /no such project/);
+
+  await s.store.sweep();
+  assert.equal((await readdir(folder)).length, 4, 'a new file may belong to a request that is still running');
+  const before = new Date(Date.now() - 2 * 3_600_000);
+  for (const file of await readdir(folder)) await utimes(join(folder, file), before, before);
+  await s.store.sweep();
+  assert.ok(!(await readdir(folder)).includes(lost));
+  assert.equal((await readdir(folder)).length, 3);
 });
 
 test('with the real build, checks and signing', async (t) => {

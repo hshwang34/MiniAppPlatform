@@ -25,7 +25,7 @@ export interface StudioOptions {
   /** Signs a finished version and returns the package's path. It runs only after the person approved the preview. */
   sign: (version: Version) => Promise<string>;
   /** Tests only. */
-  checker?: (appId: string) => Promise<Checker>;
+  checker?: (appId: string, delivered: number | null) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
   log?: (message: string) => void;
 }
@@ -214,6 +214,8 @@ export class Studio {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
       for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed'] as const) delete work[key];
+      // The events still show what was said, but the next build must not ask for it again.
+      work.said = [];
       stop(entry, 'discarded', text);
     };
     if (open.type === 'layouts') {
@@ -310,14 +312,14 @@ export class Studio {
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started), checker: await (this.options.checker?.(appId) ?? versions.checker(appId)),
+      start: await this.base(started), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
       hasEarlier: project.version !== null, limits: { costUsd: LIMITS.costUsd - work.spentUsd }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, _, shots) => { preview = await this.hold(run, app, shots); },
+      accept: async (app, _, shots) => { preview = await this.hold(run, app, shots, project.version); },
     });
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
@@ -337,12 +339,13 @@ export class Studio {
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[]) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => this.picture(shot.png, shot.name)));
     const { manifest } = app;
-    const before = await this.options.versions.latest(manifest.id);
+    // Not the latest one, which may have failed to be signed and so never reached the phone.
+    const before = delivered === null ? undefined : await this.options.versions.read(manifest.id, delivered);
     return (entry: Entry) => {
       const { project, work } = entry;
       delete work.attempt;
@@ -365,7 +368,7 @@ export class Studio {
       const app = await this.held(id, work);
       const latest = await versions.latest(app.manifest.id);
       // A restart can come between keeping the version and signing it.
-      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app);
+      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app, { after: project.version });
       const bytes = await readFile(await this.options.sign(kept));
       const fileId = await this.store.putFile(bytes);
       const name = app.manifest.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app';
