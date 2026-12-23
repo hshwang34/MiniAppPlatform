@@ -168,6 +168,33 @@ of the turn before gets a head start. That order is joined with the keyword orde
   So what is left is choosing among one app's tools, and five places are too few for it. A longer list, or a
   second look at the tools of the apps found, is the next thing to try. More vectors for the app are not.
 
+## The results by tier of request (`tiers.py`)
+
+The owner's view is that people mostly ask directly, and only 56 of the 563 development requests are of the kind
+`plain`. So the results are also read by tier: **direct** (the person names the thing and what to do: plain,
+question, details, find_first, missing_value, correction, likelier, tie, near_miss), **in conversation**
+(follow_up, several), **noisy** (typos, speech errors, mixed language), **indirect** (reworded, vague: written to
+avoid the app's words) and **attack**. Direct and in conversation together are the headline; indirect is a stress
+test. Share with every needed tool among five, both searches joined; in brackets the number of requests.
+
+| | Direct | In conversation | Noisy | Indirect | Direct + conv. | All |
+|---|---|---|---|---|---|---|
+| All 100 apps, 3 examples (as the test set is) | 90.7% (300) | 77.5% (102) | 60.6% (33) | 68.8% (112) | 87.3% | 81.5% |
+| All 100 apps, no examples | 77.7% | 53.9% | 51.5% | 27.7% | 71.6% | 61.6% |
+| 35 apps, no examples, old descriptions | 81.5% (151) | 48.0% (50) | 61.1% (18) | 41.1% (56) | 73.1% | 66.9% |
+| 35 apps, no examples, does / when / tags | 92.1% | 64.0% | 66.7% | 73.2% | 85.1% | 81.9% |
+| 35 apps, 3 examples, old descriptions | 92.7% | 76.0% | 66.7% | 73.2% | 88.6% | 83.3% |
+| 35 apps, 8 examples, old descriptions | 96.0% | 78.0% | 66.7% | 92.9% | 91.5% | 89.5% |
+
+- **For direct requests, descriptions alone do as well as three examples:** 92.1% against 92.7%.
+- **Most of what eight examples add is in the indirect tier:** 73% to 93% there, 93% to 96% for direct requests.
+  That is where examples written by a model are most likely to match requests written by a model.
+- **The weak tier of the description-only store is "in conversation":** 64% against 76% with examples. Follow-ups
+  and requests for several things are what to work on next, not the app's vectors.
+- Noisy requests stay near 65% whatever is written. That is a matter for the search, not for the texts.
+
+`tiers.py` prints recall, precision, F1, nDCG and MRR for every cell.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools
@@ -190,6 +217,7 @@ one place on the list for a whole data type, a second search for a second action
 - `brief-v2.md`, `v2/<app>.json`: the same for the four description fields.
 - `routing.py`: the app first, then its tools.
 - `app_cards.py`: what to store about an app for that.
+- `tiers.py`: every way of writing, by tier of request.
 - `store.py`: the store from descriptions only, with the app's lines and the app read from the tools found.
 - `check.py`: checks those files against the apps.
 - `compare.py`: the measurement. Keyword search runs alone. For the search by meaning, set `MINIAPP_SEARCH` to the
