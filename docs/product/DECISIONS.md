@@ -435,3 +435,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Ask before every change: Safest, but slow, and it interrupts whatever is on screen
 
 **Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
+
+## D-038: Use the Drawer layout for the gallery
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The gallery (D-035) needed a layout. Two were drawn with the same eight apps.
+
+- **Drawer: pictures in a two-column grid, with the text box always at the top** (chosen): You see what an app is before reading, but past about twenty apps it needs groups or search
+- Index: one list in large type: Calm and has room for many apps, but shows mostly names that people don't know yet
+
+**Why:** The owner chose this on 2026-12-22.
