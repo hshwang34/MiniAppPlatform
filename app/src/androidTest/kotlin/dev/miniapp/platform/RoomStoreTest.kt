@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
+import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
@@ -113,6 +114,45 @@ class RoomStoreTest {
     }
 
     @Test
+    fun everythingFromVersionTwoIsKeptAndPutOnTheBoard() = runBlocking<Unit> {
+        val name = "upgrade-test.db"
+        platform.context.deleteDatabase(name)
+        val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
+        val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
+        val receipt = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add", ToolProvider.APP))
+        val access = AssistantAccess(read = true, change = false)
+        TestPlatform(name).use { current ->
+            current.store.transaction {
+                it.putApp(app)
+                it.putApp(app.copy(appId = "b", packageId = "package.b", name = "b"))
+                it.putRecord(item)
+                it.addReceipt(receipt)
+                it.setAccess("a", access)
+            }
+        }
+        // Turns the file back into what version 2 made: the same tables, but no board.
+        BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+            file.execSQL("DROP TABLE tiles")
+            file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_2'")
+            file.execSQL("PRAGMA user_version = 2")
+        }
+        TestPlatform(name).use { upgraded ->
+            assertEquals(app, upgraded.store.read { it.app("a") })
+            assertEquals(item, upgraded.store.read { it.record("a", "1") })
+            assertEquals(receipt, upgraded.store.read { it.receipt("a1") })
+            assertEquals(access, upgraded.gateway.assistantAccess("a"))
+            assertEquals(AssistantAccess(), upgraded.gateway.assistantAccess("b"))
+            val board = upgraded.gateway.board()
+            assertEquals(listOf("a" to TileSize.WIDE, "b" to TileSize.SMALL), board.map { it.app.appId to it.size })
+            assertEquals(listOf(1, 0), board.map { it.savedItems })
+            // The new table can be written too.
+            upgraded.store.transaction { it.setTiles(listOf(Tile("b", TileSize.WIDE), Tile("a", TileSize.SMALL))) }
+            assertEquals(listOf("b", "a"), upgraded.gateway.board().map { it.app.appId })
+        }
+        platform.context.deleteDatabase(name)
+    }
+
+    @Test
     fun tilesKeepTheirOrderAndSize() = runBlocking<Unit> {
         for (id in listOf("a", "b", "c")) putApp(id)
         val tiles = listOf(Tile("c", TileSize.SMALL), Tile("a", TileSize.WIDE), Tile("b", TileSize.SMALL))
@@ -181,5 +221,8 @@ class RoomStoreTest {
     private companion object {
         /** The identity hash in schemas/dev.miniapp.platform.data.PlatformDatabase/1.json. */
         const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
+
+        /** The same for 2.json. */
+        const val VERSION_2 = "b7a69a1eaa31a6ca9cfa46b0435bdb37"
     }
 }
