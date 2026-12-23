@@ -74,7 +74,9 @@ Starting values, to be adjusted after the first five real runs.
 
 | Limit | Value | Enforced by |
 |---|---|---|
-| Estimated cost for one run | $5, including repairs and review | Builder, which passes what is left of $4.50 to the SDK as `maxBudgetUsd` |
+| Cost of one run | $5, including repairs and review | Key relay, with one $4.50 budget for the agent and all its repair rounds. The SDK also gets what is left as `maxBudgetUsd` |
+| One request | 16,000 output tokens, 12 MB | Key relay |
+| Requests | 300 for one run, 4 at once | Key relay |
 | Total stage 2 cost | $75 | Spend limit on a dedicated Claude Console workspace |
 | Agent turns | 80 | SDK `maxTurns` |
 | Wall-clock time | 20 minutes | Builder's abort signal |
@@ -83,7 +85,13 @@ Starting values, to be adjusted after the first five real runs.
 | One build / one browser check | 60 s / 90 s | Builder ends the process it started |
 | Runs at the same time | 1 | Lock file, to protect computers with 16 GB of memory |
 
-The SDK checks cost after each reply, so the last reply can pass the limit. Its cost figure is an estimate, not a bill. The workspace limit is the real stop.
+The SDK checks cost only after each reply, and its figure is an estimate. So the relay enforces the limit itself:
+
+- Before sending, it sets aside the most the request could cost: all input newly cached, plus `max_tokens` of output. It uses the request's size in bytes when that fits, and otherwise the API's free token count plus 5%.
+- If that passes what is left, the request is refused and the run ends at the limit. With 110,000 tokens of context, this happens when about $1 is left, so a hard app may stop near $3.50 spent.
+- Afterwards it charges the reply's `usage`, including cache writes and reads. A cut or unreadable reply keeps the whole amount. Only a 4xx answer is treated as free, which is our assumption, not something the docs say.
+
+The token count is an estimate too, and prices can change, so the workspace limit stays as a second stop.
 
 ### What the user sees on failure
 
@@ -111,6 +119,7 @@ interface AgentJob {
   tools: HostTool[];         // submit_plan, check_app
   model: string;
   limits: { turns: number; costUsd: number };
+  budget: Budget;            // shared by every round, enforced by the relay
   resume?: string;           // session from an earlier `finished` event
 }
 type AgentEvent =
@@ -135,10 +144,18 @@ Nothing outside `agent/` imports a vendor package. A third implementation, `Scri
 | `env` | A new, minimal set | The default passes on the whole environment, including secrets |
 | `CLAUDE_CONFIG_DIR` | Inside the run folder | Separate sessions and settings |
 | `CLAUDE_CODE_DISABLE_AUTO_MEMORY`, `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` | `1` | One run can't influence another. Less traffic |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS` | The relay's limit, 16,000 | The program asks for 128,000 by default, and the relay would refuse that |
 | `spawnClaudeCodeProcess` | Starts the program inside sandbox-runtime | See section 5 |
 | `maxTurns`, `maxBudgetUsd`, `abortController`, `resume` | From the job | Limits and repair rounds |
 
 The result's `subtype` separates success, `error_max_turns`, `error_max_budget_usd` and other errors. A `success` can still carry `is_error: true`, so both are checked.
+
+**The adapter must also:**
+- remove the key from `process.env` as soon as it has read it;
+- give the relay the job's `budget` and the run's abort signal, so cancelling also ends paid requests;
+- wait for the agent program to exit before it yields `finished`, because the builder then checks the folder.
+
+An error inside `check_app` stays in the local report. The agent gets a fixed sentence, so folder names on this computer don't reach the API.
 
 **Terms.** The SDK is proprietary under Anthropic's Commercial Terms, not open source. We don't redistribute it: npm downloads it for each developer. Products must use API keys and may not offer claude.ai sign-in without approval. [Claude Code's terms](https://code.claude.com/docs/en/legal-and-compliance) also say each end user must bring their own credentials and we may not resell usage. This suits an open-source tool. It would matter for any hosted service.
 
@@ -420,6 +437,6 @@ Proposed, for the owner or lead to confirm:
 5. Generated apps use a fixed set of libraries and never install packages.
 6. Packages reach the emulator through Downloads and the normal Install button.
 7. `records/list` gains paging before the Life in Pixels proof. (Done)
-8. The key relay passes on only known fields, plain content and tools that run on this computer. The Claude API can itself fetch web addresses and call other servers, which would be a way out of the sandbox.
+8. The key relay passes on only known fields, plain content and tools that run on this computer. The Claude API can itself fetch web addresses and call other servers, which would be a way out of the sandbox. It also enforces each run's spending limit before a request is sent.
 9. The builder reads a running agent's folder only through a sandboxed copy. The agent could otherwise swap a folder for a link while its files are being read.
 10. "Today" in every check is a fixed date, tried in two time zones that are both on a different day in UTC.

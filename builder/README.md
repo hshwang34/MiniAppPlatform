@@ -51,7 +51,8 @@ Then open MiniApps on the phone, tap **Install** and choose the package from Dow
 | `template/src/kit/theme.css` | **All colors, corners and fonts.** Replace this one file to change the look |
 | `toolchain/` | The only packages an app may use |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
-| `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses |
+| `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
+| `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |
 | `src/source.ts`, `src/manifest.ts` | Which files and descriptions are allowed |
 | `src/build.ts` | Type check and build, both sandboxed |
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
@@ -78,6 +79,9 @@ A whole year can't be 366 buttons of that size. The year is a picture, each mont
 
 ## Limits to know about
 
+- The checks are for quality. They are **not a security boundary**: an app could notice that it is being checked and behave differently later. The sandboxes hold a hostile build, and the phone's own rules hold a hostile app.
+- The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
+- Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
 - `contract/bridge-examples.json` runs against both gateways. After changing it, run `./gradlew :core:test --rerun`, because Gradle doesn't notice a change to this file.
 - The platform's basic data tools are not in the fake gateway, so a scenario can't call them. Instead, the checks open every app with the kind of items those tools can save, and make sure the screen loads again after a change.
