@@ -17,7 +17,7 @@ const DAY = { id: 'day', title: 'Day', html: '<h1>Today</h1><label><input type="
 const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, description: 'Different.', screens, css: 'h1{color:var(--accent)}' });
 const show = (...mockups: object[]) => fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'Two ideas.', mockups, app: APP } as never)], { stopReason: 'toolUse' });
 const edit = (from: string, more: object = {}) => fauxAssistantMessage([fauxToolCall('change_mockup', {
-  say: 'Calmer now.', from, edits: [{ in: 'css', old: 'var(--accent)', new: 'var(--ink-soft)' }], app: APP, ...more } as never)], { stopReason: 'toolUse' });
+  say: 'Calmer now.', from, description: 'Softer.', edits: [{ in: 'css', old: 'var(--accent)', new: 'var(--ink-soft)' }], app: APP, ...more } as never)], { stopReason: 'toolUse' });
 
 function start(responses: FauxResponseStep[], limitUsd?: number) {
   const faux = (['one', 'two'] as const).map((provider) => fauxProvider({ provider, models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] }));
@@ -42,6 +42,8 @@ test('an idea becomes mockups, a reaction changes one, and going back keeps both
   const second = await chat.say({ text: 'Calmer, please' });
   assert.deepEqual(second.versions.map((v) => [v.id, v.from, v.name, v.css]), [['v3', 'v2', 'Day first', 'h1{color:var(--ink-soft)}']]);
   assert.match(seen[0]!, /looking at v2, \\"Day first\\"/);
+  assert.ok(seen[0]!.includes(`Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`), 'example dates can be near today');
+  assert.equal(second.versions[0]!.description, 'Softer.', 'the build also reads it, so it must fit the new version');
   assert.match(seen[0]!, /My year in moods/, 'the conversation goes on');
   assert.match(seen[0]!, /image\/png/, 'the model sees what was shown');
   assert.equal(chat.versions[1]!.css, 'h1{color:var(--accent)}', 'the older version is as it was');
@@ -132,11 +134,11 @@ test('submitting gives a full build the agreed plan and every screen', async () 
 
 test('a change is exact or refused', () => {
   const base: Mockup = mockup('One');
-  const css = (old: string, text: string) => change(base, { edits: [{ in: 'css', old, new: text }] });
+  const css = (old: string, text: string) => change(base, { description: 'New.', edits: [{ in: 'css', old, new: text }] });
   assert.equal((css('var(--accent)', '$&$1') as Mockup).css, 'h1{color:$&$1}');
   assert.match((css('nothing', '') as string[])[0]!, /0 times/);
-  assert.match((change(base, { edits: [{ in: 'year', old: 'a', new: '' }] }) as string[])[0]!, /exactly once/);
-  assert.match((change(base, { edits: [{ in: 'gone', old: 'a', new: '' }] }) as string[])[0]!, /no screen/);
+  assert.match((change(base, { description: 'New.', edits: [{ in: 'year', old: 'a', new: '' }] }) as string[])[0]!, /exactly once/);
+  assert.match((change(base, { description: 'New.', edits: [{ in: 'gone', old: 'a', new: '' }] }) as string[])[0]!, /no screen/);
 });
 
 test('a mockup can be tapped through, and nothing in it can run or load', async (t) => {

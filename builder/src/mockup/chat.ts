@@ -158,7 +158,9 @@ export class MockupChat {
 
   private request(said: string[]): string {
     const words = said.length > 1 ? `They said, in this order:\n${said.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : `They said:\n${said[0]}`;
-    return this.current ? `The person is looking at ${this.current.id}, "${this.current.name}".\n\n${words}` : words;
+    // The model doesn't know the date, and example dates from another year look wrong.
+    const today = `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`;
+    return `${today}${this.current ? ` The person is looking at ${this.current.id}, "${this.current.name}".` : ''}\n\n${words}`;
   }
 
   /** Fixed words, because a service's own message can hold anything. */

@@ -9,6 +9,7 @@ const screen = z.strictObject({
 });
 const css = z.string().max(20_000).describe('Shared by all screens.');
 const name = z.string().min(1).max(40).describe('Two or three plain words, such as "Year first".');
+const description = z.string().min(1).max(300).describe('What is special about it as it is now, with one honest drawback.');
 const say = z.string().min(1).max(400).describe('One or two short sentences to the person.');
 
 /** What the app will do. The person agrees to this together with how it looks. */
@@ -22,7 +23,7 @@ export const showShape = z.strictObject({
   say,
   mockups: z.array(z.strictObject({
     name,
-    description: z.string().min(1).max(300).describe('What is different about it, with one honest drawback.'),
+    description,
     screens: z.array(screen).min(1).max(5),
     css,
   })).min(1).max(3),
@@ -33,6 +34,7 @@ export const changeShape = z.strictObject({
   say,
   from: z.string().describe('The version to change, such as "v2".'),
   name: name.optional().describe('Only when the old name no longer fits.'),
+  description,
   edits: z.array(z.strictObject({
     in: z.string().describe('The id of a screen, or "css".'),
     old: z.string().min(1).describe('Text that is there exactly once.'),
@@ -58,7 +60,7 @@ export interface Version extends Mockup {
 }
 
 /** Applies a change, or says what is wrong with it. */
-export function change(base: Mockup, { name = base.name, edits, addScreens = [], removeScreens = [] }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'app'>): Mockup | string[] {
+export function change(base: Mockup, { name = base.name, description, edits, addScreens = [], removeScreens = [] }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'app'>): Mockup | string[] {
   const parts = new Map(base.screens.map((s) => [s.id, s.html]));
   const problems: string[] = [];
   let style = base.css;
@@ -77,7 +79,7 @@ export function change(base: Mockup, { name = base.name, edits, addScreens = [],
   for (const id of removeScreens) if (!parts.has(id)) problems.push(`There is no screen "${id}" to remove.`);
   if (problems.length) return problems;
   const screens = [...base.screens.filter((s) => !removeScreens.includes(s.id)).map((s) => ({ ...s, html: parts.get(s.id)! })), ...addScreens];
-  return { name, description: base.description, screens, css: style };
+  return { name, description, screens, css: style };
 }
 
 /** Mistakes that can be found without drawing anything. */
