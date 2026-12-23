@@ -27,6 +27,13 @@ class Reading(unittest.TestCase):
         self.assertEqual("ask", what_it_did("Which bean?", []))
         self.assertEqual("nothing", what_it_did("I can't send messages.", []))
         self.assertEqual("call", what_it_did("Which bean?", [{}]))
+        self.assertEqual("ask", what_it_did("Please provide the name of the build.", []))
+
+    def test_an_offer_after_a_no_is_not_a_question(self):
+        self.assertEqual("nothing", what_it_did("I don't have a tool for that. Shall I look for a book?", []))
+
+    def test_thinking_before_the_reply_does_not_count(self):
+        self.assertEqual("nothing", what_it_did("Which tool? None fits.</think>No app keeps that.", []))
 
 
     def test_a_common_kind_weighs_more_than_a_rare_one(self):

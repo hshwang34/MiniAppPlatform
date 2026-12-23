@@ -4,8 +4,8 @@ kind by its share of the whole development part.
 
     python3 grade_large.py REPLIES.jsonl --data FOLDER [--show wrong] [--questions]
 
-Whether a reply without a call is a question is guessed from its last question mark. --questions lists the replies
-where that guess decides the grade, so that a person can check them.
+Whether a reply without a call is a question is a guess (what_it_did). --questions lists the replies where that guess
+decides the grade, so that a person can check them.
 """
 
 import argparse
@@ -41,7 +41,16 @@ def _value(text: str, kind: str | None) -> Any:
 
 
 def what_it_did(reply: str, calls: list[Any]) -> str:
-    return "call" if calls else "ask" if "?" in reply[-200:] else "nothing"
+    """
+    A guess, for a reply without a call. A model that says it can't do this gives an answer, also when it then offers
+    something else. Text before </think> is thinking that LFM3 sometimes writes into its reply.
+    """
+    if calls:
+        return "call"
+    said = reply.rpartition("</think>")[2]
+    if re.search(r"\b(don['’]t have (a|any|the) (direct )?(tool|ability|way)|can['’]t|cannot|no tool)\b", said[:300], re.I):
+        return "nothing"
+    return "ask" if re.search(r"\?|\bplease (tell|provide|share|let me know)\b", said, re.I) else "nothing"
 
 
 def weighted(kinds: dict[str, Counter[str]], sizes: Counter[str], column: str) -> float:
