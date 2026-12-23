@@ -1,6 +1,8 @@
 """The real client for Claude, against a stand-in server on this computer. No key and no cost."""
 
 import json
+import subprocess
+import sys
 
 import pytest
 from aiohttp import web
@@ -131,3 +133,21 @@ def test_wrong_settings_stop_the_start(settings, missing):
 def test_typed_chat_needs_only_the_key_and_has_a_limit_by_itself():
     claude = Claude.from_environment({"ANTHROPIC_API_KEY": "x", "CLAUDE_MODEL": "other"})
     assert (claude.model, claude.budget.limit) == ("other", 60)
+
+
+def test_a_conversation_in_its_own_thread_can_use_claude():
+    """In a fresh process, because the other tests have already loaded what must be loaded on the main thread."""
+    program = (
+        "import threading\n"
+        "from voice_agent.claude import Claude\n"
+        "claude = Claude.from_environment({'ANTHROPIC_API_KEY': 'none'})\n"
+        "made = []\n"
+        "thread = threading.Thread(target=lambda: made.append(claude.thinking()))\n"
+        "thread.start()\n"
+        "thread.join()\n"
+        "assert made\n"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", program], capture_output=True, text=True, timeout=60, check=False
+    )
+    assert result.returncode == 0, result.stderr

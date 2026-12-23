@@ -58,16 +58,20 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.PreviewField
 import dev.miniapp.core.PreviewValue
+import dev.miniapp.core.Tile
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
 import dev.miniapp.design.DarkColors
 import dev.miniapp.design.LightColors
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -262,6 +266,47 @@ class ScreenTest {
         }
         delay(500)
         assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(quickLog.appId))
+    }
+
+    @Test
+    fun theBoardShowsOneWideTileAboveTwoSmallOnes() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        val (wide, left, right) = BOARD.map(::tile)
+        assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && abs(wide.right - right.right) <= 1)
+        // One name needs more lines than the other, and the tiles still match.
+        assertEquals(left.top to left.bottom, right.top to right.bottom)
+        assertTrue(wide.bottom < left.top && left.right < right.left)
+        val access = compose.onNode(hasContentDescription("Access for ${BOARD[0]}")).fetchSemanticsNode().boundsInRoot
+        assertEquals("Access is not in the tile's corner", wide.bottom to wide.right, access.bottom to access.right)
+    }
+
+    @Test
+    fun aNarrowScreenGivesEveryTileTheWholeWidth() {
+        // The density that makes this screen 320dp wide, where two small tiles would be too narrow.
+        val density = context.resources.displayMetrics.widthPixels * 160 / 320
+        withSetting("wm density $density", "wm density reset") {
+            runBlocking { fillBoard() }
+            launch()
+            waitFor("Sound Diary")
+            val (first, second) = BOARD.map(::tile)
+            assertEquals(first.left to first.right, second.left to second.right)
+            assertTrue(first.bottom < second.top)
+        }
+    }
+
+    @Test
+    fun largeTextGivesEveryTileTheWholeWidth() {
+        val before = shell("settings get system font_scale").toFloatOrNull() ?: 1f
+        withSetting("settings put system font_scale 2.0", "settings put system font_scale $before") {
+            runBlocking { fillBoard() }
+            launch()
+            waitFor("Sound Diary")
+            val (first, second) = BOARD.map(::tile)
+            assertEquals(first.left to first.right, second.left to second.right)
+            assertTrue(first.bottom < second.top)
+        }
     }
 
     @Test
@@ -464,6 +509,17 @@ class ScreenTest {
     private suspend fun install(name: String): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf(name).inputStream()))
 
+    /** Only names, because the board shows an app without running it. */
+    private suspend fun fillBoard() = RoomStore(app.database()).transaction { tx ->
+        for (name in BOARD) {
+            tx.putApp(InstalledApp(name, "test.$name", name, "1", 1, "r1", "s", "{}", 0))
+        }
+        tx.setTiles(BOARD.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
+    }
+
+    private fun tile(name: String) =
+        compose.onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
+
     private fun launch(intent: Intent = Intent(context, MainActivity::class.java)) {
         scenario = ActivityScenario.launch(intent)
     }
@@ -615,5 +671,6 @@ class ScreenTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        val BOARD = listOf("Life in Pixels", "Sound Diary", "Closet Agent for Every Season and Trip")
     }
 }

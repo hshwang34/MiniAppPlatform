@@ -7,15 +7,19 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridScope
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -40,8 +45,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
-import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.TileSize
+import dev.miniapp.core.rows
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.ProblemCard
@@ -57,8 +64,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
-data class LibraryApp(val app: InstalledApp, val savedItems: Int)
-
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -66,12 +71,12 @@ class LibraryViewModel @Inject constructor(
     private val installer: Installer,
 ) : PlatformViewModel() {
     /** Null until the first load. */
-    val apps = MutableStateFlow<List<LibraryApp>?>(null)
+    val apps = MutableStateFlow<List<BoardApp>?>(null)
     val installing = MutableStateFlow(false)
 
     init {
         gateway.version.onEach {
-            attempt { apps.value = gateway.apps().map { LibraryApp(it, gateway.savedItems(it.appId)) } }
+            attempt { apps.value = gateway.board() }
          }.launchIn(viewModelScope)
     }
 
@@ -103,10 +108,10 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) model.install(file)
     }
-    val grid = rememberLazyGridState()
+    val list = rememberLazyListState()
     // A message is at the top, and nobody would see it from further down.
-    LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) grid.scrollToItem(0) }
-    val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) GridCells.Fixed(1) else GridCells.Adaptive(150.dp)
+    LaunchedEffect(studioMissing, problem) { if (studioMissing || problem != null) list.scrollToItem(0) }
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
 
     PlatformScaffold(
         "Your apps",
@@ -124,50 +129,68 @@ fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewM
             }
         },
     ) { padding ->
-        LazyVerticalGrid(
-            columns,
-            state = grid,
-            contentPadding = padding,
-            horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
-            verticalArrangement = Arrangement.spacedBy(Space.M.dp),
-        ) {
-            if (studioMissing) wide {
-                ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
-            }
-            if (problem != null) wide { ProblemCard(problem, model::dismissProblem) }
-            if (apps?.isEmpty() == true) wide { Text("No mini-apps yet. Install one from a .miniapp file.") }
-            items(apps.orEmpty(), key = { it.app.appId }) { item ->
-                AppTile(
-                    item,
-                    onOpen = { navigation.open(AppRoute(item.app.appId)) },
-                    onAccess = { navigation.open(AccessRoute(item.app.appId)) },
-                )
-            }
-            if (apps?.isNotEmpty() == true) wide {
-                Column(
-                    Modifier.clickable(role = Role.Button) { navigation.open(CommandRoute) }
-                        .heightIn(min = Size.TOUCH.dp).padding(vertical = Space.S.dp),
-                ) {
-                    Text("Command", style = MaterialTheme.typography.titleSmall)
-                    Support("Try the assistant's tools by hand. For testing, until voice is ready.")
+        BoxWithConstraints {
+            val space = maxWidth - Space.L.dp * 2
+            // As many small tiles side by side as fit. Large text needs the whole width, whatever size was chosen.
+            val across = if (largeText) 1 else ((space + GAP) / (SMALL_TILE + GAP)).toInt().coerceAtLeast(1)
+            val small = (space - GAP * (across - 1)) / across
+            LazyColumn(
+                Modifier.fillMaxWidth(),
+                state = list,
+                contentPadding = padding,
+                verticalArrangement = Arrangement.spacedBy(GAP),
+            ) {
+                if (studioMissing) item {
+                    ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
+                }
+                if (problem != null) item { ProblemCard(problem, model::dismissProblem) }
+                if (apps?.isEmpty() == true) item { Text("No mini-apps yet. Install one from a .miniapp file.") }
+                items(apps.orEmpty().rows(across * TileSize.SMALL.columns), key = { it.first().app.appId }) { row ->
+                    // Every tile is as high as the highest one in its row.
+                    Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(GAP)) {
+                        for (item in row) key(item.app.appId) {
+                            val tiles = (item.size.columns / TileSize.SMALL.columns).coerceAtMost(across)
+                            AppTile(
+                                item,
+                                Modifier.width(small * tiles + GAP * (tiles - 1)).fillMaxHeight(),
+                                onOpen = { navigation.open(AppRoute(item.app.appId)) },
+                                onAccess = { navigation.open(AccessRoute(item.app.appId)) },
+                            )
+                        }
+                    }
+                }
+                if (apps?.isNotEmpty() == true) item {
+                    Column(
+                        Modifier.fillMaxWidth().clickable(role = Role.Button) { navigation.open(CommandRoute) }
+                            .heightIn(min = Size.TOUCH.dp).padding(vertical = Space.S.dp),
+                    ) {
+                        Text("Command", style = MaterialTheme.typography.titleSmall)
+                        Support("Try the assistant's tools by hand. For testing, until voice is ready.")
+                    }
                 }
             }
         }
     }
 }
 
-private fun LazyGridScope.wide(content: @Composable () -> Unit) =
-    item(span = { GridItemSpan(maxLineSpan) }) { content() }
+private val GAP = Space.M.dp
+
+/** The narrowest a small tile gets while another fits beside it. */
+private val SMALL_TILE = 150.dp
 
 /** Only what is true and known. A picture has to come from the app itself, which can't supply one yet. */
 @Composable
-private fun AppTile(item: LibraryApp, onOpen: () -> Unit, onAccess: () -> Unit) = Surface(
+private fun AppTile(item: BoardApp, modifier: Modifier, onOpen: () -> Unit, onAccess: () -> Unit) = Surface(
     onClick = onOpen,
-    modifier = Modifier.semantics { role = Role.Button },
+    modifier = modifier.semantics { role = Role.Button },
     shape = MaterialTheme.shapes.large,
     color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
-    Column(Modifier.heightIn(min = 120.dp).padding(start = Space.L.dp, top = Space.L.dp)) {
+    Column(
+        Modifier.heightIn(min = if (item.size == TileSize.WIDE) 168.dp else 120.dp)
+            .padding(start = Space.L.dp, top = Space.L.dp),
+        Arrangement.SpaceBetween,
+    ) {
         Column(Modifier.padding(end = Space.L.dp)) {
             Text(item.app.name, style = MaterialTheme.typography.titleMedium)
             Support(

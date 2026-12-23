@@ -1,5 +1,6 @@
 """Claude thinks. This costs money, so each run has a fixed number of requests that it can send."""
 
+import importlib
 import importlib.util
 import os
 import threading
@@ -71,6 +72,8 @@ class Claude:
             raise SystemExit("Claude needs ANTHROPIC_API_KEY.")
         if importlib.util.find_spec("anthropic") is None:
             raise SystemExit("Claude needs one more package. Run: uv sync --extra typed")
+        # Only the main thread may load it, and each conversation runs in a thread of its own.
+        importlib.import_module("livekit.plugins.anthropic")
         limit = settings.get("MAX_MODEL_REQUESTS") or str(MAX_REQUESTS)
         if not limit.isdecimal() or int(limit) == 0:
             raise SystemExit(f"MAX_MODEL_REQUESTS must be a whole number above 0, not {limit!r}.")

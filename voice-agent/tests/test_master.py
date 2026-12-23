@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from datetime import date
 
 import pytest
 from fake_phone import COUNT, DELETE_DAY, FIND, FIND_DAY, SET, FakePhone
@@ -153,13 +154,6 @@ async def test_what_the_app_says_never_counts_as_saved(phone):
         assert await talk.ask("Add tea with a 2") == "Nothing was saved in Quick Log."
 
 
-async def test_the_model_is_told_the_date_on_the_phone(phone):
-    phone.today = "2027-01-01"
-    async with Talk(phone) as talk:
-        await talk.ask("Find coffee")
-        assert "Today is Friday, 2027-01-01." in talk.agent.instructions
-
-
 async def test_undo_is_offered_beside_tools_only(phone):
     async with Talk(phone) as talk:
         assert talk.agent.tools[-1].info.raw_schema["name"] == UNDO
@@ -217,3 +211,13 @@ async def test_everything_from_an_app_reaches_the_model_as_one_marked_value(phon
         await talk.ask("Find coffee")
         output = next(i for i in talk.session.history.items if i.type == "function_call_output")
         assert json.loads(output.output)["mini-app"] == hostile
+
+
+async def test_it_knows_the_date_on_the_phone(phone):
+    async with Talk(phone) as talk:
+        await talk.ask("find coffee")
+        assert "Today is Tuesday, December 22, 2026." in talk.agent.instructions
+        phone.today = date(2027, 1, 1)
+        await talk.ask("find coffee")
+        assert "Today is Friday, January 1, 2027." in talk.agent.instructions
+        assert "Tuesday" not in talk.agent.instructions

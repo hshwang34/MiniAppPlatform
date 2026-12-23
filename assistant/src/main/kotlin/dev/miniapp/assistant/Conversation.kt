@@ -63,7 +63,7 @@ class Conversation(
     private val lines: VoiceLines,
     private val askForPass: suspend () -> Pass,
     private val onQuiet: () -> Unit,
-    private val today: () -> String = { LocalDate.now().toString() },
+    private val today: () -> LocalDate = LocalDate::now,
 ) {
     private val _state = MutableStateFlow(PanelState())
     val state: StateFlow<PanelState> = _state.asStateFlow()
@@ -244,8 +244,8 @@ class Conversation(
         fun text(name: String) = input.getValue(name).jsonPrimitive.content
         return when (method) {
             LIST_APPS -> buildJsonObject {
-                // The agent runs elsewhere, and "today" is a day where the person is.
-                put("today", today())
+                // The person's own date. The computer can be in another time zone.
+                put("today", today().toString())
                 put("apps", buildJsonArray {
                     for (app in door.apps().apps) add(buildJsonObject { put("appId", app.appId); put("name", app.name) })
                 })

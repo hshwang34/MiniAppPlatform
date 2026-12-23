@@ -1,17 +1,29 @@
 package dev.miniapp.platform
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.ChangeKind
+import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordChange
 import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.Snapshot
+import dev.miniapp.core.Store
+import dev.miniapp.core.Tile
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.Transaction
 import dev.miniapp.core.UsedTool
+import dev.miniapp.core.testing.FakeClock
+import dev.miniapp.core.testing.FakeFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -86,38 +98,73 @@ class RoomStoreTest {
     }
 
     @Test
-    fun receiptsFromVersionOneStillLoad() = receiptsStillLoad(1, VERSION_1, UsedTool("Add entry", null))
+    fun everythingFromVersionOneIsKept() = everythingIsKept(1, VERSION_1)
 
     @Test
-    fun receiptsFromVersionTwoStillLoad() =
-        receiptsStillLoad(2, VERSION_2, UsedTool("Add entry", ToolProvider.PLATFORM))
+    fun everythingFromVersionTwoIsKept() = everythingIsKept(2, VERSION_2)
 
-    private fun receiptsStillLoad(version: Int, identity: String, tool: UsedTool) = runBlocking<Unit> {
+    @Test
+    fun everythingFromVersionThreeIsKept() = everythingIsKept(3, VERSION_3)
+
+    private fun everythingIsKept(version: Int, identity: String) = runBlocking<Unit> {
         val name = "upgrade-test.db"
         platform.context.deleteDatabase(name)
-        val old = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = tool)
+        val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
+        val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
+        val added = RecordChange(
+            ChangeKind.CREATE, "1", item.type, "Note", after = Snapshot(item.version, item.createdAt, item.data),
+        )
+        // Version 1 did not know who provided the tool.
+        val tool = UsedTool("Add", ToolProvider.APP.takeIf { version > 1 })
+        val receipt = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = tool, changes = listOf(added))
+        val tiles = listOf(Tile("b", TileSize.WIDE), Tile("a", TileSize.SMALL))
         TestPlatform(name).use { current ->
             current.store.transaction {
-                it.putApp(InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0))
-                it.addReceipt(old)
+                it.putApp(app)
+                for (id in listOf("b", "c")) it.putApp(app.copy(appId = id, packageId = "package.$id", name = id))
+                it.putRecord(item)
+                it.addReceipt(receipt)
+                it.setAccess("a", AssistantAccess(read = true, change = true))
+                it.setAccess("b", AssistantAccess(read = true, change = false))
+                it.setTiles(tiles)
             }
-            current.gateway.setAssistantAccess("a", AssistantAccess(read = true, change = true))
         }
-        // Turns the file back into what the old version made: the same tables without the new columns.
+        // Turns the file back into what the old version made: the same tables without what came later.
         BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
+            file.execSQL("ALTER TABLE access DROP COLUMN askAgain")
             file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
             file.execSQL("ALTER TABLE receipts DROP COLUMN requestId")
             file.execSQL("ALTER TABLE receipts DROP COLUMN incomplete")
+            if (version < 3) file.execSQL("DROP TABLE tiles")
             if (version < 2) file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
             file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
             file.execSQL("PRAGMA user_version = $version")
         }
         TestPlatform(name).use { upgraded ->
-            assertEquals(old, upgraded.store.read { it.receipt("a1") })
-            assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
+            val gateway = upgraded.gateway
+            assertEquals(app, upgraded.store.read { it.app("a") })
+            assertEquals(item, upgraded.store.read { it.record("a", "1") })
+            assertEquals(receipt, upgraded.store.read { it.receipt("a1") })
+            assertEquals(listOf(receipt.summary), gateway.activity("a"))
             assertNull(upgraded.store.read { it.lastRequested() })
-            // It meant "with approval" then. Reading has not changed its meaning.
-            assertEquals(AssistantAccess(read = true, change = false), upgraded.gateway.assistantAccess("a"))
+            // Before version 3 there was no board, so the apps are put on it by name.
+            assertEquals(if (version < 3) emptyList() else tiles, upgraded.store.read { it.tiles() })
+            val board = if (version < 3) listOf("a", "b", "c") else listOf("b", "a", "c")
+            assertEquals(board, gateway.board().map { it.app.appId })
+            assertEquals(TileSize.WIDE, gateway.board().first().size)
+
+            // Changing meant "with approval" then, so it is asked again. Reading has not changed its meaning.
+            assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess("a"))
+            assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess("b"))
+            assertEquals(AssistantAccess(), gateway.assistantAccess("c"))
+            assertEquals("only where it was on", listOf("a"), gateway.changesTurnedOff().map { it.appId })
+            gateway.answerAboutChanges(listOf("a"), allow = true)
+            assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess("a"))
+            assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
+
+            // The new tables can be written too.
+            upgraded.store.transaction { it.setTiles(tiles.reversed()) }
+            assertEquals(tiles.reversed(), upgraded.store.read { it.tiles() })
         }
         platform.context.deleteDatabase(name)
     }
@@ -146,6 +193,57 @@ class RoomStoreTest {
         // One without a request marks nothing.
         store.transaction { it.deleteOldestReceipt("a") }
         assertEquals(1, store.read { it.receiptsOf("request-1") }.size)
+    }
+
+    @Test
+    fun anUnknownTileSizeBecomesSmall() = runBlocking<Unit> {
+        putApp("a")
+        store.transaction { it.setTiles(listOf(Tile("a", TileSize.WIDE))) }
+        platform.database.useWriterConnection { it.executeSQL("UPDATE tiles SET size = 'HUGE'") }
+        assertEquals(listOf(Tile("a", TileSize.SMALL)), store.read { it.tiles() })
+    }
+
+    @Test
+    fun aTrialAndAFailedInstallLeaveTheBoardAlone() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val board = listOf(Tile("b", TileSize.SMALL), Tile("a", TileSize.WIDE))
+        store.transaction { it.setTiles(board) }
+        val pkg = platform.reader.read(platform.packageOf("quick-log").inputStream())
+
+        platform.installer.check(pkg)
+        assertEquals(board, store.read { it.tiles() })
+
+        // Fails after the new board was written, so only undoing the transaction can bring the old one back.
+        val failing = object : Store by store {
+            override suspend fun <T> transaction(block: suspend (Transaction) -> T): T = store.transaction { tx ->
+                block(tx)
+                assertEquals(3, tx.tiles().size)
+                error("stop")
+            }
+        }
+        try {
+            Gateway(failing, FakeFiles(), { error("Nothing runs") }, FakeClock()).install(pkg)
+            fail("Expected the error")
+        } catch (e: IllegalStateException) {
+            assertEquals("stop", e.message)
+        }
+        assertEquals(board, store.read { it.tiles() })
+
+        val app = platform.installer.install(pkg).app
+        assertEquals(board + Tile(app.appId, TileSize.SMALL), store.read { it.tiles() })
+        platform.deleteFiles(app)
+    }
+
+    @Test
+    fun tilesKeepTheirOrderAndSize() = runBlocking<Unit> {
+        for (id in listOf("a", "b", "c")) putApp(id)
+        val tiles = listOf(Tile("c", TileSize.SMALL), Tile("a", TileSize.WIDE), Tile("b", TileSize.SMALL))
+        store.transaction { it.setTiles(tiles) }
+        putApp("a", versionCode = 2)
+        assertEquals(tiles, store.read { it.tiles() })
+        store.transaction { it.setTiles(tiles.reversed()) }
+        assertEquals(tiles.reversed(), store.read { it.tiles() })
     }
 
     @Test
@@ -206,6 +304,9 @@ class RoomStoreTest {
     private companion object {
         /** The identity hashes in schemas/dev.miniapp.platform.data.PlatformDatabase. */
         const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
+
+        /** The same for 2.json. */
         const val VERSION_2 = "b7a69a1eaa31a6ca9cfa46b0435bdb37"
+        const val VERSION_3 = "db7f7ac54d50d6946d2ad441d51fa9e1"
     }
 }

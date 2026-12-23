@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "8dfd1c869c4f973e8cfbf94810ad6ae5",
+    "identityHash": "db7f7ac54d50d6946d2ad441d51fa9e1",
     "entities": [
       {
         "tableName": "apps",
@@ -125,6 +125,49 @@
         ]
       },
       {
+        "tableName": "tiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`appId` TEXT NOT NULL, `position` INTEGER NOT NULL, `size` TEXT NOT NULL, PRIMARY KEY(`appId`), FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "appId",
+            "columnName": "appId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "size",
+            "columnName": "size",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "appId"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "apps",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "appId"
+            ],
+            "referencedColumns": [
+              "appId"
+            ]
+          }
+        ]
+      },
+      {
         "tableName": "records",
         "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`appId` TEXT NOT NULL, `id` TEXT NOT NULL, `type` TEXT NOT NULL, `version` INTEGER NOT NULL, `data` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `sizeBytes` INTEGER NOT NULL, PRIMARY KEY(`appId`, `id`), FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
@@ -223,7 +266,7 @@
       },
       {
         "tableName": "receipts",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `changeId` TEXT NOT NULL, `appId` TEXT NOT NULL, `appName` TEXT NOT NULL, `actor` TEXT NOT NULL, `toolLabel` TEXT, `toolProvider` TEXT, `changes` TEXT NOT NULL, `labels` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `undoneAt` INTEGER, `sizeBytes` INTEGER NOT NULL, `requestId` TEXT, `incomplete` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`position` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `changeId` TEXT NOT NULL, `appId` TEXT NOT NULL, `appName` TEXT NOT NULL, `actor` TEXT NOT NULL, `toolLabel` TEXT, `toolProvider` TEXT, `changes` TEXT NOT NULL, `labels` TEXT NOT NULL, `savedAt` INTEGER NOT NULL, `undoneAt` INTEGER, `sizeBytes` INTEGER NOT NULL, FOREIGN KEY(`appId`) REFERENCES `apps`(`appId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "position",
@@ -293,18 +336,6 @@
             "columnName": "sizeBytes",
             "affinity": "INTEGER",
             "notNull": true
-          },
-          {
-            "fieldPath": "requestId",
-            "columnName": "requestId",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "incomplete",
-            "columnName": "incomplete",
-            "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -332,16 +363,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_receipts_appId_sizeBytes` ON `${TABLE_NAME}` (`appId`, `sizeBytes`)"
-          },
-          {
-            "name": "index_receipts_requestId_savedAt",
-            "unique": false,
-            "columnNames": [
-              "requestId",
-              "savedAt"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_receipts_requestId_savedAt` ON `${TABLE_NAME}` (`requestId`, `savedAt`)"
           }
         ],
         "foreignKeys": [
@@ -361,7 +382,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8dfd1c869c4f973e8cfbf94810ad6ae5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'db7f7ac54d50d6946d2ad441d51fa9e1')"
     ]
   }
 }

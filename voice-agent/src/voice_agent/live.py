@@ -4,6 +4,7 @@ Needs `uv sync --extra live`, VOICES=live, DEEPGRAM_API_KEY and ANTHROPIC_API_KE
 that runs the agent. What the person says and what the tools return is sent to both services.
 """
 
+import importlib
 import os
 from dataclasses import dataclass, field
 
@@ -22,6 +23,8 @@ class LiveVoices:
     def from_environment(cls) -> "LiveVoices":
         if not os.environ.get("DEEPGRAM_API_KEY"):
             raise SystemExit("VOICES=live needs DEEPGRAM_API_KEY.")
+        # On the main thread, for the same reason as in claude.py.
+        importlib.import_module("livekit.plugins.deepgram")
         return cls(Claude.from_environment(), os.environ["DEEPGRAM_API_KEY"])
 
     @property

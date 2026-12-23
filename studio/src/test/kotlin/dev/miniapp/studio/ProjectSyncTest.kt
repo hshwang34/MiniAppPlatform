@@ -11,8 +11,10 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -47,6 +49,10 @@ class ProjectSyncTest {
         var skips = 0
         val started = mutableListOf<String>()
 
+        /** Answers nobody before this many have asked. */
+        var together = 1
+        private val asked = MutableStateFlow(0)
+
         /** Null when the service doesn't answer. */
         var agent: String? = "scripted"
 
@@ -61,14 +67,21 @@ class ProjectSyncTest {
 
         override suspend fun start(requestId: String, text: String, photos: List<Photo>): Accepted {
             started += requestId
+            asked.update { it + 1 }
+            asked.first { it >= together }
             return answer { real.start(requestId, text, photos) }
         }
 
         override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
             answer { real.say(projectId, requestId, text, photos) }
 
-        override suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String) =
-            answer { real.choose(projectId, requestId, eventId, choice) }
+        val chosen = MutableStateFlow(0)
+
+        override suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String): Accepted {
+            chosen.update { it + 1 }
+            chosen.first { it >= together }
+            return answer { real.choose(projectId, requestId, eventId, choice) }
+        }
 
         override fun events(projectId: String, after: Int, onOpen: () -> Unit): Flow<BuilderEvent> = when {
             skips-- > 0 -> real.events(projectId, after + 1, onOpen)
@@ -185,6 +198,23 @@ class ProjectSyncTest {
         act(Action.Say("My year"))
         ProjectSync(store, builder, key).sendRest()
         assertEquals(1, builder.real.projects().size)
+    }
+
+    @Test
+    fun `two senders of the same message keep it once`() = test {
+        // No events arrive, because they would tidy up.
+        builder.agent = null
+        builder.together = 2
+        act(Action.Say("My year"))
+        val senders = List(2) { launch { ProjectSync(store, builder, key).run() } }
+        waitFor { it.serverId != null }
+        // Each sender gets to the next one only when it is done with the first.
+        act(Action.Choose(99, "columns"))
+        builder.chosen.first { it == 2 }
+        val sent = store.read(key).outbox.filter { it.action is Action.Say }
+        senders.forEach { it.cancelAndJoin() }
+        assertEquals(1, builder.started.distinct().size)
+        assertEquals(1, sent.size)
     }
 
     @Test

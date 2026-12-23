@@ -29,6 +29,9 @@ internal enum class Notice { BUSY, TOO_LATE, TOO_LARGE, TOO_MANY, NOT_TAKEN }
 /**
  * Sends what the person did and receives what happens, for one project, until it is cancelled. All state is in
  * [store], so it can stop at any moment and go on later, also in another process.
+ *
+ * Two can send the same thing for a while, when the person leaves the screen and comes back. The builder does it
+ * once, and only the first answer counts here.
  */
 internal class ProjectSync(
     private val store: ProjectStore,
@@ -69,6 +72,7 @@ internal class ProjectSync(
                 val accepted = sendOnce(item) ?: return forget(item)
                 link.value = Link.FINE
                 store.update(key) { project ->
+                    if (!project.isWaiting(item)) return@update project
                     val rest = project.outbox - item
                     val shown = accepted.lastEventId <= project.lastEventId
                     project.copy(
@@ -86,6 +90,9 @@ internal class ProjectSync(
             wait = pause(wait, seen)
         }
     }
+
+    private fun Project.isWaiting(item: Outgoing) =
+        outbox.any { it.requestId == item.requestId && it.shownBy == null }
 
     /** Null when there is nothing to send it to. */
     private suspend fun sendOnce(item: Outgoing): Accepted? {
@@ -114,7 +121,10 @@ internal class ProjectSync(
     }
 
     private suspend fun refused(item: Outgoing, code: RefusedCode) {
+        var first = false
         store.update(key) { project ->
+            first = project.isWaiting(item)
+            if (!first) return@update project
             val say = item.action as? Action.Say
             project.copy(
                 outbox = project.outbox - item,
@@ -122,7 +132,7 @@ internal class ProjectSync(
                 returned = say?.let { Draft(it.text, it.photos) } ?: project.returned,
             )
         }
-        notice.value = when (code) {
+        if (first) notice.value = when (code) {
             RefusedCode.NOT_FOUND -> null // The conversation itself says so.
             RefusedCode.BUSY -> Notice.BUSY
             RefusedCode.CHOICE_CLOSED -> Notice.TOO_LATE

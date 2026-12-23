@@ -33,7 +33,19 @@ data class AppRow(
     tableName = "access",
     foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
 )
-data class AccessRow(@PrimaryKey val appId: String, val assistantRead: Boolean, val assistantChange: Boolean)
+data class AccessRow(
+    @PrimaryKey val appId: String,
+    val assistantRead: Boolean,
+    val assistantChange: Boolean,
+    /** Since version 4. The upgrade turned changes off here, and the person has not decided since. */
+    @ColumnInfo(defaultValue = "0") val askAgain: Boolean = false,
+)
+
+@Entity(
+    tableName = "tiles",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class TileRow(@PrimaryKey val appId: String, val position: Int, val size: String)
 
 @Entity(
     tableName = "records",
@@ -72,9 +84,9 @@ data class ReceiptRow(
     val savedAt: Long,
     val undoneAt: Long?,
     val sizeBytes: Int,
-    /** Since version 3. Null for changes that no request to the assistant saved by itself. */
+    /** Since version 4. Null for changes that no request to the assistant saved by itself. */
     val requestId: String? = null,
-    /** Since version 3. */
+    /** Since version 4. */
     @ColumnInfo(defaultValue = "0") val incomplete: Boolean = false,
 )
 
@@ -112,8 +124,20 @@ interface PlatformDao {
     @Query("SELECT * FROM access WHERE appId = :appId")
     suspend fun access(appId: String): AccessRow?
 
+    @Query("SELECT appId FROM access WHERE askAgain ORDER BY appId")
+    suspend fun changesTurnedOff(): List<String>
+
     @Upsert
     suspend fun putAccess(access: AccessRow)
+
+    @Query("SELECT * FROM tiles ORDER BY position")
+    suspend fun tiles(): List<TileRow>
+
+    @Query("DELETE FROM tiles")
+    suspend fun deleteTiles()
+
+    @Insert
+    suspend fun addTiles(tiles: List<TileRow>)
 
     @Query("SELECT * FROM records WHERE appId = :appId AND id = :id")
     suspend fun record(appId: String, id: String): RecordRow?
@@ -184,18 +208,22 @@ interface PlatformDao {
 }
 
 /**
- * Until version 2, change access meant that the person approved every change. From version 3 on changes are saved
+ * Until version 3, change access meant that the person approved every change. From version 4 on changes are saved
  * at once, which nobody has agreed to yet. So it is off until the person turns it on again.
  */
 class AskAgainForChanges : AutoMigrationSpec {
     override suspend fun onPostMigrate(connection: SQLiteConnection) =
-        connection.execSQL("UPDATE access SET assistantChange = 0")
+        connection.execSQL("UPDATE access SET askAgain = assistantChange, assistantChange = 0")
 }
 
 @Database(
-    entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = AskAgainForChanges::class)],
+    entities = [AppRow::class, AccessRow::class, TileRow::class, RecordRow::class, ReceiptRow::class],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4, spec = AskAgainForChanges::class),
+    ],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao

@@ -23,6 +23,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 private class FakeDoor : PhoneDoor {
     var apps = listOf(DoorApp("a1", "Quick Log", canRead = true, canChange = true))
@@ -75,7 +76,7 @@ class ConversationTest {
     // Runs at once, like Dispatchers.Main.immediate in the app.
     private fun TestScope.conversation() = Conversation(
         CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
-        { door }, { FakeLine(it).also(lines::add) }, { passes() }, { quiet++ }, { "2026-12-22" },
+        { door }, { FakeLine(it).also(lines::add) }, { passes() }, { quiet++ }, { LocalDate.of(2026, 1, 5) },
     )
 
     private fun TestScope.talking(microphone: Boolean = true) = conversation().also {
@@ -114,7 +115,7 @@ class ConversationTest {
 
     @Test fun `the agent can ask for nothing but the list, the tools, a call and undo`() = runTest {
         talking()
-        assertEquals("""{"today":"2026-12-22","apps":[{"appId":"a1","name":"Quick Log"}]}""", line.ask("miniapps.list", "{}"))
+        assertEquals("""{"today":"2026-01-05","apps":[{"appId":"a1","name":"Quick Log"}]}""", line.ask("miniapps.list", "{}"))
         for (method in listOf("miniapps.confirm", "miniapps.access", "miniapps.install", "miniapps.decision")) {
             assertTrue(runCatching { line.ask(method, """{"requestId":"r1"}""") }.isFailure)
         }

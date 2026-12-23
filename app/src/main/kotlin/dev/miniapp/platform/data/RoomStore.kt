@@ -14,6 +14,8 @@ import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.Store
+import dev.miniapp.core.Tile
+import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
@@ -50,6 +52,12 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     override suspend fun apps() = dao.apps().map { it.toApp() }
     override suspend fun access(appId: String) =
         dao.access(appId)?.let { AssistantAccess(it.assistantRead, it.assistantChange) } ?: AssistantAccess()
+    override suspend fun changesTurnedOff() = dao.changesTurnedOff()
+
+    // An unknown size must not break the homepage and every install.
+    override suspend fun tiles() = dao.tiles().map { row ->
+        Tile(row.appId, TileSize.entries.find { it.name == row.size } ?: TileSize.SMALL)
+    }
 
     override suspend fun record(appId: String, id: String) = dao.record(appId, id)?.toRecord()
     override suspend fun records(appId: String, type: String, limit: Int, after: RecordPosition) =
@@ -98,6 +106,11 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
 
     override suspend fun setAccess(appId: String, access: AssistantAccess) =
         dao.putAccess(AccessRow(appId, access.read, access.change))
+
+    override suspend fun setTiles(tiles: List<Tile>) {
+        dao.deleteTiles()
+        dao.addTiles(tiles.mapIndexed { position, tile -> TileRow(tile.appId, position, tile.size.name) })
+    }
 
     override suspend fun putRecord(record: Record) = dao.putRecord(
         RecordRow(

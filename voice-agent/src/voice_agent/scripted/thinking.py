@@ -7,7 +7,7 @@ as a real model, so everything around it is tested for real.
 import json
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -68,8 +68,8 @@ def think(chat_ctx: llm.ChatContext, tools: list[dict[str, Any]]) -> Call | str:
     tools = [tool for tool in tools if tool["name"] != UNDO]
     today = date.today()
     for item in chat_ctx.items:
-        if found := re.search(r"Today is \w+, (\S+)\.", getattr(item, "text_content", None) or ""):
-            today = date.fromisoformat(found[1])
+        if found := re.search(r"Today is \w+, (\w+ \d+, \d+)\.", getattr(item, "text_content", None) or ""):
+            today = datetime.strptime(found[1], "%B %d, %Y").date()
     said, tools_there = for_named_app(DAY_OWNER.sub(r"\1", said), tools)
     parts = steps(said)
     outputs = []

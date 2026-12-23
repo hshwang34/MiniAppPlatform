@@ -1,13 +1,18 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { ApiError, parse, STATUS_OF, type Choose, type Said, type StudioEvent } from './contract.ts';
+import { prove, type Pairing } from './pairing.ts';
 import type { Store } from './store.ts';
 import type { Studio } from './studio.ts';
 
 export const PORT = 8737;
 /** Four photos and the text. */
 export const MAX_REQUEST_BYTES = 17 * 1024 * 1024;
+const MAX_HELLO_BYTES = 1024;
+/** Together, in one second. Short, so that a program that uses them all up can't lock a phone out after it stops. */
+const MAX_HELLOS = 100;
 const MAX_STREAMS = 16;
 /** A phone that stops reading is cut off. It asks again from the last event it has. */
 const MAX_UNSENT = 4 * 1024 * 1024;
@@ -16,7 +21,7 @@ export interface ServerOptions {
   store: Store;
   studio: Studio;
   agent: string;
-  token: string;
+  pairing: Pairing;
   port?: number;
   heartbeatMs?: number;
   log?: (message: string) => void;
@@ -25,7 +30,8 @@ export interface ServerOptions {
 /** Serves contract/studio-api/ to this computer only. */
 export async function startServer(options: ServerOptions) {
   const { store, studio } = options;
-  const wanted = digest(`Bearer ${options.token}`);
+  let pairing = options.pairing;
+  let hellos = { second: 0, count: 0 };
   const streams = new Set<ServerResponse>();
 
   async function handle(request: IncomingMessage, response: ServerResponse) {
@@ -34,7 +40,8 @@ export async function startServer(options: ServerOptions) {
     if (request.headers.origin !== undefined || ![`127.0.0.1:${port}`, `localhost:${port}`].includes(request.headers.host ?? '')) {
       throw new ApiError('forbidden', 'Only the Studio app may use this service.');
     }
-    if (!timingSafeEqual(digest(request.headers.authorization ?? ''), wanted)) throw new ApiError('unauthorized', 'The pairing token is missing or wrong.');
+    if (request.method === 'POST' && request.url === '/v1/hello') return hello(request, response);
+    if (!timingSafeEqual(digest(request.headers.authorization ?? ''), digest(`Bearer ${pairing.token}`))) throw new ApiError('unauthorized', 'The pairing token is missing or wrong.');
     const url = new URL(request.url ?? '/', 'http://service');
     const [version, group, id, action, ...more] = url.pathname.slice(1).split('/');
     const route = version === 'v1' && !more.length ? `${request.method} ${group}${id ? '/id' : ''}${action ? `/${action}` : ''}` : '';
@@ -58,6 +65,15 @@ export async function startServer(options: ServerOptions) {
     }
   }
 
+  /** Answered without a token, so that the phone can check this service before it sends one. */
+  async function hello(request: IncomingMessage, response: ServerResponse) {
+    const second = Math.floor(performance.now() / 1000);
+    if (hellos.second !== second) hellos = { second, count: 0 };
+    if (++hellos.count > MAX_HELLOS) throw new ApiError('too_many', 'Too many hellos. Try again in a second.');
+    const { nonce } = parse<{ nonce: string }>('hello', await readBody(request, MAX_HELLO_BYTES));
+    send(response, 200, { proof: prove(pairing.token, nonce, new X509Certificate(pairing.certificate).raw) });
+  }
+
   function stream(request: IncomingMessage, response: ServerResponse, id: string, query: string | null) {
     const text = request.headers['last-event-id'] ?? query ?? '0';
     if (typeof text !== 'string' || !/^\d{1,9}$/.test(text)) throw new ApiError('bad_request', '`after` is not an event number.');
@@ -78,7 +94,7 @@ export async function startServer(options: ServerOptions) {
     });
   }
 
-  const server = createServer({ requestTimeout: 60_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }, (request, response) => {
+  const server = createServer({ ...tls(pairing), handshakeTimeout: 5_000, requestTimeout: 60_000, headersTimeout: 10_000, maxHeaderSize: 16_384 }, (request, response) => {
     handle(request, response).catch((error: unknown) => {
       const known = error instanceof ApiError ? error : new ApiError('internal', 'Something went wrong.');
       if (known !== error) options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
@@ -94,6 +110,12 @@ export async function startServer(options: ServerOptions) {
   });
   return {
     port: (server.address() as AddressInfo).port,
+    /** Ends the old pairing. Whoever is connected has to pair again with the new code. */
+    pair(next: Pairing) {
+      pairing = next;
+      server.setSecureContext(tls(next));
+      server.closeAllConnections();
+    },
     async close() {
       for (const response of streams) response.end();
       await new Promise((done) => {
@@ -105,6 +127,7 @@ export async function startServer(options: ServerOptions) {
 }
 
 const HEADERS = { 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'" };
+const tls = ({ key, certificate }: Pairing) => ({ key, cert: certificate, minVersion: 'TLSv1.3' as const });
 const digest = (text: string) => createHash('sha256').update(text).digest();
 
 function send(response: ServerResponse, status: number, body: unknown, headers: Record<string, string> = {}) {
@@ -112,17 +135,17 @@ function send(response: ServerResponse, status: number, body: unknown, headers: 
   response.end(JSON.stringify(body));
 }
 
-async function readBody(request: IncomingMessage): Promise<unknown> {
+async function readBody(request: IncomingMessage, most = MAX_REQUEST_BYTES): Promise<unknown> {
   if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) throw new ApiError('bad_request', 'Send JSON.');
-  const tooLarge = () => new ApiError('too_large', `A request can hold ${MAX_REQUEST_BYTES} bytes.`);
-  if (Number(request.headers['content-length'] ?? 0) > MAX_REQUEST_BYTES) throw tooLarge();
+  const tooLarge = () => new ApiError('too_large', `This request can hold ${most} bytes.`);
+  if (Number(request.headers['content-length'] ?? 0) > most) throw tooLarge();
   const parts: Buffer[] = [];
   let bytes = 0;
   // Not a for-await loop, because leaving one closes the connection before the answer is sent.
   await new Promise<void>((done, failed) => {
     request.on('data', (part: Buffer) => {
       bytes += part.length;
-      if (bytes > MAX_REQUEST_BYTES) {
+      if (bytes > most) {
         request.pause();
         failed(tooLarge());
       } else parts.push(part);

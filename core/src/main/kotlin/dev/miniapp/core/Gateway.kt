@@ -154,7 +154,9 @@ class Gateway(
                 installedAt = clock.wallMillis(),
             )
             files.write(app.appId, app.revision, pkg.webFiles)
+            val board = arrange(tx.tiles(), tx.apps())
             tx.putApp(app)
+            tx.setTiles(arrange(board, tx.apps()))
             if (current != null && !Manifest.parse(current.manifestText).asksForSameAs(manifest)) {
                 tx.setAccess(app.appId, AssistantAccess())
             }
@@ -179,8 +181,14 @@ class Gateway(
 
     suspend fun app(appId: String): InstalledApp = store.read { it.requireApp(appId) }
 
-    /** How many items an app has saved. For the person, who may always know this. */
-    suspend fun savedItems(appId: String): Int = store.read { it.recordUsage(appId).count }
+    /** The homepage, in order. For the person, who may always know how many items an app has saved. */
+    suspend fun board(): List<BoardApp> = store.read { tx ->
+        val apps = tx.apps()
+        val byId = apps.associateBy { it.appId }
+        arrange(tx.tiles(), apps).map {
+            BoardApp(byId.getValue(it.appId), it.size, tx.recordUsage(it.appId).count)
+        }
+    }
 
     // Assistant access
 
@@ -190,21 +198,40 @@ class Gateway(
 
     /** Changes access as one step, so two changes at the same time can't undo each other. */
     suspend fun updateAssistantAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
-        store.transaction { tx ->
-            tx.requireApp(appId)
-            val access = update(tx.access(appId))
-            tx.setAccess(appId, access)
-            val off = timesOff[appId] ?: TimesOff()
-            timesOff[appId] = TimesOff(
-                read = if (access.read) off.read else off.read + 1,
-                change = if (access.change) off.change else off.change + 1,
-            )
-            if (!access.change) {
-                // Turning access back on must not revive a change that was waiting when it went off.
-                for (change in waiting.values.filter { it.appId == appId }) {
-                    waiting[change.changeId] = change.copy(blockedBy = assistantChangeOff(change.appName))
-                }
+        store.transaction { it.updateAccess(appId, update) }
+        changed()
+    }
+
+    private suspend fun Transaction.updateAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
+        requireApp(appId)
+        val access = update(access(appId))
+        setAccess(appId, access)
+        val off = timesOff[appId] ?: TimesOff()
+        timesOff[appId] = TimesOff(
+            read = if (access.read) off.read else off.read + 1,
+            change = if (access.change) off.change else off.change + 1,
+        )
+        if (!access.change) {
+            // Turning access back on must not revive a change that was waiting when it went off.
+            for (change in waiting.values.filter { it.appId == appId }) {
+                waiting[change.changeId] = change.copy(blockedBy = assistantChangeOff(change.appName))
             }
+        }
+    }
+
+    /** Apps where an upgrade turned changes by the assistant off, and the person has not decided since. */
+    suspend fun changesTurnedOff(): List<InstalledApp> = store.read { tx ->
+        val ids = tx.changesTurnedOff().toSet()
+        tx.apps().filter { it.appId in ids }
+    }
+
+    /**
+     * The person's answer for the apps in [appIds], as they were shown. An app that was decided on elsewhere
+     * in the meantime keeps that decision.
+     */
+    suspend fun answerAboutChanges(appIds: List<String>, allow: Boolean) {
+        store.transaction { tx ->
+            for (id in tx.changesTurnedOff().filter { it in appIds }) tx.updateAccess(id) { it.copy(change = allow) }
         }
         changed()
     }

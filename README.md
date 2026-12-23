@@ -1,12 +1,127 @@
 # MiniAppPlatform
 
-An open-source Android platform where you describe an app, an agent codes it, and one voice agent can use everything you make.
+**Describe an app and get one that works on your phone. Then ask one assistant to use any app you've made.**
 
-**Status:** stage 1, the gateway, works in the Android emulator with one hand-made mini-app, Quick Log. The [builder](builder/README.md) can check, sign and update mini-apps, but it is not connected to an AI model yet. That is next.
+An open-source Android platform for small, personal apps: a mood calendar, a sound diary, a list of who borrowed your drill. You say what you want, an AI agent writes it, and it lives on your homepage. You never see any code.
 
-- [Architecture](architecture/index.html)
-- [Decision log](docs/product/DECISIONS.md)
-- [How we build](docs/product/README.md)
+> **Status: an early prototype.** The screens below are designs for the finished app, not screenshots. Much of it works in the Android emulator already, and nothing has been tried on a real phone. See [what works today](#what-works-today).
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/gallery.png" alt="Design: a text box to describe an app, above a gallery of apps to start from"></td>
+    <td width="25%"><img src="docs/images/try-an-app.png" alt="Design: trying a mood calendar with sample days and asking how many good days there were"></td>
+    <td width="25%"><img src="docs/images/board.png" alt="Design: the homepage, where each app has a live tile"></td>
+    <td width="25%"><img src="docs/images/undo.png" alt="Design: a notice over a messages app saying that today was set to Good, with an Undo button"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Make</b><br>Describe an app, or start from one in the gallery.</td>
+    <td valign="top"><b>Ask</b><br>Your assistant can answer from the apps you let it use.</td>
+    <td valign="top"><b>See</b><br>Every app has a live tile on your Board.</td>
+    <td valign="top"><b>Undo</b><br>Changes save at once, from any screen, and undo with a tap.</td>
+  </tr>
+</table>
+
+## The vision
+
+**Making an app is a conversation.** In Studio you type, dictate or add a photo. It offers two or three layouts, you pick one, and an agent builds and tests the app. Ask for changes until it's right. If you don't know where to start, take an app from the gallery and make it yours.
+
+**One assistant for everything you make.** Every app comes with a list of things the assistant can do in it. Open the assistant over any screen and talk or type: "How many good days did I have this month?" or "Set today to good." It works in the background, without opening the app.
+
+**Nothing gets in the way, and nothing is hard to take back.** The assistant's changes save straight away. A small notice says what changed, and one tap undoes the whole request. Activity keeps the history.
+
+**Your homepage is alive.** The Board shows your apps as tiles you can arrange. Each app draws its own tile, which updates when its data does.
+
+**Your apps are yours.** They run on your phone, work offline and keep their data there. An app can't reach the internet or another app's data. You choose which apps the assistant may read or change. When you ask it something, what it reads from those apps goes to the AI service that answers.
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/board-dark.png" alt="Design: the homepage in dark mode, just after the assistant changed an app"></td>
+    <td width="25%"><img src="docs/images/history.png" alt="Design: Activity, a history of changes with an Undo button for each"></td>
+    <td valign="top">
+      <b>Apps we are designing for</b><br><br>
+      <b>Life in Pixels</b>: color one square a day by how it felt.<br><br>
+      <b>Sound Diary</b>: keep a short recording from each day.<br><br>
+      <b>Closet Agent</b>: photograph your clothes and ask what to wear.<br><br>
+      <b>Side Quest</b>: a small adventure each day, drawing on your other apps.<br><br>
+      These are made <i>through</i> the platform, never built by hand. Life in Pixels is the first.
+    </td>
+  </tr>
+</table>
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph services["Outside the phone"]
+        builder["<b>Builder</b><br/>coding agent<br/>and automatic checks"]
+        agent["<b>Master agent</b><br/>understands you<br/>and picks tools"]
+    end
+
+    subgraph companion["Companion app, online"]
+        studio["<b>Studio</b><br/>chat, dictation, photos"]
+        panel["<b>Assistant</b><br/>opens over any screen"]
+    end
+
+    subgraph platform["Platform app, never online"]
+        gateway{{"<b>Gateway</b><br/>access, limits,<br/>history, undo"}}
+        sandbox["<b>Board and mini-apps</b><br/>each app in a sandbox"]
+        data[("<b>Your data</b>")]
+    end
+
+    builder <-->|"request, signed app"| studio
+    agent <-->|"text or voice"| panel
+    studio -->|"installs"| gateway
+    panel <-->|"tool calls"| gateway
+    gateway <--> sandbox
+    gateway <--> data
+```
+
+The two apps run on your phone. The builder and the master agent run on your computer for now, and in the cloud later.
+
+**The gateway is the center.** Mini-apps and the assistant can only reach your data through it. It checks access, enforces limits, records every change and makes undo possible.
+
+**Making an app**
+1. Studio sends your description to the builder.
+2. The coding agent writes a small web app and its list of tools.
+3. The builder checks the types, builds the app and tries it in a locked-down browser.
+4. A finished app is signed. The phone checks the signature before installing it.
+
+**Using an app through the assistant**
+1. The agent sees only the tools of apps you gave it access to.
+2. It picks a tool and asks the phone to run it.
+3. The gateway checks the request, runs it and records it.
+4. You get an answer, and Undo if something changed.
+
+### What we chose, and why
+
+| Part | Choice | Why |
+| --- | --- | --- |
+| Phone apps | Kotlin, Jetpack Compose, Room | Standard Android, with little custom setup |
+| Mini-apps | React and Vite, in a locked-down WebView | An agent writes them well, and they can be bundled to work offline |
+| Tools | [MCP](https://modelcontextprotocol.io)'s tool format | An open format that AI models already understand |
+| Coding agent | Claude Agent SDK, behind a replaceable interface | A mature coding loop, and we can switch |
+| Assistant | LiveKit Agents, with Claude | The same agent for typing and voice, with tools that run on the phone |
+| Internet access | Kept in a separate companion app | The app that holds your data can't send it anywhere by itself |
+| App packages | Signed, with every file checked | A changed package won't install |
+
+Every choice is in the [decision log](docs/product/DECISIONS.md) with the options we turned down. The [architecture page](architecture/index.html) has the full picture; download it and open it in a browser. The look is described in the [design system](docs/design/DESIGN-SYSTEM.md).
+
+## What works today
+
+All of this has been tried in the Android emulator only.
+
+| | Status |
+| --- | --- |
+| Mini-apps in a sandbox, saving through the gateway | Works |
+| Claude building an app from a description | Works from a computer. It made a first version of Life in Pixels for $1.45 |
+| Studio on the phone, with secure pairing | Works with prepared answers. Not tried with real Claude yet |
+| Asking the assistant by typing | Works with real Claude for questions about saved items |
+| Assistant changes that save at once, with Undo | In progress. Today each change asks for approval first |
+| The Board | First version. Arranging tiles is in progress, and live tiles are a proposal |
+| Talking to the assistant | Works with a practice voice. Real speech not tried yet |
+| Gallery | Designed, not built |
+| Photos and sound inside mini-apps | Not started |
+| Building in the cloud, without your own computer | Not started |
 
 ## Build and run
 
@@ -37,7 +152,7 @@ adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 
 Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
 
-**Make an app** opens Studio in the companion app, which is not finished yet. Until a computer can be paired, Studio offers a demo with prepared answers. A message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+**Make an app** opens Studio in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
 A release build trusts no key yet, so it cannot install packages.
 
@@ -56,11 +171,21 @@ The last command needs Quick Log built first (step 2). It tests a separate build
 
 - `core/`: package checks and gateway rules, in plain Kotlin
 - `app/`: the Android app
+- `companion/`: the second Android app, which holds Studio and the assistant and has internet access
 - `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
+- `assistant/`: the assistant's panel, with `door/` for talking to the platform app
+- `builder/`: the service that turns a description into a signed mini-app
+- `voice-agent/`: the master agent
+- `design/`: the look shared by both Android apps
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
 - `tools/`: signing key and packaging scripts
+- `spikes/`: small experiments that are not part of the apps
+
+## How we build
+
+The owner decides what and why, and AI agents write the code. [How that works](docs/product/README.md).
 
 ## License
 

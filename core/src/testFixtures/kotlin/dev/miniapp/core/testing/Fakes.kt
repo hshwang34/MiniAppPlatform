@@ -10,6 +10,7 @@ import dev.miniapp.core.RecordPosition
 import dev.miniapp.core.ReadStore
 import dev.miniapp.core.ReadTransaction
 import dev.miniapp.core.Store
+import dev.miniapp.core.Tile
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
 import kotlinx.coroutines.sync.Mutex
@@ -41,6 +42,8 @@ class InMemoryStore : Store {
     private data class State(
         val apps: Map<String, InstalledApp> = emptyMap(),
         val access: Map<String, AssistantAccess> = emptyMap(),
+        val changesTurnedOff: List<String> = emptyList(),
+        val tiles: List<Tile> = emptyList(),
         val records: Map<Pair<String, String>, Record> = emptyMap(),
         val receipts: List<Receipt> = emptyList(),
     )
@@ -74,7 +77,16 @@ class InMemoryStore : Store {
 
         override suspend fun access(appId: String) = state.access[appId] ?: AssistantAccess()
         override suspend fun setAccess(appId: String, access: AssistantAccess) {
-            state = state.copy(access = state.access + (appId to access))
+            state = state.copy(
+                access = state.access + (appId to access), changesTurnedOff = state.changesTurnedOff - appId,
+            )
+        }
+
+        override suspend fun changesTurnedOff() = state.changesTurnedOff
+
+        override suspend fun tiles() = state.tiles
+        override suspend fun setTiles(tiles: List<Tile>) {
+            state = state.copy(tiles = tiles)
         }
 
         override suspend fun record(appId: String, id: String) = state.records[appId to id]

@@ -436,6 +436,18 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
 
+## D-037: Use the Board as the homepage
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** The homepage was a plain grid of equal cards. The owner compared different homepages on 2026-12-22.
+
+- **Board** (chosen): Tiles of different sizes, one per app, that the person can arrange. Tiles stay plain until apps can supply pictures
+- A blank page to write the next idea on, with apps below: Puts making first, but gives your own apps less room
+- Plain grid of equal cards: Already built, but every app looks the same
+
+**Why:** The owner chose the Board on 2026-12-22 and wants people to change it by pressing a tile, which comes later. Each app's place and size is saved from the start. New apps go to the end, so that nothing moves by itself. Still open: how an app supplies its tile picture, and how an app that is still being made appears.
+
 ## D-038: Use the Drawer layout for the gallery
 
 **Status:** Accepted · **Date:** 2026-12-22
@@ -446,3 +458,16 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Index: one list in large type: Calm and has room for many apps, but shows mostly names that people don't know yet
 
 **Why:** The owner chose this on 2026-12-22.
+
+## D-039: Let each app make its own widget, and run each one in its own process
+
+**Status:** Proposed · **Date:** 2026-12-22
+
+**Context:** The owner wants each tile on the Board to be a real widget: made with the app, always showing its current state, and later something to touch. By default Android runs all of our web pages in one process. In a test, one widget in an endless loop froze four, and stopping it closed all four.
+
+- **A process for each widget, with a limit on how many run at once** (recommended): A broken widget can't affect the others, and touch works. Each one used about 78 MB, so the rest show their last picture
+- Run one widget at a time and show the results: Uses the least memory, but only the widget being drawn is live
+- The app describes a picture and the platform draws it: Runs no app code on the homepage, but apps can only use shapes the platform knows
+- All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
+
+**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.

@@ -111,6 +111,10 @@ interface ReadTransaction {
     suspend fun appByPackage(packageId: String): InstalledApp?
     suspend fun apps(): List<InstalledApp>
     suspend fun access(appId: String): AssistantAccess
+    /** Apps where an upgrade of the platform turned changes off, until [Transaction.setAccess] is next called. */
+    suspend fun changesTurnedOff(): List<String>
+    /** The saved tiles in order. An app from before the board existed has none until the next install. */
+    suspend fun tiles(): List<Tile>
     suspend fun record(appId: String, id: String): Record?
     /** Those after [after], newest first. Records made in the same millisecond are sorted by id. */
     suspend fun records(
@@ -139,6 +143,8 @@ interface ReadTransaction {
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
     suspend fun setAccess(appId: String, access: AssistantAccess)
+    /** Replaces the whole board. */
+    suspend fun setTiles(tiles: List<Tile>)
     suspend fun putRecord(record: Record)
     suspend fun deleteRecord(appId: String, id: String)
     suspend fun addReceipt(receipt: Receipt)

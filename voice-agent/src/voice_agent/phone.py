@@ -26,8 +26,8 @@ class App:
 
 
 class Phone(Protocol):
-    #: The date where the person is, as YYYY-MM-DD. Known once the apps have been asked for.
-    today: str
+    #: The person's own date, as of the last call of ``apps``. None if the phone did not say.
+    today: date | None
 
     async def apps(self) -> list[App]:
         """Only the apps that the assistant may use."""
@@ -52,7 +52,7 @@ class RoomPhone:
     def __init__(self, room: rtc.Room, identity: str):
         self._room = room
         self._identity = identity
-        self.today = str(date.today())
+        self.today: date | None = None
 
     async def _ask(self, method: str, **payload: Any) -> dict[str, Any]:
         answer = await self._room.local_participant.perform_rpc(
@@ -65,7 +65,7 @@ class RoomPhone:
 
     async def apps(self) -> list[App]:
         answer = await self._ask(LIST_APPS)
-        self.today = answer["today"]
+        self.today = date.fromisoformat(answer["today"]) if "today" in answer else None
         return [App(app["appId"], app["name"]) for app in answer["apps"]]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
