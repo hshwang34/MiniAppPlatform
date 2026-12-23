@@ -26,7 +26,7 @@ supported yet, because that also needs encryption.
 | `VOICES=live` | Deepgram and Claude instead of the script. **Never run.** Needs `uv sync --extra live` and two keys |
 
 Typed text always works. The scripted mind knows a few patterns: *what did I log last, find tea, add tea with a 2,
-change tea to 3, delete tea*.
+change tea to 3, delete tea, how many moods, set today to good*. Add *in Mood Year* to choose an app.
 
 ## How it fits together
 

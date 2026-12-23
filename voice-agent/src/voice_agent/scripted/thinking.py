@@ -7,13 +7,17 @@ as a real model, so everything around it is tested for real.
 import json
 import re
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 from uuid import uuid4
 
 from livekit.agents import APIConnectOptions, llm
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS, NOT_GIVEN
 
-HELP = "I'm a practice voice. Try: what did I log last, find tea, add tea with a 2, change tea to 3, or delete tea."
+HELP = (
+    "I'm a practice voice. Try: what did I log last, find tea, add tea with a 2, change tea to 3, delete tea, "
+    "how many, or set today to good."
+)
 NO_TOOLS = "No mini-app allows the assistant yet. You can turn this on in MiniApps, under Access."
 _WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
 NUMBERS = {word: number for number, word in enumerate(_WORDS)}
@@ -64,7 +68,18 @@ def think(chat_ctx: llm.ChatContext, tools: list[dict[str, Any]]) -> Call | str:
         return after_result(said, last.name, json.loads(last.output), tools)
     if not tools:
         return NO_TOOLS
-    return first_step(said, tools)
+    return first_step(*for_named_app(said, tools))
+
+
+def for_named_app(said: str, tools: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
+    """When the sentence names one of the apps, only that app's tools count, and its name is taken out."""
+    for tool in tools:
+        app = json.loads(tool["description"][tool["description"].index("{") :])["mini-app"]
+        named = re.compile(rf"\s*\b(?:in|to|from) {re.escape(app)}\b", re.IGNORECASE)
+        if named.search(said):
+            start = tool["name"].split("__", 1)[0] + "__"
+            return named.sub("", said), [t for t in tools if t["name"].startswith(start)]
+    return said, tools
 
 
 def first_step(said: str, tools: list[dict[str, Any]]) -> Call | str:
@@ -72,6 +87,12 @@ def first_step(said: str, tools: list[dict[str, Any]]) -> Call | str:
     if re.search(r"\b(last|latest|newest)\b", words, re.IGNORECASE):
         tool = pick(tools, "latest") or pick(tools, "find")
         return Call(tool["name"], {}) if tool else HELP
+    if re.match(r"how many\b|count\b", words, re.IGNORECASE):
+        tool = pick(tools, "count")
+        return Call(tool["name"], {}) if tool else "I can't count that."
+    if found := re.match(r"(?:set|mark) (?P<day>\S+) (?:to|as) (?P<what>.+)", words, re.IGNORECASE):
+        tool = pick(tools, "set")
+        return Call(tool["name"], for_day(tool, found["day"], found["what"])) if tool else "I can't set that."
     if found := re.match(r"(?:please )?add (?P<what>.+)", words, re.IGNORECASE):
         tool = pick(tools, "add")
         return Call(tool["name"], fill(tool, found["what"])) if tool else "I can't add anything there."
@@ -124,6 +145,19 @@ def fill(tool: dict[str, Any], what: str, only_numbers: bool = False) -> dict[st
             values[name], number = number, None
         elif schema.get("type") == "string" and text and not only_numbers:
             values[name], text = text, ""
+    return values
+
+
+def for_day(tool: dict[str, Any], day: str, what: str) -> dict[str, Any]:
+    """The day goes into the first date field, and the word into the first list of choices that has it."""
+    days = {"today": date.today(), "yesterday": date.today() - timedelta(days=1)}
+    values: dict[str, Any] = {}
+    for name, schema in tool["parameters"].get("properties", {}).items():
+        choice = next((c for c in schema.get("enum", []) if str(c).lower() == what.strip().lower()), None)
+        if schema.get("format") == "date":
+            values.setdefault(name, str(days.get(day.lower(), day)))
+        elif choice is not None:
+            values.setdefault(name, choice)
     return values
 
 

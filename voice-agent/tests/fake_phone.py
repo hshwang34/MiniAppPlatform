@@ -48,6 +48,28 @@ ADD = {
     "annotations": {"readOnlyHint": False, "destructiveHint": False},
 }
 
+# As in a mini-app that Claude made.
+COUNT = {
+    "name": "count_moods",
+    "description": "Counts how many days the person felt each mood.",
+    "inputSchema": {"type": "object", "properties": {"year": {"type": "integer"}}},
+    "annotations": {"readOnlyHint": True},
+}
+SET = {
+    "name": "set_day",
+    "description": "Sets the mood, the short note, or both for one day.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "day": {"type": "string", "format": "date"},
+            "mood": {"type": "string", "enum": ["Great", "Good", "Okay", "Low", "Rough"]},
+            "note": {"type": "string"},
+        },
+        "required": ["day"],
+    },
+    "annotations": {"readOnlyHint": False},
+}
+
 
 class FakePhone:
     def __init__(self, name: str = "Quick Log"):
@@ -60,11 +82,13 @@ class FakePhone:
         self.waiting: list[str] = []
         self.answer: dict[str, Any] | None = None
 
+        self.others: dict[App, list[dict[str, Any]]] = {}
+
     async def apps(self) -> list[App]:
-        return [self.app] if self.offered else []
+        return [*([self.app] if self.offered else []), *self.others]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
-        return self.offered
+        return self.others.get(app, self.offered)
 
     async def call(self, call_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self.calls.append((tool, arguments))
@@ -78,5 +102,7 @@ class FakePhone:
                 "structuredContent": {"records": found},
             }
             return {"status": "done", "result": result}
+        if tool == "count_moods":
+            return {"status": "done", "result": {"content": [{"type": "text", "text": "Good: 2 days."}]}}
         self.waiting.append(call_id)
         return {"status": "waiting", "expiresInMillis": 60_000}

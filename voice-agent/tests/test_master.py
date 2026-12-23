@@ -2,11 +2,13 @@
 
 import asyncio
 import json
+from datetime import date
 
 import pytest
-from fake_phone import FIND, FakePhone
+from fake_phone import COUNT, FIND, SET, FakePhone
 
 from voice_agent.master import MasterAgent, make_session
+from voice_agent.phone import App
 from voice_agent.scripted import ScriptedVoices
 from voice_agent.toolbox import CHECK_THE_SCREEN
 
@@ -71,6 +73,17 @@ async def test_changing_finds_the_item_first(phone):
         assert await talk.ask("Change coffee to 3") == CHECK_THE_SCREEN
     assert [tool for tool, _ in phone.calls] == ["find-entry", "change-entry"]
     assert phone.calls[1][1] == {"_id": "r1", "_version": 1, "value": 3}
+
+
+async def test_an_app_can_be_named_and_its_own_tools_used(phone):
+    phone.others = {App("a2", "Mood Year"): [COUNT, SET]}
+    async with Talk(phone) as talk:
+        assert await talk.ask("How many moods in Mood Year?") == "In Mood Year: Good: 2 days."
+        assert await talk.ask("Set today to good in Mood Year") == CHECK_THE_SCREEN
+        assert phone.calls[1] == ("set_day", {"day": str(date.today()), "mood": "Good"})
+        waiting = asyncio.create_task(talk.next_words())
+        await talk.agent.decided(phone.waiting[0], "approved")
+        assert await waiting == "Saved in Mood Year. You can undo it in Activity."
 
 
 async def test_saying_yes_does_not_approve(phone):
