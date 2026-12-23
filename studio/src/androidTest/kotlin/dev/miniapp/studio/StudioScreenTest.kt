@@ -6,10 +6,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -285,7 +288,7 @@ class StudioScreenTest {
         say("My year")
         waitFor("Demo")
         val words = waitFor("<b>Pay</b>⟦U+202E⟧ https://example.com")
-        words.assertIsDisplayed()
+        compose.waitUntil(StudioHost.TIMEOUT) { runCatching { words.assertIsDisplayed() }.isSuccess }
         assertFalse(words.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
     }
 
@@ -295,8 +298,10 @@ class StudioScreenTest {
         waitFor("Pick a layout")
         tap("Use this layout")
         waitFor("Approve this draft")
-        compose.onNode(hasContentDescription("Picture from the builder: The whole year", substring = true))
-            .performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
+        val picture = hasContentDescription("Picture from the builder: The whole year", substring = true)
+        // It is loaded after its card is there.
+        compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(picture).performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         Unit
     }
 
@@ -314,9 +319,24 @@ class StudioScreenTest {
         waitFor("Pick a layout")
         val least = with(compose.density) { 48f * density - 1 }
         for (node in compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()) {
-            val size = node.touchBoundsInRoot
-            assertTrue("${node.config}", size.width >= least && size.height >= least)
+            // What is scrolled out of view has no touch bounds, but still its own size.
+            val touch = node.touchBoundsInRoot
+            val width = maxOf(touch.width, node.size.width.toFloat())
+            val height = maxOf(touch.height, node.size.height.toFloat())
+            assertTrue("${node.config}", width >= least && height >= least)
         }
+    }
+
+    @Test
+    fun sendingMakesRoomForTheAnswer() = with(show()) {
+        type("My year")
+        compose.onNode(hasSetTextAction()).assertIsFocused()
+        compose.onNodeWithContentDescription("Send").performClick()
+        compose.waitUntil(StudioHost.TIMEOUT) {
+            runCatching { compose.onNode(hasSetTextAction()).assertIsNotFocused() }.isSuccess
+        }
+        waitFor("Pick a layout")
+        Unit
     }
 
     @Test

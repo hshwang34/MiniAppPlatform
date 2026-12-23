@@ -14,12 +14,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
@@ -27,6 +31,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
@@ -198,12 +203,23 @@ class StudioHost(
 
     fun shows(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
+    /** The keyboard and new messages move things, and a tap on something that moves hits what comes after it. */
+    private fun SemanticsNodeInteraction.tapOnceStill() {
+        compose.waitUntil(TIMEOUT) { runCatching { assertIsEnabled() }.isSuccess }
+        if (runCatching { assert(hasAnyAncestor(hasScrollAction())) }.isSuccess) performScrollTo()
+        var before: Rect? = null
+        compose.waitUntil(TIMEOUT) {
+            Thread.sleep(100)
+            val now = fetchSemanticsNode().boundsInRoot
+            (now == before && !now.isEmpty).also { before = now }
+        }
+        performClick()
+    }
+
     /** Waits until the button can be used, then taps it. */
     fun tap(text: String) {
         waitFor(text)
-        val button = compose.onNode(hasText(text) and hasClickAction())
-        compose.waitUntil(TIMEOUT) { runCatching { button.assertIsEnabled() }.isSuccess }
-        button.performClick()
+        compose.onNode(hasText(text) and hasClickAction()).tapOnceStill()
     }
 
     fun type(text: String) = compose.onNode(hasSetTextAction()).performTextInput(text)
@@ -213,7 +229,7 @@ class StudioHost(
 
     fun say(text: String) {
         type(text)
-        compose.onNodeWithContentDescription("Send").performClick()
+        compose.onNodeWithContentDescription("Send").tapOnceStill()
     }
 
     /** To the point where the app is installed. */
