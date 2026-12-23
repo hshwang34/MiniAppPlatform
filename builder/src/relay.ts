@@ -140,15 +140,17 @@ export async function startRelay(options: RelayOptions) {
   const ended = new AbortController();
   let active = 0;
 
-  /** Sets aside the most this request can cost. Each token is at least one byte, so the size alone is often enough. */
+  /** Sets aside the most this request can cost. Each token of text is at least one byte, so the size alone is often enough. */
   async function setAside(request: Fields, body: Buffer, headers: IncomingHttpHeaders, signal: AbortSignal) {
     const model = request.model as string;
     // The cache lasts 5 minutes unless a request asks for the dearer hour. Inside a text, these quotes would be escaped.
     const hour = body.includes('"ttl":"1h"');
     const most = (tokens: number) => mostUsd(model, tokens + 1000, request.max_tokens as number, hour);
     signal.throwIfAborted();
-    if (budget.fits(most(body.length))) return budget.reserve(most(body.length))!;
-    // Too much by size, but pictures and plain text are far fewer tokens than bytes. Counting them is free.
+    // A picture is charged by its width and height, so a file of a few hundred bytes can be thousands of tokens.
+    const pictures = body.includes('"type":"image"');
+    if (!pictures && budget.fits(most(body.length))) return budget.reserve(most(body.length))!;
+    // Counting is free, and most text is far fewer tokens than bytes.
     const counted = Object.fromEntries(COUNTED.filter((name) => name in request).map((name) => [name, request[name]]));
     const answer = await upstream({ url: `${API}${COUNT}?beta=true`, body: Buffer.from(JSON.stringify(counted)), headers, signal });
     const tokens = parse(await answer.text())?.input_tokens;

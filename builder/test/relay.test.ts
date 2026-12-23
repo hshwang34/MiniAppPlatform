@@ -287,6 +287,17 @@ test('asking for the longer cache reserves its higher price', async (t) => {
   assert.ok(budget.spentUsd > mostUsd(MODEL, body.length + 1000, 1000));
 });
 
+test('a picture is always counted, because a small file can be many tokens', async (t) => {
+  const { seen, relay, budget } = await fakeApi(t, {}, (response, url) => { response.end(url.includes('count_tokens') ? '{"input_tokens":5000}' : ''); });
+  const picture = { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'AAAA' } };
+  for (const content of [[picture], [{ type: 'tool_result', tool_use_id: 'x', content: [picture] }]]) {
+    const before = budget.spentUsd;
+    await send(relay.port, '/v1/messages', { body: JSON.stringify({ model: MODEL, max_tokens: 1000, messages: [{ role: 'user', content }] }) });
+    near(budget.spentUsd - before, mostUsd(MODEL, 5000 * 1.05 + 1000, 1000));
+  }
+  assert.equal(seen.urls.filter((url) => url.includes('count_tokens')).length, 2);
+});
+
 test('a model without a known price is refused at the start', async () => {
   await assert.rejects(startRelay({ token: 'x', upstream: claudeApi('REAL'), models: ['claude-unknown'], budget: new Budget(5) }), /No price/);
 });

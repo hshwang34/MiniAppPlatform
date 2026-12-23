@@ -87,7 +87,7 @@ Starting values, to be adjusted after the first five real runs.
 
 The SDK checks cost only after each reply, and its figure is an estimate. So the relay enforces the limit itself:
 
-- Before sending, it sets aside the most the request could cost: all input newly cached, plus `max_tokens` of output. It uses the request's size in bytes when that fits, and otherwise the API's free token count plus 5%.
+- Before sending, it sets aside the most the request could cost: all input newly cached, plus `max_tokens` of output. For text it uses the request's size in bytes when that fits. Otherwise, and whenever there is a picture, it uses the API's free token count plus 5%.
 - If that passes what is left, the request is refused and the run ends at the limit. With 110,000 tokens of context, this happens when about $1 is left, so a hard app may stop near $3.50 spent.
 - Afterwards it charges the reply's `usage`, including cache writes and reads. A cut or unreadable reply keeps the whole amount. Only a 4xx answer is treated as free, which is our assumption, not something the docs say.
 
