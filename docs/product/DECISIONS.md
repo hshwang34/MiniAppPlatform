@@ -498,13 +498,13 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** The owner chose this on 2026-12-23. An app is likelier when its main purpose fits, while the other app keeps such a thing only on the side. When both fit equally, the assistant asks before it saves. To answer a question it may look in both, because looking changes nothing. How the assistant tells the two cases apart is still open.
 
-## D-042: When the assistant is unsure whether to save something, save it and offer Undo
+## D-042: Undo is made by code for every change, and never depends on the model
 
 **Status:** Accepted · **Date:** 2026-12-23
 
-**Context:** People also say things that they don't want saved, such as jokes and quotes. A check before each change is planned, and sometimes it won't be sure.
+**Context:** The assistant runs on a small model on the phone. It makes mistakes, and it can't be trusted to know when it is wrong.
 
-- **Save at once, say what was saved and where, and offer Undo** (chosen): Nothing interrupts, and it fits the way everything else is saved. Now and then something unwanted is saved, and somebody has to notice it
-- Ask "Save this?" first: Fewer unwanted entries, but more questions
+- **Code shows Undo after every change that the assistant saves** (chosen): Every change can be taken back, also when the model is sure and wrong. Somebody still has to notice a wrong change
+- Ask "Save this?" first when the model is unsure: Fewer unwanted entries, but it relies on the model to judge itself, and it interrupts
 
-**Why:** The owner chose this on 2026-12-23. When the check is sure that something shouldn't be saved, it isn't. When nothing tells which of two apps is meant, or a needed value is missing, the assistant still asks (D-041).
+**Why:** The owner chose this on 2026-12-23. The gateway already keeps a receipt of each change, and the notice with Undo is made from that receipt and names the app. The model isn't asked how sure it is. The same holds for the rest of the harness: what code can do isn't left to the model.

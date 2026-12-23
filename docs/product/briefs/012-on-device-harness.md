@@ -42,24 +42,39 @@ tasks (63.2 before and after) [1]. In another, about half of the gain was overfi
 
 ## The harness
 
-The model proposes, and code decides what happens.
+**The model is small and makes mistakes, so it gets as few jobs as possible.** It picks one of five tools and copies values
+from what was said. It is never asked how sure it is. Everything else is code.
+
+| The model | Code |
+|---|---|
+| Picks a tool, or none | Finds the five tools |
+| Copies the values that were said | Works out dates, checks numbers, names and types |
+| Writes a short answer when no tool fits | Runs the call, limits the rounds, stops repeats |
+| | Shows what was saved, in which app, with Undo, after **every** change (D-042) |
 
 ```
 what the person said
   -> search: five tools
   -> the model proposes: a call, a question, or words
   -> reads run at once
-  -> a change goes through: check in code -> second look -> save with Undo, or answer in words
+  -> a change goes through: check in code -> save -> code shows what was saved, with Undo
   -> result goes back to the model, up to a few rounds
 ```
 
 | Step | What it does | Why we think so |
 |---|---|---|
 | **1. Short thinking** | Limits of 64, 128 and 256 tokens. Until now it was 512. | Thinking cut wrong calls from 22 to 14, but takes 27 s. The runtime has the limit built in [3]. Nobody has published how short is enough. |
-| **2. Second look before a change** | A separate short question, only when something would be saved, changed or deleted: "They said this. This would be saved. Did it happen, is it about them or their things, and do they want it kept?" Yes: save. No: answer in words. Unsure: save, say what and where, and offer Undo (D-042). | Calling too much is a known fault of small models [4], [5]. Telling them in the prompt to be careful also stops good calls: one study gained 45 points and lost 56 [5]. A check on one concrete change is our own idea and has to prove itself. |
-| **3. Code checks the values** | The model passes on the person's words, and code works out dates. Numbers and names must come from what was said or from a saved item. App names that the person said decide between lookalikes. | Small models are bad at dates, and code isn't. Checks of the format alone miss values that look fine but are wrong [6]. |
-| **4. One retry with a short reason** | After a failed check, the failed call is taken out and one line says what was wrong. At most one retry. | Small models repeat a failed call that they can still see. Taking it out removed 76% of that effect [7], but the reason must stay [8]. |
-| **5. Several rounds** | Find the item, look at it, then change it. At most four rounds, never the same call twice. | A change needs the item's number and version, which only a find gives. |
+| **2. Code checks the values** | Code finds the date in what the person said and works it out. Numbers and names must come from what was said or from a saved item. App names that the person said decide between lookalikes. | Small models are bad at dates, and code isn't. Checks of the format alone miss values that look fine but are wrong [6]. |
+| **3. One retry with a short reason** | After a failed check, the failed call is taken out and one line says what was wrong. At most one retry. | Small models repeat a failed call that they can still see. Taking it out removed 76% of that effect [7], but the reason must stay [8]. |
+| **4. Several rounds** | Find the item, look at it, then change it. At most four rounds, never the same call twice. | A change needs the item's number and version, which only a find gives. |
+
+**Acting on remarks is the largest fault, and code alone can't solve it.** No rule tells a joke from a wish. Two things are
+tried as experiments, and stay out unless they prove themselves:
+
+- *One yes or no question before a change:* "Did the person say that this happened, or ask for it?" Only a clear no stops
+  the change. This leans on the model again. Small models are known to call too much [4], [5], and a prompt that asks for
+  care also stops good calls: one study gained 45 points and lost 56 [5].
+- *A small classifier* that is trained for this one question, on data that isn't from our test.
 
 **Forcing the output format is not in the plan.** It makes every call well-formed, but for models under 3B it made the
 content worse (91.5% to 48.0% in one test [9]) and stopped them from saying "nothing fits" [4]. Our calls are rarely
@@ -72,8 +87,8 @@ Repairs by code are always counted and shown in the results, because silent repa
 0. **The fair test:** the three sets, the comparison request by request, the opponents, and the scores for ordinary requests.
 1. **Short thinking,** because it is only a setting.
 2. **Dates and value checks.** Plain code with its own tests, also for dates that aren't in our set.
-3. **The second look.**
-4. **Retry and several rounds.**
+3. **Retry and several rounds.**
+4. **The two experiments against acting on remarks.**
 5. **All of it together,** each step also taken out once, then the closed requests and the held-out part.
 
 Then the best version moves to Kotlin and is measured on a phone. The gateway keeps its own checks in any case.
@@ -83,14 +98,12 @@ it is a beta and not known to be open source [11]. Duckling is written in Haskel
 
 ## What would make us stop
 
-- The second look lets too much through because it is often unsure. Its "unsure" answers are counted on their own.
-- The second look stops more good saves than bad ones on *Check*.
+- A check before changes stops more good ones than bad ones on *Check*. Then that check is taken out.
 - An ordinary request takes longer than 10 seconds in the middle on the target phone.
 - The closed requests gain less than half of what *Check* gained. Then we have fitted the test, and go back.
 
 ## For the owner
 
-- Decided: when the second look is unsure, it saves and offers Undo (D-042).
 - **About 25 requests in your own words,** and a few from friends, without looking at ours first.
 
 ## Sources
