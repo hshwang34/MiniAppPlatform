@@ -508,3 +508,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Ask "Save this?" first when the model is unsure: Fewer unwanted entries, but it relies on the model to judge itself, and it interrupts
 
 **Why:** The owner chose this on 2026-12-23. The gateway already keeps a receipt of each change, and the notice with Undo is made from that receipt and names the app. The model isn't asked how sure it is. The same holds for the rest of the harness: what code can do isn't left to the model.
+
+## D-043: We build the assistant's harness ourselves, with Google's ADK as a model for the design
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** Ready-made agent frameworks exist for small models on a phone. The best fit is Google's Agent Development Kit for Kotlin, which uses the same LiteRT-LM runtime.
+
+- **Our own small harness, with ideas from ADK** (chosen): Little code, made for a small model, and the owner learns how it works. We maintain it ourselves
+- ADK as a dependency: The loop, retries and storage are ready. It has no setting for thinking, wasn't tried with LFM3, and its retry shows the model the failed call again
+- JetBrains Koog: Good graphs and tests. Its LiteRT part is a beta and seems to be for Android only
+
+**Why:** The owner chose this on 2026-12-23. No framework solves the mistakes of a small model, such as wrong dates, values that nobody said, or acting on a remark. That is the part we have to build in any case. Tools that differ for each request, code that can stop a call, and hard limits come from ADK's design. No code was copied.

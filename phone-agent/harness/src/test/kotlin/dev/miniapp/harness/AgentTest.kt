@@ -1,0 +1,109 @@
+package dev.miniapp.harness
+
+import java.time.LocalDate
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class AgentTest {
+    private val requests = mutableListOf<ModelRequest>()
+    private val ran = mutableListOf<Call>()
+
+    private fun agent(vararg replies: ModelReply, result: String = "{}") = Agent(
+        model = { requests += it; replies[requests.size - 1] },
+        finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
+        runner = { ran += it; json(result) },
+        dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+    )
+
+    @Test fun `words end the request and run nothing`() = runTest {
+        val outcome = agent(ModelReply("Nice!", emptyList())).answer("What a day")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertEquals("Nice!", outcome.text)
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test fun `a change ends the request without the model's words`() = runTest {
+        val outcome = agent(ModelReply("Saved it in Notes!", listOf(add("km" to "5")))).answer("Walked 5 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals("", outcome.text)
+        assertEquals(1, outcome.rounds)
+    }
+
+    @Test fun `a wrong call never runs, and the model hears why without seeing it again`() = runTest {
+        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km")
+        assertEquals(listOf(add("km" to "5")), ran)
+        assertEquals(1, outcome.refusals.size)
+        assertNull(requests[0].correction)
+        assertTrue("km" in requests[1].correction!!)
+        assertTrue("9" !in requests[1].correction!!)
+        assertEquals(listOf(Turn.Person("Walked 5 km")), requests[1].talk)
+    }
+
+    @Test fun `after one correction it gives up and nothing is saved`() = runTest {
+        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "9")))).answer("Walked 5 km")
+        assertEquals(Ending.GAVE_UP, outcome.ending)
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test fun `one wrong call stops the good one beside it`() = runTest {
+        agent(ModelReply("", listOf(add("km" to "5"), add("km" to "8"))), ModelReply("Which one?", emptyList())).answer("Walked 5 km")
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test fun `the same call twice in one answer runs once`() = runTest {
+        agent(ModelReply("", listOf(add("km" to "5"), add("km" to "5")))).answer("Walked 5 km")
+        assertEquals(1, ran.size)
+    }
+
+    @Test fun `an item is found, then changed`() = runTest {
+        val outcome = agent(
+            ModelReply("", listOf(Call("walks/find-walk", json("""{"km": 5}""")))),
+            ModelReply("", listOf(Call("walks/change-walk", json("""{"_id": "w1", "_version": 2, "km": 6}""")))),
+            result = """{"items": [{"_id": "w1", "_version": 2, "km": 5}]}""",
+        ).answer("The 5 km walk was 6 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(2, ran.size)
+        assertTrue(requests[1].talk.last() is Turn.Used)
+    }
+
+    @Test fun `it stops when the model asks for the same search again`() = runTest {
+        val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
+        val outcome = agent(search, search).answer("My walks?")
+        assertEquals(Ending.STOPPED, outcome.ending)
+        assertEquals(1, ran.size)
+    }
+
+    @Test fun `it stops at the limit of rounds`() = runTest {
+        val searches = (1..4).map { ModelReply("", listOf(Call("walks/find-walk", json("""{"km": $it}""")))) }
+        val outcome = agent(*searches.toTypedArray()).answer("Walks of 1, 2, 3 or 4 km?")
+        assertEquals(Ending.STOPPED, outcome.ending)
+        assertEquals(4, outcome.rounds)
+    }
+
+    @Test fun `the model gets the days already worked out`() = runTest {
+        agent(ModelReply("ok", emptyList())).answer("I walked on Sunday")
+        assertEquals(listOf("\"Sunday\" is 2025-03-09 or 2025-03-16."), requests[0].facts)
+    }
+}
+
+internal fun json(text: String): JsonObject = Json.parseToJsonElement(text).jsonObject
+
+internal fun add(vararg values: Pair<String, String>) =
+    Call("walks/add-walk", json(values.joinToString(prefix = "{", postfix = "}") { (name, value) -> "\"$name\": $value" }))
+
+private const val FIELDS = """
+    "km": {"type": "number"}, "day": {"type": "string", "format": "date"}, "minutes": {"type": "integer"},
+    "mood": {"type": "string", "enum": ["Good", "Bad"]}, "alone": {"type": "boolean"}, "note": {"type": "string"}"""
+
+internal val addWalk = AgentTool("walks/add-walk", "Walk Log", "Saves a walk.", json("""{"properties": {$FIELDS}, "required": ["km"]}"""), true)
+internal val findWalk = AgentTool("walks/find-walk", "Walk Log", "Finds walks.", json("""{"properties": {$FIELDS}}"""), false)
+internal val changeWalk = AgentTool(
+    "walks/change-walk", "Walk Log", "Changes a walk.",
+    json("""{"properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}, $FIELDS}, "required": ["_id", "_version"]}"""), true,
+)

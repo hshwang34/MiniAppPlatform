@@ -1,6 +1,8 @@
 # 012: A harness for the small model on the phone
 
-**Status: proposed.** Nothing here is built yet. The search has its own work and is not part of this brief.
+**Status: started.** The loop, the retry, and the date and value checks are written and tested in
+[`phone-agent/harness`](../../../phone-agent/harness/README.md). No model is connected yet, so nothing is known about the
+gain. The search has its own work and is not part of this brief.
 
 ## Why
 
@@ -91,10 +93,25 @@ Repairs by code are always counted and shown in the results, because silent repa
 4. **The two experiments against acting on remarks.**
 5. **All of it together,** each step also taken out once, then the closed requests and the held-out part.
 
-Then the best version moves to Kotlin and is measured on a phone. The gateway keeps its own checks in any case.
+The harness is written in Kotlin from the start, so nothing has to be moved later. Then the best version is measured on a
+phone. The gateway keeps its own checks in any case.
 
-For dates we look for a library first. ML Kit reads dates in 15 or so languages, Korean too, and takes a reference time, but
-it is a beta and not known to be open source [11]. Duckling is written in Haskell, and Hawking is under the GPL, so neither fits.
+**First look at the checks (2026-12-23, no model was run).** They were given calls that already existed:
+
+| Calls | Passed | Stopped |
+|---|---|---|
+| Right answers from the labels, Build groups | 403 | 1 |
+| Right answers from the labels, Check groups (only counted, not read) | 218 | 2 |
+| LFM3, quick, five tools: right | 32 | 0 |
+| LFM3, quick, five tools: wrong | 45 | 12, of which 6 were harmful |
+
+The rules were adjusted after reading four false stops in the Build groups, and one in LFM3's thinking run. So the checks
+are safe on our set, but they catch only a small part of the mistakes: 23 of 29 harmful calls passed. Whether a stopped
+call becomes a right one after the retry isn't measured yet.
+
+We looked for a date library first. ML Kit reads dates in 15 or so languages, Korean too, and takes a reference time, but
+it is a beta and not known to be open source [11]. Duckling is written in Haskell, and Hawking is under the GPL, so neither
+fits. So the harness has its own small finder. It says all days that the words can mean and doesn't guess.
 
 ## What would make us stop
 
