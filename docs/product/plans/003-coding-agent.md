@@ -8,7 +8,7 @@
 
 **Main tools:** TypeScript on Node 24, Claude Agent SDK, sandbox-runtime, Vite, Playwright.
 
-**How to read the evidence:** versions and licenses were read from the npm registry on 2026-12-22, and documentation was read the same day. Nothing was installed or run, and no paid calls were made. Items marked **[unverified]** need a test before we rely on them.
+**How to read the evidence:** versions and licenses were read from the npm registry on 2026-12-22, and documentation was read the same day. The [sandbox trial](../../../spikes/builder-sandbox/README.md) (task 1) has since installed and run the Agent SDK, sandbox-runtime, Vite, React and Tailwind. Nothing else was run, and no paid calls were made. Items marked **[unverified]** need a test before we rely on them.
 
 ## 1. What stage 1 fixes for us
 
@@ -230,12 +230,17 @@ A suits one developer making their own apps. Making apps for strangers on a serv
 
 - **The AI key.** The builder runs a small relay on a local port. The agent program gets `ANTHROPIC_BASE_URL` pointing there and a placeholder key. The relay adds the real key and forwards only the Messages API paths. Anthropic's [secure deployment guide](https://code.claude.com/docs/en/agent-sdk/secure-deployment) recommends this pattern. LiteLLM or Envoy could do the job, but each is a large service for one rule. sandbox-runtime can also swap keys, but that relies on an experimental feature.
 - **The signing key** stays in stage 1's git-ignored `.keys/` folder. No tool returns it, both sandboxes block it, and the signer starts only after the last generated process has ended. The macOS Keychain is an alternative, but other programs run by the same user may still be able to ask for it, so it adds setup without a clear gain here.
-- **npm install scripts.** `npm ci --ignore-scripts` runs once, when a developer sets up the builder. Making an app never installs anything. We expect the pinned tools to work without install scripts **[unverified]**.
+- **npm install scripts.** `npm ci --ignore-scripts` runs once, when a developer sets up the builder. Making an app never installs anything. The SDK, Vite and Tailwind worked this way in the trial. Playwright is **[unverified]**.
 - **Allowed files.** Only `.ts`, `.tsx`, `.css`, `.svg`, `.png`, `.jpg` and `.webp` under `src/`, no symbolic links, at most 200 files and 2 MB. Imports must stay in `src/` or name an approved library. CSS `@plugin`, `@config`, and imports from outside are refused. These rules give clear errors. The sandbox is the real protection.
 
 **Why the browser is outside the sandbox.** Chromium reportedly can't start inside this macOS sandbox. [An open issue](https://github.com/anthropics/claude-code/issues/82660) says a system call it needs is always denied. We therefore leave it outside and never turn off Chromium's own sandbox. The agent can't control the browser directly. It can only submit the fixed scenario steps.
 
-**To prove first [unverified]:** that the Agent SDK's program runs inside sandbox-runtime when started through `spawnClaudeCodeProcess`, with only the relay's port open (`network.allowLocalPorts`). The docs show Claude Code running in this sandbox from a terminal, but not this exact combination. If it fails, use B for the agent only.
+**Trial result (2026-12-22).** The [sandbox trial](../../../spikes/builder-sandbox/README.md) confirms option A on one Mac. The Agent SDK's program and a Vite build both work in sandbox-runtime, and a stand-in signing key, the home folder and the internet are unreachable from both. The agent followed a scripted stand-in for the API. **A real model run is still to do.** The builder must also:
+- pass its own environment, because the wrapper returns the parent's, secrets included;
+- set the sandbox rules before each wrap, one at a time, because `allowLocalPorts` applies to the whole session;
+- prepare the sandbox before calling the SDK, because `spawnClaudeCodeProcess` can't wait;
+- block `/tmp/claude` and set `CLAUDE_CODE_TMPDIR`, so that runs share no temp folder;
+- keep run folders outside the home folder, because their full path goes to the API and would include the user name.
 
 ## 6. Delivery to the emulator
 
@@ -378,7 +383,7 @@ New code goes in `builder/` (`src/`, `template/`, `evals/`) and shared examples 
 
 | # | Task | Done when | Before stage 1 merges? |
 |---|---|---|---|
-| 1 | **Sandbox trial.** Start the agent program in sandbox-runtime with the key relay. Build with Vite in the sandbox | A home folder file, a stand-in signing key and the internet are all unreachable from both, and a trivial agent task works | **Yes.** Needs the API key and a small amount of credit |
+| 1 | **Sandbox trial.** Start the agent program in sandbox-runtime with the key relay. Build with Vite in the sandbox | A home folder file, a stand-in signing key and the internet are all unreachable from both, and a trivial agent task works | **Mostly done.** The real agent run needs the API key and a small amount of credit |
 | 2 | **Interface and ScriptedAgent**, limits, cancelling, run report | Limit and cancel cases pass | **Yes** |
 | 3 | **Sandboxed build and file rules** | Hostile build cases pass | **Yes** |
 | 4 | **Template and libraries** | A blank app and one using every library run under the real page rules | **Yes**, with a copy of the page rules |

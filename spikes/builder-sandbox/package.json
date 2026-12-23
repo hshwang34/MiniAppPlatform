@@ -1,0 +1,23 @@
+{
+  "name": "builder-sandbox-trial",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test trial.test.mjs",
+    "live": "node --env-file-if-exists=.env live.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.356",
+    "@anthropic-ai/sandbox-runtime": "0.0.84",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.4.5",
+    "zod": "4.6.7"
+  }
+}
