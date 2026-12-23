@@ -1,5 +1,7 @@
 # A phone with a hundred apps
 
+**Status: a candidate.** Nobody independent of its making has verified it yet, so don't base decisions on its numbers.
+
 A test set for the assistant. It pretends that a phone has 100 mini-apps with 32 tools each, 3,200 in all, and asks
 about a thousand things of it. It answers two questions:
 
