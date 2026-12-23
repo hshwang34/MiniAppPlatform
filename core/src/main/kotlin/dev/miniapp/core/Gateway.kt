@@ -258,10 +258,17 @@ class Gateway(
         } finally {
             session.close()
         }
-        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") throw writer?.itemExists ?: Refusal(
-            RefusalCode.TOOL_FAILED,
-            "${app.name} could not finish ${tool.label}. Nothing was saved.",
-        )
+        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") {
+            writer?.itemExists?.let { exists ->
+                // It names a saved item, so read access must have been on until now.
+                val mayTell = store.transaction { tx ->
+                    tx.requireToolAccess(app, tool, needsRead)
+                    tx.access(appId).read && (timesOff[appId] ?: TimesOff()).read == offBefore.read
+                }
+                if (mayTell || exists.code == RefusalCode.ITEM_REFUSED) throw exists
+            }
+            refuse(RefusalCode.TOOL_FAILED, "${app.name} could not finish ${tool.label}. Nothing was saved.")
+        }
 
         val changes = writer?.staged().orEmpty()
         return store.transaction { tx ->

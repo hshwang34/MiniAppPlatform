@@ -129,6 +129,26 @@ class UniqueItemsTest {
     }
 
     @Test
+    fun `turning read access off while a tool runs hides which item exists`() = runTest {
+        val app = install()
+        save(app, "2026-01-01")
+        for (onAgain in listOf(false, true)) {
+            allow(app, read = true)
+            toolCode = {
+                val told = runCatching { it.session.writer!!.create("mood", mood("2026-01-01")) }.exceptionOrNull()
+                assertEquals(RefusalCode.ITEM_EXISTS, (told as Refusal).code)
+                allow(app, read = false)
+                if (onAgain) allow(app, read = true)
+                JsonObject(mapOf("isError" to JsonPrimitive(true)))
+            }
+            val refusal = assertRefused(RefusalCode.TOOL_FAILED) {
+                gateway.callTool(app.appId, "add", JsonObject(emptyMap()))
+            }
+            assertTrue(refusal.forAssistant, "already" !in refusal.forAssistant)
+        }
+    }
+
+    @Test
     fun `one tool call is checked as a whole`() = runTest {
         val app = install()
         allow(app, read = true)

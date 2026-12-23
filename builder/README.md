@@ -2,7 +2,7 @@
 
 Makes a mini-app from a request. A coding agent writes the app in a sandbox, and the builder type checks it, builds it and tries it in a locked-down browser. Only an app that passes every check is accepted.
 
-**Not here yet:** the Claude agent itself and the AI review. Until then a prepared agent stands in, and nothing here costs money or needs an AI key.
+By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on, but has only been tested against scripted answers so far. The AI review of finished apps is not here yet.
 
 ## Try it
 
@@ -40,6 +40,25 @@ npm run app -- send <id>
 
 Then open MiniApps on the phone, tap **Install** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
 
+## Run the service for Studio
+
+```bash
+npm run serve
+```
+
+It needs your signing key and listens only on this computer. It prints its address and where to find the pairing token. Studio sends that token with every request. Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
+
+The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for each app or change.
+
+```bash
+npm run serve:claude
+```
+
+1. The person describes an app, with photos if they like. Each photo is drawn again, which removes its location and other hidden data.
+2. The agent offers two or three layouts as pictures. A change to an existing app skips this.
+3. The chosen layout is built and checked, and the person sees a preview.
+4. Only after they approve it is the app signed.
+
 ## How a run works
 
 1. `src/run.ts` copies the template, or an app's latest version, into a new folder and starts the agent there.
@@ -52,6 +71,10 @@ Then open MiniApps on the phone, tap **Install** and choose the package from Dow
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
 | `template/src/kit/theme.css` | **All colors, corners and fonts.** Replace this one file to change the look |
 | `toolchain/` | The only packages an app may use |
+| `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
+| `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
+| `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
+| `src/agent/` | `claude.ts` runs Claude. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
 | `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |
@@ -85,7 +108,8 @@ A whole year can't be 366 buttons of that size. The year is a picture, each mont
 - The relay sets aside the most a request can cost before sending it, then charges what the reply reports. A reply that is cut off, or that doesn't report its use, keeps the whole amount. A run can therefore stop with some money unused.
 - Prices are in one table in `src/budget.ts`, with the date they were read. A model that isn't listed is refused. Update the table when prices change.
 - `contract/page-rules.json` is copied from the Android code. A test fails when it falls behind, and `node contract/refresh.mjs` updates it.
-- `contract/bridge-examples.json` runs against both gateways. After changing it, run `./gradlew :core:test --rerun`, because Gradle doesn't notice a change to this file.
+- `contract/bridge-examples.json` runs against both gateways. After changing it, run `npm test` here and `./gradlew :core:test`.
+- Both gateways also enforce `unique` in a data type, which allows only one item for each value, such as one for each day.
 - The platform's basic data tools are not in the fake gateway, so a scenario can't call them. Instead, the checks open every app with the kind of items those tools can save, and make sure the screen loads again after a change.
 - The checks use Chrome on a computer, not Android WebView. An app still needs a try on a phone.
 - The 200% text check doubles each text size on the page. That should match the phone's setting closely, but has not been compared on a phone.
