@@ -32,6 +32,12 @@ data class AppRow(
 data class AccessRow(@PrimaryKey val appId: String, val assistantRead: Boolean, val assistantChange: Boolean)
 
 @Entity(
+    tableName = "tiles",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class TileRow(@PrimaryKey val appId: String, val position: Int, val size: String)
+
+@Entity(
     tableName = "records",
     primaryKeys = ["appId", "id"],
     foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
@@ -106,6 +112,15 @@ interface PlatformDao {
     @Upsert
     suspend fun putAccess(access: AccessRow)
 
+    @Query("SELECT * FROM tiles ORDER BY position")
+    suspend fun tiles(): List<TileRow>
+
+    @Query("DELETE FROM tiles")
+    suspend fun deleteTiles()
+
+    @Insert
+    suspend fun addTiles(tiles: List<TileRow>)
+
     @Query("SELECT * FROM records WHERE appId = :appId AND id = :id")
     suspend fun record(appId: String, id: String): RecordRow?
 
@@ -156,9 +171,9 @@ interface PlatformDao {
 }
 
 @Database(
-    entities = [AppRow::class, AccessRow::class, RecordRow::class, ReceiptRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [AppRow::class, AccessRow::class, TileRow::class, RecordRow::class, ReceiptRow::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao
