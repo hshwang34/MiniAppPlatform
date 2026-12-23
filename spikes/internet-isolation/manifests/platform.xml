@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.iso.platform">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
+  <permission android:name="dev.miniapp.iso.DOOR" android:protectionLevel="signature"/>
+  <application android:label="Isolation platform" android:usesCleartextTraffic="true">
+    <activity android:name="dev.miniapp.iso.PageActivity" android:exported="true"/>
+    <service android:name="dev.miniapp.iso.DoorService" android:exported="true" android:permission="dev.miniapp.iso.DOOR"/>
+  </application>
+</manifest>

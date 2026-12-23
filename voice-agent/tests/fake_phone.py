@@ -1,0 +1,108 @@
+"""A phone with one app, that keeps the platform's promises about access and approval."""
+
+import json
+from typing import Any
+
+from voice_agent.phone import App
+
+FIND = {
+    "name": "find-entry",
+    "title": "Find Entry",
+    "description": "Basic tool from the platform. Finds saved Entry items.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "note": {"type": "string", "title": "Note"},
+            "note-contains": {"type": "string", "title": "Note contains"},
+            "value": {"type": "number", "title": "Number"},
+        },
+        "additionalProperties": False,
+    },
+    "annotations": {"readOnlyHint": True},
+}
+CHANGE = {
+    "name": "change-entry",
+    "title": "Change Entry",
+    "description": "Basic tool from the platform. Changes one saved Entry.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "_id": {"type": "string"},
+            "_version": {"type": "integer"},
+            "note": {"type": "string"},
+            "value": {"type": "number"},
+        },
+        "required": ["_id", "_version"],
+    },
+    "annotations": {"readOnlyHint": False, "destructiveHint": True},
+}
+ADD = {
+    "name": "add_entry",
+    "title": "Add entry",
+    "description": "The mini-app's own tool. Adds a new entry with a short note and a number.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {"note": {"type": "string"}, "value": {"type": "number"}},
+        "required": ["note", "value"],
+    },
+    "annotations": {"readOnlyHint": False, "destructiveHint": False},
+}
+
+# As in a mini-app that Claude made.
+COUNT = {
+    "name": "count_moods",
+    "description": "Counts how many days the person felt each mood.",
+    "inputSchema": {"type": "object", "properties": {"year": {"type": "integer"}}},
+    "annotations": {"readOnlyHint": True},
+}
+SET = {
+    "name": "set_day",
+    "description": "Sets the mood, the short note, or both for one day.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "day": {"type": "string", "format": "date"},
+            "mood": {"type": "string", "enum": ["Great", "Good", "Okay", "Low", "Rough"]},
+            "note": {"type": "string"},
+        },
+        "required": ["day"],
+    },
+    "annotations": {"readOnlyHint": False},
+}
+
+
+class FakePhone:
+    def __init__(self, name: str = "Quick Log"):
+        self.app = App("a1", name)
+        self.offered = [FIND, CHANGE, ADD]
+        self.records: list[dict[str, Any]] = [
+            {"id": "r1", "version": 1, "data": {"note": "coffee", "value": 1}},
+        ]
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+        self.waiting: list[str] = []
+        self.answer: dict[str, Any] | None = None
+
+        self.others: dict[App, list[dict[str, Any]]] = {}
+
+    async def apps(self) -> list[App]:
+        return [*([self.app] if self.offered else []), *self.others]
+
+    async def tools(self, app: App) -> list[dict[str, Any]]:
+        return self.others.get(app, self.offered)
+
+    async def call(self, call_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+        self.calls.append((tool, arguments))
+        if self.answer is not None:
+            return self.answer
+        if tool == "find-entry":
+            wanted = arguments.get("note-contains", "")
+            found = [r for r in self.records if wanted in json.dumps(r["data"])]
+            result = {
+                "content": [{"type": "text", "text": "Found."}],
+                "structuredContent": {"records": found},
+            }
+            return {"status": "done", "result": result}
+        if tool == "count_moods":
+            return {"status": "done", "result": {"content": [{"type": "text", "text": "Good: 2 days."}]}}
+        self.waiting.append(call_id)
+        return {"status": "waiting", "expiresInMillis": 60_000}

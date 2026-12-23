@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import android.app.Dialog
 import android.content.Intent
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
@@ -60,11 +61,12 @@ import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
+import dev.miniapp.design.DarkColors
+import dev.miniapp.design.LightColors
+import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
-import dev.miniapp.platform.ui.DarkColors
-import dev.miniapp.platform.ui.LightColors
-import dev.miniapp.platform.ui.PlatformTheme
+import dev.miniapp.platform.ui.studioIntent
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -75,6 +77,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -102,6 +105,18 @@ class ScreenTest {
     fun close() {
         scenario?.close()
         fixtures.close()
+    }
+
+    @Test
+    fun withoutTheCompanionMakingAnAppSaysWhatIsMissing() = runBlocking<Unit> {
+        assumeTrue("The companion is installed", context.packageManager.resolveActivity(studioIntent(), 0) == null)
+        // The message must be seen above apps that are already on the screen.
+        install("quick-log")
+        launch()
+        waitFor("Quick Log")
+        click("Make an app")
+        waitFor("Making apps needs the companion app, which isn't on this phone yet.")
+        compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
     }
 
     @Test
@@ -404,6 +419,23 @@ class ScreenTest {
         click("stage_then_hang")
         clickRun()
         waitFor("Probe took too long and was stopped. Nothing was saved.", scroll = true)
+    }
+
+    @Test
+    fun nothingCanBeApprovedWhileAnotherWindowIsInFront() {
+        val confirmed = AtomicInteger()
+        showSheet("x", expiresIn = 60_000, confirmed = confirmed)
+        lateinit var cover: Dialog
+        scenario!!.onActivity { cover = Dialog(it).apply { setTitle("In front"); show() } }
+        val approve = compose.onNode(hasText("Add to Test"))
+        repeat(20) {
+            compose.mainClock.advanceTimeBy(100)
+            Thread.sleep(50)
+            approve.assertIsNotEnabled()
+        }
+        scenario!!.onActivity { cover.dismiss() }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Test") and isEnabled()).size() == 1 }
+        assertEquals(0, confirmed.get())
     }
 
     @Test

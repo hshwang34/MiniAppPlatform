@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -47,7 +49,16 @@ import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
+import dev.miniapp.design.Heading
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Radius
+import dev.miniapp.design.Size
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -87,15 +98,24 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
     var timeLeft by remember(change) { mutableStateOf(timeLeft(change)) }
     // A second tap meant for Run could otherwise land on the approve button while the sheet slides up.
     var settled by remember(change) { mutableStateOf(false) }
+    // The assistant's panel may still lie over the sheet, and a tap meant for it could land here as it leaves.
+    var inFront by remember { mutableStateOf(false) }
     val list = remember(change) { LazyListState() }
     var seenAll by remember(change) { mutableStateOf(false) }
     // A sliver of a list can be at its end without anyone having read it.
     val enoughToRead = with(LocalDensity.current) { 96.dp.roundToPx() }
     LaunchedEffect(change, enoughToRead) {
         launch {
-            snapshotFlow { sheet.currentValue }.first { it == SheetValue.Expanded }
-            delay(SETTLE_MILLIS)
-            settled = true
+            snapshotFlow { sheet.currentValue == SheetValue.Expanded && inFront }.collectLatest { ready ->
+                settled = false
+                if (ready) {
+                    delay(SETTLE_MILLIS)
+                    settled = true
+                }
+            }
+        }
+        launch {
+            snapshotFlow { settled }.first { it }
             // Nothing can be approved that was never on screen.
             snapshotFlow {
                 val shown = list.layoutInfo
@@ -115,6 +135,8 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
     ) {
+        val focused = LocalWindowInfo.current.isWindowFocused
+        SideEffect { inFront = focused }
         BoxWithConstraints(Modifier.padding(horizontal = Space.L.dp)) {
             // How much text fits, whatever makes it little: a small screen, landscape or large text.
             val room = maxHeight / LocalDensity.current.fontScale

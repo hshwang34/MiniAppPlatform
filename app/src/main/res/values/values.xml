@@ -7,4 +7,9 @@
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/board</item>
     </style>
+    <style name="Theme.Platform.Approval">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

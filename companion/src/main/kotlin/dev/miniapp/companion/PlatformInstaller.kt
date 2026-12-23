@@ -1,0 +1,29 @@
+package dev.miniapp.companion
+
+import dev.miniapp.studio.AppInstaller
+import dev.miniapp.studio.FinishedApp
+import dev.miniapp.studio.InstallOutcome
+import dev.miniapp.studio.InstalledApp
+import dev.miniapp.studio.door.InstallResult
+import dev.miniapp.studio.door.KnownApp
+
+/** What Studio may ask, in Studio's words. An answer that never came is thrown, never turned into a "no". */
+class PlatformInstaller(private val platform: PlatformLink) : AppInstaller {
+    override suspend fun installed(packageId: String): InstalledApp? = platform.installed(packageId)?.forStudio()
+
+    override suspend fun install(app: FinishedApp): InstallOutcome {
+        val answer = platform.install(app.packageId, app.version, app.bytes)
+        return when (answer.result) {
+            InstallResult.INSTALLED -> InstallOutcome.Installed(
+                answer.app?.forStudio() ?: throw PlatformAway(PlatformProblem.STOPPED),
+                answer.accessTurnedOff,
+            )
+            InstallResult.DECLINED -> InstallOutcome.Declined
+            InstallResult.REFUSED -> InstallOutcome.Refused(answer.message ?: "MiniApps didn't install it.")
+        }
+    }
+
+    override suspend fun open(packageId: String): Boolean = platform.open(packageId)
+
+    private fun KnownApp.forStudio() = InstalledApp(packageId, name, version)
+}

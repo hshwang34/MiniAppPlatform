@@ -18,6 +18,7 @@ import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
+import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.Closeable
@@ -49,6 +50,7 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
 
     val reader = PackageReader(listOf(signer.publicKey))
+    val installer = Installer(store, gateway, reader, PhoneClock)
 
     suspend fun install(name: String): InstalledApp = gateway.install(reader.read(packageOf(name).inputStream()))
 
@@ -70,11 +72,11 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     fun folder(app: InstalledApp) = files.folder(app)
 
     /** Opens the app's own screen, as the mini-app screen does. */
-    suspend fun open(app: InstalledApp, onStopped: (String) -> Unit = {}): OpenPage {
+    suspend fun open(app: InstalledApp, on: Context = context, onStopped: (String) -> Unit = {}): OpenPage {
         val session = gateway.openScreen(app.appId)
         return withContext(Dispatchers.Main) {
             val page = MiniAppPage.open(
-                context, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
+                on, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
             )
             page.load()
             OpenPage(session, page)

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This app may use the internet and the microphone. It never runs a mini-app and never saves what one says. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- From Android 17 on, needed to reach the computer that runs the voice agent. -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="${platform}.permission.USE_ASSISTANT_DOOR" />
+    <uses-permission android:name="${platform}.permission.USE_STUDIO_DOOR" />
+
+    <!-- LiveKit asks for these for video calls, and for Bluetooth on Android versions before this app's oldest. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
+
+    <queries>
+        <package android:name="${platform}" />
+    </queries>
+
+    <application
+        android:name=".CompanionApp"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Companion">
+
+        <!-- The platform defines this permission and is the only one that has it. -->
+        <activity
+            android:name=".StudioActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:permission="${platform}.permission.OPEN_STUDIO"
+            android:taskAffinity="${applicationId}.studio"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="dev.miniapp.action.STUDIO" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Lets the platform read one finished package, and only while it asks the person about it. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.packages"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/packages" />
+        </provider>
+
+        <service
+            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
+    </application>
+</manifest>

@@ -1,0 +1,114 @@
+package dev.miniapp.studio
+
+import android.content.Context
+import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.ScriptedBuilder
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+
+/**
+ * What the platform does for Studio, which lives in another app. The signature check, the package rules, the
+ * question to the person and installing all belong to the platform. Studio only hands over a package and hears
+ * what became of it.
+ */
+interface AppInstaller {
+    /**
+     * Only about one app, so that Studio never learns which others a person has.
+     *
+     * @return null when it isn't on this phone. Throws when the platform can't be asked right now.
+     */
+    suspend fun installed(packageId: String): InstalledApp?
+
+    /**
+     * Has the platform check the package and ask the person, and waits for the answer. The platform must refuse
+     * a package that is not [FinishedApp.packageId] in [FinishedApp.version].
+     *
+     * Throws only when it isn't known what happened, for example because the platform stopped. Studio then asks
+     * [installed].
+     */
+    suspend fun install(app: FinishedApp): InstallOutcome
+
+    /** Opens it in the platform. Returns false when it isn't there. Throws when the platform can't be asked. */
+    suspend fun open(packageId: String): Boolean
+}
+
+/** @param packageId and [version] are what the person approved in Studio. The package itself is unchecked. */
+class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray)
+
+/** As the platform knows it from a checked package. */
+@Serializable
+data class InstalledApp(val packageId: String, val name: String, val version: Int)
+
+sealed interface InstallOutcome {
+    data class Installed(val app: InstalledApp, val assistantAccessTurnedOff: Boolean) : InstallOutcome
+
+    /** The person said no, or left the platform's screen. */
+    data object Declined : InstallOutcome
+
+    /** @param reason the platform's own sentence for the person. */
+    data class Refused(val reason: String) : InstallOutcome
+}
+
+/**
+ * Everything Studio needs. Keep one for the whole app.
+ *
+ * @param folder private storage for projects.
+ * @param pairing the way to the builder on the person's computer, or null when this build has none.
+ * @param demo a builder with prepared answers, or null. It is offered only while no computer is paired.
+ */
+class Studio(
+    folder: File,
+    internal val pairing: Pairing?,
+    internal val demo: BuilderConnection?,
+    internal val installer: AppInstaller,
+) {
+    internal val store = ProjectStore(File(folder, "projects"))
+
+    /** Replaced in tests, which can't speak. */
+    internal var dictation: (Context) -> Dictation = ::AndroidDictation
+
+    /** For work that must finish after its screen is gone. */
+    internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** A project stays with the builder that it was started with. */
+    internal fun connection(projectKey: String) =
+        if (ProjectStore.isDemo(projectKey)) demo else pairing?.connection
+
+    /**
+     * Apps can be installed or removed without Studio, and either app can stop while the platform installs.
+     * Throws when the platform can't be asked.
+     */
+    internal suspend fun refreshInstalled() {
+        for (project in store.all.first()) {
+            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId)
+            if (ids.isEmpty()) continue
+            val answers = ids.associateWith { installer.installed(it) }
+            store.update(project.key) { it.withInstalled(answers) }
+        }
+    }
+}
+
+/**
+ * The builder with prepared answers. Null when this build has no packages for it, which are only in debug builds
+ * made with a development key.
+ */
+fun demoBuilder(context: Context, folder: File): BuilderConnection? {
+    fun open(version: Int) = context.assets.open("practice-$version.miniapp")
+    try {
+        open(1).close()
+    } catch (_: IOException) {
+        return null
+    }
+    return ScriptedBuilder(folder, { version ->
+        try {
+            open(version).use { it.readBytes() }
+        } catch (_: IOException) {
+            null
+        }
+    })
+}

@@ -1,0 +1,73 @@
+package dev.miniapp.studio
+
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+
+class ProjectStoreTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
+    private var time = 0L
+    private fun open() = ProjectStore(folder.root) { ++time }
+    private val key = ProjectStore.newKey()
+
+    @Test
+    fun `unsent words and photos survive a restart`() = runTest {
+        val store = open()
+        val photo = store.addPhoto(key, byteArrayOf(1, 2))
+        store.update(key) { it.copy(draft = Draft("My year", listOf(photo))) }
+
+        val again = open()
+        assertEquals(Draft("My year", listOf(photo)), again.read(key).draft)
+        assertArrayEquals(byteArrayOf(1, 2), again.photo(key, photo).readBytes())
+        assertEquals("Not sent yet", again.read(key).status)
+    }
+
+    @Test
+    fun `an empty project leaves nothing behind`() = runTest {
+        val store = open()
+        store.update(key) { it.copy(draft = Draft("My")) }
+        assertEquals(1, store.all.first().size)
+        store.update(key) { it.copy(draft = Draft("")) }
+        assertEquals(0, store.all.first().size)
+        assertFalse(File(folder.root, key).exists())
+    }
+
+    @Test
+    fun `the newest change comes first and a damaged project hides only itself`() = runTest {
+        val store = open()
+        val other = ProjectStore.newKey()
+        for (project in listOf(key, other, key)) store.update(project) { it.copy(draft = Draft(it.draft.text + "a")) }
+        assertEquals(listOf(key, other), store.all.first().map { it.key })
+
+        File(folder.root, "$other/project.json").writeText("{")
+        assertEquals(listOf(key), open().all.first().map { it.key })
+        assertTrue(File(folder.root, other).exists())
+    }
+
+    @Test
+    fun `names from outside can't reach other folders`() = runTest {
+        val store = open()
+        assertThrows(IllegalArgumentException::class.java) { store.photo(key, "../../platform.db") }
+        assertThrows(IllegalArgumentException::class.java) { store.photo("..", "a.jpg") }
+        val problem = runCatching { store.file(key, "../secret") { ByteArray(0) } }.exceptionOrNull()
+        assertTrue(problem is IllegalArgumentException)
+    }
+
+    @Test
+    fun `a file is loaded once`() = runTest {
+        var loads = 0
+        val id = "f_" + "a".repeat(32)
+        repeat(2) { open().file(key, id) { loads++; byteArrayOf(5) } }
+        assertEquals(1, loads)
+    }
+}
