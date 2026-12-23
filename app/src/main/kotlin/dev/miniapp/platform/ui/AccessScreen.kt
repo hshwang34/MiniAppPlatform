@@ -31,6 +31,12 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
+import dev.miniapp.design.Heading
+import dev.miniapp.design.Panel
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.Shortcuts
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
