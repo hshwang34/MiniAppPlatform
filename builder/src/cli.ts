@@ -1,11 +1,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { join, relative } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { AppChecker } from './check.ts';
 import type { Checked } from './checks.ts';
 import { findAdb, packageVersion, sendToPhone } from './deliver.ts';
 import { closeSandbox } from './sandbox.ts';
+import { answersAs, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT } from './service/server.ts';
 import { Store } from './service/store.ts';
 import { collect } from './source.ts';
@@ -19,6 +21,7 @@ const HELP = `Use: npm run app -- <command>
   package <id> [--version <number>]     Sign a finished version
   send <id> [--version <number>] [--device <serial>]
                                         Sign it and put it in the phone's Downloads
+  new-code                              Make a new pairing code and end the old pairing
   projects                              List the projects made with Studio
   delete-project <id>                   Delete one for good, with its conversation, photos and pictures.
                                         Finished versions of the app stay`;
@@ -58,7 +61,8 @@ const pick = async () => {
   return version;
 };
 
-const studio = () => Store.open(join(import.meta.dirname, '../.studio'));
+const home = join(import.meta.dirname, '../.studio');
+const studio = () => Store.open(home);
 /** A running service holds its projects in memory and would write a deleted one again. */
 const serviceRuns = () => new Promise<boolean>((done) => {
   const socket = connect(PORT, '127.0.0.1', () => { socket.destroy(); done(true); });
@@ -66,7 +70,7 @@ const serviceRuns = () => new Promise<boolean>((done) => {
 });
 
 try {
-  if (!target && command !== 'projects') throw new Error(HELP);
+  if (!target && !['projects', 'new-code'].includes(command ?? '')) throw new Error(HELP);
   switch (command) {
     case 'check': show(await check(target!, new AppChecker({ identity: { id: 'dev.miniapp.made.check', versionCode: 1 } }))); break;
     case 'add': {
@@ -88,6 +92,18 @@ try {
       const file = await packageVersion(versions, version);
       const device = await sendToPhone(file, { adb: findAdb(), device: values.device });
       console.log(`Sent to ${device}. On the phone, open MiniApps, tap Install and choose ${file.split('/').at(-1)} from Downloads.`);
+      break;
+    }
+    case 'new-code': {
+      const pairing = await newPairing();
+      await mkdir(home, { recursive: true, mode: 0o700 });
+      await savePairing(join(home, 'pairing.json'), pairing);
+      console.log(`New pairing code: ${showCode(pairing.token)}\nEnter it in Studio on the phone.`);
+      // The old pairing ends only once a running service uses the new one, so this is checked and not assumed.
+      for (let tries = 0; await serviceRuns() && !await answersAs(PORT, pairing); tries++) {
+        if (tries === 20) throw new Error('The running service still uses the old code. Stop it and start it again.');
+        await setTimeout(250);
+      }
       break;
     }
     case 'projects':

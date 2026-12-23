@@ -15,6 +15,8 @@ People who make a mini-app from their phone, and people who add to their apps by
 
 ## Acceptance criteria
 - [x] The service answers only this computer, needs its token, and refuses web pages.
+- [x] The phone can check the service before it sends its token. An impostor that passes the check on, or takes the port later, gets nothing. Tested with a stand-in for the phone, not on Android.
+- [x] A new code ends the old pairing and closes open event streams.
 - [x] An app is signed only after its checks pass and the person approves the preview.
 - [x] Stopping works while waiting and while building. It never interrupts signing.
 - [x] Photos are drawn again before anyone else sees them, so location and other hidden data are gone.
@@ -49,6 +51,8 @@ Each has a default that is built now. All are **Proposed**.
 - **The unique rule** is `"unique": ["day"]` in a data type, with one to three required text fields. They count together. Times are not allowed, because one moment can be written in several ways.
 - **It is checked on the final result of a change,** inside the same transaction as the save, so one tool call may delete an item and add its replacement.
 - **Two texts for one refusal.** `Refusal.message` is for the person. `Refusal.forAssistant` is the only text an assistant may be given. It names the existing item only with read access. Refusal codes are not for the assistant either.
+- **HTTPS with a certificate that the phone keeps (Proposed).** Checking only the code would leave a gap: another app can take the port after the check, or pass the check on to the real service. A test showed both. Signing every request was rejected, because it would not hide the words and photos. `@peculiar/x509` (MIT) makes the certificate, with `reflect-metadata` (Apache-2.0), which it needs. `selfsigned` wraps an older version of the same library, and `node-forge` has no support for this kind of key.
+- **What pairing doesn't stop.** Another program on the computer can keep the service busy while it runs, but gets nothing from it.
 - **A new version is compared with the one that was delivered.** A version that could not be signed keeps its number but never counts as something the person has.
 - **Adding or changing the rule turns assistant access off,** like any other change to a data type.
 - **Every save that needs the check reads all items of that type.** That is fine for years of days. An index would be needed if apps grow far larger.

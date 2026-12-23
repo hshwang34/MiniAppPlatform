@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { request as httpRequest } from 'node:http';
+import { Agent, createServer, request as httpsRequest, type RequestOptions } from 'node:https';
+import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
+import { getCACertificates, setDefaultCACertificates, TLSSocket, type ConnectionOptions } from 'node:tls';
 import { after, test, type TestContext } from 'node:test';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import { unzipSync } from 'fflate';
@@ -15,6 +18,7 @@ import type { Checked, Checker } from '../src/checks.ts';
 import { describeApp, isMoment } from '../src/manifest.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Accepted, Project, StudioEvent } from '../src/service/contract.ts';
+import { answersAs, fingerprint, followPairing, newPairing, prove, savePairing } from '../src/service/pairing.ts';
 import { startServer } from '../src/service/server.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
@@ -23,7 +27,10 @@ import { signingTools, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 
-const TOKEN = 't'.repeat(43);
+const pairing = await newPairing();
+const TOKEN = pairing.token;
+// So that fetch accepts this one certificate, as a paired phone does.
+setDefaultCACertificates([...getCACertificates('default'), pairing.certificate]);
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
 const ajv = new Ajv2020({ allowUnionTypes: true, formats: { 'date-time': isMoment } })
   .addSchema(JSON.parse(readFileSync(join(import.meta.dirname, '../contract/studio-api/schema.json'), 'utf8')), 'api');
@@ -70,14 +77,14 @@ async function service(t: TestContext, { real, agent = demoAgent(), folder, sign
       return file;
     }),
   });
-  const server = await startServer({ store, studio, agent: agent.name, token: TOKEN, port: 0, heartbeatMs, log });
+  const server = await startServer({ store, studio, agent: agent.name, pairing, port: 0, heartbeatMs, log });
   await studio.resume();
   stop = async () => {
     await server.close();
     await studio.close();
   };
 
-  const base = `http://127.0.0.1:${server.port}/v1`;
+  const base = `https://127.0.0.1:${server.port}/v1`;
   const headers = { authorization: `Bearer ${TOKEN}`, 'content-type': 'application/json' };
   const get = async <T>(path: string) => (await fetch(`${base}/${path}`, { headers })).json() as Promise<T>;
   const post = async (path: string, body: object, status = 202) => {
@@ -113,7 +120,7 @@ async function service(t: TestContext, { real, agent = demoAgent(), folder, sign
     fits('project', body);
     return body;
   };
-  return { home, base, headers, port: server.port, get, post, until, project, signed, logs, compared, close, versions, studio, store };
+  return { home, base, headers, port: server.port, get, post, until, project, signed, logs, compared, close, versions, studio, store, server };
 }
 
 const types = (events: StudioEvent[]) => events.filter((e) => e.type !== 'progress').map((e) => e.type).join(' ');
@@ -184,7 +191,7 @@ test('photos and earlier words reach the coding agent, and a message asks for ot
 test('web pages, strangers and bad requests are refused', async (t) => {
   const s = await service(t);
   const raw = (headers: Record<string, string>, options: { method?: string; path?: string; body?: string | Buffer } = {}) => new Promise<number>((done, failed) => {
-    const request = httpRequest({ host: '127.0.0.1', port: s.port, path: options.path ?? '/v1/projects', method: options.method ?? 'GET', headers }, (response) => {
+    const request = httpsRequest({ host: '127.0.0.1', servername: 'localhost', port: s.port, path: options.path ?? '/v1/projects', method: options.method ?? 'GET', headers }, (response) => {
       done(response.statusCode!);
       response.resume();
     });
@@ -213,6 +220,101 @@ test('web pages, strangers and bad requests are refused', async (t) => {
   assert.deepEqual(await s.get('projects'), { projects: [] });
   // The largest photo the contract allows gets as far as the check of the photo itself.
   assert.equal(await post(JSON.stringify({ requestId: 'abcdefgh', text: 'Hi', photos: [{ type: 'image/png', data: 'A'.repeat(4_194_304) }] })), 400);
+});
+
+/** One request on its own connection, with whatever certificate check is given. */
+const ask = (port: number, path: string, body: string, options: RequestOptions & ConnectionOptions = {}) => new Promise<{ status: number; body: { proof?: string; error?: { code: string } }; certificate: Buffer; protocol: string | null }>((done, failed) => {
+  const request = httpsRequest({ host: '127.0.0.1', servername: 'localhost', port, path, method: 'POST', agent: false, ...options, headers: { 'content-type': 'application/json', ...options.headers } }, async (response) => {
+    const socket = response.socket as TLSSocket;
+    const [certificate, protocol] = [socket.getPeerCertificate().raw, socket.getProtocol()];
+    let text = '';
+    for await (const part of response) text += part;
+    done({ status: response.statusCode!, body: JSON.parse(text), certificate, protocol });
+  });
+  request.on('error', failed);
+  request.end(body);
+});
+
+/** What the contract tells a phone to do first. It returns the certificate to keep, or nothing. */
+async function pairWith(port: number, token: string) {
+  const nonce = randomBytes(32).toString('base64url');
+  const { body, certificate } = await ask(port, '/v1/hello', JSON.stringify({ nonce }), { rejectUnauthorized: false });
+  return body.proof === prove(token, nonce, certificate) ? certificate : undefined;
+}
+
+test('hello proves the service without a token, and nothing else works without one', async (t) => {
+  const s = await service(t);
+  const seen = await pairWith(s.port, TOKEN);
+  assert.equal(fingerprint(seen!), fingerprint(new X509Certificate(pairing.certificate).raw));
+  assert.equal(await pairWith(s.port, (await newPairing()).token), undefined, 'the phone has another code');
+  const nonce = 'A'.repeat(43);
+  const hello = (body: string, headers = {}) => ask(s.port, '/v1/hello', body, { headers });
+  const good = await hello(JSON.stringify({ nonce }));
+  fits('hello', { nonce });
+  fits('proof', good.body);
+  assert.deepEqual([good.status, good.protocol], [200, 'TLSv1.3']);
+  for (const body of ['{}', '{', JSON.stringify({ nonce: 'A' }), JSON.stringify({ nonce: `${nonce.slice(1)}B` }), JSON.stringify({ nonce, more: 1 })]) assert.equal((await hello(body)).status, 400, body);
+  assert.equal((await hello(JSON.stringify({ nonce, more: 'x'.repeat(2_000) }))).status, 413);
+  assert.equal((await hello(JSON.stringify({ nonce }), { origin: 'null' })).status, 403);
+  assert.equal((await hello(JSON.stringify({ nonce }), { host: 'other.example' })).status, 403);
+  assert.equal((await ask(s.port, '/v1/hello/', JSON.stringify({ nonce }))).status, 401);
+  await assert.rejects(ask(s.port, '/v1/hello', '{}', { maxVersion: 'TLSv1.2' }), 'only TLS 1.3');
+  await assert.rejects(new Promise((done, failed) => httpRequest({ host: '127.0.0.1', port: s.port, path: '/v1/status' }, done).on('error', failed).end()), 'no plain HTTP');
+  assert.ok(![...s.logs, JSON.stringify(good.body)].join().includes(TOKEN));
+});
+
+test('an impostor gets no token, whether it passes hello on or takes the port later', async (t) => {
+  const s = await service(t);
+  const own = await newPairing();
+  let requests = 0;
+  const impostor = createServer({ key: own.key, cert: own.certificate }, async (request, response) => {
+    requests++;
+    let body = '';
+    for await (const part of request) body += part;
+    response.end(JSON.stringify((await ask(s.port, request.url!, body)).body));
+  });
+  await new Promise<void>((done) => impostor.listen(0, '127.0.0.1', done));
+  t.after(() => new Promise((done) => impostor.close(done)));
+  const { port } = impostor.address() as AddressInfo;
+  assert.equal(await pairWith(port, TOKEN), undefined);
+  assert.equal(requests, 1, 'the impostor did answer');
+  // A paired phone accepts only the kept certificate, so the impostor never gets the request.
+  await assert.rejects(ask(port, '/v1/projects', '{}', { headers: { authorization: `Bearer ${TOKEN}` } }));
+  assert.equal(requests, 1);
+  assert.deepEqual([await answersAs(port, pairing), await answersAs(s.port, pairing)], [false, true]);
+});
+
+test('too many hellos are refused for a moment, and a paired phone notices nothing', async (t) => {
+  const s = await service(t);
+  const body = JSON.stringify({ nonce: 'A'.repeat(43) });
+  const agent = new Agent({ keepAlive: true, maxSockets: 8 });
+  t.after(() => agent.destroy());
+  const answers = await Promise.all(Array.from({ length: 400 }, () => ask(s.port, '/v1/hello', body, { agent })));
+  const refused = answers.find((a) => a.status === 429)!;
+  fits('error', refused.body);
+  assert.equal(refused.body.error!.code, 'too_many');
+  fits('status', await s.get('status'));
+  await new Promise((done) => setTimeout(done, 1_050));
+  assert.ok(await pairWith(s.port, TOKEN));
+});
+
+test('a new code ends the old pairing and closes open event streams', async (t) => {
+  const s = await service(t);
+  const path = join(s.home, 'pairing.json');
+  await savePairing(path, pairing);
+  t.after(followPairing(path, (next) => s.server.pair(next), (error) => assert.fail(String(error)), 50));
+  const { projectId } = await s.post('projects', { text: 'A list' });
+  const { id: last } = (await s.until(projectId, 'layouts')).at(-1)!;
+  const stream = await fetch(`${s.base}/projects/${projectId}/events?after=${last}`, { headers: s.headers });
+  const next = await newPairing();
+  await new Promise((done) => setTimeout(done, 100));
+  await savePairing(path, next);
+  await assert.rejects(stream.text(), 'the stream is cut');
+  await assert.rejects(ask(s.port, '/v1/projects', '{}'), 'the old certificate is gone');
+  assert.equal(await pairWith(s.port, TOKEN), undefined);
+  assert.ok(await pairWith(s.port, next.token));
+  const status = (token: string) => ask(s.port, '/v1/status', '', { method: 'GET', ca: next.certificate, headers: { authorization: `Bearer ${token}` } });
+  assert.deepEqual([(await status(TOKEN)).status, (await status(next.token)).status], [401, 200]);
 });
 
 test('a repeated request does the work once, and an ID is never used for two things', async (t) => {

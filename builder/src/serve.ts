@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
@@ -8,6 +7,7 @@ import { demoAgent } from './agent/demo.ts';
 import { packageVersion } from './deliver.ts';
 import { LIMITS } from './run.ts';
 import { closeSandbox } from './sandbox.ts';
+import { followPairing, loadPairing, newPairing, savePairing, showCode } from './service/pairing.ts';
 import { PORT, startServer } from './service/server.ts';
 import { Store } from './service/store.ts';
 import { Studio } from './service/studio.ts';
@@ -23,14 +23,15 @@ if (!['scripted', 'claude'].includes(values.agent)) {
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
-/** Made once and kept, so the phone is paired once. Delete the file to pair again. */
-async function pairingToken() {
-  const path = join(folder, 'token');
-  const kept = (await readFile(path, 'utf8').catch(() => '')).trim();
-  if (/^[\w-]{43}$/.test(kept)) return kept;
-  const token = randomBytes(32).toString('base64url');
-  await writeFile(path, `${token}\n`, { mode: 0o600 });
-  return token;
+const pairingFile = join(folder, 'pairing.json');
+
+/** Made once and kept, so the phone is paired once. `npm run app -- new-code` makes another. */
+async function kept() {
+  const saved = await loadPairing(pairingFile);
+  if (saved) return saved;
+  const pairing = await newPairing();
+  await savePairing(pairingFile, pairing);
+  return pairing;
 }
 
 if (!existsSync(join(builder, '../.keys/dev-signing.key'))) {
@@ -38,7 +39,7 @@ if (!existsSync(join(builder, '../.keys/dev-signing.key'))) {
   process.exit(1);
 }
 await mkdir(folder, { recursive: true, mode: 0o700 });
-const token = await pairingToken();
+await rm(join(folder, 'token'), { force: true }); // From before there were codes.
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
 const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
@@ -50,14 +51,22 @@ const studio = new Studio({
 });
 
 try {
-  const server = await startServer({ store, studio, agent: agent.name, token, log });
+  let pairing = await kept();
+  const server = await startServer({ store, studio, agent: agent.name, pairing, log });
+  const unfollow = followPairing(pairingFile, (next) => {
+    if (next.token === pairing.token) return;
+    pairing = next;
+    server.pair(next);
+    // Not the code itself, because output is often kept or shared.
+    console.log('There is a new pairing code. The old one no longer works.');
+  }, (error) => log((error as Error).message));
   // Only now, because a second copy of the service would already have failed on the port.
   await studio.resume();
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
 Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${CLAUDE_MODEL}, at most $${LIMITS.costUsd} for each app or change)`}
-Pairing token:  ${token}
+Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 
 Press Control-C to stop.`);
@@ -65,6 +74,7 @@ Press Control-C to stop.`);
   const close = async () => {
     if (closing) return;
     closing = true;
+    unfollow();
     await server.close();
     await studio.close();
     await closeSandbox();
