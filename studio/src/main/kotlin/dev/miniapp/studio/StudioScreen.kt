@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -188,6 +189,7 @@ private fun Composer(
     onPair: () -> Unit,
 ) {
     val resolver = LocalContext.current.contentResolver
+    val focus = LocalFocusManager.current
     val adding by model.addingPhotos.collectAsStateWithLifecycle()
     val photoProblem by model.photoProblem.collectAsStateWithLifecycle()
     val hasWords = model.message.text.isNotBlank()
@@ -242,7 +244,12 @@ private fun Composer(
             Box(Modifier.weight(1f))
             SwitchableIcon(
                 R.drawable.ic_studio_send, "Send",
-                enabled = conversation.canWrite && hasWords && !adding, onClick = model::send,
+                enabled = conversation.canWrite && hasWords && !adding,
+                onClick = {
+                    model.send()
+                    // What comes next is something to look at, and the keyboard would cover most of it.
+                    focus.clearFocus()
+                },
             )
         }
     }
