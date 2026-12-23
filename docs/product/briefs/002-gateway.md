@@ -57,3 +57,14 @@ None. The product rules above are proposals that approval would accept.
 - Android may stop a hidden WebView when memory is low.
 - WebView features vary by version, so the app must check for them and explain when a phone is unsupported.
 - A development signing key proves a package was not altered, not that its code is safe.
+
+## Engineering decisions
+- **No internet permission.** The Android app does not ask for it, so no mini-app can open a connection. The build fails if a library adds it. This is the only boundary kept by Android itself.
+- **WebRTC guard.** A content security policy does not stop WebRTC, so a script removes it before the app's code runs, and frames that could bring it back are blocked. This is a guard in JavaScript, not a boundary. Before the platform app ever gets internet access, mini-apps need a stronger separation.
+- **One origin per app, and a new one per tool call.** A tool cannot pass data to the app's own screen, which would get around confirmation.
+- **Waiting changes stay in memory.** They cannot outlive the app process. Expiry uses a clock the person cannot change.
+- **Read-only tools get no write handle.** Changing tools get one that only collects changes, and those are dropped unless the tool finishes.
+- **App-written results need read access.** Without it, the assistant gets a fixed message, because the app could put its data in any text.
+- **Limits per app:** 10,000 records, 8 MB of records, and a history of 200 changes or 2 MB. The oldest history goes first and can then no longer be undone.
+- **Smaller JSON Schema for apps.** References and patterns are not allowed, because they can make a check run forever.
+- **Updates** need the same signer and a higher version. If the tools, data types or access changed, assistant access turns off.
