@@ -11,8 +11,10 @@ object Door {
     /** Goes up when either side could misunderstand the other. */
     const val VERSION = 1
 
-    const val PLATFORM_PACKAGE = "dev.miniapp.platform"
-    const val COMPANION_PACKAGE = "dev.miniapp.companion"
+    // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
+    // a constant's value into libraries that have no test build of their own.
+    val PLATFORM_PACKAGE = "dev.miniapp.platform" + BuildConfig.TEST_SUFFIX
+    val COMPANION_PACKAGE = "dev.miniapp.companion" + BuildConfig.TEST_SUFFIX
     const val SERVICE_CLASS = "dev.miniapp.platform.assistant.AssistantDoorService"
 
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */

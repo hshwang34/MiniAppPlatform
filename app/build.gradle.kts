@@ -26,6 +26,7 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["companion"] = "dev.miniapp.companion"
     }
     buildTypes {
         release { buildConfigField("String", "TRUSTED_KEYS", "\"\"") }
@@ -35,6 +36,7 @@ android {
             initWith(getByName("debug"))
             // Installs beside the real app and never in place of it.
             applicationIdSuffix = ".isolation"
+            manifestPlaceholders["companion"] = "dev.miniapp.companion.isolation"
             matchingFallbacks += "debug"
         }
     }

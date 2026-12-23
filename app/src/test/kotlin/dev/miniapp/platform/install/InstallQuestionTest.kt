@@ -3,6 +3,8 @@ package dev.miniapp.platform.install
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.Store
+import dev.miniapp.core.Transaction
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
@@ -28,7 +30,16 @@ import org.junit.Test
 
 class InstallQuestionTest {
     private val signer = TestSigner()
-    private val store = InMemoryStore()
+    private val memory = InMemoryStore()
+
+    /** Runs once, in the middle of the next check. */
+    @Volatile private var meanwhile: (() -> Unit)? = null
+    private val store = object : Store by memory {
+        override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+            meanwhile?.also { meanwhile = null }?.invoke()
+            return memory.transaction(block)
+        }
+    }
     private val files = FakeFiles()
     private val clock = FakeClock()
     private val gateway = Gateway(store, files, { error("Not used") }, clock)
@@ -96,6 +107,19 @@ class InstallQuestionTest {
         question.install(question.shown())
         assertFalse(question.leave())
         assertEquals(InstallResult.INSTALLED, question.answered().result)
+    }
+
+    @Test
+    fun leavingWhileItIsCheckedAgainIsANoWhenThereIsMoreToAsk() = runBlocking {
+        val app = installer.install(installer.read { pack(1).inputStream() }).app
+        val question = ask(pack(3, reason = "Something else."), version = 3)
+        val before = question.shown()
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
+        meanwhile = { assertFalse(question.leave()) }
+        question.install(before)
+        assertEquals(InstallResult.DECLINED, question.answered().result)
+        question.install(question.plan.value!!)
+        assertEquals(listOf(1), versions())
     }
 
     @Test

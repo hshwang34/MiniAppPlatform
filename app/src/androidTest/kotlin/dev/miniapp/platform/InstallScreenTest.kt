@@ -1,6 +1,7 @@
 package dev.miniapp.platform
 
 import android.app.Activity
+import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.setContent
@@ -15,6 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.miniapp.assistant.door.Door
+import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
@@ -24,6 +27,7 @@ import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.install.isFromCompanion
+import dev.miniapp.platform.ui.openStudio
 import dev.miniapp.studio.door.StudioDoor
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.runBlocking
@@ -31,6 +35,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,7 +101,20 @@ class InstallScreenTest {
         fun holders(name: String) = packages
             .getPackagesHoldingPermissions(arrayOf("${context.packageName}.permission.$name"), 0).map { it.packageName }
         assertEquals(listOf(context.packageName), holders("OPEN_STUDIO"))
-        assertEquals(emptyList<String>(), holders("USE_STUDIO_DOOR"))
+        assertEquals(emptyList<String>(), holders("USE_STUDIO_DOOR") - Door.COMPANION_PACKAGE)
+    }
+
+    @Test
+    fun onlyTheRealCompanionIsOpenedForStudio() {
+        val started = mutableListOf<Intent>()
+        val here = object : ContextWrapper(context) {
+            override fun startActivity(intent: Intent) { started += intent }
+        }
+        assertFalse(here.openStudio(OtherApp.OTHER_SIGNER))
+        assertFalse(here.openStudio(OtherApp.MISSING))
+        assertEquals(0, started.size)
+        assertTrue(here.openStudio(OtherApp.TRUSTED))
+        assertEquals(Door.COMPANION_PACKAGE, started.single().`package`)
     }
 
     @Test

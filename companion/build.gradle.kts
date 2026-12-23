@@ -19,7 +19,19 @@ android {
         versionCode = 1
         versionName = "0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        manifestPlaceholders["platform"] = "dev.miniapp.platform"
     }
+    buildTypes {
+        // Only for the test that goes through both apps. It knows only the platform's test build, so the real
+        // library is never touched.
+        create("isolation") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".isolation"
+            manifestPlaceholders["platform"] = "dev.miniapp.platform.isolation"
+            matchingFallbacks += "debug"
+        }
+    }
+    testBuildType = "isolation"
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -45,7 +57,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
 }
 
-/** Signs the test apps with your own development key, which the platform's debug build trusts. */
+/** Signs the test apps with your own development key, which the platform's test build trusts. */
 abstract class PackTestApps @Inject constructor(private val processes: ExecOperations) : DefaultTask() {
     @get:Internal
     abstract val script: RegularFileProperty
@@ -66,7 +78,7 @@ val packTestApps = tasks.register<PackTestApps>("packTestApps") {
 }
 
 androidComponents {
-    onVariants(selector().withBuildType("debug")) { variant ->
+    onVariants(selector().withBuildType("isolation")) { variant ->
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(packTestApps, PackTestApps::output)
     }
 }

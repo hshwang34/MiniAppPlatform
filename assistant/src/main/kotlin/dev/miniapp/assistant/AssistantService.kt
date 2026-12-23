@@ -2,7 +2,10 @@ package dev.miniapp.assistant
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -79,6 +82,12 @@ class PanelSession(private val service: PanelService) :
         onQuiet = ::hide,
     )
 
+    /** Android tells a panel only about the lock screen, which can come much later than the dark screen. */
+    private val screenOff = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = end()
+    }
+    private var watchesScreen = false
+
     override fun onCreate() {
         setTheme(R.style.Theme_Assistant_Panel)
         super.onCreate()
@@ -141,16 +150,30 @@ class PanelSession(private val service: PanelService) :
     override fun onShow(args: Bundle?, showFlags: Int) {
         super.onShow(args, showFlags)
         lifecycleRegistry.currentState = Lifecycle.State.RESUMED
-        retry()
+        if (!watchesScreen) service.registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF))
+        watchesScreen = true
+        conversation.shown(now())
     }
+
+    /** Nobody may go on listening or reading aloud on a phone that was put away. */
+    private fun end() {
+        conversation.close()
+        hide()
+    }
+
+    override fun onLockscreenShown() = end()
 
     override fun onHide() {
         super.onHide()
+        if (watchesScreen) service.unregisterReceiver(screenOff)
+        watchesScreen = false
         conversation.close()
         lifecycleRegistry.currentState = Lifecycle.State.CREATED
     }
 
     override fun onDestroy() {
+        if (watchesScreen) service.unregisterReceiver(screenOff)
+        watchesScreen = false
         conversation.close()
         scope.cancel()
         lifecycleRegistry.currentState = Lifecycle.State.DESTROYED
@@ -160,12 +183,12 @@ class PanelSession(private val service: PanelService) :
     override fun type(text: String) = conversation.type(text)
     override fun close() = hide()
 
-    override fun retry() = conversation.start(
-        Start(
-            microphone = service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
-            locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
-            setUp = computer.isSetUp,
-        ),
+    override fun retry() = conversation.start(now())
+
+    private fun now() = Start(
+        microphone = service.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED,
+        locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+        setUp = computer.isSetUp,
     )
 
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))

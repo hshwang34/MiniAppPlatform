@@ -6,6 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.assistant.door.Door
 import dev.miniapp.studio.door.InstallResult
 import dev.miniapp.studio.door.StudioAnswer
 import java.io.File
@@ -28,9 +29,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The companion hands packages to the real platform, which has to be installed beside it:
- * `./gradlew :app:installDebug :companion:connectedDebugAndroidTest`. It leaves a few test apps in the library,
- * because the platform can't remove apps yet.
+ * The companion hands packages to the platform. Both are test builds with names of their own, so the real library
+ * is never touched: `./gradlew :app:installIsolation :companion:connectedIsolationAndroidTest`.
  */
 @RunWith(AndroidJUnit4::class)
 class HandOverTest {
@@ -42,8 +42,10 @@ class HandOverTest {
 
     @Before
     fun open() {
+        // The real library holds what a person saved.
+        assertEquals("dev.miniapp.platform.isolation", Door.PLATFORM_PACKAGE)
         studio = ActivityScenario.launch(StudioActivity::class.java)
-        runBlocking { assumeTrue("Install the platform's debug build first", link.problem() == null) }
+        runBlocking { assumeTrue("Install the platform's test build first", link.problem() == null) }
     }
 
     @After
@@ -108,7 +110,7 @@ class HandOverTest {
     fun thePlatformStoppingMidwayIsNotTakenForAnAnswer() = test("stop") { app ->
         val answer = handOver(app, 1)
         waitFor("Install Test stop $run?")
-        shell("am force-stop dev.miniapp.platform")
+        shell("am force-stop ${Door.PLATFORM_PACKAGE}")
         try {
             answer.await()
             fail("There was no answer")

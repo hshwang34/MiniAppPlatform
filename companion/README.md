@@ -24,10 +24,11 @@ If the panel stops opening after a reinstall, choose the assistant again in Andr
 This folder is only the shell: the app's identity, its permissions and its network rules. The panel is in
 [`assistant/`](../assistant/README.md), and the look is in `design/`.
 
-[Studio](../docs/product/briefs/006-studio.md) is the other part of this app. `StudioActivity` is where it opens, and `PlatformLink` is all that Studio can ask of the platform: whether one
-app is installed, to install a package and to open an app. The test goes through both apps on a running phone or
-emulator, and leaves a few test apps in the library:
+[Studio](../docs/product/briefs/006-studio.md) is the other part of this app. `StudioActivity` is where it opens, and
+`PlatformLink` is all that Studio can ask of the platform: whether one app is installed, to install a package and to
+open an app. The test goes through both apps on a running phone or emulator. It uses test builds of both, which are
+installed beside the real ones and never touch your library:
 
 ```sh
-./gradlew :app:installDebug :companion:connectedDebugAndroidTest
+./gradlew :app:installIsolation :companion:connectedIsolationAndroidTest
 ```

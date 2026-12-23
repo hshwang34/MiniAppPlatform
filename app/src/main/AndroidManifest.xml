@@ -20,7 +20,7 @@
     <uses-permission android:name="${applicationId}.permission.OPEN_STUDIO" />
 
     <queries>
-        <package android:name="dev.miniapp.companion" />
+        <package android:name="${companion}" />
     </queries>
 
     <application

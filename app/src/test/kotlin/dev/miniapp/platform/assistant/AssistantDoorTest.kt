@@ -91,6 +91,12 @@ class AssistantDoorTest {
             return caller.results.single().result.toString()
         }
 
+        suspend fun answerFor(appId: String, tool: String): DoorResult {
+            val caller = TestCaller()
+            door.call(appId, tool, inputFor(tool), caller)
+            return caller.results.single()
+        }
+
         suspend fun toolNames(app: InstalledApp) =
             door.tools(app.appId).tools.map { it.jsonObject.getValue("name").jsonPrimitive.content }
 
@@ -132,10 +138,36 @@ class AssistantDoorTest {
                 platform.door.call(app.appId, name, inputFor(name), caller)
                 val answer = caller.results.single()
                 assertEquals(name, DoorStatus.REFUSED, answer.status)
-                assertTrue(name, "in Access" in answer.message!!)
+                if (access == AssistantAccess()) assertEquals(platform.answerFor("unknown", name), answer)
+                else assertTrue(name, "in Access" in answer.message!!)
             }
         }
         assertEquals(emptyList<String>(), platform.door.tools("unknown").tools)
+    }
+
+    @Test
+    fun `an app that is off can't be told from one that never existed`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Therapy", read = true, change = true)
+        platform.gateway.setAssistantAccess(app.appId, AssistantAccess())
+        for (tool in listOf("find-note", "add-note", "read", "clear", "no-such-tool")) {
+            val answer = platform.answerFor(app.appId, tool)
+            assertEquals(tool, platform.answerFor("unknown", tool), answer)
+            assertFalse("Therapy" in Door.json.encodeToString(answer))
+        }
+        assertEquals(platform.door.tools("unknown"), platform.door.tools(app.appId))
+        assertEquals(0, platform.screens)
+    }
+
+    @Test
+    fun `turning everything off while a tool runs hides the app too`() = runTest {
+        val platform = Platform()
+        val app = platform.install("Therapy", read = true)
+        platform.toolCode = {
+            platform.gateway.setAssistantAccess(app.appId, AssistantAccess())
+            JsonObject(emptyMap())
+        }
+        assertEquals(platform.answerFor("unknown", "read"), platform.answerFor(app.appId, "read"))
     }
 
     private fun inputFor(tool: String) = when (tool) {

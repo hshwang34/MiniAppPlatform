@@ -1,5 +1,6 @@
 package dev.miniapp.studio.door
 
+import dev.miniapp.assistant.door.Door
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,7 +20,7 @@ object StudioDoor {
     const val INSTALL_CLASS = "dev.miniapp.platform.install.InstallActivity"
 
     /** The one place that the platform reads a package from. */
-    const val PACKAGES_AUTHORITY = "dev.miniapp.companion.packages"
+    val PACKAGES_AUTHORITY = "${Door.COMPANION_PACKAGE}.packages"
 
     const val EXTRA_PACKAGE_ID = "packageId"
     const val EXTRA_VERSION = "version"

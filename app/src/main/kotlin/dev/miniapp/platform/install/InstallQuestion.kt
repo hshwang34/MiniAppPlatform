@@ -31,6 +31,9 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
     /** Taken by a tap on Install or by leaving, whichever comes first. */
     private val decided = AtomicBoolean()
 
+    /** The person left while the package was checked again, so nobody is there for a second question. */
+    @Volatile private var left = false
+
     fun read(packageId: String, version: Int, open: () -> InputStream) = answering("This app couldn't be checked.") {
         val pkg = try {
             installer.read(open)
@@ -54,6 +57,7 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
             if (now != shown) {
                 _plan.value = now
                 decided.set(false)
+                if (left) leave()
                 return@answering null
             }
             val done = installer.install(shown.pkg)
@@ -63,6 +67,7 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
 
     /** @return false when an install is already under way, whose own answer follows. */
     fun leave(): Boolean {
+        left = true
         if (!decided.compareAndSet(false, true)) return false
         _answer.compareAndSet(null, StudioAnswer(InstallResult.DECLINED))
         return true

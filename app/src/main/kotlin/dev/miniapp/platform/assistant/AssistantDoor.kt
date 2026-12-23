@@ -12,6 +12,7 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.Refusal
@@ -92,6 +93,14 @@ class AssistantDoor(
         return DoorTools(JsonArray(usable.map { it.second }))
     }
 
+    /** An app that the assistant may not use looks to it like one that never existed. */
+    private suspend fun allowedApp(appId: String): InstalledApp? {
+        val app = gateway.apps().find { it.appId == appId } ?: return null
+        return app.takeIf { gateway.assistantAccess(appId).let { access -> access.read || access.change } }
+    }
+
+    private fun unknownApp() = refused("NO_SUCH_APP", "There is no such app, or the assistant may not use it.")
+
     /** The gateway decides again on every call. This only avoids offering what it would refuse. */
     private fun Tool.allowedBy(access: AssistantAccess) = when {
         readOnly -> access.read
@@ -105,8 +114,9 @@ class AssistantDoor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Refusal) {
-            // Never the code or the message for the person, which can reveal saved data.
-            DoorResult(DoorStatus.REFUSED, message = e.forAssistant)
+            // Never the code or the message for the person, which can reveal saved data. The words can name the
+            // app, so they are dropped too if the person has turned access off in the meantime.
+            if (allowedApp(appId) == null) unknownApp() else DoorResult(DoorStatus.REFUSED, message = e.forAssistant)
         } catch (_: Exception) {
             refused("FAILED", "Something went wrong. Nothing was saved.")
         }
@@ -117,7 +127,7 @@ class AssistantDoor(
     private suspend fun run(appId: String, toolName: String, argumentsText: String, caller: Caller): DoorResult? {
         val arguments = parse(argumentsText)
             ?: return refused(RefusalCode.INVALID_INPUT.name, "The input is not readable, or it is too long.")
-        val app = gateway.app(appId)
+        val app = allowedApp(appId) ?: return unknownApp()
         val changes = Manifest.parse(app.manifestText).tool(toolName)?.readOnly == false
         if (changes && !changing.compareAndSet(false, true)) {
             return refused("CHANGE_WAITING", "Another change is still waiting for a decision.")

@@ -76,6 +76,15 @@ class Conversation(
     private val decidedEarly = mutableSetOf<String>()
     private var beforeInterruption: AgentState? = null
 
+    /**
+     * The person opened the panel, or asked for it again while it was open. A conversation that is under way goes
+     * on, and so does a change that is still on the approval screen. A locked phone ends both.
+     */
+    fun shown(with: Start) {
+        val underWay = talk != null && _state.value.problem == null || waiting.isNotEmpty()
+        if (with.locked || !underWay) start(with) else restartQuiet()
+    }
+
     fun start(with: Start) {
         close()
         _state.value = PanelState(microphone = with.microphone)

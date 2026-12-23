@@ -169,6 +169,46 @@ class ConversationTest {
         assertTrue(runCatching { line.ask("miniapps.list", "{}") }.isFailure)
     }
 
+    @Test fun `asking for the panel again keeps the conversation and an open approval`() = runTest {
+        val ready = Start(microphone = true, locked = false, setUp = true)
+        val talk = conversation()
+        talk.shown(ready)
+        talk.shown(ready)
+        assertEquals("not twice while it still connects", 1, lines.size)
+        line.agentArrives.complete(Unit)
+        line.happens.send(LineEvent.Said("1", mine = true, "Add tea", settled = true))
+        propose()
+        talk.shown(ready)
+        assertEquals(Stage.WAITING, talk.state.value.stage)
+        assertEquals("Add tea", talk.state.value.words.single().text)
+        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
+        assertEquals(listOf("""miniapps.decision {"callId":"c1","outcome":"approved"}"""), line.told)
+        assertEquals(1, lines.size)
+        assertFalse(door.closed)
+    }
+
+    @Test fun `asking again after the agent was lost waits for an open approval and then starts anew`() = runTest {
+        val ready = Start(microphone = true, locked = false, setUp = true)
+        val talk = talking()
+        propose()
+        line.happens.send(LineEvent.Lost)
+        talk.shown(ready)
+        assertEquals(Stage.WAITING, talk.state.value.stage)
+        door.decide!!(DoorDecision(DoorOutcome.APPROVED))
+        assertEquals("It was saved. You can undo it in Activity.", talk.state.value.words.last().text)
+        talk.shown(ready)
+        assertEquals(2, lines.size)
+        assertNull(talk.state.value.problem)
+    }
+
+    @Test fun `a locked phone ends a conversation that is under way`() = runTest {
+        val talk = talking()
+        line.happens.send(LineEvent.Said("1", mine = false, "Something private", settled = true))
+        talk.shown(Start(microphone = true, locked = true, setUp = true))
+        assertTrue(line.closed && door.closed)
+        assertEquals(PanelState(Stage.STOPPED, Problem.LOCKED, microphone = true), talk.state.value)
+    }
+
     @Test fun `each thing that is missing is named and nothing connects`() = runTest {
         fun problem(start: Start = Start(microphone = true, locked = false, setUp = true)) =
             conversation().also { it.start(start) }.state.value.problem
