@@ -3,7 +3,10 @@ package dev.miniapp.platform.web
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
+import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
 import android.webkit.JsPromptResult
@@ -15,6 +18,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
+import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
@@ -24,14 +28,15 @@ import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import dev.miniapp.core.Inbox
 import dev.miniapp.core.MessageHandler
 import java.io.ByteArrayInputStream
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,13 +45,14 @@ import kotlinx.coroutines.withContext
  *
  * Messages from the page go only to [handler], which already knows which app it serves.
  *
- * @param hostLabel makes the page's web origin. It must not be shared with another app.
- * @param onStopped called when the page ends by itself, with a message for the person.
+ * Only one page exists at a time. Closing a page ends the process running its code, because a script in
+ * an endless loop survives its WebView. Pages can share that process, so a second page would be stopped
+ * along with the first.
  */
 @MainThread
 // Mini-apps are JavaScript, and WebViewSupport checks every required feature before the WebView is made.
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
-class MiniAppPage(
+class MiniAppPage private constructor(
     context: Context,
     appId: String,
     folder: File,
@@ -56,14 +62,16 @@ class MiniAppPage(
 ) {
     // ".invalid" never exists on the internet, and a name directly under it cannot share cookies.
     private val host = "$hostLabel.invalid"
-    private val origin = "https://$host"
+    val origin = "https://$host"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val messages = Channel<Pair<String, JavaScriptReplyProxy>>(MAX_WAITING_MESSAGES)
+    private val inbox = Inbox<JavaScriptReplyProxy>()
     private val assets = WebViewAssetLoader.Builder()
         .setDomain(host)
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
     private var closed = false
+    private val gone = CompletableDeferred<Unit>()
+    private val storage: WebStorage
 
     val view: WebView
 
@@ -75,8 +83,10 @@ class MiniAppPage(
             val profile = ProfileStore.getInstance().getOrCreateProfile("app-$appId")
             WebViewCompat.setProfile(view, profile.name)
             profile.cookieManager.setAcceptCookie(false)
+            storage = profile.webStorage
         } else {
             CookieManager.getInstance().setAcceptCookie(false)
+            storage = WebStorage.getInstance()
         }
         view.settings.apply {
             javaScriptEnabled = true
@@ -97,7 +107,7 @@ class MiniAppPage(
         WebViewCompat.addWebMessageListener(view, BRIDGE_NAME, setOf(origin), ::receive)
         scope.launch {
             // One at a time and in order, so a tool's answer is handled after its earlier writes.
-            for ((text, page) in messages) {
+            inbox.handleEach { text, page ->
                 val reply = withContext(Dispatchers.Default) { handler.onMessage(text) }
                 if (reply != null) page.postMessage(reply)
             }
@@ -105,22 +115,34 @@ class MiniAppPage(
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
-        if (!closed) view.loadUrl("$origin/index.html")
+        if (!closed) view.loadUrl(origin + INDEX_PATH)
     }
 
-    /** @param stopCode also ends the process running the app's code, which may be stuck in a loop. */
-    fun close(stopCode: Boolean = false) {
+    /** Stops the app's code for good. The page counts as live until its process has ended. */
+    fun close() {
         if (closed) return
         closed = true
         scope.cancel()
-        messages.close()
-        if (stopCode) WebViewCompat.getWebViewRenderProcess(view)?.terminate()
+        inbox.close()
+        (view.parent as? ViewGroup)?.removeView(view)
+        if (WebViewCompat.getWebViewRenderProcess(view)?.terminate() == true) {
+            // Android normally reports the end through the client. Don't wait forever if it doesn't.
+            Handler(Looper.getMainLooper()).postDelayed(::finish, MAX_ENDING_MILLIS)
+        } else {
+            finish()
+        }
+    }
+
+    private fun finish() {
+        if (!gone.complete(Unit)) return
+        if (live === this) live = null
         view.destroy()
+        BrowserStorage.delete(storage, origin)
     }
 
     // Unused parameters are part of the listener's shape.
     @Suppress("UNUSED_PARAMETER")
-    private fun receive(
+    internal fun receive(
         view: WebView,
         message: WebMessageCompat,
         sourceOrigin: Uri,
@@ -130,21 +152,23 @@ class MiniAppPage(
         if (closed || !isMainFrame || sourceOrigin.toString() != origin) return
         if (message.type != WebMessageCompat.TYPE_STRING) return
         val text = message.data ?: return
-        if (messages.trySend(text to page).isFailure) {
-            stop("This mini-app sent too many requests and was stopped.", stopCode = true)
-        }
+        if (!inbox.offer(text, page)) stop("This mini-app sent too many requests and was stopped.")
     }
 
-    private fun stop(reason: String, stopCode: Boolean) {
+    private fun stop(reason: String) {
         if (closed) return
-        close(stopCode)
+        close()
         onStopped(reason)
     }
 
     private inner class Client : WebViewClient() {
         // Runs on a background thread.
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
-            val file = if (request.method == "GET") assets.shouldInterceptRequest(request.url) else null
+            // Other packaged pages were not checked for frames at install, so only this one may open. A
+            // reload after history.pushState asks for another one without calling the method below.
+            val allowed = request.method == "GET" &&
+                (!request.isForMainFrame || request.url.encodedPath == INDEX_PATH)
+            val file = if (allowed) assets.shouldInterceptRequest(request.url) else null
             if (file?.data == null) return blocked()
             return file.apply {
                 encoding = "utf-8"
@@ -157,10 +181,13 @@ class MiniAppPage(
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-            stop(
-                if (detail.didCrash()) "This mini-app crashed." else "This mini-app was stopped.",
-                stopCode = false,
-            )
+            if (!closed) {
+                closed = true
+                scope.cancel()
+                inbox.close()
+                onStopped(if (detail.didCrash()) "This mini-app crashed." else "This mini-app was stopped.")
+            }
+            finish()
             return true
         }
     }
@@ -207,7 +234,37 @@ class MiniAppPage(
 
     companion object {
         const val BRIDGE_NAME = "miniappHost"
-        private const val MAX_WAITING_MESSAGES = 256
+        private const val INDEX_PATH = "/index.html"
+        private const val MAX_ENDING_MILLIS = 2_000L
+
+        /** Only used on the main thread. */
+        // Every page is closed by its owner, and that clears this, so no view is kept.
+        @SuppressLint("StaticFieldLeak")
+        private var live: MiniAppPage? = null
+
+        /**
+         * Makes a page once the previous one has ended, stopping that one if it is still open.
+         *
+         * @param hostLabel makes the page's web origin. It must not be shared with another app.
+         * @param onStopped called when the page ends by itself, with a message for the person.
+         */
+        @MainThread
+        suspend fun open(
+            context: Context,
+            appId: String,
+            folder: File,
+            hostLabel: String,
+            handler: MessageHandler,
+            onStopped: (String) -> Unit,
+        ): MiniAppPage {
+            while (true) {
+                val previous = live ?: break
+                previous.stop("This mini-app was paused because another one started.")
+                previous.gone.await()
+            }
+            // No suspension from here on, so two callers can't both get through.
+            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped).also { live = it }
+        }
 
         private fun blocked() = WebResourceResponse(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),

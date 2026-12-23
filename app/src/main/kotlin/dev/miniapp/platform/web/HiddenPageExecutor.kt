@@ -19,7 +19,7 @@ class HiddenPageExecutor @Inject constructor(
 
     override suspend fun execute(call: ToolCall): JsonObject = withContext(Dispatchers.Main.immediate) {
         val app = call.session.app
-        val page = MiniAppPage(
+        val page = MiniAppPage.open(
             context = context,
             appId = app.appId,
             folder = files.folder(app),
@@ -29,12 +29,11 @@ class HiddenPageExecutor @Inject constructor(
             handler = call,
             onStopped = call::fail,
         )
-        var finished = false
         try {
             page.load()
-            call.awaitResult().also { finished = true }
+            call.awaitResult()
         } finally {
-            page.close(stopCode = !finished)
+            page.close()
         }
     }
 }

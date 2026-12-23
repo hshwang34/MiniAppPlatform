@@ -30,13 +30,17 @@ internal object PageGuard {
     )
 
     /**
-     * Removes WebRTC. A content security policy and `blockNetworkLoads` both leave WebRTC working.
+     * Removes WebRTC and browser storage.
+     * WebRTC works in spite of a content security policy and `blockNetworkLoads`.
      *
      * An empty frame would bring a fresh copy back, and `frame-src` does not cover empty frames, so this
      * also stops script from making one. Frames written in the page are refused at install.
      *
-     * This is a guard in JavaScript, not a boundary kept by Android. The boundary is that the released
-     * app has no INTERNET permission. If that ever changes, this guard is not enough by itself.
+     * It also removes browser storage, which would get around the gateway's storage limits. Whatever is
+     * left anyway is deleted when the page closes, see [BrowserStorage].
+     *
+     * This is a guard in JavaScript, not a boundary kept by Android. For the network, the boundary
+     * is that the released app has no INTERNET permission. If that ever changes, this is not enough by itself.
      */
     const val START_SCRIPT = """
 (() => {
@@ -51,6 +55,18 @@ internal object PageGuard {
     'RTCPeerConnection', 'webkitRTCPeerConnection', 'mozRTCPeerConnection', 'RTCIceTransport',
     'RTCIceGatherer', 'RTCQuicTransport', 'XSLTProcessor',
   ]) fixed(window, name, undefined);
+
+  for (const name of [
+    'indexedDB', 'webkitIndexedDB', 'caches', 'localStorage', 'sessionStorage', 'cookieStore', 'openDatabase',
+    'requestFileSystem', 'webkitRequestFileSystem', 'webkitResolveLocalFileSystemURL', 'webkitStorageInfo',
+    'sharedStorage',
+  ]) fixed(window, name, undefined);
+  for (const name of [
+    'storage', 'storageBuckets', 'webkitTemporaryStorage', 'webkitPersistentStorage', 'serviceWorker',
+  ]) fixed(Navigator.prototype, name, undefined);
+  for (const name of ['requestStorageAccess', 'requestStorageAccessFor']) {
+    fixed(Document.prototype, name, undefined);
+  }
 
   const blocked = {
     __proto__: null,

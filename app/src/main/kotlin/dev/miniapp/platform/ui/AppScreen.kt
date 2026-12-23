@@ -50,7 +50,7 @@ class AppViewModel @Inject constructor(
 
     private suspend fun start(appId: String, activity: Context) {
         val session = gateway.openScreen(appId)
-        val page = MiniAppPage(
+        val page = MiniAppPage.open(
             context = activity,
             appId = appId,
             folder = files.folder(session.app),
