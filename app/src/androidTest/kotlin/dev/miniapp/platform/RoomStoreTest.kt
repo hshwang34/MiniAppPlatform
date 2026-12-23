@@ -1,19 +1,26 @@
 package dev.miniapp.platform
 
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.Store
 import dev.miniapp.core.Tile
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.Transaction
 import dev.miniapp.core.UsedTool
+import dev.miniapp.core.testing.FakeClock
+import dev.miniapp.core.testing.FakeFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -150,6 +157,46 @@ class RoomStoreTest {
             assertEquals(listOf("b", "a"), upgraded.gateway.board().map { it.app.appId })
         }
         platform.context.deleteDatabase(name)
+    }
+
+    @Test
+    fun anUnknownTileSizeBecomesSmall() = runBlocking<Unit> {
+        putApp("a")
+        store.transaction { it.setTiles(listOf(Tile("a", TileSize.WIDE))) }
+        platform.database.useWriterConnection { it.executeSQL("UPDATE tiles SET size = 'HUGE'") }
+        assertEquals(listOf(Tile("a", TileSize.SMALL)), store.read { it.tiles() })
+    }
+
+    @Test
+    fun aTrialAndAFailedInstallLeaveTheBoardAlone() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val board = listOf(Tile("b", TileSize.SMALL), Tile("a", TileSize.WIDE))
+        store.transaction { it.setTiles(board) }
+        val pkg = platform.reader.read(platform.packageOf("quick-log").inputStream())
+
+        platform.installer.check(pkg)
+        assertEquals(board, store.read { it.tiles() })
+
+        // Fails after the new board was written, so only undoing the transaction can bring the old one back.
+        val failing = object : Store by store {
+            override suspend fun <T> transaction(block: suspend (Transaction) -> T): T = store.transaction { tx ->
+                block(tx)
+                assertEquals(3, tx.tiles().size)
+                error("stop")
+            }
+        }
+        try {
+            Gateway(failing, FakeFiles(), { error("Nothing runs") }, FakeClock()).install(pkg)
+            fail("Expected the error")
+        } catch (e: IllegalStateException) {
+            assertEquals("stop", e.message)
+        }
+        assertEquals(board, store.read { it.tiles() })
+
+        val app = platform.installer.install(pkg).app
+        assertEquals(board + Tile(app.appId, TileSize.SMALL), store.read { it.tiles() })
+        platform.deleteFiles(app)
     }
 
     @Test

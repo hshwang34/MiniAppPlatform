@@ -71,6 +71,7 @@ import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -271,11 +272,26 @@ class ScreenTest {
         launch()
         waitFor("Sound Diary")
         val (wide, left, right) = BOARD.map(::tile)
-        assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && wide.right == right.right)
-        assertEquals(left.top, right.top)
+        assertTrue("$wide is not as wide as both of $left and $right", wide.left == left.left && abs(wide.right - right.right) <= 1)
+        // One name needs more lines than the other, and the tiles still match.
+        assertEquals(left.top to left.bottom, right.top to right.bottom)
         assertTrue(wide.bottom < left.top && left.right < right.left)
         val access = compose.onNode(hasContentDescription("Access for ${BOARD[0]}")).fetchSemanticsNode().boundsInRoot
         assertEquals("Access is not in the tile's corner", wide.bottom to wide.right, access.bottom to access.right)
+    }
+
+    @Test
+    fun aNarrowScreenGivesEveryTileTheWholeWidth() {
+        // The density that makes this screen 320dp wide, where two small tiles would be too narrow.
+        val density = context.resources.displayMetrics.widthPixels * 160 / 320
+        withSetting("wm density $density", "wm density reset") {
+            runBlocking { fillBoard() }
+            launch()
+            waitFor("Sound Diary")
+            val (first, second) = BOARD.map(::tile)
+            assertEquals(first.left to first.right, second.left to second.right)
+            assertTrue(first.bottom < second.top)
+        }
     }
 
     @Test
@@ -653,6 +669,6 @@ class ScreenTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
-        val BOARD = listOf("Life in Pixels", "Sound Diary", "Closet Agent")
+        val BOARD = listOf("Life in Pixels", "Sound Diary", "Closet Agent for Every Season and Trip")
     }
 }

@@ -46,6 +46,17 @@ class BoardTest {
         assertEquals(expected, arrange(saved, listOf("a", "b", "c").map(::app)))
     }
 
+    @Test
+    fun `rows keep the order, and a tile is never wider than the board`() {
+        val sizes = listOf(TileSize.WIDE, TileSize.SMALL, TileSize.WIDE, TileSize.SMALL, TileSize.SMALL)
+        val board = sizes.mapIndexed { i, size -> BoardApp(app("$i"), size, 0) }
+        fun rows(columns: Int) = board.rows(columns).map { row -> row.joinToString("") { it.app.appId } }
+        assertEquals(listOf("0", "1", "2", "34"), rows(4))
+        assertEquals(listOf("0", "1", "2", "3", "4"), rows(2))
+        assertEquals(listOf("01", "23", "4"), rows(6))
+        assertEquals(emptyList<String>(), emptyList<BoardApp>().rows(4))
+    }
+
     private suspend fun install(name: String, versionCode: Int = 1) {
         val bytes = TestPackage(manifestText("dev.miniapp.$name", name, versionCode)).build(signer)
         gateway.install(PackageReader(listOf(signer.publicKey)).read(bytes.inputStream()))
