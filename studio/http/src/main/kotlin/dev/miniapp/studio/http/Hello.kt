@@ -31,6 +31,7 @@ internal class Hello(base: HttpUrl) {
     /** Only the tests use it from outside, to show that it refuses everything else. */
     internal fun client(): OkHttpClient = secureClient(AnyCertificate())
         .callTimeout(10, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .addInterceptor { chain ->
             val request = chain.request()
             val isHello = request.url == url && request.method == "POST" && request.body is Nonce &&

@@ -43,7 +43,9 @@ internal class PinnedClients {
 
 /** Refuses every other certificate during the handshake, before anything is sent. */
 internal class PinnedClient(val fingerprint: String) {
-    val client = secureClient(OnlyThisCertificate(fingerprint)).build()
+    // The service ends a connection after a few idle seconds. A request that finds it dead goes out again on a new
+    // one, with the same request ID, so the service does the work once.
+    val client = secureClient(OnlyThisCertificate(fingerprint)).retryOnConnectionFailure(true).build()
 
     // The service sends a comment every 15 seconds, so a longer silence means that the connection is gone.
     val streams = EventSources.createFactory(

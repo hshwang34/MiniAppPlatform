@@ -40,8 +40,6 @@ internal fun secureClient(trust: X509TrustManager): OkHttpClient.Builder {
         // A redirect could carry the request to another place.
         .followRedirects(false)
         .followSslRedirects(false)
-        // Sending again is for the caller to decide, with the same request ID.
-        .retryOnConnectionFailure(false)
         .proxy(Proxy.NO_PROXY)
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS)
