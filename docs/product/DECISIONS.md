@@ -411,3 +411,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** In a test script, the plain version gave the code away in two different ways. The encrypted version refused an impostor before it received anything. Not tried on Android yet.
 
 **Evidence:** [Studio contract, Pairing](https://github.com/hshwang34/MiniAppPlatform/tree/develop/builder/contract/studio-api)
+
+## D-035: Add a gallery of mini-apps to start from, before moving the builder to the cloud
+
+**Status:** Accepted · **Date:** 2026-12-22
+
+**Context:** Studio starts with an empty text box, and people may not know what to ask for. The builder also runs on the person's computer for now, which is a prototype shortcut.
+
+- **Gallery first, then a cloud builder** (chosen): Smaller job, works with today's builder and shows what is possible from the first screen
+- Cloud builder first: Makes apps with only a phone, but needs accounts, hosting, storage and a decision on who pays for the AI
+- Only the text box: Nothing to build, but a harder start for new people
+
+**Why:** The owner chose this on 2026-12-22. Each gallery app is made through the platform. People get their own copy with its own data, and each card says what the assistant can do with the app. No copies of well-known apps.
