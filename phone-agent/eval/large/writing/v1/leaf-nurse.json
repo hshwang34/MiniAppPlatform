@@ -1,0 +1,394 @@
+{
+"about": {"plain": "Your houseplants: where they stand, when you watered or repotted them, what ails them, and the cuttings you grow from them.", "when": "Use it when you water a houseplant, notice yellow leaves or bugs, repot something, take a cutting, or go on holiday."},
+"types": {
+"plant": {
+"holds": "One houseplant: its name, what kind it is, its room, its light and since when you have had it.",
+"alsoCalled": ["plant", "houseplant", "pot plant", "monstera", "cactus", "fern", "succulent", "orchid"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me all the plants in the bedroom"},
+{"form":"casual","text":"I can't remember what kind of fern that one in the hallway is"},
+{"form":"question","text":"how long have I had Bruno the monstera?"},
+{"form":"indirect","text":"what have I got growing on the sunny windowsills indoors?"},
+{"form":"short","text":"my cactus collection"},
+{"form":"direct","text":"look up the houseplant called Gloria"},
+{"form":"casual","text":"a friend asked which succulents I actually own"},
+{"form":"indirect","text":"I want to see which green things live in the darker corners"}
+],
+"add": [
+{"form":"direct","text":"add a monstera named Bruno in the living room, bright light"},
+{"form":"casual","text":"I just brought home a little fern for the bathroom"},
+{"form":"question","text":"can you put my new orchid on the list?"},
+{"form":"indirect","text":"there's a new green roommate in the kitchen, a pothos called Pia"},
+{"form":"short","text":"new cactus, Spike"},
+{"form":"direct","text":"register a houseplant, a rubber tree in the office, since last Friday"},
+{"form":"casual","text":"my aunt gave me a peace lily at the weekend"},
+{"form":"indirect","text":"I couldn't walk past that calathea at the market, so it lives here now"}
+],
+"change": [
+{"form":"direct","text":"rename the monstera from Bruno to Big Bruno"},
+{"form":"casual","text":"turns out the fern is a Boston fern, not a maidenhair"},
+{"form":"question","text":"could you fix the date I got Gloria to March third?"},
+{"form":"indirect","text":"I've had the wrong species down for my succulent all along, it's an aloe"},
+{"form":"short","text":"call it Fred"},
+{"form":"direct","text":"update the kind on my orchid to Phalaenopsis"},
+{"form":"casual","text":"the light where Spike stands is really only half-dark, I had it down as bright"},
+{"form":"indirect","text":"the kids have decided the rubber tree should be Rubberta from now on"}
+]}},
+"watering": {
+"holds": "One watering: which plant, on what day, how many millilitres and whether it soaked from below.",
+"alsoCalled": ["watering", "drink", "water", "soak", "bottom watering", "splash"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the last five waterings for Bruno"},
+{"form":"casual","text":"I can't remember if I gave the fern a drink this week"},
+{"form":"question","text":"when did the orchid last get water?"},
+{"form":"indirect","text":"the soil on the aloe is soggy and I wonder how much I've been pouring in"},
+{"form":"short","text":"last drink, Gloria?"},
+{"form":"direct","text":"pull up the watering history for the peace lily"},
+{"form":"casual","text":"I'm wondering whether I did the calathea from below last time"},
+{"form":"indirect","text":"did anything get seen to with the can on Sunday?"}
+],
+"add": [
+{"form":"direct","text":"log 200 millilitres for Bruno today"},
+{"form":"casual","text":"I just gave the fern a good drink"},
+{"form":"question","text":"can you note that the orchid soaked from below this morning?"},
+{"form":"indirect","text":"Gloria was bone dry so I emptied half a bottle into her"},
+{"form":"short","text":"watered the aloe"},
+{"form":"direct","text":"record a watering for the peace lily, 300 ml, yesterday"},
+{"form":"casual","text":"the calathea sat in a bowl of water for an hour just now"},
+{"form":"indirect","text":"Spike finally got a splash after a whole month"}
+],
+"change": [
+{"form":"direct","text":"change today's watering for Bruno to 350 millilitres"},
+{"form":"casual","text":"I said the fern got water today but it was yesterday"},
+{"form":"question","text":"can you mark that last orchid watering as from below?"},
+{"form":"indirect","text":"it was more like a cup than a whole litre that went into Gloria"},
+{"form":"short","text":"make that 100 ml"},
+{"form":"direct","text":"correct the date of the aloe's drink to Monday"},
+{"form":"casual","text":"that soak I logged for the calathea was actually poured on top"},
+{"form":"indirect","text":"I got the amount wrong for the peace lily, it only took half"}
+],
+"delete": [
+{"form":"direct","text":"delete today's watering for Bruno"},
+{"form":"casual","text":"I logged the fern's water twice by accident"},
+{"form":"question","text":"can you remove that last orchid watering?"},
+{"form":"indirect","text":"I never actually got round to pouring anything for Gloria, I only meant to"},
+{"form":"short","text":"scrap that drink"},
+{"form":"direct","text":"erase the entry where the aloe got 500 ml"},
+{"form":"casual","text":"my partner says nobody watered the calathea on Tuesday after all"},
+{"form":"indirect","text":"that soak for the peace lily belongs to no plant of mine, take it out"}
+]}},
+"patient": {
+"holds": "One sick plant: which plant, what is wrong with it, since when and a note.",
+"alsoCalled": ["sick plant", "patient", "problem", "pest", "ailment", "yellow leaves", "brown spots"],
+"asks": {
+"find": [
+{"form":"direct","text":"list all the sick plants"},
+{"form":"casual","text":"I can't remember when the fern started going crispy"},
+{"form":"question","text":"which of my plants are ill right now?"},
+{"form":"indirect","text":"I want to know who is still on the sickbed"},
+{"form":"short","text":"any bug cases?"},
+{"form":"direct","text":"show the open patient file for Gloria"},
+{"form":"casual","text":"I'm wondering what I wrote about the spots on the monstera"},
+{"form":"indirect","text":"how long has the orchid been looking sorry for itself?"}
+],
+"add": [
+{"form":"direct","text":"add Bruno as sick with brown spots since Monday"},
+{"form":"casual","text":"the fern's tips have gone all crispy"},
+{"form":"question","text":"can you note that there are little bugs on the rubber tree?"},
+{"form":"indirect","text":"Gloria is hanging her head and has been since yesterday"},
+{"form":"short","text":"aloe has mould"},
+{"form":"direct","text":"open a patient entry for the peace lily, yellow leaves"},
+{"form":"casual","text":"I found white fuzz on the soil of the calathea"},
+{"form":"indirect","text":"something is clearly not right with the orchid, it's gone floppy"}
+],
+"change": [
+{"form":"direct","text":"change Bruno's symptom from spots to yellow"},
+{"form":"casual","text":"the fern trouble actually began two weeks ago, not this week"},
+{"form":"question","text":"can you add to Gloria's sick note that it got worse overnight?"},
+{"form":"indirect","text":"what I took for mould on the aloe turns out to be bugs"},
+{"form":"short","text":"now it's droopy"},
+{"form":"direct","text":"update the note on the peace lily patient: two more leaves dropped"},
+{"form":"casual","text":"the rubber tree's bugs have spread to the undersides, jot that on its case"},
+{"form":"indirect","text":"the calathea's complaint is really crispy edges, I described it wrong"}
+],
+"delete": [
+{"form":"direct","text":"delete the sick entry for Bruno"},
+{"form":"casual","text":"those spots on the fern were just dirt, I logged it for nothing"},
+{"form":"question","text":"can you remove the bug case I opened for the rubber tree?"},
+{"form":"indirect","text":"false alarm with Gloria, she was never actually ill"},
+{"form":"short","text":"wrong patient, remove"},
+{"form":"direct","text":"erase the duplicate illness record for the orchid"},
+{"form":"casual","text":"I put the aloe down as poorly by mistake"},
+{"form":"indirect","text":"the calathea shouldn't ever have been on the sickbed list, take that off"}
+]}},
+"repotting": {
+"holds": "One repotting: which plant, on what day, the new pot size in centimetres and the soil.",
+"alsoCalled": ["repotting", "new pot", "bigger pot", "fresh soil", "potting on", "transplant"],
+"asks": {
+"find": [
+{"form":"direct","text":"show when Bruno was last repotted"},
+{"form":"casual","text":"I can't remember which soil I used for the orchid"},
+{"form":"question","text":"what size pot is the fern in now?"},
+{"form":"indirect","text":"roots are poking out of Gloria's bottom, how long since she moved up a size?"},
+{"form":"short","text":"aloe's pot size?"},
+{"form":"direct","text":"look up all the repottings from this spring"},
+{"form":"casual","text":"I'm wondering whether the peace lily has ever had fresh soil from me"},
+{"form":"indirect","text":"when did the calathea last get new earth?"}
+],
+"add": [
+{"form":"direct","text":"log that I repotted Bruno into a 24 centimetre pot"},
+{"form":"casual","text":"I just moved the fern into something bigger with peat-free compost"},
+{"form":"question","text":"can you note the orchid got fresh bark today?"},
+{"form":"indirect","text":"Gloria's roots were bursting out so she has a roomier home now"},
+{"form":"short","text":"repotted the aloe"},
+{"form":"direct","text":"record a transplant for the peace lily, cactus mix, 18 cm, Saturday"},
+{"form":"casual","text":"my hands are covered in dirt from giving the calathea new soil"},
+{"form":"indirect","text":"Spike has graduated from eight centimetres to twelve"}
+],
+"change": [
+{"form":"direct","text":"change Bruno's new pot size to 27 centimetres"},
+{"form":"casual","text":"the fern's repotting was on Sunday, not today"},
+{"form":"question","text":"can you correct the soil for the orchid to coarse bark?"},
+{"form":"indirect","text":"that tub I put Gloria in measures 30 across, I guessed too small"},
+{"form":"short","text":"actually 14 cm"},
+{"form":"direct","text":"update the aloe's transplant entry to say sandy soil"},
+{"form":"casual","text":"I wrote down normal compost for the peace lily but I mixed in perlite"},
+{"form":"indirect","text":"the details of the calathea's move into new earth need fixing, it was last week"}
+],
+"delete": [
+{"form":"direct","text":"delete today's repotting for Bruno"},
+{"form":"casual","text":"I entered the fern's new pot twice"},
+{"form":"question","text":"can you remove the repotting I logged for the orchid?"},
+{"form":"indirect","text":"Gloria is still in her old container, I never did the move"},
+{"form":"short","text":"undo that transplant"},
+{"form":"direct","text":"erase the aloe's potting record from April"},
+{"form":"casual","text":"it was the rubber tree that got fresh soil, so the peace lily entry has to go"},
+{"form":"indirect","text":"that note about a bigger home for the calathea was never true"}
+]}}
+},
+"tools": {
+"thirsty": {
+"plain": "Lists the houseplants that need water today, in one room or everywhere.",
+"full": "Lists the houseplants that need water today, in one room or everywhere. Use when you have the watering can in hand and wonder who is due. Not for saving that a whole room has been watered.",
+"asks": [
+{"form":"direct","text":"show me which plants need water today"},
+{"form":"casual","text":"I've got ten minutes and a full watering can, wondering who gets it"},
+{"form":"question","text":"is anything in the bedroom due for a drink?"},
+{"form":"indirect","text":"I don't want anyone drying out on me today"},
+{"form":"short","text":"who's thirsty?"},
+{"form":"direct","text":"give me today's watering round for the houseplants"},
+{"form":"casual","text":"it's been hot and I'm wondering what indoors is running dry"},
+{"form":"indirect","text":"before I leave for work, which pots should I see to?"}
+]},
+"rhythm": {
+"plain": "Sets how many days a plant goes between waterings.",
+"full": "Sets how many days a plant goes between waterings. Use when you want a plant watered more or less often. Not for listing which plants are due today.",
+"asks": [
+{"form":"direct","text":"set the monstera to water every seven days"},
+{"form":"casual","text":"the fern dries out so fast that three days is all it lasts"},
+{"form":"question","text":"can you make the cactus a once every thirty days plant?"},
+{"form":"indirect","text":"I keep drowning the aloe, stretch the gap to two weeks"},
+{"form":"short","text":"orchid: every ten"},
+{"form":"direct","text":"change the peace lily's schedule to every four days"},
+{"form":"casual","text":"winter's here and Gloria only wants a drink every other week now"},
+{"form":"indirect","text":"remind me about the calathea more often, say each five days"}
+]},
+"water_room": {
+"plain": "Saves that every plant in one room got water.",
+"full": "Saves that every plant in one room got water. Use when you have just gone round a whole room with the can. Not for logging a drink for a single plant.",
+"asks": [
+{"form":"direct","text":"mark all the plants in the living room as watered"},
+{"form":"casual","text":"I just did the whole bathroom lot"},
+{"form":"question","text":"can you tick off everything in the kitchen for today?"},
+{"form":"indirect","text":"every single pot in the bedroom has had its drink"},
+{"form":"short","text":"office all watered"},
+{"form":"direct","text":"log yesterday's watering for the entire hallway"},
+{"form":"casual","text":"I went round the study with the can and nobody was left out"},
+{"form":"indirect","text":"the balcony door room is done from one end to the other"}
+]},
+"treated": {
+"plain": "Saves what you did to fight a pest or illness on a plant.",
+"full": "Saves what you did to fight a pest or illness on a plant. Use when you have sprayed, wiped, trimmed or dusted a plant to cure it. Not for saying the plant is healthy again.",
+"asks": [
+{"form":"direct","text":"log that I sprayed the rubber tree with neem oil today"},
+{"form":"casual","text":"I just wiped all the mealybugs off Gloria with alcohol"},
+{"form":"question","text":"can you note that I cut the spotted leaves off Bruno?"},
+{"form":"indirect","text":"the fern got a shower to get rid of those crawlers"},
+{"form":"short","text":"neem on calathea"},
+{"form":"direct","text":"record a treatment for the aloe: scraped off the mouldy soil"},
+{"form":"casual","text":"yellow sticky traps went into the peace lily this morning for the gnats"},
+{"form":"indirect","text":"I dusted the orchid's roots with cinnamon to stop the rot"}
+]},
+"recovered": {
+"plain": "Saves that a sick plant is healthy again.",
+"full": "Saves that a sick plant is healthy again. Use when a plant has bounced back and needs no more nursing. Not for noting the spraying or trimming you did to cure it.",
+"asks": [
+{"form":"direct","text":"mark Gloria as recovered"},
+{"form":"casual","text":"the fern is looking great again"},
+{"form":"question","text":"can you take Bruno off the sick list now that he's fine?"},
+{"form":"indirect","text":"no more bugs anywhere on the rubber tree, we won"},
+{"form":"short","text":"aloe's all better"},
+{"form":"direct","text":"close the peace lily's case, it's healthy"},
+{"form":"casual","text":"the calathea has perked right up since last week"},
+{"form":"indirect","text":"that orchid pulled through after all"}
+]},
+"diagnose": {
+"plain": "Suggests what is wrong with a plant by comparing its symptoms with earlier cases.",
+"full": "Suggests what is wrong with a plant by comparing its symptoms with earlier cases. Use when leaves look odd and you want to know the likely cause. Not for saving a treatment you have carried out.",
+"asks": [
+{"form":"direct","text":"diagnose the yellow leaves on the monstera"},
+{"form":"casual","text":"I'm puzzled why the fern is going crispy again"},
+{"form":"question","text":"what's wrong with Gloria if she's drooping like that?"},
+{"form":"indirect","text":"these brown dots look familiar, have I fought this before?"},
+{"form":"short","text":"why the spots?"},
+{"form":"direct","text":"compare the peace lily's droopiness with my old patients"},
+{"form":"casual","text":"there's mould on the aloe soil and I wonder what it was last time"},
+{"form":"indirect","text":"the calathea looks miserable and I have no idea what's causing it"}
+]},
+"plant_food": {
+"plain": "Saves that a plant was fertilised.",
+"full": "Saves that a plant was fertilised. Use when you have just fed a plant fertiliser. Not for recording a cure for pests or illness.",
+"asks": [
+{"form":"direct","text":"log that I fertilised Bruno today"},
+{"form":"casual","text":"I just gave the fern some liquid feed"},
+{"form":"question","text":"can you note the orchid had its fertiliser yesterday?"},
+{"form":"indirect","text":"Gloria got a shot of NPK in her water"},
+{"form":"short","text":"fed the aloe"},
+{"form":"direct","text":"record plant food for the peace lily on Sunday"},
+{"form":"casual","text":"the rubber tree had its monthly nutrients just now"},
+{"form":"indirect","text":"I pushed one of those feeding sticks into the calathea's soil"}
+]},
+"new_leaf": {
+"plain": "Saves that a plant has unrolled a new leaf.",
+"full": "Saves that a plant has unrolled a new leaf. Use when you spot fresh growth opening and want to celebrate it. Not for recording how tall the plant is.",
+"asks": [
+{"form":"direct","text":"log a new leaf on the monstera"},
+{"form":"casual","text":"Bruno finally unrolled that big one with holes in it"},
+{"form":"question","text":"can you note the calathea now has twelve leaves?"},
+{"form":"indirect","text":"something small and bright green just opened up on Gloria, hooray"},
+{"form":"short","text":"fern sprouted a frond"},
+{"form":"direct","text":"celebrate fresh foliage on the rubber tree"},
+{"form":"casual","text":"two baby leaves showed up on the peace lily overnight"},
+{"form":"indirect","text":"the pothos is making more of itself, that's seven now"}
+]},
+"move_to": {
+"plain": "Saves that a plant now stands in another room, with its new light.",
+"full": "Saves that a plant now stands in another room, with its new light. Use when you have carried a plant somewhere else. Not for starting a new plant from a piece of an old one.",
+"asks": [
+{"form":"direct","text":"move the monstera to the bedroom, half-dark"},
+{"form":"casual","text":"I just carried the fern into the bathroom"},
+{"form":"question","text":"can you note that Gloria lives in the office now?"},
+{"form":"indirect","text":"the aloe wanted more sun so it's on the kitchen sill"},
+{"form":"short","text":"orchid to hallway"},
+{"form":"direct","text":"relocate the peace lily to the living room, bright spot"},
+{"form":"casual","text":"the calathea got banished to a darker corner of the study"},
+{"form":"indirect","text":"Spike now gets full sun over in the conservatory"}
+]},
+"take_cutting": {
+"plain": "Starts a baby plant from a piece of a bigger one, and notes who it is for.",
+"full": "Starts a baby plant from a piece of a bigger one, and notes who it is for. Use when you snip a piece off to root it. Not for looking up which plant came from which.",
+"asks": [
+{"form":"direct","text":"take a cutting from Bruno and call the baby Bruno Junior"},
+{"form":"casual","text":"I snipped a bit off the pothos and stuck it in water"},
+{"form":"question","text":"can you start a baby from Gloria that's meant for my mum?"},
+{"form":"indirect","text":"Sam wants a piece of my spider plant so there's one rooting in a glass"},
+{"form":"short","text":"new cutting, monstera"},
+{"form":"direct","text":"propagate the rubber tree and name the offspring Rudi"},
+{"form":"casual","text":"a chunk broke off the aloe so I potted it up as its own little one"},
+{"form":"indirect","text":"Lena's birthday present is going to be a sprig of the fig, just planted"}
+]},
+"family_tree": {
+"plain": "Shows which plants grew from cuttings of which others.",
+"full": "Shows which plants grew from cuttings of which others. Use when you wonder where a plant came from or what babies it has. Not for starting a new cutting.",
+"asks": [
+{"form":"direct","text":"show the family tree of my monstera"},
+{"form":"casual","text":"I can't remember which plant little Rudi was snipped from"},
+{"form":"question","text":"how many babies has Gloria had?"},
+{"form":"indirect","text":"I want to trace where the pothos in the office originally came from"},
+{"form":"short","text":"Bruno's offspring?"},
+{"form":"direct","text":"list the descendants of the spider plant"},
+{"form":"casual","text":"I'm wondering whether those two succulents share a mother"},
+{"form":"indirect","text":"who is the grandparent of the one I gave Lena?"}
+]},
+"talked_to": {
+"plain": "Saves that you talked or sang to a plant, for how long and which song.",
+"full": "Saves that you talked or sang to a plant, for how long and which song. Use when you have just chatted or sung to one. Not for checking whether chatting makes plants grow better.",
+"asks": [
+{"form":"direct","text":"log ten minutes of talking to the fern"},
+{"form":"casual","text":"I just sang Here Comes the Sun to Gloria"},
+{"form":"question","text":"can you note I had a chat with Bruno this evening?"},
+{"form":"indirect","text":"the orchid heard all about my day for a quarter of an hour"},
+{"form":"short","text":"sang to Spike"},
+{"form":"direct","text":"record a serenade for the calathea, five minutes of ABBA"},
+{"form":"casual","text":"me and the rubber tree had a long heart to heart"},
+{"form":"indirect","text":"the peace lily got a lullaby from me last night"}
+]},
+"talk_helps": {
+"plain": "Compares the growth of plants you talk to with those you don't.",
+"full": "Compares the growth of plants you talk to with those you don't. Use when you wonder whether your chatting and singing makes any difference. Not for saving a chat you just had.",
+"asks": [
+{"form":"direct","text":"check whether talking to my plants helps them grow"},
+{"form":"casual","text":"I'm wondering if all this singing is doing anything"},
+{"form":"question","text":"do the ones I chat with grow faster than the others?"},
+{"form":"indirect","text":"my partner says I'm mad to speak to leaves, prove them wrong"},
+{"form":"short","text":"does chatting work?"},
+{"form":"direct","text":"compare growth between the sung-to plants and the ignored ones"},
+{"form":"casual","text":"I can't tell whether the chatty treatment has made a difference"},
+{"form":"indirect","text":"is there any evidence my pep talks are paying off?"}
+]},
+"sitter_note": {
+"plain": "Writes a note saying who gets how much water while you are away, without sending it.",
+"full": "Writes a note saying who gets how much water while you are away, without sending it. Use when you are going away and someone else will look after the plants. Not for listing what needs water today.",
+"asks": [
+{"form":"direct","text":"write a plant sitter note for August 3rd to 17th"},
+{"form":"casual","text":"we're off to Portugal next week and Maya is minding the plants"},
+{"form":"question","text":"can you draw up instructions for whoever waters while I'm gone?"},
+{"form":"indirect","text":"my neighbour has no clue how much each one drinks and I leave Friday"},
+{"form":"short","text":"holiday watering sheet"},
+{"form":"direct","text":"prepare care directions for my absence from Monday to Sunday"},
+{"form":"casual","text":"Dad has the keys for the fortnight and needs to know what to pour where"},
+{"form":"indirect","text":"I'll be away ten days and don't want to come home to corpses"}
+]},
+"height": {
+"plain": "Saves how tall a plant is in centimetres.",
+"full": "Saves how tall a plant is in centimetres. Use when you have just measured one. Not for noting that a new leaf has opened.",
+"asks": [
+{"form":"direct","text":"record the monstera at 85 centimetres"},
+{"form":"casual","text":"I just measured the fern and it's 40"},
+{"form":"question","text":"can you note that Gloria has reached a metre twenty?"},
+{"form":"indirect","text":"the rubber tree now comes up to 150 on the tape"},
+{"form":"short","text":"aloe: 22 cm"},
+{"form":"direct","text":"save a height of 64 for the peace lily"},
+{"form":"casual","text":"Spike has shot up, the ruler says fifteen"},
+{"form":"indirect","text":"the fig is nearly as tall as me at 160"}
+]},
+"poisonous": {
+"plain": "Lists the plants that are dangerous for a cat, dog, child or bird.",
+"full": "Lists the plants that are dangerous for a cat, dog, child or bird. Use when a pet or small child could nibble your plants. Not for working out why a plant itself is ill.",
+"asks": [
+{"form":"direct","text":"list the plants that are poisonous to cats"},
+{"form":"casual","text":"we're getting a puppy and I wonder which of these could hurt him"},
+{"form":"question","text":"is anything in here toxic for a toddler?"},
+{"form":"indirect","text":"my sister is bringing her parrot, what should go out of reach?"},
+{"form":"short","text":"dangerous for dogs?"},
+{"form":"direct","text":"show me which houseplants a child mustn't chew"},
+{"form":"casual","text":"the cat keeps munching leaves and I'm worried which ones are bad"},
+{"form":"indirect","text":"I need to babyproof the green stuff before the little one crawls"}
+]},
+"funeral": {
+"plain": "Takes a dead plant off the list and gives it a grave with last words.",
+"full": "Takes a dead plant off the list and gives it a grave with last words. Use when a plant has died and you are saying goodbye. Not for marking a sick plant as healthy again.",
+"asks": [
+{"form":"direct","text":"hold a funeral for the basil, cause was overwatering"},
+{"form":"casual","text":"the fern didn't make it"},
+{"form":"question","text":"can you lay Gloria to rest with the words you were lovely?"},
+{"form":"indirect","text":"there's nothing left of the calathea but brown sticks, it's going in the bin"},
+{"form":"short","text":"RIP Spike"},
+{"form":"direct","text":"remove the dead orchid and record its last words: she tried"},
+{"form":"casual","text":"root rot finally took the peace lily this morning"},
+{"form":"indirect","text":"it's time to say goodbye to Bruno for good"}
+]}
+}
+}

@@ -1,0 +1,399 @@
+{
+"about": {"plain": "The water, juice, milk and coffee you drink each day, your reusable bottles, a daily glass goal and places to refill.", "when": "Use it when you finish a glass, feel thirsty or headachy, fill or wash your bottle, or wonder if you drank enough."},
+"types": {
+"drink": {
+"holds": "One drink: what it was, how many glasses, the day and a note.",
+"alsoCalled": ["drink", "glass of water", "water", "juice", "milk", "soda", "broth", "beverage"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me the juice I had on Tuesday"},
+{"form":"casual","text":"I can't remember whether I wrote down that soup broth last night"},
+{"form":"question","text":"did I have any soda yesterday?"},
+{"form":"indirect","text":"the dentist wants to know when I last had something fizzy and sweet"},
+{"form":"short","text":"my milk entries"},
+{"form":"direct","text":"pull up each beverage with a note on it"},
+{"form":"casual","text":"trying to remember what I washed my lunch down with on Friday"},
+{"form":"indirect","text":"was there a day this month when I wrote that I felt parched"}
+],
+"add": [
+{"form":"direct","text":"add two glasses of water for today"},
+{"form":"casual","text":"I just downed a big orange juice at breakfast"},
+{"form":"question","text":"can you put down the glass of milk I had?"},
+{"form":"indirect","text":"that bowl of chicken stock should count for something"},
+{"form":"short","text":"another water"},
+{"form":"direct","text":"log one soda from the cinema yesterday"},
+{"form":"casual","text":"finished a whole glass before getting out of bed"},
+{"form":"indirect","text":"I rehydrated with three tall ones after my run"}
+],
+"change": [
+{"form":"direct","text":"change today's juice entry to two glasses"},
+{"form":"casual","text":"that water I logged was actually yesterday's, not today's"},
+{"form":"question","text":"could you make the last soda half a glass instead?"},
+{"form":"indirect","text":"I only got through half of what you just wrote down"},
+{"form":"short","text":"make that three"},
+{"form":"direct","text":"update the note on my milk to say oat"},
+{"form":"casual","text":"the broth from Monday should say it was homemade"},
+{"form":"indirect","text":"I undercounted at lunch, it was really a double"}
+],
+"delete": [
+{"form":"direct","text":"delete the last glass of water"},
+{"form":"casual","text":"I logged that juice twice by accident"},
+{"form":"question","text":"can you take out the soda from this morning?"},
+{"form":"indirect","text":"I never actually got around to sipping what you noted a minute ago"},
+{"form":"short","text":"scratch that one"},
+{"form":"direct","text":"remove yesterday's milk entry"},
+{"form":"casual","text":"that broth was my roommate's, not mine"},
+{"form":"indirect","text":"one of those from earlier shouldn't count, I poured it down the sink"}
+]
+}
+},
+"bottle": {
+"holds": "One bottle: its name, how many millilitres it holds, its colour and whether it is clean.",
+"alsoCalled": ["bottle", "water bottle", "flask", "thermos", "tumbler", "sports bottle", "canteen"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me my bottles and how much each holds"},
+{"form":"casual","text":"I don't know which of my flasks is clean right now"},
+{"form":"question","text":"how big is the blue water bottle?"},
+{"form":"indirect","text":"I need something that fits at least a litre for the hike"},
+{"form":"short","text":"any clean ones?"},
+{"form":"direct","text":"look up the steel thermos"},
+{"form":"casual","text":"wondering what colour the gym one was"},
+{"form":"indirect","text":"is there anything ready to grab that doesn't need scrubbing"}
+],
+"add": [
+{"form":"direct","text":"add a green bottle that holds 750 millilitres"},
+{"form":"casual","text":"I just bought a new flask for the office"},
+{"form":"question","text":"can you save my new one litre tumbler?"},
+{"form":"indirect","text":"my sister gave me something insulated to carry my water in"},
+{"form":"short","text":"new bottle, 500"},
+{"form":"direct","text":"register a black thermos called Night Shift"},
+{"form":"casual","text":"picked up a red sports one at the race"},
+{"form":"indirect","text":"there's a fresh addition to the drinking gear on my desk"}
+],
+"change": [
+{"form":"direct","text":"rename my gym bottle to Big Blue"},
+{"form":"casual","text":"turns out the steel one actually takes 600 millilitres"},
+{"form":"question","text":"can you mark the pink flask as dirty?"},
+{"form":"indirect","text":"that container has been sitting in my bag and smells funky now"},
+{"form":"short","text":"it's purple, actually"},
+{"form":"direct","text":"update the thermos colour to silver"},
+{"form":"casual","text":"I left juice in my tumbler and it's gross"},
+{"form":"indirect","text":"the size you have for the office one is wrong, it's bigger"}
+],
+"delete": [
+{"form":"direct","text":"delete the yellow bottle"},
+{"form":"casual","text":"I left my flask on the train and it's gone"},
+{"form":"question","text":"can you remove the old sports bottle from my list?"},
+{"form":"indirect","text":"the glass thing I carried water in smashed on the kitchen floor"},
+{"form":"short","text":"binned the canteen"},
+{"form":"direct","text":"get rid of the thermos entry"},
+{"form":"casual","text":"gave my tumbler away to a coworker"},
+{"form":"indirect","text":"I won't be carrying the leaky one around ever again"}
+]
+}
+},
+"cup": {
+"holds": "One cup of coffee: the day, the size and whether it was decaf.",
+"alsoCalled": ["coffee", "cup of coffee", "latte", "espresso", "cappuccino", "decaf", "flat white"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my coffees from this week"},
+{"form":"casual","text":"I'm trying to work out how much coffee kept me up on Monday"},
+{"form":"question","text":"was yesterday's latte decaf?"},
+{"form":"indirect","text":"my doctor asked how often I have caffeine in the mornings"},
+{"form":"short","text":"large ones lately?"},
+{"form":"direct","text":"list every decaf cup I've logged"},
+{"form":"casual","text":"can't recall if I had an espresso before the meeting"},
+{"form":"indirect","text":"I wonder how many times I hit the machine on Friday"}
+],
+"add": [
+{"form":"direct","text":"add a large coffee for today"},
+{"form":"casual","text":"just had a small decaf after dinner"},
+{"form":"question","text":"can you put down the latte I grabbed?"},
+{"form":"indirect","text":"needed my usual morning jolt, the medium kind"},
+{"form":"short","text":"another espresso"},
+{"form":"direct","text":"log a medium cappuccino from yesterday"},
+{"form":"casual","text":"the barista made me a huge one on the way in"},
+{"form":"indirect","text":"I caffeinated again, only a little one this time"}
+],
+"change": [
+{"form":"direct","text":"change this morning's coffee to decaf"},
+{"form":"casual","text":"that latte was actually a large, not a medium"},
+{"form":"question","text":"could you move the last espresso to yesterday?"},
+{"form":"indirect","text":"the barista told me afterwards there was no caffeine in it"},
+{"form":"short","text":"make it small"},
+{"form":"direct","text":"set the size on Tuesday's cup to medium"},
+{"form":"casual","text":"I picked regular by mistake for that evening one"},
+{"form":"indirect","text":"that morning jolt you saved was bigger than you think"}
+],
+"delete": [
+{"form":"direct","text":"delete the last coffee I logged"},
+{"form":"casual","text":"I never drank that espresso, I spilled it"},
+{"form":"question","text":"can you remove yesterday's decaf cup?"},
+{"form":"indirect","text":"the caffeine you saved at three o'clock never happened"},
+{"form":"short","text":"drop that latte"},
+{"form":"direct","text":"erase the duplicate cappuccino"},
+{"form":"casual","text":"I counted my morning mug twice"},
+{"form":"indirect","text":"one of today's pick-me-ups was actually my colleague's"}
+]
+}
+},
+"thirst": {
+"holds": "One thirst check: the day, a thirst level and how you felt, such as dry mouth, headache, fine or bloated.",
+"alsoCalled": ["thirst check", "thirst level", "hydration check", "dry mouth", "headache", "how thirsty"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my thirst checks from last week"},
+{"form":"casual","text":"I keep getting headaches and I want to see which days"},
+{"form":"question","text":"how often have I felt bloated lately?"},
+{"form":"indirect","text":"I wonder if my mouth has been this parched before this month"},
+{"form":"short","text":"past headache days"},
+{"form":"direct","text":"look up how thirsty I rated myself on Sunday"},
+{"form":"casual","text":"trying to remember whether I felt fine on the flight day"},
+{"form":"indirect","text":"have there been many times my head was pounding from not drinking"}
+],
+"add": [
+{"form":"direct","text":"add a thirst check, level four, dry mouth"},
+{"form":"casual","text":"my head is starting to throb this afternoon"},
+{"form":"question","text":"can you note that I'm feeling fine right now?"},
+{"form":"indirect","text":"my tongue feels like sandpaper"},
+{"form":"short","text":"bit bloated now"},
+{"form":"direct","text":"record my hydration as a two today"},
+{"form":"casual","text":"woke up absolutely parched this morning"},
+{"form":"indirect","text":"I've sloshed around all day and feel way too full"}
+]
+}
+},
+"refill_spot": {
+"holds": "One refill spot: the place, whether it is free and how the water tastes.",
+"alsoCalled": ["refill spot", "water fountain", "tap", "refill station", "water point", "dispenser"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me the free refill spots"},
+{"form":"casual","text":"I can't remember which fountain tasted like a swimming pool"},
+{"form":"question","text":"is the tap at the library any good?"},
+{"form":"indirect","text":"I'm out and about and need somewhere to top up without paying"},
+{"form":"short","text":"good tasting taps?"},
+{"form":"direct","text":"find the water points with a metallic taste"},
+{"form":"casual","text":"wondering whether the station dispenser costs money"},
+{"form":"indirect","text":"where did I say the water was actually pleasant"}
+],
+"add": [
+{"form":"direct","text":"add the park fountain as a free spot with good water"},
+{"form":"casual","text":"I found a tap at the gym that tastes of chlorine"},
+{"form":"question","text":"can you save the cafe on Elm Street as a refill place?"},
+{"form":"indirect","text":"the museum lobby lets you top up for nothing and it's lovely"},
+{"form":"short","text":"new fountain, library"},
+{"form":"direct","text":"record a paid dispenser at the train station"},
+{"form":"casual","text":"there's a water cooler by the courts with a tinny taste"},
+{"form":"indirect","text":"remember that the corner shop will top me up for a fee"}
+],
+"change": [
+{"form":"direct","text":"change the gym tap's taste to good"},
+{"form":"casual","text":"the station fountain started charging money"},
+{"form":"question","text":"could you mark the library water as metallic?"},
+{"form":"indirect","text":"since they fixed the pipes at work it doesn't smell of pool anymore"},
+{"form":"short","text":"it's free now"},
+{"form":"direct","text":"update the park spot's name to North Gate"},
+{"form":"casual","text":"tried the museum tap again and it tasted like chlorine"},
+{"form":"indirect","text":"you have the wrong price on that place, they don't charge"}
+],
+"delete": [
+{"form":"direct","text":"delete the station refill spot"},
+{"form":"casual","text":"they ripped out the fountain in the park"},
+{"form":"question","text":"can you remove the gym tap from my places?"},
+{"form":"indirect","text":"the cafe that used to top me up has closed down"},
+{"form":"short","text":"forget that dispenser"},
+{"form":"direct","text":"erase the library water point"},
+{"form":"casual","text":"I'm never using the corner shop one again"},
+{"form":"indirect","text":"that place by the courts has been boarded up for good"}
+]
+}
+}
+},
+"tools": {
+"day_total": {
+"plain": "Adds up how many glasses you drank on one day.",
+"full": "Adds up how many glasses you drank on one day. Use when you want the total for today, yesterday or a date. Not for how many glasses are still missing from your goal.",
+"asks": [
+{"form":"direct","text":"add up my glasses for yesterday"},
+{"form":"casual","text":"I wonder how much I got through on Saturday"},
+{"form":"question","text":"how many glasses have I had today?"},
+{"form":"indirect","text":"was I any good at hydrating on the day of the wedding"},
+{"form":"short","text":"Monday's total?"},
+{"form":"direct","text":"give me the drink count for March third"},
+{"form":"casual","text":"trying to figure out how much I actually drank on the flight day"},
+{"form":"indirect","text":"I want one number for everything that went down my throat today"}
+]},
+"week_chart": {
+"plain": "Shows the number of glasses for each day of a week.",
+"full": "Shows the number of glasses for each day of a week. Use when you want to see a whole week day by day. Not for setting two weeks side by side.",
+"asks": [
+{"form":"direct","text":"show my week chart"},
+{"form":"casual","text":"I want to see which day this week I drank the least"},
+{"form":"question","text":"what did each day look like last week?"},
+{"form":"indirect","text":"I suspect my weekdays are much drier than my weekend"},
+{"form":"short","text":"this week, daily"},
+{"form":"direct","text":"break down the glasses from Monday through Sunday"},
+{"form":"casual","text":"wondering how my drinking went across those seven days of holiday"},
+{"form":"indirect","text":"give me the ups and downs of my hydration since Monday"}
+]},
+"set_goal": {
+"plain": "Sets how many glasses a day you aim for.",
+"full": "Sets how many glasses a day you aim for. Use when you want a new daily target. Not for pausing the target for a few days or adding extra for one salty meal.",
+"asks": [
+{"form":"direct","text":"set my goal to eight glasses"},
+{"form":"casual","text":"I've decided ten a day is what I'm going for from now on"},
+{"form":"question","text":"can you lower my daily target to six?"},
+{"form":"indirect","text":"the nurse told me I should be getting nine every single day"},
+{"form":"short","text":"aim for seven"},
+{"form":"direct","text":"make my everyday water target twelve"},
+{"form":"casual","text":"eight has been too easy lately, so bump it to eleven"},
+{"form":"indirect","text":"I want to be more ambitious about hydration, say ten daily"}
+]},
+"goal_left": {
+"plain": "Says how many glasses you still need to reach today's goal.",
+"full": "Says how many glasses you still need to reach today's goal. Use when you wonder how far you are from today's target. Not for adding up what was drunk on a day.",
+"asks": [
+{"form":"direct","text":"tell me what's left to drink today"},
+{"form":"casual","text":"I wonder if I'm close to my target yet"},
+{"form":"question","text":"how many more glasses do I need?"},
+{"form":"indirect","text":"it's nearly bedtime and I'd like to know if I'm done with water"},
+{"form":"short","text":"how far off?"},
+{"form":"direct","text":"check the gap to today's goal"},
+{"form":"casual","text":"trying to work out whether I can stop sipping for tonight"},
+{"form":"indirect","text":"have I got much catching up to do before the day ends"}
+]},
+"pause_goal": {
+"plain": "Pauses your drinking goal between two dates, for example while you are ill.",
+"full": "Pauses your drinking goal between two dates, for example while you are ill. Use when you are sick or away and the target should not count. Not for choosing a new daily number.",
+"asks": [
+{"form":"direct","text":"pause my goal from Monday to Friday"},
+{"form":"casual","text":"I've got the flu and won't be keeping up until the weekend"},
+{"form":"question","text":"can you stop counting my target while I'm on holiday next week?"},
+{"form":"indirect","text":"surgery is on the third and I can't follow the routine until the tenth"},
+{"form":"short","text":"sick till Thursday"},
+{"form":"direct","text":"suspend the daily target for the next three days"},
+{"form":"casual","text":"I'll be fasting for a procedure tomorrow and the day after"},
+{"form":"indirect","text":"don't hold it against me if I fall short during the camping trip from June fifth to ninth"}
+]},
+"refill_bottle": {
+"plain": "Records that you refilled one of your bottles.",
+"full": "Records that you refilled one of your bottles. Use when you just filled your bottle up again. Not for marking a bottle as washed.",
+"asks": [
+{"form":"direct","text":"refill my blue bottle"},
+{"form":"casual","text":"just topped up the flask at the fountain"},
+{"form":"question","text":"can you count another fill of the gym bottle?"},
+{"form":"indirect","text":"I drained the big one and ran it under the tap again"},
+{"form":"short","text":"filled it again"},
+{"form":"direct","text":"log a top up for the thermos"},
+{"form":"casual","text":"my tumbler is full again after the meeting"},
+{"form":"indirect","text":"that's round two for Big Blue"}
+]},
+"wash_bottle": {
+"plain": "Marks one of your bottles as washed today.",
+"full": "Marks one of your bottles as washed today. Use when you have just cleaned a bottle. Not for recording that you filled it up again.",
+"asks": [
+{"form":"direct","text":"wash bottle: the green one"},
+{"form":"casual","text":"I finally scrubbed out my flask"},
+{"form":"question","text":"can you note that the thermos is washed?"},
+{"form":"indirect","text":"the gym one went through the dishwasher tonight"},
+{"form":"short","text":"cleaned Big Blue"},
+{"form":"direct","text":"mark my tumbler as cleaned today"},
+{"form":"casual","text":"got the mouldy smell out of the sports one with soap just now"},
+{"form":"indirect","text":"my canteen is fresh and sparkling again"}
+]},
+"streak": {
+"plain": "Shows your current streak of days with the drinking goal.",
+"full": "Shows your current streak of days with the drinking goal. Use when you wonder how many days in a row you have kept it up. Not for showing the glasses of each day in a week.",
+"asks": [
+{"form":"direct","text":"show me my streak"},
+{"form":"casual","text":"I wonder how long I've kept this water habit going"},
+{"form":"question","text":"how many days in a row have I hit my goal?"},
+{"form":"indirect","text":"I feel like I haven't missed a target in ages and want proof"},
+{"form":"short","text":"current run?"},
+{"form":"direct","text":"count my consecutive days on target"},
+{"form":"casual","text":"curious whether yesterday broke my good run"},
+{"form":"indirect","text":"am I on a roll with drinking enough"}
+]},
+"compare_weeks": {
+"plain": "Compares how much you drank in two different weeks.",
+"full": "Compares how much you drank in two different weeks. Use when you want to know whether one week was better than another. Not for listing the daily glasses of a single week.",
+"asks": [
+{"form":"direct","text":"compare this week with last week"},
+{"form":"casual","text":"I wonder if I've improved since the start of the month"},
+{"form":"question","text":"did I drink more this week than the week before?"},
+{"form":"indirect","text":"the heatwave week versus a normal one, I'm curious how I coped"},
+{"form":"short","text":"better than last?"},
+{"form":"direct","text":"put the weeks of May first and May fifteenth side by side"},
+{"form":"casual","text":"trying to see whether my holiday week was drier than my office week"},
+{"form":"indirect","text":"have I slipped compared with seven days back"}
+]},
+"swap_drink": {
+"plain": "Changes every drink of one kind on a day into another kind.",
+"full": "Changes every drink of one kind on a day into another kind. Use when everything logged as soda that day was really juice, for example. Not for removing everything drunk that day.",
+"asks": [
+{"form":"direct","text":"swap all of today's soda to juice"},
+{"form":"casual","text":"everything I called milk yesterday was actually broth"},
+{"form":"question","text":"can you turn all of Monday's juice entries into water?"},
+{"form":"indirect","text":"the carton was mislabelled, so none of today's milk was really milk, it was juice"},
+{"form":"short","text":"all soda, actually water"},
+{"form":"direct","text":"relabel every water on Friday as soda"},
+{"form":"casual","text":"I picked broth all day Sunday when I meant milk"},
+{"form":"indirect","text":"those fizzy ones from Saturday were all just sparkling water"}
+]},
+"heat_extra": {
+"plain": "Works out how many extra glasses to drink for the temperature and time outside.",
+"full": "Works out how many extra glasses to drink for the temperature and time outside. Use when it is hot and you will be outdoors. Not for adding glasses to the goal after salty food.",
+"asks": [
+{"form":"direct","text":"work out my hot day extra for 33 degrees"},
+{"form":"casual","text":"I wonder what gardening for four hours in this heat means for my water"},
+{"form":"question","text":"how much more should I drink if it's 30 degrees?"},
+{"form":"indirect","text":"it's scorching and I'm at an outdoor festival all afternoon"},
+{"form":"short","text":"35 degrees today"},
+{"form":"direct","text":"calculate additional water for five hours outside at 28 celsius"},
+{"form":"casual","text":"curious whether this heatwave calls for more than usual"},
+{"form":"indirect","text":"I'll be sweating buckets on the roof for three hours"}
+]},
+"salty_meal": {
+"plain": "Adds two glasses to a day's goal because of a salty meal.",
+"full": "Adds two glasses to a day's goal because of a salty meal. Use when you ate something very salty. Not for changing your usual daily target or working out extra for hot weather.",
+"asks": [
+{"form":"direct","text":"add a salty meal, ramen, for today"},
+{"form":"casual","text":"just polished off a huge bag of crisps and anchovy pizza"},
+{"form":"question","text":"can you raise today's target because of that soy sauce dinner?"},
+{"form":"indirect","text":"those olives and feta have left me needing more than usual tonight"},
+{"form":"short","text":"had salty chips"},
+{"form":"direct","text":"bump yesterday by two glasses for the bacon brunch"},
+{"form":"casual","text":"the takeaway was so briny my lips are tingling"},
+{"form":"indirect","text":"lunch was basically a salt lick"}
+]},
+"clear_day": {
+"plain": "Removes everything you drank on one day.",
+"full": "Removes everything you drank on one day. Use when a whole day's entries are wrong and you want a clean slate. Not for turning one kind of drink into another.",
+"asks": [
+{"form":"direct","text":"clear day, today"},
+{"form":"casual","text":"yesterday's log is a total mess, my kid was tapping it"},
+{"form":"question","text":"can you wipe everything I drank on Tuesday?"},
+{"form":"indirect","text":"I want a blank slate for the twelfth, nothing on it is right"},
+{"form":"short","text":"reset today completely"},
+{"form":"direct","text":"delete all drinks from Sunday"},
+{"form":"casual","text":"none of what's listed for Friday actually happened"},
+{"form":"indirect","text":"start this morning over from zero"}
+]},
+"most_common": {
+"plain": "Shows which drink you had most in a month.",
+"full": "Shows which drink you had most in a month. Use when you wonder what you usually drink. Not for adding up the glasses of one day.",
+"asks": [
+{"form":"direct","text":"show my favourite drink for April"},
+{"form":"casual","text":"I wonder whether soda has taken over this month"},
+{"form":"question","text":"what did I drink the most in June?"},
+{"form":"indirect","text":"I want to know my go-to beverage lately"},
+{"form":"short","text":"top drink, May?"},
+{"form":"direct","text":"tell me the most common thing in my glass this month"},
+{"form":"casual","text":"curious if juice or water won out in January"},
+{"form":"indirect","text":"which liquid do I keep reaching for these days"}
+]}
+}
+}

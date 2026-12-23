@@ -1,0 +1,138 @@
+{
+ "about": {
+  "plain": "Your tricks, practice tries, falls and boards for skateboarding, longboarding, balance boards and slacklines, plus places to ride.",
+  "when": "Use it when you practise a trick, fall off, fix your board, find somewhere to ride, or time your balance."
+ },
+ "types": {
+  "trick": {
+   "holds": "One trick: its name, what you do it on, how well you can do it and where you learnt it.",
+   "alsoCalled": ["trick", "move", "skill", "ollie", "kickflip", "manual", "slackline move"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my skateboard tricks"},{"form":"casual","text":"I can't remember where I learnt the pop shove-it"},{"form":"question","text":"which moves can I always do on the slackline?"},{"form":"indirect","text":"what am I still only dreaming of pulling off?"},{"form":"short","text":"longboard tricks?"},{"form":"direct","text":"look up how good I am at the kickflip"},{"form":"casual","text":"I keep wondering what's on my list for the balance board"},{"form":"indirect","text":"my cousin asked what I can do, give me everything marked sometimes"}],
+    "add": [{"form":"direct","text":"add the heelflip as a skateboard trick I'm trying"},{"form":"casual","text":"I watched a video on cross stepping and want it on my list"},{"form":"question","text":"can you save the drop knee for longboard?"},{"form":"indirect","text":"someday I'd love to do a mount from sitting on the line"},{"form":"short","text":"new trick: manual"},{"form":"direct","text":"create an entry for a 180 spin on the balance board"},{"form":"casual","text":"Kai showed me something called a boneless, keep it"},{"form":"indirect","text":"put the butterfly stance on the slackline down as a dream of mine"}],
+    "change": [{"form":"direct","text":"set the ollie level to always"},{"form":"casual","text":"I can do the shove-it sometimes now"},{"form":"question","text":"can you fix where I learnt the manual, it was from Ana?"},{"form":"indirect","text":"I've moved past just wishing about the kickflip, I'm actually having a go"},{"form":"short","text":"rename that move"},{"form":"direct","text":"update the heelflip to say trying"},{"form":"casual","text":"I put the drop knee under skateboard but it's a longboard thing"},{"form":"indirect","text":"that sit mount never fails me anymore, upgrade it"}],
+    "delete": [{"form":"direct","text":"delete the boneless from my tricks"},{"form":"casual","text":"I've given up on the hardflip for good"},{"form":"question","text":"can you remove the drop knee move?"},{"form":"indirect","text":"that spinning thing isn't something I care to learn anymore"},{"form":"short","text":"drop nose manual"},{"form":"direct","text":"erase the duplicate ollie entry"},{"form":"casual","text":"I added cross stepping twice"},{"form":"indirect","text":"take the handstand on the line off my ambitions"}]
+   }
+  },
+  "attempt": {
+   "holds": "One practice of a trick: the day, how many tries and how many landed.",
+   "alsoCalled": ["practice", "attempts", "tries", "goes", "drill", "practice run"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my kickflip practice from last week"},{"form":"casual","text":"I can't remember how many goes I had yesterday"},{"form":"question","text":"when did I last drill the manual?"},{"form":"indirect","text":"have I been putting in the hours on the shove-it lately?"},{"form":"short","text":"Saturday's tries?"},{"form":"direct","text":"look up every ollie session this month"},{"form":"casual","text":"I keep wondering how many I stuck on Tuesday"},{"form":"indirect","text":"what did I work on at the park on the 3rd, with the counts?"}],
+    "add": [{"form":"direct","text":"add 20 tries of the ollie, 12 landed"},{"form":"casual","text":"I just had thirty goes at kickflips and stuck two"},{"form":"question","text":"can you log ten manuals with seven clean?"},{"form":"indirect","text":"spent ages on the shove-it tonight, five out of fifty worked"},{"form":"short","text":"eight of fifteen heelflips"},{"form":"direct","text":"record yesterday's drill of the sit mount, 25 attempts"},{"form":"casual","text":"practised cross stepping and got six from nine"},{"form":"indirect","text":"kept at the 180 all afternoon, forty goes and none stayed"}],
+    "change": [{"form":"direct","text":"change today's ollie tries to 25"},{"form":"casual","text":"I said four landed but it was actually five"},{"form":"question","text":"can you move that practice to Sunday?"},{"form":"indirect","text":"I undercounted my goes at the manual, add it up to 30"},{"form":"short","text":"make it ten landed"},{"form":"direct","text":"correct yesterday's drill to the heelflip, not kickflip"},{"form":"casual","text":"those attempts were 40, not 14"},{"form":"indirect","text":"one of the ones I counted as stuck was a touchdown, take one off landed"}],
+    "delete": [{"form":"direct","text":"delete today's practice entry"},{"form":"casual","text":"I logged the same thirty kickflip tries twice"},{"form":"question","text":"can you remove Monday's ollie attempts?"},{"form":"indirect","text":"I never did drill that day, the numbers were made up"},{"form":"short","text":"scrap those tries"},{"form":"direct","text":"erase the manual drill from the 8th"},{"form":"casual","text":"my brother typed in fake goes"},{"form":"indirect","text":"that last count was a mistake, wipe it"}]
+   }
+  },
+  "board": {
+   "holds": "One board or slackline you own: its name, type, wheels and when bought.",
+   "alsoCalled": ["board", "skateboard", "longboard", "deck", "balance board", "slackline", "setup"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my boards"},{"form":"casual","text":"I can't remember which wheels are on the blue deck"},{"form":"question","text":"when did I buy my longboard?"},{"form":"indirect","text":"what gear do I own that I could stand on, and how old is it?"},{"form":"short","text":"cruiser's wheels?"},{"form":"direct","text":"look up the slackline I have"},{"form":"casual","text":"I keep wondering how long I've had that balance board"},{"form":"indirect","text":"a mate wants to know what my setup rolls on"}],
+    "add": [{"form":"direct","text":"add a skateboard called Blue with 54 mm wheels"},{"form":"casual","text":"I just bought a longboard today"},{"form":"question","text":"can you save my new 15 metre slackline?"},{"form":"indirect","text":"got a wooden rocker thing on a roller for my birthday to stand on"},{"form":"short","text":"new cruiser deck"},{"form":"direct","text":"register a balance board purchased in May"},{"form":"casual","text":"my uncle handed me his old pintail with soft 70s"},{"form":"indirect","text":"there's a second setup in my room now, call it Shark"}],
+    "change": [{"form":"direct","text":"change Blue's wheels to 52 mm"},{"form":"casual","text":"I put softer wheels on the cruiser"},{"form":"question","text":"can you fix the date I bought Shark to June?"},{"form":"indirect","text":"what I called a skateboard is really a longboard, the pintail"},{"form":"short","text":"rename the deck"},{"form":"direct","text":"update my longboard's wheels to 75a"},{"form":"casual","text":"swapped in some new ones from Spitfire on Blue"},{"form":"indirect","text":"the purchase day on my slackline is off, it was in April"}],
+    "delete": [{"form":"direct","text":"delete the Shark board"},{"form":"casual","text":"I snapped my deck in half so it can go"},{"form":"question","text":"can you remove the slackline from my gear?"},{"form":"indirect","text":"I sold the pintail to a guy at school"},{"form":"short","text":"drop that cruiser"},{"form":"direct","text":"erase the balance board entry"},{"form":"casual","text":"gave Blue to my little cousin for keeps"},{"form":"indirect","text":"that old setup got stolen, take it off what I own"}]
+   }
+  },
+  "fall": {
+   "holds": "One fall: the day, the trick, how badly it hurt and whether you wore a helmet.",
+   "alsoCalled": ["fall", "slam", "bail", "wipeout", "crash", "tumble"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my falls from this month"},{"form":"casual","text":"I can't remember if I had a helmet on for that big slam"},{"form":"question","text":"which trick do I wipe out on most?"},{"form":"indirect","text":"when did I last end up on the floor with a bruise?"},{"form":"short","text":"last bail?"},{"form":"direct","text":"look up every crash from kickflips"},{"form":"casual","text":"I keep wondering how often I've actually got hurt"},{"form":"indirect","text":"have I been riding without head protection when things went wrong?"}],
+    "add": [{"form":"direct","text":"add a fall on the ollie, scraped, helmet on"},{"form":"casual","text":"I just slammed trying a manual and bruised my hip"},{"form":"question","text":"can you log that I came off the slackline, nothing hurt?"},{"form":"indirect","text":"my elbow is bleeding after the board shot out on a kickflip"},{"form":"short","text":"bailed, no helmet"},{"form":"direct","text":"record a wipeout from the longboard slide, worse than a bruise"},{"form":"casual","text":"ate the pavement on a heelflip just now"},{"form":"indirect","text":"I landed on my backside doing the 180, only my pride hurt"}]
+   }
+  }
+ },
+ "tools": {
+  "first_landing": {
+   "plain": "Saves that a trick worked for the first time, with place and day.",
+   "full": "Saves that a trick worked for the first time, with place and day. Use when you finally pull something off. Not for counting tries in an ordinary practice.",
+   "asks": [{"form":"direct","text":"save my first ever kickflip at Mill Park"},{"form":"casual","text":"I finally landed the heelflip, I've never done it before"},{"form":"question","text":"can you mark today as the first time the manual worked?"},{"form":"indirect","text":"after months of trying, the shove-it just happened in my driveway"},{"form":"short","text":"first clean ollie"},{"form":"direct","text":"record a debut success on the sit mount"},{"form":"casual","text":"never managed a 180 until this afternoon at the pier"},{"form":"indirect","text":"history was made, I stayed on through a boneless at last"}]
+  },
+  "balance_time": {
+   "plain": "Saves how many seconds you stayed balanced, and whether your eyes were closed.",
+   "full": "Saves how many seconds you stayed balanced, and whether your eyes were closed. Use when you have just timed yourself. Not for looking up your longest time.",
+   "asks": [{"form":"direct","text":"save a balance time of 45 seconds"},{"form":"casual","text":"I just wobbled on the board for a whole minute"},{"form":"question","text":"can you log 12 seconds with my eyes shut?"},{"form":"indirect","text":"stayed upright on the line for 30 before stepping off"},{"form":"short","text":"70 seconds, eyes open"},{"form":"direct","text":"record that I held steady for 25 seconds blind"},{"form":"casual","text":"counted to ninety before my foot touched the floor"},{"form":"indirect","text":"lasted 18 without looking and then toppled"}]
+  },
+  "longest": {
+   "plain": "Shows your longest balance time, with eyes open or closed.",
+   "full": "Shows your longest balance time, with eyes open or closed. Use when you wonder about your record for staying on. Not for saving a new time.",
+   "asks": [{"form":"direct","text":"show my longest balance"},{"form":"casual","text":"I can't remember my record with eyes closed"},{"form":"question","text":"what's the most seconds I've ever stayed on?"},{"form":"indirect","text":"what do I need to beat before I hop on the wobbly thing?"},{"form":"short","text":"balance record?"},{"form":"direct","text":"look up my maximum time without looking"},{"form":"casual","text":"my friend did two minutes and I wonder if I ever have"},{"form":"indirect","text":"how good have I ever been at not falling off, in seconds?"}]
+  },
+  "learn_next": {
+   "plain": "Suggests a new trick that builds on ones you can already do.",
+   "full": "Suggests a new trick that builds on ones you can already do. Use when you want something fresh to work on. Not for rolling a random line of tricks you know.",
+   "asks": [{"form":"direct","text":"suggest what to learn next on skateboard"},{"form":"casual","text":"I'm bored of the same old moves and want a new challenge"},{"form":"question","text":"what should I try after the ollie?"},{"form":"indirect","text":"I've got the basics on the slackline down, where do I go from here?"},{"form":"short","text":"next trick?"},{"form":"direct","text":"recommend a fresh longboard move to work towards"},{"form":"casual","text":"feel stuck on the balance board and wonder what's the natural step"},{"form":"indirect","text":"give me a goal that grows out of what I've already mastered"}]
+  },
+  "combo": {
+   "plain": "Strings chosen tricks into one line and saves it under a name.",
+   "full": "Strings chosen tricks into one line and saves it under a name. Use when you invent a sequence and want to keep it. Not for rolling a surprise line.",
+   "asks": [{"form":"direct","text":"make a combo called Sunset from ollie, manual and shove-it"},{"form":"casual","text":"I came up with kickflip straight into manual and I'm calling it Snap"},{"form":"question","text":"can you save these three moves as one line named Triple?"},{"form":"indirect","text":"I want to remember the order I chain things together, call it Flow"},{"form":"short","text":"new combo: Rocket"},{"form":"direct","text":"join the 180 and the cross step into a sequence called Twist"},{"form":"casual","text":"been linking a heelflip with a boneless, it deserves a name"},{"form":"indirect","text":"glue sit mount and turn into my own little routine, Zen"}]
+  },
+  "random_line": {
+   "plain": "Makes up a surprise line from tricks you can already do.",
+   "full": "Makes up a surprise line from tricks you can already do. Use when you want a random challenge. Not for saving a line you designed yourself.",
+   "asks": [{"form":"direct","text":"roll me a random line of three tricks"},{"form":"casual","text":"we're playing a game at the park and need a surprise sequence"},{"form":"question","text":"can you throw together four moves I know?"},{"form":"indirect","text":"I can't choose what to skate, let the dice decide"},{"form":"short","text":"surprise me"},{"form":"direct","text":"generate a shuffled run of five from my repertoire"},{"form":"casual","text":"feeling like leaving today's session to chance"},{"form":"indirect","text":"invent something on the spot for me to attempt from stuff I've got down"}]
+  },
+  "skate_spot": {
+   "plain": "Saves a place to ride, its ground and whether people send you away.",
+   "full": "Saves a place to ride, its ground and whether people send you away. Use when you find somewhere to skate. Not for listing places you already saved.",
+   "asks": [{"form":"direct","text":"save the library plaza as a smooth skate spot"},{"form":"casual","text":"found a car park with rough ground and a guard chased us off"},{"form":"question","text":"can you add the Dock Street ramp?"},{"form":"indirect","text":"those stairs by the bank are perfect, I want to remember them"},{"form":"short","text":"new spot: underpass"},{"form":"direct","text":"register Harbour Walk as a place to roll, nobody bothers you"},{"form":"casual","text":"rode some buttery new tarmac behind the school today"},{"form":"indirect","text":"the shop owner on King Road shooed us away, note that place as steps"}]
+  },
+  "where_to_ride": {
+   "plain": "Lists your saved riding places by the kind of ground.",
+   "full": "Lists your saved riding places by the kind of ground. Use when you want somewhere smooth, rough, with steps or a ramp. Not for saving a new place.",
+   "asks": [{"form":"direct","text":"list my places with smooth ground"},{"form":"casual","text":"I wonder where we could find a ramp today"},{"form":"question","text":"where can I ride that has steps?"},{"form":"indirect","text":"the longboard wants somewhere silky to cruise, any ideas from my list?"},{"form":"short","text":"ramps nearby, saved?"},{"form":"direct","text":"show the rough spots I've noted"},{"form":"casual","text":"I can't remember which place had the nice flat concrete"},{"form":"indirect","text":"take us somewhere from my list with a few stairs to jump"}]
+  },
+  "turn_wheels": {
+   "plain": "Saves that you swapped a board's wheels around to wear evenly.",
+   "full": "Saves that you swapped a board's wheels around to wear evenly. Use when you rotate wheel positions. Not for noting cleaned bearings or new grip tape.",
+   "asks": [{"form":"direct","text":"note that I rotated the wheels on Blue"},{"form":"casual","text":"I moved the front wheels to the back on my cruiser"},{"form":"question","text":"can you log a wheel swap on the longboard today?"},{"form":"indirect","text":"one side was getting coned so I switched them diagonally"},{"form":"short","text":"wheels flipped round"},{"form":"direct","text":"record changing wheel positions on Shark"},{"form":"casual","text":"evened out the wear on my setup last night"},{"form":"indirect","text":"the rollers on the pintail have traded places"}]
+  },
+  "bearings": {
+   "plain": "Saves that you cleaned a board's bearings.",
+   "full": "Saves that you cleaned a board's bearings. Use when you have washed or oiled them. Not for swapping the wheels around.",
+   "asks": [{"form":"direct","text":"log cleaned bearings on Blue"},{"form":"casual","text":"I just soaked and oiled the bearings from my cruiser"},{"form":"question","text":"can you note the longboard's bearings are done?"},{"form":"indirect","text":"got all the grit out of those little metal rings on Shark"},{"form":"short","text":"bearings cleaned"},{"form":"direct","text":"record a bearing service on the pintail"},{"form":"casual","text":"my board spins forever again after the scrub I gave the insides"},{"form":"indirect","text":"that crunchy rolling noise is sorted on my deck, I washed them"}]
+  },
+  "fear": {
+   "plain": "Saves how scary a trick feels right now.",
+   "full": "Saves how scary a trick feels right now. Use when you want to note your nerves about a move. Not for putting the trick away for some weeks.",
+   "asks": [{"form":"direct","text":"set my fear of the kickflip to 7"},{"form":"casual","text":"dropping in terrifies me today, say nine"},{"form":"question","text":"can you note the heelflip only scares me a 3 now?"},{"form":"indirect","text":"my stomach turns every time I line up for the boardslide"},{"form":"short","text":"ollie nerves: two"},{"form":"direct","text":"rate how frightening the line walk turn feels, five"},{"form":"casual","text":"less jittery about the 180 than last week, about a four"},{"form":"indirect","text":"I keep chickening out of the nose manual, it's an eight"}]
+  },
+  "landing_rate": {
+   "plain": "Works out how many of your tries at a trick succeed.",
+   "full": "Works out how many of your tries at a trick succeed. Use when you wonder how consistent you are. Not for looking up individual practice days.",
+   "asks": [{"form":"direct","text":"show my kickflip landing rate"},{"form":"casual","text":"I wonder how often I actually stick the ollie"},{"form":"question","text":"what percentage of my manuals work?"},{"form":"indirect","text":"is the shove-it getting reliable, in numbers?"},{"form":"short","text":"heelflip success ratio?"},{"form":"direct","text":"calculate my hit ratio on the sit mount"},{"form":"casual","text":"feels like I miss the 180 nine times out of ten, do I"},{"form":"indirect","text":"would you bet on me pulling off a boneless, going by the odds?"}]
+  },
+  "other_foot": {
+   "plain": "Saves whether a trick also works with your other foot in front.",
+   "full": "Saves whether a trick also works with your other foot in front. Use when you try it switch or in the opposite stance. Not for saving a first-ever success.",
+   "asks": [{"form":"direct","text":"save that the ollie works switch"},{"form":"casual","text":"I tried a manual with my wrong foot forward and it was fine"},{"form":"question","text":"can you note the shove-it doesn't work goofy for me?"},{"form":"indirect","text":"leading with my right instead of my left, the 180 just falls apart"},{"form":"short","text":"switch kickflip: no"},{"form":"direct","text":"mark the cross step as working in the opposite stance"},{"form":"casual","text":"turned my feet the other way round and still did the sit mount"},{"form":"indirect","text":"turns out I'm two sided on the heelflip"}]
+  },
+  "taught": {
+   "plain": "Saves that you showed someone else how to do a trick.",
+   "full": "Saves that you showed someone else how to do a trick. Use when you taught a friend or child a move. Not for saving a dare someone gave you.",
+   "asks": [{"form":"direct","text":"save that I taught Mia the ollie"},{"form":"casual","text":"I showed my little brother how a manual goes"},{"form":"question","text":"can you note that Leo learnt the shove-it from me?"},{"form":"indirect","text":"spent an hour holding Priya's hand until she got the line walk"},{"form":"short","text":"taught Sam kickturns"},{"form":"direct","text":"record a lesson I gave Jonas on the drop knee"},{"form":"casual","text":"the neighbour's kid can do a 180 now thanks to me"},{"form":"indirect","text":"passed my heelflip secrets on to Ana today"}]
+  },
+  "clip": {
+   "plain": "Saves the video number of a clip showing a trick.",
+   "full": "Saves the video number of a clip showing a trick. Use when you filmed a move and want to find the footage. Not for saving that it worked for the first time.",
+   "asks": [{"form":"direct","text":"save clip 0412 for the kickflip"},{"form":"casual","text":"we filmed my manual, it's video 87"},{"form":"question","text":"can you note that the ollie footage is number 1530?"},{"form":"indirect","text":"Kai got the heelflip on camera, file 233"},{"form":"short","text":"shove-it, video 19"},{"form":"direct","text":"attach recording number 76 to the sit mount"},{"form":"casual","text":"there's proof of my boneless on the phone, it's 908"},{"form":"indirect","text":"so I can find it later, the 180 is at number 54 in my camera roll"}]
+  },
+  "rest_trick": {
+   "plain": "Puts a trick aside for some weeks after a bad fall.",
+   "full": "Puts a trick aside for some weeks after a bad fall. Use when you want a break from one move. Not for noting how scary it feels.",
+   "asks": [{"form":"direct","text":"rest the kickflip for three weeks"},{"form":"casual","text":"that slam shook me so I'm leaving handrails alone for a while"},{"form":"question","text":"can you shelve the heelflip for a month?"},{"form":"indirect","text":"my wrist needs time, no boardslides for six weeks"},{"form":"short","text":"pause the 180"},{"form":"direct","text":"put the drop knee on hold for two weeks"},{"form":"casual","text":"I'm not touching that boneless again until my ankle settles, say four weeks"},{"form":"indirect","text":"keep me off the sit mount till the new year"}]
+  },
+  "grip_tape": {
+   "plain": "Saves that a board got new grip tape.",
+   "full": "Saves that a board got new grip tape. Use when you replace the rough top sheet of a deck. Not for wheel swaps or bearing cleaning.",
+   "asks": [{"form":"direct","text":"save new grip tape on Blue"},{"form":"casual","text":"I just stuck fresh sandpaper stuff on my deck"},{"form":"question","text":"can you log that the cruiser got regripped today?"},{"form":"indirect","text":"the top of Shark was slippery so I redid the black surface"},{"form":"short","text":"regripped the longboard"},{"form":"direct","text":"record a griptape replacement on the pintail"},{"form":"casual","text":"peeled off the bald top layer and put on a new sheet"},{"form":"indirect","text":"my shoes stick properly again after what I did to the deck on Friday"}]
+  },
+  "dare": {
+   "plain": "Saves a trick a friend dares you to do, and by when.",
+   "full": "Saves a trick a friend dares you to do, and by when. Use when someone challenges you with a deadline. Not for saving a trick you taught someone.",
+   "asks": [{"form":"direct","text":"save a dare from Kai: kickflip by Friday"},{"form":"casual","text":"Mia bet I can't manual the whole kerb before summer"},{"form":"question","text":"can you note Leo's challenge to drop in by the 10th?"},{"form":"indirect","text":"Ana says I'm buying pizza unless I land a 180 before January ends"},{"form":"short","text":"Sam dared me"},{"form":"direct","text":"add a challenge from Jonas, heelflip within two weeks"},{"form":"casual","text":"my mates reckon I won't walk the whole line by Sunday"},{"form":"indirect","text":"I shook hands with Priya on pulling off a boneless this month"}]
+  }
+ }
+}

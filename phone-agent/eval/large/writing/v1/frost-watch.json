@@ -1,0 +1,394 @@
+{
+"about": {"plain": "Your balcony pots through winter: watering, frost nights, protective covers, and which plants go indoors or survive.", "when": "Use it when you hear frost is coming, wrap a pot, water on the balcony, carry plants indoors, or find wind damage."},
+"types": {
+"pot": {
+"holds": "One balcony pot: its name, plant, size in litres, the cold it survives and where it stands.",
+"alsoCalled": ["pot", "balcony pot", "planter", "tub", "window box", "container"],
+"asks": {
+"find": [
+{"form":"direct","text":"show all the pots on the rail"},
+{"form":"casual","text":"I can't remember how much cold the lemon tree can take"},
+{"form":"question","text":"how big is the tub with the olive?"},
+{"form":"indirect","text":"what have I got standing against the wall out there?"},
+{"form":"short","text":"lavender's limit?"},
+{"form":"direct","text":"list my balcony planters and what's in them"},
+{"form":"casual","text":"I'm wondering which container the rosemary is in"},
+{"form":"indirect","text":"before buying anything new, how crowded is the corner already?"}
+],
+"add": [
+{"form":"direct","text":"add a 10 litre pot of lavender on the floor, hardy to minus 15"},
+{"form":"casual","text":"I just bought an olive tree for the balcony"},
+{"form":"question","text":"can you put the new geranium window box on the rail?"},
+{"form":"indirect","text":"a little fig has joined us out in the corner"},
+{"form":"short","text":"new tub, bamboo"},
+{"form":"direct","text":"register a planter named Herbie with thyme by the wall"},
+{"form":"casual","text":"my sister dropped off a fuchsia that can't stand below five degrees"},
+{"form":"indirect","text":"there's one more thing to keep alive outside, a 25 litre oleander"}
+],
+"change": [
+{"form":"direct","text":"change the olive's pot size to 30 litres"},
+{"form":"casual","text":"I moved the lavender from the floor up to the rail"},
+{"form":"question","text":"can you set the fig to survive minus ten?"},
+{"form":"indirect","text":"Herbie now holds parsley instead of thyme"},
+{"form":"short","text":"fuchsia: corner now"},
+{"form":"direct","text":"rename the planter with geraniums to Red Rita"},
+{"form":"casual","text":"I looked it up and the rosemary is tougher than I thought, minus eight"},
+{"form":"indirect","text":"the bamboo stands by the wall these days"}
+]}},
+"watering": {
+"holds": "One balcony watering: which plant, on what day, how many litres and whether rain helped.",
+"alsoCalled": ["watering", "drink", "water", "soak", "can of water", "top-up"],
+"asks": {
+"find": [
+{"form":"direct","text":"show when the olive was last watered"},
+{"form":"casual","text":"I can't remember if the lavender had a drink this week"},
+{"form":"question","text":"how many litres did the oleander get on Sunday?"},
+{"form":"indirect","text":"the fig's soil is dust, how long since anyone poured something on it?"},
+{"form":"short","text":"last soak, bamboo?"},
+{"form":"direct","text":"list the waterings for November"},
+{"form":"casual","text":"I'm wondering whether the rain did the job for the geraniums"},
+{"form":"indirect","text":"did the rosemary get anything from the can lately?"}
+],
+"add": [
+{"form":"direct","text":"log 2 litres for the olive today"},
+{"form":"casual","text":"I just gave the bamboo a big drink"},
+{"form":"question","text":"can you note the lavender got half a litre with some help from the rain?"},
+{"form":"indirect","text":"the oleander looked parched so I emptied the whole can on it"},
+{"form":"short","text":"watered the fig"},
+{"form":"direct","text":"record a watering of the rosemary yesterday, one litre"},
+{"form":"casual","text":"a mild dry day, so the geraniums had a top-up this morning"},
+{"form":"indirect","text":"between the drizzle and my jug the thyme is properly moist now"}
+],
+"change": [
+{"form":"direct","text":"change the olive's watering to 3 litres"},
+{"form":"casual","text":"the bamboo got its drink yesterday, not today"},
+{"form":"question","text":"can you mark that the rain helped with the lavender?"},
+{"form":"indirect","text":"it was only a cupful really that went on the fig, not two litres"},
+{"form":"short","text":"make it 1.5"},
+{"form":"direct","text":"correct the date of the oleander's soak to Friday"},
+{"form":"casual","text":"I wrote down the geraniums but it was the fuchsia I watered"},
+{"form":"indirect","text":"no drops fell from the sky for that rosemary one, untick it"}
+],
+"delete": [
+{"form":"direct","text":"delete today's watering of the olive"},
+{"form":"casual","text":"I logged the bamboo's drink twice"},
+{"form":"question","text":"can you remove the last lavender watering?"},
+{"form":"indirect","text":"I never got out there with the can for the fig, take that back"},
+{"form":"short","text":"scrap that soak"},
+{"form":"direct","text":"erase the 4 litre entry for the oleander"},
+{"form":"casual","text":"my flatmate says she didn't water the thyme after all"},
+{"form":"indirect","text":"that line about pouring water on the rosemary shouldn't exist"}
+]}},
+"frost_night": {
+"holds": "One frost night: the date, the lowest temperature and any damage.",
+"alsoCalled": ["frost night", "freeze", "frost", "cold night", "cold snap", "ground frost"],
+"asks": {
+"find": [
+{"form":"direct","text":"show this winter's frost nights"},
+{"form":"casual","text":"I can't remember when it dropped to minus nine"},
+{"form":"question","text":"how cold did it get on January 12th?"},
+{"form":"indirect","text":"which night was it that blackened the geraniums?"},
+{"form":"short","text":"freezes so far?"},
+{"form":"direct","text":"list every cold snap with damage noted"},
+{"form":"casual","text":"I'm wondering how many times it has gone below zero since November"},
+{"form":"indirect","text":"what did I write down about that bitter night last week?"}
+],
+"add": [
+{"form":"direct","text":"log a frost night, minus 4 yesterday"},
+{"form":"casual","text":"it froze hard last night and the fuchsia's tips are black"},
+{"form":"question","text":"can you note that it hit minus seven on Sunday?"},
+{"form":"indirect","text":"there was ice on everything this morning, the thermometer showed minus two"},
+{"form":"short","text":"minus 5 overnight"},
+{"form":"direct","text":"record a cold snap on December 3rd, no damage"},
+{"form":"casual","text":"the first freeze of the season arrived, down to minus one"},
+{"form":"indirect","text":"woke up to a white balcony and limp leaves on the lemon"}
+],
+"change": [
+{"form":"direct","text":"change last night's lowest to minus 6"},
+{"form":"casual","text":"that freeze was on Tuesday, not Monday"},
+{"form":"question","text":"can you add cracked pot to the damage for January 12th?"},
+{"form":"indirect","text":"it turns out the olive's leaves did suffer that night, update it"},
+{"form":"short","text":"actually minus 3"},
+{"form":"direct","text":"correct the damage on the December cold snap to none"},
+{"form":"casual","text":"the weather station says it was colder than I wrote, minus eight"},
+{"form":"indirect","text":"the harm from Sunday's chill was to the fig, not the lemon"}
+],
+"delete": [
+{"form":"direct","text":"delete yesterday's frost night"},
+{"form":"casual","text":"I logged that freeze twice"},
+{"form":"question","text":"can you remove the entry for December 3rd?"},
+{"form":"indirect","text":"it never actually went below zero that night, I misread the gauge"},
+{"form":"short","text":"scrap that freeze"},
+{"form":"direct","text":"erase the cold snap recorded on Monday"},
+{"form":"casual","text":"that minus ten was a test entry my son typed in"},
+{"form":"indirect","text":"the white stuff I reported was only dew, take it out"}
+]}},
+"cover": {
+"holds": "One winter cover: its name, material and which pots it fits.",
+"alsoCalled": ["cover", "fleece", "bubble wrap", "jute sack", "straw mat", "frost blanket", "protection box"],
+"asks": {
+"find": [
+{"form":"direct","text":"show all my winter covers"},
+{"form":"casual","text":"I can't remember whether I own any jute sacks"},
+{"form":"question","text":"which fleece fits the olive tub?"},
+{"form":"indirect","text":"what have I got in the cellar that would go round a 30 litre pot?"},
+{"form":"short","text":"any bubble wrap?"},
+{"form":"direct","text":"list the protective materials I have and their sizes"},
+{"form":"casual","text":"I'm wondering what the big green hood was meant to fit"},
+{"form":"indirect","text":"before I order more, how much frost gear is already mine?"}
+],
+"add": [
+{"form":"direct","text":"add a fleece called Big White that fits the olive"},
+{"form":"casual","text":"I just picked up two jute sacks at the garden centre"},
+{"form":"question","text":"can you put a roll of bubble wrap on the list of covers?"},
+{"form":"indirect","text":"I kept a sturdy styrofoam crate that the lavender tub sits neatly inside"},
+{"form":"short","text":"new straw mat"},
+{"form":"direct","text":"register a frost blanket for the small herb pots"},
+{"form":"casual","text":"Mum sewed me a fleece hood for the fig"},
+{"form":"indirect","text":"there's a bale of straw now for tucking round the window boxes"}
+],
+"change": [
+{"form":"direct","text":"change Big White so it fits the oleander"},
+{"form":"casual","text":"that sack is really hessian jute, I had it down as fleece"},
+{"form":"question","text":"can you rename the bubble wrap roll to Poppy?"},
+{"form":"indirect","text":"the crate turned out too tight for the lavender but right for the thyme"},
+{"form":"short","text":"fits fig now"},
+{"form":"direct","text":"update the material of the herb hood to straw"},
+{"form":"casual","text":"I cut the frost blanket in half, so it only suits small tubs"},
+{"form":"indirect","text":"Mum's sewing needs a better label, call it Fig Pyjamas"}
+],
+"delete": [
+{"form":"direct","text":"delete the torn fleece from my covers"},
+{"form":"casual","text":"the bubble wrap fell apart and went in the bin"},
+{"form":"question","text":"can you remove the jute sack called Old Brown?"},
+{"form":"indirect","text":"the straw got mouldy so I no longer have it"},
+{"form":"short","text":"toss the box"},
+{"form":"direct","text":"erase the duplicate frost blanket entry"},
+{"form":"casual","text":"I gave Big White to the neighbour to keep"},
+{"form":"indirect","text":"that crate broke into bits and won't be sheltering anything again"}
+]}}
+},
+"tools": {
+"bring_in": {
+"plain": "Lists the pots that would not survive the coming night's cold.",
+"full": "Lists the pots that would not survive the coming night's cold. Use when a cold night is forecast and you wonder what to rescue. Not for saving that a pot has moved indoors.",
+"asks": [
+{"form":"direct","text":"show what to bring in tonight for minus 3"},
+{"form":"casual","text":"the forecast says minus six and I'm wondering what's at risk"},
+{"form":"question","text":"which pots won't cope if it drops to zero?"},
+{"form":"indirect","text":"it's going to be bitter later, who needs rescuing?"},
+{"form":"short","text":"anything in danger?"},
+{"form":"direct","text":"list the plants that can't stay out this evening"},
+{"form":"casual","text":"the weather app just warned of a freeze and I'm worried about my balcony"},
+{"form":"indirect","text":"before bed, what should I carry through the door if it gets to minus two?"}
+]},
+"wrap": {
+"plain": "Saves that a pot was wrapped in a cover for the cold.",
+"full": "Saves that a pot was wrapped in a cover for the cold. Use when you have just put fleece, wrap or straw round a pot. Not for taking the cover off again.",
+"asks": [
+{"form":"direct","text":"wrap the olive in Big White"},
+{"form":"casual","text":"I just bundled the fig up in bubble wrap"},
+{"form":"question","text":"can you note the lavender has jute round it now?"},
+{"form":"indirect","text":"the oleander's got its winter coat on"},
+{"form":"short","text":"fleece on lemon"},
+{"form":"direct","text":"record straw tucked around the thyme planter"},
+{"form":"casual","text":"the bamboo is snug inside its sack as of tonight"},
+{"form":"indirect","text":"I swaddled the rosemary against the cold"}
+]},
+"unwrap": {
+"plain": "Saves that a pot's winter cover was taken off.",
+"full": "Saves that a pot's winter cover was taken off. Use when you have just removed the fleece or wrap. Not for saving that a pot is back outside after being indoors.",
+"asks": [
+{"form":"direct","text":"unwrap the olive"},
+{"form":"casual","text":"it's mild today so I pulled the fleece off the fig"},
+{"form":"question","text":"can you note that the lavender is out of its jute?"},
+{"form":"indirect","text":"the oleander can breathe again, its coat is in the cellar"},
+{"form":"short","text":"lemon's cover off"},
+{"form":"direct","text":"record removing the bubble wrap from the bamboo"},
+{"form":"casual","text":"I peeled all that straw away from the thyme this morning"},
+{"form":"indirect","text":"the rosemary is bare to the spring sun now"}
+]},
+"went_inside": {
+"plain": "Saves that a pot is spending the winter indoors, and where.",
+"full": "Saves that a pot is spending the winter indoors, and where. Use when you have carried a pot inside. Not for listing which pots are at risk tonight.",
+"asks": [
+{"form":"direct","text":"log that the lemon moved into the stairwell"},
+{"form":"casual","text":"I just hauled the oleander down to the cellar"},
+{"form":"question","text":"can you note the fuchsia is in the bedroom for winter?"},
+{"form":"indirect","text":"the olive will sit out the cold months by the hallway window"},
+{"form":"short","text":"geraniums now indoors"},
+{"form":"direct","text":"record moving the fig into the garage on Saturday"},
+{"form":"casual","text":"the chilli is on the kitchen sill until spring"},
+{"form":"indirect","text":"Herbie is overwintering somewhere warm, the laundry room"}
+]},
+"back_out": {
+"plain": "Saves that a pot is outside again after the winter.",
+"full": "Saves that a pot is outside again after the winter. Use when you carry an overwintered pot back to the balcony. Not for taking a cover off a pot that stayed out.",
+"asks": [
+{"form":"direct","text":"put the lemon back on the balcony"},
+{"form":"casual","text":"I just carried the oleander up from the cellar and out into the air"},
+{"form":"question","text":"can you note the fuchsia went outside again today?"},
+{"form":"indirect","text":"spring is here and the olive has left the hallway for fresh air"},
+{"form":"short","text":"geraniums outside again"},
+{"form":"direct","text":"record the fig returning outdoors on April 20th"},
+{"form":"casual","text":"the chilli's indoor holiday is over, it's on the rail"},
+{"form":"indirect","text":"Herbie is enjoying the open sky once more"}
+]},
+"harden": {
+"plain": "Plans how many hours a day a young plant may stay outside while adjusting.",
+"full": "Plans how many hours a day a young plant may stay outside while adjusting. Use when seedlings need to get used to outdoor cold gradually. Not for counting the sunshine a spot gets.",
+"asks": [
+{"form":"direct","text":"plan a 10 day hardening off for the tomato seedlings"},
+{"form":"casual","text":"my baby peppers have only ever known the windowsill"},
+{"form":"question","text":"how long can the young basil stay out today?"},
+{"form":"indirect","text":"I don't want the seedlings to get a shock when they move outside"},
+{"form":"short","text":"toughen up courgettes"},
+{"form":"direct","text":"make a schedule to acclimatise the new cucumber over a week"},
+{"form":"casual","text":"the little zinnias are ready to start meeting the fresh air"},
+{"form":"indirect","text":"ease my indoor-raised chillies into the real world across 14 days"}
+]},
+"last_frost": {
+"plain": "Shows when the last frost fell in earlier years.",
+"full": "Shows when the last frost fell in earlier years. Use when you wonder how late freezing usually goes. Not for advice about waiting out the Ice Saints.",
+"asks": [
+{"form":"direct","text":"show the last frost dates from earlier years"},
+{"form":"casual","text":"I'm wondering how late it froze last spring"},
+{"form":"question","text":"when was the final freeze in previous years?"},
+{"form":"indirect","text":"how far into April has the cold lingered before?"},
+{"form":"short","text":"latest frost ever?"},
+{"form":"direct","text":"look up when spring became frost free in the past"},
+{"form":"casual","text":"I can't remember if we ever had ice in May here"},
+{"form":"indirect","text":"history says winter really ends on roughly which day?"}
+]},
+"ice_saints": {
+"plain": "Says whether to wait for the mid-May Ice Saints before putting tender plants out.",
+"full": "Says whether to wait for the mid-May Ice Saints before putting tender plants out. Use when it is spring and you are tempted to plant out. Not for looking up past last frost dates.",
+"asks": [
+{"form":"direct","text":"check whether I should wait for the Ice Saints"},
+{"form":"casual","text":"it's early May, lovely and warm, and I'm itching to set the tomatoes out"},
+{"form":"question","text":"is it safe to plant the geraniums yet or should I hold off?"},
+{"form":"indirect","text":"gran always said nothing tender goes out before mid-May, does that apply now?"},
+{"form":"short","text":"wait or not?"},
+{"form":"direct","text":"tell me if the cold saints have passed"},
+{"form":"casual","text":"the garden centre is full of bedding plants and I'm not sure it's time"},
+{"form":"indirect","text":"could one more spring cold spell still catch my seedlings?"}
+]},
+"blown_over": {
+"plain": "Saves that the wind knocked a pot down, and whether it broke.",
+"full": "Saves that the wind knocked a pot down, and whether it broke. Use when you find a pot toppled after a gust or storm. Not for a plant that was killed by frost.",
+"asks": [
+{"form":"direct","text":"log that the bamboo blew over, not broken"},
+{"form":"casual","text":"the storm tipped the olive and the pot cracked"},
+{"form":"question","text":"can you note that the geranium box got knocked down last night?"},
+{"form":"indirect","text":"there's soil all over the balcony and Herbie lies in pieces after that gale"},
+{"form":"short","text":"lavender toppled"},
+{"form":"direct","text":"record wind damage to the fig's tub yesterday"},
+{"form":"casual","text":"I came out to find the rosemary on its side again"},
+{"form":"indirect","text":"that gust smashed the terracotta with the thyme"}
+]},
+"balcony_load": {
+"plain": "Adds up the weight of all pots with wet soil against what the balcony can carry.",
+"full": "Adds up the weight of all pots with wet soil against what the balcony can carry. Use when you worry the balcony is overloaded. Not for listing individual pots.",
+"asks": [
+{"form":"direct","text":"check the balcony load against a 300 kilo limit"},
+{"form":"casual","text":"I keep buying tubs and I'm wondering if the floor can take it"},
+{"form":"question","text":"how heavy is everything out there when soaked?"},
+{"form":"indirect","text":"the landlord says 200 kilos maximum, am I under?"},
+{"form":"short","text":"too heavy yet?"},
+{"form":"direct","text":"total up the weight of all my wet planters"},
+{"form":"casual","text":"I'm nervous the whole thing might sag with that new olive"},
+{"form":"indirect","text":"is there any risk of my plants ending up downstairs, slab and all?"}
+]},
+"saucers": {
+"plain": "Saves that water under the pots was poured away so it cannot freeze.",
+"full": "Saves that water under the pots was poured away so it cannot freeze. Use when you have emptied the saucers. Not for recording water running down to the neighbour.",
+"asks": [
+{"form":"direct","text":"log that I emptied the saucers today"},
+{"form":"casual","text":"I just tipped out all the standing water under the pots"},
+{"form":"question","text":"can you note the dishes underneath were drained yesterday?"},
+{"form":"indirect","text":"nothing is left sitting under the tubs to turn into ice"},
+{"form":"short","text":"saucers done"},
+{"form":"direct","text":"record draining the trays beneath the planters"},
+{"form":"casual","text":"I went round pouring off the puddles before tonight's freeze"},
+{"form":"indirect","text":"the little plates are all dry again, tick that off"}
+]},
+"survivors": {
+"plain": "Lists the pots still alive after a winter.",
+"full": "Lists the pots still alive after a winter. Use when you wonder which plants came through the cold. Not for removing a pot whose plant froze.",
+"asks": [
+{"form":"direct","text":"show which pots survived last winter"},
+{"form":"casual","text":"I'm wondering what has actually come through since November"},
+{"form":"question","text":"who made it through 2024?"},
+{"form":"indirect","text":"which of them have proved tough enough to trust outside again?"},
+{"form":"short","text":"winter survivors?"},
+{"form":"direct","text":"list the plants that lived past the cold season"},
+{"form":"casual","text":"I can't remember whether the fig pulled through the year before"},
+{"form":"indirect","text":"give me the roll call of the hardy ones that are still breathing"}
+]},
+"sun_hours": {
+"plain": "Saves how many hours of sun a spot on the balcony gets.",
+"full": "Saves how many hours of sun a spot on the balcony gets. Use when you have watched how long the sun lands somewhere. Not for planning hours outdoors for young plants.",
+"asks": [
+{"form":"direct","text":"save six hours of sun for the rail"},
+{"form":"casual","text":"I watched the corner today and it only got light for two hours"},
+{"form":"question","text":"can you note that the floor gets four hours of sunshine?"},
+{"form":"indirect","text":"by the wall it's bright from noon until five, so five"},
+{"form":"short","text":"corner: one hour"},
+{"form":"direct","text":"record 7.5 hours of sunlight on the railing"},
+{"form":"casual","text":"the shadow from next door means the floor had barely three"},
+{"form":"indirect","text":"that spot against the bricks bakes for eight hours"}
+]},
+"candle": {
+"plain": "Saves that a candle under a clay pot warmed the corner for a while.",
+"full": "Saves that a candle under a clay pot warmed the corner for a while. Use when you have lit the makeshift heater on a cold night. Not for wrapping a pot in a cover.",
+"asks": [
+{"form":"direct","text":"log the candle heater for 180 minutes"},
+{"form":"casual","text":"I lit a tea light under the upturned clay pot"},
+{"form":"question","text":"can you note the little heater burned four hours last night?"},
+{"form":"indirect","text":"there was a flame keeping the corner from freezing for about ninety minutes"},
+{"form":"short","text":"candle lit, 2 hours"},
+{"form":"direct","text":"record yesterday's terracotta warmer, 240 minutes"},
+{"form":"casual","text":"my homemade stove is glowing out there for the evening, roughly an hour"},
+{"form":"indirect","text":"gave the tender ones some gentle heat from a wick for 45 minutes"}
+]},
+"dripped": {
+"plain": "Saves that water from your pots ran down to the balcony below.",
+"full": "Saves that water from your pots ran down to the balcony below. Use when it drips on the neighbour or they complain. Not for noting that saucers were emptied.",
+"asks": [
+{"form":"direct","text":"log that water dripped downstairs today"},
+{"form":"casual","text":"Mrs Kaya just knocked, her washing got splashed from my pots"},
+{"form":"question","text":"can you note that I overdid it and it ran onto the balcony below?"},
+{"form":"indirect","text":"the man underneath got an unwanted shower, though he didn't moan"},
+{"form":"short","text":"neighbour complained again"},
+{"form":"direct","text":"record an overflow onto the flat beneath on Sunday"},
+{"form":"casual","text":"I heard it pattering on their table while I was pouring"},
+{"form":"indirect","text":"an apology is owed downstairs for the trickle from my geraniums"}
+]},
+"frozen_dead": {
+"plain": "Removes a pot whose plant was killed by frost, keeping how cold it was.",
+"full": "Removes a pot whose plant was killed by frost, keeping how cold it was. Use when a plant has frozen to death. Not for listing the ones that survived.",
+"asks": [
+{"form":"direct","text":"mark the fuchsia as frozen to death at minus 6"},
+{"form":"casual","text":"the lemon didn't survive last night, it's mush"},
+{"form":"question","text":"can you take the basil off the list, the frost got it?"},
+{"form":"indirect","text":"minus nine was too much for the oleander, it's brown right through"},
+{"form":"short","text":"geranium froze, gone"},
+{"form":"direct","text":"remove the chilli pot, killed by the cold"},
+{"form":"casual","text":"I scratched the fig's bark and it's dead all the way from that freeze"},
+{"form":"indirect","text":"winter has claimed Herbie for good"}
+]},
+"free_covers": {
+"plain": "Lists the winter covers not currently around any pot.",
+"full": "Lists the winter covers not currently around any pot. Use when you need something spare to protect another pot. Not for saving that you wrapped one.",
+"asks": [
+{"form":"direct","text":"show which covers are left"},
+{"form":"casual","text":"I'm wondering if anything spare is around for the fig"},
+{"form":"question","text":"is there an unused fleece?"},
+{"form":"indirect","text":"one more plant needs protecting and I don't know what's still lying idle"},
+{"form":"short","text":"spare wraps?"},
+{"form":"direct","text":"list the protection not yet in use"},
+{"form":"casual","text":"I can't remember whether every sack is already round something"},
+{"form":"indirect","text":"what's still folded in the cellar doing nothing?"}
+]}
+}
+}

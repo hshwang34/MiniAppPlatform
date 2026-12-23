@@ -1,0 +1,415 @@
+{
+  "about": {"plain": "Home appliances, repair jobs, past repairs, tradespeople, quotes, fuses, spare part sizes, leaks and makeshift fixes.", "when": "Use it when you find something broken, need a plumber or electrician, hunt for a fuse, check a guarantee or catch a drip."},
+  "types": {
+    "appliance": {
+      "holds": "One appliance: its name, room, model, purchase date and when the guarantee ends.",
+      "alsoCalled": ["appliance", "machine", "device", "washing machine", "fridge", "dishwasher", "boiler", "oven"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show me the dishwasher details"},
+          {"form": "casual", "text": "I'm on the phone with support and they want the model number of the fridge"},
+          {"form": "question", "text": "when did we buy the washing machine?"},
+          {"form": "indirect", "text": "the shop is asking how old the thing that washes our plates is"},
+          {"form": "short", "text": "boiler model number?"},
+          {"form": "direct", "text": "list the machines we have in the kitchen"},
+          {"form": "casual", "text": "I can't remember which oven we ended up getting"},
+          {"form": "indirect", "text": "I need the exact type before ordering a new seal for the cold box"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a Bosch dishwasher in the kitchen, bought today"},
+          {"form": "casual", "text": "we just got a new tumble dryer for the basement"},
+          {"form": "question", "text": "can you note down our new fridge, a Samsung?"},
+          {"form": "indirect", "text": "the delivery guys left and there's a shiny new cooker in the kitchen"},
+          {"form": "short", "text": "new freezer, garage"},
+          {"form": "direct", "text": "register this device: Dyson vacuum, two year guarantee"},
+          {"form": "casual", "text": "picked up a microwave yesterday, guarantee runs until December 2028"},
+          {"form": "indirect", "text": "I want the receipt details of my new coffee machine kept somewhere"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the boiler's guarantee date to May 2029"},
+          {"form": "casual", "text": "we moved the freezer down to the cellar"},
+          {"form": "question", "text": "could you fix the model number on the washing machine to WAX32?"},
+          {"form": "indirect", "text": "I paid for three extra years of cover on the oven"},
+          {"form": "short", "text": "dryer's upstairs now"},
+          {"form": "direct", "text": "update the purchase date of the fridge to 3 March 2024"},
+          {"form": "casual", "text": "turns out the dishwasher was bought in June, not July"},
+          {"form": "indirect", "text": "the sticker on the back shows a different type than what we wrote down for the TV"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the old toaster from the appliances"},
+          {"form": "casual", "text": "we took the broken microwave to the dump"},
+          {"form": "question", "text": "can you remove the dryer we sold?"},
+          {"form": "indirect", "text": "the old cold box went away with the delivery men"},
+          {"form": "short", "text": "scrap that freezer"},
+          {"form": "direct", "text": "take the space heater off our list of devices"},
+          {"form": "casual", "text": "gave the old washing machine to my cousin"},
+          {"form": "indirect", "text": "no need to keep details of the coffee maker we threw out"}
+        ]
+      }
+    },
+    "job": {
+      "holds": "One house job: what needs doing, the room, whether it is urgent and whether it is open, waiting or done.",
+      "alsoCalled": ["house job", "task", "to-do", "thing to fix", "broken thing", "fix", "problem"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show all open repair jobs"},
+          {"form": "casual", "text": "I wonder what's still broken in the bathroom"},
+          {"form": "question", "text": "is anything urgent on the to-do list at home?"},
+          {"form": "indirect", "text": "my dad is visiting with his toolbox and asks what needs doing"},
+          {"form": "short", "text": "kitchen jobs?"},
+          {"form": "direct", "text": "list the problems that are still waiting"},
+          {"form": "casual", "text": "did I ever write down that squeaky door"},
+          {"form": "indirect", "text": "we have a free Saturday and I want to see everything that's falling apart"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a job: fix the dripping tap in the kitchen"},
+          {"form": "casual", "text": "the bedroom blind just fell down"},
+          {"form": "question", "text": "can you put the loose stair rail on the list as urgent?"},
+          {"form": "indirect", "text": "the toilet keeps running all night and someone has to deal with it"},
+          {"form": "short", "text": "bulb's out, hallway"},
+          {"form": "direct", "text": "note a new thing to fix, cracked tile by the shower"},
+          {"form": "casual", "text": "the window in the office won't close anymore"},
+          {"form": "indirect", "text": "don't let me forget that the fence panel is hanging off"}
+        ],
+        "change": [
+          {"form": "direct", "text": "mark the gutter job as urgent"},
+          {"form": "casual", "text": "that squeaky door isn't really pressing anymore"},
+          {"form": "question", "text": "can you set the shower job back to open?"},
+          {"form": "indirect", "text": "the dripping tap has got much worse and can't wait now"},
+          {"form": "short", "text": "it's the attic, actually"},
+          {"form": "direct", "text": "rename the fence task to replace two fence panels"},
+          {"form": "casual", "text": "we're now waiting on the landlord about the broken window"},
+          {"form": "indirect", "text": "I wrote bathroom for that loose handle but it's in the toilet upstairs"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the job about the hallway paint"},
+          {"form": "casual", "text": "we decided not to bother with the shed door"},
+          {"form": "question", "text": "can you remove the duplicate tap entry?"},
+          {"form": "indirect", "text": "the landlord says the damp patch is not our problem anymore, so forget it"},
+          {"form": "short", "text": "drop that one"},
+          {"form": "direct", "text": "erase the blind task from the to-do list"},
+          {"form": "casual", "text": "I added the wobbly shelf twice by mistake"},
+          {"form": "indirect", "text": "we're knocking that wall down anyway, so the hole in it no longer matters"}
+        ]
+      }
+    },
+    "repair": {
+      "holds": "One past repair: the thing, the day, how it was fixed, what it cost and who did it.",
+      "alsoCalled": ["past repair", "repair", "service visit", "fix history", "call-out"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the repair history of the boiler"},
+          {"form": "casual", "text": "I can't remember how we fixed the toilet last time"},
+          {"form": "question", "text": "how much did the washing machine repair cost?"},
+          {"form": "indirect", "text": "the same drip is back and I'd love to know what worked before"},
+          {"form": "short", "text": "who fixed it?"},
+          {"form": "direct", "text": "list all the call-outs we paid for this year"},
+          {"form": "casual", "text": "wondering when someone last looked at the roof"},
+          {"form": "indirect", "text": "the plumber claims he has never been here and I doubt it"}
+        ],
+        "add": [
+          {"form": "direct", "text": "log a repair: dishwasher, new pump, 140 euros, done by Marco"},
+          {"form": "casual", "text": "I replaced the toilet seal myself this morning, cost eight euros"},
+          {"form": "question", "text": "can you record that the electrician rewired the hall light yesterday?"},
+          {"form": "indirect", "text": "the man just left, the heating works again and I'm 220 poorer"},
+          {"form": "short", "text": "roofer, 300, paid"},
+          {"form": "direct", "text": "write down how we unblocked the sink, soda and boiling water"},
+          {"form": "casual", "text": "last Tuesday Sam glued the drawer front back on"},
+          {"form": "indirect", "text": "I want a record of what that boiler service set us back"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the cost of the boiler repair to 185"},
+          {"form": "casual", "text": "the final invoice for the roof was actually 450"},
+          {"form": "question", "text": "can you correct who did the oven repair to Lena?"},
+          {"form": "indirect", "text": "I put the wrong date on the day the dishwasher got its new pump"},
+          {"form": "short", "text": "make that 90"},
+          {"form": "direct", "text": "update the call-out from 4 May with replaced the valve"},
+          {"form": "casual", "text": "turns out they swapped the thermostat, not the fuse, on that old heater fix"},
+          {"form": "indirect", "text": "the refund means the washer fix only set us back fifty"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the repair record for the old toaster"},
+          {"form": "casual", "text": "I logged the sink unblocking twice"},
+          {"form": "question", "text": "can you erase yesterday's repair entry?"},
+          {"form": "indirect", "text": "that visit never happened, the guy cancelled, but it's written as done"},
+          {"form": "short", "text": "remove that fix"},
+          {"form": "direct", "text": "wipe the 2022 roof call-out from the history"},
+          {"form": "casual", "text": "the boiler service I noted was for my mum's flat, not ours"},
+          {"form": "indirect", "text": "one of the past fixes is just a test I typed in"}
+        ]
+      }
+    },
+    "handyman": {
+      "holds": "One tradesperson: their name, trade, star rating and hourly rate.",
+      "alsoCalled": ["tradesperson", "handyman", "plumber", "electrician", "roofer", "painter", "carpenter"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "find a plumber in my contacts for the house"},
+          {"form": "casual", "text": "I can't remember the name of that good electrician"},
+          {"form": "question", "text": "what does our roofer charge per hour?"},
+          {"form": "indirect", "text": "water is coming through the ceiling, who do we usually call?"},
+          {"form": "short", "text": "best rated painter?"},
+          {"form": "direct", "text": "show every handyman with at least four stars"},
+          {"form": "casual", "text": "wondering if we know anyone who builds shelves"},
+          {"form": "indirect", "text": "the sockets are sparking and I need somebody qualified"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add Marco, plumber, 55 an hour"},
+          {"form": "casual", "text": "our neighbour recommended a great carpenter called Jonas"},
+          {"form": "question", "text": "can you save Priya as our electrician?"},
+          {"form": "indirect", "text": "I met a woman who does roofs and want to keep her for later"},
+          {"form": "short", "text": "new painter, Luis"},
+          {"form": "direct", "text": "record a handyman named Otto with five stars"},
+          {"form": "casual", "text": "the guy who hung our door was brilliant, he's called Ben"},
+          {"form": "indirect", "text": "next time the pipes burst I want Rita's name and rate at hand"}
+        ],
+        "change": [
+          {"form": "direct", "text": "give Marco two stars"},
+          {"form": "casual", "text": "Priya put her hourly rate up to 70"},
+          {"form": "question", "text": "can you change Jonas to painter?"},
+          {"form": "indirect", "text": "after that sloppy job I think much less of Luis, make it one star"},
+          {"form": "short", "text": "Otto charges 45"},
+          {"form": "direct", "text": "update the roofer's name to Anna Berg"},
+          {"form": "casual", "text": "Ben was so good today he deserves five stars"},
+          {"form": "indirect", "text": "the electrician's prices went up since we last wrote them down"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the plumber called Dave"},
+          {"form": "casual", "text": "our old painter has retired"},
+          {"form": "question", "text": "can you remove Luis from the tradespeople?"},
+          {"form": "indirect", "text": "that man overcharged us and I never want to call him again, take him out"},
+          {"form": "short", "text": "forget that roofer"},
+          {"form": "direct", "text": "erase Rita's handyman entry"},
+          {"form": "casual", "text": "Jonas moved abroad so we won't be hiring him"},
+          {"form": "indirect", "text": "the electrician's business closed down, no point keeping the name"}
+        ]
+      }
+    }
+  },
+  "tools": {
+    "wait_for_part": {
+      "plain": "Marks a house job as stuck until a spare part arrives, with the expected date.",
+      "full": "Marks a house job as stuck until a spare part arrives, with the expected date. Use when you ordered or need a part before the repair can go on. Not for recording that the part has arrived.",
+      "asks": [
+        {"form": "direct", "text": "the dishwasher job is waiting for a pump, due Friday"},
+        {"form": "casual", "text": "I just ordered a new hinge for the cupboard"},
+        {"form": "question", "text": "can you put the shower on hold until the valve comes next week?"},
+        {"form": "indirect", "text": "I can't finish the toilet until the shop gets that rubber ring in"},
+        {"form": "short", "text": "part's on order"},
+        {"form": "direct", "text": "mark the oven repair as stuck pending a heating element"},
+        {"form": "casual", "text": "the handle for the window is back-ordered until January"},
+        {"form": "indirect", "text": "nothing can happen with the boiler before the post brings the gasket"}
+      ]
+    },
+    "part_here": {
+      "plain": "Records that an ordered spare part has arrived, so the waiting job can go on.",
+      "full": "Records that an ordered spare part has arrived, so the waiting job can go on. Use when the delivery for a repair turns up. Not for ordering a part or putting a job on hold.",
+      "asks": [
+        {"form": "direct", "text": "the dishwasher pump has arrived"},
+        {"form": "casual", "text": "the postman just brought the hinge"},
+        {"form": "question", "text": "can you tick off that the valve got delivered?"},
+        {"form": "indirect", "text": "there's a parcel on the mat with the thing for the oven"},
+        {"form": "short", "text": "gasket's here"},
+        {"form": "direct", "text": "note delivery of the new window handle"},
+        {"form": "casual", "text": "picked up the heating element from the shop"},
+        {"form": "indirect", "text": "the rubber ring we were waiting on finally turned up"}
+      ]
+    },
+    "next_job": {
+      "plain": "Picks which open repair job to do now, by urgency and the minutes you have.",
+      "full": "Picks which open repair job to do now, by urgency and the minutes you have. Use when you have some time and want to fix something. Not for marking a job as finished.",
+      "asks": [
+        {"form": "direct", "text": "pick me a repair for the next thirty minutes"},
+        {"form": "casual", "text": "I wonder which broken thing I should tackle first"},
+        {"form": "question", "text": "what should I fix next?"},
+        {"form": "indirect", "text": "I have the screwdriver out and an hour before dinner"},
+        {"form": "short", "text": "next fix?"},
+        {"form": "direct", "text": "suggest a quick house job I can finish before lunch"},
+        {"form": "casual", "text": "not sure what's most pressing around the house with my free afternoon"},
+        {"form": "indirect", "text": "feeling handy for once, where do I start?"}
+      ]
+    },
+    "job_done": {
+      "plain": "Ticks off an open house job as finished, with the day.",
+      "full": "Ticks off an open house job as finished, with the day. Use when you have just fixed something that was on the list. Not for choosing which job to do next.",
+      "asks": [
+        {"form": "direct", "text": "mark the dripping tap job as done"},
+        {"form": "casual", "text": "I finally fixed the squeaky door"},
+        {"form": "question", "text": "can you tick off the stair rail?"},
+        {"form": "indirect", "text": "the toilet has stopped running after my tinkering, cross it out"},
+        {"form": "short", "text": "gutter's sorted"},
+        {"form": "direct", "text": "close the blind task, finished yesterday"},
+        {"form": "casual", "text": "the fence panel is back up as of this morning"},
+        {"form": "indirect", "text": "one less thing hanging over me, the window shuts properly now"}
+      ]
+    },
+    "still_covered": {
+      "plain": "Says whether an appliance is still under guarantee.",
+      "full": "Says whether an appliance is still under guarantee. Use when something stops working and you wonder if the repair is free. Not for finding which fuse or size belongs to it.",
+      "asks": [
+        {"form": "direct", "text": "check the guarantee on the dishwasher"},
+        {"form": "casual", "text": "the fridge died and I wonder if we'd have to pay"},
+        {"form": "question", "text": "is the washing machine still under warranty?"},
+        {"form": "indirect", "text": "the oven packed up, can we send it back to the maker for free?"},
+        {"form": "short", "text": "dryer still covered?"},
+        {"form": "direct", "text": "tell me if the boiler's warranty has run out"},
+        {"form": "casual", "text": "not sure the microwave is too old to claim on"},
+        {"form": "indirect", "text": "before I pay someone, would the manufacturer fix the TV?"}
+      ]
+    },
+    "set_fuse": {
+      "plain": "Saves which rooms or appliances a numbered fuse switches off.",
+      "full": "Saves which rooms or appliances a numbered fuse switches off. Use when you flip a breaker and see what goes dark. Not for looking up the fuse for a room.",
+      "asks": [
+        {"form": "direct", "text": "fuse 7 switches off the kitchen sockets"},
+        {"form": "casual", "text": "I flipped number three and the bathroom went dark"},
+        {"form": "question", "text": "can you label breaker 12 as the washing machine?"},
+        {"form": "indirect", "text": "when I pull the fifth switch in the box, the whole upstairs dies"},
+        {"form": "short", "text": "nine is bedroom"},
+        {"form": "direct", "text": "record circuit 2 for the oven"},
+        {"form": "casual", "text": "turns out the garage lights hang on number 14"},
+        {"form": "indirect", "text": "I'm at the electrical panel noting that the first one kills the hallway"}
+      ]
+    },
+    "which_fuse": {
+      "plain": "Tells which fuse belongs to a room or an appliance.",
+      "full": "Tells which fuse belongs to a room or an appliance. Use when you need to cut the power or something just tripped. Not for saving what a fuse switches off.",
+      "asks": [
+        {"form": "direct", "text": "find the fuse for the kitchen"},
+        {"form": "casual", "text": "I wonder which breaker the oven is on"},
+        {"form": "question", "text": "which fuse is the bathroom?"},
+        {"form": "indirect", "text": "I want to change a light in the bedroom without getting zapped"},
+        {"form": "short", "text": "garage breaker number?"},
+        {"form": "direct", "text": "tell me what switch to flip for the dishwasher"},
+        {"form": "casual", "text": "the office went dark and I don't know which one to reset"},
+        {"form": "indirect", "text": "standing at the panel, need to kill power to the hallway"}
+      ]
+    },
+    "save_size": {
+      "plain": "Saves which screw, bulb, washer or battery size fits something.",
+      "full": "Saves which screw, bulb, washer or battery size fits something. Use when you find out what part size goes where. Not for looking up a size you saved before.",
+      "asks": [
+        {"form": "direct", "text": "save that the hallway lamp takes an E14 bulb"},
+        {"form": "casual", "text": "the smoke alarm needed a 9 volt battery, I just swapped it"},
+        {"form": "question", "text": "can you remember that the tap washer is half inch?"},
+        {"form": "indirect", "text": "finally worked out the thread for the chair leg, it's M6, keep that"},
+        {"form": "short", "text": "remote takes AAA"},
+        {"form": "direct", "text": "note the screw size for the shelf brackets, 4 by 40"},
+        {"form": "casual", "text": "bought a GU10 for the bathroom spot and it fit"},
+        {"form": "indirect", "text": "next time I'm at the hardware store I want to know the fridge light is E14"}
+      ]
+    },
+    "what_size": {
+      "plain": "Looks up which screw, bulb, washer or battery fits something.",
+      "full": "Looks up which screw, bulb, washer or battery fits something. Use when you are about to buy or replace a small part. Not for saving a newly found size.",
+      "asks": [
+        {"form": "direct", "text": "look up the bulb for the hallway lamp"},
+        {"form": "casual", "text": "I'm in the hardware store and can't remember the tap washer"},
+        {"form": "question", "text": "what battery does the smoke alarm take?"},
+        {"form": "indirect", "text": "the light over the mirror blew and I need to buy the right one"},
+        {"form": "short", "text": "shelf screw size?"},
+        {"form": "direct", "text": "tell me which thread fits the chair leg"},
+        {"form": "casual", "text": "wondering what goes into the doorbell before I shop"},
+        {"form": "indirect", "text": "how many millimetres was that bolt on the toilet seat?"}
+      ]
+    },
+    "save_quote": {
+      "plain": "Saves a price that a tradesperson offered for a job.",
+      "full": "Saves a price that a tradesperson offered for a job. Use when someone tells you what they would charge. Not for comparing the offers already saved.",
+      "asks": [
+        {"form": "direct", "text": "save a quote from Marco, 300 for the bathroom tap"},
+        {"form": "casual", "text": "the roofer says he'd do the gutter for 450"},
+        {"form": "question", "text": "can you note that Priya offered 180 for the hall wiring?"},
+        {"form": "indirect", "text": "a painter just emailed saying the hallway would be 600"},
+        {"form": "short", "text": "Jonas wants 250"},
+        {"form": "direct", "text": "record an estimate of 1200 from Berg for the roof"},
+        {"form": "casual", "text": "second plumber came round and named 90 for the leak"},
+        {"form": "indirect", "text": "Otto's asking price for the fence is 320, hold on to it"}
+      ]
+    },
+    "compare_quotes": {
+      "plain": "Shows the price offers for one job side by side, cheapest first.",
+      "full": "Shows the price offers for one job side by side, cheapest first. Use when you are deciding whom to hire. Not for saving a new offer.",
+      "asks": [
+        {"form": "direct", "text": "compare the quotes for the roof"},
+        {"form": "casual", "text": "I wonder who was cheapest for the hallway painting"},
+        {"form": "question", "text": "which offer for the gutter is lowest?"},
+        {"form": "indirect", "text": "time to choose someone for the fence without overpaying"},
+        {"form": "short", "text": "cheapest for plumbing?"},
+        {"form": "direct", "text": "line up the estimates for the wiring job"},
+        {"form": "casual", "text": "can't decide between the two bids for the bathroom"},
+        {"form": "indirect", "text": "several people named a price for the window and I want to see them together"}
+      ]
+    },
+    "bucket": {
+      "plain": "Saves how much water dripped into the bucket under a leak, over how many hours.",
+      "full": "Saves how much water dripped into the bucket under a leak, over how many hours. Use when you empty or measure a bucket under a drip. Not for judging whether the leak is growing.",
+      "asks": [
+        {"form": "direct", "text": "log 400 millilitres from the attic bucket over six hours"},
+        {"form": "casual", "text": "just emptied the pot under the sink, about half a litre since breakfast"},
+        {"form": "question", "text": "can you record 200 ml from the bathroom drip in two hours?"},
+        {"form": "indirect", "text": "the ceiling gave us a litre and a half overnight"},
+        {"form": "short", "text": "bucket: 300, four hours"},
+        {"form": "direct", "text": "note the water caught under the radiator, 90 ml since noon"},
+        {"form": "casual", "text": "the bowl by the window filled to 750 in one day"},
+        {"form": "indirect", "text": "measured what came through the roof during the three hour storm, 600"}
+      ]
+    },
+    "leak_worse": {
+      "plain": "Compares bucket measurements over time to say whether a leak is getting worse.",
+      "full": "Compares bucket measurements over time to say whether a leak is getting worse. Use when a drip seems faster than before. Not for saving a new bucket amount.",
+      "asks": [
+        {"form": "direct", "text": "check if the attic leak is growing"},
+        {"form": "casual", "text": "I can't tell whether the sink drip has sped up"},
+        {"form": "question", "text": "is the bathroom leak getting worse?"},
+        {"form": "indirect", "text": "the plinking under the ceiling sounds faster than last week"},
+        {"form": "short", "text": "dripping more now?"},
+        {"form": "direct", "text": "compare the buckets under the radiator"},
+        {"form": "casual", "text": "wondering if the roof is letting in more water than before"},
+        {"form": "indirect", "text": "should we panic about the puddle by the window or is it calming down?"}
+      ]
+    },
+    "held_by_tape": {
+      "plain": "Saves a temporary fix, what holds it and until when it should last.",
+      "full": "Saves a temporary fix, what holds it and until when it should last. Use when you patch something with tape, string, glue or cardboard. Not for finding the longest overdue patch.",
+      "asks": [
+        {"form": "direct", "text": "the window is held by tape until Saturday"},
+        {"form": "casual", "text": "I tied the gate shut with string for now"},
+        {"form": "question", "text": "can you note the glued chair leg should last a month?"},
+        {"form": "indirect", "text": "cardboard is covering the broken cat flap till the new one comes"},
+        {"form": "short", "text": "pipe: tape, one week"},
+        {"form": "direct", "text": "record a makeshift fix on the drawer, glue, until March"},
+        {"form": "casual", "text": "the shower head is staying up on pure hope until Sunday"},
+        {"form": "indirect", "text": "it's a bodge on the blind, but it only needs to survive Christmas"}
+      ]
+    },
+    "oldest_makeshift": {
+      "plain": "Names the temporary fix that is the most overdue.",
+      "full": "Names the temporary fix that is the most overdue. Use when you wonder which patch job has been left far too long. Not for saving a new temporary fix.",
+      "asks": [
+        {"form": "direct", "text": "name our oldest temporary fix"},
+        {"form": "casual", "text": "I wonder which bodge has been hanging around the longest"},
+        {"form": "question", "text": "what's been taped up way past its date?"},
+        {"form": "indirect", "text": "somewhere in this house a patch job was meant to last a week, years ago"},
+        {"form": "short", "text": "most overdue bodge?"},
+        {"form": "direct", "text": "tell me the makeshift repair that is furthest past its plan"},
+        {"form": "casual", "text": "feeling guilty about all the for-now fixes, which one is worst"},
+        {"form": "indirect", "text": "what did we promise to mend properly and then ignore the longest?"}
+      ]
+    },
+    "who_broke_it": {
+      "plain": "Saves who broke something and the excuse they gave.",
+      "full": "Saves who broke something and the excuse they gave. Use when someone at home damages a thing and explains themselves. Not for adding a repair job to the list.",
+      "asks": [
+        {"form": "direct", "text": "record that Tom broke the vase, he says the cat did it"},
+        {"form": "casual", "text": "Mia snapped the remote and claims it was already loose"},
+        {"form": "question", "text": "can you write down that Dad cracked the sink lid?"},
+        {"form": "indirect", "text": "my brother swears the chair just collapsed by itself under him"},
+        {"form": "short", "text": "Sam did it"},
+        {"form": "direct", "text": "log the culprit for the bent towel rail: Ana, slipped"},
+        {"form": "casual", "text": "grandpa sat on the glasses and blames the sofa"},
+        {"form": "indirect", "text": "for the record, the dented door is Leo's fault and his excuse is wind"}
+      ]
+    }
+  }
+}

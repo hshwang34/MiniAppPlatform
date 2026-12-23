@@ -1,0 +1,130 @@
+{
+ "about": {
+  "plain": "The floors you climb on foot, your staircases and walks, and the mountain heights and quests those floors add up to.",
+  "when": "Use it when you climb stairs, take the lift instead, carry something heavy upstairs, go for a walk, or chase a mountain's height."
+ },
+ "types": {
+  "climb": {
+   "holds": "One stair climb: the day, how many floors, where it was and whether you carried bags.",
+   "alsoCalled": ["stair climb", "floors climbed", "flights of stairs", "trip upstairs", "walk up the stairs", "stair session"],
+   "asks": {
+    "find": [{"form":"direct","text":"show me my stair climbs from last week"},{"form":"casual","text":"I can't remember how many floors I did on Monday"},{"form":"question","text":"did I climb anything with shopping bags this month?"},{"form":"indirect","text":"I want to see how much I've been going up on foot at work"},{"form":"short","text":"yesterday's floors?"},{"form":"direct","text":"pull up every flight I walked at the office"},{"form":"casual","text":"I keep wondering when I last went all the way up at the car park"},{"form":"indirect","text":"was Tuesday a lazy day for my legs indoors or not?"}],
+    "add": [{"form":"direct","text":"add six floors at the office today"},{"form":"casual","text":"I just walked up to the fourth floor with two shopping bags"},{"form":"question","text":"can you put down twelve floors from the parking garage?"},{"form":"indirect","text":"my thighs are burning after getting up to my flat on foot"},{"form":"short","text":"another three flights"},{"form":"direct","text":"log a stair climb of nine storeys at the station"},{"form":"casual","text":"went up to Priya's place on the fifth, no elevator involved"},{"form":"indirect","text":"that was eight levels under my own steam at the hospital"}],
+    "change": [{"form":"direct","text":"change today's office climb to seven floors"},{"form":"casual","text":"I told you five flights but it was really four"},{"form":"question","text":"can you mark yesterday's climb as done with bags?"},{"form":"indirect","text":"the place is wrong on that last one, it was the library"},{"form":"short","text":"make it ten floors"},{"form":"direct","text":"correct Monday's stair count to fifteen"},{"form":"casual","text":"that trip upstairs actually happened on Sunday, not today"},{"form":"indirect","text":"I counted one landing too many just now"}],
+    "delete": [{"form":"direct","text":"delete the climb I logged this morning"},{"form":"casual","text":"I entered those six floors twice by accident"},{"form":"question","text":"can you remove Tuesday's stair entry?"},{"form":"indirect","text":"that trip up at the station never actually happened"},{"form":"short","text":"scrap that climb"},{"form":"direct","text":"erase the twelve floors from the parking garage"},{"form":"casual","text":"my brother was just playing and added flights I never did"},{"form":"indirect","text":"take out yesterday's one, it was a test"}]
+   }
+  },
+  "staircase": {
+   "holds": "One staircase: its name, how many steps and floors it has and whether it has a handrail.",
+   "alsoCalled": ["staircase", "stairs", "stairwell", "steps", "fire stairs", "outdoor steps"],
+   "asks": {
+    "find": [{"form":"direct","text":"show me my saved staircases"},{"form":"casual","text":"I can't remember how many steps the station stairs have"},{"form":"question","text":"which of my stairwells have a handrail?"},{"form":"indirect","text":"my gran is coming and I need somewhere she can hold on going up"},{"form":"short","text":"library stairs details?"},{"form":"direct","text":"look up the fire stairs at work"},{"form":"casual","text":"I keep wondering which set of steps is the tallest one I know"},{"form":"indirect","text":"how many floors does the one behind the church cover?"}],
+    "add": [{"form":"direct","text":"add a staircase called Harbour Steps with 112 steps"},{"form":"casual","text":"I found a new stairwell at work, six floors, with a rail"},{"form":"question","text":"can you save the church tower stairs, 180 steps and no handrail?"},{"form":"indirect","text":"there's a great set of steps by the river I want to keep on file"},{"form":"short","text":"new staircase: library"},{"form":"direct","text":"register the fire stairs in my building, five floors"},{"form":"casual","text":"walked past some huge outdoor steps near the park, 96 of them"},{"form":"indirect","text":"remember that way up behind the station, it has nothing to hold onto"}],
+    "change": [{"form":"direct","text":"change the Harbour Steps to 118 steps"},{"form":"casual","text":"I recounted the library stairs and it's four floors, not three"},{"form":"question","text":"can you note that the fire stairs do have a handrail?"},{"form":"indirect","text":"they finally put a rail up on those church steps"},{"form":"short","text":"rename that stairwell"},{"form":"direct","text":"update the step count for the station stairs to 54"},{"form":"casual","text":"the one I called work stairs should be called Block B"},{"form":"indirect","text":"my numbers for the tower are off, it's seven storeys tall"}],
+    "delete": [{"form":"direct","text":"delete the station staircase from my list"},{"form":"casual","text":"they tore down those steps by the river, so they can go"},{"form":"question","text":"can you remove the old office stairwell?"},{"form":"indirect","text":"I moved out, so my old building's way up is no use to me"},{"form":"short","text":"drop library stairs"},{"form":"direct","text":"erase the saved entry for Harbour Steps"},{"form":"casual","text":"I put the same stairwell in twice, get rid of one"},{"form":"indirect","text":"forget about the church tower, I'll never be back there"}]
+   }
+  },
+  "walk": {
+   "holds": "One walk: the day, how many kilometres, where you went and how many minutes it took.",
+   "alsoCalled": ["walk", "stroll", "hike", "wander", "lunchtime walk", "walk home"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my walks from this week"},{"form":"casual","text":"I can't remember how long the park stroll took me"},{"form":"question","text":"how many kilometres did I walk on Saturday?"},{"form":"indirect","text":"I want to know if I've been getting outside on flat ground lately"},{"form":"short","text":"last hike?"},{"form":"direct","text":"look up every stroll along the canal"},{"form":"casual","text":"I keep wondering which walk was my longest in November"},{"form":"indirect","text":"when did I last go to the lake on foot?"}],
+    "add": [{"form":"direct","text":"add a 3 kilometre walk in the park, 40 minutes"},{"form":"casual","text":"I just walked home from the station, took me twenty-five minutes"},{"form":"question","text":"can you log five kilometres along the canal today?"},{"form":"indirect","text":"got some fresh air around the reservoir for an hour just now"},{"form":"short","text":"lunchtime stroll, 2k"},{"form":"direct","text":"record a hike of 11 km on Box Hill"},{"form":"casual","text":"took the dog round the block, about fifteen minutes"},{"form":"indirect","text":"my feet covered 4 km to the market and back"}],
+    "change": [{"form":"direct","text":"change today's walk to 4.5 kilometres"},{"form":"casual","text":"I said thirty minutes for the park but it was nearer fifty"},{"form":"question","text":"can you move that canal stroll to Sunday?"},{"form":"indirect","text":"my watch says the route home was longer than I told you"},{"form":"short","text":"make it 6k"},{"form":"direct","text":"correct the place on yesterday's hike to Leith Hill"},{"form":"casual","text":"that wander was around the harbour, not the park"},{"form":"indirect","text":"the time on my last outing on the flat is wrong, say 35 minutes"}],
+    "delete": [{"form":"direct","text":"delete this morning's walk"},{"form":"casual","text":"I logged the walk home twice"},{"form":"question","text":"can you remove the 5 km canal stroll?"},{"form":"indirect","text":"I never actually made it out to the lake yesterday"},{"form":"short","text":"scrap that stroll"},{"form":"direct","text":"erase Saturday's hike"},{"form":"casual","text":"that park entry was really a bus ride, so take it out"},{"form":"indirect","text":"the last kilometres you saved aren't mine"}]
+   }
+  },
+  "summit": {
+   "holds": "One mountain to climb in stairs: its name, its height in metres and whether you have reached it.",
+   "alsoCalled": ["mountain", "summit", "peak", "volcano", "big climb target", "mountain goal"],
+   "asks": {
+    "find": [{"form":"direct","text":"show me my list of mountains"},{"form":"casual","text":"I can't remember which peaks I've already reached"},{"form":"question","text":"how tall is Ben Nevis on my list?"},{"form":"indirect","text":"what famous heights have I signed myself up for?"},{"form":"short","text":"finished summits?"},{"form":"direct","text":"look up the Mont Blanc entry"},{"form":"casual","text":"I keep wondering whether Snowdon is ticked off"},{"form":"indirect","text":"which of the big ones am I still to conquer?"}],
+    "add": [{"form":"direct","text":"add Mount Fuji, 3776 metres"},{"form":"casual","text":"I've decided I want to do Kilimanjaro in stairs"},{"form":"question","text":"can you put Ben Nevis on my mountain list?"},{"form":"indirect","text":"someday my staircase floors should equal the Matterhorn"},{"form":"short","text":"new peak: Etna"},{"form":"direct","text":"save Table Mountain as a summit at 1085 metres"},{"form":"casual","text":"saw a film about Everest and now I want it on there"},{"form":"indirect","text":"give me Snowdon's 1085 metres as something to work towards, no deadline"}],
+    "change": [{"form":"direct","text":"mark Snowdon as reached"},{"form":"casual","text":"I finally made it to the top of Ben Nevis"},{"form":"question","text":"can you fix Mount Fuji's height to 3776 metres?"},{"form":"indirect","text":"I ticked off Etna too early, I'm not up there yet"},{"form":"short","text":"rename that peak"},{"form":"direct","text":"update the metres for Table Mountain to 1086"},{"form":"casual","text":"those last flights took me over the top of Vesuvius"},{"form":"indirect","text":"the height you have for Mont Blanc looks wrong, make it 4806"}],
+    "delete": [{"form":"direct","text":"delete Everest from my mountain list"},{"form":"casual","text":"I'm never going to manage Kilimanjaro, take it off"},{"form":"question","text":"can you remove the Matterhorn?"},{"form":"indirect","text":"there's one giant on my list that's just depressing me, the Everest one"},{"form":"short","text":"drop Mount Etna"},{"form":"direct","text":"erase the Vesuvius summit"},{"form":"casual","text":"I added Fuji twice, get rid of the extra"},{"form":"indirect","text":"I don't care about reaching Table Mountain's height anymore"}]
+   }
+  }
+ },
+ "tools": {
+  "took_lift": {
+   "plain": "Notes that you took the lift and takes those floors off today's count.",
+   "full": "Notes that you took the lift and takes those floors off today's count. Use when you gave in and rode the elevator. Not for saving that the lift was broken so floors count double.",
+   "asks": [{"form":"direct","text":"take four floors off, I used the lift"},{"form":"casual","text":"I cheated and rode the elevator up because my knees hurt"},{"form":"question","text":"can you note that I took the lift to six?"},{"form":"indirect","text":"I was too tired to walk and let the machine carry me"},{"form":"short","text":"lift this time"},{"form":"direct","text":"subtract three storeys for riding the elevator"},{"form":"casual","text":"my boss held the doors open so I just got in"},{"form":"indirect","text":"I pressed the button for the eighth instead of climbing it"}]
+  },
+  "height": {
+   "plain": "Tells you how many metres up you have climbed in total since a date.",
+   "full": "Tells you how many metres up you have climbed in total since a date. Use when you wonder how high all your stairs add up to. Not for how much is left to the next mountain's top.",
+   "asks": [{"form":"direct","text":"tell me how many metres I've climbed since January"},{"form":"casual","text":"I'm curious how high all these stairs have got me"},{"form":"question","text":"what's my total height this month?"},{"form":"indirect","text":"if my flights were stacked into one tower, how tall would it be?"},{"form":"short","text":"metres so far?"},{"form":"direct","text":"add up my vertical gain from the first of March"},{"form":"casual","text":"I've been wondering how far up I've gone since summer"},{"form":"indirect","text":"how much altitude have my legs earned lately?"}]
+  },
+  "next_summit": {
+   "plain": "Tells you how many floors are still missing to the top of your next mountain.",
+   "full": "Tells you how many floors are still missing to the top of your next mountain. Use when you wonder how close the summit is. Not for how many floors remain for today's target.",
+   "asks": [{"form":"direct","text":"tell me how far to the next summit"},{"form":"casual","text":"I wonder how close I am to the top of this mountain"},{"form":"question","text":"how many floors until my next peak?"},{"form":"indirect","text":"when can I plant my flag, roughly how much climbing is left?"},{"form":"short","text":"summit how far?"},{"form":"direct","text":"check the flights remaining on my current mountain"},{"form":"casual","text":"feels like I've been on Ben Nevis forever, what's left"},{"form":"indirect","text":"I want to know the gap between me and the peak"}]
+  },
+  "set_floors": {
+   "plain": "Sets how many floors you want to climb each day.",
+   "full": "Sets how many floors you want to climb each day. Use when you want a higher or lower daily target. Not for starting a quest to reach a height within a number of days.",
+   "asks": [{"form":"direct","text":"set my daily goal to ten floors"},{"form":"casual","text":"five floors a day is too easy for me now, I want eight"},{"form":"question","text":"can you lower my daily target to four?"},{"form":"indirect","text":"I want to push myself harder every day, say fifteen flights"},{"form":"short","text":"twelve a day"},{"form":"direct","text":"change the number of storeys I aim for daily to six"},{"form":"casual","text":"my knee is playing up, three flights each day is plenty"},{"form":"indirect","text":"from now on I won't call a day done under twenty levels"}]
+  },
+  "floors_left": {
+   "plain": "Tells you how many floors you still need to climb today.",
+   "full": "Tells you how many floors you still need to climb today. Use when you wonder whether today's target is done. Not for the floors missing to the top of your next mountain.",
+   "asks": [{"form":"direct","text":"tell me the floors left today"},{"form":"casual","text":"I wonder if I've done enough stairs before bed"},{"form":"question","text":"how many more flights do I need today?"},{"form":"indirect","text":"can I take it easy this evening or do I still owe some climbing?"},{"form":"short","text":"today's remainder?"},{"form":"direct","text":"check how short I am of my daily goal"},{"form":"casual","text":"not sure if that last trip upstairs finished off the day's target"},{"form":"indirect","text":"am I in the clear for today yet?"}]
+  },
+  "per_floor": {
+   "plain": "Tells you how many steps make up one floor on a staircase.",
+   "full": "Tells you how many steps make up one floor on a staircase. Use when you wonder how tall or steep each flight there is. Not for the fastest time up that staircase.",
+   "asks": [{"form":"direct","text":"tell me the steps per floor on the fire stairs"},{"form":"casual","text":"the flights at the station feel so long, I wonder how many steps each"},{"form":"question","text":"how many steps is one floor at the library?"},{"form":"indirect","text":"why does a single level in the church tower wear me out so much, count wise?"},{"form":"short","text":"steps each floor?"},{"form":"direct","text":"work out the average flight size for Harbour Steps"},{"form":"casual","text":"I can't tell if the office flights are shorter than normal ones"},{"form":"indirect","text":"how much stepping does it take me to get up one storey at home?"}]
+  },
+  "race_up": {
+   "plain": "Saves how many seconds you took to get up a whole staircase.",
+   "full": "Saves how many seconds you took to get up a whole staircase. Use when you timed yourself running up. Not for saving how long it took to get your breath back.",
+   "asks": [{"form":"direct","text":"save 42 seconds for the station stairs"},{"form":"casual","text":"I just sprinted up the library stairs in 31 seconds"},{"form":"question","text":"can you record my time of a minute ten on Harbour Steps?"},{"form":"indirect","text":"the stopwatch said 55 when I got to the top of the fire stairs"},{"form":"short","text":"38 seconds, office"},{"form":"direct","text":"log a timed run of 90 seconds up the church tower"},{"form":"casual","text":"raced Sam up our building and I needed 47 seconds"},{"form":"indirect","text":"bottom to top at the car park, one minute flat"}]
+  },
+  "fastest": {
+   "plain": "Shows your quickest time up a staircase.",
+   "full": "Shows your quickest time up a staircase. Use when you wonder what your time to beat is. Not for saving a new timed run.",
+   "asks": [{"form":"direct","text":"show my fastest time on the station stairs"},{"form":"casual","text":"I can't remember my record for Harbour Steps"},{"form":"question","text":"what's the quickest I've ever got up the library?"},{"form":"indirect","text":"what number do I have to beat before I start this sprint?"},{"form":"short","text":"best stair time?"},{"form":"direct","text":"look up my speed record for the fire stairs"},{"form":"casual","text":"Sam says he did the tower in fifty, I wonder if I've been quicker"},{"form":"indirect","text":"how few seconds have I ever needed to reach the top at work?"}]
+  },
+  "two_at_once": {
+   "plain": "Saves a climb where you took the stairs two steps at a time.",
+   "full": "Saves a climb where you took the stairs two steps at a time. Use when you skipped every other step going up. Not for saving how many seconds a run up a staircase took.",
+   "asks": [{"form":"direct","text":"save three floors taken two steps at a time"},{"form":"casual","text":"I bounded up four flights skipping every other step"},{"form":"question","text":"can you note that I doubled up the steps at the station?"},{"form":"indirect","text":"long strides all the way to the fifth floor at work just now"},{"form":"short","text":"doubles, two floors"},{"form":"direct","text":"log a skip-a-step climb of six storeys on the fire stairs"},{"form":"casual","text":"was late so I leapt up the library stairs in pairs"},{"form":"indirect","text":"my feet only touched half the steps going up to the flat"}]
+  },
+  "hauled_up": {
+   "plain": "Saves something heavy you carried up the stairs, with its weight and the floors.",
+   "full": "Saves something heavy you carried up the stairs, with its weight and the floors. Use when you lugged furniture or another big load up. Not for saving a climb made two steps at a time.",
+   "asks": [{"form":"direct","text":"save that I carried a 30 kilo box up three floors"},{"form":"casual","text":"we just got the sofa up to the fourth floor"},{"form":"question","text":"can you note the washing machine, 70 kilos, two flights?"},{"form":"indirect","text":"my back is wrecked from getting that mattress to the top of the house"},{"form":"short","text":"fridge, five floors"},{"form":"direct","text":"log a heavy haul of 18 kilos of cat litter to the sixth"},{"form":"casual","text":"lugged a crate of books all the way up to Mia's flat"},{"form":"indirect","text":"moving day meant wrestling a wardrobe up four storeys"}]
+  },
+  "out_of_breath": {
+   "plain": "Saves how many seconds passed at the top before you could talk normally again.",
+   "full": "Saves how many seconds passed at the top before you could talk normally again. Use when you arrived puffing. Not for saving the time it took to run up.",
+   "asks": [{"form":"direct","text":"save 40 seconds to get my breath back after six floors"},{"form":"casual","text":"I was panting for a whole minute at the top"},{"form":"question","text":"can you note that I needed 25 seconds before I could speak?"},{"form":"indirect","text":"couldn't get a sentence out for half a minute after those stairs"},{"form":"short","text":"puffing, 50 seconds"},{"form":"direct","text":"record my recovery time of 15 seconds after three flights"},{"form":"casual","text":"reached the eighth floor and wheezed for ninety seconds"},{"form":"indirect","text":"my lungs took about 20 seconds to settle up there"}]
+  },
+  "fitter": {
+   "plain": "Compares over several months how quickly your breath came back after climbing.",
+   "full": "Compares over several months how quickly your breath came back after climbing. Use when you wonder whether you are getting fitter. Not for the total height you have climbed.",
+   "asks": [{"form":"direct","text":"compare my breath recovery over the last three months"},{"form":"casual","text":"I feel less puffed lately and wonder if it's real"},{"form":"question","text":"am I getting any fitter since spring?"},{"form":"indirect","text":"is all this stair business actually doing my lungs any good?"},{"form":"short","text":"fitness trend?"},{"form":"direct","text":"show whether I recover faster than six months ago"},{"form":"casual","text":"I can't tell if the stairs still knock the wind out of me like before"},{"form":"indirect","text":"do I bounce back quicker at the top these days?"}]
+  },
+  "lift_broken": {
+   "plain": "Saves that the lift was broken, so that day's floors count double.",
+   "full": "Saves that the lift was broken, so that day's floors count double. Use when the elevator was out of order and you had no choice. Not for saying you rode the lift.",
+   "asks": [{"form":"direct","text":"mark the lift at work as out of order today"},{"form":"casual","text":"the elevator in my building was dead again this morning"},{"form":"question","text":"can my floors count double, since the station lift was broken?"},{"form":"indirect","text":"I had no choice but to walk, there was a sign taped on the doors"},{"form":"short","text":"elevator's broken"},{"form":"direct","text":"record that the hospital lift wasn't working yesterday"},{"form":"casual","text":"stood pressing the button for ages and nothing ever came"},{"form":"indirect","text":"maintenance has shut it down at the flats, so today should be worth twice"}]
+  },
+  "avoid_stairs": {
+   "plain": "Marks a staircase as closed, slippery or unsafe.",
+   "full": "Marks a staircase as closed, slippery or unsafe. Use when some stairs should not be used and you want the reason kept. Not for saving that a lift was broken.",
+   "asks": [{"form":"direct","text":"mark the Harbour Steps as slippery"},{"form":"casual","text":"I nearly fell on the station stairs, they're iced over"},{"form":"question","text":"can you flag the fire stairs as closed for painting?"},{"form":"indirect","text":"the light's gone in our stairwell and it feels dangerous"},{"form":"short","text":"library stairs shut"},{"form":"direct","text":"put a warning on the church tower steps, loose handrail"},{"form":"casual","text":"someone spilled oil all over the car park steps"},{"form":"indirect","text":"don't let me go up behind the market again, it's crumbling"}]
+  },
+  "start_quest": {
+   "plain": "Starts a quest to climb a certain height within a set number of days.",
+   "full": "Starts a quest to climb a certain height within a set number of days. Use when you want a challenge with a deadline. Not for setting how many floors you aim for daily.",
+   "asks": [{"form":"direct","text":"start a quest called Eiffel, 330 metres in 14 days"},{"form":"casual","text":"I want to climb the height of Big Ben before two weeks are up"},{"form":"question","text":"can you set me a 500 metre challenge over ten days?"},{"form":"indirect","text":"give me something with a deadline, like a skyscraper by the end of the month"},{"form":"short","text":"new quest, 200m"},{"form":"direct","text":"begin a timed stair challenge of 828 metres in thirty days"},{"form":"casual","text":"Ana and I bet I can't do a tower's height in a week"},{"form":"indirect","text":"I've got three weeks to earn 1000 metres, count me in"}]
+  },
+  "drop_quest": {
+   "plain": "Ends the running quest before you have finished it.",
+   "full": "Ends the running quest before you have finished it. Use when you are giving up on the challenge. Not for starting a new one.",
+   "asks": [{"form":"direct","text":"give up my current quest"},{"form":"casual","text":"I sprained my ankle so that challenge is over for me"},{"form":"question","text":"can you end the Eiffel quest early?"},{"form":"indirect","text":"there's no way I'll make that height in time, I'm done"},{"form":"short","text":"abandon the challenge"},{"form":"direct","text":"stop the timed goal I'm on, too busy"},{"form":"casual","text":"going on holiday so I'm throwing in the towel on the tower thing"},{"form":"indirect","text":"let me off the hook with that deadline"}]
+  }
+ }
+}

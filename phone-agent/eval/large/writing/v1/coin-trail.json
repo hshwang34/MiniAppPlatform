@@ -1,0 +1,415 @@
+{
+"about": {"plain": "Your own money: what you spent, what came in, monthly limits, coins you found, things you want to buy and cash in your wallet.", "when": "Use it when you pay for something, get paid, check what is left this month, find a coin or think twice about buying something."},
+"types": {
+"expense": {
+"holds": "One expense: the day, the amount, what you bought, which shop and which category.",
+"alsoCalled": ["purchase", "spending", "payment", "receipt", "groceries", "coffee", "ticket"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me what I bought at Lidl last week"},
+{"form": "casual", "text": "I can't remember how much those sneakers cost me"},
+{"form": "question", "text": "when did I last pay for a haircut?"},
+{"form": "indirect", "text": "there's a 34 euro charge from Tuesday I'm trying to place"},
+{"form": "short", "text": "yesterday's lunch price?"},
+{"form": "direct", "text": "look up my pharmacy purchases from March"},
+{"form": "casual", "text": "pretty sure I already paid that dentist, wondering what day it was"},
+{"form": "indirect", "text": "my friend wants to know where I got that lamp and for how much"}
+],
+"add": [
+{"form": "direct", "text": "add 12.50 for lunch at Subway"},
+{"form": "casual", "text": "I just paid 60 euros for a train to Hamburg"},
+{"form": "question", "text": "can you note that I spent 8 bucks on coffee and a muffin?"},
+{"form": "indirect", "text": "the barber took 25 off me just now"},
+{"form": "short", "text": "cinema, 14 euros"},
+{"form": "direct", "text": "log a purchase of 45 at Zara for a shirt"},
+{"form": "casual", "text": "grabbed groceries at Aldi on the way home, 37.20"},
+{"form": "indirect", "text": "my card just got charged 19 at the chemist for cough syrup"}
+],
+"change": [
+{"form": "direct", "text": "change the Aldi purchase from 37 to 32.70"},
+{"form": "casual", "text": "that pizza was actually 18, not 15"},
+{"form": "question", "text": "can you move yesterday's taxi to Monday instead?"},
+{"form": "indirect", "text": "I typed the wrong shop for the headphones, it was Saturn"},
+{"form": "short", "text": "make lunch 11"},
+{"form": "direct", "text": "edit the gym payment so it counts as health"},
+{"form": "casual", "text": "turns out the shoes I noted down were 79 after the discount"},
+{"form": "indirect", "text": "the number on the bookshop one is off by two euros"}
+],
+"delete": [
+{"form": "direct", "text": "delete the 4 euro coffee from this morning"},
+{"form": "casual", "text": "I put the same Lidl receipt in twice, take one out"},
+{"form": "question", "text": "can you remove that concert ticket I logged on Friday?"},
+{"form": "indirect", "text": "scratch the taxi, my colleague ended up paying for it"},
+{"form": "short", "text": "remove that lunch"},
+{"form": "direct", "text": "erase the purchase at the hardware store"},
+{"form": "casual", "text": "that jacket payment never actually went through"},
+{"form": "indirect", "text": "one of the entries for today was only a test, get rid of it"}
+]
+}
+},
+"income": {
+"holds": "One income: the day, the amount and who it came from.",
+"alsoCalled": ["money in", "salary", "paycheck", "wages", "earnings", "tip", "pocket money"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me my salary payments from this year"},
+{"form": "casual", "text": "I don't remember what the tutoring family paid me last time"},
+{"form": "question", "text": "did my paycheck come in on the first?"},
+{"form": "indirect", "text": "I want to know how much grandma slipped me in October"},
+{"form": "short", "text": "last month's wages?"},
+{"form": "direct", "text": "list the money in from my freelance clients"},
+{"form": "casual", "text": "wondering whether Studio Berg ever paid for that design job"},
+{"form": "indirect", "text": "when was the last time anything landed in my account from work?"}
+],
+"add": [
+{"form": "direct", "text": "add income of 2400 from my employer"},
+{"form": "casual", "text": "payday, 1850 just landed"},
+{"form": "question", "text": "can you note 50 euros that dad gave me?"},
+{"form": "indirect", "text": "I sold my old bike to a guy for 90"},
+{"form": "short", "text": "tips, 35 tonight"},
+{"form": "direct", "text": "record a paycheck of 3100 dated today"},
+{"form": "casual", "text": "the neighbours paid me 40 for babysitting"},
+{"form": "indirect", "text": "client Meyer finally transferred the 600 for the logo"}
+],
+"change": [
+{"form": "direct", "text": "change my November salary to 2460"},
+{"form": "casual", "text": "the babysitting money was 45, not 40"},
+{"form": "question", "text": "can you fix the date on the freelance payment to the 12th?"},
+{"form": "indirect", "text": "I wrote that dad sent it but it was actually mum"},
+{"form": "short", "text": "paycheck was 1900"},
+{"form": "direct", "text": "correct the tip income from Saturday to 28"},
+{"form": "casual", "text": "my bonus turned out smaller than what I typed in"},
+{"form": "indirect", "text": "the sum for the sold sofa needs to say 120"}
+],
+"delete": [
+{"form": "direct", "text": "delete the income of 90 for the bike"},
+{"form": "casual", "text": "I entered my salary twice, drop one"},
+{"form": "question", "text": "can you remove the payment from Meyer on the 3rd?"},
+{"form": "indirect", "text": "that sofa sale fell through, so I never got the money"},
+{"form": "short", "text": "remove that paycheck"},
+{"form": "direct", "text": "erase yesterday's tips entry"},
+{"form": "casual", "text": "grandma's 20 was actually meant for my sister"},
+{"form": "indirect", "text": "one of the money in lines is made up, take it off"}
+]
+}
+},
+"budget": {
+"holds": "One budget: a spending category and the most you want to spend on it each month.",
+"alsoCalled": ["monthly limit", "spending limit", "cap", "allowance", "food budget", "fun money"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me my budget for food"},
+{"form": "casual", "text": "I forgot what cap I put on clothes"},
+{"form": "question", "text": "how much did I allow myself for travel each month?"},
+{"form": "indirect", "text": "what's the most I said I'd spend going out?"},
+{"form": "short", "text": "my fun limit?"},
+{"form": "direct", "text": "list all my monthly limits"},
+{"form": "casual", "text": "not sure if I ever set a ceiling for health stuff"},
+{"form": "indirect", "text": "remind me of the line I drew for things for the flat"}
+],
+"add": [
+{"form": "direct", "text": "set up a budget of 300 a month for food"},
+{"form": "casual", "text": "from now on I want at most 80 a month for clothes"},
+{"form": "question", "text": "can you give travel a monthly limit of 120?"},
+{"form": "indirect", "text": "don't let me blow more than 100 a month on going out"},
+{"form": "short", "text": "health cap, 50"},
+{"form": "direct", "text": "create a spending limit of 200 for home"},
+{"form": "casual", "text": "I've decided the other stuff gets 40 euros monthly"},
+{"form": "indirect", "text": "I need a ceiling on what eating costs me, say 350"}
+],
+"change": [
+{"form": "direct", "text": "raise my food budget to 350"},
+{"form": "casual", "text": "80 for clothes is too tight, make it 110"},
+{"form": "question", "text": "can you lower the fun limit to 60?"},
+{"form": "indirect", "text": "I want to be stricter about trips, 90 a month from now"},
+{"form": "short", "text": "home cap 250"},
+{"form": "direct", "text": "update the monthly allowance for health to 70"},
+{"form": "casual", "text": "prices went up so groceries need more room each month"},
+{"form": "indirect", "text": "give myself 20 more for going out every month"}
+],
+"delete": [
+{"form": "direct", "text": "delete the budget for travel"},
+{"form": "casual", "text": "I don't want a limit on health anymore"},
+{"form": "question", "text": "can you remove my clothes cap?"},
+{"form": "indirect", "text": "stop holding me to a number for going out"},
+{"form": "short", "text": "drop food limit"},
+{"form": "direct", "text": "erase the monthly ceiling for home things"},
+{"form": "casual", "text": "that other category allowance never made sense, get rid of it"},
+{"form": "indirect", "text": "no more restriction on what I spend on trips"}
+]
+}
+},
+"found_coin": {
+"holds": "One found coin: the day, how many cents, where it was and whether it counts as lucky.",
+"alsoCalled": ["coin", "penny", "cent", "lucky penny", "coin on the ground", "find"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me the coins I found this year"},
+{"form": "casual", "text": "I can't remember where I picked up that lucky penny"},
+{"form": "question", "text": "how many coins have I found at the bus stop?"},
+{"form": "indirect", "text": "what have I scooped off the pavement lately?"},
+{"form": "short", "text": "any lucky ones?"},
+{"form": "direct", "text": "list my penny finds from the summer"},
+{"form": "casual", "text": "wondering when I last spotted a cent on the street"},
+{"form": "indirect", "text": "how has my luck with stuff lying on the floor been?"}
+],
+"add": [
+{"form": "direct", "text": "add a found coin, 10 cents at the station"},
+{"form": "casual", "text": "I just picked up a penny outside the bakery"},
+{"form": "question", "text": "can you note a lucky 2 cent piece from the car park?"},
+{"form": "indirect", "text": "something shiny was on the stairs, 50 cents worth"},
+{"form": "short", "text": "lucky penny, tram"},
+{"form": "direct", "text": "record a coin of 20 cents from the laundromat floor"},
+{"form": "casual", "text": "found one euro stuck under the vending machine"},
+{"form": "indirect", "text": "today the pavement gave me 5 cents heads up"}
+],
+"change": [
+{"form": "direct", "text": "change the station coin to 20 cents"},
+{"form": "casual", "text": "that penny was actually at the library, not the bank"},
+{"form": "question", "text": "can you mark yesterday's coin as lucky?"},
+{"form": "indirect", "text": "it was tails up, so it shouldn't count as good luck"},
+{"form": "short", "text": "penny was Tuesday"},
+{"form": "direct", "text": "edit the bakery find to say 2 cents"},
+{"form": "casual", "text": "I got the spot wrong for the fifty cent piece"},
+{"form": "indirect", "text": "the one from the park deserves lucky status after all"}
+],
+"delete": [
+{"form": "direct", "text": "delete the coin I found at the station"},
+{"form": "casual", "text": "that penny turned out to be a button"},
+{"form": "question", "text": "can you remove the lucky cent from Monday?"},
+{"form": "indirect", "text": "I gave that pavement find back, take it off the list"},
+{"form": "short", "text": "remove that penny"},
+{"form": "direct", "text": "erase the 50 cent find from the car park"},
+{"form": "casual", "text": "I logged the same coin on the stairs twice"},
+{"form": "indirect", "text": "one of my lucky finds was really from my own pocket"}
+]
+}
+}
+},
+"tools": {
+"month_total": {
+"plain": "Adds up everything spent in one month and gives the total.",
+"full": "Adds up everything spent in one month and gives the total. Use when you want one number for what a month cost you. Not for splitting that month's spending by category.",
+"asks": [
+{"form": "direct", "text": "add up my spending for November"},
+{"form": "casual", "text": "I wonder what October cost me altogether"},
+{"form": "question", "text": "how much have I spent this month?"},
+{"form": "indirect", "text": "one figure for all the money that left me in June, please"},
+{"form": "short", "text": "March in total?"},
+{"form": "direct", "text": "give me the overall sum of last month's purchases"},
+{"form": "casual", "text": "feels like December has been really expensive, curious about the full amount"},
+{"form": "indirect", "text": "did I get through more than 1500 in September?"}
+]
+},
+"where_it_went": {
+"plain": "Shows one month's spending split by category.",
+"full": "Shows one month's spending split by category. Use when you want to know what your money went on. Not for getting just the single total of the month.",
+"asks": [
+{"form": "direct", "text": "break down November by category"},
+{"form": "casual", "text": "I have no idea what ate all my money last month"},
+{"form": "question", "text": "what did most of my spending go on in October?"},
+{"form": "indirect", "text": "compare how food, fun and travel stacked up this month"},
+{"form": "short", "text": "category split, June"},
+{"form": "direct", "text": "show the share of each kind of expense for May"},
+{"form": "casual", "text": "curious whether clothes or going out cost me more in September"},
+{"form": "indirect", "text": "my cash disappeared in August and I want to see the culprits"}
+]
+},
+"left_per_day": {
+"plain": "Works out how much you can spend per day until the month ends.",
+"full": "Works out how much you can spend per day until the month ends. Use when you want to make your money last to the end of the month. Not for adding up what you already spent.",
+"asks": [
+{"form": "direct", "text": "work out my daily amount for the rest of the month"},
+{"form": "casual", "text": "payday is ages away and I wonder how careful I must be"},
+{"form": "question", "text": "how much can I spend a day until the 31st?"},
+{"form": "indirect", "text": "can I afford eating out this week if the money has to last?"},
+{"form": "short", "text": "today's spending room?"},
+{"form": "direct", "text": "tell me my per day allowance from now on"},
+{"form": "casual", "text": "not sure my cash will stretch to New Year's, what's safe daily?"},
+{"form": "indirect", "text": "twelve days to go and I need a number to stick to"}
+]
+},
+"sort_shop": {
+"plain": "Moves all expenses from one shop into another category.",
+"full": "Moves all expenses from one shop into another category. Use when everything from a shop is filed under the wrong kind of spending. Not for dividing one expense across several categories.",
+"asks": [
+{"form": "direct", "text": "put everything from Decathlon under health"},
+{"form": "casual", "text": "all my IKEA stuff is sitting in other, it belongs in home"},
+{"form": "question", "text": "can you file every Steam payment as fun?"},
+{"form": "indirect", "text": "the bakery keeps showing up under other when it's clearly food"},
+{"form": "short", "text": "H&M to clothes"},
+{"form": "direct", "text": "recategorise all purchases from Shell as travel"},
+{"form": "casual", "text": "I want the whole dm history counted as health, not home"},
+{"form": "indirect", "text": "whatever I bought at that bike place should count as travel"}
+]
+},
+"refund": {
+"plain": "Saves money you got back for something you bought.",
+"full": "Saves money you got back for something you bought. Use when a shop or seller returns your money. Not for noting a new purchase you paid for.",
+"asks": [
+{"form": "direct", "text": "save a refund of 30 for the jeans"},
+{"form": "casual", "text": "I returned the kettle and they gave me 25 back"},
+{"form": "question", "text": "can you note that the airline returned 80 euros?"},
+{"form": "indirect", "text": "Amazon sent 14.99 back to my card for the broken cable"},
+{"form": "short", "text": "shoes returned, 60"},
+{"form": "direct", "text": "record money back of 12 for the cancelled cinema seat"},
+{"form": "casual", "text": "took the bottles back to the machine and got 3.50"},
+{"form": "indirect", "text": "the shop reimbursed me 45 for the faulty toaster yesterday"}
+]
+},
+"split_receipt": {
+"plain": "Divides one saved expense into several categories.",
+"full": "Divides one saved expense into several categories. Use when one payment covered different kinds of things. Not for moving all of a shop's expenses into one category.",
+"asks": [
+{"form": "direct", "text": "split the Target receipt into 30 food and 15 home"},
+{"form": "casual", "text": "that supermarket run wasn't all groceries, 12 of it was medicine"},
+{"form": "question", "text": "can you divide the airport payment between food and fun?"},
+{"form": "indirect", "text": "part of yesterday's 90 was socks and the rest dinner stuff"},
+{"form": "short", "text": "split that receipt"},
+{"form": "direct", "text": "break the 120 euro purchase into parts, 80 clothes, 40 health"},
+{"form": "casual", "text": "I bought shampoo and a board game on one bill"},
+{"form": "indirect", "text": "one till slip from Kaufland needs to count in two places"}
+]
+},
+"worth_it": {
+"plain": "Rates something you bought from one to five stars.",
+"full": "Rates something you bought from one to five stars. Use when you know whether a purchase was good value. Not for listing the things you already rated badly.",
+"asks": [
+{"form": "direct", "text": "give the air fryer five stars"},
+{"form": "casual", "text": "those boots were the best money I've spent all year"},
+{"form": "question", "text": "can you rate the concert ticket a four?"},
+{"form": "indirect", "text": "the 40 euro candle was a total waste, one out of five"},
+{"form": "short", "text": "blender, three stars"},
+{"form": "direct", "text": "score my new backpack 4 out of 5"},
+{"form": "casual", "text": "I regret that gadget, it's been in a drawer since day one"},
+{"form": "indirect", "text": "the massage was so good I'd pay for it again, top marks"}
+]
+},
+"not_worth_it": {
+"plain": "Lists purchases you rated one or two stars.",
+"full": "Lists purchases you rated one or two stars. Use when you want to see what you regret buying. Not for giving a purchase its stars.",
+"asks": [
+{"form": "direct", "text": "list the things that weren't worth it"},
+{"form": "casual", "text": "I keep wasting money and wonder on what exactly"},
+{"form": "question", "text": "which purchases did I end up regretting?"},
+{"form": "indirect", "text": "remind me of my bad buys before I shop again"},
+{"form": "short", "text": "my worst buys?"},
+{"form": "direct", "text": "show everything I scored two stars or lower"},
+{"form": "casual", "text": "trying to remember what turned out to be rubbish"},
+{"form": "indirect", "text": "what should I learn from the money I threw away?"}
+]
+},
+"set_wage": {
+"plain": "Saves your take-home pay per hour.",
+"full": "Saves your take-home pay per hour. Use when you tell it what you earn in an hour after tax. Not for turning a price into working hours.",
+"asks": [
+{"form": "direct", "text": "set my hourly pay to 16.50"},
+{"form": "casual", "text": "got a raise, I now take home 19 an hour"},
+{"form": "question", "text": "can you save that I earn 14 euros an hour after tax?"},
+{"form": "indirect", "text": "one hour of my work brings me 22 net"},
+{"form": "short", "text": "wage is 18"},
+{"form": "direct", "text": "update my net rate per hour to 25"},
+{"form": "casual", "text": "new job starts, it works out to 17 an hour in my pocket"},
+{"form": "indirect", "text": "for your sums, sixty minutes at the cafe gets me 13"}
+]
+},
+"hours_of_work": {
+"plain": "Tells how many hours of work a price costs you.",
+"full": "Tells how many hours of work a price costs you. Use when you want to feel what a price means in working time. Not for saving what you earn per hour.",
+"asks": [
+{"form": "direct", "text": "turn 250 euros into hours of work"},
+{"form": "casual", "text": "eyeing a 900 euro phone and wondering what it really costs me in time"},
+{"form": "question", "text": "how long do I have to work for a 60 euro dinner?"},
+{"form": "indirect", "text": "how many shifts' worth of my life is that 400 euro coat?"},
+{"form": "short", "text": "80 in hours?"},
+{"form": "direct", "text": "convert the price of a 1200 laptop into my working time"},
+{"form": "casual", "text": "that festival pass is 180, curious how much of my week it eats"},
+{"form": "indirect", "text": "put 45 euros in terms of time at my job"}
+]
+},
+"sleep_on_it": {
+"plain": "Parks something you want to buy for some days before deciding.",
+"full": "Parks something you want to buy for some days before deciding. Use when you are tempted and want to wait first. Not for removing a parked wish you no longer want.",
+"asks": [
+{"form": "direct", "text": "park the 350 euro camera for 14 days"},
+{"form": "casual", "text": "I really want those headphones but I shouldn't buy them today"},
+{"form": "question", "text": "can you make me wait a week on the 90 euro jacket?"},
+{"form": "indirect", "text": "stop me impulse buying this espresso machine, it's 200"},
+{"form": "short", "text": "sleep on sneakers"},
+{"form": "direct", "text": "put a new gaming chair on a 30 day waiting period"},
+{"form": "casual", "text": "saw a gorgeous rug for 150, giving myself until next week"},
+{"form": "indirect", "text": "I'm about to order a drone at midnight, hold me back"}
+]
+},
+"waiting_over": {
+"plain": "Lists parked wishes whose waiting time is over.",
+"full": "Lists parked wishes whose waiting time is over. Use when you want to know what you may decide on now. Not for parking a new wish.",
+"asks": [
+{"form": "direct", "text": "show the wishes I can decide on now"},
+{"form": "casual", "text": "I've been patient for a while, wondering what's unlocked"},
+{"form": "question", "text": "is the waiting time up on anything?"},
+{"form": "indirect", "text": "am I allowed to buy any of those things yet?"},
+{"form": "short", "text": "ready to decide?"},
+{"form": "direct", "text": "list parked items that are past their wait"},
+{"form": "casual", "text": "it's been two weeks since some of my cravings, which have served their time?"},
+{"form": "indirect", "text": "check whether I've slept on something long enough"}
+]
+},
+"drop_wish": {
+"plain": "Removes a parked wish and counts its price as money kept.",
+"full": "Removes a parked wish and counts its price as money kept. Use when you decide you don't want it after all. Not for putting something new on the waiting list.",
+"asks": [
+{"form": "direct", "text": "drop the camera wish"},
+{"form": "casual", "text": "I'm over the headphones, don't want them any more"},
+{"form": "question", "text": "can you take the rug off my waiting list and count it as saved?"},
+{"form": "indirect", "text": "turns out my old jacket is fine, so no new one"},
+{"form": "short", "text": "forget the drone"},
+{"form": "direct", "text": "cancel the parked espresso machine and book that as money kept"},
+{"form": "casual", "text": "I decided against the gaming chair in the end"},
+{"form": "indirect", "text": "the craving for those sneakers has completely passed"}
+]
+},
+"count_wallet": {
+"plain": "Saves the cash in your wallet and shows the gap to your records.",
+"full": "Saves the cash in your wallet and shows the gap to your records. Use when you count your notes and coins and want to check them. Not for noting a single coin you found.",
+"asks": [
+{"form": "direct", "text": "count the wallet, I have 43 euros"},
+{"form": "casual", "text": "just emptied my purse, there's 27.80 in it"},
+{"form": "question", "text": "does 65 in cash match what I've written down?"},
+{"form": "indirect", "text": "I only see two twenties left and that feels short"},
+{"form": "short", "text": "cash now, 15"},
+{"form": "direct", "text": "save my current notes and coins as 110"},
+{"form": "casual", "text": "checked my pockets and it's 8 euros fifty altogether"},
+{"form": "indirect", "text": "some money seems to have slipped away unnoted, I've got 32 on me"}
+]
+},
+"zero_day": {
+"plain": "Marks a day on which you spent nothing at all.",
+"full": "Marks a day on which you spent nothing at all. Use when a day went by without any money leaving you. Not for noting something you did pay for.",
+"asks": [
+{"form": "direct", "text": "mark today as a zero day"},
+{"form": "casual", "text": "didn't spend a single cent today"},
+{"form": "question", "text": "can you count yesterday as a no spend day?"},
+{"form": "indirect", "text": "my wallet stayed shut all Sunday"},
+{"form": "short", "text": "nothing spent today"},
+{"form": "direct", "text": "record Monday as free of any expenses"},
+{"form": "casual", "text": "packed lunch and walked home, so no money went out"},
+{"form": "indirect", "text": "I made it through the whole 14th without buying anything"}
+]
+},
+"clear_month": {
+"plain": "Deletes all expenses of one month.",
+"full": "Deletes all expenses of one month. Use when you want a whole month's spending records gone. Not for removing a single purchase.",
+"asks": [
+{"form": "direct", "text": "clear all expenses from January"},
+{"form": "casual", "text": "my March records are a total mess, wipe the whole month"},
+{"form": "question", "text": "can you delete every purchase from last August?"},
+{"form": "indirect", "text": "I want to start June over with a blank slate"},
+{"form": "short", "text": "wipe February"},
+{"form": "direct", "text": "erase the entire spending history of October"},
+{"form": "casual", "text": "that month of test entries in April has to go"},
+{"form": "indirect", "text": "nothing from last September's spending should remain"}
+]
+}
+}
+}

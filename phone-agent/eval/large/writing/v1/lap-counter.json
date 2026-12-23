@@ -1,0 +1,120 @@
+{
+ "about": {
+  "plain": "Your swims, lengths, pools, poolside training, races and swimming kit, plus notes on turns, breathing, cold dips and busy lanes.",
+  "when": "Use it when you are swimming lengths, racing, checking your goggles or other kit, dipping in cold water, or dealing with a crowded pool."
+ },
+ "types": {
+  "swim": {
+   "holds": "One swim: the day, number of lengths, which pool, the stroke and the minutes.",
+   "alsoCalled": ["swim", "dip in the pool", "lengths", "laps", "freestyle swim", "morning swim"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my swims from last week"},{"form":"casual","text":"I can't remember how many lengths I did on Friday"},{"form":"question","text":"when did I last swim backstroke?"},{"form":"indirect","text":"I want to see how often I've been in the water at the leisure centre"},{"form":"short","text":"yesterday's laps?"},{"form":"direct","text":"look up every breaststroke session at Riverside pool"},{"form":"casual","text":"I keep wondering which was my longest go this month"},{"form":"indirect","text":"did I actually make it to the baths on Monday?"}],
+    "add": [{"form":"direct","text":"add a swim of 40 lengths freestyle, 30 minutes"},{"form":"casual","text":"I did twenty laps of breaststroke at the lido this morning"},{"form":"question","text":"can you log yesterday's 60 lengths at Riverside?"},{"form":"indirect","text":"just got home with wet hair after half an hour of front crawl"},{"form":"short","text":"30 lengths, backstroke"},{"form":"direct","text":"record 16 laps of butterfly from Sunday"},{"form":"casual","text":"squeezed in thirty-two up and downs before work today"},{"form":"indirect","text":"spent 45 minutes going back and forth at the baths on Tuesday"}],
+    "change": [{"form":"direct","text":"change today's swim to 44 lengths"},{"form":"casual","text":"I told you freestyle but it was mostly breaststroke"},{"form":"question","text":"can you fix the minutes on Friday's swim to 35?"},{"form":"indirect","text":"I miscounted my laps this morning, it was two fewer"},{"form":"short","text":"make it 50"},{"form":"direct","text":"update the pool on yesterday's lengths to Northgate"},{"form":"casual","text":"that dip was on Wednesday, not Thursday"},{"form":"indirect","text":"the number I gave you for Sunday in the water was too low, say 38"}],
+    "delete": [{"form":"direct","text":"delete this morning's swim"},{"form":"casual","text":"I logged the same 40 lengths twice"},{"form":"question","text":"can you remove Monday's swim?"},{"form":"indirect","text":"I never got in the water on Saturday, despite what's saved"},{"form":"short","text":"scrap those laps"},{"form":"direct","text":"erase the butterfly session from Sunday"},{"form":"casual","text":"my little sister added pretend lengths on my phone"},{"form":"indirect","text":"that last entry from the baths was a mistake, take it out"}]
+   }
+  },
+  "pool": {
+   "holds": "One swimming pool: its name, length in metres, number of lanes and whether it is outdoors.",
+   "alsoCalled": ["pool", "swimming pool", "baths", "lido", "leisure centre pool", "outdoor pool"],
+   "asks": {
+    "find": [{"form":"direct","text":"show me my saved pools"},{"form":"casual","text":"I can't remember how long the Northgate pool is"},{"form":"question","text":"which of my pools are outdoors?"},{"form":"indirect","text":"it's sunny and I fancy somewhere open to the sky to swim"},{"form":"short","text":"any 50 metre?"},{"form":"direct","text":"look up the lane count at Riverside baths"},{"form":"casual","text":"I keep wondering which lido has the most room, lane wise"},{"form":"indirect","text":"where could I train in an Olympic sized tank?"}],
+    "add": [{"form":"direct","text":"add Riverside pool, 25 metres with six lanes"},{"form":"casual","text":"I tried a new lido today, 50 metres and outdoors"},{"form":"question","text":"can you save the hotel pool, 15 metres?"},{"form":"indirect","text":"there's a place near my mum's I want to remember for swimming, four lanes indoors"},{"form":"short","text":"new baths: Northgate"},{"form":"direct","text":"register the university swimming pool with eight lanes"},{"form":"casual","text":"found a lovely open air one by the harbour"},{"form":"indirect","text":"keep the Elm Street leisure centre on file, its tank is 33 metres"}],
+    "change": [{"form":"direct","text":"change Riverside to eight lanes"},{"form":"casual","text":"turns out the hotel one is only 12 metres long"},{"form":"question","text":"can you mark Northgate pool as outdoor?"},{"form":"indirect","text":"they rebuilt the Elm Street baths and it's 25 metres now"},{"form":"short","text":"rename the lido"},{"form":"direct","text":"update the length of the university pool to 50 metres"},{"form":"casual","text":"they put a roof over the harbour one, so it's indoors"},{"form":"indirect","text":"my lane count for the leisure centre is wrong, there are five"}],
+    "delete": [{"form":"direct","text":"delete the hotel pool from my list"},{"form":"casual","text":"Northgate baths closed for good, so take it off"},{"form":"question","text":"can you remove the Elm Street pool?"},{"form":"indirect","text":"I've moved away and won't be swimming at Riverside again"},{"form":"short","text":"drop that lido"},{"form":"direct","text":"erase the university baths entry"},{"form":"casual","text":"I saved the harbour one twice, bin the copy"},{"form":"indirect","text":"forget that holiday place with the tiny tank"}]
+   }
+  },
+  "workout": {
+   "holds": "One training block: the day, minutes, whether it was warm-up, main part or cool-down, and in water or not.",
+   "alsoCalled": ["workout", "training session", "warm-up", "cool-down", "main set", "dryland training", "drill block"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my workouts from this week"},{"form":"casual","text":"I can't remember how long my last warm-up was"},{"form":"question","text":"how much dryland training did I do in November?"},{"form":"indirect","text":"have I been skipping the gentle easing off at the end?"},{"form":"short","text":"yesterday's cool-down?"},{"form":"direct","text":"look up every main set in the water"},{"form":"casual","text":"I keep wondering whether I trained out of the pool last Thursday"},{"form":"indirect","text":"how many minutes of proper hard work did I put in recently?"}],
+    "add": [{"form":"direct","text":"add a ten minute warm-up in the water"},{"form":"casual","text":"I just did twenty minutes of dryland exercises"},{"form":"question","text":"can you log a 30 minute main part from tonight?"},{"form":"indirect","text":"spent a quarter of an hour loosening up my shoulders on the deck beforehand"},{"form":"short","text":"five minute cool-down"},{"form":"direct","text":"record a training block of 25 minutes, out of the pool"},{"form":"casual","text":"finished off with some easy floating to wind down, eight minutes"},{"form":"indirect","text":"the coach had us grinding in the water for forty minutes"}],
+    "change": [{"form":"direct","text":"change today's warm-up to 15 minutes"},{"form":"casual","text":"I put that block as in water but it was on land"},{"form":"question","text":"can you switch last night's entry to cool-down?"},{"form":"indirect","text":"the main part ran longer than I said, more like 40"},{"form":"short","text":"make it dryland"},{"form":"direct","text":"update Tuesday's workout to 35 minutes"},{"form":"casual","text":"those stretches were on Monday, not today"},{"form":"indirect","text":"what I called warming up was really the hard bit"}],
+    "delete": [{"form":"direct","text":"delete today's workout entry"},{"form":"casual","text":"I never did that cool-down, I ran for the bus"},{"form":"question","text":"can you remove Monday's dryland training?"},{"form":"indirect","text":"that warm-up got saved twice"},{"form":"short","text":"scrap that block"},{"form":"direct","text":"erase the 30 minute main set from Friday"},{"form":"casual","text":"training was cancelled so that session shouldn't be there"},{"form":"indirect","text":"take out the stretching I only planned to do"}]
+   }
+  },
+  "race": {
+   "holds": "One swimming race: its name, day, distance in metres, your time in seconds and your place.",
+   "alsoCalled": ["race", "swim meet", "competition", "gala", "heat", "open water event"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my swimming race results"},{"form":"casual","text":"I can't remember where I came in the county gala"},{"form":"question","text":"what was my time in the last 100 metre race?"},{"form":"indirect","text":"have I ever stood on the podium?"},{"form":"short","text":"spring meet placing?"},{"form":"direct","text":"look up every competition from this year"},{"form":"casual","text":"I keep wondering how fast my 50 was at the club championships"},{"form":"indirect","text":"when did I last swim against other people for a medal?"}],
+    "add": [{"form":"direct","text":"add the Spring Gala, 100 metres in 82 seconds, third place"},{"form":"casual","text":"I came second in the 50 at the club meet today"},{"form":"question","text":"can you save my 200 metre result from Saturday?"},{"form":"indirect","text":"got a bronze this afternoon, 400 metres in six minutes ten"},{"form":"short","text":"won my heat"},{"form":"direct","text":"enter the harbour open water competition on 12 January, 1500 metres"},{"form":"casual","text":"signed up for the masters gala next month"},{"form":"indirect","text":"I touched the wall fifth in the county final with 74 seconds"}],
+    "change": [{"form":"direct","text":"change my gala time to 79 seconds"},{"form":"casual","text":"the officials moved me up to second place"},{"form":"question","text":"can you fix the date of the club championships to the 14th?"},{"form":"indirect","text":"the results sheet says I was a bit quicker than what you saved"},{"form":"short","text":"actually fourth place"},{"form":"direct","text":"update the distance of the harbour race to 2000 metres"},{"form":"casual","text":"the meet got postponed to the following Sunday"},{"form":"indirect","text":"someone ahead of me was disqualified so my medal is silver"}],
+    "delete": [{"form":"direct","text":"delete the harbour race"},{"form":"casual","text":"I pulled out of the masters gala so take it off"},{"form":"question","text":"can you remove the county final result?"},{"form":"indirect","text":"that competition was called off and never happened"},{"form":"short","text":"scrap the meet"},{"form":"direct","text":"erase the duplicate Spring Gala entry"},{"form":"casual","text":"I saved my friend's time as if it was my own contest"},{"form":"indirect","text":"I'd rather forget that disastrous 200, wipe it"}]
+   }
+  },
+  "gear": {
+   "holds": "One piece of swim kit: what it is, whether it is good, worn, leaking or lost, and when bought.",
+   "alsoCalled": ["gear", "kit", "goggles", "swimming cap", "swimsuit", "trunks", "fins", "pull buoy"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my swim gear"},{"form":"casual","text":"I can't remember when I bought these goggles"},{"form":"question","text":"which bits of kit are leaking or worn?"},{"form":"indirect","text":"what do I need to replace before my next session?"},{"form":"short","text":"lost anything?"},{"form":"direct","text":"look up the state of my fins"},{"form":"casual","text":"I keep wondering how old my swimsuit is"},{"form":"indirect","text":"is there anything that lets water into my eyes on the list?"}],
+    "add": [{"form":"direct","text":"add new goggles bought today"},{"form":"casual","text":"I picked up a silicone cap this afternoon"},{"form":"question","text":"can you put my fins on the gear list?"},{"form":"indirect","text":"treated myself to fresh trunks at the sports shop"},{"form":"short","text":"new pull buoy"},{"form":"direct","text":"record a kickboard I got in October, good condition"},{"form":"casual","text":"my aunt gave me a nose clip for my birthday"},{"form":"indirect","text":"there's another swimsuit in my bag from yesterday's shopping"}],
+    "change": [{"form":"direct","text":"mark my goggles as leaking"},{"form":"casual","text":"my cap has gone missing from the changing room"},{"form":"question","text":"can you set my trunks to worn?"},{"form":"indirect","text":"water keeps seeping into my eyes through the blue pair"},{"form":"short","text":"fins turned up"},{"form":"direct","text":"update the purchase date of my swimsuit to June"},{"form":"casual","text":"the fabric on my costume is going see-through"},{"form":"indirect","text":"I left the pull buoy somewhere and it's gone"}],
+    "delete": [{"form":"direct","text":"delete the old goggles from my kit"},{"form":"casual","text":"I threw away that ripped cap"},{"form":"question","text":"can you remove the kickboard?"},{"form":"indirect","text":"I gave my flippers to my nephew for keeps"},{"form":"short","text":"binned the trunks"},{"form":"direct","text":"erase the nose clip entry"},{"form":"casual","text":"sold my fins to someone at the club"},{"form":"indirect","text":"the pull buoy was never mine, take it off"}]
+   }
+  }
+ },
+ "tools": {
+  "one_more": {
+   "plain": "Adds one length to the swim you are doing now.",
+   "full": "Adds one length to the swim you are doing now. Use when you touch the wall and want it counted. Not for starting a new swim.",
+   "asks": [{"form":"direct","text":"count one more length"},{"form":"casual","text":"just touched the wall again"},{"form":"question","text":"can you add a lap of breaststroke to this swim?"},{"form":"indirect","text":"that's another trip from one end to the other done"},{"form":"short","text":"plus one"},{"form":"direct","text":"tick up my lap counter, freestyle"},{"form":"casual","text":"made it back to the shallow end on my back"},{"form":"indirect","text":"one further down the lane, keep tallying"}]
+  },
+  "dive_in": {
+   "plain": "Starts counting a new swim in a pool.",
+   "full": "Starts counting a new swim in a pool. Use when you are about to get in and begin. Not for adding a length to the swim already running.",
+   "asks": [{"form":"direct","text":"start a new swim at Riverside"},{"form":"casual","text":"I'm getting into the water now at the lido"},{"form":"question","text":"can you begin counting at Northgate pool?"},{"form":"indirect","text":"goggles are on and I'm standing at the edge, ready to go"},{"form":"short","text":"diving in now"},{"form":"direct","text":"open a fresh lap count for the university baths"},{"form":"casual","text":"just changed and about to jump in at Elm Street"},{"form":"indirect","text":"track what I'm about to do in the leisure centre tank"}]
+  },
+  "out": {
+   "plain": "Ends the running swim and saves how many minutes it took.",
+   "full": "Ends the running swim and saves how many minutes it took. Use when you are finished and getting out. Not for adding another length.",
+   "asks": [{"form":"direct","text":"end my swim, 35 minutes"},{"form":"casual","text":"I'm climbing out now, that's enough for today"},{"form":"question","text":"can you stop the count there?"},{"form":"indirect","text":"off to the showers after three quarters of an hour"},{"form":"short","text":"done swimming"},{"form":"direct","text":"finish the current lap session at 25 minutes"},{"form":"casual","text":"my arms are dead so I'm getting out"},{"form":"indirect","text":"that's me wrapped up and reaching for the towel"}]
+  },
+  "distance": {
+   "plain": "Tells you how many metres you swam between two dates.",
+   "full": "Tells you how many metres you swam between two dates. Use when you wonder how far you have swum in a week or month. Not for comparing your total with a crossing between two coasts.",
+   "asks": [{"form":"direct","text":"tell me my distance for November"},{"form":"casual","text":"I wonder how far I swam this week"},{"form":"question","text":"how many metres since the first of the month?"},{"form":"indirect","text":"add up all the ground I covered in the water between Monday and Friday"},{"form":"short","text":"metres this year?"},{"form":"direct","text":"total the kilometres I swam from June to August"},{"form":"casual","text":"I can't work out how much I actually did last month"},{"form":"indirect","text":"was my holiday fortnight worth more than a few thousand metres in the pool?"}]
+  },
+  "pace": {
+   "plain": "Works out how long you take to swim 100 metres.",
+   "full": "Works out how long you take to swim 100 metres. Use when you have a distance and time and wonder how fast that was. Not for adding up how far you swam between dates.",
+   "asks": [{"form":"direct","text":"work out my pace for 800 metres in 16 minutes"},{"form":"casual","text":"I did 1500 in half an hour and wonder if that's quick"},{"form":"question","text":"what's my time per 100 if 1000 metres took 22 minutes?"},{"form":"indirect","text":"how speedy was I over those 400 metres in seven and a half minutes?"},{"form":"short","text":"pace per hundred?"},{"form":"direct","text":"calculate my split for a 2 kilometre swim of 40 minutes"},{"form":"casual","text":"600 metres in 11 minutes, not sure how that breaks down"},{"form":"indirect","text":"each hundred must have taken me ages, 500 in 13 minutes"}]
+  },
+  "channel": {
+   "plain": "Shows how far all your lengths together would have taken you between two coasts.",
+   "full": "Shows how far all your lengths together would have taken you between two coasts. Use when you wonder how near you are to crossing a sea. Not for metres swum between two dates.",
+   "asks": [{"form":"direct","text":"show how far across from Dover to Calais I'd be"},{"form":"casual","text":"I wonder if all my laps would have got me to France by now"},{"form":"question","text":"could I have crossed from Spain to Morocco yet?"},{"form":"indirect","text":"if my pool swimming were in the open sea, where would I be between England and France?"},{"form":"short","text":"reached France yet?"},{"form":"direct","text":"map my total lengths onto the gap from Ireland to Wales"},{"form":"casual","text":"I keep picturing swimming from Sicily to Italy, how near am I"},{"form":"indirect","text":"put everything I've ever swum between Sweden and Denmark"}]
+  },
+  "breath_every": {
+   "plain": "Saves after how many strokes you breathe, and on which side.",
+   "full": "Saves after how many strokes you breathe, and on which side. Use when you settle or change your breathing pattern. Not for counting turns at the wall.",
+   "asks": [{"form":"direct","text":"save that I breathe every three strokes on both sides"},{"form":"casual","text":"today I only took air every five strokes"},{"form":"question","text":"can you note I'm breathing every two, on the right?"},{"form":"indirect","text":"I turn my head to the left after each fourth arm pull now"},{"form":"short","text":"breathing every three"},{"form":"direct","text":"record my breathing pattern as seven strokes"},{"form":"casual","text":"been gulping air on one side only, every other stroke on the right"},{"form":"indirect","text":"my lungs can manage six arm pulls before I come up"}]
+  },
+  "cold_water": {
+   "plain": "Saves a really cold dip with the temperature, seconds in and whether you shivered.",
+   "full": "Saves a really cold dip with the temperature, seconds in and whether you shivered. Use when you went in a freezing lake, sea or tub. Not for counting an ordinary swim in a pool.",
+   "asks": [{"form":"direct","text":"save a cold dip, 6 degrees for 90 seconds"},{"form":"casual","text":"I jumped in the lake and shivered for ages"},{"form":"question","text":"can you log my two minutes in the icy sea?"},{"form":"indirect","text":"my skin is still tingling after the barrel of ice in the garden"},{"form":"short","text":"freezing plunge, 45 seconds"},{"form":"direct","text":"record an ice bath at 4 celsius for one minute"},{"form":"casual","text":"went in the river on New Year's Day without even shivering"},{"form":"indirect","text":"lasted half a minute before my teeth chattered in that 8 degree water"}]
+  },
+  "lane_trouble": {
+   "plain": "Saves who got in your way in the lane, and how.",
+   "full": "Saves who got in your way in the lane, and how. Use when someone was slow, splashed, chatted, swam the wrong way or kicked you. Not for noting how many people shared the lane.",
+   "asks": [{"form":"direct","text":"log that someone kicked me at Riverside"},{"form":"casual","text":"a bloke was swimming the wrong way right at me"},{"form":"question","text":"can you note the splasher from tonight?"},{"form":"indirect","text":"two people stood gossiping at the end so I couldn't turn"},{"form":"short","text":"slowcoach in front"},{"form":"direct","text":"report a chatterbox blocking the wall at Northgate"},{"form":"casual","text":"got a heel in my ribs from the guy ahead"},{"form":"indirect","text":"I spent half my session stuck behind a very leisurely breaststroker"}]
+  },
+  "crowd": {
+   "plain": "Saves how many people were in your lane at a pool.",
+   "full": "Saves how many people were in your lane at a pool. Use when you want to remember how busy it was. Not for saving who got in your way.",
+   "asks": [{"form":"direct","text":"save eight people in the lane at Riverside"},{"form":"casual","text":"I had a whole lane to myself at the lido"},{"form":"question","text":"can you note that there were five of us at Northgate?"},{"form":"indirect","text":"it was packed tonight, about a dozen bodies sharing my strip of water"},{"form":"short","text":"six in lane"},{"form":"direct","text":"record how busy Elm Street was, three swimmers beside me"},{"form":"casual","text":"only one other person with me this morning"},{"form":"indirect","text":"the water was like soup, ten of us going round"}]
+  },
+  "flip_turns": {
+   "plain": "Saves how many of your turns at the wall worked out of those tried.",
+   "full": "Saves how many of your turns at the wall worked out of those tried. Use when you practised tumble turns. Not for adding a length to the swim.",
+   "asks": [{"form":"direct","text":"save 7 good flip turns out of 10"},{"form":"casual","text":"I nailed most of my tumbles today, fifteen of twenty"},{"form":"question","text":"can you note that only two of eight turns worked?"},{"form":"indirect","text":"I kept getting water up my nose somersaulting at the end, three clean from twelve"},{"form":"short","text":"five of six"},{"form":"direct","text":"log my tumble turn practice, 9 successful from 14"},{"form":"casual","text":"finally managed four decent somersaults at the wall out of five"},{"form":"indirect","text":"my push-offs after rolling over came right half the time, ten goes"}]
+  },
+  "pool_card": {
+   "plain": "Saves how many visits are left on your pool card.",
+   "full": "Saves how many visits are left on your pool card. Use when you use, buy or top up a multi-visit swim pass. Not for saving details of the pool itself.",
+   "asks": [{"form":"direct","text":"set my Riverside pool card to 8 visits left"},{"form":"casual","text":"I just bought a ten entry pass for the lido"},{"form":"question","text":"can you note that I've got three swims left on the card?"},{"form":"indirect","text":"the woman at the desk stamped it and said only five more goes"},{"form":"short","text":"two visits remaining"},{"form":"direct","text":"update my swimming pass for Northgate to 12 entries"},{"form":"casual","text":"topped up at reception so I've got twenty now"},{"form":"indirect","text":"after today my punch ticket has one hole to go"}]
+  }
+ }
+}

@@ -1,0 +1,399 @@
+{
+"about": {"plain": "Your tea tins, how you steeped each tea, your teapots, tea evenings with guests and what they like.", "when": "Use it when you choose or brew a tea, run out, buy a pot, host friends or read the leaves."},
+"types": {
+"tin": {
+"holds": "One tea tin: the tea's name, family, grams, shelf and purchase date.",
+"alsoCalled": ["tea tin", "tea", "caddy", "green tea", "black tea", "oolong", "herbal tea", "pu-erh"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me my oolong tins"},
+{"form":"casual","text":"I can't remember which shelf the jasmine is on"},
+{"form":"question","text":"how many grams of Earl Grey do I have?"},
+{"form":"indirect","text":"what leaves in my cupboard would count as white"},
+{"form":"short","text":"any pu-erh left?"},
+{"form":"direct","text":"look up the sencha caddy"},
+{"form":"casual","text":"trying to recall when I bought the Assam"},
+{"form":"indirect","text":"let me see what's sitting on the top shelf for brewing"}
+],
+"add": [
+{"form":"direct","text":"add a green tea tin, sencha, 100 grams"},
+{"form":"casual","text":"I just came home with some Darjeeling from the market"},
+{"form":"question","text":"can you save this new oolong on shelf two?"},
+{"form":"indirect","text":"my aunt sent 50 grams of chamomile flowers for my collection"},
+{"form":"short","text":"new tin, Assam"},
+{"form":"direct","text":"register a pu-erh cake of 357 grams"},
+{"form":"casual","text":"treated myself to silver needle today, 40 grams"},
+{"form":"indirect","text":"there's a fresh caddy of peppermint leaves on the bottom shelf"}
+],
+"change": [
+{"form":"direct","text":"change the sencha to 60 grams"},
+{"form":"casual","text":"I moved the Earl Grey up to the top shelf"},
+{"form":"question","text":"can you mark the tieguanyin as an oolong instead of green?"},
+{"form":"indirect","text":"I weighed the Assam caddy and there's only 30 in it"},
+{"form":"short","text":"actually 80 grams"},
+{"form":"direct","text":"update the purchase date on the chai to March first"},
+{"form":"casual","text":"I spelled the name of that Darjeeling wrong"},
+{"form":"indirect","text":"what you have for how much jasmine remains is far too high, it's 15"}
+],
+"delete": [
+{"form":"direct","text":"delete the chai tin"},
+{"form":"casual","text":"the chamomile got damp and went straight in the bin"},
+{"form":"question","text":"can you remove the peppermint from my collection entirely?"},
+{"form":"indirect","text":"that caddy was entered twice, one needs to go"},
+{"form":"short","text":"drop the Assam"},
+{"form":"direct","text":"erase the silver needle record"},
+{"form":"casual","text":"I gave the whole pu-erh cake to my dad, caddy and all"},
+{"form":"indirect","text":"I never actually bought that green one you listed"}
+]
+}
+},
+"steeping": {
+"holds": "One steeping: the tea, water temperature, minutes, round and your verdict.",
+"alsoCalled": ["steeping", "steep", "infusion", "brew", "pot of tea", "cup of tea"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my past steepings of sencha"},
+{"form":"casual","text":"I can't remember which brews came out too bitter"},
+{"form":"question","text":"what temperature did I use for yesterday's oolong?"},
+{"form":"indirect","text":"when my cup of Assam was weak, how long had it sat"},
+{"form":"short","text":"last week's infusions"},
+{"form":"direct","text":"list the pots I rated just right"},
+{"form":"casual","text":"trying to recall what round I got to with the pu-erh"},
+{"form":"indirect","text":"let me look back at what I did with the leaves and water on Sunday"}
+],
+"add": [
+{"form":"direct","text":"add a steeping: sencha, 75 degrees, one minute"},
+{"form":"casual","text":"I let the Assam sit five minutes and it went really bitter"},
+{"form":"question","text":"can you record my oolong at 95 degrees for two minutes?"},
+{"form":"indirect","text":"the chamomile in my mug just now was too watery after three minutes"},
+{"form":"short","text":"jasmine, just right"},
+{"form":"direct","text":"log a first infusion of white peony at 80 celsius"},
+{"form":"casual","text":"made a lovely pot of Darjeeling, four minutes at 90"},
+{"form":"indirect","text":"write down how I did the Earl Grey this morning, 100 degrees for three"}
+],
+"change": [
+{"form":"direct","text":"change the last steeping to two minutes"},
+{"form":"casual","text":"that sencha was actually at 70 degrees, not 80"},
+{"form":"question","text":"can you set the verdict on yesterday's Assam to too weak?"},
+{"form":"indirect","text":"on reflection that oolong pot was more harsh than perfect"},
+{"form":"short","text":"make it round three"},
+{"form":"direct","text":"update the tea on my latest infusion to Darjeeling"},
+{"form":"casual","text":"I mistyped the time for the white tea brew"},
+{"form":"indirect","text":"the heat you noted for this morning's cup is wrong, it was boiling"}
+],
+"delete": [
+{"form":"direct","text":"delete the last steeping"},
+{"form":"casual","text":"I forgot the pot entirely so that brew shouldn't count"},
+{"form":"question","text":"can you remove Tuesday's jasmine infusion?"},
+{"form":"indirect","text":"that test with lukewarm water was nonsense, get it out of my notes"},
+{"form":"short","text":"scrap that brew"},
+{"form":"direct","text":"erase the too bitter Assam record"},
+{"form":"casual","text":"I saved the same oolong pour twice"},
+{"form":"indirect","text":"the entry about the cup I spilled before tasting needs to vanish"}
+]
+}
+},
+"evening": {
+"holds": "One tea evening: the day, guests, theme and teas served.",
+"alsoCalled": ["tea evening", "tea party", "gathering", "tasting night", "get-together", "tea session with friends"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my tea evenings with Priya"},
+{"form":"casual","text":"I can't remember what we drank when Marco came over"},
+{"form":"question","text":"when was the Japanese themed night?"},
+{"form":"indirect","text":"who was round the table the last time I poured pu-erh for friends"},
+{"form":"short","text":"past gatherings"},
+{"form":"direct","text":"look up the party from June tenth"},
+{"form":"casual","text":"trying to recall which theme we did for Lena's visit"},
+{"form":"indirect","text":"what did I serve the last time people came by for a tasting"}
+],
+"add": [
+{"form":"direct","text":"add a tea evening on Friday with Sam and Noor"},
+{"form":"casual","text":"had the neighbours round last night and we went through three oolongs"},
+{"form":"question","text":"can you save a winter spice theme for Saturday with Ana?"},
+{"form":"indirect","text":"my cousins are coming on the twelfth and I'll pour them white teas"},
+{"form":"short","text":"party with Jo"},
+{"form":"direct","text":"plan a tasting night themed smoke and fire"},
+{"form":"casual","text":"Ben and Mia dropped in yesterday and we drank Assam"},
+{"form":"indirect","text":"I'm hosting a little get-together next Sunday around flowers"}
+],
+"change": [
+{"form":"direct","text":"change Friday's tea evening to Saturday"},
+{"form":"casual","text":"Noor couldn't make it after all but Jo did"},
+{"form":"question","text":"can you add chai to the list of teas for Sunday's gathering?"},
+{"form":"indirect","text":"we ended up doing a citrus theme instead of the flowers one"},
+{"form":"short","text":"add Sam too"},
+{"form":"direct","text":"update the theme of the June party to mountain teas"},
+{"form":"casual","text":"my cousins pushed their visit to the nineteenth"},
+{"form":"indirect","text":"the guest list for tasting night is missing Ana"}
+],
+"delete": [
+{"form":"direct","text":"delete the tea evening on Saturday"},
+{"form":"casual","text":"everyone cancelled so the party isn't happening"},
+{"form":"question","text":"can you remove the smoke themed night?"},
+{"form":"indirect","text":"that gathering with the neighbours got saved twice"},
+{"form":"short","text":"cancel Sunday's party"},
+{"form":"direct","text":"erase the June tasting night record"},
+{"form":"casual","text":"I wrote up a visit from Ben that never took place"},
+{"form":"indirect","text":"nobody's coming on the twelfth anymore, take it off"}
+]
+}
+},
+"teapot": {
+"holds": "One teapot: its name, material, which tea it is kept for and whether it is cracked.",
+"alsoCalled": ["teapot", "pot", "clay pot", "glass pot", "porcelain pot", "iron kettle", "gaiwan"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me my clay teapots"},
+{"form":"casual","text":"I can't remember which pot I keep just for oolong"},
+{"form":"question","text":"is the glass one cracked?"},
+{"form":"indirect","text":"what vessel should the pu-erh go in so I don't spoil another"},
+{"form":"short","text":"any uncracked pots?"},
+{"form":"direct","text":"look up the porcelain gaiwan"},
+{"form":"casual","text":"trying to recall what the iron one is reserved for"},
+{"form":"indirect","text":"let me see what I own that I can pour from for six people"}
+],
+"add": [
+{"form":"direct","text":"add a clay teapot called Little Red, only for pu-erh"},
+{"form":"casual","text":"I just bought a lovely cast iron pot at the fair"},
+{"form":"question","text":"can you save my new glass teapot?"},
+{"form":"indirect","text":"grandma left me her porcelain one for serving"},
+{"form":"short","text":"new pot, glass"},
+{"form":"direct","text":"register a gaiwan named Snow for green tea"},
+{"form":"casual","text":"a potter friend made me a little vessel out of clay"},
+{"form":"indirect","text":"there's a new thing with a spout in my collection, iron, for black tea"}
+],
+"change": [
+{"form":"direct","text":"mark the porcelain teapot as cracked"},
+{"form":"casual","text":"Little Red is going to be my oolong pot from now on"},
+{"form":"question","text":"can you rename the glass one to Bubble?"},
+{"form":"indirect","text":"I knocked the spout against the sink and now there's a hairline split"},
+{"form":"short","text":"it's clay, actually"},
+{"form":"direct","text":"set the iron pot to be only for chai"},
+{"form":"casual","text":"turns out the crack on Snow was just a tea stain"},
+{"form":"indirect","text":"the material you have for grandma's one is wrong, it's porcelain"}
+],
+"delete": [
+{"form":"direct","text":"delete the glass teapot"},
+{"form":"casual","text":"Little Red smashed into pieces this morning"},
+{"form":"question","text":"can you remove the iron pot from my list?"},
+{"form":"indirect","text":"I donated grandma's serving vessel to the charity shop"},
+{"form":"short","text":"gaiwan's gone"},
+{"form":"direct","text":"erase the porcelain pot record"},
+{"form":"casual","text":"my roommate took the clay one when she moved out"},
+{"form":"indirect","text":"that leaky thing with the lid went in the rubbish"}
+]
+}
+}
+},
+"tools": {
+"how_to": {
+"plain": "Gives the temperature and time that worked best for a tea.",
+"full": "Gives the temperature and time that worked best for a tea. Use when you have the leaves ready and want to brew them well. Not for saying when a cold brew started now will be ready.",
+"asks": [
+{"form":"direct","text":"tell me how to steep the sencha"},
+{"form":"casual","text":"I want to know what worked for the Assam last time"},
+{"form":"question","text":"how hot should the water be for my oolong?"},
+{"form":"indirect","text":"I don't want to scorch the silver needle again, what's my winning method"},
+{"form":"short","text":"jasmine, how long?"},
+{"form":"direct","text":"give me the best temperature and minutes for Darjeeling"},
+{"form":"casual","text":"wondering how I got that pu-erh so nice before"},
+{"form":"indirect","text":"the kettle's about to boil and I've got chamomile, what do I do"}
+]},
+"pick_tea": {
+"plain": "Picks one of your teas to suit the time of day and your mood.",
+"full": "Picks one of your teas to suit the time of day and your mood. Use when you can't decide what to drink. Not for listing only the teas without caffeine.",
+"asks": [
+{"form":"direct","text":"pick a tea for this afternoon"},
+{"form":"casual","text":"I want to know what would suit me, I'm feeling sluggish this morning"},
+{"form":"question","text":"what should I drink tonight?"},
+{"form":"indirect","text":"I've had a rough day and need something comforting in a mug from my shelves"},
+{"form":"short","text":"surprise me, evening"},
+{"form":"direct","text":"choose something from my collection for a sore throat"},
+{"form":"casual","text":"can't decide what goes with feeling anxious at bedtime"},
+{"form":"indirect","text":"my brain needs a gentle wake up, you decide which leaves"}
+]},
+"next_round": {
+"plain": "Logs another infusion of the leaves in the pot and suggests a longer time.",
+"full": "Logs another infusion of the leaves in the pot and suggests a longer time. Use when you pour water on the same leaves again. Not for marking a tin as used up.",
+"asks": [
+{"form":"direct","text":"log the next round at 90 seconds"},
+{"form":"casual","text":"I'm pouring more water on the same leaves now"},
+{"form":"question","text":"how long for the second go, after I let this one sit two minutes?"},
+{"form":"indirect","text":"these leaves have more to give, I just refilled the pot for three minutes"},
+{"form":"short","text":"another infusion"},
+{"form":"direct","text":"count one more steep of what's in the pot, 2.5 minutes"},
+{"form":"casual","text":"going again with the oolong that's still in there"},
+{"form":"indirect","text":"the first cup is gone so I'm topping up the wet leaves"}
+]},
+"season_pot": {
+"plain": "Records that you seasoned a clay teapot on a day.",
+"full": "Records that you seasoned a clay teapot on a day. Use when you have treated or cared for a clay pot. Not for saving a leaf shape you saw.",
+"asks": [
+{"form":"direct","text":"season teapot Little Red today"},
+{"form":"casual","text":"I just gave my clay pot its bath in strong tea"},
+{"form":"question","text":"can you note that I seasoned the Yixing on Sunday?"},
+{"form":"indirect","text":"spent an hour simmering the new unglazed one so it takes on flavour"},
+{"form":"short","text":"seasoned Big Clay"},
+{"form":"direct","text":"record clay care for the small brown pot"},
+{"form":"casual","text":"rubbed down and soaked Dragon yesterday to build up its patina"},
+{"form":"indirect","text":"my porous little brewer got its ritual conditioning this morning"}
+]},
+"finish_tin": {
+"plain": "Marks a tea tin as empty and puts the tea on the buy list.",
+"full": "Marks a tea tin as empty and puts the tea on the buy list. Use when you have used the last of a tea. Not for adding a tea you simply want to buy.",
+"asks": [
+{"form":"direct","text":"finish tin: the sencha"},
+{"form":"casual","text":"I just used up the last of the Assam"},
+{"form":"question","text":"can you mark the jasmine as empty?"},
+{"form":"indirect","text":"I scraped the bottom of the Earl Grey caddy this morning"},
+{"form":"short","text":"oolong's all gone"},
+{"form":"direct","text":"close out the chamomile, there's none remaining"},
+{"form":"casual","text":"that was the final spoonful of chai"},
+{"form":"indirect","text":"nothing but dust left where the Darjeeling used to be"}
+]},
+"buy_list": {
+"plain": "Lists the teas you need to buy.",
+"full": "Lists the teas you need to buy. Use when you are about to shop for tea. Not for adding a new tea to that list.",
+"asks": [
+{"form":"direct","text":"show my tea buy list"},
+{"form":"casual","text":"I wonder what I meant to pick up from the tea shop"},
+{"form":"question","text":"which teas do I need to restock?"},
+{"form":"indirect","text":"I'm standing in front of the merchant's counter and my mind's blank"},
+{"form":"short","text":"what to buy?"},
+{"form":"direct","text":"read out the shopping list for leaves"},
+{"form":"casual","text":"trying to remember what I wanted to order online"},
+{"form":"indirect","text":"is there anything waiting for my next visit to the tea market"}
+]},
+"want_tea": {
+"plain": "Puts a tea on your buy list, with a reason.",
+"full": "Puts a tea on your buy list, with a reason. Use when you want to remember to get a tea. Not for reporting that a tin you own is used up.",
+"asks": [
+{"form":"direct","text":"put genmaicha on the buy list"},
+{"form":"casual","text":"I tried a gorgeous lapsang at Ana's and I need some"},
+{"form":"question","text":"can you remind me to get rooibos next time?"},
+{"form":"indirect","text":"that milky oolong from the fair is something I'd love to own"},
+{"form":"short","text":"want some hojicha"},
+{"form":"direct","text":"add matcha to my tea shopping for the baking"},
+{"form":"casual","text":"my sister keeps raving about a lemon verbena, I should order it"},
+{"form":"indirect","text":"next time I'm at the merchant I mustn't leave without Keemun"}
+]},
+"no_caffeine": {
+"plain": "Lists your teas that have no caffeine.",
+"full": "Lists your teas that have no caffeine. Use when you want something that won't keep you awake. Not for choosing a single tea to suit your mood.",
+"asks": [
+{"form":"direct","text":"list my caffeine free teas"},
+{"form":"casual","text":"I wonder what I can offer my pregnant friend"},
+{"form":"question","text":"which of my teas won't keep me up?"},
+{"form":"indirect","text":"it's late and my doctor said no stimulants, what are my options"},
+{"form":"short","text":"anything without caffeine?"},
+{"form":"direct","text":"show every decaf option on my shelves"},
+{"form":"casual","text":"trying to find what's safe for the kids to drink"},
+{"form":"indirect","text":"I want all the leaves that leave no buzz"}
+]},
+"read_leaves": {
+"plain": "Saves a shape you saw in the tea leaves and what you think it means.",
+"full": "Saves a shape you saw in the tea leaves and what you think it means. Use when you just spotted something in the bottom of your cup. Not for looking up shapes seen before.",
+"asks": [
+{"form":"direct","text":"read the leaves: a bird, meaning news is coming"},
+{"form":"casual","text":"there's a heart at the bottom of my cup, so love's on the way"},
+{"form":"question","text":"can you save the anchor I just saw as stability?"},
+{"form":"indirect","text":"the soggy bits in my mug look like a ladder, I'd say a promotion"},
+{"form":"short","text":"saw a snake"},
+{"form":"direct","text":"record a ship shape that means travel"},
+{"form":"casual","text":"Noor's dregs formed a key and we think it's a new home"},
+{"form":"indirect","text":"my fortune in the cup today is a crescent moon for change"}
+]},
+"past_leaves": {
+"plain": "Lists the leaf shapes you saw before.",
+"full": "Lists the leaf shapes you saw before. Use when you wonder whether a shape has appeared before or what it meant. Not for saving a new shape.",
+"asks": [
+{"form":"direct","text":"show my old leaf readings"},
+{"form":"casual","text":"I wonder whether a bird has ever turned up in my cup before"},
+{"form":"question","text":"what did the anchor mean last time?"},
+{"form":"indirect","text":"this feels like a repeat omen, have I had a heart in the dregs already"},
+{"form":"short","text":"previous cup fortunes"},
+{"form":"direct","text":"look up earlier sightings of a ladder"},
+{"form":"casual","text":"can't remember what we said the key stood for"},
+{"form":"indirect","text":"tell me the history of what the soggy bits have predicted for me"}
+]},
+"oldest_tin": {
+"plain": "Names the tea tin you bought the longest ago.",
+"full": "Names the tea tin you bought the longest ago. Use when you want to use up your oldest tea first. Not for listing the teas you need to buy.",
+"asks": [
+{"form":"direct","text":"what's my oldest tin, tell me"},
+{"form":"casual","text":"I wonder which tea has been hanging around the longest"},
+{"form":"question","text":"which did I buy first of all my teas?"},
+{"form":"indirect","text":"something should be drunk before it goes stale, the one I've had forever"},
+{"form":"short","text":"longest owned tea?"},
+{"form":"direct","text":"name the caddy with the earliest purchase date"},
+{"form":"casual","text":"trying to work out what to finish off first"},
+{"form":"indirect","text":"what's the dustiest veteran on my shelves"}
+]},
+"move_shelf": {
+"plain": "Moves all tea tins from one shelf to another.",
+"full": "Moves all tea tins from one shelf to another. Use when you rearrange a whole shelf. Not for moving the leaves you set aside to trade.",
+"asks": [
+{"form":"direct","text":"move shelf one to shelf three"},
+{"form":"casual","text":"I've shifted everything from the top shelf down to the pantry"},
+{"form":"question","text":"can you put all the tins from the window ledge onto the middle shelf?"},
+{"form":"indirect","text":"the sunny spot was too warm, so the whole row now lives in the cupboard"},
+{"form":"short","text":"top row to bottom"},
+{"form":"direct","text":"transfer every caddy on shelf B to shelf A"},
+{"form":"casual","text":"reorganised the kitchen and the left shelf stuff is all on the right now"},
+{"form":"indirect","text":"I need that upper ledge empty, send its whole contents to the drawer"}
+]},
+"guest_likes": {
+"plain": "Shows which teas a guest likes or dislikes.",
+"full": "Shows which teas a guest likes or dislikes. Use when someone is coming over and you want to serve the right thing. Not for saving a new like or dislike.",
+"asks": [
+{"form":"direct","text":"check guest likes for Priya"},
+{"form":"casual","text":"I want to know what to pour Marco when he visits"},
+{"form":"question","text":"what can't Lena stand?"},
+{"form":"indirect","text":"Sam's on the way and I'd hate to serve something he'll wince at"},
+{"form":"short","text":"Noor's favourites?"},
+{"form":"direct","text":"look up Ana's taste in tea"},
+{"form":"casual","text":"trying to remember whether Ben was into smoky stuff"},
+{"form":"indirect","text":"what would make Mia happy in her cup tonight, going by what we know of her"}
+]},
+"set_guest_taste": {
+"plain": "Saves which tea a guest likes or can't stand.",
+"full": "Saves which tea a guest likes or can't stand. Use when you learn what a friend thinks of a tea. Not for looking up what a guest already likes.",
+"asks": [
+{"form":"direct","text":"save that Priya likes jasmine"},
+{"form":"casual","text":"Marco pulled a face at the lapsang, he hates it"},
+{"form":"question","text":"can you note that Lena adores the white peony?"},
+{"form":"indirect","text":"Sam asked for thirds of the chai"},
+{"form":"short","text":"Noor hates peppermint"},
+{"form":"direct","text":"record a thumbs down from Ana for pu-erh"},
+{"form":"casual","text":"Ben couldn't stop praising the Darjeeling"},
+{"form":"indirect","text":"Mia quietly left her sencha untouched, so never again for her"}
+]},
+"cold_brew_until": {
+"plain": "Says when a cold brew started now will be ready.",
+"full": "Says when a cold brew started now will be ready. Use when you put tea in cold water and want to know when to strain it. Not for giving hot water temperature and time.",
+"asks": [
+{"form":"direct","text":"cold brew until when, sencha for eight hours"},
+{"form":"casual","text":"I wonder when the jasmine I'm putting in the fridge will be done"},
+{"form":"question","text":"if I soak the oolong cold now, when is it ready after 12 hours?"},
+{"form":"indirect","text":"I'm dropping leaves in a jug of fridge water and need ten hours, what time do I strain"},
+{"form":"short","text":"iced hibiscus, ready?"},
+{"form":"direct","text":"work out the finish time for a six hour fridge steep of white tea"},
+{"form":"casual","text":"trying to see if the peppermint will be set by lunch if it gets five hours from now"},
+{"form":"indirect","text":"the overnight jug of black tea, nine hours, when do I pull it out"}
+]},
+"swap_offer": {
+"plain": "Sets aside some grams of a tea to swap with another tea lover.",
+"full": "Sets aside some grams of a tea to swap with another tea lover. Use when you promise someone a portion to trade. Not for moving whole tins between shelves.",
+"asks": [
+{"form":"direct","text":"offer a swap of 20 grams of sencha with Jonas"},
+{"form":"casual","text":"Keiko and I agreed to trade, I'm saving her some of my pu-erh, 30 grams"},
+{"form":"question","text":"can you set aside 15 grams of oolong for Ravi's exchange?"},
+{"form":"indirect","text":"I promised Elif a little bag of my Assam, say 25 grams, in return for hers"},
+{"form":"short","text":"10 grams for Theo"},
+{"form":"direct","text":"reserve 40 grams of white peony to trade with Dana"},
+{"form":"casual","text":"met another collector who wants to barter for 50 grams of my Darjeeling, her name's Ines"},
+{"form":"indirect","text":"put by 12 grams of jasmine so Paul and I can exchange samples"}
+]}
+}
+}
