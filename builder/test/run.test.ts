@@ -151,3 +151,27 @@ test('a failing AI service or a link in the folder accepts nothing', async () =>
   assert.equal(linked.report.outcome, 'checks-failed');
   assert.match(linked.report.checks.at(-1)!.problems.join(), /src\/hosts\.ts is a link/);
 });
+
+test('an error inside a check stays in the report and does not reach the agent', async () => {
+  let reply = '';
+  let broken = true;
+  const breaks: Checker = { check: async (source) => { if (broken) throw new Error('EACCES: /Users/someone/secret'); return pass(source); } };
+  const { report } = await go([{ async act(h) { await good(h); reply = (await h.call('check_app')).text; broken = false; } }], { checker: breaks });
+  assert.match(reply, /not a problem in your app/);
+  assert.doesNotMatch(reply, /Users|EACCES/);
+  assert.match(report.checks[0]!.problems[0]!, /EACCES/);
+  assert.equal(report.outcome, 'ready');
+});
+
+test('repair rounds share one budget, and using it up ends the run at the limit', async () => {
+  const spend = (h: Hands, usd: number) => h.job.budget.reserve(usd)?.();
+  const { report, agent } = await go([
+    { async act(h) { await h.call('submit_plan', PLAN); spend(h, 3); } },
+    { reason: 'error', async act(h) { assert.equal(spend(h, 2), undefined); } },
+  ]);
+  assert.equal(agent.jobs[0]!.budget, agent.jobs[1]!.budget);
+  assert.equal(agent.jobs[1]!.budget.limitUsd, 4.5, 'the review keeps its part');
+  assert.equal(agent.jobs[1]!.limits.costUsd, 1.5);
+  assert.equal(report.estimatedCostUsd, 3, 'what the relay saw counts, even when the agent reports nothing');
+  assert.equal(report.outcome, 'limit');
+});

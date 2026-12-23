@@ -4,12 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
+import { Budget } from './budget.ts';
 import { explain, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker } from './checks.ts';
 import { collectLive, hashes, writeSource, type Source } from './source.ts';
 
 export const LIMITS = {
-  /** The last reply can pass this slightly. The spend limit on the AI account is the real stop. */
+  /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
   costUsd: 5,
   /** Kept back from the agent for the review that follows. */
   reviewUsd: 0.5,
@@ -94,6 +95,9 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const signal = AbortSignal.any([time, planned.signal, ...(options.signal ? [options.signal] : [])]);
   const say = (text: string) => options.onProgress?.(text);
 
+  // One for the whole run, so that repair rounds share what is left.
+  const budget = new Budget(limits.costUsd - limits.reviewUsd);
+
   const interrupted = () => {
     if (options.signal?.aborted) throw new Stop('stopped', 'You stopped this run. Nothing was installed.');
     if (time.aborted) throw new Stop('limit', `I stopped at the ${duration(limits.timeMs)} limit before the app was ready. Nothing was installed.`);
@@ -144,6 +148,11 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
           text: result.passed ? 'All checks passed. Look at the screenshots, fix anything that looks wrong, then stop.' : result.problems.map(line).join('\n'),
           images: result.shots.map((s) => s.png), isError: !result.passed,
         };
+      } catch (error) {
+        // This goes to the AI service, and an error can name folders on this computer. The full text stays in the report.
+        if (signal.aborted) return { isError: true, text: 'The run was stopped.' };
+        report.checks.push({ final: false, passed: false, ran: [], problems: [String(error)] });
+        return { isError: true, text: 'The check itself failed. This is not a problem in your app. Try once more, then stop.' };
       } finally {
         checking = false;
       }
@@ -154,25 +163,29 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     await writeSource(options.start, work);
     let request = options.request;
     let session: string | undefined;
+    let agentUsd = 0;
     for (let round = 0; ; round++) {
-      const left = limits.costUsd - limits.reviewUsd - report.estimatedCostUsd;
+      const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
       let detail = '';
       for await (const event of options.agent.run({
         folder: work, instructions: options.instructions, request, tools, model: options.model,
-        limits: { turns: limits.turns, costUsd: left }, ...(session ? { resume: session } : {}),
+        limits: { turns: limits.turns, costUsd: left }, budget, ...(session ? { resume: session } : {}),
       }, signal)) {
         if (event.type === 'progress') { say(event.text); continue; }
         ({ reason: ended, session } = event);
         detail = event.detail ?? '';
-        report.estimatedCostUsd += event.costUsd;
+        agentUsd += event.costUsd;
       }
+      // The relay also counts replies that were cut off, which the agent may not know about.
+      report.estimatedCostUsd = Math.max(agentUsd, budget.spentUsd);
       interrupted();
       const plan = report.plan as Plan | undefined;
       if (plan && plan.decision !== 'build') {
         throw new Stop(plan.decision === 'decline' ? 'declined' : 'not-possible',
           plan.decision === 'decline' ? plan.reason! : `${plan.reason} ${plan.summary} Shall I make that instead?`);
       }
+      if (ended === 'error' && budget.refused) ended = 'cost';
       if (ended === 'error' || ended === 'stopped') {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
@@ -191,7 +204,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         await options.accept(result.app, report);
         break;
       }
-      if (round >= limits.repairs || report.estimatedCostUsd >= limits.costUsd - limits.reviewUsd) {
+      if (round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }

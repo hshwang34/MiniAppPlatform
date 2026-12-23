@@ -2,9 +2,13 @@
 import assert from 'node:assert/strict';
 import { connect } from 'node:net';
 import { test, type TestContext } from 'node:test';
-import { claudeApi, startRelay } from '../src/relay.ts';
+import { createServer, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Budget, costUsd, mostUsd } from '../src/budget.ts';
+import { claudeApi, startRelay, type RelayOptions } from '../src/relay.ts';
 
-const GOOD = '{"model":"m"}';
+const MODEL = 'claude-opus-5-6';
+const GOOD = JSON.stringify({ model: MODEL, max_tokens: 1000 });
 const send = (port: number, target: string, { key = 'throwaway', method = 'POST', body = GOOD } = {}) => new Promise<number>((done) => {
   const socket = connect(port, '127.0.0.1', () => socket.write(
     `${method} ${target} HTTP/1.1\r\nHost: relay\r\nx-api-key: ${key}\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n${body}`));
@@ -12,10 +16,10 @@ const send = (port: number, target: string, { key = 'throwaway', method = 'POST'
   socket.on('data', (d) => { text += d; }).on('error', () => {}).on('close', () => done(Number(text.split(' ')[1])));
 });
 
-async function setup(t: TestContext, options: { maxBody?: number; maxRequests?: number } = {}, answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })) {
+async function setup(t: TestContext, options: Partial<RelayOptions> = {}, answer = () => new Response('{}', { headers: { 'content-type': 'application/json' } })) {
   const sent: { url: string; init: RequestInit & { headers: Record<string, string> } }[] = [];
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit & { headers: Record<string, string> }) => { sent.push({ url: String(url), init }); return answer(); });
-  const relay = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), models: ['m'], ...options });
+  const relay = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), models: [MODEL], budget: new Budget(5), ...options });
   t.after(relay.close);
   return { sent, relay };
 }
@@ -68,35 +72,38 @@ test('a refused redirect becomes an error, and the relay keeps working', async (
 });
 
 test('a request cannot use a way out that the API itself offers', async (t) => {
-  const { sent, relay } = await setup(t, { maxRequests: 2 });
-  const says = (...content: object[]) => ({ model: 'm', messages: [{ role: 'user', content }] });
+  const { sent, relay } = await setup(t, { budget: new Budget(5, 2) });
+  const says = (...content: object[]) => ({ model: MODEL, messages: [{ role: 'user', content }] });
   const page = { type: 'image', source: { type: 'url', url: 'https://other.example/?q=private' } };
   const bad = [
-    { model: 'other' }, {}, [], { model: 'm', mcp_servers: [] }, { model: 'm', container: 'x' }, { model: 'm', fallbacks: 'default' },
-    { model: 'm', something_new: 1 }, { model: 'm', max_tokens: 1e6 }, { model: 'm', max_tokens: 'many' }, { model: 'm', tools: {} },
-    { model: 'm', tools: [{ type: 'web_fetch_20260318', name: 'web_fetch' }] },
-    { model: 'm', tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] },
-    says(page), says({ type: 'tool_result', tool_use_id: 'x', content: [page] }), { model: 'm', system: [page] },
+    { model: 'other' }, {}, [], { model: MODEL, mcp_servers: [] }, { model: MODEL, container: 'x' }, { model: MODEL, fallbacks: 'default' },
+    { model: MODEL, something_new: 1 }, { model: MODEL, max_tokens: 16_001 }, { model: MODEL, max_tokens: 'many' }, { model: MODEL, max_tokens: 0 }, { model: MODEL, max_tokens: 1.5 }, { model: MODEL }, { model: MODEL, tools: {} },
+    { model: MODEL, tools: [{ type: 'web_fetch_20260318', name: 'web_fetch' }] },
+    { model: MODEL, tools: [{ name: 'a' }, { type: 'code_execution_20250825', name: 'b' }] },
+    says(page), says({ type: 'tool_result', tool_use_id: 'x', content: [page] }), { model: MODEL, system: [page] },
     says({ type: 'image', source: { type: 'file', file_id: 'x' } }), says({ type: 'document', source: { type: 'url', url: 'https://other.example' } }),
-    says({ type: 'something_new' }), { model: 'm', messages: [{ role: 'user', content: { type: 'text' } }] },
+    says({ type: 'something_new' }), { model: MODEL, messages: [{ role: 'user', content: { type: 'text' } }] },
   ];
   for (const body of bad) assert.equal(await send(relay.port, '/v1/messages', { body: JSON.stringify(body) }), 403, JSON.stringify(body));
+  for (const body of bad.filter((b) => 'model' in b && !('max_tokens' in b) && Object.keys(b).length > 1)) {
+    assert.equal(await send(relay.port, '/v1/messages', { body: JSON.stringify({ max_tokens: 10, ...body }) }), 403, JSON.stringify(body));
+  }
   assert.equal(await send(relay.port, '/v1/messages', { body: 'not json' }), 403);
   assert.deepEqual(sent, []);
   const good = JSON.stringify({
-    max_tokens: 128_000, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }],
+    max_tokens: 16_000, tools: [{ name: 'a' }, { type: 'custom', name: 'b' }],
     ...says({ type: 'text', text: 'x' }, { type: 'tool_result', tool_use_id: 'x', content: [{ type: 'image', source: { type: 'base64', data: '' } }] }),
   });
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
   assert.equal(await send(relay.port, '/v1/messages', { body: good }), 200);
-  assert.equal(await send(relay.port, '/v1/messages', { body: good }), 429, 'the request limit');
+  assert.equal(await send(relay.port, '/v1/messages', { body: good }), 402, 'the request limit');
 });
 
 test('the API receives exactly what was checked, and only known beta features', async (t) => {
   const { sent, relay } = await setup(t);
   // JSON readers differ on repeated names, so the second reading must not see the first model.
-  assert.equal(await send(relay.port, '/v1/messages', { body: '{"model":"other","model":"m"}' }), 200);
-  assert.equal(Buffer.from(sent[0]!.init.body as Uint8Array).toString(), '{"model":"m"}');
+  assert.equal(await send(relay.port, '/v1/messages', { body: GOOD.replace('{', '{"model":"other",') }), 200);
+  assert.equal(Buffer.from(sent[0]!.init.body as Uint8Array).toString(), GOOD);
   const answer = await new Promise<number>((done) => {
     const socket = connect(relay.port, '127.0.0.1', () => socket.write(
       `POST /v1/messages HTTP/1.1\r\nHost: relay\r\nx-api-key: throwaway\r\nanthropic-beta: effort-2025-11-24, mcp-client-2025-11-20\r\nContent-Length: ${GOOD.length}\r\nConnection: close\r\n\r\n${GOOD}`));
@@ -104,4 +111,182 @@ test('the API receives exactly what was checked, and only known beta features', 
   });
   assert.equal(answer, 200);
   assert.equal(sent[1]!.init.headers['anthropic-beta'], 'effort-2025-11-24');
+});
+
+// From here on, a real local server plays the API, so that its side of each connection can be watched.
+const START = { type: 'message_start', message: { usage: { input_tokens: 1000, cache_creation_input_tokens: 3000, cache_creation: { ephemeral_5m_input_tokens: 1000, ephemeral_1h_input_tokens: 2000 }, cache_read_input_tokens: 10_000, output_tokens: 1 } } };
+const END = [{ type: 'message_delta', usage: { output_tokens: 500 } }, { type: 'message_stop' }];
+const say = (response: ServerResponse, ...events: object[]) => { for (const e of events) response.write(`data: ${JSON.stringify(e)}\n\n`); };
+const until = async (ready: () => boolean, what: string) => {
+  for (const end = Date.now() + 5000; !ready(); await new Promise((done) => setTimeout(done, 10))) assert.ok(Date.now() < end, what);
+};
+
+async function fakeApi(t: TestContext, options: Partial<RelayOptions>, answer: (response: ServerResponse, url: string) => void) {
+  const seen = { started: 0, closedEarly: 0, urls: [] as string[] };
+  const api = createServer((request, response) => {
+    seen.started++;
+    seen.urls.push(request.url!);
+    response.on('close', () => { if (!response.writableFinished) seen.closedEarly++; });
+    request.resume().on('end', () => {
+      if (!request.url!.includes('count_tokens')) response.setHeader('content-type', 'text/event-stream');
+      answer(response, request.url!);
+    });
+  });
+  await new Promise<void>((done) => api.listen(0, '127.0.0.1', done));
+  const real = globalThis.fetch;
+  t.mock.method(globalThis, 'fetch', (url: string, init: RequestInit) => real(url.replace('https://api.anthropic.com', `http://127.0.0.1:${(api.address() as AddressInfo).port}`), init));
+  const budget = options.budget ?? new Budget(5);
+  const relay = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), models: [MODEL], ...options, budget });
+  t.after(() => { relay.close(); api.closeAllConnections(); api.close(); });
+  return { seen, relay, budget };
+}
+
+const open = (port: number, body = GOOD) => connect(port, '127.0.0.1').on('error', () => {})
+  .on('connect', function (this: ReturnType<typeof connect>) { this.write(`POST /v1/messages HTTP/1.1\r\nHost: relay\r\nx-api-key: throwaway\r\nContent-Length: ${body.length}\r\n\r\n${body}`); });
+const near = (actual: number, expected: number) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} is not ${expected}`);
+const RESERVED = mostUsd(MODEL, GOOD.length + 1000, 1000);
+
+for (const phase of ['before the reply', 'during the reply']) {
+  for (const who of ['the agent goes away', 'the relay closes', 'the run is cancelled']) {
+    test(`a paid request stops when ${who} ${phase}`, async (t) => {
+      const cancel = new AbortController();
+      const { seen, relay, budget } = await fakeApi(t, { signal: cancel.signal }, (response) => { if (phase === 'during the reply') say(response, START); });
+      const agent = open(relay.port).resume();
+      await until(() => seen.started === 1, 'the request arrived');
+      if (phase === 'during the reply') await until(() => agent.bytesRead > 0, 'the reply began');
+      if (who === 'the agent goes away') agent.destroy();
+      else if (who === 'the relay closes') relay.close();
+      else cancel.abort();
+      await until(() => seen.closedEarly === 1, 'the API saw the connection close');
+      await until(() => budget.spentUsd > 0, 'the request was settled');
+      near(budget.spentUsd, RESERVED);
+    });
+  }
+}
+
+test('a slow reader holds back the API, and leaving still stops it', async (t) => {
+  let sent = 0;
+  const total = 200;
+  const { seen, relay } = await fakeApi(t, {}, async (response) => {
+    response.setMaxListeners(0);
+    const part = Buffer.alloc(1024 * 1024, 'x');
+    for (; sent < total && !response.destroyed; sent++) if (!response.write(part)) await new Promise((done) => { response.once('drain', done).once('close', done); });
+  });
+  const agent = open(relay.port).pause();
+  await until(() => sent > 0, 'the reply began');
+  await new Promise((done) => setTimeout(done, 1000));
+  assert.ok(sent < total / 2, `${sent} MB were read for an agent that reads nothing`);
+  agent.destroy();
+  await until(() => seen.closedEarly === 1, 'the API saw the connection close');
+});
+
+test('a reply is charged by its usage, with cache writes and reads', async (t) => {
+  // $4, $5, $8, $0.20 and $20 for a million tokens.
+  const expected = (1000 * 4 + 1000 * 5 + 2000 * 8 + 10_000 * 0.2 + 500 * 20) / 1e6;
+  const { relay, budget } = await fakeApi(t, {}, (response) => { say(response, START, ...END); response.end(); });
+  assert.equal(await send(relay.port, '/v1/messages'), 200);
+  near(budget.spentUsd, expected);
+  const usage = { ...START.message.usage, output_tokens: 500 };
+  near(costUsd(MODEL, { ...usage, inference_geo: 'us' })!, expected * 1.1);
+  near(costUsd(MODEL, { ...usage, cache_creation: undefined })!, expected + 1000 * 3 / 1e6);
+  assert.equal(costUsd(MODEL, { input_tokens: 5 }), undefined);
+});
+
+test('a reply in one piece is charged too, and a refusal by the API is free', async (t) => {
+  let status = 200;
+  const { relay, budget } = await fakeApi(t, {}, (response) => {
+    response.writeHead(status, { 'content-type': 'application/json' }).end(status === 200 ? '{"usage":{"input_tokens":1000,"output_tokens":100}}' : '{"type":"error"}');
+  });
+  assert.equal(await send(relay.port, '/v1/messages'), 200);
+  near(budget.spentUsd, 0.006);
+  status = 429;
+  assert.equal(await send(relay.port, '/v1/messages'), 429);
+  near(budget.spentUsd, 0.006);
+  status = 500;
+  assert.equal(await send(relay.port, '/v1/messages'), 500);
+  near(budget.spentUsd, 0.006 + RESERVED);
+});
+
+test('a cut stream or a missing usage keeps the whole reservation', async (t) => {
+  let cut = true;
+  const { relay, budget } = await fakeApi(t, {}, (response) => {
+    if (!cut) return response.end('data: {"type":"message_stop"}\n\n');
+    say(response, START);
+    setTimeout(() => response.destroy(), 50);
+  });
+  await send(relay.port, '/v1/messages');
+  await until(() => budget.spentUsd > 0, 'the cut request was settled');
+  near(budget.spentUsd, RESERVED);
+  cut = false;
+  await send(relay.port, '/v1/messages');
+  near(budget.spentUsd, RESERVED * 2);
+});
+
+test('requests that run together cannot pass the limit, and held money comes back', async (t) => {
+  const waiting: ServerResponse[] = [];
+  // Every request costs the same here, because a count gives as many tokens as there are bytes.
+  const count = Math.floor(GOOD.length / 1.05);
+  const { seen, relay, budget } = await fakeApi(t, { budget: new Budget(RESERVED * 2.5) }, (response, url) => {
+    if (url.includes('count_tokens')) return response.end(JSON.stringify({ input_tokens: count }));
+    waiting.push(response);
+  });
+  const sending = [1, 2, 3].map(() => send(relay.port, '/v1/messages'));
+  await until(() => waiting.length === 2 && seen.started === 3, 'two were sent and one was counted');
+  await Promise.race(sending);
+  assert.equal(waiting.length, 2);
+  assert.equal(budget.refused, false, 'the money may come back');
+  const small = { type: 'message_start', message: { usage: { input_tokens: 50, output_tokens: 1 } } };
+  for (const response of waiting) { say(response, small, ...END); response.end(); }
+  assert.deepEqual((await Promise.all(sending)).sort(), [200, 200, 429]);
+  assert.ok(budget.spentUsd < budget.limitUsd);
+});
+
+test('no more than four requests run at once', async (t) => {
+  const waiting: ServerResponse[] = [];
+  const { relay } = await fakeApi(t, {}, (response) => { waiting.push(response); });
+  const sending = [1, 2, 3, 4].map(() => send(relay.port, '/v1/messages'));
+  await until(() => waiting.length === 4, 'four arrived');
+  assert.equal(await send(relay.port, '/v1/messages'), 429);
+  for (const response of waiting) response.end();
+  await Promise.all(sending);
+});
+
+test('a used up budget stops every later relay of the run', async (t) => {
+  const budget = new Budget(RESERVED * 1.5);
+  const first = await fakeApi(t, { budget }, (response, url) => { response.end(url.includes('count_tokens') ? '{"input_tokens":50}' : ''); });
+  assert.equal(await send(first.relay.port, '/v1/messages'), 200);
+  near(budget.spentUsd, RESERVED);
+  first.relay.close();
+  const repair = await startRelay({ token: 'throwaway', upstream: claudeApi('REAL'), models: [MODEL], budget });
+  t.after(repair.close);
+  assert.equal(await send(repair.port, '/v1/messages'), 402);
+  assert.equal(budget.refused, true);
+  assert.deepEqual(first.seen.urls, ['/v1/messages', '/v1/messages/count_tokens?beta=true'], 'only the free count was sent');
+});
+
+test('a large request is counted before it is refused', async (t) => {
+  const body = JSON.stringify({ model: MODEL, max_tokens: 1000, messages: [{ role: 'user', content: 'x'.repeat(200_000) }] });
+  let tokens = 1000;
+  const { seen, relay, budget } = await fakeApi(t, { budget: new Budget(0.5) }, (response, url) => {
+    if (url.includes('count_tokens')) return response.end(JSON.stringify({ input_tokens: tokens }));
+    say(response, START, ...END);
+    response.end();
+  });
+  assert.equal(await send(relay.port, '/v1/messages', { body }), 200);
+  tokens = 100_000;
+  assert.equal(await send(relay.port, '/v1/messages', { body }), 402);
+  assert.equal(seen.urls.filter((url) => url === '/v1/messages').length, 1);
+  assert.ok(budget.spentUsd < 0.05);
+});
+
+test('asking for the longer cache reserves its higher price', async (t) => {
+  const { relay, budget } = await fakeApi(t, {}, (response) => { response.end(); });
+  const body = JSON.stringify({ model: MODEL, max_tokens: 1000, system: [{ type: 'text', text: 'x', cache_control: { type: 'ephemeral', ttl: '1h' } }] });
+  await send(relay.port, '/v1/messages', { body });
+  near(budget.spentUsd, mostUsd(MODEL, body.length + 1000, 1000, true));
+  assert.ok(budget.spentUsd > mostUsd(MODEL, body.length + 1000, 1000));
+});
+
+test('a model without a known price is refused at the start', async () => {
+  await assert.rejects(startRelay({ token: 'x', upstream: claudeApi('REAL'), models: ['claude-unknown'], budget: new Budget(5) }), /No price/);
 });

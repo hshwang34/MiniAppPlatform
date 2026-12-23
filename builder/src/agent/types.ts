@@ -1,6 +1,15 @@
 import type { z } from 'zod';
+import type { Budget } from '../budget.ts';
 
-/** A coding agent that can be swapped. Nothing outside this folder may import a vendor's package. */
+/**
+ * A coding agent that can be swapped. Nothing outside this folder may import a vendor's package.
+ *
+ * An agent that uses a paid service must:
+ * - take its key out of `process.env` as soon as it has read it, so that nothing started later inherits it;
+ * - send every request through `startRelay`, with the job's `budget` and the `signal` given to `run`;
+ * - tell its program to ask for no more output tokens than the relay allows;
+ * - yield `finished` only after its program has exited, because the builder then checks and moves the folder.
+ */
 export interface CodingAgent {
   readonly name: string;
   run(job: AgentJob, signal: AbortSignal): AsyncIterable<AgentEvent>;
@@ -14,6 +23,8 @@ export interface AgentJob {
   tools: HostTool[];
   model: string;
   limits: { turns: number; costUsd: number };
+  /** The hard limit for the whole run. An agent with a paid service must send every request through it. */
+  budget: Budget;
   /** The session of an earlier `finished` event, to continue with its context. */
   resume?: string;
 }
