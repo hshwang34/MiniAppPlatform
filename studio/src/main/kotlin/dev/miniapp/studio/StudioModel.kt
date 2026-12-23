@@ -169,7 +169,7 @@ internal class StudioModel(
     fun choose(event: OpensChoice, choice: String) = act { project ->
         project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
             if (event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE) {
-                it.copy(approved = it.approved + event.version)
+                it.copy(approved = it.approved + event.id)
             } else it
         }
     }
@@ -195,14 +195,18 @@ internal class StudioModel(
                 val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
                 val app = studio.installer.check(bytes)
                 val installed = app.installedAppId
+                val project = store.read(key)
                 when {
-                    !store.read(key).allows(app, ready) ->
+                    !project.allows(app, ready) ->
                         InstallState.Failed("This package is not the app you approved. Nothing was installed.")
+                    installed != null && project.isFromElsewhere(app) -> InstallState.Failed(
+                        "This app is already on your phone, but it wasn't installed from this conversation.",
+                    )
                     installed != null -> {
                         keepInstalled(app, installed)
                         InstallState.Idle
                     }
-                    else -> InstallState.Asking(app, madeElsewhere = app.isUpdate && store.read(key).installed == null)
+                    else -> InstallState.Asking(app, madeElsewhere = project.isFromElsewhere(app))
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -232,6 +236,7 @@ internal class StudioModel(
         install.value = InstallState.Installing
         studio.scope.launch {
             install.value = try {
+                store.update(key) { it.copy(installTapped = true) }
                 val result = app.install()
                 keepInstalled(app, result.appId)
                 InstallState.Done(result.assistantAccessTurnedOff)

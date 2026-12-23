@@ -40,7 +40,9 @@ internal data class Project(
     /** What the builder didn't take, until it is back in the message field. */
     val returned: Draft? = null,
     val installed: Installed? = null,
-    /** Versions whose draft the person approved on this phone. The builder's own word for it is not enough. */
+    /** True once the person tapped Install here, even if the phone stopped before [installed] was written. */
+    val installTapped: Boolean = false,
+    /** The previews that the person approved on this phone. The builder's own word for it is not enough. */
     val approved: Set<Int> = emptySet(),
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
@@ -48,9 +50,16 @@ internal data class Project(
     val isEmpty get() = serverId == null && outbox.isEmpty() && draft.isEmpty && returned == null
 
     /** True when [app] is what the person approved here, and doesn't replace an app from somewhere else. */
-    fun allows(app: CheckedApp, ready: BuilderEvent.Ready) =
-        app.packageId == ready.appId && app.versionCode == ready.version && app.versionCode in approved &&
+    fun allows(app: CheckedApp, ready: BuilderEvent.Ready): Boolean {
+        // A newer preview, even of the same version, needs its own approval.
+        val preview = events.filterIsInstance<BuilderEvent.Preview>().lastOrNull { it.id < ready.id }
+        return preview != null && preview.id in approved && preview.version == app.versionCode &&
+            app.packageId == ready.appId && app.versionCode == ready.version &&
             (installed == null || app.replaces == null || app.replaces == installed.appId)
+    }
+
+    /** True when [app] would take the place of one that was not installed from this conversation. */
+    fun isFromElsewhere(app: CheckedApp) = app.isUpdate && installed == null && !installTapped
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(
