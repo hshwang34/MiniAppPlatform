@@ -8,6 +8,7 @@ import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import androidx.core.graphics.createBitmap
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlin.math.roundToInt
@@ -44,7 +45,7 @@ internal suspend fun readPhoto(resolver: ContentResolver, uri: Uri): ByteArray =
     }
     // JPEG has no transparency, which would turn black.
     val bitmap = if (!decoded.hasAlpha()) decoded else {
-        Bitmap.createBitmap(decoded.width, decoded.height, Bitmap.Config.ARGB_8888).also {
+        createBitmap(decoded.width, decoded.height).also {
             Canvas(it).run {
                 drawColor(Color.WHITE)
                 drawBitmap(decoded, 0f, 0f, null)

@@ -26,13 +26,14 @@ You tap **Make an app** and write "My whole year as one picture. One square a da
 - **Blue is a draft, ink is real.** Layouts, the preview and words being dictated are blue. Buttons are ink, except Stop while dictating.
 - **Nothing happens without a tap.** Studio never sends, approves or installs by itself.
 - **The builder's words are only words.** They are shown as plain text in the builder's own message or card, with hidden characters made visible. They never appear on a main button or on the install screen.
-- **The install screen uses only the signed package.** What the builder said about the app is not repeated there.
+- **The install screen uses only the signed package,** and lists everything the app keeps and can do, however long. What the builder said about the app is not repeated there.
+- **Only what you approved here can be installed.** The phone records your approval itself. A change can only replace the app from the same conversation, and the screen says so if a new app would replace one from elsewhere.
 - **Nothing is done twice.** Each thing you do is saved on the phone first and carries its own number, so sending it again after a lost connection has no second effect.
 - **You can always leave.** The conversation, unsent words and photos survive closing the app or restarting the phone.
 - **Photos lose their location and other hidden details** before they leave Studio, and the screen says where they go.
 
 ## Acceptance criteria
-Checked against the scripted builder. Boxes are ticked only for what has been run.
+Checked against the scripted builder. Boxes are ticked only for what has been run. The tests for the screens are written and compile, but still have to run in the emulator.
 
 **Making an app**
 - [ ] From one sentence, a person can pick a layout, approve the preview, install the app and open it.
@@ -43,8 +44,8 @@ Checked against the scripted builder. Boxes are ticked only for what has been ru
 - [ ] A package that is altered, badly signed or not the app that was approved is refused with a reason, and nothing is installed.
 
 **Not losing anything**
-- [ ] After a lost connection, Studio continues with the next event and shows nothing twice.
-- [ ] A message sent twice because the reply was lost starts the work once.
+- [x] After a lost connection, Studio continues with the next event and shows nothing twice.
+- [x] A message sent twice because the reply was lost starts the work once.
 - [ ] After the app is closed and opened again, the conversation, an open question, unsent words and unsent photos are still there.
 
 **Trust**
@@ -94,6 +95,8 @@ All answers below are the lead engineer's recommendations, used so that work can
 - **Projects are files, not a database.** Each project is one JSON file, replaced in one step, beside its pictures. It is always read and written whole, so a database would add tables and migrations for nothing.
 - **Android's own parts for the rest:** `SpeechRecognizer`, the system photo picker and `ImageDecoder`. No new library.
 - **Studio needs the microphone permission** for dictation. Mini-app pages still can't use it: the platform refuses every page's request.
+- **Photos are drawn again,** not copied, so nothing of the original file is kept. A second step then removes every part of the new file that isn't needed to draw it.
+- **The practice builder has one app.** A second practice project offers the same app again, so it can be refused as an older version. Real projects each have their own.
 - **The practice package** is a small test page signed during a debug build with your own key in `.keys/`. It is a stand-in for testing, not an example app, and a release build doesn't contain it.
 
 ## Risks / what could go wrong for users
