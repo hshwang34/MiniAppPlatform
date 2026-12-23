@@ -1,4 +1,4 @@
-import { firstProblem, isDay, isMoment, type Json, type JsonObject, type ValueSchema } from './manifest.ts';
+import { firstProblem, isDay, isMoment, withoutDuplicates, type DataType, type Json, type JsonObject, type ValueSchema } from './manifest.ts';
 
 export const MANY = 400;
 
@@ -41,14 +41,20 @@ export const leastItem = (schema: ValueSchema): JsonObject =>
   Object.fromEntries((schema.required ?? []).map((name) => [name, sampleValue(schema.properties![name]!)]));
 
 /** Repeats the agent's examples. Dates move back a day each time, so there is one item a day. */
-export function manyFrom(examples: JsonObject[], count = MANY): JsonObject[] {
+export function manyFrom(examples: JsonObject[], type?: DataType, count = MANY): JsonObject[] {
   if (!examples.length) return [];
-  return Array.from({ length: count }, (_, i) => {
+  const items = Array.from({ length: count }, (_, i) => {
     const day = count - 1 - i; // Oldest first, as they would have been saved.
     const moved = (value: Json) => (typeof value !== 'string' ? value
       : isDay(value) || isMoment(value) ? shiftDay('2026-07-15', -day) + value.slice(10) : value);
-    return Object.fromEntries(Object.entries(examples[i % examples.length]!).map(([key, value]) => [key, moved(value)]));
+    return Object.fromEntries(Object.entries(examples[i % examples.length]!).map(([key, value]) => {
+      const field = type?.schema.properties?.[key];
+      // Two books can't have the same title when titles are unique, so they get a number.
+      const numbered = type?.unique?.includes(key) && field && !field.format && !field.enum && i >= examples.length ? `${value} ${i}` : undefined;
+      return [key, numbered && !firstProblem(field!, numbered) ? numbered : moved(value)];
+    }));
   });
+  return type ? withoutDuplicates(type, items) : items;
 }
 
 /** A valid input for a tool. Values come from saved items where a name matches, so the tool finds something. */

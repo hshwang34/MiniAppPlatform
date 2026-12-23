@@ -15,6 +15,9 @@ java {
 // The manifest schema is shared with tools/package.mjs, so it lives at the repository root.
 sourceSets.main { resources.srcDir(rootProject.file("schema")) }
 
+// Shared with the builder. Without this, a change to the examples alone would not run the tests again.
+tasks.test { inputs.file(rootProject.file("builder/contract/bridge-examples.json")) }
+
 dependencies {
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { firstProblem, toolLabel, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
+import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
 
 /**
  * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows
@@ -95,6 +95,23 @@ export class FakeGateway {
     return this.lastTime = Math.max(this.now(), this.lastTime + 1);
   }
 
+  /** Refuses changes that, taken together, would give two items the same unique value. Follows UniqueItems.kt. */
+  requireUnique(changes: Change[]) {
+    for (const type of this.manifest.dataTypes) {
+      if (!type.unique) continue;
+      const ofType = changes.filter((c) => c.type === type.name);
+      const made = ofType.map((c) => uniqueKey(type, c.after)).filter((key) => key !== undefined);
+      const taken = new Set(ofType.filter((c) => uniqueKey(type, c.after) !== uniqueKey(type, c.before)).map((c) => uniqueKey(type, c.after)));
+      taken.delete(undefined);
+      if (!taken.size) continue;
+      const others = this.all(type.name).filter((r) => !ofType.some((c) => c.id === r.id));
+      if (made.some((key, i) => taken.has(key) && made.indexOf(key) !== i) || others.some((r) => taken.has(uniqueKey(type, r.data)))) {
+        const fields = type.unique.map((name) => type.schema.properties?.[name]?.title ?? name).join(' and ');
+        refuse('ITEM_EXISTS', `There is already a ${type.title} with the same ${fields}. Nothing was saved.`);
+      }
+    }
+  }
+
   private put(record: SavedRecord) {
     const old = this.saved.get(record.id);
     this.bytes += size(record.data) - (old ? size(old.data) : 0);
@@ -102,6 +119,7 @@ export class FakeGateway {
   }
 
   private save(changes: Change[]) {
+    this.requireUnique(changes);
     const added = changes.filter((c) => c.kind === 'create').length;
     const growth = changes.reduce((sum, c) => sum + (c.after ? size(c.after) : 0) - (c.before ? size(c.before) : 0), 0);
     if ((added && this.saved.size + added > MAX_RECORDS) || (growth > 0 && this.bytes + growth > MAX_RECORDS_BYTES)) {
@@ -260,6 +278,7 @@ export class ToolSession extends Session {
       const tooMuch = (what: string) => { throw this.tooMuch = new Refusal('LIMIT_REACHED', `${this.name} ${what} Nothing was saved.`); };
       if (changes.length >= MAX_STAGED) tooMuch(`tried to change more than ${MAX_STAGED} items at once.`);
       if (changes.some((c) => c.id === change.id)) refuse('INVALID_INPUT', 'One tool call can change each item only once.');
+      gateway.requireUnique([...changes, change]);
       // Close to ChangePreview.kt, which uses the field titles shown to the person.
       for (const key of new Set([...Object.keys(change.before ?? {}), ...Object.keys(change.after ?? {})])) {
         fields++;

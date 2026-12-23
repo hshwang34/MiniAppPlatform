@@ -234,6 +234,11 @@ internal class StagingWriter(
     /** Set once the app asks for too much. It then holds even if the app ignores the error. */
     private var tooMuch: Refusal? = null
 
+    /** Why an item could not be added or changed. An app that gives up can't say this itself. */
+    @Volatile
+    var itemExists: Refusal? = null
+        private set
+
     suspend fun staged(): List<RecordChange> = lock.withLock {
         tooMuch?.let { throw it }
         staged.toList()
@@ -249,10 +254,14 @@ internal class StagingWriter(
             if (!tx.access(scope.app.appId).change) throw assistantChangeOff(scope.app.name)
             // Before the item is looked up, so that no answer says anything about it.
             if (needsRead && !tx.access(scope.app.appId).read) throw changeNeedsRead(scope.app.name)
-            plan(tx)
-        }
-        if (staged.any { it.recordId == change.recordId }) {
-            refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
+            plan(tx).also { change ->
+                if (staged.any { it.recordId == change.recordId }) {
+                    refuse(RefusalCode.INVALID_INPUT, "One tool call can change each item only once.")
+                }
+                val duplicate = tx.findDuplicate(scope.app.appId, scope.manifest, staged + change) ?: return@also
+                val mayRead = tx.access(scope.app.appId).read
+                throw duplicate.refusal(scope.app.name, mayRead, tellPerson = mayRead).also { itemExists = it }
+            }
         }
         val preview = change.preview(scope.manifest.dataType(change.type))
         previewFields += preview.fields.size

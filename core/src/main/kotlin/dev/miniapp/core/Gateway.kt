@@ -206,7 +206,7 @@ class Gateway(
         val writer = SavingWriter(
             scope, newId, clock, store,
             save = { tx, change ->
-                tx.save(app, newId(), Actor.TOUCH, tool = null, changes = listOf(change))
+                tx.save(app, scope.manifest, newId(), Actor.TOUCH, tool = null, changes = listOf(change))
             },
             saved = ::changed,
         )
@@ -258,7 +258,7 @@ class Gateway(
         } finally {
             session.close()
         }
-        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") refuse(
+        if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") throw writer?.itemExists ?: Refusal(
             RefusalCode.TOOL_FAILED,
             "${app.name} could not finish ${tool.label}. Nothing was saved.",
         )
@@ -317,7 +317,8 @@ class Gateway(
                 )
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
-                tx.save(app, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
+                val manifest = Manifest.parse(app.manifestText)
+                tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -378,6 +379,10 @@ class Gateway(
                     )
                 }
             }
+            val manifest = Manifest.parse(tx.requireApp(receipt.appId).manifestText)
+            tx.findDuplicate(receipt.appId, manifest, receipt.changes.map { it.reversed() })?.let {
+                refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}")
+            }
             tx.requireRoom(receipt.appId, receipt.appName, usageBefore)
             tx.markUndone(changeId, now)
             receipt.appId
@@ -393,6 +398,7 @@ class Gateway(
 
     private suspend fun Transaction.save(
         app: InstalledApp,
+        manifest: Manifest,
         changeId: String,
         actor: Actor,
         tool: UsedTool?,
@@ -417,6 +423,9 @@ class Gateway(
                     ),
                 )
             }
+        }
+        findDuplicate(app.appId, manifest, changes)?.let {
+            throw it.refusal(app.name, mayRead = access(app.appId).read, tellPerson = true)
         }
         val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {

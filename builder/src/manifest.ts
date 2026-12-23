@@ -31,8 +31,11 @@ export interface ValueSchema {
 }
 
 export type BasicAction = 'find' | 'add' | 'change' | 'delete';
-/** `basicTools` lists what the platform may offer for this data without running the app. All four by default. */
-export interface DataType { name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[] }
+/**
+ * `basicTools` lists what the platform may offer for this data without running the app. All four by default.
+ * `unique` names fields whose values, taken together, only one item may have.
+ */
+export interface DataType { name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[]; unique?: string[] }
 export interface Tool {
   name: string;
   title?: string;
@@ -145,6 +148,13 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   for (const type of app.dataTypes) {
     problems.push(...schemaProblems(type.schema, `Data type ${type.name}`));
     const examples = app.examples[type.name] ?? [];
+    for (const name of type.unique ?? []) {
+      const field = Object.hasOwn(type.schema.properties ?? {}, name) ? type.schema.properties![name] : undefined;
+      if (field?.type !== 'string' || field.format === 'date-time' || !type.schema.required?.includes(name)) {
+        problems.push(`Data type ${type.name}: "${name}" can only be in "unique" if it is a required text field and not a date-time.`);
+      }
+    }
+    if (withoutDuplicates(type, examples).length < examples.length) problems.push(`examples.${type.name} has two items with the same ${type.unique!.join(' and ')}, which "unique" rules out.`);
     if (examples.length < 3) problems.push(`examples.${type.name} needs at least 3 realistic items.`);
     examples.forEach((example, i) => {
       const problem = firstProblem(type.schema, example);
@@ -156,6 +166,21 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   }
   for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`));
   return problems.length ? { problems } : { app, manifest, problems };
+}
+
+/** What no other item of this type may also have. Undefined without such a rule, or when a value is missing. */
+export function uniqueKey(type: DataType, data: JsonObject | undefined): string | undefined {
+  const values = (type.unique ?? []).map((name) => data?.[name]);
+  return values.length && values.every((v) => typeof v === 'string') ? JSON.stringify(values) : undefined;
+}
+
+/** Keeps the first item of each unique value. */
+export function withoutDuplicates(type: DataType, items: JsonObject[]): JsonObject[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = uniqueKey(type, item);
+    return key === undefined || (!seen.has(key) && !!seen.add(key));
+  });
 }
 
 function schemaProblems(schema: ValueSchema, place: string): string[] {

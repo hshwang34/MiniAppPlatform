@@ -7,6 +7,7 @@ import type { CheckedApp } from '../src/checks.ts';
 import { incompatibilities, resetsAssistantAccess } from '../src/compat.ts';
 import { describeApp, type AppDescription, type BasicAction, type DataType, type ValueSchema } from '../src/manifest.ts';
 import { runBuilder } from '../src/run.ts';
+import { manyFrom } from '../src/samples.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
@@ -47,8 +48,27 @@ test('the person hears when assistant access will turn off', () => {
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, versionCode: 2, version: '1.1', name: 'New name' }), false);
   assert.equal(resetsAssistantAccess(manifest, { ...manifest, tools: manifest.tools.slice(1) }), true);
   const offering = (basicTools?: BasicAction[]) => ({ ...manifest, dataTypes: manifest.dataTypes.map(({ basicTools: _, ...t }) => ({ ...t, ...(basicTools ? { basicTools } : {}) })) });
+  const only = (unique?: string[]) => ({ ...manifest, dataTypes: manifest.dataTypes.map((t) => ({ ...t, ...(unique ? { unique } : {}) })) });
+  assert.equal(resetsAssistantAccess(only(), only(['a'])), true, 'a rule about what may be saved');
+  assert.equal(resetsAssistantAccess(only(['a', 'b']), only(['b', 'a'])), false, 'the same rule');
   assert.equal(resetsAssistantAccess(offering(), offering(['find'])), true);
   assert.equal(resetsAssistantAccess(offering(), offering(['delete', 'find', 'add', 'change'])), false, 'all four is what an app gets anyway');
+});
+
+test('a unique rule is checked, in the examples too, and the test data follows it', () => {
+  const made = (unique: string[], items = ['Dune', 'Emma', 'Ulysses']) => describeApp(JSON.stringify({
+    name: 'Books', recordsReason: 'r', tools: [], examples: { book: items.map((title) => ({ title, at: '2026-07-15T09:00:00Z', pages: 1 })) },
+    dataTypes: [{ name: 'book', title: 'Book', unique, schema: { type: 'object', additionalProperties: false, required: ['title', 'at', 'pages'], properties: {
+      title: { type: 'string', maxLength: 20 }, at: { type: 'string', format: 'date-time' }, pages: { type: 'integer' }, note: { type: 'string' },
+    } } }],
+  }), { id: 'dev.miniapp.made.a', versionCode: 1 });
+  const { manifest, app, problems } = made(['title']);
+  assert.deepEqual(problems, []);
+  for (const wrong of ['at', 'pages', 'note', 'author', 'constructor']) assert.match(made([wrong]).problems[0]!, /can only be in "unique"/, wrong);
+  assert.match(made(['title'], ['Dune', 'Emma', 'Dune']).problems.join(), /two items with the same title/);
+  const many = manyFrom(app!.examples.book!, manifest!.dataTypes[0]);
+  assert.equal(new Set(many.map((b) => b.title)).size, 400);
+  assert.equal(many.length, 400);
 });
 
 const finished = (id: string, versionCode: number): CheckedApp => {

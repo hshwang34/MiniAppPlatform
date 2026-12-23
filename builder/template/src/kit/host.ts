@@ -25,7 +25,7 @@ export interface ToolResult {
 }
 export type Tools = Record<string, (args: Record<string, unknown>) => Promise<ToolResult>>;
 
-/** `reason` is a stable code such as RECORD_CHANGED. `message` can be shown to the person. */
+/** `reason` is a stable code such as RECORD_CHANGED or ITEM_EXISTS. `message` can be shown to the person. */
 export class PlatformError extends Error {
   readonly reason: string | undefined;
   constructor(message: string, reason?: string) {

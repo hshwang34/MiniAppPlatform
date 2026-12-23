@@ -165,3 +165,23 @@ test('size limits and unreadable messages', () => {
   const noAccess = new FakeGateway({ ...manifest, access: [] });
   assert.equal(ask(noAccess.openScreen(), 'records/list', { type: 'mood' }).error.data.reason, 'APP_ACCESS_MISSING');
 });
+
+test('a unique value holds when a change is confirmed, and older duplicates can still be edited', () => {
+  const weight = (day: string, kg = 70) => ({ day, kg });
+  const gateway = new FakeGateway(manifest);
+  const waiting = gateway.openTool(tool(false), {});
+  ask(waiting, 'records/create', { type: 'weight', data: weight('2026-01-01') });
+  gateway.seed('weight', [weight('2026-01-01'), weight('2026-01-01')]);
+  assert.throws(() => gateway.confirm(waiting.changes), { reason: 'ITEM_EXISTS', message: 'There is already a Weight with the same day. Nothing was saved.' });
+  const [one, two] = gateway.all('weight');
+  const page = gateway.openScreen();
+  assert.ok(ask(page, 'records/update', { id: one!.id, expectedVersion: 1, data: weight('2026-01-01', 71) }).result);
+
+  const swap = gateway.openTool(tool(false), {});
+  ask(swap, 'records/delete', { id: one!.id, expectedVersion: 2 });
+  assert.equal(ask(swap, 'records/create', { type: 'weight', data: weight('2026-01-01') }).error.data.reason, 'ITEM_EXISTS', 'the other old one is still there');
+  ask(swap, 'records/delete', { id: two!.id, expectedVersion: 1 });
+  assert.ok(ask(swap, 'records/create', { type: 'weight', data: weight('2026-01-01') }).result, 'one call is checked as a whole');
+  gateway.confirm(swap.changes);
+  assert.equal(gateway.all('weight').length, 1);
+});

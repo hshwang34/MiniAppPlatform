@@ -36,7 +36,11 @@ There is no internet, camera, microphone, location, notification, timer in the b
 - Declare dates. A day is text with `"format": "date"`, such as `2026-07-15`. A moment is text with `"format": "date-time"`, made with `new Date().toISOString()`. The platform checks them and lets the assistant search by them.
 - Make a day `format(new Date(), 'yyyy-MM-dd')`. Never use `toISOString` for a day, because it can give tomorrow or yesterday.
 - The assistant or an undo can change saved items while the app is open. Load them again when that happens: `useEffect(() => onRecordsChanged(() => void load()), [])`.
-- The assistant can save anything your data type allows, without running your code. So the screen must cope with an item that has only its required fields, and with two items for the same day.
+- The assistant can save anything your data type allows, without running your code. So the screen must cope with an item that has only its required fields, and with two items for the same day unless the data type rules that out.
+- If there can be only one item for each day, book or other value, say so in the data type: `"unique": ["day"]`, beside `"schema"`. The platform then refuses a second one from the screen, a tool, the assistant and undo. Up to three fields can be named, and they count together. Each must be a required text field and not a date-time. Text must match exactly, so this suits days, choices and names picked from a list.
+- With `unique`, look for the existing item first and `update` it instead of creating another. A save can still be refused with the reason `ITEM_EXISTS` when the assistant was faster: load again and show what is there.
+- Don't use `unique` when a second one makes sense, such as two walks on one day.
+- You may add `unique` to an existing app. Items that already share a value stay, so the screen must still show them all.
 - Give each data type a JSON schema with `"additionalProperties": false`, sensible lengths, and `enum` for fixed choices.
 - When you change an existing app, only add to its data types. Never remove or rename a field, make one required, narrow it or give it a format. Older items will not have your new fields, so the screen and tools must work without them.
 
