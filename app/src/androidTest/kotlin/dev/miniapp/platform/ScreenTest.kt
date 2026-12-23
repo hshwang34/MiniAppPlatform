@@ -1,6 +1,7 @@
 package dev.miniapp.platform
 
 import android.content.Intent
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -9,10 +10,18 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import androidx.activity.compose.setContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -29,6 +38,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.room3.executeSQL
@@ -47,14 +58,21 @@ import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
+import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
+import dev.miniapp.platform.ui.DarkColors
+import dev.miniapp.platform.ui.LightColors
+import dev.miniapp.platform.ui.PlatformTheme
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -100,12 +118,13 @@ class ScreenTest {
         compose.onNodeWithTag("changes").performScrollToNode(hasText("Number"))
         assertEquals(0, gateway.activity().size)
 
-        click("Confirm")
-        waitFor("Saved. You can undo this in Activity.", scroll = true)
+        click("Add to Quick Log")
+        waitFor("Added to Quick Log. You can undo this in Activity.", scroll = true)
         assertEquals(1, gateway.activity().size)
 
         click("Activity")
         waitFor("Added Entry")
+        waitFor("Tool from Quick Log: Add entry")
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
         assertNotNull(gateway.activity().single().undoneAt)
@@ -127,15 +146,15 @@ class ScreenTest {
         clickBelow("Change")
         typeInto("Number", "45")
         clickRun()
-        confirm()
-        waitFor("Saved. You can undo this in Activity.", scroll = true)
+        approve("Change in Quick Log")
+        waitFor("Changed in Quick Log. You can undo this in Activity.", scroll = true)
 
         find()
         waitFor("45", scroll = true)
         clickBelow("Delete")
         clickRun()
-        confirm()
-        waitFor("Saved. You can undo this in Activity.", scroll = true)
+        approve("Delete from Quick Log")
+        waitFor("Deleted from Quick Log. You can undo this in Activity.", scroll = true)
 
         find()
         waitFor("Found nothing.", scroll = true)
@@ -145,20 +164,20 @@ class ScreenTest {
     @Test
     fun runHidesTheKeyboardAndShowsTheButtons() = runBlocking<Unit> {
         proposeEntry(note = "Walk")
-        compose.onNodeWithText("Confirm").assertIsDisplayed()
-        compose.onNodeWithText("Cancel").assertIsDisplayed()
+        compose.onNodeWithText("Add to Quick Log").assertIsDisplayed()
+        compose.onNodeWithText("Don't add").assertIsDisplayed()
         compose.waitUntil(TIMEOUT) { !keyboardVisible() }
     }
 
     @Test
-    fun theCancelButtonSavesNothing() = cancels { click("Cancel") }
+    fun decliningSavesNothing() = cancels { click("Don't add") }
 
     @Test
     fun goingBackCancels() = cancels { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK) }
 
     @Test
     fun swipingTheSheetAwayCancels() = cancels {
-        compose.onNodeWithText("Change Quick Log?").performTouchInput {
+        compose.onNodeWithText("Add this to Quick Log?").performTouchInput {
             swipe(center, center + Offset(0f, 3_000f), durationMillis = 200)
         }
     }
@@ -179,20 +198,20 @@ class ScreenTest {
     @Test
     fun aLongValueCannotPushTheButtonsAway() {
         showSheet(text = "long ".repeat(1_800), expiresIn = 60_000)
-        compose.onNodeWithText("Confirm").assertIsDisplayed()
-        compose.onNodeWithText("Cancel").assertIsDisplayed()
+        compose.onNodeWithText("Add to Test").assertIsDisplayed()
+        compose.onNodeWithText("Don't add").assertIsDisplayed()
     }
 
     @Test
-    fun confirmWaitsUntilEverythingHasBeenOnScreen() {
+    fun approvingWaitsUntilEverythingHasBeenOnScreen() {
         val confirmed = AtomicInteger()
         showSheet(text = "long ".repeat(400), expiresIn = 60_000, confirmed)
         compose.onNodeWithText("1 change: 1 added").assertIsDisplayed()
-        waitFor("Scroll to the end to confirm.")
-        compose.onNodeWithText("Confirm").assertIsNotEnabled().performClick()
+        waitForPart("Scroll to the end, then tap Add.")
+        compose.onNodeWithText("Add to Test").assertIsNotEnabled().performClick()
         assertEquals(0, confirmed.get())
-        repeat(12) { compose.onNodeWithTag("changes").performTouchInput { swipeUp(durationMillis = 100) } }
-        click("Confirm")
+        readToTheEnd()
+        click("Add to Test")
         assertEquals(1, confirmed.get())
     }
 
@@ -202,8 +221,8 @@ class ScreenTest {
         val cancelled = AtomicInteger()
         showSheet(text = "Walk", expiresIn = 3_000, confirmed, cancelled)
         waitFor("This change expired. Nothing was saved.")
-        assertEquals(0, compose.onAllNodesWithText("Confirm").size())
-        assertEquals(0, compose.onAllNodesWithText("Cancel").size())
+        assertEquals(0, compose.onAllNodesWithText("Add to Test").size())
+        assertEquals(0, compose.onAllNodesWithText("Don't add").size())
         click("Close")
         assertEquals(1, cancelled.get())
         assertEquals(0, confirmed.get())
@@ -213,10 +232,10 @@ class ScreenTest {
     fun quickTapsOnAccessEndWhereTheLastOneLeftIt() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch()
-        click("Access")
-        waitFor("Read Quick Log")
-        val read = compose.onNode(isToggleable() and hasText("Read Quick Log", substring = true))
-        val change = compose.onNode(isToggleable() and hasText("Propose changes", substring = true))
+        click("Access for Quick Log")
+        waitFor("Can read Quick Log")
+        val read = compose.onNode(isToggleable() and hasText("Can read Quick Log"))
+        val change = compose.onNode(isToggleable() and hasText("Can suggest changes"))
         repeat(5) { read.performClick() }
         repeat(4) { change.performClick() }
         withTimeout(10_000) {
@@ -224,6 +243,132 @@ class ScreenTest {
         }
         delay(500)
         assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(quickLog.appId))
+    }
+
+    @Test
+    fun largeTextKeepsEveryActionInReach() {
+        val before = shell("settings get system font_scale").toFloatOrNull() ?: 1f
+        withSetting("settings put system font_scale 2.0", "settings put system font_scale $before") {
+            val confirmed = AtomicInteger()
+            val name = "Life in Pixels and Sounds"
+            showSheet(text = "long ".repeat(40), expiresIn = 60_000, confirmed, appName = name, fields = 4)
+            assertEquals(2f, context.resources.configuration.fontScale)
+            compose.onNodeWithText("1 change: 1 added").assertIsDisplayed()
+            compose.onNodeWithText("Add to $name").assertIsNotEnabled()
+            val screen = context.resources.displayMetrics.heightPixels
+            for (button in listOf("Add to $name", "Don't add")) {
+                val node = compose.onNodeWithText(button)
+                node.assertIsDisplayed().assertHeightIsAtLeast(48.dp).assertHasClickAction()
+                assertTrue(button, node.fetchSemanticsNode().boundsInWindow.bottom <= screen)
+                val layouts = mutableListOf<TextLayoutResult>()
+                compose.onNode(hasText(button) and !hasClickAction(), useUnmergedTree = true)
+                    .fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+                assertFalse("$button is cut off", layouts.single().hasVisualOverflow)
+            }
+            // The question and the source stay readable, even when they have to scroll.
+            compose.onNodeWithTag("changes").performScrollToNode(hasText("Note 3"))
+            readToTheEnd()
+            click("Add to $name")
+            assertEquals(1, confirmed.get())
+        }
+    }
+
+    @Test
+    fun darkAndLightUseTheDesignTokens() {
+        val before = shell("cmd uimode night").substringAfterLast(' ')
+        for ((mode, colors) in listOf("yes" to DarkColors, "no" to LightColors)) {
+            withSetting("cmd uimode night $mode", "cmd uimode night $before") {
+                showSheet(text = "Walk", expiresIn = 60_000)
+                compose.waitUntil(TIMEOUT) {
+                    compose.onAllNodes(hasText("Add to Test") and isEnabled()).size() == 1
+                }
+                val approve = colorsOf(compose.onNodeWithText("Add to Test"))
+                assertTrue("night $mode: approve", colors.draftFill in approve)
+                val decline = colorsOf(compose.onNodeWithText("Don't add"))
+                assertTrue("night $mode: sheet", colors.sheet in decline)
+                assertTrue("night $mode: text", colors.ink in decline)
+                assertFalse("night $mode: only the approve button is blue", colors.draftFill in decline)
+                scenario!!.close()
+                scenario = null
+            }
+        }
+    }
+
+    @Test
+    fun theWordsMatchTheChange() {
+        fun words(vararg kinds: ChangeKind) =
+            ChangeWords(pending(kinds.map { ChangePreview(it, "Entry", emptyList()) }))
+        val deletes = words(ChangeKind.DELETE, ChangeKind.DELETE)
+        assertEquals("Delete 2 items from Test?", deletes.question)
+        assertEquals("Delete 2 items from Test", deletes.approve)
+        assertEquals("Don't delete", deletes.decline)
+        assertEquals("Not deleted. Nothing was saved.", deletes.declined)
+        val mixed = words(ChangeKind.CREATE, ChangeKind.DELETE)
+        assertEquals("Save 2 changes to Test?", mixed.question)
+        assertEquals("Save 2 changes to Test", mixed.approve)
+        assertEquals("Don't save", mixed.decline)
+        assertEquals("Saved to Test. You can undo this in Activity.", mixed.done)
+        assertEquals("Change in Test", words(ChangeKind.UPDATE).approve)
+    }
+
+    @Test
+    fun aBasicToolSaysThatItIsOne() = runBlocking<Unit> {
+        val probe = install("probe-app")
+        gateway.setAssistantAccess(probe.appId, AssistantAccess(change = true))
+        launch()
+        click("Command")
+        click("Add Entry")
+        typeInto("note", "Walk")
+        typeInto("value", "30")
+        clickRun()
+        waitFor("Basic tool: Add Entry")
+        approve("Add to Probe")
+        waitFor("Added to Probe. You can undo this in Activity.", scroll = true)
+        click("Activity")
+        waitFor("Basic tool: Add Entry")
+    }
+
+    @Test
+    fun theNextPageIsForgottenByTheNextRun() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true))
+        val entries = List(3) { arguments("note" to "Walk $it", "value" to it) }
+        fixtures.save(gateway, quickLog, "entry", *entries.toTypedArray())
+        launch()
+        click("Command")
+        click("Find Entry")
+        typeInto("Most results", "2")
+        clickRun()
+        waitFor("Found 2 items. There are more.", scroll = true)
+        clickBelow("Next page")
+        waitFor("Found 1 item.", scroll = true)
+        waitFor("Walk 0", scroll = true)
+
+        clickRun()
+        waitFor("Found 2 items. There are more.", scroll = true)
+        waitFor("Walk 2", scroll = true)
+        waitFor("Next page", scroll = true)
+        typeInto("Note contains", "1")
+        assertThrows(AssertionError::class.java) {
+            compose.onNodeWithTag("command").performScrollToNode(hasText("Next page"))
+        }
+        clickRun()
+        waitFor("Found 1 item.", scroll = true)
+        waitFor("Walk 1", scroll = true)
+    }
+
+    @Test
+    fun aHugeItemIsShortened() = runBlocking<Unit> {
+        val probe = install("probe-app")
+        gateway.setAssistantAccess(probe.appId, AssistantAccess(read = true))
+        val fields = (1..2_000).map { "extra$it" to "x" }.toTypedArray()
+        val huge = arguments("note" to "n".repeat(400), "value" to 1, *fields)
+        fixtures.save(gateway, probe, "entry", huge)
+        launch()
+        click("Command")
+        find()
+        waitFor("100 more characters are not shown.", scroll = true)
+        waitFor("1990 more fields are not shown.", scroll = true)
     }
 
     @Test
@@ -240,8 +385,8 @@ class ScreenTest {
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {
         proposeEntry(note = "Walk")
         close()
-        waitFor("Cancelled. Nothing was saved.", scroll = true)
-        assertEquals(0, compose.onAllNodesWithText("Confirm").size())
+        waitFor("Not added. Nothing was saved.", scroll = true)
+        assertEquals(0, compose.onAllNodesWithText("Add to Quick Log").size())
         assertEquals(0, gateway.activity().size)
     }
 
@@ -262,9 +407,9 @@ class ScreenTest {
         typeInto("Note", note)
         typeInto("Number", "30")
         clickRun()
-        waitFor("Change Quick Log?")
+        waitFor("Add this to Quick Log?")
         // The buttons work only once the sheet has come to rest.
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Confirm") and isEnabled()).size() == 1 }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Quick Log") and isEnabled()).size() == 1 }
     }
 
     /** Shows only the confirmation, which allows changes that would take long to make through an app. */
@@ -273,25 +418,55 @@ class ScreenTest {
         expiresIn: Long,
         confirmed: AtomicInteger = AtomicInteger(),
         cancelled: AtomicInteger = AtomicInteger(),
+        appName: String = "Test",
+        fields: Int = 1,
     ) {
-        val field = PreviewField("Note", before = null, after = PreviewValue(ValueKind.TEXT, text), changed = true)
-        val change = PendingChange(
-            changeId = "1", appId = "1", appName = "Test", tool = UsedTool("Add", ToolProvider.APP),
-            changes = emptyList(),
-            preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", listOf(field))),
-            expiresAt = SystemClock.elapsedRealtime() + expiresIn, revision = "1",
-        )
+        val shown = List(fields) { i ->
+            PreviewField("Note $i", before = null, after = PreviewValue(ValueKind.TEXT, text), changed = true)
+        }
+        val preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", shown))
+        val change = pending(preview, appName, expiresIn)
         launch()
         scenario!!.onActivity { activity ->
             activity.setContent {
-                ConfirmSheet(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
+                PlatformTheme {
+                    ConfirmSheet(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
+                }
             }
         }
-        waitFor("Change Test?")
+        waitFor("Add to $appName")
     }
 
+    private fun pending(preview: List<ChangePreview>, appName: String = "Test", expiresIn: Long = 60_000) =
+        PendingChange(
+            changeId = "1", appId = "1", appName = appName, tool = UsedTool("Add", ToolProvider.APP),
+            changes = emptyList(), preview = preview,
+            expiresAt = SystemClock.elapsedRealtime() + expiresIn, revision = "1",
+        )
+
+    /** Runs with a phone-wide setting and always puts the old one back. */
+    private fun withSetting(set: String, reset: String, test: () -> Unit) {
+        shell(set)
+        try {
+            test()
+        } finally {
+            shell(reset)
+        }
+    }
+
+    private fun shell(command: String): String = instrumentation.uiAutomation.executeShellCommand(command)
+        .let { ParcelFileDescriptor.AutoCloseInputStream(it) }.use { it.readBytes().decodeToString().trim() }
+
+    private fun colorsOf(node: SemanticsNodeInteraction): Set<Color> {
+        val pixels = node.captureToImage().toPixelMap()
+        return buildSet {
+            for (x in 0 until pixels.width) for (y in 0 until pixels.height) add(pixels[x, y])
+        }
+    }
+
+    /** @param text what the button says, or what a screen reader says for an icon. */
     private fun click(text: String) {
-        val button = hasText(text) and hasClickAction() and isEnabled()
+        val button = (hasText(text) or hasContentDescription(text)) and hasClickAction() and isEnabled()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).size() > 0 }
         compose.onNode(button).performClick()
     }
@@ -311,12 +486,15 @@ class ScreenTest {
         compose.onNode(field).performTextInput(text)
     }
 
-    /** Confirm works only after the end of the preview has been on screen. */
-    private fun confirm() {
-        waitFor("Change Quick Log?")
-        repeat(2) { compose.onNodeWithTag("changes").performTouchInput { swipeUp(durationMillis = 100) } }
-        click("Confirm")
+    /** The approve button works only after the end of the preview has been on screen. */
+    private fun approve(button: String) {
+        waitFor(button)
+        readToTheEnd()
+        click(button)
     }
+
+    private fun readToTheEnd() =
+        repeat(12) { compose.onNodeWithTag("changes").performTouchInput { swipeUp(durationMillis = 100) } }
 
     /** Runs the platform's find tool, whose choice is at the top of the screen. */
     private fun find() {
@@ -333,6 +511,10 @@ class ScreenTest {
             // Not there yet.
         }
         compose.onAllNodesWithText(text).size() > 0
+    }
+
+    private fun waitForPart(text: String) = compose.waitUntil(TIMEOUT) {
+        compose.onAllNodesWithText(text, substring = true).size() > 0
     }
 
     private fun SemanticsNodeInteractionCollection.size() =
