@@ -1,0 +1,102 @@
+# 006: Studio, where people make mini-apps on the phone
+
+**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+
+## Problem
+The builder can make, check and sign a mini-app, but only from a command line on a computer. The people this platform is for have an idea and a phone. They need one place to describe the idea, see it take shape, say yes, and ask for changes later.
+
+## Who it's for
+Someone with an idea for a small personal app and no wish to code. They may be on a bus with one hand free, so every step can be left and picked up again.
+
+## What success looks like
+You tap **Make an app** and write "My whole year as one picture. One square a day, coloured by how I felt." You pick one of three layouts, look at pictures of the finished app, approve it and install it. A week later you open the same conversation and write "Add a note to each day". Your saved days stay.
+
+## What you'll see
+1. **Library:** a **Make an app** button, and the apps you are making with what each one is waiting for.
+2. **A chat:** type, dictate or add photos. Nothing is sent until you tap Send.
+3. **The plan:** what will be made and what was assumed.
+4. **Layouts:** two or three rough drafts with a name and one honest trade-off each.
+5. **Progress:** one plain line about what is happening now, and **Stop building**.
+6. **One question,** if something isn't possible or a check can't be passed, with a few answers to choose from.
+7. **The preview:** pictures of the finished app, what it stores, and what the assistant could do with it if you allow that.
+8. **Installing:** the platform checks the signed package itself and shows its own screen. You tap Install.
+9. **Changes:** the same chat, for as long as you keep the app.
+
+## Product rules
+- **Blue is a draft, ink is real.** Layouts, the preview and words being dictated are blue. Buttons are ink, except Stop while dictating.
+- **Nothing happens without a tap.** Studio never sends, approves or installs by itself.
+- **The builder's words are only words.** They are shown as plain text in the builder's own message or card, with hidden characters made visible. They never appear on a main button or on the install screen.
+- **The install screen uses only the signed package.** What the builder said about the app is not repeated there.
+- **Nothing is done twice.** Each thing you do is saved on the phone first and carries its own number, so sending it again after a lost connection has no second effect.
+- **You can always leave.** The conversation, unsent words and photos survive closing the app or restarting the phone.
+- **Photos lose their location and other hidden details** before they leave Studio, and the screen says where they go.
+
+## Acceptance criteria
+Checked against the scripted builder. Boxes are ticked only for what has been run.
+
+**Making an app**
+- [ ] From one sentence, a person can pick a layout, approve the preview, install the app and open it.
+- [ ] A person can ask for a change to the installed app and install the new version, and the saved data stays.
+- [ ] An impossible request is explained, with a closer version to accept or refuse.
+- [ ] A failed check asks one question, and the chosen answer leads on to a preview.
+- [ ] Stop building stops the work and says what still works.
+- [ ] A package that is altered, badly signed or not the app that was approved is refused with a reason, and nothing is installed.
+
+**Not losing anything**
+- [ ] After a lost connection, Studio continues with the next event and shows nothing twice.
+- [ ] A message sent twice because the reply was lost starts the work once.
+- [ ] After the app is closed and opened again, the conversation, an open question, unsent words and unsent photos are still there.
+
+**Trust**
+- [ ] Builder text with links, markup or hidden characters is shown as plain, visible text.
+- [ ] The install screen shows nothing until the platform has checked the signature.
+
+**Dictation and photos**
+- [ ] Dictated words are blue until Stop, then become text that can be edited. They are never sent by themselves.
+- [ ] With no speech service, or with the microphone refused, Studio says so and typing still works.
+- [ ] A photo with a location in it leaves Studio without the location, and is at most 1,600 pixels long.
+
+**Everyone**
+- [ ] Every action is at least 48 dp and has a name for screen readers.
+- [ ] At 200% text, every action can still be reached.
+
+## Out of scope
+- Real AI, and pairing the phone with a real computer from the screen.
+- Live voice in Studio (D-017).
+- Changing single parts of a layout by hand, which the design flow shows as "Change one part".
+- Notifications when a build is done. Studio catches up when you open it.
+- Going back to an earlier version of an app from the phone.
+- Making a photo part of the finished app. Photos only help to describe it.
+
+## Open product questions
+All answers below are the lead engineer's recommendations, used so that work can go on. They stay Proposed until the project owner confirms them.
+
+1. **Is approving the preview the same as installing?** Options: A (two taps: approve the draft, then install the signed app), B (one tap does both). **Recommendation:** A, because only a signed package can be checked by the platform, so only the second screen can be trusted fully.
+   → *Proposed:* A.
+2. **What does the phone say while it can't reach the computer?** Options: A (keep everything readable, say that it is trying again, and keep what you sent in line), B (block the screen until it is back). **Recommendation:** A.
+   → *Proposed:* A.
+3. **Where do started apps live?** Options: A (in the Library, above the finished apps, with what each is waiting for), B (in a separate Studio screen). **Recommendation:** A, so that nothing is forgotten.
+   → *Proposed:* A.
+4. **How do you change a finished app?** Options: A (open its conversation again), B (a Change button on each tile as well). **Recommendation:** A now, B once tiles are redesigned.
+   → *Proposed:* A.
+5. **May dictation use a speech service that needs the internet?** Options: A (on the phone when possible, otherwise the phone's own speech service, with a line that says it may send your voice to its maker), B (only on the phone). **Recommendation:** A, because many phones have no on-device speech yet.
+   → *Proposed:* A.
+6. **How many photos, and how large?** Options: A (up to 4 per message, 1,600 pixels long), B (one, full size). **Recommendation:** A. It is enough to read handwriting and small enough to send quickly.
+   → *Proposed:* A.
+7. **What does Studio show before a real computer is connected?** Options: A (a practice version with a line that says so), B (hide Studio). **Recommendation:** A in development builds, and in a release a sentence saying that no computer is connected.
+   → *Proposed:* A.
+
+## Engineering decisions (filled in by the lead while building)
+- **Two Gradle modules.** `studio/` holds the screens. `studio/connection/` is plain Kotlin with the requests, the events, the scripted builder and the real connection. It knows nothing about Android, so it can live in the platform or in the companion app (D-033).
+- **OkHttp 5.5.1 for the real connection,** with its event stream part. Apache 2.0, released in October 2026, under 1 MB, made for Android. Android's built-in `HttpURLConnection` was rejected because it has no event stream reader and stopping a read that is waiting is unreliable. OkHttp adds no code of ours to keep.
+- **Only this device.** The real connection refuses any address other than the phone itself, which `adb reverse` or the companion leads to the computer. The pairing token can't be sent elsewhere by mistake.
+- **Projects are files, not a database.** Each project is one JSON file, replaced in one step, beside its pictures. It is always read and written whole, so a database would add tables and migrations for nothing.
+- **Android's own parts for the rest:** `SpeechRecognizer`, the system photo picker and `ImageDecoder`. No new library.
+- **Studio needs the microphone permission** for dictation. Mini-app pages still can't use it: the platform refuses every page's request.
+- **The practice package** is a small test page signed during a debug build with your own key in `.keys/`. It is a stand-in for testing, not an example app, and a release build doesn't contain it.
+
+## Risks / what could go wrong for users
+- **A picture can lie.** The builder supplies the preview's pictures, and one could imitate a platform screen. They stay inside a blue draft frame and can't be tapped. The install screen has no pictures.
+- **Practice mode can look like magic.** It ignores what you wrote. The screen says so the whole time.
+- **Words can be misheard.** That is why they must be sent by hand.
+- **The builder signs apps.** If the computer is taken over, a harmful app could carry a good signature. The gateway's limits still apply to it.
