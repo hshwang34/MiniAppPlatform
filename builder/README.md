@@ -2,7 +2,7 @@
 
 Makes a mini-app from a request. A coding agent writes the app in a sandbox, and the builder type checks it, builds it and tries it in a locked-down browser. Only an app that passes every check is accepted.
 
-By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on, but has only been tested against scripted answers so far. The AI review of finished apps is not here yet.
+By default a prepared agent stands in for the AI, so nothing here costs money or needs a key. Claude can be switched on. One small real task passed on 2026-12-22 for about $0.03; no whole app has been made with it yet. The AI review of finished apps is not here yet.
 
 ## Try it
 
