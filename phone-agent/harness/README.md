@@ -2,7 +2,8 @@
 
 The loop around the small model on the phone, in plain Kotlin without Android or a model runtime, so the same code can
 run on a phone and on a laptop. A model file runs behind
-`Runtime`; so far only on a laptop, through `phone-agent/eval/model_server.py`. The plan is in
+`Runtime`: on a laptop through `phone-agent/eval/model_server.py`, and in the platform app through `phone-agent/android`,
+which hasn't run with a real model yet. The plan is in
 [brief 012](../../docs/product/briefs/012-on-device-harness.md).
 
 | File | What it does |
@@ -41,7 +42,40 @@ got the vector of another request.
     cd phone-agent/search && .venv/bin/python make_golden.py --dev OUT
     ./gradlew :phone-agent:harness:compareSearch -Pgolden=OUT
 
-The search by meaning hasn't run with a real model here, and nothing of it has run on a phone.
+The search by meaning hasn't run with a real model here, and nothing of it has run on a phone. The app uses it since 2026-12-23.
+
+## On the phone
+
+`PhoneAssistant` in `app/` owns the conversation and connects the harness to the gateway, with the same access, notices and
+Undo as for an agent on a computer. The panel is in the companion, which has internet access. It sends the person's words
+through the door and gets back only the steps, the answer, and the notice about a change.
+
+`phone-agent/android` runs the two model files with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) 0.21.0.
+
+- **Why this library:** it is the one that the measurements on the laptop used, it is Apache-2.0 and maintained by Google,
+  it reads LFM3's file with its thinking limit, and it also runs the embedding model.
+- **What is left out:** `litert-gpu`, `litert-api` and `kotlin-reflect`, because only the processor is used. `litert-ynnpack`
+  has to stay, since the library's native code needs its `libLiteRt.so`. 32-bit phones get no model.
+- **No internet:** no manifest among its parts asks for a permission, and the build fails if `INTERNET` ever appears. The library
+  contains code that can download models. Without the permission it can't.
+- **Size:** the debug build grew from 47.8 to 90.8 MB, for two kinds of processor. A phone needs only its own: 18.7 MB on
+  64-bit ARM.
+- **Memory:** a model loads on first use, and is freed after five minutes without use or when Android asks for memory. The
+  embedding model is loaded after LFM3 and only if both fit. Otherwise the search uses words alone.
+
+The app looks for the files in its own folder `files/models`. Names, sizes and checksums are in `ModelFiles.kt`. A missing or
+damaged file is said in the panel. For development:
+
+    ./gradlew :app:installIsolation :app:installIsolationAndroidTest
+    phone-agent/android/push-models.sh LFM3-1.7B_mixed_int4_ekv4096.litertlm LFM2.5-Embedding-350M_wi8fc.litertlm
+    adb shell am instrument -w -e class dev.miniapp.platform.PhoneModelTest \
+        dev.miniapp.platform.isolation.test/androidx.test.runner.AndroidJUnitRunner
+
+`connectedIsolationAndroidTest` removes the app afterwards, and the files with it.
+
+**One open suspicion:** LFM3 may carry something from one conversation into the next. On the laptop every prompt got a new
+engine. The app keeps one engine and starts a new conversation for each prompt, because loading takes long.
+`PhoneModelTest.oneEngineAnswersLikeANewOneForEachPrompt` compares both. If it fails, set `newEngineForEachPrompt` in `PhoneModels`.
 
 ## What was taken from ADK
 
@@ -82,5 +116,6 @@ which is used once. The version here has more fixes and hasn't been scored on ta
 ## Tests
 
     ./gradlew :phone-agent:harness:test
+    ./gradlew :phone-agent:android:testDebugUnitTest :app:testIsolationUnitTest    # with a made-up model
     cd phone-agent/eval && python3 replay_checks.py --data large --right     # do the checks stop right answers?
     cd phone-agent/eval && python3 compare_runs.py --data large BEFORE.jsonl AFTER.jsonl

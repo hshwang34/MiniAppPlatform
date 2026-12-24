@@ -119,7 +119,7 @@ All of this has been tried in the Android emulator only.
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
 | Assistant changes that save at once, with Undo | Works by typing, with real Claude |
 | The Board | First version. Tiles can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
-| The assistant on a small model | Runs on a laptop only, in tests with 100 made-up apps. Not reliable enough yet: 17 of 27 easy requests right that we hadn't looked at. Not in the Android app yet |
+| The assistant on a small model | Measured on a laptop, with 100 made-up apps. Not reliable enough yet: 17 of 27 easy requests right that we hadn't looked at. Built into the Android app, but not tried there with the real model. The model file has to be copied by hand |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
 | Gallery | Designed, not built |
 | Photos and sound inside mini-apps | Not started |
@@ -179,7 +179,7 @@ The last command needs Quick Log built first (step 2). It tests a separate build
 - `assistant/`: the assistant's panel, with `door/` for talking to the platform app
 - `builder/`: the service that turns a description into a signed mini-app
 - `voice-agent/`: the master agent of today, with Claude
-- `phone-agent/`: the coming assistant on the phone: its harness, tool search and tests
+- `phone-agent/`: the assistant on the phone: its harness, tool search, the part that runs the models, and tests
 - `demo/`, `screens/`: a demo with sample data, for working on the design
 - `design/`: the look shared by both Android apps
 - `schema/`: the manifest format, shared by the app and the tools

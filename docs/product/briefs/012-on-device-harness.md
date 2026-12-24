@@ -2,7 +2,8 @@
 
 **Status: running with LFM3 on a laptop, not reliable enough yet.** The harness finds, checks, saves and undoes through the real
 gateway code, and remembers the conversation. Its results and rules are in
-[`phone-agent/harness`](../../../phone-agent/harness/README.md). It isn't in the Android app and hasn't run on a phone.
+[`phone-agent/harness`](../../../phone-agent/harness/README.md). It is built into the Android app, but
+has run there only with a made-up model, and never on a phone.
 
 What was decided or learned on 2026-12-23, after this brief was written:
 
@@ -127,6 +128,16 @@ fits. So the harness has its own small finder. It says all days that the words c
 - A check before changes stops more good ones than bad ones on *Check*. Then that check is taken out.
 - An ordinary request takes longer than 10 seconds in the middle on the target phone.
 - The closed requests gain less than half of what *Check* gained. Then we have fitted the test, and go back.
+
+## Open: how the model gets onto a phone
+
+The app has the harness but not the model files. Developers copy them with a script. For everyone else this is undecided:
+
+- **1.44 GB for LFM3 and 0.37 GB for the search.** LiteRT-LM may keep a prepared copy of each, so up to twice that on the phone.
+- **The platform app has no internet permission and shouldn't get one.** So the companion could download the files and pass them
+  through a door, or the person could pick a file, or the store could deliver them. The platform checks size and checksum in any case.
+- **Which phones can run it.** LFM3 probably needs around 2 GB of free memory. That and the speed have to be measured on a real phone.
+- **The models' licenses** have to allow whichever way we pass them on.
 
 ## For the owner
 
