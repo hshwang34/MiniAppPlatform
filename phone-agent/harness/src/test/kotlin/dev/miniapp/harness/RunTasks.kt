@@ -90,7 +90,7 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
     var listed = emptyList<String>()
     val shown = task.getValue("shown").jsonPrimitive.content.toInt()
     val conversation = Conversation(
-        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), thinkBeforeChange = think, thinkBeforeDirect = think && way != "quick"),
+        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), thinkBeforeChange = think && way != "fast", thinkBeforeDirect = think && way !in setOf("quick", "fast")),
         clock::monotonicMillis,
     )
     return buildJsonObject {
