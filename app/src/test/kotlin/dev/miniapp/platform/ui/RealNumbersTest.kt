@@ -14,6 +14,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What Home and You say comes only from what is saved. */
@@ -83,5 +85,16 @@ class RealNumbersTest {
         assertEquals(70, lastChange(app, listOf(change(70), change(60))))
         assertEquals("an older change that was undone later", 90, lastChange(app, listOf(change(70), change(60, undoneAt = 90))))
         assertEquals(50, lastChange(app, listOf(change(40))))
+    }
+
+    @Test
+    fun onlyAChangeFromOutsideMakesAnOpenPageOld() {
+        fun change(actor: Actor, savedAt: Long, undoneAt: Long? = null) = ReceiptSummary("c", "a", "App", actor, null, emptyList(), savedAt, undoneAt)
+        assertFalse(changedOutside(emptyList(), openedAt = 50))
+        assertFalse("the page saved it", changedOutside(listOf(change(Actor.TOUCH, 60)), openedAt = 50))
+        assertFalse("the page came after it", changedOutside(listOf(change(Actor.ASSISTANT, 40, undoneAt = 45)), openedAt = 50))
+        assertTrue("the assistant saved it", changedOutside(listOf(change(Actor.TOUCH, 70), change(Actor.ASSISTANT, 60)), openedAt = 50))
+        assertTrue("in the same moment", changedOutside(listOf(change(Actor.ASSISTANT, 50)), openedAt = 50))
+        assertTrue("undone in Activity or a notice", changedOutside(listOf(change(Actor.TOUCH, 40, undoneAt = 60)), openedAt = 50))
     }
 }

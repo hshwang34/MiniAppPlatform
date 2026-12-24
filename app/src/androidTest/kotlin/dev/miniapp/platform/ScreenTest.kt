@@ -158,6 +158,23 @@ class ScreenTest {
     }
 
     @Test
+    fun aPageThatMayBeOldLeavesNoPicture() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
+        launch()
+        click("Quick Log")
+        waitForButton("Back")
+        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        val outcome = gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
+        gateway.confirm((outcome as ToolOutcome.NeedsConfirmation).change.changeId)
+        click("Back")
+        waitFor("1 saved item")
+        // Long enough for a picture, which the other test gets in this time.
+        delay(3_000)
+        assertEquals(emptyList<String>(), File(context.noBackupFilesDir, "last-screens/${quickLog.appId}").list().orEmpty().filter { it != "draft" })
+    }
+
+    @Test
     fun aShortcutOpensQuickLog() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))

@@ -27,8 +27,11 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.miniapp.core.Actor
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.core.Refusal
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Space
@@ -108,6 +111,8 @@ class AppViewModel @Inject constructor(
     private val screens: LastScreens,
     @DoorScope private val scope: CoroutineScope,
 ) : PageViewModel() {
+    private var openedAt = 0L
+
     /** Keeps what the app shows now for its tile. A tile without a picture is fine, so nobody hears if it fails. */
     fun keepPicture() {
         val app = open.value ?: return
@@ -116,20 +121,34 @@ class AppViewModel @Inject constructor(
         val dark = app.page.view.resources.configuration.isNightModeActive
         val picture = app.page.picture() ?: return
         // The screen is about to go.
+        val since = openedAt
         scope.launch {
             try {
+                val shown = app.session.app
+                val now = gateway.app(shown.appId)
+                if (now.revision != shown.revision || changedOutside(gateway.activity(shown.appId), since)) return@launch
                 screens.keep(app.session.app.appId, dark, at) { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it) }
             } catch (_: IOException) {
                 // The tile stays plain.
+            } catch (_: Refusal) {
+                // The app is gone.
             }
         }
     }
 
     override suspend fun prepare(id: String): Prepared {
+        openedAt = PhoneClock.wallMillis()
         val session = gateway.openScreen(id)
         return Prepared(session, files.folder(session.app), profile = id, host = id, session::close)
     }
 }
+
+/**
+ * Whether anything but the page itself has changed the app's data since the page was opened. The page hears of it, but
+ * nobody knows whether it draws itself again, so what it shows may be old.
+ */
+internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Boolean =
+    history.any { (it.actor != Actor.TOUCH && it.savedAt >= openedAt) || (it.undoneAt ?: 0) >= openedAt }
 
 /** The app's page, or what went wrong with it. */
 @Composable
