@@ -100,6 +100,31 @@ class RoomStoreTest {
     }
 
     @Test
+    fun aRemovalMarksOnlyOlderRequestsThatCouldBeUndone() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        fun part(app: String, id: String, request: String?) =
+            receipt(app, id).copy(actor = Actor.ASSISTANT, requestId = request)
+        store.transaction { tx ->
+            for (one in listOf(
+                part("b", "older", "request-1"), part("b", "undone", "request-2"), part("b", "touch", null),
+                part("b", "same", "request-3"), part("a", "last", "request-3"),
+                part("b", "newer", "request-4"), part("a", "newest, undone", "request-5"),
+            )) tx.addReceipt(one)
+            tx.markUndone("undone", 1, UndoneBy.ASSISTANT)
+            tx.markUndone("newest, undone", 1)
+            tx.deleteApp("a")
+        }
+        suspend fun marked() = listOf("older", "undone", "touch", "same", "newer")
+            .filter { id -> store.read { it.receipt(id) }!!.beforeRemoved }
+        assertEquals(listOf("older"), marked())
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.ASSISTANT, 1) })
+        // The person can still undo it in the history.
+        store.transaction { it.markUndone("older", 2) }
+        assertEquals(emptyList<String>(), marked())
+    }
+
+    @Test
     fun aRemovalThatFailsRemovesNothing() = runBlocking<Unit> {
         fillTwoApps()
         try {
