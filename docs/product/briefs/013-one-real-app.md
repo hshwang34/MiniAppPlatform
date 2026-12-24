@@ -23,7 +23,7 @@ On the emulator, with nothing pretended:
 - [x] The platform app still has no internet permission, and mini-apps still can't reach the network.
 - [x] The assistant works through the harness, with Undo on every change. Which model answered is visible in settings.
 - [x] Where something isn't connected yet, the screen says so or leaves it out. It never shows a made-up result.
-- [ ] All tests, lint and both builds pass.
+- [x] All tests, lint and both builds pass.
 
 Tried by hand in the emulator on 2026-12-24, with real Claude and the real small model: a sentence became an app that lists what was lent to whom. It was installed, used, repaired from the phone and updated with its data kept. The assistant on the phone then answered a question about it, changed an item and took that back.
 
