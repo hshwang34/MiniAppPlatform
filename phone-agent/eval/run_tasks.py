@@ -3,6 +3,7 @@ Runs whole tasks through the harness and the real gateway, with a real model. `t
 
     python run_tasks.py MODEL.litertlm --data LARGE --lists LISTS.jsonl --tasks TASKS.jsonl --out RUN.jsonl
                         [--named] [--think TOKENS] [--cache FILE] [--shown 8]
+                        [--easy]
 
 --lists has the search's tools for every step: {"id": "b01/1", "tools": [...]}, best first. They come from the search,
 which gets the conversation as it should have gone, so that all runs have the same lists. A stopped run goes on.
@@ -16,7 +17,7 @@ import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
-from tasks import load
+from tasks import EASY, load
 
 HERE = Path(__file__).resolve().parent
 
@@ -30,6 +31,7 @@ def main() -> None:
     options.add_argument("--shown", type=int, default=8)
     options.add_argument("--cache")
     options.add_argument("--named", action="store_true", help="the wording that names the app, with the lists for it")
+    options.add_argument("--easy", action="store_true", help="only the easy kinds")
     options.add_argument("--only", nargs="*", help="ids of tasks")
     options = options.parse_args()
     sys.path.insert(0, options.data)
@@ -42,7 +44,7 @@ def main() -> None:
     now = int(datetime.fromisoformat(days.NOW).replace(tzinfo=UTC).timestamp() * 1000)
     lines = []
     for task in load(Path(options.tasks)):
-        if task["id"] in done or options.only and task["id"] not in options.only:
+        if task["id"] in done or options.only and task["id"] not in options.only or options.easy and task["kind"] not in EASY:
             continue
         steps = [{"said": step.get("named", step["said"]) if options.named else step["said"], "tools": lists[f"{task['id']}/{n}"]} for n, step in enumerate(task["steps"], 1)]
         apps = {name.partition("/")[0] for step in steps for name in step["tools"]} | {i["in"].partition("/")[0] for i in task["saved"]}

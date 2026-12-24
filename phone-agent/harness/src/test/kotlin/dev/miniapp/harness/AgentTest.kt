@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -141,10 +142,19 @@ class AgentTest {
         assertEquals("Which one?", outcome.text)
     }
 
-    @Test fun `after a lookup it doesn't think again`() = runTest {
-        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("", listOf(add("km" to "5"))), think = true).answer("Walked 5 km")
-        assertEquals(Ending.CHANGED, outcome.ending)
-        assertEquals(listOf(false, false), requests.map { it.think })
+    @Test fun `when it repeats a finished search, it gets the result as a note and no searches`() = runTest {
+        val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
+        val replies = listOf(search, search, ModelReply("", listOf(add("km" to "5"))))
+        val agent = Agent(
+            model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk) },
+            runner = { _, call, _ -> ran += call; Ran.Done(json("{}"), finished = setOf("walks/find-walk")) },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+        )
+        assertEquals(Ending.CHANGED, agent.answer("Walked 5 km").ending)
+        assertEquals(listOf(false, false, true), requests.map { it.asNotes })
+        assertEquals(listOf("walks/add-walk"), requests.last().tools.map { it.name })
+        assertFalse(requests.last().think)
+        assertEquals(2, ran.size)
     }
 
     @Test fun `after an empty search code says so when the model can't`() = runTest {

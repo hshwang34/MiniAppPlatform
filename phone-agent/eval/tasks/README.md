@@ -23,3 +23,6 @@ One JSON object per line:
 | `asks` | True if the reply has to be a question. |
 
     python3 tasks.py check --data LARGE     # is every task possible, and does it follow the format?
+
+`easy` in the scores is one request about one thing: `add`, `ask`, `change`, `delete`, `not_there` and `nothing`. These
+come first. The other kinds need several steps, a follow-up, or a question back.

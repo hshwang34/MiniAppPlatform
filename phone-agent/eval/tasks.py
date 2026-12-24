@@ -20,6 +20,10 @@ KINDS = ("change", "delete", "ask", "add", "several", "unclear", "not_there", "f
 Item = dict[str, Any]
 
 
+# One request about one thing. These have to work before anything else counts.
+EASY = ("add", "ask", "change", "delete", "not_there", "nothing")
+
+
 def load(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
@@ -221,7 +225,8 @@ def main() -> None:
                   f"    ending {got.get('ending')}, reply {got.get('reply')!r}\n    calls {json.dumps(got.get('calls'), ensure_ascii=False)}"
                   f"\n    refusals {got.get('refusals')}")
     total = sum(kinds.values(), Counter())
-    for kind, count in [*sorted(kinds.items()), ("all", total)]:
+    easy = sum((count for kind, count in kinds.items() if kind in EASY), Counter())
+    for kind, count in [*sorted(kinds.items()), ("easy", easy), ("all", total)]:
         print(f"{kind:<10} {count['right']:>3} of {count.total():<3} " + ", ".join(f"{n} {w}" for w, n in count.most_common() if w != "right"))
 
 

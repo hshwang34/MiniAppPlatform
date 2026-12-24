@@ -50,10 +50,10 @@ object Prompts {
     """.trimIndent()
 
     fun of(request: ModelRequest, today: String): Prompt {
-        // What was done for this sentence is a note below it. As a call in the conversation, LFM3 made the same call again.
+        // Saved text in the person's own message is easier to mistake for their words, so this is not the usual way.
         val now = request.talk.indexOfLast { it is Turn.Person }
         val done = request.talk.drop(now + 1).filterIsInstance<Turn.Used>()
-        val talk = if (now < 0 || done.isEmpty()) request.talk
+        val talk = if (!request.asNotes || now < 0 || done.isEmpty()) request.talk
             else request.talk.take(now) + Turn.Person((request.talk[now] as Turn.Person).said + "\n\n" + notes(done))
         val messages = talk.flatMap { it.asMessages() }.toMutableList()
         // The correction goes to the end, because a small model weighs the last words most.

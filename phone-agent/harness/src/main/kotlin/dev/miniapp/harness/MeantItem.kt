@@ -29,8 +29,12 @@ internal object MeantItem : Check {
         val mine = fits.entries.first { it.key["_id"] == id }.value
         val best = fits.values.max()
         if (best == 0) return Checked.Fine(call)
-        if (mine < best) return Checked.Wrong("Another item fits better what the person said. Compare the items again.")
         val equal = fits.filterValues { it == best }.keys
+        if (mine < best) {
+            return if (equal.size == 1 || picks.containsMatchIn(situation.said))
+                Checked.Wrong("Another item fits better what the person said. Compare the items again.")
+            else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+        }
         if (equal.size == 1 || picks.containsMatchIn(situation.said)) return Checked.Fine(call)
         return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
     }

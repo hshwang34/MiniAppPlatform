@@ -33,6 +33,8 @@ data class ModelRequest(
     val correction: String?,
     /** Think first. It is several times slower. */
     val think: Boolean = false,
+    /** Show what was looked up for this sentence as a note, and not as calls. For a model that repeats those calls. */
+    val asNotes: Boolean = false,
 )
 
 data class ModelReply(val text: String, val calls: List<Call>)
@@ -153,8 +155,8 @@ class Agent(
     private val checks: List<Check> = Checks.all,
     /**
      * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
-     * tool that the model picked. The quick answer is then thrown away. Not after a lookup: with the items in front of it
-     * LFM3 was right at once, and thinking led it back to searching.
+     * tool that the model picked. The quick answer is then thrown away. Not when it was stuck: then
+     * thinking led LFM3 back to searching.
      */
     private val thinkBeforeChange: Boolean = true,
     private val maxRounds: Int = 6,
@@ -183,6 +185,9 @@ class Agent(
         // How much had run when it was asked for the rest of the sentence. Null before that.
         var beforeRest: Int? = null
         val finished = mutableSetOf<String>()
+        // It asked for a search that is finished. LFM3 does that because it copies the call it sees in the conversation.
+        var stuck = false
+        fun corrections() = refusals.size - if (stuck) 1 else 0
         // Whatever goes wrong later, the person hears about what was saved.
         fun outcome(ending: Ending, text: String) = Outcome(
             if (saved.isEmpty()) ending else Ending.CHANGED,
@@ -198,8 +203,14 @@ class Agent(
 
         while (rounds < maxRounds) {
             rounds++
-            val open = tools.filter { it.name !in finished }
-            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
+            val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
+            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck))
+            if (!stuck && reply.calls.any { it.tool in finished }) {
+                stuck = true
+                refusals += AGAIN
+                correction = null
+                continue
+            }
             val now = Situation(said, talk.toList(), open, saidDates)
             val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && '?' in reply.text }?.lookBeforeAsking(now)
                 else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
@@ -213,9 +224,15 @@ class Agent(
                 correction = null
                 continue
             }
-            if (thinkBeforeChange && !think && talk.last() is Turn.Person && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+            if (thinkBeforeChange && !think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
                 think = true
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
+                if (reply.calls.any { it.tool in finished }) {
+                    stuck = true
+                    refusals += AGAIN
+                    correction = null
+                    continue
+                }
             }
             correction = null
             if (reply.calls.isEmpty()) {
@@ -226,7 +243,7 @@ class Agent(
                 if (beforeRest == ran.size) return end(Ending.CHANGED)
                 correction = THINKING_ALOUD
                 refusals += THINKING_ALOUD
-                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.GAVE_UP)
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.GAVE_UP)
                 continue
             }
 
@@ -238,7 +255,7 @@ class Agent(
                 // One wrong call stops all calls of this answer, so that a retry can't save the good ones twice.
                 correction = wrong.map { it.reason }.distinct().joinToString(" ")
                 refusals += correction
-                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.GAVE_UP)
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.GAVE_UP)
                 continue
             }
             val fine = checked.filterIsInstance<Checked.Fine>()
@@ -249,7 +266,7 @@ class Agent(
             if (calls.any { call -> ran.any { it.call == call } }) {
                 correction = AGAIN
                 refusals += AGAIN
-                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.STOPPED)
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.STOPPED)
                 continue
             }
             repairs += fine.flatMap { it.repairs }
@@ -277,13 +294,16 @@ class Agent(
                 if (beforeRest != null || !parts.containsMatchIn(said)) return end(Ending.CHANGED)
                 beforeRest = ran.size
                 finished.clear()
+                stuck = false
                 val last = talk.last() as Turn.Used
                 talk[talk.lastIndex] = last.copy(result = JsonObject(last.result.orEmpty() + ("note" to JsonPrimitive(REST_OF_IT))))
             }
-            if (refusals.size > maxCorrections) return end(Ending.GAVE_UP)
+            if (corrections() > maxCorrections) return end(Ending.GAVE_UP)
         }
         return end(Ending.STOPPED)
     }
+
+    private fun AgentTool.isSearch() = !changes && name.substringAfter('/').startsWith("find-")
 
     private companion object {
         /** A sentence that may ask for two things. Only then is it worth another round. */
