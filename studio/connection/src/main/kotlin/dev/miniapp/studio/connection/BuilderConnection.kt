@@ -29,8 +29,22 @@ interface BuilderConnection {
 
     suspend fun start(requestId: String, text: String, photos: List<Photo> = emptyList()): Accepted
 
-    /** Asks for other layouts, or for a change to an app. Refused as [RefusedCode.BUSY] while something runs. */
-    suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo> = emptyList()): Accepted
+    /**
+     * Asks for other layouts, or for a change to a draft or an app. Refused as [RefusedCode.BUSY] while something runs.
+     *
+     * @param about what the person was looking at. A message about an older draft puts that one in front, which is how
+     * to go back. Only for a project that has a draft.
+     */
+    suspend fun say(
+        projectId: String, requestId: String, text: String, photos: List<Photo> = emptyList(), about: About? = null,
+    ): Accepted
+
+    /**
+     * Asks for the check before the build, which arrives as a [BuilderEvent.Proposal]. It builds nothing.
+     *
+     * @param version the draft that the person was looking at.
+     */
+    suspend fun ready(projectId: String, requestId: String, version: String? = null): Accepted
 
     suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String): Accepted
 
@@ -46,8 +60,9 @@ interface BuilderConnection {
     suspend fun file(fileId: String, maxBytes: Long): ByteArray
 }
 
+/** @param designs true when a project starts with the conversation that shapes the app. Older builders start with a plan. */
 @Serializable
-data class BuilderStatus(val agent: String) {
+data class BuilderStatus(val agent: String, val designs: Boolean = false) {
     /** True for a stand-in with prepared answers. No AI is used, and no app is really made from the text. */
     val isScripted get() = agent == SCRIPTED
 
@@ -72,6 +87,8 @@ data class ProjectInfo(
     val lastEventId: Int,
     val appId: String? = null,
     val version: Int? = null,
+    /** The draft in front. */
+    val draft: String? = null,
 )
 
 sealed class BuilderProblem(message: String, cause: Throwable? = null) : IOException(message, cause) {

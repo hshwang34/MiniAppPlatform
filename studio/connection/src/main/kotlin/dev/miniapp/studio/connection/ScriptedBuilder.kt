@@ -26,11 +26,13 @@ import kotlinx.serialization.Serializable
  *
  * @param packages gives the signed package of a version, or null when this build has none.
  * @param pace the time between two events.
+ * @param designs true to start with the conversation that shapes the app, and false to act like an older builder.
  */
 class ScriptedBuilder(
     private val folder: File,
     private val packages: (version: Int) -> ByteArray?,
     private val pace: Duration = 1_200.milliseconds,
+    private val designs: Boolean = false,
 ) : BuilderConnection {
     /** The other scripts end like [FULL] once the person has answered. */
     enum class Script(internal val word: Regex) {
@@ -62,7 +64,14 @@ class ScriptedBuilder(
         /** True from the pick of a layout on. A message then changes the app, and asks for no other layouts. */
         val picked: Boolean = false,
         val losesConnection: Boolean = false,
+        val designs: Boolean = false,
+        /** The idea that was picked. */
+        val idea: String? = null,
+        /** How far the drawing of each version has changed. */
+        val changed: Map<String, Int> = emptyMap(),
     ) {
+        val drafts get() = events.filterIsInstance<BuilderEvent.Draft>()
+
         val open: BuilderEvent.OpensChoice?
             get() {
                 val closed = events.filterIsInstance<BuilderEvent.Answered>().map { it.eventId }
@@ -81,7 +90,7 @@ class ScriptedBuilder(
 
     override val isOnPhone = true
 
-    override suspend fun status() = BuilderStatus(BuilderStatus.SCRIPTED)
+    override suspend fun status() = BuilderStatus(BuilderStatus.SCRIPTED, designs)
 
     override suspend fun projects() = lock.withLock { state().projects.map { (id, run) -> run.info(id) }.reversed() }
 
@@ -90,15 +99,26 @@ class ScriptedBuilder(
     override suspend fun start(requestId: String, text: String, photos: List<Photo>): Accepted {
         val id = "p_" + sha256(requestId.encodeToByteArray()).take(16)
         return once(requestId, "start\n$text\n${photos.size}", id) {
-            Run(Script.of(text), text.take(40)).add(said(text, photos)).begin()
+            val run = Run(Script.of(text), text.take(40), designs = designs)
+            if (designs) run.add(said(text, photos, Step.DESIGNING)).ask() else run.add(said(text, photos)).begin()
         }
     }
 
-    override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
-        once(requestId, "say\n$projectId\n$text\n${photos.size}", projectId) {
+    override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
+        once(requestId, "say\n$projectId\n$text\n${photos.size}" + (about?.let { "\n$it" } ?: ""), projectId) {
             val run = run(projectId)
             if (run.coming.isNotEmpty()) throw refused(RefusedCode.BUSY)
             val open = run.open
+            if (run.designs) {
+                if (about != null && run.drafts.none { it.version == about.version }) throw refused(RefusedCode.BAD_REQUEST)
+                val asked = run.close(null, Step.DESIGNING).add(said(text, photos, Step.DESIGNING, about))
+                return@once when {
+                    run.drafts.isNotEmpty() -> asked.draw(about?.version)
+                    open is BuilderEvent.Layouts -> asked.offer("Thinking of other ideas", 1)
+                    open is BuilderEvent.Ask -> asked.note(text)
+                    else -> asked.ask()
+                }
+            }
             val asked = run.close(null, if (open is BuilderEvent.Layouts) Step.LAYOUTS else Step.DESCRIBED)
                 .copy(script = Script.of(text)).add(said(text, photos))
             when {
@@ -115,7 +135,19 @@ class ScriptedBuilder(
             if (open?.id != eventId) throw refused(RefusedCode.CHOICE_CLOSED)
             if (open.choices.none { it.id == choice }) throw refused(RefusedCode.BAD_REQUEST)
             when (open) {
-                is BuilderEvent.Layouts -> run.close(choice, Step.BUILDING).copy(picked = true).build()
+                is BuilderEvent.Ask -> when (choice) {
+                    STOP -> run.close(choice, Step.STOPPED)
+                        .then(stopped(StopReason.DECLINED, "Nothing was made.", run.signedVersion))
+                    CLOSEST -> run.close(choice, Step.DESIGNING).copy(script = Script.FULL).ask()
+                    else -> run.close(choice, Step.DESIGNING).note(open.choices.first { it.id == choice }.label)
+                }
+                // In the design conversation a build begins here and nowhere else.
+                is BuilderEvent.Proposal -> if (choice == BuilderEvent.Proposal.BUILD) {
+                    run.close(choice, Step.BUILDING).copy(losesConnection = run.script == Script.LOST_CONNECTION).build()
+                } else run.close(choice, Step.DESIGNING)
+                is BuilderEvent.Layouts ->
+                    if (run.designs) run.close(choice, Step.DESIGNING).copy(idea = choice).draw(null)
+                    else run.close(choice, Step.BUILDING).copy(picked = true).build()
                 is BuilderEvent.Question -> when (choice) {
                     "stop" -> run.close(choice, Step.STOPPED)
                         .then(stopped(StopReason.DECLINED, "Nothing was made.", run.signedVersion))
@@ -128,6 +160,21 @@ class ScriptedBuilder(
                     run.close(choice, Step.STOPPED).copy(picked = false)
                         .then(stopped(StopReason.DISCARDED, "The draft is gone.", run.signedVersion))
                 }
+            }
+        }
+
+    override suspend fun ready(projectId: String, requestId: String, version: String?) =
+        once(requestId, "ready\n$projectId\n$version", projectId) {
+            val run = run(projectId)
+            if (run.coming.isNotEmpty()) throw refused(RefusedCode.BUSY)
+            val draft = if (version == null) run.drafts.lastOrNull() else run.drafts.find { it.version == version }
+            val open = run.open
+            when {
+                draft == null -> run.close(null, Step.DESIGNING).add(
+                    BuilderEvent.Said(0, Step.DESIGNING, text = "There is nothing to build yet. Pick an idea first."),
+                )
+                open is BuilderEvent.Proposal && open.version == draft.version -> run
+                else -> run.close(null, Step.DESIGNING).add(proposal(draft, run.signedVersion))
             }
         }
 
@@ -176,6 +223,81 @@ class ScriptedBuilder(
         if (bytes.size > maxBytes) throw refused(RefusedCode.TOO_LARGE)
         bytes
     }
+
+    // The script of the design conversation
+
+    private fun Run.ask() = then(
+        progress(Step.DESIGNING, "Thinking about your app"),
+        if (script == Script.IMPOSSIBLE) BuilderEvent.Ask(
+            0, Step.DESIGNING,
+            question = "Mini-apps can't use the camera yet. Shall I draw the closest version, where you pick a color by hand?",
+            choices = listOf(Choice(CLOSEST, "Draw the closest version"), Choice(STOP, "Don't make it")),
+        ) else BuilderEvent.Ask(
+            0, Step.DESIGNING,
+            question = "When would you fill it in?",
+            choices = listOf(Choice("evening", "Every evening"), Choice("any", "Whenever I think of it")),
+        ),
+    )
+
+    /** @param moment what the person answered, in the choice's words or in their own. */
+    private fun Run.note(moment: String) = offer(
+        "Thinking of a few ideas", 0,
+        BuilderEvent.Notes(
+            0, Step.DESIGNING,
+            listOf(
+                BuilderEvent.Note("What it's for", "Seeing how your year went, one mood for each day.", guess = true),
+                BuilderEvent.Note("When you use it", moment.take(300), guess = false),
+                BuilderEvent.Note("What it keeps", "A date and one of five moods.", guess = true),
+            ),
+        ),
+    )
+
+    private fun Run.offer(doing: String, round: Int, vararg first: BuilderEvent) =
+        then(*first, progress(Step.DESIGNING, doing), layouts(round, Step.DESIGNING))
+
+    /** @param version what to change, or null for the draft in front. */
+    private fun Run.draw(version: String?): Run {
+        val from = if (version == null) drafts.lastOrNull() else drafts.first { it.version == version }
+        val change = if (from == null) 0 else (changed[from.version] ?: 0) + 1
+        val next = "v${drafts.size + 1}"
+        val idea = idea ?: IDEAS.first()
+        val today = when (idea) {
+            "months" -> ScriptPictures.todayInMonths
+            "list" -> ScriptPictures.todayInList
+            else -> ScriptPictures.todayInColumns
+        }
+        val year = picture(drawing(idea, change.coerceAtMost(CHANGES.lastIndex)), "A year of colored squares")
+        return copy(changed = changed + (next to change), idea = idea).then(
+            progress(Step.DESIGNING, if (from == null) "Drawing your app" else "Changing the drawing"),
+            BuilderEvent.Draft(
+                0, Step.DESIGNING, next, from?.version, APP_NAME,
+                description = CHANGES.getOrNull(change) ?: "The same again. This demo has no more changes to draw.",
+                screens = listOf(
+                    BuilderEvent.DraftScreen(
+                        "year", "Your year", year,
+                        listOf(BuilderEvent.DraftPart("squares", 12, 24, 184, 332), part("today", today, leadsTo = "day")),
+                    ),
+                    BuilderEvent.DraftScreen(
+                        "day", "One day", picture(DAY, "One large square and five colors to choose from"),
+                        listOf(part("back", ScriptPictures.back, leadsTo = "year"), part("moods", ScriptPictures.choices)),
+                    ),
+                ),
+                ideas = listOfNotNull(NEXT.getOrNull(change)),
+            ),
+        )
+    }
+
+    private fun part(id: String, at: IntArray, leadsTo: String? = null) =
+        BuilderEvent.DraftPart(id, at[0], at[1], at[2], at[3], leadsTo)
+
+    private fun proposal(draft: BuilderEvent.Draft, signedVersion: Int) = BuilderEvent.Proposal(
+        0, Step.DESIGNING, draft.version, APP_NAME,
+        summary = "A diary with one mood for each day, and your year as one picture.",
+        statements = listOf("You can pick a mood for today", "The year shows every saved day", "You can change today's mood"),
+        guesses = listOf("It sends no reminders"),
+        changes = if (signedVersion > 0) listOf("Each day can have a note") else emptyList(),
+        choices = listOf(Choice(BuilderEvent.Proposal.BUILD, "Build it"), Choice(BuilderEvent.Proposal.NOT_YET, "Not yet")),
+    )
 
     // The script
 
@@ -255,7 +377,7 @@ class ScriptedBuilder(
     private fun Run.close(choice: String?, step: Step): Run =
         open?.let { add(BuilderEvent.Answered(0, step, it.id, choice)) } ?: this
 
-    private fun layouts(round: Int): BuilderEvent.Layouts {
+    private fun layouts(round: Int, step: Step = Step.LAYOUTS): BuilderEvent.Layouts {
         val all = listOf(
             BuilderEvent.Layout(
                 "columns", "A column for each month", "The whole year fits on one screen. Single days are small.",
@@ -271,12 +393,13 @@ class ScriptedBuilder(
             ),
         )
         val shown = if (round == 0) all else all.takeLast(2)
-        return BuilderEvent.Layouts(0, Step.LAYOUTS, shown, shown.map { Choice(it.choice, it.name) })
+        return BuilderEvent.Layouts(0, step, shown, shown.map { Choice(it.choice, it.name) })
     }
 
-    private fun said(text: String, photos: List<Photo>) = BuilderEvent.Said(
-        0, Step.DESCRIBED, BuilderEvent.Speaker.PERSON,
+    private fun said(text: String, photos: List<Photo>, step: Step = Step.DESCRIBED, about: About? = null) = BuilderEvent.Said(
+        0, step, BuilderEvent.Speaker.PERSON,
         if (photos.isEmpty()) text else "$text\n(${photos.size} ${if (photos.size == 1) "photo" else "photos"})",
+        about = about,
     )
 
     private fun progress(step: Step, text: String) = BuilderEvent.Progress(0, step, text)
@@ -338,6 +461,7 @@ class ScriptedBuilder(
         lastEventId = events.size,
         appId = APP_ID.takeIf { signedVersion > 0 },
         version = signedVersion.takeIf { it > 0 },
+        draft = drafts.lastOrNull()?.version,
     )
 
     companion object {
@@ -352,6 +476,22 @@ class ScriptedBuilder(
         private const val DRAFT_MONTHS = "draft-months"
         private const val DRAFT_LIST = "draft-list"
 
+        private const val DAY = "day"
+        private const val CLOSEST = "closest"
+        private const val STOP = "stop"
+        private val IDEAS = listOf("columns", "months", "list")
+
+        /** What each drawing changed. The first one is the picked idea as it is. */
+        private val CHANGES = listOf(
+            "Your year in color. Today leads to the screen of one day.",
+            "Today has a frame now, so you find it at once.",
+            "There is more room between the squares.",
+            "The colors are lighter.",
+        )
+        private val NEXT = listOf("Make today stand out", "Leave more room", "Use lighter colors")
+
+        private fun drawing(idea: String, change: Int) = "$idea-$change"
+
         private fun pictureId(name: String) = "f_" + sha256(name.encodeToByteArray()).take(32)
 
         private val pictures: Map<String, () -> ByteArray> = mapOf(
@@ -360,6 +500,15 @@ class ScriptedBuilder(
             DRAFT_COLUMNS to { ScriptPictures.columns(draft = true) },
             DRAFT_MONTHS to { ScriptPictures.months(draft = true) },
             DRAFT_LIST to { ScriptPictures.list(draft = true) },
+            DAY to { ScriptPictures.day() },
+        ).plus(
+            CHANGES.indices.flatMap { change ->
+                listOf<Pair<String, () -> ByteArray>>(
+                    drawing("columns", change) to { ScriptPictures.columns(draft = false, change) },
+                    drawing("months", change) to { ScriptPictures.months(draft = false, change) },
+                    drawing("list", change) to { ScriptPictures.list(draft = false, change) },
+                )
+            },
         ).mapKeys { pictureId(it.key) }
 
         private fun fileId(bytes: ByteArray) = "f_" + sha256(bytes).take(32)
@@ -373,6 +522,10 @@ class ScriptedBuilder(
 
 private fun BuilderEvent.numbered(id: Int): BuilderEvent = when (this) {
     is BuilderEvent.Said -> copy(id = id)
+    is BuilderEvent.Ask -> copy(id = id)
+    is BuilderEvent.Draft -> copy(id = id)
+    is BuilderEvent.Notes -> copy(id = id)
+    is BuilderEvent.Proposal -> copy(id = id)
     is BuilderEvent.Plan -> copy(id = id)
     is BuilderEvent.Layouts -> copy(id = id)
     is BuilderEvent.Progress -> copy(id = id)
