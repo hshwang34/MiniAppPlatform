@@ -12,6 +12,7 @@ internal object RestOfIt {
     private val ends = Regex("""(?<=[.!?;])\s+|\s(?:and|also|plus)\s""", RegexOption.IGNORE_CASE)
     private val orders = Regex("""\b(delete|remove|add|change|mark|set|put|log|save|update|tick|cross|make|move|rename|take)\b""", RegexOption.IGNORE_CASE)
 
+    private val further = Regex("""\b(another|too|as well|one more|the other)\b""", RegexOption.IGNORE_CASE)
     private val thing = Regex("""\b(?:the|my|our|an?) (\p{L}+)""", RegexOption.IGNORE_CASE)
 
     /** "Can you fix that?" is no question. */
@@ -29,7 +30,9 @@ internal object RestOfIt {
         val numbers = held.mapNotNull { it.toDoubleOrNull() }.toSet()
         fun String.isNew() = words().let { words -> words.isNotEmpty() && words.none { word -> MeantItem.commands.any { it.isLike(word) } || held.any { it.isLike(word) } } }
         // "The broom is back and the rake too", and "add milk and eggs" when only the milk was added.
-        val another = parts.drop(1).any { part -> thing.findAll(part).any { it.groupValues[1].isNew() } }
+        val another = parts.drop(1).any { part ->
+            thing.findAll(part).any { it.groupValues[1].isNew() } || further.containsMatchIn(part) && further.replace(part, " ").split(' ').any { it.isNew() }
+        }
         val listed = saved.flatMap { it.call.values.values.flatMap { value -> value.texts() } }.filter { it.isNotBlank() }.any { text ->
             Regex("\\b${Regex.escape(text)} (?:and|plus|&) (?:an? |some )?(\\p{L}+)", RegexOption.IGNORE_CASE).findAll(said).any { it.groupValues[1].isNew() }
         }

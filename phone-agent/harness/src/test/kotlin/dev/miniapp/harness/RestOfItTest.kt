@@ -17,7 +17,7 @@ class RestOfItTest {
     @Test fun `another thing may be`() {
         val milk = Turn.Used(Call("shop/add-item", json("""{"what": "milk"}""")), json("""{"saved": [{"_id": "a", "_version": 1, "what": "milk"}]}"""))
         fun left(said: String) = RestOfIt.mayBeLeft(said, listOf(milk), emptyList())
-        for (said in listOf("Add milk and eggs", "The milk is back and the butter too")) assertTrue(said, left(said))
+        for (said in listOf("Add milk and eggs", "Add an item: milk. And another: bread", "Add milk. Bread as well", "The milk is back and the butter too")) assertTrue(said, left(said))
         for (said in listOf("Add milk", "Add milk and thanks")) assertFalse(said, left(said))
     }
 
