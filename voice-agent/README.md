@@ -1,6 +1,7 @@
 # The agent
 
-The master agent: one chat, or one voice, for every mini-app. It runs on a computer, joins a LiveKit room with the phone, and
+The older, cloud version of the assistant: one chat, or one voice, for every mini-app. The newer one runs on the phone, see
+[`phone-agent/`](../phone-agent/README.md). This one runs on a computer, joins a LiveKit room with the phone, and
 asks the phone for its tools. It has no access of its own: the phone decides which tools exist, saves each
 change at once with a way back, and shows the person what was saved.
 
@@ -29,7 +30,7 @@ supported yet, because that also needs encryption.
 | --- | --- | --- | --- |
 | `scripted` | A script and a hum | Fixed patterns | Nothing |
 | `typed-scripted` | No sound, only text | Fixed patterns | Nothing |
-| `typed` | No sound, only text | Claude | `uv sync --extra typed` and `ANTHROPIC_API_KEY`. **Never run with a real key** |
+| `typed` | No sound, only text | Claude | `uv sync --extra typed` and `ANTHROPIC_API_KEY`. Tried with real Claude in the emulator |
 | `live` | Deepgram | Claude | `uv sync --extra live`, `ANTHROPIC_API_KEY` and `DEEPGRAM_API_KEY`. **Never run** |
 
 In a typed conversation the phone never opens its microphone, and its pass would not let it send sound. In the others,

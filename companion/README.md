@@ -1,8 +1,9 @@
 # The companion app
 
 MiniApps Assistant: the panel that opens over any app. It has the internet and microphone access that the platform
-does not have, and it holds no mini-app data. It talks to the platform only through [the door](../assistant/door/), and to the
-[voice agent](../voice-agent/README.md) through LiveKit.
+does not have, and it holds no mini-app data. It talks to the platform only through [the door](../assistant/door/). The
+assistant that answers is either the one [on the phone](../phone-agent/README.md), which runs in the platform app, or the
+[voice agent](../voice-agent/README.md) on a computer, through LiveKit.
 
 It can list the mini-apps that you allowed, list their tools and call one. A change is
 saved at once by the platform, which keeps the history and limits how much can change in a short time. The assistant

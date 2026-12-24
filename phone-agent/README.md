@@ -1,7 +1,8 @@
 # The assistant on the phone
 
-An agent of our own, with a small model that runs on the phone. So far there are tests of the model with short lists of
-tools: a small one with two models, and a larger one with LFM3.
+An agent of our own, with a small model that runs on the phone. The loop, the checks and the tool search are in
+[`harness/`](harness/README.md). This page has the tests of the models alone, with short lists of tools and without the harness:
+a small one with two models, and a larger one with LFM3.
 
 `eval/` has 30 requests. Each comes with five tools, as if a search had already found them. An answer is graded in
 three steps: was the right tool **chosen** (or rightly none), is the call **valid**, and are the values **right**.

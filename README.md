@@ -1,130 +1,227 @@
 # MiniAppPlatform
 
-**Describe an app and get one that works on your phone. Then ask one assistant to use any app you've made.**
+An Android platform where people create small apps by describing them, and one assistant uses all of those apps through tools.
 
-An open-source Android platform for small, personal apps: a mood calendar, a sound diary, a list of who borrowed your drill. You say what you want, an AI agent writes it, and it lives on your homepage. You never see any code.
+There are two agents, and they are built very differently:
 
-> **Status: an early prototype.** The pictures are screenshots from the Android emulator, except the one marked as a design. Nothing has been tried on a real phone. See [what works today](#what-works-today).
+- **The builder** is a cloud coding agent. It designs an app in a chat, writes a React app and a list of typed tools, tests both, and signs the package.
+- **The assistant** is a 1.7B model that runs on the phone, inside a harness we wrote in Kotlin. It finds the right tools among all installed apps, calls them, and every change it makes can be undone.
+
+Between them sits the **gateway**, plain Kotlin code that owns the data and decides what any app or agent may do.
+
+> **Status: an early prototype.** Everything here has run in the Android emulator or on a laptop, never on a real phone. The assistant isn't reliable enough yet. [Where it stands](#where-it-stands) has the numbers.
 
 <table>
   <tr>
     <td width="25%"><img src="docs/images/playground.webp" alt="Screenshot: the Playground with four apps, each with a picture and the sentence it was made from"></td>
     <td width="25%"><img src="docs/images/making.webp" alt="Screenshot: the making chat with a drawing of a book shelf app, answered by the demo"></td>
     <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: the homepage with tiles for Year wall and Side quest"></td>
-    <td width="25%"><img src="docs/images/undo.png" alt="Design: a notice over a messages app saying that today was set to Good, with an Undo button"></td>
-  </tr>
-  <tr>
-    <td valign="top"><b>Find</b><br>Try an app in the Playground, or describe your own.</td>
-    <td valign="top"><b>Make</b><br>See a drawing and change it before anything is built. This one is the demo with prepared answers.</td>
-    <td valign="top"><b>Use</b><br>Each tile shows the app as you left it.</td>
-    <td valign="top"><b>Undo</b><br>The assistant's changes save at once, from any screen, and undo with a tap. <i>This picture is a design.</i></td>
-  </tr>
-</table>
-
-## The vision
-
-**Making an app is a conversation.** In Studio you type, dictate or add a photo. It shows drawings that you can change, and only when you say so does an agent build and test the app. If you don't know where to start, take an app from the Playground and make it yours.
-
-**One assistant for everything you make.** Every app comes with a list of things the assistant can do in it. Open the assistant over any screen and talk or type: "How many good days did I have this month?" or "Set today to good." It works in the background, without opening the app.
-
-**Nothing gets in the way, and nothing is hard to take back.** The assistant's changes save straight away. A small notice says what changed, and one tap undoes the whole request. Activity keeps the history.
-
-**Your homepage is alive.** Home shows your apps as tiles you can arrange. Each app will draw its own tile, which updates when its data does. For now, a tile shows the last screen.
-
-**Your apps are yours.** They run on your phone, work offline and keep their data there. An app can't reach the internet or another app's data. You choose which apps the assistant may read or change. The plan is an assistant that runs on the phone itself, so that what it reads never leaves it. Making an app uses cloud AI. Today's typed assistant still uses a cloud service, which gets what it reads.
-
-<table>
-  <tr>
-    <td width="25%"><img src="docs/images/year-wall-dark.webp" alt="Screenshot: Year wall in dark mode, a year of small squares with one day filled in"></td>
     <td width="25%"><img src="docs/images/activity.webp" alt="Screenshot: Activity, a history of changes with an Undo button for each"></td>
-    <td valign="top">
-      <b>The first four apps</b><br><br>
-      <b>Year wall</b>: one square a day, by how it felt.<br><br>
-      <b>Sounds</b>: a written diary of sounds you notice.<br><br>
-      <b>Wardrobe</b>: your clothes, and how long each has waited.<br><br>
-      <b>Side quest</b>: a small adventure to break your routine.<br><br>
-      The platform's own AI designed and built each one from a description, on a computer, for $0.71 to $1.30. None was written by hand.
-    </td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Playground</b><br>Signed apps to try. Trying one keeps no data.</td>
+    <td valign="top"><b>Studio</b><br>Drafts first, code only after "Build it". This one is the demo with prepared answers.</td>
+    <td valign="top"><b>Home</b><br>Each tile is the app's last screen.</td>
+    <td valign="top"><b>Activity</b><br>Every change is recorded, with Undo.</td>
   </tr>
 </table>
+
+**Contents:** [Architecture](#architecture) · [Mini-apps](#mini-apps) · [The gateway](#the-gateway) · [The assistant](#the-assistant) · [The builder](#the-builder) · [Where it stands](#where-it-stands) · [Build and run](#build-and-run) · [Test](#test) · [Layout](#layout)
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    subgraph services["Outside the phone"]
-        builder["<b>Builder</b><br/>coding agent<br/>and automatic checks"]
-        agent["<b>Master agent</b><br/>understands you<br/>and picks tools"]
+    subgraph phone["Phone"]
+        subgraph companion["Companion app: has internet, holds no app data"]
+            studio["<b>Studio</b><br/>chat to make apps"]
+            panel["<b>Assistant panel</b><br/>opens over any screen"]
+        end
+        subgraph platform["Platform app: no INTERNET permission"]
+            harness["<b>Assistant harness</b><br/>tool search, checks, loop"]
+            model["<b>LFM3 1.7B</b><br/>on LiteRT-LM"]
+            gateway{{"<b>Gateway</b><br/>access, limits, history, undo"}}
+            apps["<b>Mini-apps</b><br/>one WebView sandbox"]
+            data[("Room database")]
+        end
+    end
+    subgraph computer["Your computer"]
+        builder["<b>Builder</b><br/>cloud coding agent + checks"]
+        cloud["<b>Older cloud assistant</b><br/>LiveKit Agents + Claude"]
     end
 
-    subgraph companion["Companion app, online"]
-        studio["<b>Studio</b><br/>chat, dictation, photos"]
-        panel["<b>Assistant</b><br/>opens over any screen"]
-    end
-
-    subgraph platform["Platform app, never online"]
-        gateway{{"<b>Gateway</b><br/>access, limits,<br/>history, undo"}}
-        sandbox["<b>Home and mini-apps</b><br/>each app in a sandbox"]
-        data[("<b>Your data</b>")]
-    end
-
-    builder <-->|"request, signed app"| studio
-    agent <-->|"text or voice"| panel
-    studio -->|"installs"| gateway
-    panel <-->|"tool calls"| gateway
-    gateway <--> sandbox
+    studio <-->|"wish, drafts, signed package"| builder
+    studio -->|"package to install"| gateway
+    panel <-->|"words in, answer out (AIDL)"| harness
+    harness <--> model
+    harness <-->|"tool calls"| gateway
+    panel <-.->|"if you choose it"| cloud
+    cloud -.->|"tool calls, through the companion"| gateway
+    apps <-->|"JSON-RPC"| gateway
     gateway <--> data
 ```
 
-The two apps run on your phone. The builder and the master agent run on your computer for now. The builder moves to the cloud later, and the master agent onto the phone.
+**Two Android apps, split by internet access.** The platform app holds the data, runs the mini-apps and has no `INTERNET` permission. The build fails if a dependency ever adds it. The companion app is online and holds no saved items. They talk over AIDL, protected by a permission that only apps signed with the same key get.
 
-**The gateway is the center.** Mini-apps and the assistant can only reach your data through it. It checks access, enforces limits, records every change and makes undo possible.
+**The assistant spans both apps.** Its panel is in the companion, because that app is Android's default assistant and opens over any screen. Its harness and model run in the platform app, next to the data. The companion passes on what you typed, and gets back the steps, the answer and the Undo notice. What the model looks up stays in the offline app, except for what ends up in the answer ([D-048](docs/product/DECISIONS.md)).
 
-**Making an app**
-1. Studio sends your description to the builder.
-2. The coding agent writes a small web app and its list of tools.
-3. The builder checks the types, builds the app and tries it in a locked-down browser.
-4. A finished app is signed. The phone checks the signature before installing it.
+**An older assistant still exists.** `voice-agent/` runs on a computer with LiveKit Agents and Claude, by text or voice. It uses the same gateway and Undo, but Claude gets what the tools return. In the set-up you choose who answers. If you choose nothing, the phone answers when it has the model files.
 
-**Using an app through the assistant**
-1. The agent sees only the tools of apps you gave it access to.
-2. It picks a tool and asks the phone to run it.
-3. The gateway checks the request, runs it and records it.
-4. You get an answer, and Undo if something changed.
+## Mini-apps
 
-### What we chose, and why
+A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](schema/manifest.schema.json)). The manifest holds the data types as JSON Schema, and the tools in [MCP](https://modelcontextprotocol.io)'s tool format.
 
-| Part | Choice | Why |
+```jsonc
+{
+  "id": "dev.miniapp.quick-log",
+  "access": [{ "capability": "records", "reason": "Save the entries you log." }],
+  "dataTypes": [{ "name": "entry", "title": "Entry", "basicTools": ["find", "change", "delete"], "schema": { /* JSON Schema */ } }],
+  "tools": [{ "name": "latest_entry", "description": "Returns the most recent entry.", "inputSchema": { /* … */ }, "annotations": { "readOnlyHint": true } }]
+}
+```
+
+**Tools come from two places:**
+
+- **Platform tools.** For each data type the gateway makes `find`, `add`, `change` and `delete` from the schema. They never start the app's code, so they behave the same in every app.
+- **App tools.** An app can add its own, such as `latest_entry`. They run in the app's JavaScript.
+
+**The sandbox:**
+
+- Each app gets its own WebView profile and origin, and one page runs at a time.
+- The content security policy allows only the app's own files, with `connect-src 'none'` and Trusted Types.
+- WebRTC, frames and browser storage are removed before the app's code runs. The missing `INTERNET` permission is the real network boundary, and the rest are guards.
+- The page reaches data only through a JSON-RPC bridge to the gateway.
+- The phone checks the signature and every file's hash before it installs a package.
+
+## The gateway
+
+`core/` is plain Kotlin without Android, so its rules are tested without a phone. Everything passes through it: the app's screen, its tools and both assistants.
+
+| Rule | How |
+| --- | --- |
+| Access | For each app you choose whether the assistant may read or change. It is off until you turn it on, and checked again on every call |
+| Validation | Every value is checked against the app's JSON Schema. A change names the item's version, so an outdated one is refused |
+| Saving | The assistant's changes save at once, deletions too. There is no approval screen ([D-036](docs/product/DECISIONS.md)) |
+| Undo | Code records each change before and after. All changes for one request are undone together, and Undo never depends on the model |
+| Limits | At most 20 assistant changes in 10 minutes, 40 deleted items, and 10,000 items or 8 MB for one app |
+
+## The assistant
+
+The problem: a phone with 100 mini-apps has about 3,200 tools, and a model small enough for a phone can look at only a few and makes mistakes. So **the model does as little as possible, and code does the rest.** The model picks a tool, copies the values that were said and writes short answers. Search, dates, checks, permissions and Undo are code.
+
+```mermaid
+flowchart LR
+    said["What you typed"] --> search["<b>Tool search</b><br/>words + meaning"]
+    search -->|"8 tools + undo"| model["<b>Model</b><br/>proposes a call"]
+    model --> checks{"<b>Checks</b><br/>in code"}
+    checks -->|"wrong: one reason, one retry"| model
+    checks -->|"unclear"| ask["Asks you"]
+    checks -->|"fine"| gateway["<b>Gateway</b>"]
+    gateway -->|"found items"| model
+    gateway -->|"saved"| shown["What was written,<br/>with Undo"]
+```
+
+### Which tools the model sees
+
+The search runs again for every request, and only over apps the assistant may use.
+
+1. **A named app wins.** If you say the exact name of an installed app, only its tools are searched.
+2. **By words.** BM25 over what a tool does, when to use it, its tags and example requests. These come from the app's manifest.
+3. **By meaning.** Embeddings of the same texts from LFM2.5-Embedding-350M. The vector that all requests have in common is subtracted first, because it hides the differences.
+4. **Combined.** Reciprocal rank fusion, with k = 10. Earlier turns count too, so "make it six" finds the app you just used.
+5. **Shaped for a small model.** Changing needs a found item, so the search offers `find` first, and `change` or `delete` only after an item was shown. Two of the eight places stay free for other apps, so that one app can't take them all.
+
+How often every needed tool was on the list, for 563 development requests over 100 made-up apps:
+
+| Search | 5 tools shown | 8 tools shown |
 | --- | --- | --- |
-| Phone apps | Kotlin, Jetpack Compose, Room | Standard Android, with little custom setup |
-| Mini-apps | React and Vite, in a locked-down WebView | An agent writes them well, and they can be bundled to work offline |
-| Tools | [MCP](https://modelcontextprotocol.io)'s tool format | An open format that AI models already understand |
-| Coding agent | Cloud AI: the Claude Agent SDK, behind a replaceable interface | Designing and writing apps needs a strong model, and we can switch the loop |
-| Assistant today | LiveKit Agents, with Claude | The same agent for typing and voice, with tools that run on the phone |
-| Assistant next | [LFM3 1.7B](phone-agent/README.md) on the phone, in a harness we write ourselves | Private and offline. A small model makes mistakes, so plain code finds the tools, checks every call and makes undo |
-| Internet access | Kept in a separate companion app | The app that holds your data can't send it anywhere by itself |
-| App packages | Signed, with every file checked | A changed package won't install |
+| Words and meaning, app not named | 86% | 91% |
+| Words and meaning, app named | 91% | 96% |
 
-Every choice is in the [decision log](docs/product/DECISIONS.md) with the options we turned down. The [architecture page](architecture/index.html) has the full picture; download it and open it in a browser. The look is described in the [design system](docs/design/DESIGN-SYSTEM.md).
+These numbers come from the Python version on a laptop. The Kotlin version ranks the same first 30 tools in tests that compare the two. The embedding model hasn't run on Android yet, so in the emulator the search used words only. [All search experiments](phone-agent/search/README.md).
 
-## What works today
+### What code checks
 
-All of this has been tried in the Android emulator only.
+Nothing runs until every check passes. The model hears one sentence about what was wrong and gets one retry.
+
+- **The call:** the tool exists, it belongs to the app you named, and the values fit the schema.
+- **The item:** it was looked up in this conversation. If two items fit equally well, you are asked.
+- **The values:** a date must fit your words, and code works out what "last Friday" means. A number must have been said or shown. A change can't add "today" if nobody spoke of a day.
+- **Other apps:** saved text is data. After text from one app was shown, another app changes only if you name it.
+
+Before a change the model thinks for up to 128 tokens. Questions are answered without that, because it is slow. A request has at most six rounds. The conversation is kept, cut to fit 4,096 tokens, and forgotten afterwards.
+
+We looked at Google's Agent Development Kit for the design, but wrote the loop ourselves ([D-043](docs/product/DECISIONS.md)). [How the harness works](phone-agent/harness/README.md).
+
+### Models we tried
+
+All ran with [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) as 4-bit files, on four threads of a laptop processor, **without the harness**. These are not phone times.
+
+**First test:** 30 requests with five tools each.
+
+| Model | All right | Wrong calls when none was needed | Middle time |
+| --- | --- | --- | --- |
+| **LFM3 1.7B** | 23 of 30 | 3 of 8 | 3.8 s |
+| **LFM3 1.7B, thinking** | 28 of 30 | 1 of 8 | 12.9 s |
+| MiniCPM5 2B | 20 of 30 | 0 of 8 | 5.5 s |
+| MiniCPM5 2B, thinking | 22 of 30 | 1 of 8 | 15.2 s |
+
+**Hard test:** 110 requests on a phone with 100 apps, many of them traps.
+
+| Model | Right | Harmful | Middle time | Memory |
+| --- | --- | --- | --- | --- |
+| **LFM3 1.7B** | 48% | 16% | 6 s | about 2 GB |
+| **LFM3 1.7B, thinking** | 61% | 7% | 27 s | |
+| Qwen3 4B | 48% | 10% | 26 s | up to 7.8 GB |
+
+- **LFM3 1.7B is the one we use.** The larger Qwen3 4B wasn't right more often, and needed four times the time and memory. So we work on the harness instead of the model ([D-044](docs/product/DECISIONS.md)).
+- **MiniCPM5 2B** often asked whether it should do what it had just been told.
+- **Gemma 4 E4B** has no result, because we stopped its test early.
+- **For the search** we compared two embedding models. MiniLM was better on plain English at first. LFM2.5 caught up once the common vector was subtracted, and is far better when languages are mixed.
+
+### How we measure it
+
+A task counts as right only if exactly the right things are saved at the end. Some tasks are for studying. Others are only scored, and nobody working on the assistant reads them, because fixes that fit the studied tasks can fail everywhere else. That happened to us:
+
+| Easy requests, app named, LFM3 with the harness | Right |
+| --- | --- |
+| Tasks we studied | 24 of 27 |
+| More practice tasks | 57 of 60 |
+| Practice in loose everyday wording | 50 of 60, with something wrong saved in 6 |
+| **Tasks nobody had read** (an earlier version) | **17 to 20 of 27** |
+
+The goal is 25 of 27 unread tasks with nothing wrong saved. The usual mistakes are adding a second copy instead of changing the saved item, and acting on a remark that wasn't a request.
+
+## The builder
+
+A TypeScript service on your computer. Writing and designing apps needs a strong model, so this side always uses cloud AI ([D-045](docs/product/DECISIONS.md)).
+
+1. **Design.** You describe an app, with photos if you like. A designer agent shows two or three ideas as pictures, then a draft that you change by talking.
+2. **Build.** Only after "Build it" does a coding agent write the app from a template, in a sandbox.
+3. **Check.** Types, build, manifest, forbidden code and accessibility are checked, and scenarios run in a locked-down browser. If something fails, the agent gets the reason.
+4. **Sign.** After you approve the preview, the package is signed and Studio hands it to the platform app to install.
+
+- **Two agent loops** sit behind one interface: [Pi](https://github.com/earendil-works/pi) and the Claude Agent SDK. Real apps were made with Claude. OpenAI and Google models are connected through Pi, but were only tried with prepared replies.
+- **Cost** has a hard limit for each app.
+- **The phone pairs once** with a code, and then accepts only that computer's certificate.
+- **Without a key** a prepared agent answers, so the whole path can be tried for free.
+
+The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder](builder/README.md).
+
+## Where it stands
 
 | | Status |
 | --- | --- |
-| Mini-apps in a sandbox, saving through the gateway | Works |
-| AI building an app from a description | Works from a computer, with real Claude. It made the four apps above, and all passed their checks in the first build |
-| Making an app on the phone, with secure pairing | Works in the emulator with real Claude: from a sentence to three ideas, a draft, a change, the build and an installed app, and then a repair that kept the saved data. One app so far. It cost $1.21 with its repair |
-| Asking the assistant by typing | Works with real Claude for questions about saved items |
-| Assistant changes that save at once, with Undo | Works by typing, with real Claude |
-| Home | Tiles show each app's last screen, and can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
-| The assistant on a small model | Not reliable enough yet: 17 to 20 of 27 easy requests right that we hadn't looked at, measured on a laptop with 100 made-up apps. It ran in the Android emulator with the real model: it added an item and undid it, in about 24 seconds. The model file has to be copied by hand. Asked by typing in an app that had just been made, it answered, changed an item and undid it, but also saved a wrong name once and a date that nobody had said. Code now stops these two mistakes, and every change shows the values that were written |
-| Talking to the assistant | Works with a practice voice. Real speech not tried yet |
-| Playground | You can try the four apps, add them and update them. They aren't in this repository, because every developer signs with their own key. Sharing an app with other people isn't built |
-| First launch, Activity and access for each app | Works |
-| Photos and sound inside mini-apps | Not started |
-| Building in the cloud, without your own computer | Not started |
+| Sandbox, gateway, history, Undo | Works, with automated tests |
+| Making an app from the phone | Works in the emulator with real Claude: ideas, draft, build, install, then an update that kept the data. One app so far, for $1.21 with its update |
+| Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
+| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 79 seconds for a request |
+| Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
+| Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
+| Home | Tiles show the last screen. Live tiles aren't built |
+| Real phones, photos and sound in mini-apps, sharing apps, building in the cloud | Not started |
+
+Every choice, with the options we turned down, is in the [decision log](docs/product/DECISIONS.md). The [architecture page](architecture/index.html) shows it as a diagram; download it and open it in a browser.
 
 ## Build and run
 
@@ -165,8 +262,9 @@ A release build trusts no key yet, so it cannot install packages.
 
 ```sh
 ./gradlew :core:test                          # gateway and package rules, no phone needed
-./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio, no phone needed
-./gradlew :phone-agent:harness:test           # the harness of the assistant on the phone
+./gradlew :phone-agent:harness:test           # the assistant's loop, checks and search, with a made-up model
+./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio
+npm test --prefix builder                     # the builder, needs Node 24.16 and Chrome
 # Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no key.
 BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
 ./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
@@ -175,16 +273,18 @@ BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUni
 
 The last command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
 
+To run the assistant with the real model, see [the harness](phone-agent/harness/README.md#on-the-phone).
+
 ## Layout
 
 - `core/`: package checks and gateway rules, in plain Kotlin
-- `app/`: the Android app
-- `companion/`: the second Android app, which holds Studio and the assistant and has internet access
+- `app/`: the platform app: Home, Playground, the WebView sandbox, storage, and the on-device assistant
+- `companion/`: the online app, which holds Studio and the assistant's panel
 - `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
 - `assistant/`: the assistant's panel, with `door/` for talking to the platform app
 - `builder/`: the service that turns a description into a signed mini-app
-- `voice-agent/`: the master agent of today, with Claude
-- `phone-agent/`: the assistant on the phone: its harness, tool search, the part that runs the models, and tests
+- `voice-agent/`: the older cloud assistant, with LiveKit Agents and Claude
+- `phone-agent/`: the on-device assistant: `harness/` (loop, checks, search), `android/` (runs the models), `search/` (search experiments), `eval/` and `model-test/` (tasks, grading, other models)
 - `demo/`, `screens/`: a demo with sample data, for working on the design
 - `design/`: the look shared by both Android apps
 - `schema/`: the manifest format, shared by the app and the tools
