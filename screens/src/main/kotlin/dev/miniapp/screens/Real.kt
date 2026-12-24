@@ -60,10 +60,11 @@ class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /*
 
 /** The Playground while everything in it is on the phone. */
 @Composable
-fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
+fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable () -> Unit = {}, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
     SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     val looking = state.query.isNotBlank()
     Scrolling {
+        top()
         if (looking) {
             val found = state.ready.size + state.ideas.size
             Lead(if (found == 0) "Nothing here fits yet" else if (found == 1) "*This one* could fit" else "*$found* could fit")
@@ -135,15 +136,16 @@ fun AppPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize
  * The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app.
  *
  * @param isNewer true if the one on the homepage is older. Adding it is an update then, and asks as well.
+ * @param checking true from the tap until the question is there.
  */
 @Composable
-fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, app: @Composable () -> Unit) = Frame(
+fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, checking: Boolean = false, app: @Composable () -> Unit) = Frame(
     name, onBack,
     bottom = {
         ProblemCard(problem, onDismiss)
         val about = if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept."
         val act = @Composable { modifier: Modifier ->
-            if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to my homepage", onAdd, modifier, ready)
+            if (checking) MainButton("Checking", {}, modifier, enabled = false) else if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to my homepage", onAdd, modifier, ready)
         }
         if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
         else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
@@ -157,8 +159,10 @@ data class MineState(val measures: List<Measure>, val apps: List<MineApp>)
 
 class MineActions(
     val history: () -> Unit, val access: (String) -> Unit,
-    /** Both are for testing, until apps come from other places and the assistant can be spoken to. */
-    val install: () -> Unit, val command: () -> Unit,
+    /** Opens the assistant's own set-up. Null if the app that it is in isn't on this phone. */
+    val setUp: (() -> Unit)?,
+    /** Both are for testing, and null where nobody tests. */
+    val install: (() -> Unit)? = null, val command: (() -> Unit)? = null,
 )
 
 /** What the person and the assistant did this week, and what the assistant may do. There is no account yet. */
@@ -177,8 +181,15 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
                 }
             }
         }
-        Section("For testing")
-        Rows(listOf(Triple("Install a mini-app", "From a .miniapp file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))) { (title, line, act) ->
+        Section("The assistant")
+        if (actions.setUp != null) {
+            Support("It uses your apps when you ask it to, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
+            QuietButton("Set up the assistant", actions.setUp)
+        } else Support("It comes with a second app, MiniApps Assistant, which isn't on this phone yet.")
+        val tests = listOf(Triple("Install a mini-app", "From a .miniapp file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
+            .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
+        if (tests.isNotEmpty()) Section("For testing")
+        if (tests.isNotEmpty()) Rows(tests) { (title, line, act) ->
             Column(Modifier.fillMaxWidth().tappable(onClick = act)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Support(line)

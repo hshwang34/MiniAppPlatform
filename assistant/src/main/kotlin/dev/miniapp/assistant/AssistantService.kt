@@ -50,6 +50,8 @@ import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.design.PlatformTheme
+import dev.miniapp.screens.MainLook
+import dev.miniapp.screens.Place
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -134,7 +136,7 @@ class PanelSession(private val service: PanelService) :
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
         return ComposeView(service).apply {
             setContent {
-                PlatformTheme {
+                PlatformTheme { MainLook {
                     val state by conversation.state.collectAsState()
                     val notice by notices.shown.collectAsState()
                     if (noticeOnly) Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), Alignment.BottomCenter) {
@@ -158,7 +160,7 @@ class PanelSession(private val service: PanelService) :
                             opened,
                         ) { notice?.let { NoticeCard(it, noticeActions) } }
                     }
-                }
+                } }
             }
         }
     }
@@ -273,6 +275,10 @@ class PanelSession(private val service: PanelService) :
     override fun openPlatform() {
         service.packageManager.getLaunchIntentForPackage(Door.PLATFORM_PACKAGE)?.let(::leaveFor)
     }
+
+    override fun openAccess() = leaveFor(
+        Intent(Door.ACTION_PLACE).setClassName(Door.PLATFORM_PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, Place.YOU.name),
+    )
 
     private fun leaveFor(intent: Intent) {
         service.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

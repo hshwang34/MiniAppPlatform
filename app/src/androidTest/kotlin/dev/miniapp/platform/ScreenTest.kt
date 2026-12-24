@@ -133,8 +133,12 @@ class ScreenTest {
         launch()
         waitFor("Quick Log")
         click("Make")
-        waitFor("Making apps needs the companion app, which isn't on this phone yet.")
-        compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
+        val missing = "Apps are made in a second app, MiniApps Assistant, which isn't on this phone yet. Until then, you can try the ones that are ready."
+        waitFor(missing)
+        compose.onNodeWithText(missing).assertIsDisplayed()
+        click("See apps to try")
+        waitFor("Ideas to make")
+        assertEquals(0, compose.onAllNodesWithText(missing).size())
     }
 
     @Test
@@ -246,6 +250,29 @@ class ScreenTest {
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
     }
 
+    /** What an app has to do for its own inner screens, and nothing more. */
+    @Test
+    fun backLeavesAnInnerScreenBeforeItLeavesTheApp() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        assertTrue("the app is still open", "Save" in pageText())
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    private fun goesBack(): Boolean {
+        var can = false
+        scenario!!.onActivity { can = it.window.decorView.findWebView()?.canGoBack() == true }
+        return can
+    }
+
+    private fun back() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
     /** The only test that types into Command and goes the whole way. The others start at the confirmation. */
     @Test
     fun aTypedEntryIsPreviewedDeclinedConfirmedAndUndone() = runBlocking<Unit> {
@@ -277,7 +304,7 @@ class ScreenTest {
         assertEquals(1, gateway.activity().size)
 
         click("Activity")
-        waitFor("Added Entry")
+        waitFor("Added Entry “Walk⟦U+200B⟧”")
         waitFor("Tool from Quick Log: Add entry")
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
@@ -950,10 +977,12 @@ class ScreenTest {
         return visible
     }
 
-    private suspend fun pageText(): String {
+    private suspend fun pageText() = inPage("document.body ? document.body.textContent : ''")
+
+    private suspend fun inPage(script: String): String {
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }
-        return page?.run("document.body ? document.body.textContent : ''").orEmpty()
+        return page?.run(script).orEmpty()
     }
 
     private fun View.findWebView(): WebView? = when (this) {

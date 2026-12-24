@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
+import dev.miniapp.assistant.door.Door
 import dev.miniapp.platform.ui.ActivityRoute
 import dev.miniapp.platform.ui.AppRoute
 import dev.miniapp.platform.ui.PlatformUi
@@ -43,7 +44,7 @@ class MainActivity : ComponentActivity() {
 
     /** The making chat is in the companion, and the bar there leads back here. */
     companion object {
-        const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
-        const val EXTRA_PLACE = "place"
+        const val ACTION_PLACE = Door.ACTION_PLACE
+        const val EXTRA_PLACE = Door.EXTRA_PLACE
     }
 }

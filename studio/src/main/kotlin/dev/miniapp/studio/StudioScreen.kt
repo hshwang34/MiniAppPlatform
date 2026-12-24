@@ -94,7 +94,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         if (conversation.items.isEmpty()) "New app" else project.title,
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
-            if (conversation.canFinish && shown != null) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
+            if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
         },
     ) {
         // Read every time and not only while typing. Inside the condition, Compose made everything below again when the
@@ -125,7 +125,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
             Column(Modifier.weight(1f)) {
                 if (!closer || beside) Thread(model, project, conversation, install, look, Modifier.weight(1f))
                 if (conversation.working != null) Working(conversation, model::stop)
-                Composer(
+                // There would be nobody to answer.
+                if (!project.isUsedUp) Composer(
                     model, dictation, conversation, project.draft.photos, scripted, onPair,
                     hint = when {
                         conversation.items.isEmpty() -> START_HINT
