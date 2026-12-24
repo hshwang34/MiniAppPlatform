@@ -65,7 +65,8 @@ if (action === 'start') {
 
 let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
-if (settings.agent === 'pi') {
+// Looking at what there is and signing it again cost nothing, so they need no key.
+if (settings.agent === 'pi' && action !== 'show' && action !== 'gallery') {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const ai = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) ai.model(model);

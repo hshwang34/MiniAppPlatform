@@ -639,7 +639,8 @@
           "id": "a3",
           "label": "A whole jungle"
         }
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "answered",
@@ -707,7 +708,8 @@
           "id": "d2",
           "label": "Today's round"
         }
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "answered",
@@ -743,14 +745,16 @@
               "y": 250,
               "width": 120,
               "height": 170,
-              "leadsTo": "plant"
+              "leadsTo": "plant",
+              "name": "Fern"
             },
             {
               "id": "water-all",
               "x": 32,
               "y": 1690,
               "width": 760,
-              "height": 112
+              "height": 112,
+              "name": "Water all"
             }
           ]
         },
@@ -770,7 +774,8 @@
               "y": 64,
               "width": 112,
               "height": 112,
-              "leadsTo": "sill"
+              "leadsTo": "sill",
+              "name": "Back"
             }
           ]
         }
@@ -778,7 +783,8 @@
       "ideas": [
         "Sort by who is thirstiest",
         "Add a room to each plant"
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "said",
@@ -786,7 +792,11 @@
       "at": "2026-12-23T10:09:00Z",
       "step": "designing",
       "from": "person",
-      "text": "Make the thirsty ones come first"
+      "text": "Make the thirsty ones come first",
+      "about": {
+        "version": "v1",
+        "screen": "sill"
+      }
     },
     {
       "type": "draft",
@@ -838,7 +848,8 @@
           "id": "not-yet",
           "label": "Not yet"
         }
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "answered",
@@ -872,7 +883,8 @@
           "id": "stop",
           "label": "Stop here"
         }
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "answered",
@@ -924,7 +936,8 @@
           "id": "discard",
           "label": "Don't keep it"
         }
-      ]
+      ],
+      "yourTurn": true
     },
     {
       "type": "answered",
@@ -948,7 +961,8 @@
         "bytes": 201344,
         "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
       },
-      "resetsAccess": false
+      "resetsAccess": false,
+      "yourTurn": true
     },
     {
       "type": "said",
@@ -984,7 +998,8 @@
           "parts": []
         }
       ],
-      "ideas": []
+      "ideas": [],
+      "yourTurn": true
     }
   ]
 }

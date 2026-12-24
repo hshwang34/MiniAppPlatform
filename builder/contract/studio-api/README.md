@@ -44,6 +44,12 @@ When `GET /v1/status` says `"flow": "design"`, a project starts with a conversat
 - **Changing a finished app.** After `ready`, a message goes to the designer again. The step returns to `designing`, a new draft follows, and its `proposal` lists the `changes`. The installed app stays as it is until a new one is approved.
 - **Which `layouts` is which.** At the step `designing` they are directions and lead to a draft. At the step `layouts` they lead to a build.
 
+Three optional fields make the conversation easier to show. A phone that doesn't know them loses nothing.
+
+- **`yourTurn`** is true on the last event of each answer, when nothing is running and the next move is the person's. Until an event has it, more is coming. `running` in the project says the same, but only when asked.
+- **`about` on `said`** repeats what the person was looking at when they wrote: the draft, and the screen or part if they sent one. So the history shows which draft a message was about.
+- **`name` on a part** is a short name for a screen reader, such as the label of a button. It is plain text of at most 60 characters. A part without words has none; say its place or leave it out.
+
 ### Showing a draft safely
 
 The AI writes a draft as markup. **That markup never reaches the phone.** The service draws it in its own closed browser and sends only:

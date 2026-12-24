@@ -72,6 +72,7 @@ These rules are checked and cannot be turned off:
 - Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month.
 - It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
+- A color that stands for a value, such as a mood or a level, is told apart from the background and from the other values in light and in dark mode: a contrast of at least 3 to 1 with what is behind it, or an outline or a mark that has it. Choose the colors for each mode. Black for "awful" disappears on a dark screen. Never let color alone carry the meaning: the value is also in the name for screen readers.
 - Every control and picture has a name for screen readers. A control's name includes the words shown on it.
 
 These are not checked for you, so take care:

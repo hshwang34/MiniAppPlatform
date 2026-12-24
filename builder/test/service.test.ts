@@ -733,3 +733,43 @@ test('an app stops at its own cost limit, whatever each draft and build may spen
   assert.match(stopped.text, /reached its limit of \$1\./);
   assert.equal((await s.until(id, 'draft')).filter((e) => e.type === 'draft').length, 1, 'nothing more was drawn');
 });
+
+test('the cost of an app is kept across its versions, and the events say whose turn it is and what was meant', async (t) => {
+  const s = await service(t, {
+    mostUsd: 10,
+    designers: async (saved) => {
+      const designer = await scriptedDesigner(saved);
+      const say = designer.say.bind(designer);
+      designer.say = async (...heard) => ({ ...await say(...heard), costUsd: 0.4 });
+      return designer;
+    },
+  });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  assert.equal(ask.yourTurn, true);
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  const ideas = (await s.until(id, 'layouts', ask.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd1' });
+  const first = await s.until(id, 'draft', ideas.id);
+  const draft = first.at(-1)!;
+  assert.ok(draft.type === 'draft');
+  assert.deepEqual((await s.until(id, 'draft')).filter((e) => e.yourTurn).map((e) => e.type), ['ask', 'layouts', 'draft'], 'only the last event of each answer');
+  const named = draft.screens.flatMap((screen) => screen.parts).filter((part) => part.name);
+  assert.ok(named.length > 0, 'parts have names');
+  for (const part of named) assert.match(part.name!, /^\S[^\n\u200b]{0,59}$/);
+
+  await s.post(`projects/${id}/messages`, { text: 'Newest first', about: { version: 'v1', screen: draft.screens[0]!.id } });
+  const second = (await s.until(id, 'draft', draft.id)).at(-1)!;
+  const said = (await s.until(id, 'draft', draft.id)).find((e) => e.type === 'said' && e.from === 'person' && e.text === 'Newest first');
+  assert.deepEqual(said?.type === 'said' && said.about, { version: 'v1', screen: draft.screens[0]!.id });
+
+  await s.post(`projects/${id}/ready`, {});
+  const proposal = (await s.until(id, 'proposal', second.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: proposal.id, choice: 'build' });
+  const preview = (await s.until(id, 'preview', proposal.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
+  const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
+  assert.equal(ready.yourTurn, true);
+  const total = s.store.get(id).work.totalUsd!;
+  assert.ok(Math.abs(total - 2) < 0.001, `five rounds with the designer were paid for, and ${total} is kept after signing`);
+});

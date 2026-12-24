@@ -102,7 +102,9 @@ export class Store {
   change(id: string, work: (entry: Entry) => void): Promise<Entry> {
     return this.turn(async () => {
       const entry = structuredClone(this.get(id)) as Entry;
+      const before = entry.events.length;
       work(entry);
+      if (!entry.project.running && entry.events.length > before) entry.events.at(-1)!.yourTurn = true;
       return this.save(entry);
     });
   }

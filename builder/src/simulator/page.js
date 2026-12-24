@@ -438,6 +438,7 @@ $('camera-take').addEventListener('click', async () => {
   const lens = $('lens');
   if (!lens.videoWidth) return;
   const photo = await toPhoto(lens, lens.videoWidth, lens.videoHeight);
+  closeCamera();
   $('camera').close();
   addPhoto(photo);
 });

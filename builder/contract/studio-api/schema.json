@@ -475,6 +475,34 @@
           },
           "minItems": 0,
           "maxItems": 4
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
+        },
+        "about": {
+          "description": "For what a person said: the draft, screen or part they were looking at, as they sent it in `about`.",
+          "type": "object",
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "$ref": "#/$defs/versionId"
+            },
+            "screen": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "part": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "A part's `id` from the draft's `parts`."
+            }
+          },
+          "additionalProperties": false
         }
       }
     },
@@ -530,6 +558,10 @@
           },
           "minItems": 0,
           "maxItems": 8
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -597,6 +629,10 @@
         },
         "choices": {
           "$ref": "#/$defs/choices"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -630,6 +666,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 300
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -732,6 +772,10 @@
         },
         "choices": {
           "$ref": "#/$defs/choices"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -783,6 +827,10 @@
         },
         "choices": {
           "$ref": "#/$defs/choices"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -824,6 +872,10 @@
             "null"
           ],
           "description": "Null when it was closed by a message or a cancel."
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -894,6 +946,10 @@
         },
         "resetsAccess": {
           "type": "boolean"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -946,6 +1002,10 @@
             "string",
             "null"
           ]
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -1051,6 +1111,12 @@
           "minLength": 1,
           "maxLength": 40,
           "description": "The screen that a tap here opens."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "A short name for the part, for a screen reader: its label or its text, on one line. Plain text, cleaned and cut like every other text the model wrote. Missing when the part has no words."
         }
       }
     },
@@ -1124,6 +1190,10 @@
           },
           "minItems": 2,
           "maxItems": 4
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -1200,6 +1270,10 @@
           },
           "maxItems": 3,
           "description": "Things to try next. Sending one as a message asks for it."
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -1266,6 +1340,10 @@
               }
             }
           }
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     },
@@ -1345,6 +1423,10 @@
         },
         "choices": {
           "$ref": "#/$defs/choices"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
         }
       }
     }

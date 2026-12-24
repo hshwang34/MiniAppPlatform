@@ -73,12 +73,16 @@ const SHARP = 2;
 const MAX_PARTS = 80;
 
 /** Where something that can be pointed at or tapped is, in the pixels of the sharp picture. */
-export interface Part { id: string; x: number; y: number; width: number; height: number; leadsTo?: string }
+export interface Part { id: string; x: number; y: number; width: number; height: number; leadsTo?: string; name?: string }
+
+/** One plain line of at most 60 characters, with nothing in it that can't be seen. */
+export const partName = (words: unknown) => String(words ?? '').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
 
 /** Runs in the page. Only what has an `id` or leads somewhere, and only what is in the picture. */
 const PARTS = `(() => [...document.querySelectorAll('body [id], body [data-go]')].map((e, i) => {
   const r = e.getBoundingClientRect(), go = e.closest('[data-go]')?.dataset.go;
-  return { id: e.id || 'to-' + (go ?? '') + '-' + i, x: r.left, y: r.top, width: r.width, height: r.height, ...(go ? { leadsTo: go } : {}) };
+  const name = (e.getAttribute('aria-label') || e.innerText || e.getAttribute('title') || e.getAttribute('placeholder') || '').slice(0, 300);
+  return { id: e.id || 'to-' + (go ?? '') + '-' + i, x: r.left, y: r.top, width: r.width, height: r.height, ...(go ? { leadsTo: go } : {}), name };
 }).filter((p) => p.width >= 1 && p.height >= 1 && p.x >= 0 && p.y >= 0 && p.x + p.width <= innerWidth && p.y + p.height <= innerHeight))()`;
 
 /**
@@ -110,9 +114,9 @@ export function drawScreens(written: { id: string; html: string }[], css: string
           const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'css' });
           const sharp = png && await app.page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'device' });
           const measured = png ? await within(5000, app.page.evaluate<Part[]>(PARTS)) : [];
-          const parts = measured.slice(0, MAX_PARTS).map(({ id, leadsTo, ...box }) => ({
+          const parts = measured.slice(0, MAX_PARTS).map(({ id, leadsTo, name, ...box }) => ({
             id: String(id).slice(0, 60), x: Math.round(box.x * SHARP), y: Math.round(box.y * SHARP), width: Math.max(1, Math.floor(box.width * SHARP)), height: Math.max(1, Math.floor(box.height * SHARP)),
-            ...(leadsTo && screens.some((s) => s.id === leadsTo) ? { leadsTo } : {}),
+            ...(leadsTo && screens.some((s) => s.id === leadsTo) ? { leadsTo } : {}), ...(partName(name) ? { name: partName(name) } : {}),
           }));
           // Sizes and contrast can wait for the real app. What looks broken can't.
           if (png) {
