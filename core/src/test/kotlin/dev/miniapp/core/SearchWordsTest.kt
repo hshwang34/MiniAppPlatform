@@ -89,16 +89,40 @@ class SearchWordsTest {
     }
 
     @Test
-    fun `better words alone leave the assistant's access on`() = runTest {
-        val app = install(manifestText())
-        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+    fun `an update with other words turns the assistant's access off`() = runTest {
+        // With other words, an app could be found for requests that were meant for another one.
+        val on = AssistantAccess(read = true, change = true)
+        val app = install(words())
+        gateway.setAssistantAccess(app.appId, on)
         install(words(versionCode = 2))
-        assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(app.appId))
-        install(words(about = "Other", also = "[]", add = "{}", read = "{}", versionCode = 3))
-        assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(app.appId))
-        // Together with a change of what the tool does, access still goes off.
-        install(words(versionCode = 4).replaceFirst("A test tool.", "Another tool."))
-        assertEquals(AssistantAccess(), gateway.assistantAccess(app.appId))
+        assertEquals("the same words", on, gateway.assistantAccess(app.appId))
+
+        val others = listOf<(Int) -> String>(
+            { words(about = "Sends messages.", versionCode = it) },
+            { words(also = """["message"]""", versionCode = it) },
+            { words(add = """{"asks": ["send Mia a message"]}""", versionCode = it) },
+            { words(read = """{"tags": ["message"]}""", versionCode = it) },
+        )
+        var version = 3
+        for (other in others) {
+            install(words(versionCode = version++))
+            gateway.setAssistantAccess(app.appId, on)
+            install(other(version++))
+            assertEquals(other(0), AssistantAccess(), gateway.assistantAccess(app.appId))
+        }
+    }
+
+    @Test
+    fun `what an app says about its own tool doesn't hide that it can delete`() {
+        val manifest = Manifest.parse(
+            manifestText().replaceFirst(Regex("\"readOnlyHint\": ?false"), "\"readOnlyHint\":false,\"destructiveHint\":false"),
+        )
+        val changing = manifest.offeredTools.filter { !it.readOnly }.associate { it.name to manifest.canDelete(it) }
+        assertEquals(true, changing["add"])
+        assertEquals(false, changing["add-note"])
+        assertEquals(false, changing["change-note"])
+        assertEquals(true, changing["delete-note"])
+        assertTrue(manifest.offeredTools.none { it.readOnly && manifest.canDelete(it) })
     }
 
     private suspend fun install(text: String) =

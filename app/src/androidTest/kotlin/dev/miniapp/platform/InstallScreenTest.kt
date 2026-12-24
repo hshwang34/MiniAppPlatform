@@ -137,9 +137,9 @@ class InstallScreenTest {
             compose.onNodeWithText("Update Quick Log?").assertIsDisplayed()
             compose.onNodeWithText("From version 0.9 to ${pkg.manifest.version}. What you saved stays.").assertIsDisplayed()
             compose.onNodeWithText("The assistant's access will be turned off").assertIsDisplayed()
-            compose.onNodeWithText("Latest entry, Add entry, Find Entry and 2 more. 3 of the 5 change what you saved.").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("3 of the 5 change what you saved, and 2 of them can delete it.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Show all 5").performScrollTo().performClick()
-            compose.onNodeWithText("Add entry (changes what you saved)").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("“Add entry” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Don't update").performClick()
             compose.waitUntil(5_000) { closes.get() == 1 }
             assertEquals(0, installs.get())
@@ -183,10 +183,10 @@ class InstallScreenTest {
             TestPackage("""{"formatVersion":1,"id":"test.many","name":"Many","version":"1","versionCode":1,"access":[],"dataTypes":[],"tools":[$tools]}""").build(signer).inputStream(),
         )
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
-            compose.onNodeWithText("Tool 1, Tool 2, Tool 3 and 9 more. One of the 12 changes what you saved.").assertIsDisplayed()
+            compose.onNodeWithText("One of the 12 can change or delete what you saved.").assertIsDisplayed()
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("Install Many") and isEnabled()).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText("Show all 12").performClick()
-            compose.onNodeWithText("Tool 12 (changes what you saved)").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("“Tool 12” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Install Many").assertIsDisplayed().performClick()
             assertEquals(1, installs.get())
         }

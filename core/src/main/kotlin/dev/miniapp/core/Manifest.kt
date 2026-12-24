@@ -63,10 +63,20 @@ data class Manifest(
         return basic.type.search[basic.action] ?: SearchWords()
     }
 
-    /** True when nothing the person agreed to has changed. Search words give no right to anything, so they don't count. */
-    internal fun asksForSameAs(other: Manifest) = access == other.access &&
-        dataTypes.map { it.withoutSearchWords() } == other.dataTypes.map { it.withoutSearchWords() } &&
-        tools.map { it.copy(search = null) } == other.tools.map { it.copy(search = null) }
+    /**
+     * Whether a tool can delete something that was saved. An app's own tool that changes something always can, whatever
+     * the app says about it: nothing stops it from staging a deletion.
+     */
+    fun canDelete(tool: Tool): Boolean =
+        if (tool.provider == ToolProvider.APP) !tool.readOnly
+        else basicTools.any { it.action == BasicAction.DELETE && it.tool.name == tool.name }
+
+    /**
+     * True when nothing the person agreed to has changed. Search words count too. They give an app no new right, but
+     * with other words it can be found for requests that were meant for another app.
+     */
+    internal fun asksForSameAs(other: Manifest) =
+        access == other.access && dataTypes == other.dataTypes && tools == other.tools && about == other.about
 
     private fun everySearchText(): List<String> = listOfNotNull(about) + dataTypes.flatMap { it.alsoCalled } +
         (dataTypes.flatMap { it.search.values } + tools.mapNotNull { it.search }).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
@@ -139,8 +149,6 @@ data class DataType(
     /** Search words for the platform's tools for this data. */
     val search: Map<BasicAction, SearchWords> = emptyMap(),
 ) {
-    internal fun withoutSearchWords() = copy(alsoCalled = emptyList(), search = emptyMap())
-
     internal val properties: Map<String, JsonObject>
         get() = (schema["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
 

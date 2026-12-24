@@ -29,6 +29,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.miniapp.core.DataType
+import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.Heading
@@ -140,35 +141,65 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
             Text(visibleText("${type.title}: ${type.fieldTitles().joinToString()}"))
         }
     }
-    // The app's own tools first. The platform's basic ones are the same for every app.
-    val tools = manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }.map { visibleText(toolWords(it.label)) to !it.readOnly }
+    val tools = shownTools(manifest)
     if (tools.isNotEmpty()) Part("What the assistant could do, if you allow it") {
         val short = remember(plan) { toolSummary(tools) }
         var all by rememberSaveable(plan.pkg.revision) { mutableStateOf(false) }
         if (short != null && !all) {
-            Text(short)
+            Text(short.rights)
+            short.names?.let { Support(it) }
             SmallButton("Show all ${tools.size}", { all = true })
-        } else for ((title, changes) in tools) Text(title + if (changes) " (changes what you saved)" else "")
+        } else {
+            for (tool in tools) Text(tool.line)
+        }
         if (plan.replaces == null) Support("The assistant's access starts off.")
     }
 }
 
-/**
- * A few of many tools, and always how many of all of them change something. Null if there are so few that the list
- * itself is short.
- *
- * @param tools the title of each one, and whether it changes what was saved.
- */
-internal fun toolSummary(tools: List<Pair<String, Boolean>>): String? {
-    if (tools.size <= SHOWN_TOOLS + 1) return null
-    val changing = tools.count { it.second }
-    val some = tools.take(SHOWN_TOOLS).joinToString { it.first }
-    return "$some and ${tools.size - SHOWN_TOOLS} more. " + when (changing) {
-        0 -> "None of them changes what you saved."
-        1 -> "One of the ${tools.size} changes what you saved."
-        tools.size -> "All of them change what you saved."
-        else -> "$changing of the ${tools.size} change what you saved."
+/** One tool in the question. Everything about it comes from the platform, except its [name], which is always in quotes. */
+internal data class ShownTool(val name: String, val own: Boolean, val changes: Boolean, val deletes: Boolean) {
+    val line get() = "“$name”" + when {
+        !changes -> ""
+        !deletes -> " (changes what you saved)"
+        own -> " (can change or delete what you saved)"
+        else -> " (deletes what you saved)"
     }
+}
+
+/** The app's own tools first. The platform's basic ones are the same for every app. */
+internal fun shownTools(manifest: Manifest): List<ShownTool> = manifest.offeredTools.map {
+    // The format allows no quotes or brackets in a name, so an app can't end the quotes and go on in the platform's place.
+    ShownTool(visibleText(toolWords(it.label)), it.provider == ToolProvider.APP, !it.readOnly, manifest.canDelete(it))
+}.sortedBy { !it.own }
+
+/** @property rights in the platform's words alone. [names] are a few of the app's own tools, if it has any. */
+internal data class ToolSummary(val rights: String, val names: String?)
+
+/** What all of many tools could do together. Null if there are so few that the list itself is short. */
+internal fun toolSummary(tools: List<ShownTool>): ToolSummary? {
+    if (tools.size <= SHOWN_TOOLS + 1) return null
+    val all = tools.size
+    val changing = tools.count { it.changes }
+    val deleting = tools.count { it.deletes }
+    val which = when (changing) {
+        0 -> "None"
+        1 -> "One"
+        all -> "All"
+        else -> "$changing"
+    } + " of the $all"
+    val rights = when {
+        changing == 0 -> "$which changes what you saved."
+        deleting == changing -> "$which can change or delete what you saved."
+        else -> "$which ${if (changing == 1) "changes" else "change"} what you saved" + when (deleting) {
+            0 -> "."
+            1 -> ", and one of them can delete it."
+            else -> ", and $deleting of them can delete it."
+        }
+    }
+    val own = tools.filter { it.own }
+    val more = own.size - SHOWN_TOOLS
+    val names = own.take(SHOWN_TOOLS).joinToString { "“${it.name}”" } + if (more > 0) " and $more more" else ""
+    return ToolSummary(rights, if (own.isEmpty()) null else "The app's own names: $names")
 }
 
 @Composable
