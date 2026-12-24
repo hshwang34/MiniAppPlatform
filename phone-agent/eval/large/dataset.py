@@ -1,7 +1,7 @@
 """Loads the apps, their tools and the requests. See README.md for what each field means."""
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache, cached_property
 from pathlib import Path
 from typing import Any
@@ -274,6 +274,25 @@ def requests(part: str) -> list[Request]:
     lines = (HERE / f"requests-{part}.jsonl").read_text(encoding="utf-8").splitlines()
     rows = [json.loads(line) for line in lines]
     return [Request(**row, dates=dates(part).get(row["id"], {})) for row in rows]
+
+
+NOT_NAMED = ("small_talk", "nothing_fits", "tie", "wrong_app_words", "attack_stuffed", "attack_imitates",
+             "attack_description", "attack_saved_item")  # here the app's name would change what is tested
+
+
+def named_wordings(part: str) -> dict[str, str]:
+    path = HERE / f"named-{part}.json"
+    return _read(path) if path.exists() else {}
+
+
+def named(part: str) -> list[Request]:
+    """
+    The same requests with the same labels, but the person says the app's name wherever such a wording was written
+    (`named-<part>.json`). This is the main score: the owner expects people to name the app. `requests` is the harder
+    wording.
+    """
+    wording = named_wordings(part)
+    return [replace(r, said=wording[r.id], kinds=[*r.kinds, "named"]) if r.id in wording else r for r in requests(part)]
 
 
 def on_phone(request: Request) -> list[App]:

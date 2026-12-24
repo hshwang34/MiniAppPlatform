@@ -35,6 +35,7 @@ of one of its requests. After you have looked into it, it is only more developme
 |---|---|
 | `apps/` | One manifest for each app. They pass the platform's real schema. |
 | `described/` | **The default search texts, with the example requests of `words/`.** For every tool of the 100 apps: what it does, when it is for, what it is not for, and 8 to 12 tags. Written by `writing/brief-v2.md` without sight of the requests. The search uses `does`, `when`, `tags` and the tool's example requests (`search.DEFAULT`). |
+| `named-dev.json`, `named-held-out.json` | **The main wording.** For 735 requests a second wording in which the person says the app's name; only words were added, so the labels are the same. `dataset.named(part)` gives the requests with it. Small talk, nothing-fits, ties, wrong-app words and the attacks have none, and 38 requests named the app already. |
 | `general-requests.txt` | 296 everyday things people say to an assistant, tied to no app. Written without sight of the apps, the requests or the old examples. Only for a search that needs one average request vector; never as search text for a tool. |
 | `words/` | The search words of brief 011, of which the example requests (`asks`) are part of the default: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
 | `tags/` | For each tool: `overlap`, `unusual` or `ordinary`, and whether its description is `good`, `poor` or from the `platform`. An overlap names its twin, which can be in another group. For analysis only: never show tags to a search or model. |
@@ -233,6 +234,21 @@ descriptions are the platform's own, 1,290 are good and 373 poor. 40 requests co
 name the app.
 
 ## Results of the keyword search
+
+**The main score is for requests that name the app (owner's decision).** The owner expects people to say which app
+they mean, and found requests that two apps could answer too hard to be fair. So every request that needs an app
+has a second wording with the app's name (`named-*.json`), and that wording is the main score. The wording without
+the name stays as the harder score, and nothing was deleted. Development part, 5 tools shown, keyword search with
+the default texts:
+
+| | Direct (300) | In conversation (102) | Noisy (33) | Indirect (112) | Direct + conv. | All (563) |
+|---|---|---|---|---|---|---|
+| **Main: the app is named** | 95% | 82% | 73% | 88% | 92% | 90% |
+| Main, the named app's tools first, and the last turn | 95% | 90% | 76% | 88% | 94% | 91% |
+| Harder: without the name | 88% | 56% | 64% | 62% | 80% | 75% |
+
+`score.named_first` puts the tools of an app the person names before all others. It adds little to the keyword
+search, which finds the name by itself; a search by meaning may need it more.
 
 **The default (owner's decisions):** a tool is searched by its written description in `described/` (does, when,
 tags) **and** by its example requests in `words/` (`search.DEFAULT`). For a while the default was the descriptions

@@ -122,6 +122,31 @@ def request_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
     yield from _sameness(everyone)
 
 
+def named_problems(requests: dict[str, list[Request]]) -> Iterator[str]:
+    """The wording that names the app: only words are added, and the name of every app the first answer needs is there."""
+    apps = dataset.apps()
+
+    def words(text: str) -> list[str]:
+        return re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).lower())
+
+    for part in PARTS:
+        wording, by_id = dataset.named_wordings(part), {r.id: r for r in requests[part]}
+        want = {r.id for r in requests[part] if r.needed and r.kind not in dataset.NOT_NAMED and "named" not in r.kinds}
+        if wording.keys() != want:
+            yield f"named-{part}: wordings and the requests that should have one differ: {sorted(wording.keys() ^ want)[:8]}"
+        for name, said in wording.items():
+            if name not in by_id:
+                continue
+            rest = iter(words(said))
+            if not all(word in rest for word in words(by_id[name].said)):
+                yield f"named-{part}: {name} changes a word of the request"
+            for app in {t.partition("/")[0] for t in by_id[name].needed[0]}:
+                if " ".join(words(apps[app].name)) not in " ".join(words(said)):
+                    yield f"named-{part}: {name} doesn't say {apps[app].name}"
+            if len(words(said)) - len(words(by_id[name].said)) > 8 * len({t.partition("/")[0] for t in by_id[name].needed[0]}):
+                yield f"named-{part}: {name} adds too many words"
+
+
 def _one_request(request: Request, part: str) -> Iterator[str]:
     groups, tools = dataset.groups(), dataset.tools()
     yield from _dates_problems(request)
@@ -366,7 +391,7 @@ def summary(requests: dict[str, list[Request]]) -> str:
 def main() -> None:
     requests = {part: dataset.requests(part) for part in PARTS}
     print(summary(requests))
-    found = [*app_problems(), *request_problems(requests)]
+    found = [*app_problems(), *request_problems(requests), *named_problems(requests)]
     print(f"\n{len(found)} problems" + "".join(f"\n- {text}" for text in found))
     sys.exit(bool(found))
 

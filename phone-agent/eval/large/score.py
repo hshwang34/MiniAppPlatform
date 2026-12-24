@@ -8,6 +8,7 @@ To score another search, pass any function to `short_list_scores` that takes a r
 first. It must leave out the apps in `request.blocked` by itself. `on_phone` gives the allowed ones.
 """
 
+import re
 import sys
 from collections import defaultdict
 from collections.abc import Callable
@@ -98,6 +99,23 @@ def keyword_ranker(words: tuple[str, ...] = DEFAULT, with_last_turn: bool = Fals
     return ranker
 
 
+def named_apps(request: Request) -> set[str]:
+    """The apps on the phone whose exact name the person says."""
+    said = " ".join(re.findall(r"[^\W_]+", request.said.lower()))
+    return {app.id for app in dataset.on_phone(request)
+            if re.search(rf"\b{re.escape(' '.join(re.findall(r'[^\W_]+', app.name.lower())))}\b", said)}
+
+
+def named_first(ranker: Ranker) -> Ranker:
+    """The tools of an app that the person names come before all others, in the order [ranker] gives them."""
+
+    def ranked(request: Request) -> list[str]:
+        order, apps = ranker(request), named_apps(request)
+        return [t for t in order if t.partition("/")[0] in apps] + [t for t in order if t.partition("/")[0] not in apps]
+
+    return ranked
+
+
 def table(ranker: Ranker, requests: list[Request]) -> str:
     lines = [f"{'kind':<18}{'of':>5}" + "".join(f"{f'K={size}':>7}" for size in SIZES)]
     for kind, sizes in short_list_scores(ranker, requests).items():
@@ -108,9 +126,19 @@ def table(ranker: Ranker, requests: list[Request]) -> str:
 
 def main() -> None:
     part = "held-out" if "--held-out" in sys.argv else "dev"
-    requests = dataset.requests(part)
+    harder, requests = dataset.requests(part), dataset.named(part)
     needing = [r for r in requests if r.needed]
     print(f"Part: {part}. {len(needing)} of {len(requests)} requests need a tool on the short list.\n")
+    print("The main score: the person names the app. By tier, 5 tools shown")
+    main_rows = {"keywords": keyword_ranker(), "keywords, the named app's tools first": named_first(keyword_ranker()),
+                 "the same, and the last turn": named_first(keyword_ranker(with_last_turn=True))}
+    for name, ranker in main_rows.items():
+        print(f"{name:<40}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items()))
+    print("The harder score: the wording without the app's name")
+    for name, ranker in main_rows.items():
+        print(f"{name:<40}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, harder).items()))
+    print("\nAll that follows is for the harder wording.\n")
+    requests = harder
     print("Keyword search with the default texts (does, when, tags and the example requests)\n"
           + table(keyword_ranker(), requests))
     print("\nWithout search words\n" + table(keyword_ranker(()), requests))
