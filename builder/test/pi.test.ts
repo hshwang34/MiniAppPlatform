@@ -252,6 +252,7 @@ for (const [model, service] of Object.entries(SERVICES)) {
     assert.equal(bodies.length, 5);
     assert.ok(bodies[4]!.includes('Look at the screenshots') && bodies[4]!.includes(PHOTO.toString('base64')), 'the model sees the result and the picture');
     assert.ok(report.estimatedCostUsd > 0 && report.estimatedCostUsd < 0.05);
+    assert.match(bodies[0]!, /"(max_tokens|max_output_tokens|maxOutputTokens)":32000/, 'a real first reply with every file did not fit in 16,000');
   });
 }
 

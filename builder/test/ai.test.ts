@@ -43,7 +43,7 @@ test('the most a request can cost counts prices for long input, new text and pic
 });
 
 test('money is set aside before a request leaves', async () => {
-  const faux = fauxProvider({ models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 10, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const faux = fauxProvider({ models: [{ id: 'm', maxTokens: 64_000, input: ['text', 'image'], cost: { input: 1, output: 10, cacheRead: 0.1, cacheWrite: 1 } }] });
   const ai = new Ai(new Map([['faux', 'k']]), [faux.provider]);
   const model = faux.getModel();
   faux.setResponses([fauxAssistantMessage('Hi'), fauxAssistantMessage('Never sent')]);
@@ -55,6 +55,9 @@ test('money is set aside before a request leaves', async () => {
   assert.equal(refused.stopReason, 'error');
   assert.ok(tight.refused);
   assert.equal(faux.state.callCount, 1);
+  const longer = new Budget(0.2); // Enough for a reply of the usual length, but not for twice that.
+  assert.equal((await ask(ai.sender(longer, { maxReply: 2 * MAX_REPLY }), model)).stopReason, 'error');
+  assert.ok(longer.refused, 'a longer reply sets more aside');
 });
 
 test('a request without a limit for its reply never leaves', async (t) => {

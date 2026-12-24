@@ -14,6 +14,8 @@ import { working } from './working.ts';
 /** How often a reply that broke off is asked for again, in a whole run. */
 const RETRIES = 2;
 const WAIT_MS = 1000;
+/** Models like to write every file of a new app in one reply. If that is cut off, all of it is lost and paid for. */
+const MAX_REPLY = 32_000;
 
 /**
  * Builds an app with any service the person has a key for. Pi runs the loop in this process. The model gets only our
@@ -52,7 +54,7 @@ export class PiAgent implements CodingAgent {
         tools: [...fileTools(job.folder, (path) => say(working(path))), ...job.tools].map(piTool),
         ...(earlier ? { messages: earlier } : {}),
       },
-      streamFn: this.ai.sender(job.budget, (seen) => { status = seen; }),
+      streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
       toolExecution: 'sequential', // A check must see every file that was written before it.
       identity: { attribution: null },
       finishTurn: ({ message, toolResults }) => {

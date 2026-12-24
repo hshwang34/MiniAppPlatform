@@ -17,7 +17,7 @@ const SERVICES = [
   { id: 'google', name: 'Google', variable: 'GEMINI_API_KEY', key: /^\S+$/, provider: googleProvider },
 ] as const;
 
-/** Every request sets this much aside, so a longer reply is cut off. */
+/** Every request sets this much aside unless its sender asks for more, and a longer reply is cut off. */
 export const MAX_REPLY = 16_000;
 /** More than any of the services counts for one picture of at most 1568 pixels a side. */
 const PICTURE_TOKENS = 5000;
@@ -76,22 +76,22 @@ export class Ai {
    * limit holds with every service. Pi expects failures as a reply and not as an exception. `onStatus` receives the
    * HTTP status of each answer.
    */
-  sender(budget: Budget, onStatus?: (status: number) => void): StreamFn {
+  sender(budget: Budget, { maxReply = MAX_REPLY, onStatus }: { maxReply?: number; onStatus?: (status: number) => void } = {}): StreamFn {
     return (model, context, options) => {
-      const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, mostTokens(model, context.messages))) : undefined;
+      const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, mostTokens(model, context.messages), maxReply)) : undefined;
       if (!settle) return failed(model, 'The spending limit was reached.');
       let status = 0;
       const stream = this.models.streamSimple(model, context, {
         ...options,
         apiKey: this.keys.get(model.provider),
-        maxTokens: Math.min(MAX_REPLY, model.maxTokens),
+        maxTokens: Math.min(maxReply, model.maxTokens),
         // Only failures before a reply starts are tried again. The services don't charge for those.
         maxRetries: 2, maxRetryDelayMs: 10_000,
         // The conversation lives here and not on the service's side.
         sessionId: undefined, disableContinuation: true,
         identity: { attribution: null, userAgent: { custom: 'miniapp-builder' } },
         onPayload: (request) => {
-          if (!hasLimit(request)) throw new Error('A request without a limit for the reply was not sent.');
+          if (!hasLimit(request, maxReply)) throw new Error('A request without a limit for the reply was not sent.');
         },
         onResponse: (response) => {
           status = response.status;
@@ -107,10 +107,10 @@ export class Ai {
 const usable = (model: Model<Api>) => (model.type ?? 'chat') === 'chat' && model.input.includes('image') && model.cost.input > 0 && model.cost.output > 0;
 
 /** Each service has its own name for it. Without it, a reply could cost more than was set aside. */
-function hasLimit(request: unknown): boolean {
+function hasLimit(request: unknown, maxReply: number): boolean {
   const { max_tokens, max_output_tokens, generationConfig, config } = request as Record<string, unknown> & Record<'generationConfig' | 'config', { maxOutputTokens?: unknown } | undefined>;
   const limit = max_tokens ?? max_output_tokens ?? generationConfig?.maxOutputTokens ?? config?.maxOutputTokens;
-  return typeof limit === 'number' && limit > 0 && limit <= MAX_REPLY;
+  return typeof limit === 'number' && limit > 0 && limit <= maxReply;
 }
 
 type Sent = Parameters<StreamFn>[1]['messages'];
@@ -130,11 +130,11 @@ export function mostTokens(model: Pick<Model<Api>, 'id' | 'provider'>, messages:
 }
 
 /** The price of the dearest way to read that much, and a reply of full length. */
-export function mostUsd(model: Pick<Model<Api>, 'cost' | 'maxTokens'>, tokens: number): number {
+export function mostUsd(model: Pick<Model<Api>, 'cost' | 'maxTokens'>, tokens: number, maxReply = MAX_REPLY): number {
   const rates = [model.cost, ...(model.cost.tiers ?? []).filter((tier) => tokens > tier.inputTokensAbove)];
   const input = Math.max(...rates.flatMap((r) => [r.input, r.cacheWrite]));
   const output = Math.max(...rates.map((r) => r.output));
-  return ((tokens * input + Math.min(MAX_REPLY, model.maxTokens) * output) * MARGIN) / 1e6;
+  return ((tokens * input + Math.min(maxReply, model.maxTokens) * output) * MARGIN) / 1e6;
 }
 
 /** Undefined when it isn't known. The whole amount set aside then counts as spent. */
