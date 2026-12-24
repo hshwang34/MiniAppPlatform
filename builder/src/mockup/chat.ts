@@ -3,11 +3,14 @@ import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import { drawScreens } from '../browser/pictures.ts';
 import { Budget } from '../budget.ts';
-import { dressed, isLook, LOOKS, type LookName } from './looks.ts';
-import { approved, change, changeLines, changeShape, copy, drawingShape, mistakes, numbered, showShape, type App, type Approved, type Mockup, type Version } from './mockup.ts';
+import { COLORS, dressed, isLook, lookOf, THEMES, type ColorName, type ThemeName } from './looks.ts';
+import {
+  ABOUT, approved, askShape, buildShape, change, changeLines, changeShape, copy, drawingShape, looksShape, mistakes, numbered, showShape,
+  type About, type App, type Approved, type Brief, type Mockup, type Offer, type Question, type Version,
+} from './mockup.ts';
 
 /** For everything before Submit. The full build has its own limits. */
-export const MOCKUP_LIMITS = { costUsd: 2, requests: 120, requestsInRound: 5, roundMs: 4 * 60_000, changesUntilCopy: 8 };
+export const MOCKUP_LIMITS = { costUsd: 2, requests: 120, requestsInRound: 5, roundMs: 4 * 60_000, changesUntilCopy: 8, questionsFirst: 3 };
 
 export interface Said {
   text: string;
@@ -15,30 +18,50 @@ export interface Said {
   photos?: Uint8Array[];
   /** What they were looking at, by the names the AI gave. */
   on?: { screen: string; part?: string };
+  /** They have the finished app in front of them, not a draft. */
+  usingApp?: boolean;
 }
 
 export interface Round {
-  /** `shown`: there are new versions. `said`: only words, such as a question. The others changed nothing. */
-  outcome: 'shown' | 'said' | 'limit' | 'stopped' | 'failed';
+  /**
+   * `shown`: there are new versions. `asked`: a question to answer. `looks`: themes to choose from. `ready`: the designer
+   * knows enough, and the person may start the build. `said`: only words. The others changed nothing.
+   */
+  outcome: 'shown' | 'asked' | 'looks' | 'ready' | 'said' | 'limit' | 'stopped' | 'failed';
   text: string;
   versions: Version[];
+  /** Can also come with new versions. */
+  ask?: Question;
+  looks?: Offer;
+  /** What will be different in the finished app, when there is one already. */
+  changes?: string[];
   costUsd: number;
 }
 
 /** A mockup that is still being written: only what is whole so far. It may still change, and it is not a version yet. */
-export type Preview = Pick<Mockup, 'name' | 'screens' | 'css' | 'style'> & { id: string; say: string };
+export type Preview = Pick<Mockup, 'name' | 'look' | 'screens' | 'css'> & { id: string; say: string };
 
 const DRAWING: string[] = Object.keys(drawingShape.shape);
 
-interface Talk { who: 'person' | 'you'; text: string }
+interface Talk {
+  who: 'person' | 'you';
+  text: string;
+  /** The question this answers. */
+  to?: string;
+}
+type End = Pick<Round, 'outcome' | 'text'> & Partial<Round>;
 
 interface Saved {
-  format: 2;
+  format: 3;
   model: string;
   messages: AgentMessage[];
   versions: (Omit<Version, 'pictures'> & { pictures: string[] })[];
   current?: string;
-  look?: string;
+  brief: Brief;
+  /** Questions before the first draft. */
+  questions: number;
+  built?: Built;
+  asked?: string;
   /** Everything said so far, in short. */
   talk: Talk[];
   known: string[];
@@ -48,8 +71,13 @@ interface Saved {
   spentUsd: number;
 }
 
+/** The finished app: its number, the version it was made from, and how much had been said by then. */
+interface Built { number: number; from: string; said: number }
+
 /**
- * The conversation before anything is built: an idea, a few mockups, and quick changes until the person submits one.
+ * The designer, and the only one the person talks to: it finds out what the app should be, draws it, changes it, and
+ * says when it knows enough to build. It can only propose a build. The person starts it, because it costs money and time.
+ * After the build it goes on, so a change to the real app is drawn and agreed first too.
  *
  * This class remembers, and the model doesn't. It keeps every version, and the model only sends what is different, so
  * each version is the one before it and a small change. The model also gets a clean copy now and then, because a long
@@ -61,7 +89,10 @@ interface Saved {
 export class MockupChat {
   readonly versions: Version[] = [];
   private looking?: string;
-  private dress?: LookName;
+  private facts: Brief = {};
+  private questions = 0;
+  private built?: Built;
+  private submitted?: number;
   private talk: Talk[] = [];
   /** The versions that the conversation ends with, so the model still knows them well. */
   private known: string[] = [];
@@ -72,23 +103,25 @@ export class MockupChat {
   /** What was said in rounds that failed. It is sent again, so nobody has to repeat it. */
   private waiting: { text: string; photos: Buffer[] }[] = [];
   private busy = false;
+  /** The question that is open. */
+  private asked?: string;
   // The rest belongs to the round that is running.
   private made: Version[] = [];
-  private words = '';
+  private end?: End;
   private requests = 0;
   private readonly offered = new Map<string, string>();
   private onShow?: (preview: Preview) => void;
 
   constructor({ ai, model, instructions, limitUsd = MOCKUP_LIMITS.costUsd, saved }: { ai: Ai; model: string; instructions: string; limitUsd?: number; saved?: string }) {
     const old = saved === undefined ? undefined : JSON.parse(saved) as Saved;
-    if (old && old.format !== 2) throw new Error('This conversation was saved by another version of the builder.');
+    if (old && old.format !== 3) throw new Error('This conversation was saved by another version of the builder.');
     this.ai = ai;
     this.budget = new Budget(limitUsd, MOCKUP_LIMITS.requests);
     if (old) {
       this.budget.spentUsd = old.spentUsd;
       this.versions = old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) }));
       this.looking = old.current;
-      if (old.look && isLook(old.look)) this.dress = old.look;
+      [this.facts, this.questions, this.built, this.asked] = [old.brief, old.questions, old.built, old.asked];
       [this.talk, this.known, this.changes] = [old.talk, old.known, old.changes];
       this.waiting = old.waiting.map((w) => ({ text: w.text, photos: w.photos.map((p) => Buffer.from(p, 'base64')) }));
     }
@@ -98,7 +131,7 @@ export class MockupChat {
       streamFn: ai.sender(this.budget),
       toolExecution: 'sequential',
       identity: { attribution: null },
-      finishTurn: () => (this.made.length || ++this.requests >= MOCKUP_LIMITS.requestsInRound ? { action: 'end' } : undefined),
+      finishTurn: () => (this.end || ++this.requests >= MOCKUP_LIMITS.requestsInRound ? { action: 'end' } : undefined),
     });
     this.agent.subscribe((event) => {
       if (!this.onShow || event.type !== 'message_update' || event.message.role !== 'assistant' || (event.assistantMessageEvent.type !== 'toolcall_delta' && event.assistantMessageEvent.type !== 'toolcall_end')) return;
@@ -112,17 +145,28 @@ export class MockupChat {
   get model() { return `${this.agent.state.model.provider}/${this.agent.state.model.id}`; }
   get current(): Version | undefined { return this.versions.find((v) => v.id === this.looking); }
 
-  /** Everything the person said, in order. */
-  get said(): string[] { return this.talk.filter((t) => t.who === 'person').map((t) => t.text); }
+  /** What the designer knows so far. */
+  get brief(): Brief { return this.facts; }
+  get missing(): About[] { return (Object.keys(ABOUT) as About[]).filter((a) => !this.facts[a]); }
 
-  /** The look they are trying on. Without one, they see a blue draft. */
-  get wearing(): LookName | undefined { return this.dress; }
+  /** Everything the person said, in order. After a build, only what came after it. */
+  get said(): string[] {
+    return this.talk.slice(this.built?.said ?? 0).filter((t) => t.who === 'person').map((t) => (t.to ? `After the question “${t.to}”: ${t.text}` : t.text));
+  }
 
-  /** Tries on a finished look, or goes back to a blue draft. No AI is needed. */
-  wear(look?: string) {
+  /** Puts another look on a version. No AI is needed. */
+  wear(id: string, look: { theme: string; color: string }) {
     this.free();
-    if (look !== undefined && !isLook(look)) throw new Error(`There is no look "${look}". Choose ${Object.keys(LOOKS).join(', ')}.`);
-    this.dress = look;
+    if (!isLook(look)) throw new Error(`There is no such look. Themes: ${Object.keys(THEMES).join(', ')}. Colors: ${Object.keys(COLORS).join(', ')}.`);
+    const version = this.versions.find((v) => v.id === id);
+    if (!version) throw new Error(`There is no ${id}.`);
+    version.look = { theme: look.theme, color: look.color };
+  }
+
+  /** The real app was made from this version. What was said while it was being built counts for the next one. */
+  delivered(number: number, from: string) {
+    this.built = { number, from, said: this.submitted ?? this.talk.length };
+    this.submitted = undefined;
   }
 
   /** Another model goes on with the same conversation. */
@@ -140,11 +184,12 @@ export class MockupChat {
     return version;
   }
 
-  async say({ text, photos = [], on }: Said, { signal, onShow }: { signal?: AbortSignal; onShow?: (preview: Preview) => void } = {}): Promise<Round> {
+  async say({ text, photos = [], on, usingApp }: Said, { signal, onShow }: { signal?: AbortSignal; onShow?: (preview: Preview) => void } = {}): Promise<Round> {
     this.free();
     this.busy = true;
     const before = { spent: this.budget.spentUsd, messages: this.agent.state.messages.slice() };
-    [this.made, this.words, this.requests, this.onShow] = [[], '', 0, onShow];
+    [this.made, this.end, this.requests, this.onShow] = [[], undefined, 0, onShow];
+    const brief = this.facts;
     this.offered.clear();
     const said = [...this.waiting, { text, photos: photos.map((p) => Buffer.from(p)) }];
     const time = AbortSignal.timeout(MOCKUP_LIMITS.roundMs);
@@ -162,29 +207,32 @@ export class MockupChat {
           content: [
             ...kept,
             ...said.flatMap((s) => s.photos).map((p) => ({ type: 'image' as const, data: p.toString('base64'), mimeType: 'image/jpeg' })),
-            { type: 'text', text: `${again ? `${this.soFar()}\n\n` : ''}${this.request(said.map((s) => s.text), on)}` },
+            { type: 'text', text: `${again ? `${this.soFar()}\n\n` : ''}${this.request(said.map((s) => s.text), on, usingApp)}` },
           ],
         });
       }
       const last = this.agent.state.messages.at(-1);
       const words = last?.role === 'assistant' && last.stopReason === 'stop' ? last.content.flatMap((c) => (c.type === 'text' ? [c.text] : [])).join('\n').trim() : '';
       const costUsd = () => this.budget.spentUsd - before.spent;
-      const answered = this.made.length > 0 || (words && !stop.aborted);
-      if (answered && again) [this.known, this.changes] = [[this.looking!], 0];
-      if (this.made.length) {
-        this.versions.push(...this.made);
-        this.known = this.made.map((v) => v.id);
-        this.changes = this.made.some((v) => v.from) ? this.changes + 1 : 0;
-        // With several to choose from, the person picks. Until then, "it" means the first.
-        this.looking = this.made[0]!.id;
-      }
-      if (answered) {
+      const end: End | undefined = this.end ?? (words && !stop.aborted ? { outcome: 'said', text: words } : undefined);
+      if (end) {
+        if (again) [this.known, this.changes] = [[this.looking!], 0];
+        if (this.made.length) {
+          this.versions.push(...this.made);
+          this.known = this.made.map((v) => v.id);
+          this.changes = this.made.some((v) => v.from) ? this.changes + 1 : 0;
+          // With several to choose from, the person picks. Until then, "it" means the first.
+          this.looking = this.made[0]!.id;
+        } else if (end.ask && !this.versions.length) {
+          this.questions++;
+        }
         this.waiting = [];
-        this.talk.push(...said.map((s) => ({ who: 'person' as const, text: s.text })), { who: 'you', text: this.made.length ? this.words : words });
-        // Someone who asks for a special look wants to see it.
-        if (this.made.some((v) => v.style && v.style !== this.versions.find((o) => o.id === v.from)?.style && v.from)) this.dress ??= 'plain';
-        return { outcome: this.made.length ? 'shown' : 'said', text: this.made.length ? this.words : words, versions: this.made, costUsd: costUsd() };
+        const to = this.talk.at(-1)?.who === 'you' ? this.asked : undefined;
+        this.talk.push(...said.map((s, i) => ({ who: 'person' as const, text: s.text, ...(to && !i ? { to } : {}) })), { who: 'you', text: inWords(end) });
+        this.asked = end.ask?.question;
+        return { ...end, versions: this.made, costUsd: costUsd() };
       }
+      this.facts = brief;
       // Only the unfinished end is dropped. What was sent in finished rounds never changes.
       this.agent.state.messages = before.messages;
       this.waiting = said;
@@ -201,14 +249,16 @@ export class MockupChat {
   async submit(): Promise<Approved> {
     this.free();
     if (!this.current) throw new Error('There is no mockup to submit yet.');
-    return approved(this.current, this.dress);
+    this.submitted = this.talk.length;
+    return approved(this.current, this.facts);
   }
 
   /** Holds the person's words and photos, so it belongs in a private folder. It never holds a key. */
   save(): string {
     this.free();
     return JSON.stringify({
-      format: 2, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.dress ? { look: this.dress } : {}),
+      format: 3, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}),
+      brief: this.facts, questions: this.questions,
       talk: this.talk, known: this.known, changes: this.changes, spentUsd: this.spentUsd,
       versions: this.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
       waiting: this.waiting.map((w) => ({ text: w.text, photos: w.photos.map((p) => p.toString('base64')) })),
@@ -230,6 +280,7 @@ export class MockupChat {
       'This conversation goes on from here. What was said so far:',
       this.talk.map((t) => `${t.who === 'you' ? 'You' : 'They'}: ${t.text}`).join('\n'),
       `All versions. Use read_version when you need one of the others:\n${this.versions.map((v) => `${v.id}, "${v.name}"${v.from ? `, made from ${v.from}` : ''}: ${v.description}`).join('\n')}`,
+      `What you know:\n${(Object.entries(this.facts) as [About, Brief[About]][]).map(([about, b]) => `${about}: ${b!.text}${b!.guess ? ' (your guess)' : ''}`).join('\n') || 'Nothing written down yet.'}`,
       `The version they are looking at:\n\n${copy(this.current!)}`,
     ].join('\n\n');
   }
@@ -242,13 +293,20 @@ export class MockupChat {
     const next = this.versions.length + 1;
     if (tool === 'show_mockups' && Array.isArray(args.mockups)) {
       const more = last !== 'mockups';
-      for (const [i, m] of (args.mockups as Partial<Mockup>[]).entries()) {
+      for (const [i, m] of (args.mockups as (Partial<Mockup> | undefined)[]).entries()) {
         if (!m || typeof m.name !== 'string' || !Array.isArray(m.screens)) continue;
+        const { theme, color } = m as { theme?: unknown; color?: unknown };
         const written = more || i < (args.mockups as unknown[]).length - 1;
-        const after = (field: string) => written || Object.keys(m).indexOf(field) < Object.keys(m).length - 1;
+        const fields = Object.keys(m);
+        // A name that is still being written is no theme yet, or the wrong one.
+        if (!written && !(fields.indexOf('theme') < fields.indexOf('screens'))) continue;
+        if (typeof theme !== 'string' || !Object.hasOwn(THEMES, theme)) continue;
+        const look = lookOf(theme as ThemeName, color as ColorName | undefined);
+        if (!isLook(look)) continue;
+        const after = (field: string) => written || fields.indexOf(field) < fields.length - 1;
         this.offer({
-          id: `v${next + i}`, say, name: m.name, screens: after('screens') ? m.screens : m.screens.slice(0, -1),
-          ...(m.css && after('css') ? { css: m.css } : {}), ...(m.style && after('style') ? { style: m.style } : {}),
+          id: `v${next + i}`, say, name: m.name, look, screens: after('screens') ? m.screens : m.screens.slice(0, -1),
+          ...(m.css && after('css') ? { css: m.css } : {}),
         });
       }
     } else if (tool === 'change_mockup' && DRAWING.some((field) => field in args) && !DRAWING.includes(last ?? '')) {
@@ -256,47 +314,71 @@ export class MockupChat {
       const read = drawingShape.safeParse(args);
       const changed = base && read.success ? change(base, { ...read.data, description: base.description }) : [];
       // Later fields may still bring the first real difference.
-      const drawn = (m: Mockup) => JSON.stringify([m.screens, m.css, m.style]);
+      const drawn = (m: Mockup) => JSON.stringify([m.screens, m.css, m.look]);
       if (!Array.isArray(changed) && drawn(changed) !== drawn(base!)) this.offer({ id: `v${next}`, say, ...changed });
     }
   }
 
-  private offer({ id, say, name, screens, css, style }: Preview) {
-    if (!screens.length || !screens.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string') || mistakes({ screens, css, style }).length) return;
-    const preview: Preview = { id, say, name, screens, ...(css ? { css } : {}), ...(style ? { style } : {}) };
+  private offer({ id, say, name, look, screens, css }: Preview) {
+    if (!screens.length || !screens.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string') || mistakes({ screens, css }).length) return;
+    const preview: Preview = { id, say, name, look, screens, ...(css ? { css } : {}) };
     const now = JSON.stringify(preview);
     if (this.offered.get(id) === now) return;
     this.offered.set(id, now);
     this.onShow?.(preview);
   }
 
-  private request(said: string[], on: Said['on']): string {
+  private request(said: string[], on: Said['on'], usingApp = false): string {
     const words = said.length > 1 ? `They said, in this order:\n${said.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : `They said:\n${said[0]}`;
-    // The model doesn't know the date, and example dates from another year look wrong.
-    const today = `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`;
-    return `${today}${this.current ? ` The person is looking at ${this.current.id}, "${this.current.name}", ${this.dress ? `in the look "${LOOKS[this.dress].name}"` : 'as a blue draft'}${on ? `, on the screen "${on.screen}"` : ''}.${on?.part ? ` They point at the part "${on.part}".` : ''}` : ''}\n\n${words}`;
+    const now = this.current;
+    return `${[
+      // The model doesn't know the date, and example dates from another year look wrong.
+      `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`,
+      now && `The person is looking at ${now.id}, "${now.name}", in the theme "${now.look.theme}" and the color "${now.look.color}"${on ? `, on the screen "${on.screen}"` : ''}.`,
+      on?.part && `They point at the part "${on.part}".`,
+      this.built && `The real app exists: version ${this.built.number}, was made from ${this.built.from}.`,
+      usingApp && 'Right now they are using the real app.',
+      this.missing.length > 0 && `You don't know yet: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}.`,
+    ].filter(Boolean).join(' ')}\n\n${words}`;
   }
 
   /** Fixed words, because a service's own message can hold anything. */
   private sorry(outcome: Round['outcome']): string {
     if (outcome === 'stopped') return 'Stopped. Nothing changed.';
     if (outcome === 'failed') return 'The AI service did not answer as it should. Nothing changed. You can try again.';
-    return this.budget.refused ? 'The spending limit for mockups was reached. You can still submit a version.' : 'This took too long, so I stopped. Nothing changed. You can try again.';
+    return this.budget.refused ? 'The spending limit for mockups was reached. You can still build what is there.' : 'This took too long, so I stopped. Nothing changed. You can try again.';
   }
 
   private tools(): AgentTool[] {
     return [
-      this.tool('show_mockups', 'Shows new mockups: two or three different ones for a new idea, or one when the person wants something new. The round ends here.', showShape,
-        ({ say, mockups, app }, signal) => (new Set(mockups.map((m) => m.name.toLowerCase())).size < mockups.length
-          ? Promise.resolve(['Give each mockup its own name.']) : this.show(say, numbered(app), mockups, undefined, signal))),
+      this.tool('ask', 'Asks one question that the person can answer with a tap. The round ends here.', askShape, async ({ learned: _, ...ask }) => {
+        if (!this.versions.length && this.questions >= MOCKUP_LIMITS.questionsFirst) return [`You have asked ${this.questions} questions. Show two mockups now, and write down what you don't know as a guess.`];
+        this.end = { outcome: 'asked', text: '', ask };
+        return [];
+      }),
+      this.tool('offer_looks', 'Shows a small sample of the app in two to four themes, so that the person can pick how it feels. The round ends here.', looksShape, async ({ say, looks, sample }) => {
+        this.end = { outcome: 'looks', text: say, looks: { looks: looks.map(({ theme, color, why }) => ({ look: lookOf(theme, color), why })), sample } };
+        return [];
+      }),
+      this.tool('show_mockups', 'Shows new mockups: two different ones for a new idea, or one when the person wants something new. The round ends here.', showShape,
+        ({ say, mockups, app, next }, signal) => (new Set(mockups.map((m) => m.name.toLowerCase())).size < mockups.length
+          ? Promise.resolve(['Give each mockup its own name.'])
+          : this.show({ say, ask: next }, numbered(app), mockups.map(({ theme, color, ...m }) => ({ ...m, look: lookOf(theme, color) })), undefined, signal))),
       this.tool('change_mockup', 'Changes one version and shows the result as a new one. Send only what is different. The round ends here.', changeShape,
-        async ({ say, from, lines = [], ...changes }, signal) => {
+        async ({ say, from, lines = [], next: ask, learned: _, ...changes }, signal) => {
           const base = this.versions.find((v) => v.id === from);
           if (!base) return [`There is no ${from}. The versions are ${this.versions.map((v) => v.id).join(', ') || 'not made yet'}.`];
           const [next, app] = [change(base, changes), changeLines(base.app, lines)];
           const problems = [next, app].flatMap((r) => (Array.isArray(r) ? r : []));
-          return problems.length ? problems : this.show(say, app as App, [next as Mockup], from, signal);
+          return problems.length ? problems : this.show({ say, ask }, app as App, [next as Mockup], from, signal);
         }),
+      this.tool('propose_build', 'Says that everything is clear, and gives the person the button that builds the real app, or changes the one that exists. The round ends here.', buildShape, async ({ say, changes = [] }) => {
+        if (!this.current) return ['There is no mockup yet, so nobody knows what would be built. Show one first.'];
+        if (this.missing.length) return [`You don't know enough yet. Still open: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}. Ask what matters most, or put a sensible guess in \`learned\`.`];
+        if (this.built && !changes.length) return ['The real app exists already. List in `changes` what will be different in it.'];
+        this.end = { outcome: 'ready', text: say, ...(this.built ? { changes } : {}) };
+        return [];
+      }),
       {
         name: 'read_version', label: 'read_version', description: 'Gives you everything about one version. The person sees nothing.', parameters: z.toJSONSchema(z.strictObject({ version: z.string() })),
         execute: async (_id, input) => {
@@ -308,18 +390,17 @@ export class MockupChat {
   }
 
   /** Returns what is wrong, or nothing when the mockups can be shown. */
-  private async show(say: string, app: App, mockups: Mockup[], from: string | undefined, signal: AbortSignal): Promise<string[]> {
-    if (this.made.length) return ['This round has already shown something.'];
+  private async show({ say, ask }: { say: string; ask?: Question }, app: App, mockups: Mockup[], from: string | undefined, signal: AbortSignal): Promise<string[]> {
     const which = (m: Mockup) => (mockups.length > 1 ? `${m.name}: ` : '');
     const wrong = mockups.flatMap((m) => mistakes(m).map((p) => which(m) + p));
     if (wrong.length) return wrong;
     const drawn: Awaited<ReturnType<typeof drawScreens>>[] = [];
     // One browser at a time, because the computer may be doing other work.
-    for (const m of mockups) drawn.push(await drawScreens(m.screens, await dressed(m, this.dress), signal));
+    for (const m of mockups) drawn.push(await drawScreens(m.screens, await dressed(m, m.look), signal));
     const problems = drawn.flatMap((d, i) => d.problems.map((p) => which(mockups[i]!) + p));
     if (problems.length) return problems;
     this.made = mockups.map((m, i) => ({ ...m, id: `v${this.versions.length + i + 1}`, ...(from ? { from } : {}), app, pictures: drawn[i]!.pictures }));
-    this.words = say;
+    this.end = { outcome: 'shown', text: say, ...(ask ? { ask } : {}) };
     return [];
   }
 
@@ -330,13 +411,18 @@ export class MockupChat {
         const answer = (problems: string[]) => ({ isError: true, details: undefined, content: [{ type: 'text' as const, text: problems.slice(0, 20).join('\n').slice(0, 4000) }] });
         const read = shape.safeParse(input);
         if (!read.success) return answer([z.prettifyError(read.error)]);
+        if (this.end) return answer(['This round has already ended.']);
         let problems: string[];
+        const before = this.facts;
         try {
+          for (const { about, ...line } of (read.data as { learned?: { about: About; text: string; guess?: boolean }[] }).learned ?? []) this.facts = { ...this.facts, [about]: line };
           problems = await run(read.data, signal);
         } catch {
+          this.facts = before;
           return answer(['It could not be drawn. Try once more.']);
         }
         if (problems.length) return answer(problems);
+        if (!this.made.length) return { details: undefined, content: [{ type: 'text', text: 'Shown to the person. Their answer comes next.' }] };
         return {
           details: undefined,
           content: [
@@ -348,3 +434,10 @@ export class MockupChat {
     };
   }
 }
+
+/** What happened, for a designer that starts again from a clean copy. */
+const inWords = ({ text, ask, looks, changes }: End) => [
+  text, ask && `${ask.question} (${ask.options.map((o) => o.label).join(', ')})`,
+  looks && `You offered the looks ${looks.looks.map((l) => `"${l.look.theme}" in ${l.look.color}`).join(', ')}.`,
+  changes?.length && `You proposed to change the real app: ${changes.join(' ')}`,
+].filter(Boolean).join(' ');

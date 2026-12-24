@@ -1,41 +1,176 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { formatHex, toGamut } from 'culori';
+import { KIT_FOLDER } from '../browser/pictures.ts';
 
-interface Colors { board: string; sheet: string; ink: string; inkSoft: string; line: string; control: string; accent: string; onAccent: string }
-interface Look { name: string; corner: number; light: Colors; dark: Colors }
+/** Lightness from 0 to 1, how strong the color is, and how far its hue is from the chosen one. */
+type Tone = readonly [light: number, strong: number, turn?: number];
+interface Mode {
+  board: Tone; sheet: Tone; ink: Tone; soft: Tone; line: Tone; control: Tone; accent: Tone; onAccent: Tone;
+  /** Buttons that are only text. The accent, unless that can't be read on the board. */
+  link?: Tone;
+  /** The other end of a board that is not one flat color. */
+  glow?: Tone;
+  /** Six kinds of things that must look different, such as moods. */
+  six: Tone;
+}
+interface Theme {
+  name: string;
+  /** How it feels and what it suits. The AI and the person both read this. */
+  feels: string;
+  suits: string;
+  /** The color it has when nobody chooses one. */
+  color: ColorName;
+  corner: number;
+  /** `font-<name>.css` in the kit. Without one, it uses the platform's own font. */
+  font?: string;
+  text?: string;
+  light: Mode;
+  dark: Mode;
+  /** What gives it character. Only for the ready-made parts, so every mockup can wear every theme. */
+  css: string;
+}
 
-/** Finished looks to choose from. Trying one on only changes these values, so it is instant and needs no AI. */
-export const LOOKS = {
+/** Hues. Every theme can have every color, and keeps its own lightness, so it stays readable. */
+export const COLORS = { gray: undefined, red: 27, orange: 52, yellow: 92, green: 150, teal: 195, blue: 255, violet: 295, pink: 350 } as const;
+export type ColorName = keyof typeof COLORS;
+
+/** Ready-made designs to start from. Trying one on needs no AI, so it is instant and free. */
+export const THEMES = {
   plain: {
-    name: 'Plain', corner: 16,
-    light: { board: '#DCE0E2', sheet: '#F7F8F8', ink: '#14181A', inkSoft: '#495156', line: '#B9C1C5', control: '#6E797E', accent: '#14181A', onAccent: '#F7F8F8' },
-    dark: { board: '#171B1D', sheet: '#24292C', ink: '#F1F4F5', inkSoft: '#B1BABF', line: '#434C51', control: '#7F8B91', accent: '#F1F4F5', onAccent: '#171B1D' },
+    name: 'Plain', feels: 'Calm and neutral, like the phone itself.', suits: 'tools that should not draw attention to themselves', color: 'gray', corner: 16,
+    light: { board: [.905, .006], sheet: [.978, .003], ink: [.2, .012], soft: [.43, .02], line: [.8, .012], control: [.57, .02], accent: [.36, .16], onAccent: [.98, 0], six: [.86, .075] },
+    dark: { board: [.21, .008], sheet: [.275, .009], ink: [.965, .004], soft: [.79, .012], line: [.42, .014], control: [.63, .018], accent: [.86, .11], onAccent: [.2, .02], six: [.43, .075] },
+    css: '',
   },
-  market: {
-    name: 'Market', corner: 14,
-    light: { board: '#F4F1E8', sheet: '#FFFDF7', ink: '#20302A', inkSoft: '#56625B', line: '#DCD8CA', control: '#7A8279', accent: '#1F6B4A', onAccent: '#FFFFFF' },
-    dark: { board: '#141C18', sheet: '#202B25', ink: '#EEF3EC', inkSoft: '#B2BFB5', line: '#3A4840', control: '#7D8C82', accent: '#86D3AC', onAccent: '#0E2418' },
+  signal: {
+    name: 'Signal', feels: 'Black and white, dotted numbers, and one color for the thing that needs you now.', suits: 'counters, timers, trackers and anything read at a glance', color: 'red', corner: 28, font: 'dots',
+    light: { board: [.95, 0], sheet: [1, 0], ink: [.17, 0], soft: [.45, 0], line: [.88, 0], control: [.58, 0], accent: [.17, 0], onAccent: [1, 0], link: [.17, 0], six: [.86, .07] },
+    dark: { board: [.13, 0], sheet: [.21, 0], ink: [.97, 0], soft: [.74, 0], line: [.32, 0], control: [.6, 0], accent: [.97, 0], onAccent: [.15, 0], link: [.97, 0], six: [.42, .08] },
+    css: `h1{font-size:22px;font-weight:500}
+:root{--big:64px}.big{font-family:Doto,var(--text-font);font-weight:900;line-height:1.05;letter-spacing:-.03em}
+.card{border:0;padding:20px}
+.soft{font-size:14px}
+.square{border-radius:50%}`,
   },
-  citrus: {
-    name: 'Citrus', corner: 28,
-    light: { board: '#FBE7A1', sheet: '#FFFBEC', ink: '#33260A', inkSoft: '#61501F', line: '#E3CB7C', control: '#8A7328', accent: '#A8330A', onAccent: '#FFFFFF' },
-    dark: { board: '#211A08', sheet: '#332912', ink: '#FFF4D2', inkSoft: '#D6C48E', line: '#5A4A20', control: '#A08B4B', accent: '#FFB07C', onAccent: '#3A1502' },
+  frost: {
+    name: 'Frost', feels: 'Light, layered and airy, like looking through frosted glass.', suits: 'calm things: weather, sleep, breathing, a look at the day', color: 'blue', corner: 22,
+    light: { board: [.93, .045], glow: [.88, .085, 45], sheet: [.985, .012], ink: [.22, .04], soft: [.41, .05], line: [.86, .03], control: [.53, .06], accent: [.38, .13], onAccent: [.99, 0], link: [.36, .13], six: [.87, .08] },
+    dark: { board: [.22, .05], glow: [.31, .09, 45], sheet: [.3, .045], ink: [.98, .01], soft: [.84, .03], line: [.45, .05], control: [.7, .05], accent: [.92, .05], onAccent: [.22, .05], link: [.93, .05], six: [.44, .09] },
+    css: `body{min-height:100vh;background:linear-gradient(165deg,var(--board) 20%,var(--glow)) fixed}
+h1{font-size:34px;font-weight:500;letter-spacing:-.03em}
+:root{--big:52px}.big{font-weight:400;letter-spacing:-.04em;line-height:1}
+.card,button:not(.main,.quiet,.back,.square){border:1px solid color-mix(in srgb,var(--sheet),transparent 30%);background:color-mix(in srgb,var(--sheet),transparent 42%)}
+.card{padding:20px}
+.card button:not(.main,.quiet,.back,.square){background:var(--sheet)}
+.bar{background:none}`,
   },
-  plum: {
-    name: 'Plum', corner: 8,
-    light: { board: '#E9E4F4', sheet: '#FBF9FF', ink: '#251C3D', inkSoft: '#564C73', line: '#CDC4E2', control: '#7B70A0', accent: '#6A2C86', onAccent: '#FFFFFF' },
-    dark: { board: '#1D1A2B', sheet: '#2A2640', ink: '#F3F0FF', inkSoft: '#BDB6D8', line: '#443E61', control: '#8C83B3', accent: '#BDEB74', onAccent: '#1B2408' },
+  notebook: {
+    name: 'Notebook', feels: 'Personal and unhurried, like ink on ruled paper.', suits: 'diaries, reading, letters, recipes and memories', color: 'blue', corner: 3, font: 'serif', text: 'Newsreader',
+    light: { board: [.985, .006], sheet: [.985, .006], ink: [.24, .05], soft: [.45, .05], line: [.87, .045], control: [.56, .07], accent: [.42, .15], onAccent: [.99, 0], six: [.88, .07] },
+    dark: { board: [.225, .022], sheet: [.225, .022], ink: [.95, .015], soft: [.77, .03], line: [.36, .035], control: [.62, .05], accent: [.84, .09], onAccent: [.2, .03], six: [.42, .075] },
+    css: `body{font-size:19px;padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px)}
+.bar{padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px) var(--board)}
+h1{font-size:38px;font-weight:400;letter-spacing:-.02em;line-height:1.05}
+:root{--big:46px}.big{font-weight:400;letter-spacing:-.02em}
+.soft{font-size:17px;font-style:italic}
+.card{padding:16px 0;border-width:0 0 1px;border-radius:0;background:none}
+input:not([type=checkbox],[type=radio],[type=range]),textarea{border-width:0 0 1.5px;border-radius:0;padding-left:0;background:none}`,
   },
-} satisfies Record<string, Look>;
-export type LookName = keyof typeof LOOKS;
-export const isLook = (name: string): name is LookName => Object.hasOwn(LOOKS, name);
+  poster: {
+    name: 'Poster', feels: 'Loud, confident and flat, like a poster on a wall.', suits: 'countdowns, sport, events, challenges and one big number', color: 'orange', corner: 0,
+    light: { board: [.79, .17], sheet: [.79, .17], ink: [.17, .03], soft: [.28, .05], line: [.17, .03], control: [.3, .05], accent: [.17, .03], onAccent: [.93, .06], link: [.17, .03], six: [.92, .05] },
+    dark: { board: [.18, .03], sheet: [.18, .03], ink: [.83, .16], soft: [.76, .09], line: [.83, .16], control: [.7, .12], accent: [.83, .16], onAccent: [.17, .03], link: [.83, .16], six: [.36, .07] },
+    css: `h1{font-size:60px;font-weight:700;font-stretch:75%;line-height:.88;letter-spacing:-.03em}
+h2{font-size:30px;font-weight:700;font-stretch:75%;line-height:1}
+:root{--big:104px}.big{font-weight:700;font-stretch:75%;line-height:1;letter-spacing:-.05em}
+.card{padding:14px 0 18px;border-width:4px 0 0;background:none}
+button{border-width:2px;font-weight:700}.main{min-height:68px;font-size:22px}
+.tiles{gap:4px}`,
+  },
+  soft: {
+    name: 'Soft', feels: 'Round, warm and friendly, with nothing sharp in it.', suits: 'pets, plants, children, habits and being kind to yourself', color: 'pink', corner: 28, font: 'round', text: 'Nunito',
+    light: { board: [.94, .045], sheet: [.995, .006], ink: [.27, .06], soft: [.45, .07], line: [.89, .045], control: [.59, .1], accent: [.49, .16], onAccent: [1, 0], link: [.44, .15], six: [.88, .085] },
+    dark: { board: [.23, .035], sheet: [.3, .045], ink: [.96, .015], soft: [.81, .045], line: [.4, .05], control: [.68, .07], accent: [.82, .12], onAccent: [.22, .05], six: [.46, .09] },
+    css: `h1{font-size:32px;font-weight:900;letter-spacing:-.02em}
+h2,.big,.main{font-weight:800}
+:root{--big:44px}.big{line-height:1.05}
+button{border-color:transparent;font-weight:700}
+.main{min-height:62px;font-size:19px}
+.card{padding:20px;border:0}
+.card button:not(.main,.quiet,.back,.square){background:var(--board)}
+.square{border-radius:42%}`,
+  },
+  arcade: {
+    name: 'Arcade', feels: 'Playful and blocky, like a handheld game.', suits: 'games, points, streaks, collections and jokes', color: 'violet', corner: 0, font: 'pixel',
+    light: { board: [.86, .085], sheet: [.985, .01], ink: [.21, .07], soft: [.38, .09], line: [.21, .07], control: [.21, .07], accent: [.46, .19], onAccent: [1, 0], link: [.35, .14], six: [.84, .12] },
+    dark: { board: [.21, .065], sheet: [.29, .08], ink: [.96, .03], soft: [.84, .06], line: [.88, .07], control: [.88, .07], accent: [.87, .15], onAccent: [.19, .06], six: [.46, .12] },
+    css: `h1,h2,.big,button{font-family:'Pixelify Sans',var(--text-font);font-weight:600}
+h1{font-size:36px;line-height:1}:root{--big:60px}.big{line-height:.95}
+button{font-size:19px}
+button:not(.quiet,.back),.card{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+button:not(.quiet,.back):active{box-shadow:none;translate:4px 4px}
+.card{margin-bottom:18px}
+.square{box-shadow:none!important}`,
+  },
+  receipt: {
+    name: 'Receipt', feels: 'Dry, exact and a little funny, like a till receipt.', suits: 'money, lists, trips, counting and keeping score between people', color: 'gray', corner: 0, font: 'mono', text: 'JetBrains Mono',
+    light: { board: [.84, .035], sheet: [.985, .004], ink: [.2, .015], soft: [.42, .03], line: [.62, .03], control: [.5, .03], accent: [.2, .03], onAccent: [.98, 0], link: [.2, .03], six: [.87, .07] },
+    dark: { board: [.17, .02], sheet: [.27, .015], ink: [.95, .008], soft: [.79, .02], line: [.52, .03], control: [.66, .03], accent: [.93, .02], onAccent: [.2, .02], six: [.43, .075] },
+    css: `body{font-size:15px}
+h1{font-size:24px;font-weight:700;letter-spacing:-.04em}
+h2{font-size:17px}.soft{font-size:14px}
+:root{--big:42px}.big{font-weight:700;letter-spacing:-.07em}
+.card{padding:18px 18px 28px;border:0;--teeth:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:var(--teeth)}
+.list>*,.card>.row+.row{border-bottom:0;border-top:1.5px dashed var(--line)}.list>:first-child{border-top:0}
+.card>.row{padding:8px 0}`,
+  },
+} satisfies Record<string, Theme>;
+export type ThemeName = keyof typeof THEMES;
+export interface Look { theme: ThemeName; color: ColorName }
 
-const values = (c: Colors) => `--board:${c.board};--sheet:${c.sheet};--ink:${c.ink};--ink-soft:${c.inkSoft};--line:${c.line};--control:${c.control};--accent:${c.accent};--on-accent:${c.onAccent}`;
+/** The designer's instructions, with the themes as they are here. */
+export async function designerRules(): Promise<string> {
+  const text = await readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8');
+  return text.replace('COLORS', Object.keys(COLORS).map((c) => `\`${c}\``).join(', '))
+    .replace('THEMES', Object.entries(THEMES).map(([id, t]) => `| \`${id}\` | ${t.feels} | ${t.suits} |`).join('\n'));
+}
 
-/** All the CSS that goes on top of `theme.css`: a blue draft, or one of the looks. */
-export async function dressed({ css = '', style = '' }: { css?: string; style?: string }, look: LookName | undefined): Promise<string> {
-  const parts = await readFile(join(import.meta.dirname, 'parts.css'), 'utf8');
-  if (!look) return `${parts}${await readFile(join(import.meta.dirname, 'draft.css'), 'utf8')}${css}`;
-  const { corner, light, dark } = LOOKS[look];
-  return `${parts}:root{${values(light)};--corner:${corner}px;--corner-card:${corner + 4}px}\n@media (prefers-color-scheme:dark){:root{${values(dark)}}}\n${css}\n${style}`;
+export const isLook = (look: { theme: string; color: string }): look is Look => Object.hasOwn(THEMES, look.theme) && Object.hasOwn(COLORS, look.color);
+export const lookOf = (theme: ThemeName, color?: ColorName): Look => ({ theme, color: color ?? THEMES[theme].color });
+
+/** All colors of a look, by the names that `theme.css` uses. */
+export function paint({ theme, color }: Look, mode: 'light' | 'dark'): Record<string, string> {
+  const { six, soft, onAccent, link, glow, ...m }: Mode = THEMES[theme][mode];
+  const hue: number | undefined = COLORS[color];
+  const strongest = toGamut('rgb', 'oklch');
+  const tone = ([l, c, turn = 0]: Tone, h = hue) => formatHex(strongest({ mode: 'oklch', l, c: h === undefined ? 0 : c, h: ((h ?? 0) + turn) % 360 }));
+  const night = mode === 'dark';
+  return {
+    ...Object.fromEntries(Object.entries(m).map(([name, t]) => [name, tone(t)])),
+    'ink-soft': tone(soft), 'on-accent': tone(onAccent), link: tone(link ?? m.accent), ...(glow ? { glow: tone(glow) } : {}),
+    'sheet-inset': tone([m.sheet[0] + (night ? .04 : -.03), m.sheet[1]]),
+    // A warning, and the one thing that needs attention, keep their meaning in every color.
+    danger: tone([m.board[0] > .6 ? Math.min(.46, m.board[0] - .45) : .82, .16], 27),
+    signal: tone([night ? .7 : .58, .2], hue ?? COLORS.red),
+    ...Object.fromEntries([35, 92, 145, 222, 290, 348].map((h, i) => [`c${i + 1}`, tone(six, h)])),
+  };
+}
+
+const values = (colors: Record<string, string>) => Object.entries(colors).map(([name, value]) => `--${name}:${value}`).join(';');
+
+/**
+ * All the CSS that goes on top of `theme.css`. For the real app, the font is imported from the kit, because an app may
+ * not bring its own.
+ */
+export async function dressed({ css = '' }: { css?: string }, look: Look, forApp = false): Promise<string> {
+  const { corner, font, text, css: character }: Theme = THEMES[look.theme];
+  const face = !font ? '' : forApp ? `@import './kit/font-${font}.css';\n` : await readFile(join(KIT_FOLDER, `font-${font}.css`), 'utf8');
+  const parts = (await readFile(join(import.meta.dirname, 'parts.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\/\n?/g, '');
+  const rules = `:root{${values(paint(look, 'light'))};--corner:${corner}px;--corner-card:${corner}px${text ? `;--text-font:'${text}','Noto Sans',sans-serif` : ''}}
+@media (prefers-color-scheme:dark){:root{${values(paint(look, 'dark'))}}}
+${parts}${character}\n${css}\n`;
+  // In the real app these rules win over the kit's, and whatever the app adds wins over them. The order has to be named
+  // here, because this file is read before the kit's own.
+  return (forApp ? '@layer theme, base, components, utilities;\n' : '') + face + (forApp ? `@layer components{\n${rules.replace(/\/\*[\s\S]*?\*\//g, '')}}\n` : rules);
 }

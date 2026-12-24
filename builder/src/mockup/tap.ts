@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanMarkup } from '../browser/markup.ts';
 import { BASE, KIT_FOLDER } from '../browser/pictures.ts';
-import { dressed, type LookName } from './looks.ts';
+import { dressed } from './looks.ts';
 import type { Mockup } from './mockup.ts';
 
 /**
@@ -60,23 +60,27 @@ const TAP = `(() => {
   go(shown.has(asked) ? asked : screens[0].id);
 })();`;
 
-/** Says in words what the blue lines mean. It comes last and is marked important, so a mockup's own CSS can't hide it. */
-const LABEL = '#draft{all:initial!important;position:absolute!important;top:6px!important;right:12px!important;font:600 13px/18px var(--text-font)!important;color:var(--ink)!important}@media (min-width:600px){#draft{right:calc(50% - 194px)!important}}';
-
 const hash = (text: string) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 
 /**
  * One file with a mockup that can be tapped. Its rules allow only the script above, by its hash, and no network. So
  * nothing the AI wrote can run, load or send anything. The rules don't cover links, so the script leaves their addresses out.
  */
-export async function tappable({ name, screens, css, style: special }: Pick<Mockup, 'name' | 'screens' | 'css' | 'style'>, look?: LookName): Promise<string> {
-  const [clothes, theme, font] = await Promise.all([dressed({ css, style: special }, look), readFile(join(KIT_FOLDER, 'theme.css'), 'utf8'), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'), 'base64')]);
+export async function tappable({ name, look, screens, css }: Pick<Mockup, 'name' | 'look' | 'screens' | 'css'>): Promise<string> {
+  const [clothes, theme] = await Promise.all([dressed({ css }, look), readFile(join(KIT_FOLDER, 'theme.css'), 'utf8')]);
   // "<" can't end the element early this way, and JSON reads it the same.
   const data = JSON.stringify({ screens }).replaceAll('<', '\\u003c');
-  const style = (text: string) => `<style>${text.replaceAll('</', '<\\/')}</style>`;
+  const style = async (text: string) => `<style>${(await withFonts(text)).replaceAll('</', '<\\/')}</style>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hash(TAP)}; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width"><title>${look ? '' : 'Draft: '}${name.replace(/[&<>]/g, '')}</title>
-${style(theme.replace('./instrument-sans.woff2', `data:font/woff2;base64,${font}`))}${style(`${BASE}@media (min-width:600px){body{max-width:412px;margin:0 auto!important}}\n${clothes}`)}${look ? '' : style(LABEL)}</head>
-<body>${look ? '' : '<aside id="draft">Draft</aside>'}<script type="application/json" id="mockup">${data}</script><script>${TAP}</script></body></html>`;
+<meta name="viewport" content="width=device-width"><title>${name.replace(/[&<>]/g, '')}</title>
+${await style(theme)}${await style(`${BASE}@media (min-width:600px){body{max-width:412px;margin:0 auto!important}}\n${clothes}`)}</head>
+<body><script type="application/json" id="mockup">${data}</script><script>${TAP}</script></body></html>`;
+}
+
+/** Only our own fonts can be named this way. */
+async function withFonts(css: string): Promise<string> {
+  const names = new Set([...css.matchAll(/url\('\.\/([a-z-]+\.woff2)'\)/g)].map((m) => m[1]!));
+  for (const name of names) css = css.replaceAll(`./${name}`, `data:font/woff2;base64,${await readFile(join(KIT_FOLDER, name), 'base64')}`);
+  return css;
 }

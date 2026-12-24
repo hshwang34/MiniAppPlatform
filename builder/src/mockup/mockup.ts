@@ -1,7 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
 import { planShape, type Plan } from '../plan.ts';
-import { dressed, LOOKS, type LookName } from './looks.ts';
+import { COLORS, dressed, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
 /** One screen of a mockup. `data-go="id"` on anything in it leads to another screen. An `id` makes it a part that can be changed alone. */
 const screen = z.strictObject({
@@ -9,8 +9,9 @@ const screen = z.strictObject({
   title: z.string().min(1).max(40),
   html: z.string().min(1).max(20_000).describe('The content of the page body, with realistic example text.'),
 });
-const css = z.string().max(20_000).describe('Only for an arrangement the ready-made classes can\'t do. No colors or fonts. Shared by all screens.');
-const style = z.string().max(20_000).describe('Only when they ask for a special look. It is not shown on a blue draft.');
+const css = z.string().max(20_000).describe('Only for what the theme and the ready-made classes can\'t do. Shared by all screens.');
+const theme = z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]);
+const color = z.enum(Object.keys(COLORS) as [ColorName, ...ColorName[]]).optional().describe('Leave it out for the color the theme comes with.');
 const name = z.string().min(1).max(40).describe('Two or three plain words, such as "Year first".');
 const description = z.string().min(1).max(300).describe('What is special about it as it is now, with one honest drawback.');
 const say = z.string().min(1).max(400).describe('One or two short sentences to the person.');
@@ -21,11 +22,49 @@ const app = z.strictObject({
   assumptions: planShape.shape.assumptions.describe('They become the lines a1, a2 and so on.'),
 }).describe('What the whole app will do.');
 
+/** What the designer must know before a build. The person sees this list fill up. */
+export const ABOUT = { for: 'What it\'s for', moment: 'When you use it', does: 'What you do in it', keeps: 'What it remembers', feel: 'How it feels' } as const;
+export type About = keyof typeof ABOUT;
+export type Brief = Partial<Record<About, { text: string; guess?: boolean }>>;
+const learned = z.array(z.strictObject({
+  about: z.enum(Object.keys(ABOUT) as [About, ...About[]]),
+  text: z.string().min(1).max(160).describe('One short line in plain words, such as "In bed, before sleeping".'),
+  guess: z.boolean().optional().describe('True when they didn\'t say it and you filled it in.'),
+})).max(5).describe('What is new or different since you last wrote it down. Leave out what stayed the same.');
+
+const question = z.strictObject({
+  question: z.string().min(1).max(160).describe('One question, in everyday words, about one thing.'),
+  options: z.array(z.strictObject({ label: z.string().min(1).max(40), detail: z.string().max(90).optional().describe('What that would mean for the app.') })).min(2).max(4)
+    .describe('Real alternatives that lead to different apps, the likeliest first. They can also type their own answer or let you choose, so don\'t add those.'),
+  several: z.boolean().optional().describe('True if more than one can be picked.'),
+});
+export type Question = z.infer<typeof question>;
+export const askShape = question.extend({ learned: learned.optional() });
+
+export const looksShape = z.strictObject({
+  say: say.describe('One short sentence that asks how it should feel.'),
+  looks: z.array(z.strictObject({ theme, color, why: z.string().min(1).max(80).describe('How this app would feel in it, in a few words. Not the name of the theme.') })).min(2).max(4),
+  sample: z.strictObject({ title: z.string().min(1).max(30), label: z.string().min(1).max(40), value: z.string().min(1).max(14), button: z.string().min(1).max(24) })
+    .describe('Real words from this app: its title, what its most important thing is called, that thing, and its main button.'),
+  learned: learned.optional(),
+});
+export interface Offer { looks: { look: Look; why: string }[]; sample: z.infer<typeof looksShape>['sample'] }
+
+export const buildShape = z.strictObject({
+  say: say.describe('One or two short sentences that sum up what they are about to get.'),
+  changes: z.array(z.string().min(1).max(200)).max(10).optional().describe('Only when the real app exists: everything that will be different in it, each in one short sentence.'),
+  learned: learned.optional(),
+});
+
+const next = question.optional().describe('The most useful thing to settle next. Leave it out when nothing important is open.');
+
 // The order matters. Models write fields in this order, and a draft is shown as soon as its drawing is whole.
 export const showShape = z.strictObject({
   say,
-  mockups: z.array(z.strictObject({ name, screens: z.array(screen).min(1).max(5), css: css.optional(), style: style.optional(), description })).min(1).max(3),
+  mockups: z.array(z.strictObject({ name, theme, color, screens: z.array(screen).min(1).max(5), css: css.optional(), description })).min(1).max(3),
   app,
+  next,
+  learned: learned.optional(),
 });
 
 const step = z.strictObject({
@@ -41,7 +80,8 @@ const drawing = {
   addScreens: z.array(screen).max(4).optional(),
   removeScreens: z.array(z.string()).max(4).optional(),
   css: css.optional().describe('Rules to add. They win over earlier ones, so never repeat what is there.'),
-  style: style.optional().describe('Rules to add for a special look they asked for. They win over earlier ones.'),
+  theme: theme.optional().describe('Only when it should wear another theme.'),
+  color: color.describe('Only when it should have another color.'),
 };
 
 export const changeShape = z.strictObject({
@@ -54,6 +94,8 @@ export const changeShape = z.strictObject({
     line: z.string().describe('"summary", a line such as "s3" or "a1", "new-statement" or "new-assumption".'),
     text: z.string().max(600).describe('The whole new line. Empty removes it.'),
   })).max(20).optional().describe('Only the lines about the app that are different now. Leave it out if what the app does stays the same.'),
+  next,
+  learned: learned.optional(),
 });
 /** The part of a change that can be drawn before the rest has arrived. */
 export const drawingShape = z.object(drawing);
@@ -66,13 +108,12 @@ export interface Mockup {
   name: string;
   description: string;
   screens: Screen[];
-  /** How things are arranged. Always shown. */
+  look: Look;
+  /** What the look can't do. */
   css?: string;
-  /** A special look someone asked for. A blue draft leaves it out. */
-  style?: string;
 }
 
-/** One step of the conversation. A version never changes, so going back is only looking at an older one. */
+/** One step of the conversation. Only its look can change, so going back is only looking at an older one. */
 export interface Version extends Mockup {
   id: string;
   /** The version it was made from. */
@@ -83,7 +124,7 @@ export interface Version extends Mockup {
 }
 
 /** Applies a change, or says what is wrong with it. Everything it doesn't name stays exactly as it was. */
-export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, style }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines'>): Mockup | string[] {
+export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'next' | 'learned'>): Mockup | string[] {
   const screens = new Map(base.screens.map((s) => [s.id, s]));
   const problems: string[] = [];
   for (const [i, step] of parts.entries()) {
@@ -94,11 +135,10 @@ export function change(base: Mockup, { name = base.name, description, parts = []
   }
   for (const id of removeScreens) if (!screens.delete(id)) problems.push(`There is no screen "${id}" to remove.`);
   if (problems.length) return problems;
-  const all = { css: joined(base.css, css), style: joined(base.style, style) };
-  return { name, description, screens: [...screens.values(), ...addScreens], ...(all.css ? { css: all.css } : {}), ...(all.style ? { style: all.style } : {}) };
+  const all = [base.css, css].filter(Boolean).join('\n');
+  const look = theme ? lookOf(theme, color) : { ...base.look, ...(color ? { color } : {}) };
+  return { name, description, look, screens: [...screens.values(), ...addScreens], ...(all ? { css: all } : {}) };
 }
-
-const joined = (old = '', more = '') => [old, more].filter(Boolean).join('\n');
 
 function place(html: string, { screen, part, do: how, html: text = '' }: z.infer<typeof step>): { html: string } | { problem: string } {
   const found: DefaultTreeAdapterTypes.Element[] = [];
@@ -150,33 +190,41 @@ export function changeLines(old: App, lines: { line: string; text: string }[]): 
 }
 
 /** Mistakes that can be found without drawing anything. */
-export function mistakes({ screens, css = '', style = '' }: Pick<Mockup, 'screens' | 'css' | 'style'>): string[] {
+export function mistakes({ screens, css = '' }: Pick<Mockup, 'screens' | 'css'>): string[] {
   const ids = screens.map((s) => s.id);
   return [
     ...(screens.length ? [] : ['A mockup needs a screen.']),
     ...(screens.length > 6 ? ['A mockup has at most 6 screens.'] : []),
-    ...(css.length > 20_000 || style.length > 20_000 || screens.some((s) => s.html.length > 20_000) ? ['A screen or the CSS is longer than 20,000 characters.'] : []),
+    ...(css.length > 20_000 || screens.some((s) => s.html.length > 20_000) ? ['A screen or the CSS is longer than 20,000 characters.'] : []),
     ...(new Set(ids).size < ids.length ? ['Give each screen its own id.'] : []),
   ];
 }
 
 /** Everything about one version, as the AI reads it. */
-export function copy({ id, name, description, screens, css, style, app }: Version): string {
+export function copy({ id, name, description, look, screens, css, app }: Version): string {
   return [
-    `${id}, "${name}": ${description}`,
+    `${id}, "${name}": ${description}\nTheme "${look.theme}", color "${look.color}".`,
     ...screens.map((s) => `Screen "${s.id}", titled "${s.title}":\n${s.html}`),
-    ...(css ? [`css:\n${css}`] : []), ...(style ? [`style:\n${style}`] : []),
+    ...(css ? [`css:\n${css}`] : []),
     `The app:\n${[{ id: 'summary', text: app.summary }, ...app.statements, ...app.assumptions].map((l) => `${l.id}: ${l.text}`).join('\n')}`,
   ].join('\n\n');
 }
 
 /** What the person agreed to, in the form that a full build starts from. */
-export interface Approved { plan: Plan; layout: { name: string; description: string; html: string; css: string } }
+export interface Approved {
+  plan: Plan;
+  layout: { name: string; description: string; html: string; css: string };
+  /** The whole design as a file for the real app, so nobody has to draw it again from a description. */
+  design: string;
+}
 
-export async function approved(version: Version, look: LookName = 'plain'): Promise<Approved> {
+export async function approved(version: Version, brief: Brief): Promise<Approved> {
   const html = version.screens.map((s) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${s.html}`).join('\n\n');
+  const app = plain(version.app);
+  const guesses = (Object.entries(brief) as [About, { text: string; guess?: boolean }][]).filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`);
   return {
-    plan: { decision: 'build', ...plain(version.app) },
-    layout: { name: version.name, description: `${version.description} They chose the look "${LOOKS[look].name}".`, html, css: await dressed(version, look) },
+    plan: { decision: 'build', ...app, assumptions: [...app.assumptions, ...guesses].slice(0, 8) },
+    layout: { name: version.name, description: `${version.description} All of its CSS is in src/design.css already.`, html, css: '' },
+    design: await dressed(version, version.look, true),
   };
 }

@@ -1,14 +1,22 @@
 /* The ready-made parts of a mockup. The AI only names them, so it writes less and every mockup can wear any look. */
-:root{--link:var(--accent);--c1:#F2C6B6;--c2:#F1DD9A;--c3:#BFDDB4;--c4:#AFD7E3;--c5:#C9C4EC;--c6:#E9BFD8}
-@media (prefers-color-scheme:dark){:root{--c1:#7A3F2C;--c2:#6B5716;--c3:#39602C;--c4:#1F5A6B;--c5:#4A4387;--c6:#73395A}}
-body{padding:26px 20px;font-size:17px;line-height:1.4}
+body{padding:calc(26px + env(safe-area-inset-top,0px)) 20px calc(26px + env(safe-area-inset-bottom,0px));font-size:17px;line-height:1.4}
 body:has(>.bar),main:has(>.bar){padding-bottom:140px}
-h1{margin:0 0 20px;font-size:28px;line-height:1.15;font-weight:600}
+h1{margin:0 0 20px;font-size:28px;line-height:1.15;font-weight:600;text-wrap:balance}
 h2{margin:28px 0 10px;font-size:20px;line-height:1.25;font-weight:600}
 p{margin:0 0 12px}p:last-child{margin-bottom:0}
 ul,ol{margin:0 0 14px;padding:0;list-style:none}
 .soft{color:var(--ink-soft);font-size:15px}
-.big{font-size:30px;line-height:1.2;font-weight:600}
+.big{display:block;font-size:var(--big,30px);line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.big.word{font-size:min(var(--big,30px),13vw)}
+/* The one thing a screen is about. It takes the room that is left, so nothing huddles at the top. */
+:has(>.hero):not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - 52px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+body:has(>.hero){min-height:100dvh}
+:has(>.hero)>:is(.back,.quiet){align-self:start}
+.hero{flex:1 0 auto;display:grid;align-content:center;gap:10px;padding:12px 0 28px;container-type:inline-size}
+.hero>*{margin:0}
+.hero .big{font-size:min(calc(var(--big,30px)*3),36cqi);line-height:1}
+.hero .big.word{font-size:min(calc(var(--big,30px)*1.5),17cqi)}
+.mark{font-weight:600}.mark::before{content:"";display:inline-block;width:.6em;height:.6em;margin-right:.45em;border-radius:50%;background:var(--signal)}
 button,select,input,textarea{font:inherit;color:inherit}
 button{min-height:48px;padding:0 18px;border:1px solid var(--control);border-radius:var(--corner);background:var(--sheet);font-weight:500;cursor:pointer}
 .main,.wide{width:100%}
@@ -37,5 +45,8 @@ label:has(>[type=checkbox],>[type=radio]){display:flex;align-items:center;gap:12
 .seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .square{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:min(var(--corner),12px)}
 .c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.c4{background:var(--c4)}.c5{background:var(--c5)}.c6{background:var(--c6)}
-.picture{display:grid;place-items:center;min-height:140px;margin:0 0 14px;border:1px dashed var(--control);border-radius:var(--corner-card);color:var(--ink-soft)}
+p:is(.c1,.c2,.c3,.c4,.c5,.c6),:is(b,span,small):is(.c1,.c2,.c3,.c4,.c5,.c6){width:fit-content;padding:2px 9px;border-radius:min(var(--corner),8px)}
+.picture{display:grid;place-items:center;gap:8px;margin:0 0 14px;color:var(--ink-soft);text-align:center}
+.picture svg{width:100%;height:auto;max-height:280px;color:var(--ink)}
+.hero .picture svg{max-height:46dvh}.hero:has(>.picture){justify-items:center;text-align:center}.hero>.picture{width:100%}
 .bar{position:fixed;bottom:0;left:50%;display:grid;gap:4px;width:100%;max-width:412px;padding:12px 20px 18px;background:var(--board);translate:-50%}

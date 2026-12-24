@@ -512,7 +512,7 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     said.length > 1 ? `The person said, in this order:\n${said.map((text, i) => `${i + 1}. ${text}`).join('\n')}` : said[0] ?? '',
     photos ? `They added ${Math.min(photos, MAX_PHOTOS)} photos.` : '',
     work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
-    layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}\n\nCSS:\n${layout.css}` : '',
+    layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
   ].filter(Boolean).join('\n\n');

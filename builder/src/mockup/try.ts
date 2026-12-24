@@ -4,12 +4,13 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { Ai } from '../ai/ai.ts';
 import { MockupChat, type Preview } from './chat.ts';
+import { designerRules, THEMES } from './looks.ts';
 import { tappable } from './tap.ts';
 
 const HELP = `Describe an app, then say what to change. Each round costs money with your own AI key.
 
   /look v2        Go back to a version, or pick one
-  /wear citrus    Try on a look: plain, market, citrus or plum. /wear alone is a blue draft again. Free
+  /wear soft pink Put on another theme and color. Free
   /models [word]  List the models your keys can use
   /model <id>     Go on with another model
   /submit         Agree to the version you are looking at. It is saved, but not built yet
@@ -24,7 +25,7 @@ try {
   const file = join(folder, 'conversation.json');
   const saved = values.folder ? await readFile(file, 'utf8') : undefined;
   if (!saved && !values.model) throw new Error(`Choose a model, such as: npm run mockup -- --model ${ai.choices()[0]?.id}`);
-  const chat = new MockupChat({ ai, model: values.model ?? '', limitUsd, saved, instructions: await readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8') });
+  const chat = new MockupChat({ ai, model: values.model ?? '', limitUsd, saved, instructions: await designerRules() });
   if (saved && values.model) chat.use(values.model);
   await mkdir(folder, { recursive: true, mode: 0o700 });
   console.log(`${HELP}\n\nModel: ${chat.model}. Limit: $${limitUsd}.`);
@@ -32,7 +33,7 @@ try {
   // One at a time, so that an early draft never lands on top of a finished one.
   let writing = Promise.resolve();
   const draw = (v: Omit<Preview, 'say'>) => {
-    writing = writing.catch(() => {}).then(async () => writeFile(join(folder, `${v.id}.html`), await tappable(v, chat.wearing), { mode: 0o600 }));
+    writing = writing.catch(() => {}).then(async () => writeFile(join(folder, `${v.id}.html`), await tappable(v), { mode: 0o600 }));
     return writing.then(() => console.log(`      ${join(folder, `${v.id}.html`)}`));
   };
 
@@ -49,8 +50,9 @@ try {
       if (command === '/quit') break;
       else if (command === '/look') console.log(`Looking at ${chat.look(rest).name}.`);
       else if (command === '/wear') {
-        chat.wear(rest || undefined);
-        if (chat.current) await draw(chat.current);
+        const [theme = '', color = THEMES[theme as keyof typeof THEMES]?.color ?? ''] = rest.split(' ');
+        chat.wear(chat.current?.id ?? '', { theme, color });
+        await draw(chat.current!);
       } else if (command === '/models') console.log(ai.choices().filter((c) => c.id.includes(rest)).map((c) => c.id).join('\n'));
       else if (command === '/model') { chat.use(rest); console.log(`Now using ${chat.model}.`); }
       else if (command === '/submit') {
@@ -72,6 +74,8 @@ try {
         });
         running = undefined;
         if (!round.versions.length) console.log(`\n${round.text}`);
+        for (const l of round.looks?.looks ?? []) console.log(`  - ${THEMES[l.look.theme].name} in ${l.look.color}: ${l.why}`);
+        if (round.ask) console.log(`\n${round.ask.question}\n${round.ask.options.map((o) => `  - ${o.label}${o.detail ? `: ${o.detail}` : ''}`).join('\n')}`);
         for (const v of round.versions) {
           console.log(`  ${v.id}  ${v.name}: ${v.description}`);
           await draw(v);

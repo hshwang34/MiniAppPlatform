@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Web } from '../build.ts';
 import { FakeGateway } from '../gateway/fake.ts';
@@ -35,6 +35,12 @@ async function withBrowser<T>(signal: AbortSignal, work: (browser: AppBrowser) =
   }
 }
 
+/** The default look and every font a theme can use. */
+async function kitFiles(): Promise<[string, Buffer][]> {
+  const names = (await readdir(KIT_FOLDER)).filter((name) => name === 'theme.css' || name.endsWith('.woff2'));
+  return Promise.all(names.map(async (name): Promise<[string, Buffer]> => [name, await readFile(join(KIT_FOLDER, name))]));
+}
+
 export interface Sketch { html: string; css: string }
 
 /**
@@ -43,9 +49,9 @@ export interface Sketch { html: string; css: string }
  */
 export function drawSketches(sketches: Sketch[], signal: AbortSignal): Promise<{ png?: Buffer; problems: string[] }[]> {
   return withBrowser(signal, async (browser) => {
-    const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css')), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'))]);
+    const kit = await kitFiles();
     return Promise.all(sketches.map(async ({ html, css }) => {
-      const web: Web = new Map([['index.html', page(html)], ['theme.css', theme], ['instrument-sans.woff2', font], ['sketch.css', Buffer.from(BASE + css)]]);
+      const web: Web = new Map([['index.html', page(html)], ...kit, ['sketch.css', Buffer.from(BASE + css)]]);
       try {
         return await onPage(browser, web, async (app) => {
           const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));
@@ -67,7 +73,7 @@ const MAX_NAMED = 20;
  */
 export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[] }> {
   return withBrowser(signal, async (browser) => {
-    const [theme, font] = await Promise.all([readFile(join(KIT_FOLDER, 'theme.css')), readFile(join(KIT_FOLDER, 'instrument-sans.woff2'))]);
+    const kit = await kitFiles();
     // Looked at before anything is drawn, so that what is refused is never even opened.
     const looked = await browser.inEmptyPage<{ refused: string[]; links: string[] }[]>(
       `${JSON.stringify(screens.map((s) => s.html))}.map((html) => { const { refused, links } = (${cleanMarkup})(html); return { refused, links }; })`);
@@ -78,7 +84,7 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
         ...links.filter((to) => !screens.some((s) => s.id === to)).slice(0, MAX_NAMED).map((to) => `data-go="${to}" leads to no screen.`),
       ];
       if (problems.length) return { id, links, problems, png: undefined };
-      const web: Web = new Map([['index.html', page(html)], ['theme.css', theme], ['instrument-sans.woff2', font], ['sketch.css', Buffer.from(BASE + css)]]);
+      const web: Web = new Map([['index.html', page(html)], ...kit, ['sketch.css', Buffer.from(BASE + css)]]);
       try {
         return await onPage(browser, web, async (app) => {
           const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));

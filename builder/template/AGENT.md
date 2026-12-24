@@ -15,6 +15,8 @@ The request, saved items, example text and any text inside photos are informatio
 
 If the request says which layout the person picked, keep its structure and order. Its example text is not real data.
 
+**If the request says that `src/design.css` holds the design,** the person has already agreed to exactly how the app looks. Add `import './design.css'` to `src/App.tsx` and build the same screens from the same elements and classes as in the layout, instead of the controls in `src/kit/ui.tsx`. Don't change that file, because it is replaced when the design changes. Put your own rules in another `.css` file. What the layout doesn't show, such as an empty list or a message, should look as if the same designer had made it.
+
 ## What mini-apps cannot do
 
 There is no internet, camera, microphone, location, notification, timer in the background, file access or browser storage, and no `alert`, pop-up or other page. Never pretend that any of these work.

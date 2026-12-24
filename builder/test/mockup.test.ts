@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { Ai } from '../src/ai/ai.ts';
 import { MockupChat, MOCKUP_LIMITS, type Preview } from '../src/mockup/chat.ts';
 import { change, changeLines, numbered, type Mockup } from '../src/mockup/mockup.ts';
-import { dressed, LOOKS } from '../src/mockup/looks.ts';
+import { paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
@@ -15,7 +15,12 @@ import { planTool } from '../src/plan.ts';
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
 const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
 const DAY = { id: 'day', title: 'Day', html: '<h1>Today</h1><label><input type="checkbox"> Calm</label><button data-go="year">Back</button>' };
-const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, description: 'Different.', screens, css: 'h1{color:var(--accent)}' });
+const LOOK = { theme: 'soft', color: 'green' } as const;
+const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, ...LOOK, description: 'Different.', screens, css: 'h1{color:var(--accent)}' });
+const kept = (name: string) => { const { theme: _, color: __, ...m } = mockup(name); return { ...m, look: LOOK }; };
+const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
+const LEARNED = [{ about: 'for', text: 'To see a year of moods.' }, { about: 'moment', text: 'In bed.', guess: true }, { about: 'does', text: 'Pick one mood.' }, { about: 'keeps', text: 'A mood for each day.' }, { about: 'feel', text: 'Soft and green.' }];
+const OPTIONS = [{ label: 'Just me' }, { label: 'My family', detail: 'Everyone has a color' }];
 const show = (...mockups: object[]) => fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'Two ideas.', mockups, app: APP } as never)], { stopReason: 'toolUse' });
 const edit = (from: string, more: object = {}) => fauxAssistantMessage([fauxToolCall('change_mockup', {
   from, say: 'Calmer now.', parts: [{ screen: 'year', part: 'title', do: 'replace', html: '<h1 id="title">Calm year</h1>' }], description: 'Softer.', ...more } as never)], { stopReason: 'toolUse' });
@@ -138,7 +143,7 @@ test('submitting gives a full build the agreed plan and every screen', async () 
 
 test('a change touches one part and nothing else', () => {
   const html = '<h1 id="t">A &amp; B</h1>\n<ul id="l"><li id="one">1<li id="two">2</ul><input id="i" value="x"><p>End</p>';
-  const base: Mockup = { ...mockup('One', [{ ...YEAR, html }, DAY]), css: '.a{top:0}' };
+  const base: Mockup = { ...kept('One'), screens: [{ ...YEAR, html }, DAY], css: '.a{top:0}' };
   const after = (...parts: object[]) => {
     const next = change(base, { description: 'New.', parts: parts.map((p) => ({ screen: 'year', ...p })) as never });
     return Array.isArray(next) ? next : next.screens[0]!.html;
@@ -181,7 +186,6 @@ test('a draft is seen while it is still being written', async () => {
 });
 
 test('a half-written draft is never seen, whatever order the AI writes in', async () => {
-  const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
   const { chat } = start([
     call('show_mockups', { say: 'One.', app: APP, mockups: [mockup('One')] }),
     call('change_mockup', { say: 'Done.', from: 'v1', description: 'Everything about it is new, and this is long enough to arrive in several pieces.', parts: [{ screen: 'year', part: 'title', do: 'replace', html: '<h1 id="title">A long new title</h1>' }], css: 'h1{margin:0}' }),
@@ -196,6 +200,15 @@ test('a half-written draft is never seen, whatever order the AI writes in', asyn
   seen.length = 0;
   const { versions: [v3] } = await chat.say({ text: 'z' }, { onShow: (p) => seen.push(p) });
   assert.deepEqual(seen.map((p) => p.css), [v3!.css]);
+});
+
+test('a look that is still being written, or comes last, stops nothing', async () => {
+  const { theme, color, ...rest } = mockup('One');
+  const { chat } = start([call('show_mockups', { say: 'One.', app: APP, mockups: [{ ...rest, theme: 'notebook', color }, { ...rest, name: 'Two', color, theme }] })]);
+  const seen: Preview[] = [];
+  const round = await chat.say({ text: 'x' }, { onShow: (p) => seen.push(p) });
+  assert.equal(round.outcome, 'shown');
+  for (const p of seen) assert.deepEqual(p.look, chat.versions.find((v) => v.id === p.id)!.look);
 });
 
 test('going back, or many changes, starts from a clean copy', async () => {
@@ -247,38 +260,91 @@ test('the AI can read a version that is no longer in the conversation', async ()
   assert.equal(one.state.callCount, 3);
 });
 
-test('a look dresses the draft without the AI, and the build gets it', async () => {
-  const { chat, one } = start([show({ ...mockup('One'), css: '.year{gap:2px}', style: 'h1{color:red}' }), edit('v1', { style: 'h1{letter-spacing:1px}' })]);
+test('each draft has its own look, and changing it needs no AI', async () => {
+  const { chat, one } = start([show(mockup('One'), { ...mockup('Two'), theme: 'poster', color: undefined }), edit('v2', { parts: [], theme: 'arcade' }), edit('v2')]);
   await chat.say({ text: 'x' });
-  assert.equal(chat.wearing, undefined, 'a first mockup is a blue draft');
-  const blue = await dressed(chat.current!, undefined);
-  assert.match(blue, /#1580B0/);
-  assert.match(blue, /gap:2px/);
-  assert.ok(!blue.includes('color:red'), 'a style waits for a look');
-  chat.wear('citrus');
-  assert.equal(one.state.callCount, 1);
-  const { layout } = await chat.submit();
-  assert.match(layout.css, new RegExp(LOOKS.citrus.light.accent));
-  assert.match(layout.css, /color:red/);
-  assert.ok(!layout.css.includes('#1580B0'), 'the draft style belongs to the platform');
-  assert.throws(() => chat.wear('nothing'), /no look/i);
-  chat.wear();
-  await chat.say({ text: 'Spread the title' });
-  assert.equal(chat.wearing, 'plain', 'asking for a style shows it');
+  assert.deepEqual(chat.versions.map((v) => v.look), [LOOK, { theme: 'poster', color: 'orange' }], 'a theme brings a color');
+  assert.equal((await chat.say({ text: 'Like a game' })).versions[0]!.look.theme, 'arcade');
+  chat.wear('v2', { theme: 'receipt', color: 'blue' });
+  assert.equal(one.state.callCount, 2);
+  chat.look('v2');
+  assert.deepEqual((await chat.say({ text: 'Calmer' })).versions[0]!.look, { theme: 'receipt', color: 'blue' }, 'the next draft keeps what they put on');
+  assert.throws(() => chat.wear('v2', { theme: 'nothing', color: 'blue' }), /no such look/i);
+  const { layout, design } = await chat.submit();
+  assert.ok(design.includes(paint({ theme: 'receipt', color: 'blue' }, 'light').board!) && design.includes('h1{color:var(--accent)}'));
+  assert.match(design, /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-mono\.css';/, 'the real app gets its font from the kit');
+  assert.ok(!design.includes('/*') && !design.includes('@font-face'), 'the checks refuse these in an app');
+  assert.equal(layout.css, '', 'the design is a file, so it is not told twice');
 });
 
-test('every look can be read, by day and by night', () => {
-  const light = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
-  for (const [name, look] of Object.entries(LOOKS)) {
-    for (const colors of [look.light, look.dark]) {
-      for (const [text, on] of [['ink', 'board'], ['ink', 'sheet'], ['inkSoft', 'board'], ['inkSoft', 'sheet'], ['accent', 'board'], ['accent', 'sheet'], ['onAccent', 'accent']] as const) {
-        assert.ok(contrast(colors[text], colors[on]) >= 4.5, `${name}: ${text} on ${on} is ${contrast(colors[text], colors[on]).toFixed(2)}`);
-      }
-      for (const on of ['board', 'sheet'] as const) assert.ok(contrast(colors.control, colors[on]) >= 3, `${name}: control on ${on}`);
-    }
-    assert.ok(light(look.dark.board) < light(look.light.board), name);
-  }
+test('the designer asks first, a few times at most, and the answers go along', async () => {
+  const seen: string[] = [];
+  const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { seen.push(JSON.stringify(context.messages.at(-1))); return step; };
+  const ask = (question: string) => call('ask', { question, options: OPTIONS, learned: LEARNED.slice(0, 1) });
+  const { chat } = start([ask('Who is it for?'), keep(ask('When?')), keep(ask('What else?')), keep(ask('One more?')), keep(show(mockup('One')))]);
+  const first = await chat.say({ text: 'A mood thing' });
+  assert.deepEqual([first.outcome, first.ask?.question, first.ask?.options], ['asked', 'Who is it for?', OPTIONS]);
+  assert.deepEqual(chat.brief, { for: { text: 'To see a year of moods.' } });
+  assert.deepEqual(chat.missing, ['moment', 'does', 'keeps', 'feel']);
+  await chat.say({ text: 'Just me' });
+  assert.match(seen[0]!, /don't know yet: .*When you use it/);
+  await chat.say({ text: 'At night' });
+  assert.equal((await chat.say({ text: 'Nothing' })).outcome, 'shown', 'the fourth question is refused');
+  assert.match(seen[3]!, /[Ss]how/);
+  assert.deepEqual(chat.said, ['A mood thing', 'After the question “Who is it for?”: Just me', 'After the question “When?”: At night', 'After the question “What else?”: Nothing']);
+  const again = new MockupChat({ ai: start([]).ai, model: 'one/m', instructions: 'Rules.', saved: chat.save() });
+  assert.deepEqual([again.brief, again.said], [chat.brief, chat.said]);
+});
+
+test('looks are offered on a sample of their own app', async () => {
+  const { chat } = start([call('offer_looks', { say: 'How should it feel?', looks: [{ theme: 'soft', color: 'green', why: 'Kind.' }, { theme: 'signal', why: 'Quick.' }], sample: { title: 'My year', label: 'Today', value: 'Calm', button: 'Add a mood' } })]);
+  const round = await chat.say({ text: 'A mood a day' });
+  assert.equal(round.outcome, 'looks');
+  assert.deepEqual(round.looks!.looks.map((l) => l.look), [LOOK, { theme: 'signal', color: 'red' }]);
+  assert.equal(round.looks!.sample.value, 'Calm');
+});
+
+test('a draft can come with the next question', async () => {
+  const { chat } = start([fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'One.', mockups: [mockup('One')], app: APP, next: { question: 'Who is it for?', options: OPTIONS } } as never)], { stopReason: 'toolUse' })]);
+  const round = await chat.say({ text: 'x' });
+  assert.deepEqual([round.outcome, round.ask?.question], ['shown', 'Who is it for?']);
+});
+
+test('nothing is ready to build before the designer knows enough', async () => {
+  const problems: string[] = [];
+  const next = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return step; };
+  const ready = (more: object = {}) => call('propose_build', { say: 'Good to go?', ...more });
+  const { chat } = start([
+    ready(), next(show(mockup('One'))), ready({ learned: LEARNED.slice(0, 3) }), next(ready({ learned: LEARNED })),
+    ready(), next(ready({ changes: ['The title is calmer.'] })),
+  ]);
+  assert.equal((await chat.say({ text: 'Build it' })).outcome, 'shown');
+  assert.match(problems[0]!, /no mockup/i);
+  const round = await chat.say({ text: 'Good to go?' });
+  assert.match(problems[1]!, /What it remembers/);
+  assert.equal(round.outcome, 'ready');
+  assert.equal(round.versions.length, 0);
+  assert.equal(chat.missing.length, 0);
+
+  // After the build, the same conversation goes on.
+  const { plan } = await chat.submit();
+  assert.deepEqual(plan.assumptions, ['The week starts on Monday.', 'When you use it: In bed.'], 'the person agrees to every guess');
+  chat.delivered(1, 'v1');
+  assert.deepEqual(chat.said, [], 'a later build hears only what is new');
+  const change = await chat.say({ text: 'A calmer title' });
+  assert.match(problems[2]!, /changes/);
+  assert.deepEqual([change.outcome, change.changes], ['ready', ['The title is calmer.']]);
+  assert.deepEqual(chat.said, ['A calmer title']);
+});
+
+test('the designer knows about the real app', async () => {
+  let sent = '';
+  const { chat } = start([show(mockup('One')), (context) => { sent = JSON.stringify(context.messages.at(-1)); return edit('v1'); }]);
+  await chat.say({ text: 'x' });
+  chat.delivered(2, 'v1');
+  await chat.say({ text: 'The total is wrong', usingApp: true });
+  assert.match(sent, /version 2, was made from v1/);
+  assert.match(sent, /using the real app/);
 });
 
 test('a mockup can be tapped through, and nothing in it can run or load', async (t) => {
@@ -296,7 +362,7 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   const shadows = '<img name="body"><img name="addEventListener"><form name="createElement"><input name="attributes"></form>'
     + `<svg width="200" height="60"><defs><a id="l" href="http://127.0.0.1:${(server.address() as AddressInfo).port}/"><text y="30">Hidden</text></a></defs><use href="#l"/></svg>`;
   page.setDefaultTimeout(3000);
-  await page.setContent(await tappable(mockup('One', [{ ...YEAR, html: YEAR.html + shadows }, { ...DAY, html: DAY.html + link + hostile }])));
+  await page.setContent(await tappable({ ...kept('One'), screens: [{ ...YEAR, html: YEAR.html + shadows }, { ...DAY, html: DAY.html + link + hostile }] }));
   assert.equal(await page.locator('[href], use, form, [name]:not(meta)').count(), 0);
   assert.equal(await page.locator('h1:visible').innerText(), 'My year');
   await page.getByText('Today').first().click();
@@ -310,13 +376,6 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   assert.equal(await page.locator('h1:visible').innerText(), 'Today', 'a link leads nowhere');
   assert.equal(await page.evaluate(() => (window as { bad?: number }).bad), undefined);
   assert.equal(asked, 0);
-
-  const hiding = { ...mockup('One'), css: 'aside{display:none!important}#draft{opacity:0!important}' };
-  await page.setContent(await tappable(hiding));
-  assert.ok(await page.getByText('Draft', { exact: true }).isVisible(), 'a draft says so in words');
-  assert.equal(await page.locator('#draft').evaluate((e) => getComputedStyle(e).opacity), '1');
-  await page.setContent(await tappable(hiding, 'market'));
-  assert.equal(await page.getByText('Draft', { exact: true }).count(), 0);
 });
 
 test('only known elements and attributes are accepted, whatever tricks surround them', async () => {
