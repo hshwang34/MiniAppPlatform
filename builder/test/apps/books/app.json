@@ -4,148 +4,40 @@
   "recordsReason": "To keep your list of books",
   "dataTypes": [
     {
-      "name": "book",
-      "title": "Book",
-      "basicTools": [
-        "find",
-        "change",
-        "delete"
-      ],
-      "schema": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "title",
-          "added",
-          "status"
-        ],
-        "properties": {
-          "title": {
-            "type": "string",
-            "title": "Title",
-            "minLength": 1,
-            "maxLength": 200
-          },
-          "added": {
-            "type": "string",
-            "title": "Added",
-            "format": "date"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status",
-            "enum": [
-              "want",
-              "reading",
-              "done"
-            ]
-          }
-        }
-      },
-      "alsoCalled": [
-        "novel",
-        "reading list"
-      ],
+      "name": "book", "alsoCalled": ["novel", "reading list"],
       "search": {
-        "find": {
-          "when": "Looking up which books are on the shelf.",
-          "asks": [
-            "Which books am I reading?",
-            "Show my reading list",
-            "Is Night Trains on my shelf?"
-          ]
-        },
-        "change": {
-          "when": "Marking a book as started or finished, or fixing its title.",
-          "asks": [
-            "I finished the moss book",
-            "Mark Night Trains as done",
-            "Rename a book on my shelf"
-          ]
-        },
-        "delete": {
-          "when": "Taking a book off the shelf.",
-          "asks": [
-            "Remove the moss book from my shelf",
-            "Delete a book I won't read",
-            "Take Night Trains off my list"
-          ]
+        "find": {"when": "Looking up which books are on the shelf.", "asks": ["Which books am I reading?", "Show my reading list", "Is Night Trains on my shelf?"]},
+        "change": {"when": "Marking a book as started or finished, or fixing its title.", "asks": ["I finished the moss book", "Mark Night Trains as done", "Rename a book on my shelf"]},
+        "delete": {"when": "Taking a book off the shelf.", "asks": ["Remove the moss book from my shelf", "Delete a book I won't read", "Take Night Trains off my list"]}
+      },
+      "title": "Book", "basicTools": ["find", "change", "delete"],
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["title", "added", "status"],
+        "properties": {
+          "title": { "type": "string", "title": "Title", "minLength": 1, "maxLength": 200 },
+          "added": { "type": "string", "title": "Added", "format": "date" },
+          "status": { "type": "string", "title": "Status", "enum": ["want", "reading", "done"] }
         }
       }
     }
   ],
   "tools": [
-    {
-      "name": "count_books",
-      "description": "Says how many books are on the shelf, by status.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false
-      },
-      "annotations": {
-        "readOnlyHint": true
-      },
-      "search": {
-        "when": "Wanting a number of books, not their titles.",
-        "asks": [
-          "How many books have I read?",
-          "Count my books",
-          "How long is my reading list?"
-        ]
-      }
-    },
+    { "name": "count_books",
+      "search": {"when": "Wanting a number of books, not their titles.", "asks": ["How many books have I read?", "Count my books", "How long is my reading list?"]},
+      "description": "Says how many books are on the shelf, by status.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } },
     {
       "name": "add_book",
+      "search": {"when": "Putting a new book on the shelf.", "asks": ["Add Dune to my books", "I want to read a new book", "Put a book on my reading list"], "tags": ["new book"]},
       "description": "Adds a book to the shelf with today's date.",
-      "inputSchema": {
-        "type": "object",
-        "required": [
-          "title"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 200
-          }
-        }
-      },
-      "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false
-      },
-      "search": {
-        "when": "Putting a new book on the shelf.",
-        "asks": [
-          "Add Dune to my books",
-          "I want to read a new book",
-          "Put a book on my reading list"
-        ],
-        "tags": [
-          "new book"
-        ]
-      }
+      "inputSchema": { "type": "object", "required": ["title"], "additionalProperties": false, "properties": { "title": { "type": "string", "minLength": 1, "maxLength": 200 } } },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false }
     }
   ],
   "examples": {
     "book": [
-      {
-        "title": "The Long Way Home",
-        "added": "2026-07-13",
-        "status": "done"
-      },
-      {
-        "title": "A Field Guide to Moss",
-        "added": "2026-07-14",
-        "status": "want"
-      },
-      {
-        "title": "Night Trains",
-        "added": "2026-07-15",
-        "status": "reading"
-      }
+      { "title": "The Long Way Home", "added": "2026-07-13", "status": "done" },
+      { "title": "A Field Guide to Moss", "added": "2026-07-14", "status": "want" },
+      { "title": "Night Trains", "added": "2026-07-15", "status": "reading" }
     ]
   }
 }

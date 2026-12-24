@@ -288,7 +288,8 @@ export function newAppProblems(app: AppDescription): string[] {
   const { dataTypes, tools, examples } = app;
   const problems: string[] = [];
   // The assistant shows a small model only the few tools its search finds, so a new app must say how people ask for each.
-  if (!app.about?.trim()) problems.push('app.json needs "about": one sentence on what the app is for.');
+  // An app without data or tools has nothing the assistant could look for.
+  if (!app.about?.trim() && searched(app).length) problems.push('app.json needs "about": one sentence on what the app is for.');
   for (const { place, words } of searched(app)) {
     if (!words?.when?.trim() || (words.asks ?? []).length < MIN_ASKS) problems.push(`${place} needs "when" and at least ${MIN_ASKS} "asks": ways a person would ask for it.`);
   }
