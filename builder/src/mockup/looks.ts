@@ -128,20 +128,42 @@ h2{font-size:17px}.soft{font-size:14px}
   },
 } satisfies Record<string, Theme>;
 export type ThemeName = keyof typeof THEMES;
-export interface Look { theme: ThemeName; color: ColorName }
+/** `own` is a design made for one app. Its colors, letters and shapes are all in its own CSS. */
+export interface Look { theme: ThemeName | 'own'; color: ColorName }
+export const OWN: Look = { theme: 'own', color: 'gray' };
 
-/** The designer's instructions, with the themes as they are here. */
+/** The letters a design can use, by their file in the kit. The phone has these and no others. */
+export const LETTERS = { dots: 'Doto', mono: 'JetBrains Mono', pixel: 'Pixelify Sans', round: 'Nunito', serif: 'Newsreader' } as const;
+
+/** Takes away what browsers add, so that nothing in a design looks like a web page. It looks the same by day and by night. */
+const BLANK = `:root{color-scheme:light;--board:#fff;--ink:#111}
+body{padding:0;min-height:100vh}
+body>*{overflow-x:clip}
+h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote,fieldset,legend{margin:0;padding:0;border:0;font:inherit;min-width:0}
+ul,ol{list-style:none}
+button,input,select,textarea{margin:0;border:0;border-radius:0;padding:0;background:none;color:inherit;font:inherit;letter-spacing:inherit}
+button{min-height:48px;padding:0 20px;text-align:center}
+input:not([type=checkbox],[type=radio],[type=range]),select,textarea{width:100%;min-height:52px;padding:0 16px}
+button,summary,label{cursor:pointer}
+summary{list-style:none}
+svg{display:block}
+[hidden],svg[hidden]{display:none}
+.dots{display:block;margin:-.1em 0;font:900 200px/1 Doto;letter-spacing:0;white-space:nowrap;mask:radial-gradient(circle closest-side,#000 88%,#0000 96%) 0 .05em/.1em .1em}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+`;
+
+/** The designer's instructions. */
 export async function designerRules(): Promise<string> {
-  const text = await readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8');
-  return text.replace('COLORS', Object.keys(COLORS).map((c) => `\`${c}\``).join(', '))
-    .replace('THEMES', Object.entries(THEMES).map(([id, t]) => `| \`${id}\` | ${t.feels} | ${t.suits} |`).join('\n'));
+  return readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8');
 }
 
-export const isLook = (look: { theme: string; color: string }): look is Look => Object.hasOwn(THEMES, look.theme) && Object.hasOwn(COLORS, look.color);
-export const lookOf = (theme: ThemeName, color?: ColorName): Look => ({ theme, color: color ?? THEMES[theme].color });
+/** One of the ready-made designs. */
+export const isLook = (look: { theme: string; color: string }): look is { theme: ThemeName; color: ColorName } => Object.hasOwn(THEMES, look.theme) && Object.hasOwn(COLORS, look.color);
+export const lookOf = (theme?: ThemeName, color?: ColorName): Look => (theme ? { theme, color: color ?? THEMES[theme].color } : OWN);
 
 /** All colors of a look, by the names that `theme.css` uses. */
-export function paint({ theme, color }: Look, mode: 'light' | 'dark'): Record<string, string> {
+export function paint({ theme, color }: { theme: ThemeName; color: ColorName }, mode: 'light' | 'dark'): Record<string, string> {
   const { six, soft, onAccent, link, glow, ...m }: Mode = THEMES[theme][mode];
   const hue: number | undefined = COLORS[color];
   const strongest = toGamut('rgb', 'oklch');
@@ -165,13 +187,18 @@ const values = (colors: Record<string, string>) => Object.entries(colors).map(([
  * not bring its own.
  */
 export async function dressed({ css = '' }: { css?: string }, look: Look, forApp = false): Promise<string> {
+  const face = async (font: string) => (forApp ? `@import './kit/font-${font}.css';\n` : readFile(join(KIT_FOLDER, `font-${font}.css`), 'utf8'));
+  // In the real app these rules win over the kit's, and whatever the app adds wins over them. The order has to be named
+  // here, because this file is read before the kit's own.
+  const whole = (faces: string, rules: string) => (forApp ? `@layer theme, base, components, utilities;\n${faces}@layer components{\n${rules.replace(/\/\*[\s\S]*?\*\//g, '')}}\n` : faces + rules);
+  if (!isLook(look)) {
+    const used = (Object.keys(LETTERS) as (keyof typeof LETTERS)[]).filter((font) => (BLANK + css).toLowerCase().includes(LETTERS[font].toLowerCase()));
+    return whole((await Promise.all(used.map(face))).join(''), `${BLANK}${css}\n`);
+  }
   const { corner, font, text, css: character }: Theme = THEMES[look.theme];
-  const face = !font ? '' : forApp ? `@import './kit/font-${font}.css';\n` : await readFile(join(KIT_FOLDER, `font-${font}.css`), 'utf8');
   const parts = (await readFile(join(import.meta.dirname, 'parts.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\/\n?/g, '');
   const rules = `:root{${values(paint(look, 'light'))};--corner:${corner}px;--corner-card:${corner}px${text ? `;--text-font:'${text}','Noto Sans',sans-serif` : ''}}
 @media (prefers-color-scheme:dark){:root{${values(paint(look, 'dark'))}}}
 ${parts}${character}\n${css}\n`;
-  // In the real app these rules win over the kit's, and whatever the app adds wins over them. The order has to be named
-  // here, because this file is read before the kit's own.
-  return (forApp ? '@layer theme, base, components, utilities;\n' : '') + face + (forApp ? `@layer components{\n${rules.replace(/\/\*[\s\S]*?\*\//g, '')}}\n` : rules);
+  return whole(font ? await face(font) : '', rules);
 }

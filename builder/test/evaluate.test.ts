@@ -54,7 +54,7 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   const APP = { summary: 'Groceries.', statements: ['A purchase can be added.', 'Each has a payer.', 'The balance is on top.'], assumptions: ['Three people.'] };
   let photos = 0;
   const designer = provider('one', [
-    (context) => { photos = JSON.stringify(context.messages).split('image/jpeg').length - 1; return call('show_mockups', { say: 'Like your drawing.', mockups: [{ name: 'Receipt', theme: 'receipt', screens: [
+    (context) => { photos = JSON.stringify(context.messages).split('image/jpeg').length - 1; return call('show_mockups', { say: 'Like your drawing.', mockups: [{ name: 'Receipt', design: 'A shelf.', css: '', theme: 'receipt', screens: [
       { id: 'home', title: 'Home', html: '<h1 id="title">Groceries</h1><b class="big">18.40</b><button id="add" data-go="new">Add</button>' }, { id: 'new', title: 'New', html: '<h1 id="t">New purchase</h1><button id="b" data-go="home">Back</button>' }], description: 'Short.' }], app: APP }); },
     call('propose_build', { say: 'Ready.', learned: ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' })) }),
   ]);

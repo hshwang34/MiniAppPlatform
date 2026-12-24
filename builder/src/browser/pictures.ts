@@ -70,9 +70,9 @@ const MAX_NAMED = 20;
 
 /**
  * Draws every screen of a mockup and checks that it holds nothing but a picture of an app: no code, no way out of the
- * page, and only links to screens that exist.
+ * page, and only links to screens that exist. `flaws` are what looks broken. Those pictures are there, but should be mended.
  */
-export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[] }> {
+export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[]; flaws: string[] }> {
   return withBrowser(signal, async (browser) => {
     const kit = await kitFiles();
     // Looked at before anything is drawn, so that what is refused is never even opened.
@@ -84,26 +84,27 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
         ...refused.map((what) => `${what} can't be used.`),
         ...links.filter((to) => !screens.some((s) => s.id === to)).slice(0, MAX_NAMED).map((to) => `data-go="${to}" leads to no screen.`),
       ];
-      if (problems.length) return { id, links, problems, png: undefined };
+      const flaws: string[] = [];
+      if (problems.length) return { id, links, problems, flaws, png: undefined };
       const web: Web = new Map([['index.html', page(html)], ...kit, ['sketch.css', Buffer.from(BASE + css)]]);
       try {
         return await onPage(browser, web, async (app) => {
           const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));
           const problems = [...app.problems, ...(empty ? ['It shows no text.'] : [])];
-          const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000 });
+          const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000, animations: 'disabled' });
           // Sizes and contrast can wait for the real app. What looks broken can't.
           if (png) {
             const inspector = await Inspector.open(app.page);
-            problems.push(...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
+            flaws.push(...(await within(5000, inspector.overlaps())), ...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
             for (const [colorScheme, when] of [['light', 'By day'], ['dark', 'By night']] as const) {
               await app.page.emulateMedia({ colorScheme });
-              problems.push(...(await within(5000, inspector.faint())).map((what) => `${when}, this text is hard to read on what is behind it: ${what}`));
+              for (const what of await within(5000, inspector.faint())) if (!flaws.some((f) => f.endsWith(what))) flaws.push(`${when}, this text is hard to read on what is behind it: ${what}`);
             }
           }
-          return { id, links, problems, png };
+          return { id, links, problems, flaws, png };
         });
       } catch (error) {
-        return { id, links, problems: [firstLine(error)], png: undefined };
+        return { id, links, problems: [firstLine(error)], flaws, png: undefined };
       }
     }));
     const problems = drawn.flatMap((d) => d.problems.map((p) => `Screen "${d.id}": ${p}`));
@@ -112,7 +113,7 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
       for (const id of reached) for (const to of drawn.find((d) => d.id === id)?.links ?? []) reached.add(to);
       problems.push(...screens.filter((s) => !reached.has(s.id)).map((s) => `Nothing leads to the screen "${s.id}". Add data-go="${s.id}" to something.`));
     }
-    return { pictures: problems.length ? [] : drawn.map((d) => d.png!), problems };
+    return { pictures: problems.length ? [] : drawn.map((d) => d.png!), problems, flaws: drawn.flatMap((d) => d.flaws.map((f) => `Screen "${d.id}": ${f}`)) };
   });
 }
 

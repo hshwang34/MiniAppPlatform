@@ -47,6 +47,11 @@ export class Inspector {
     return this.run(`(${measure})()`);
   }
 
+  /** Words that run into other words. */
+  overlaps(): Promise<string[]> {
+    return this.run(`(${overlaps})()`);
+  }
+
   /** Doubles every text size, as the phone's largest setting does. */
   enlargeText(): Promise<void> {
     return this.run(`(${enlargeText})(2)`);
@@ -64,6 +69,39 @@ export class Inspector {
 }
 
 // The functions below run inside the browser, so they can't use anything from this file.
+
+function overlaps(): string[] {
+  const pen = new OffscreenCanvas(1, 1).getContext('2d')!;
+  const texts: { words: string; box: { left: number; right: number; top: number; bottom: number } }[] = [];
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode() && texts.length < 400) {
+    const parent = walk.currentNode.parentElement!;
+    const words = walk.currentNode.nodeValue!.trim().replace(/\s+/g, ' ');
+    if (!words || parent.closest('svg, select, [aria-hidden=true]') || !parent.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+    const style = getComputedStyle(parent);
+    pen.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const ink = pen.measureText(words);
+    // A line is taller than its letters, so large letters may well reach into the next line's empty room.
+    const flat = style.writingMode === 'horizontal-tb';
+    const range = document.createRange();
+    range.selectNodeContents(walk.currentNode);
+    for (const line of range.getClientRects()) {
+      if (line.width < 3 || line.height < 3) continue;
+      const base = line.bottom - ink.fontBoundingBoxDescent;
+      texts.push({ words, box: flat ? { left: line.left, right: line.right, top: base - ink.actualBoundingBoxAscent, bottom: base + ink.actualBoundingBoxDescent } : { left: line.left + line.width * .2, right: line.right - line.width * .2, top: line.top, bottom: line.bottom } });
+    }
+  }
+  const found = new Set<string>();
+  for (const [i, a] of texts.entries()) {
+    for (const b of texts.slice(i + 1)) {
+      if (a.words === b.words || found.size >= 3) continue;
+      const wide = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+      const high = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+      if (wide > 3 && high > 3) found.add(`The words "${a.words.slice(0, 40)}" run into "${b.words.slice(0, 40)}".`);
+    }
+  }
+  return [...found];
+}
 
 function measure(): string[] {
   const found: string[] = [];

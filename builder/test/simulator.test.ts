@@ -15,7 +15,7 @@ const APP = { summary: 'Books.', statements: ['Books can be added.', 'Each shows
 const HOME = { id: 'home', title: 'Home', html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>' };
 const ADD = { id: 'add', title: 'Add', html: '<h1 id="title">Add a book</h1><button id="save" data-go="home">Save</button>' };
 const reply = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
-const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP });
+const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP });
 const LEARNED = ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' }));
 const ready = (more: object = {}) => reply('propose_build', { say: 'Everything is clear.', learned: LEARNED, ...more });
 const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.', lines: [{ line: 's1', text: 'A book can be added.' }] });
@@ -110,7 +110,7 @@ test('a note is kept with what was on the screen', async (t) => {
 });
 
 test('a photo from the camera goes along, and suggestions and the way on are one tap away', async (t) => {
-  const { url, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
+  const { url, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
@@ -137,7 +137,7 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   let photo = false;
   const { url, until } = await start(t, [
     reply('ask', { question: 'Which books?', options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }], learned: LEARNED.slice(0, 1) }),
-    reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
+    reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', design: 'A shelf.', css: '', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', design: 'A shelf.', css: '', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
     (context) => { photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg'); return show(); }, edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
   ]);
   const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });

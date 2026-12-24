@@ -117,8 +117,8 @@ class Refused extends Error {
   }
 }
 
-const small = (d: Direction | undefined): Pick<Preview, 'name' | 'look' | 'screens'> | undefined =>
-  d && { name: d.name, look: d.look, screens: [{ id: 'direction', title: d.name, html: d.html }] };
+const small = (d: Direction | undefined): Pick<Preview, 'name' | 'look' | 'screens' | 'css'> | undefined =>
+  d && { name: d.name, look: d.look, ...(d.css ? { css: d.css } : {}), screens: [{ id: 'direction', title: d.name, html: d.html }] };
 
 /**
  * A page for this computer's browser, to try out the whole experience before the phone app has it: chat, drafts, looks,

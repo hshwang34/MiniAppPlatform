@@ -100,8 +100,8 @@ The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builde
 | Tool | What the person sees |
 |---|---|
 | `ask` | One question with two to four answers to tap |
-| `offer_directions` | Two to four small pictures of different ideas, each in its own theme and color |
-| `show_mockups` | One to three new drafts, with two or three next steps to tap |
+| `offer_directions` | Two to four small pictures of different ideas, each with a design of its own |
+| `show_mockups` | A new draft, with two or three next steps to tap |
 | `change_mockup` | A new version of an older one, with next steps to tap |
 | `propose_build` | "Good to go?", with everything the app will do and all guesses |
 | `read_version` | Nothing. The AI reads an older version in full |
@@ -115,11 +115,23 @@ The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builde
 
 If a part isn't there exactly once, nothing changes and the AI hears why. When the AI only needs to ask or explain something, it answers in words. [parse5](https://github.com/inikulin/parse5) 8.1.1 (MIT) finds where a part begins and ends. The other choice was to do that ourselves, and HTML has too many special cases for that.
 
-**The platform draws, and the AI arranges** *(Proposed)*. The AI names ready-made parts, such as `card`, `list` or `hero`, and writes almost no CSS. [`parts.css`](../../../builder/src/mockup/parts.css) shapes them, and [`looks.ts`](../../../builder/src/mockup/looks.ts) dresses them. A look is one of eight themes in one of nine colors. A theme has its own type, corners and spacing, by day and by night. Each keeps its own lightness, so every color stays readable. Changing a look needs no AI. An earlier version of this brief started with blue drafts. The owner asked for real designs from the start, and they cost the same, because the AI writes the same few words.
+**The designer has an empty canvas** *(Proposed)*. It writes a style sheet of its own for each app. First it writes one line, `design`: the idea, the colors and the letters. The platform only removes what browsers add, offers six families of letters and one class for large dotted numbers, and checks the result. Until 2026-12-23 the AI arranged ready-made parts in one of eight themes and wrote almost no CSS. That was quick and safe, but every app had the same skeleton, and the owner turned the results down. The themes still work for conversations that use them, but the designer no longer picks them.
+
+**It draws with HTML and CSS** *(Proposed)*. We also looked at image models. One takes a new picture for every change, nobody can tap it, and the build would have to draw it all again. Tools such as v0 and Lovable write React and Tailwind, which end up as the same HTML and CSS on the screen.
+
+**What looks broken is mended alone, once.** The check finds words that run into other words, are cut off or can't be read, and buttons that are covered. The AI then changes only that part. If something is still wrong after one more try, the person sees the draft anyway and judges it.
 
 **The design is a file, not a description.** A build gets the screens, and the finished CSS as `src/design.css`. The coding agent uses it and may not change it. So nobody has to draw the agreed design a second time.
 
-**What the designer knows about taste** is in [`MOCKUP.md`](../../../builder/template/MOCKUP.md): one thing leads each screen, quiet is a feature, color means something, strong letters only where they are large, their own words and people, and one small surprise.
+**What the designer knows about taste** is in [`MOCKUP.md`](../../../builder/template/MOCKUP.md), and comes first there. The house style is modern, clean and exact: black, white and gray, one signal color, large dotted numbers, simple shapes on a strict grid. Each app then gets an idea from its own subject, reduced to a few exact shapes. The person's own words, drawing or photo win over all of it.
+
+**The instructions and the model both matter.** On 2026-12-23 the same wish, a countdown to a wedding, was drawn three times. This is one try each, judged by the AI that built this:
+
+| Instructions | Model | First screen after | Cost | Result |
+|---|---|---|---|---|
+| Ready-made themes | Sonnet 5.6 | not measured in this trial | not measured in this trial | A title, a number and much empty room |
+| New | Sonnet 5.6 | 9 s | $0.05 | Clean and bold, but an ordinary layout |
+| New | Opus 5.6 | 48 s | $0.20 | An idea of its own: the days are seats along an aisle |
 
 **A draft is seen while it is written.** The AI writes the drawing first and the text about the app last. Each screen is shown as soon as it is whole, before the full check. This is safe, because the page it is shown in runs and loads nothing from the AI. It becomes a version only after the check, so an early draft can still change or disappear.
 

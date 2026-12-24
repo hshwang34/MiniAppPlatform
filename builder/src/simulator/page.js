@@ -141,7 +141,7 @@ function question({ question, options, several }, open, chosen) {
 }
 
 const card = ({ name, idea, look }, src, open, chosen) => h('div', { class: 'look-card' }, small(name, src),
-  h('button', { disabled: !open, 'aria-pressed': chosen ? String(chosen === name) : undefined, onclick: () => answer(name) }, h('b', {}, name), h('span', {}, idea), h('small', {}, `${theme(look.theme).name}, ${look.color === 'gray' ? 'black and white' : look.color}`)));
+  h('button', { disabled: !open, 'aria-pressed': chosen ? String(chosen === name) : undefined, onclick: () => answer(name) }, h('b', {}, name), h('span', {}, idea), look.theme === 'own' ? '' : h('small', {}, `${theme(look.theme).name}, ${look.color === 'gray' ? 'black and white' : look.color}`)));
 
 function directions(list, open, line, chosen) {
   return h('div', { class: 'choose' }, h('div', { class: 'offer' }, ...list.map((d, i) => card(d, `/direction/${line}/${i}`, open, chosen))),
@@ -284,7 +284,7 @@ function renderSide() {
   $('side').replaceChildren(
     state.built.length ? h('section', {}, h('h3', {}, 'Finished app'), h('ul', { class: 'versions' }, ...state.built.toReversed().map((b) => pick('app', b.number, `${b.name}, version ${b.number}`)))) : '',
     state.log.length && !now ? h('section', {}, h('h3', {}, 'What I know so far'), brief) : '',
-    now ? h('section', {}, h('h3', {}, 'Look'),
+    now && now.look.theme !== 'own' ? h('section', {}, h('h3', {}, 'Look'),
       h('div', { class: 'looks' }, ...state.themes.map((t) => h('button', { title: t.feels, 'data-key': `theme ${t.id}`, 'aria-pressed': String(now.look.theme === t.id), disabled: !!state.drawing, onclick: () => dress({ theme: t.id, color: t.color }) }, t.name))),
       h('div', { class: 'colors' }, ...state.colors.map((c) => h('button', { 'aria-label': c, title: c, 'data-color': c, 'data-key': `color ${c}`, 'aria-pressed': String(now.look.color === c), disabled: !!state.drawing, onclick: () => dress({ color: c }) })))) : '',
     state.versions.length ? h('section', {}, h('h3', {}, 'Drafts'), h('ul', { class: 'versions' }, ...state.versions.toReversed().map((v) => pick('draft', v.id, `${v.id} ${v.name}`, v.from ? `From ${v.from}` : '')))) : '',

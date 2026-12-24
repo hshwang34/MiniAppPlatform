@@ -114,6 +114,8 @@ export class MockupChat {
   private asked?: string;
   // The rest belongs to the round that is running.
   private made: Version[] = [];
+  /** A draft that nobody has seen whole yet, because something in it looks broken. The model mends only that part. */
+  private broken?: Version;
   private end?: End;
   private requests = 0;
   private readonly offered = new Map<string, string>();
@@ -199,6 +201,7 @@ export class MockupChat {
     this.free();
     this.busy = true;
     const before = { spent: this.budget.spentUsd, messages: this.agent.state.messages.slice() };
+    this.broken = undefined;
     [this.made, this.end, this.requests, this.onShow, this.onOffer, this.onSay, this.ready] = [[], undefined, 0, onShow, onOffer, onSay, ready && !!this.current];
     const brief = this.facts;
     this.offered.clear();
@@ -331,18 +334,19 @@ export class MockupChat {
         const written = more || i < (args.mockups as unknown[]).length - 1;
         const fields = Object.keys(m);
         // A name that is still being written is no theme yet, or the wrong one.
-        if (!written && !(fields.indexOf('theme') < fields.indexOf('screens'))) continue;
-        if (typeof theme !== 'string' || !Object.hasOwn(THEMES, theme)) continue;
-        const look = lookOf(theme as ThemeName, color as ColorName | undefined);
-        if (!isLook(look)) continue;
         const after = (field: string) => written || fields.indexOf(field) < fields.length - 1;
+        // Without its style sheet, a design of its own looks like nothing.
+        if (theme === undefined && !(m.css && after('css'))) continue;
+        if (theme !== undefined && (!written || typeof theme !== 'string' || !Object.hasOwn(THEMES, theme))) continue;
+        const look = lookOf(theme as ThemeName | undefined, color as ColorName | undefined);
+        if (theme !== undefined && !isLook(look)) continue;
         this.offer({
           id: `v${next + i}`, say, name: m.name, look, screens: after('screens') ? m.screens : m.screens.slice(0, -1),
           ...(m.css && after('css') ? { css: m.css } : {}),
         });
       }
     } else if (tool === 'change_mockup' && DRAWING.some((field) => field in args) && !DRAWING.includes(last ?? '')) {
-      const base = this.versions.find((v) => v.id === args.from);
+      const base = this.draft(args.from);
       const read = drawingShape.safeParse(args);
       const changed = base && read.success ? change(base, { ...read.data, description: base.description }) : [];
       // Later fields may still bring the first real difference.
@@ -351,8 +355,13 @@ export class MockupChat {
     }
   }
 
+  /** A version, or the one that is being mended. */
+  private draft(id: unknown): Version | undefined {
+    return this.broken?.id === id ? this.broken : this.versions.find((v) => v.id === id);
+  }
+
   private offer({ id, say, name, look, screens, css }: Preview) {
-    if (!screens.length || !screens.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string') || mistakes({ screens, css }).length) return;
+    if (!screens.length || !screens.every((s) => typeof s?.id === 'string' && typeof s.title === 'string' && typeof s.html === 'string') || mistakes({ screens, css, look }).length) return;
     const preview: Preview = { id, say, name, look, screens, ...(css ? { css } : {}) };
     const now = JSON.stringify(preview);
     if (this.offered.get(id) === now) return;
@@ -366,7 +375,7 @@ export class MockupChat {
     return `${[
       // The model doesn't know the date, and example dates from another year look wrong.
       `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`,
-      now && `The person is looking at ${now.id}, "${now.name}", in the theme "${now.look.theme}" and the color "${now.look.color}"${on ? `, on the screen "${on.screen}"` : ''}.`,
+      now && `The person is looking at ${now.id}, "${now.name}"${now.look.theme === 'own' ? '' : `, in the theme "${now.look.theme}" and the color "${now.look.color}"`}${on ? `, on the screen "${on.screen}"` : ''}.`,
       seen && 'The last picture is how that screen looks to them before they tap anything. Compare their words with it.',
       on?.part && `They point at the part "${on.part}".`,
       this.built && `The real app exists: version ${this.built.number}, was made from ${this.built.from}.`,
@@ -386,28 +395,28 @@ export class MockupChat {
   private tools(): AgentTool[] {
     return [
       this.tool('ask', 'Asks one question that the person can answer with a tap. The round ends here.', askShape, async ({ learned: _, ...ask }) => {
-        if (!this.versions.length && this.questions >= MOCKUP_LIMITS.questionsFirst) return [`You have asked ${this.questions} questions. Show two mockups now, and write down what you don't know as a guess.`];
+        if (!this.versions.length && this.questions >= MOCKUP_LIMITS.questionsFirst) return [`You have asked ${this.questions} questions. Show a mockup now, and write down what you don't know as a guess.`];
         this.end = { outcome: 'asked', text: '', ask };
         return [];
       }),
-      this.tool('offer_directions', 'Shows two to four small pictures of different ideas for the app, each in its own look, so that the person can pick one with a tap. The round ends here.', directionsShape, async ({ say, directions }) => {
+      this.tool('offer_directions', 'Shows two to four small pictures of different ideas for the app, each with a design of its own, so that the person can pick one with a tap. The round ends here.', directionsShape, async ({ say, directions }) => {
         if (new Set(directions.map((d) => d.name.toLowerCase())).size < directions.length) return ['Give each direction its own name.'];
         const empty = directions.filter((d) => !d.html.replace(/<[^>]*>/g, '').trim());
         if (empty.length) return empty.map((d) => `The picture of "${d.name}" shows no text.`);
         this.end = { outcome: 'directions', text: say, directions: directions.map(direction) };
         return [];
       }),
-      this.tool('show_mockups', 'Shows new mockups: two different ones for a new idea, or one when the person wants something new. The round ends here.', showShape,
+      this.tool('show_mockups', 'Shows a new mockup. The round ends here.', showShape,
         ({ say, mockups, app, ideas }, signal) => (new Set(mockups.map((m) => m.name.toLowerCase())).size < mockups.length
           ? Promise.resolve(['Give each mockup its own name.'])
           : this.show({ say, ideas }, numbered(app), mockups.map(({ theme, color, ...m }) => ({ ...m, look: lookOf(theme, color) })), undefined, signal))),
       this.tool('change_mockup', 'Changes one version and shows the result as a new one. Send only what is different. The round ends here.', changeShape,
         async ({ say, from, lines = [], ideas, learned: _, ...changes }, signal) => {
-          const base = this.versions.find((v) => v.id === from);
+          const base = this.draft(from);
           if (!base) return [`There is no ${from}. The versions are ${this.versions.map((v) => v.id).join(', ') || 'not made yet'}.`];
           const [next, app] = [change(base, changes), changeLines(base.app, lines)];
           const problems = [next, app].flatMap((r) => (Array.isArray(r) ? r : []));
-          return problems.length ? problems : this.show({ say, ideas }, app as App, [next as Mockup], from, signal);
+          return problems.length ? problems : this.show({ say, ideas }, app as App, [next as Mockup], base === this.broken ? base.from : from, signal);
         }),
       this.tool('propose_build', 'Says that everything is clear, and gives the person the button that builds the real app, or changes the one that exists. The round ends here.', buildShape, async ({ say, changes = [], lines = [] }) => {
         if (!this.current) return ['There is no mockup yet, so nobody knows what would be built. Show one first.'];
@@ -438,8 +447,18 @@ export class MockupChat {
     // One browser at a time, because the computer may be doing other work.
     for (const m of mockups) drawn.push(await drawScreens(m.screens, await dressed(m, m.look), signal));
     const problems = drawn.flatMap((d, i) => d.problems.map((p) => which(mockups[i]!) + p));
-    if (problems.length) return problems;
-    this.made = mockups.map((m, i) => ({ ...m, id: `v${this.versions.length + i + 1}`, ...(from ? { from } : {}), app, pictures: drawn[i]!.pictures }));
+    const flaws = drawn.flatMap((d, i) => d.flaws.map((p) => which(mockups[i]!) + p));
+    const made = mockups.map((m, i) => ({ ...m, id: `v${this.versions.length + i + 1}`, ...(from ? { from } : {}), app, pictures: drawn[i]!.pictures }));
+    // They are waiting. A small flaw is worth one more try, and then they judge for themselves.
+    if (problems.length || (flaws.length && !this.broken)) {
+      if (made.length > 1) {
+        this.broken ??= made[0];
+        return [...problems, ...flaws];
+      }
+      this.broken = made[0]!;
+      return [...problems, ...flaws, `They don't see this yet. Your drawing is kept as ${this.broken.id}. Mend only what is wrong: call change_mockup with from "${this.broken.id}" and the parts or css that must be different.`];
+    }
+    this.made = made;
     this.end = { outcome: 'shown', text: say, ...(ideas ? { ideas } : {}) };
     return [];
   }
@@ -476,7 +495,7 @@ export class MockupChat {
   }
 }
 
-const direction = ({ theme, color, name, html, idea }: { theme: ThemeName; color?: ColorName | undefined; name: string; html: string; idea: string }): Direction => ({ name, look: lookOf(theme, color), html, idea });
+const direction = ({ theme, color, name, html, css, idea }: { theme?: ThemeName | undefined; color?: ColorName | undefined; name: string; html: string; css: string; idea: string }): Direction => ({ name, look: lookOf(theme, color), html, css, idea });
 
 /** What happened, for a designer that starts again from a clean copy. */
 const inWords = ({ text, ask, directions, ideas, changes }: End) => [

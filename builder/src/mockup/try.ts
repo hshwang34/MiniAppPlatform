@@ -74,7 +74,7 @@ try {
         });
         running = undefined;
         if (!round.versions.length) console.log(`\n${round.text}`);
-        for (const d of round.directions ?? []) console.log(`  - ${d.name}, in ${THEMES[d.look.theme].name}, ${d.look.color}: ${d.idea}`);
+        for (const d of round.directions ?? []) console.log(`  - ${d.name}: ${d.idea}`);
         if (round.ask) console.log(`\n${round.ask.question}\n${round.ask.options.map((o) => `  - ${o.label}${o.detail ? `: ${o.detail}` : ''}`).join('\n')}`);
         for (const v of round.versions) {
           console.log(`  ${v.id}  ${v.name}: ${v.description}`);

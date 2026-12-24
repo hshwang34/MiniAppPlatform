@@ -7,7 +7,7 @@ import { chromium } from 'playwright';
 import { Ai } from '../src/ai/ai.ts';
 import { MockupChat, MOCKUP_LIMITS, type Preview } from '../src/mockup/chat.ts';
 import { mistakes, change, changeLines, numbered, type Mockup } from '../src/mockup/mockup.ts';
-import { paint } from '../src/mockup/looks.ts';
+import { OWN, paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
@@ -16,7 +16,8 @@ const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The yea
 const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
 const DAY = { id: 'day', title: 'Day', html: '<h1>Today</h1><label><input type="checkbox"> Calm</label><button data-go="year">Back</button>' };
 const LOOK = { theme: 'soft', color: 'green' } as const;
-const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, ...LOOK, description: 'Different.', screens, css: 'h1{color:var(--accent)}' });
+const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, design: 'A quilt.', css: 'h1{color:var(--accent)}', screens, description: 'Different.', ...LOOK });
+const own = (name: string, css = 'h1{font:700 40px/1 Newsreader}', screens = [YEAR, DAY]) => { const { theme: _, color: __, ...m } = mockup(name, screens); return { ...m, css }; };
 const kept = (name: string) => { const { theme: _, color: __, ...m } = mockup(name); return { ...m, look: LOOK }; };
 const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const LEARNED = [{ about: 'for', text: 'To see a year of moods.' }, { about: 'moment', text: 'In bed.', guess: true }, { about: 'does', text: 'Pick one mood.' }, { about: 'keeps', text: 'A mood for each day.' }, { about: 'feel', text: 'Soft and green.' }];
@@ -210,7 +211,38 @@ test('a look that is still being written, or comes last, stops nothing', async (
   const seen: Preview[] = [];
   const round = await chat.say({ text: 'x' }, { onShow: (p) => seen.push(p) });
   assert.equal(round.outcome, 'shown');
-  for (const p of seen) assert.deepEqual(p.look, chat.versions.find((v) => v.id === p.id)!.look);
+  assert.deepEqual(chat.versions.map((v) => v.look.theme), ['notebook', 'soft']);
+  assert.deepEqual(seen.filter((p) => p.id === 'v1').at(-1)!.look, chat.versions[0]!.look);
+});
+
+test('a new design is all its own, is seen as soon as it can be, and reaches the real app whole', async () => {
+  const { chat } = start([show(own('One')), edit('v1', { css: ':root{--board:#e4572e}' })]);
+  const seen: Preview[] = [];
+  const { versions: [v1] } = await chat.say({ text: 'x' }, { onShow: (p) => seen.push(p) });
+  assert.deepEqual([v1!.look.theme, v1!.design], ['own', 'A quilt.']);
+  assert.ok(seen.length && seen.every((p) => p.css === v1!.css), 'never without its style sheet');
+  const { versions: [v2] } = await chat.say({ text: 'Orange' });
+  assert.deepEqual([v2!.look.theme, v2!.design, v2!.css], ['own', 'A quilt.', `${v1!.css}\n:root{--board:#e4572e}`]);
+  const page = await tappable(v2!);
+  assert.ok(page.includes("font-family: 'Newsreader'") && !page.includes("font-family: 'Nunito'"), 'only the letters it uses');
+  assert.ok(!page.includes('.hero'), 'no ready-made parts');
+  const { layout, design } = await chat.submit();
+  assert.match(design, /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-dots\.css';\n@import '\.\/kit\/font-serif\.css';\n@layer components\{/);
+  assert.ok(design.includes('--board:#e4572e') && !design.includes('@font-face'));
+  assert.match(layout.description, /A quilt\./);
+});
+
+test('what looks broken is mended alone, once, and then the person judges', async () => {
+  const said: string[] = [];
+  const over = [{ ...YEAR, html: `<h1 id="title">My year</h1><p id="low">So far</p><button data-go="day">Today</button>` }, DAY];
+  const css = '#low{margin-top:-24px}';
+  const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { said.push(JSON.stringify(context.messages.at(-1))); return step; };
+  const { chat } = start([show(own('One', css, over)), keep(edit('v1', { parts: [], css: '#low{margin-top:9px}' })), edit('v1', { parts: [], css: '#low{margin-top:-24px}' }), edit('v2', { parts: [], css: '#low{color:#222}' })]);
+  const first = await chat.say({ text: 'x' });
+  assert.match(said[0]!, /run into .*change_mockup with from \\"v1\\"/);
+  assert.deepEqual(first.versions.map((v) => [v.id, v.from, v.css]), [['v1', undefined, `${css}\n#low{margin-top:9px}`]]);
+  const second = await chat.say({ text: 'Closer' });
+  assert.deepEqual([second.outcome, second.versions[0]?.id, second.versions[0]?.from, second.versions[0]?.pictures.length], ['shown', 'v2', 'v1', 2], 'one more try, and it is shown as it is');
 });
 
 test('going back, or many changes, starts from a clean copy', async () => {
@@ -249,6 +281,10 @@ test('a draft only uses letters that the phone has too', () => {
   assert.match(draft('b{font-family:casual,cursive}').join(), /font-family/);
   assert.match(draft("b{color:red;font-family : Impact}").join(), /font-family/);
   assert.deepEqual(draft('b{font-family:var(--text-font);font-weight:900}i{font-family:inherit}'), []);
+  const free = (css: string) => mistakes({ screens: [{ id: 'one', title: 'One', html: '<p>x</p>' }], css, look: OWN });
+  assert.match(free('b{font:700 40px/1 Impact}').join(), /Impact.*Newsreader/);
+  assert.match(free('@import "x.css";').join(), /load/);
+  assert.deepEqual(free("b{font:700 40px/1 'Newsreader',serif}i{font-family:Doto}u{font:inherit;font-size:9px}"), []);
 });
 
 test('the designer sees the screen that someone means', async () => {
@@ -328,8 +364,8 @@ test('the designer asks first, a few times at most, and the answers go along', a
 });
 
 const DIRECTIONS = [
-  { name: 'Year wall', theme: 'soft', color: 'green', idea: 'The year is all you see.', html: '<h1>2026</h1><b class="big">Calm</b>' },
-  { name: 'One question', theme: 'signal', idea: 'It asks once a day.', html: '<p class="mark">Today</p><b class="big">?</b>' },
+  { name: 'Year wall', design: 'A wall.', css: '', theme: 'soft', color: 'green', idea: 'The year is all you see.', html: '<h1>2026</h1><b class="big">Calm</b>' },
+  { name: 'One question', design: 'A lamp.', css: 'b{font-size:90px}', theme: 'signal', idea: 'It asks once a day.', html: '<p class="mark">Today</p><b class="big">?</b>' },
 ];
 
 test('directions are different ideas, each with a look and a picture of its own, and can be seen one by one', async () => {
