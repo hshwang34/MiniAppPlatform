@@ -156,6 +156,12 @@ With real AI, put the key in `builder/.env` as above. The script reads it from t
 npm run make -- pixels start "A year of days, one dot for each" --agent pi --model anthropic/claude-opus-5-6 --most 3
 ```
 
+If the key is kept in another file, name that file yourself. Nothing is copied:
+
+```bash
+node --env-file=<path to the file> src/make.ts pixels start "A year of days, one dot for each" --agent pi --model anthropic/claude-opus-5-6 --most 3
+```
+
 Each step prints what the designer said and what you can do next:
 
 | Command | What it does |
