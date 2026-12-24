@@ -18,6 +18,7 @@
     "step": {
       "enum": [
         "described",
+        "designing",
         "layouts",
         "building",
         "preview",
@@ -25,7 +26,7 @@
         "ready",
         "stopped"
       ],
-      "description": "described: planning. layouts: waiting for a layout. building: writing and checking. preview: passed the checks, waiting for approval. approved: being signed. ready: can be installed. stopped: nothing is running and nothing new was made."
+      "description": "described: planning. layouts: waiting for a layout. building: writing and checking. preview: passed the checks, waiting for approval. approved: being signed. ready: can be installed. stopped: nothing is running and nothing new was made. `designing`: the conversation that shapes the app, with questions, directions and drafts. Nothing is built yet."
     },
     "photo": {
       "type": "object",
@@ -81,7 +82,7 @@
     },
     "sendMessage": {
       "type": "object",
-      "description": "POST /v1/projects/{id}/messages. Allowed whenever nothing is running. It closes an open choice: at the layouts it asks for other layouts, at the preview or later it asks for a change.",
+      "description": "POST /v1/projects/{id}/messages. Allowed whenever nothing is running. It closes an open choice: at the layouts it asks for other layouts, at the preview or later it asks for a change. While designing it is the next thing said to the designer. After an app is ready it starts the design of its next version.",
       "required": [
         "requestId",
         "text"
@@ -102,6 +103,30 @@
           },
           "minItems": 0,
           "maxItems": 4
+        },
+        "about": {
+          "type": "object",
+          "description": "What the person was looking at. A message about an older draft makes that draft the one in front, which is how to go back.",
+          "required": [
+            "version"
+          ],
+          "properties": {
+            "version": {
+              "$ref": "#/$defs/versionId"
+            },
+            "screen": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "part": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60,
+              "description": "A part's `id` from the draft's `parts`."
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -214,6 +239,13 @@
         "maxRequestBytes": {
           "type": "integer",
           "minimum": 1
+        },
+        "flow": {
+          "enum": [
+            "plan",
+            "design"
+          ],
+          "description": "`design`: a project starts with the design conversation. `plan`: it starts with a plan and layouts. Missing means `plan`."
         }
       }
     },
@@ -277,6 +309,17 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "draft": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/versionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The draft in front."
         }
       }
     },
@@ -492,7 +535,7 @@
     },
     "event_layouts": {
       "type": "object",
-      "description": "Opens a choice.",
+      "description": "Opens a choice. While designing these are directions: different ideas for the app, each with a picture. Picking one leads to a draft, not to a build.",
       "required": [
         "type",
         "id",
@@ -934,9 +977,376 @@
         },
         {
           "$ref": "#/$defs/event_stopped"
+        },
+        {
+          "$ref": "#/$defs/event_ask"
+        },
+        {
+          "$ref": "#/$defs/event_draft"
+        },
+        {
+          "$ref": "#/$defs/event_notes"
+        },
+        {
+          "$ref": "#/$defs/event_proposal"
         }
       ],
       "description": "GET /v1/projects/{id}/events?after=N, as server-sent events. `id` is the event's ID, `event` its type and `data` this object on one line. The stream stays open, with a comment line every 15 seconds. Last-Event-ID works in place of `after`. A phone must ignore types and fields it does not know."
+    },
+    "versionId": {
+      "type": "string",
+      "pattern": "^v[1-9][0-9]{0,3}$",
+      "description": "A draft. They are numbered in the order they were drawn and never change."
+    },
+    "askToBuild": {
+      "type": "object",
+      "description": "POST /v1/projects/{id}/ready. The person says they are ready. The answer is always a `proposal` for the draft in front, or a `said` that tells why not yet. It builds nothing.",
+      "required": [
+        "requestId"
+      ],
+      "properties": {
+        "requestId": {
+          "$ref": "#/$defs/requestId"
+        },
+        "version": {
+          "$ref": "#/$defs/versionId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "draftPart": {
+      "type": "object",
+      "description": "Where a part is in the picture, in the picture's own pixels. Plain numbers: the phone draws nothing from them but may use them to tell what was tapped.",
+      "required": [
+        "id",
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "x": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "leadsTo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "The screen that a tap here opens."
+        }
+      }
+    },
+    "draftScreen": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "picture",
+        "parts"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "picture": {
+          "$ref": "#/$defs/picture"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/draftPart"
+          },
+          "maxItems": 80
+        }
+      }
+    },
+    "event_ask": {
+      "type": "object",
+      "description": "A question from the designer. Opens a choice. A message answers it too, in the person's own words.",
+      "required": [
+        "type",
+        "id",
+        "at",
+        "step",
+        "question",
+        "choices"
+      ],
+      "properties": {
+        "type": {
+          "const": "ask"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up from 1 in each project, without gaps."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choice"
+          },
+          "minItems": 2,
+          "maxItems": 4
+        }
+      }
+    },
+    "event_draft": {
+      "type": "object",
+      "description": "A drawing of the app, as pictures. It is not an app and nothing in it runs. It becomes the draft in front.",
+      "required": [
+        "type",
+        "id",
+        "at",
+        "step",
+        "version",
+        "from",
+        "name",
+        "description",
+        "screens",
+        "ideas"
+      ],
+      "properties": {
+        "type": {
+          "const": "draft"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up from 1 in each project, without gaps."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "version": {
+          "$ref": "#/$defs/versionId"
+        },
+        "from": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/versionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The draft it was changed from."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "screens": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/draftScreen"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "The first one is what opens."
+        },
+        "ideas": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "maxItems": 3,
+          "description": "Things to try next. Sending one as a message asks for it."
+        }
+      }
+    },
+    "event_notes": {
+      "type": "object",
+      "description": "What the designer knows about the app so far. Each one replaces the one before.",
+      "required": [
+        "type",
+        "id",
+        "at",
+        "step",
+        "notes"
+      ],
+      "properties": {
+        "type": {
+          "const": "notes"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up from 1 in each project, without gaps."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "notes": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "required": [
+              "about",
+              "title",
+              "text",
+              "guess"
+            ],
+            "properties": {
+              "about": {
+                "enum": [
+                  "for",
+                  "moment",
+                  "does",
+                  "keeps",
+                  "feel"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              },
+              "guess": {
+                "type": "boolean",
+                "description": "The designer assumed this. The person never said it."
+              }
+            }
+          }
+        }
+      }
+    },
+    "event_proposal": {
+      "type": "object",
+      "description": "The check before the build. Opens a choice: `build` starts the real build of this draft, `not-yet` goes on designing. Nothing is built before `build` is chosen.",
+      "required": [
+        "type",
+        "id",
+        "at",
+        "step",
+        "version",
+        "name",
+        "summary",
+        "statements",
+        "guesses",
+        "changes",
+        "choices"
+      ],
+      "properties": {
+        "type": {
+          "const": "proposal"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up from 1 in each project, without gaps."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "version": {
+          "$ref": "#/$defs/versionId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600
+        },
+        "statements": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "maxItems": 12,
+          "description": "What the app will do. Each is tried in the real app before it is shown."
+        },
+        "guesses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "maxItems": 8
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 10,
+          "description": "Only when an app exists already: what will be different in it."
+        },
+        "choices": {
+          "$ref": "#/$defs/choices"
+        }
+      }
     }
   }
 }

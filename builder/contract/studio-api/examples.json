@@ -1,5 +1,5 @@
 {
-  "about": "`is` names the part of schema.json that `body` follows. `events` is one project's whole history in order: made, changed once, then cancelled at a question. Everything in `invalid` must be refused.",
+  "about": "`is` names the part of schema.json that `body` follows. `events` is one project's whole history in order: made, changed once, then cancelled at a question. Everything in `invalid` must be refused. `design` is the history of a project that starts with the design conversation: asked, directions, two drafts, the check before the build, the build with one decision, the signed app, and then a change to the finished app.",
   "exchanges": [
     {
       "name": "check the connection",
@@ -215,6 +215,88 @@
             "code": "unauthorized",
             "message": "Pair this phone again."
           }
+        }
+      }
+    },
+    {
+      "name": "answer the designer's question",
+      "request": "POST /v1/projects/p_2b1d8c6af3e59477/choices",
+      "body": {
+        "is": "choose",
+        "body": {
+          "requestId": "req-00000011",
+          "eventId": 3,
+          "choice": "a2"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_2b1d8c6af3e59477",
+          "lastEventId": 4
+        }
+      }
+    },
+    {
+      "name": "say something about a part of a draft",
+      "request": "POST /v1/projects/p_2b1d8c6af3e59477/messages",
+      "body": {
+        "is": "sendMessage",
+        "body": {
+          "requestId": "req-00000012",
+          "text": "Make this one bigger",
+          "about": {
+            "version": "v1",
+            "screen": "sill",
+            "part": "water-all"
+          }
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_2b1d8c6af3e59477",
+          "lastEventId": 9
+        }
+      }
+    },
+    {
+      "name": "say you are ready",
+      "request": "POST /v1/projects/p_2b1d8c6af3e59477/ready",
+      "body": {
+        "is": "askToBuild",
+        "body": {
+          "requestId": "req-00000013"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_2b1d8c6af3e59477",
+          "lastEventId": 10
+        }
+      }
+    },
+    {
+      "name": "build it",
+      "request": "POST /v1/projects/p_2b1d8c6af3e59477/choices",
+      "body": {
+        "is": "choose",
+        "body": {
+          "requestId": "req-00000014",
+          "eventId": 11,
+          "choice": "build"
+        }
+      },
+      "status": 202,
+      "response": {
+        "is": "accepted",
+        "body": {
+          "projectId": "p_2b1d8c6af3e59477",
+          "lastEventId": 12
         }
       }
     }
@@ -477,6 +559,432 @@
         "at": "2026-12-22T09:01:00Z",
         "step": "ready"
       }
+    },
+    {
+      "is": "sendMessage",
+      "body": {
+        "requestId": "req-00000001",
+        "text": "x",
+        "about": {
+          "version": "2"
+        }
+      }
+    },
+    {
+      "is": "sendMessage",
+      "body": {
+        "requestId": "req-00000001",
+        "text": "x",
+        "about": {
+          "version": "v1",
+          "html": "<b>"
+        }
+      }
+    },
+    {
+      "is": "askToBuild",
+      "body": {
+        "requestId": "req-00000001",
+        "build": true
+      }
+    },
+    {
+      "is": "event",
+      "body": {
+        "type": "draft",
+        "id": 1,
+        "at": "2026-12-23T10:01:00Z",
+        "step": "designing",
+        "version": "v1",
+        "from": null,
+        "name": "x",
+        "description": "x",
+        "screens": [],
+        "ideas": []
+      }
+    }
+  ],
+  "design": [
+    {
+      "type": "said",
+      "id": 1,
+      "at": "2026-12-23T10:01:00Z",
+      "step": "designing",
+      "from": "person",
+      "text": "Something for my plants, I forget to water them"
+    },
+    {
+      "type": "progress",
+      "id": 2,
+      "at": "2026-12-23T10:02:00Z",
+      "step": "designing",
+      "text": "Thinking about your app"
+    },
+    {
+      "type": "ask",
+      "id": 3,
+      "at": "2026-12-23T10:03:00Z",
+      "step": "designing",
+      "question": "How many plants are there?",
+      "choices": [
+        {
+          "id": "a1",
+          "label": "A few"
+        },
+        {
+          "id": "a2",
+          "label": "About ten"
+        },
+        {
+          "id": "a3",
+          "label": "A whole jungle"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 4,
+      "at": "2026-12-23T10:04:00Z",
+      "step": "designing",
+      "eventId": 3,
+      "choice": "a2"
+    },
+    {
+      "type": "notes",
+      "id": 5,
+      "at": "2026-12-23T10:05:00Z",
+      "step": "designing",
+      "notes": [
+        {
+          "about": "for",
+          "title": "What it's for",
+          "text": "Knowing which plants are thirsty.",
+          "guess": false
+        },
+        {
+          "about": "moment",
+          "title": "When you use it",
+          "text": "In the morning, by the window.",
+          "guess": true
+        }
+      ]
+    },
+    {
+      "type": "layouts",
+      "id": 6,
+      "at": "2026-12-23T10:06:00Z",
+      "step": "designing",
+      "layouts": [
+        {
+          "choice": "d1",
+          "name": "The windowsill",
+          "description": "Every plant is a pot, and the water in it sinks as the days pass.",
+          "picture": {
+            "fileId": "f_11111111111111111111111111111111",
+            "width": 824,
+            "height": 1830,
+            "description": "Rows of pots, three nearly empty"
+          }
+        },
+        {
+          "choice": "d2",
+          "name": "Today's round",
+          "description": "One list of who needs water today, to tick off.",
+          "picture": {
+            "fileId": "f_22222222222222222222222222222222",
+            "width": 824,
+            "height": 1830,
+            "description": "A short list with round ticks"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "id": "d1",
+          "label": "The windowsill"
+        },
+        {
+          "id": "d2",
+          "label": "Today's round"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 7,
+      "at": "2026-12-23T10:07:00Z",
+      "step": "designing",
+      "eventId": 6,
+      "choice": "d1"
+    },
+    {
+      "type": "draft",
+      "id": 8,
+      "at": "2026-12-23T10:08:00Z",
+      "step": "designing",
+      "version": "v1",
+      "from": null,
+      "name": "The windowsill",
+      "description": "Eleven pots, and the thirsty ones are nearly empty.",
+      "screens": [
+        {
+          "id": "sill",
+          "title": "Windowsill",
+          "picture": {
+            "fileId": "f_33333333333333333333333333333333",
+            "width": 824,
+            "height": 1830,
+            "description": "Eleven pots in rows, three with a red line"
+          },
+          "parts": [
+            {
+              "id": "fern",
+              "x": 48,
+              "y": 250,
+              "width": 120,
+              "height": 170,
+              "leadsTo": "plant"
+            },
+            {
+              "id": "water-all",
+              "x": 32,
+              "y": 1690,
+              "width": 760,
+              "height": 112
+            }
+          ]
+        },
+        {
+          "id": "plant",
+          "title": "One plant",
+          "picture": {
+            "fileId": "f_44444444444444444444444444444444",
+            "width": 824,
+            "height": 1830,
+            "description": "A large ring that says Today, and two dates"
+          },
+          "parts": [
+            {
+              "id": "back",
+              "x": 32,
+              "y": 64,
+              "width": 112,
+              "height": 112,
+              "leadsTo": "sill"
+            }
+          ]
+        }
+      ],
+      "ideas": [
+        "Sort by who is thirstiest",
+        "Add a room to each plant"
+      ]
+    },
+    {
+      "type": "said",
+      "id": 9,
+      "at": "2026-12-23T10:09:00Z",
+      "step": "designing",
+      "from": "person",
+      "text": "Make the thirsty ones come first"
+    },
+    {
+      "type": "draft",
+      "id": 10,
+      "at": "2026-12-23T10:10:00Z",
+      "step": "designing",
+      "version": "v2",
+      "from": "v1",
+      "name": "The windowsill",
+      "description": "The same, with the thirsty plants in the first row.",
+      "screens": [
+        {
+          "id": "sill",
+          "title": "Windowsill",
+          "picture": {
+            "fileId": "f_55555555555555555555555555555555",
+            "width": 824,
+            "height": 1830,
+            "description": "Eleven pots, the three thirsty ones first"
+          },
+          "parts": []
+        }
+      ],
+      "ideas": []
+    },
+    {
+      "type": "proposal",
+      "id": 11,
+      "at": "2026-12-23T10:11:00Z",
+      "step": "designing",
+      "version": "v2",
+      "name": "The windowsill",
+      "summary": "Eleven plants as pots. You see who is thirsty and tick it off when you watered.",
+      "statements": [
+        "You can add a plant with its name",
+        "A plant that is due shows as thirsty",
+        "Watering it sets it back to full"
+      ],
+      "guesses": [
+        "It sends no reminders"
+      ],
+      "changes": [],
+      "choices": [
+        {
+          "id": "build",
+          "label": "Build it"
+        },
+        {
+          "id": "not-yet",
+          "label": "Not yet"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 12,
+      "at": "2026-12-23T10:12:00Z",
+      "step": "building",
+      "eventId": 11,
+      "choice": "build"
+    },
+    {
+      "type": "progress",
+      "id": 13,
+      "at": "2026-12-23T10:13:00Z",
+      "step": "building",
+      "text": "Writing the app"
+    },
+    {
+      "type": "question",
+      "id": 14,
+      "at": "2026-12-23T10:14:00Z",
+      "step": "building",
+      "problem": "The names of long plants don't fit under a pot.",
+      "question": "Cut long names short?",
+      "stillWorks": "Everything else passed its checks.",
+      "choices": [
+        {
+          "id": "closer",
+          "label": "Cut them short"
+        },
+        {
+          "id": "stop",
+          "label": "Stop here"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 15,
+      "at": "2026-12-23T10:15:00Z",
+      "step": "building",
+      "eventId": 14,
+      "choice": "closer"
+    },
+    {
+      "type": "preview",
+      "id": 16,
+      "at": "2026-12-23T10:16:00Z",
+      "step": "preview",
+      "name": "The windowsill",
+      "version": 1,
+      "pictures": [
+        {
+          "fileId": "f_66666666666666666666666666666666",
+          "width": 412,
+          "height": 915,
+          "description": "The real app's first screen"
+        }
+      ],
+      "stores": [
+        {
+          "title": "Plant",
+          "fields": [
+            "Name",
+            "Water every",
+            "Last watered"
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "title": "Water a plant",
+          "description": "Marks a plant as watered today.",
+          "changes": true
+        }
+      ],
+      "resetsAccess": false,
+      "choices": [
+        {
+          "id": "approve",
+          "label": "Use this app"
+        },
+        {
+          "id": "discard",
+          "label": "Don't keep it"
+        }
+      ]
+    },
+    {
+      "type": "answered",
+      "id": 17,
+      "at": "2026-12-23T10:17:00Z",
+      "step": "approved",
+      "eventId": 16,
+      "choice": "approve"
+    },
+    {
+      "type": "ready",
+      "id": 18,
+      "at": "2026-12-23T10:18:00Z",
+      "step": "ready",
+      "name": "The windowsill",
+      "appId": "dev.miniapp.made.0f1e2d3c4b5a",
+      "version": 1,
+      "package": {
+        "fileId": "f_77777777777777777777777777777777",
+        "fileName": "the-windowsill-1.miniapp",
+        "bytes": 201344,
+        "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "resetsAccess": false
+    },
+    {
+      "type": "said",
+      "id": 19,
+      "at": "2026-12-23T10:19:00Z",
+      "step": "designing",
+      "from": "person",
+      "text": "Can each plant have a room?",
+      "about": {
+        "version": "v2",
+        "screen": "sill"
+      }
+    },
+    {
+      "type": "draft",
+      "id": 20,
+      "at": "2026-12-23T10:20:00Z",
+      "step": "designing",
+      "version": "v3",
+      "from": "v2",
+      "name": "The windowsill",
+      "description": "A room under each name.",
+      "screens": [
+        {
+          "id": "sill",
+          "title": "Windowsill",
+          "picture": {
+            "fileId": "f_88888888888888888888888888888888",
+            "width": 824,
+            "height": 1830,
+            "description": "Pots with a room under each name"
+          },
+          "parts": []
+        }
+      ],
+      "ideas": []
     }
   ]
 }
