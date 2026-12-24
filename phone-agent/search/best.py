@@ -12,6 +12,7 @@ import sys
 
 import numpy as np
 
+from by_meaning import Embedder
 from by_words import Keyword
 from cards import DEFAULT, EVAL, Card, all_cards, allowed, test_set
 from combine import Combined
@@ -24,11 +25,16 @@ from ranking import Asked, Search
 LISTED = 30
 
 
-def best(cards: dict[str, Card]) -> Search:
-    model = Lfm25()
-    # LFM2.5's vectors share a large part. The average of requests that are tied to no app is taken away.
+def general_average(model: Embedder) -> np.ndarray:
+    """LFM2.5's vectors share a large part. The average of requests that are tied to no app is taken away."""
     general = [line.strip() for line in (EVAL / "general-requests.txt").read_text().splitlines() if line.strip()]
-    average = np.stack(model.embed(general, "query")).mean(axis=0)
+    return np.stack(model.embed(general, "query")).mean(axis=0)
+
+
+def best(cards: dict[str, Card], model: Embedder | None = None, average: np.ndarray | None = None) -> Search:
+    """[model] and [average] are LFM2.5 and its own average, unless a test brings others."""
+    model = model or Lfm25()
+    average = general_average(model) if average is None else average
     words = InConversation(Keyword(cards, dict.fromkeys(DEFAULT, 1.0), typos=True), cards, turns=1, again=0.5, same_app=0.25)
     both = Combined({"words": words, "meaning": ByDescribed(cards, model, head_start=0.2, request_average=average,
                                                               examples=True, ask_share=0.5)}, k=10)

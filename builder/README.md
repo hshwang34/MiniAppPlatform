@@ -24,6 +24,44 @@ npm run check-app -- template
 
 The last command checks any app folder. Add `--shots <folder>` to keep the screenshots. `npm run app` lists the other commands. To use another Chromium browser, set `MINIAPP_BROWSER` to its program.
 
+## Shape an app with your own AI key
+
+This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You say what you wish for. A designer asks what it needs to know, offers a few directions, and shows drafts you can tap through in a browser. You say what to change, or put on another look for free with `/wear soft pink`. This command doesn't build the app. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
+
+Put a key in `builder/.env`, which git ignores: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. **This costs money:** at most $1 for a conversation, unless you add `--limit`.
+
+```bash
+npm run mockup -- --model anthropic/claude-opus-5-6
+```
+
+It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI services. Your key goes only to its own service. Conversations are kept in `.mockups/`, which git ignores too.
+
+### In the browser
+
+This page tries out the whole experience before the phone app has it: a designer that asks and offers directions, photos as part of the request, drafts you can tap, looks, the real build, and the finished app with its data.
+
+```bash
+npm run simulate
+```
+
+Open the address it prints in Google Chrome. **Photos** and **Take a photo** add pictures to what you say: a sketch of the app, something whose look you like, or a list to copy. You can also paste them or drop them on the page. Each is drawn again first, which removes its location. Click **Point at something** to show which part you mean. **Ready to build** asks the designer whether everything is clear. You then see what the app will do and what was guessed, and only **Build it** starts the build. Later wishes become a draft first too. **Note a problem** writes to `notes.md` in the conversation's folder under `.mockups/`. Add `-- --continue` to go on with the last conversation. **This costs money:** at most $5 for the drafts of one app, and $5 for each build.
+
+The designer's instructions are in `template/MOCKUP.md`. How the apps look is decided in one file, `template/DESIGN.md`: its values become the style sheet, its rules are given to the designer, and its limits are checked after each drawing. The parts the designer composes from are in `src/mockup/house.css`, and `src/mockup/house.ts` draws the instruments (a field of dots, a ring, bars, a dial, a track, a week) from one line each. An app may add up to three objects of its own. `src/mockup/looks.ts` still holds eight ready-made themes, which only older conversations use. The fonts are Geist, Geist Mono, IBM Plex Serif and Doto, and for the older themes JetBrains Mono, Newsreader, Nunito and Pixelify Sans, all under the SIL Open Font License 1.1. Each license lies beside its font in `template/src/kit/`. [culori](https://culorijs.org) (MIT) turns the themes' colors into CSS.
+
+The page is a tool for making the product and no part of it. Only this computer can reach it, and a finished app runs under the phone's page rules, as a separate site.
+
+### Find out if the designer got better
+
+Made-up people make apps in the same page, at the size of a phone. A small AI plays each one: it sees only the screen, types short messages, loses patience and leaves. A stronger AI then judges the conversation and the screenshots with 13 checks from `src/evaluate/`. Time and money are measured by code.
+
+```bash
+npm run evaluate -- --label "shorter questions" --compare .evals/<an earlier run>
+```
+
+It prints the results and writes `report.html` next to the screenshots, in `.evals/`, which git ignores. Seven people take part, and three more are held back: `--people held-back` is only for a last check, because a designer that was tuned on them proves nothing. **This costs money:** about $1.20 for seven people. All runs together stop at $10, unless you change the limit.
+
+Look at the screenshots yourself too. Seven people are a small sample, so a difference of a few points means little, and made-up people are more patient and polite than real ones.
+
 ## Put an app on a phone
 
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
@@ -62,10 +100,27 @@ The stand-in always makes the same prepared app. To use Claude instead, put `ANT
 npm run serve:claude
 ```
 
+To build with a key from OpenAI or Google, or with Claude without its SDK, use Pi and choose a model. It has made real apps with Claude. OpenAI and Google have been tested only with prepared replies. The same $5 limit holds.
+
+```bash
+npm run serve:pi -- --model openai/gpt-6.2-sol
+```
+
 1. The person describes an app, with photos if they like. Each photo is drawn again, which removes its location and other hidden data.
-2. The agent offers two or three layouts as pictures. A change to an existing app skips this.
-3. The chosen layout is built and checked, and the person sees a preview.
-4. Only after they approve it is the app signed.
+2. A designer asks at most a few questions, offers two or three ideas as pictures, and draws a draft. The person changes it by talking, and can go back to any earlier draft.
+3. When they say they are ready, they see what will be built. Nothing is built before they choose Build it.
+4. The agreed draft is built and checked, and the person sees a preview of the real app.
+5. Only after they approve it is the app signed. A later message draws the next version first, and the app they have stays as it is.
+
+The phone never gets what the AI wrote as markup. The service draws each draft in its own closed browser and sends pictures, plain words and the places of the parts.
+
+The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
+
+To start with a plan and layouts instead, as before the design conversation existed:
+
+```bash
+npm run serve -- --flow plan
+```
 
 Projects are kept until you delete them, with their photos. Stop the service first:
 
@@ -94,7 +149,7 @@ This can't be undone. Finished versions of the app stay in `.apps/`.
 | `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
 | `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
 | `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
-| `src/agent/` | `claude.ts` runs Claude. `scripted.ts` and `demo.ts` stand in for it |
+| `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
 | `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |

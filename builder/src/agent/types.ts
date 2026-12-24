@@ -6,9 +6,10 @@ import type { Budget } from '../budget.ts';
  *
  * An agent that uses a paid service must:
  * - take its key out of `process.env` as soon as it has read it, so that nothing started later inherits it;
- * - send every request through `startRelay`, with the job's `budget` and the `signal` given to `run`;
- * - tell its program to ask for no more output tokens than the relay allows;
- * - yield `finished` only after its program has exited, because the builder then checks and moves the folder.
+ * - send every request through `startRelay` or `Ai.sender`, with the job's `budget` and the `signal` given to `run`;
+ * - tell its program, if it has one, to ask for no more output tokens than the relay allows;
+ * - yield `finished` only after its program has exited and no tool is running, because the builder then checks and
+ *   moves the folder.
  */
 export interface CodingAgent {
   readonly name: string;

@@ -17,7 +17,7 @@ object Checks {
     val knownTool = Check { call, situation ->
         if (call.tool.isEmpty()) Checked.Wrong("The call was not complete. Write one whole call, with each value once.")
         else if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
-        else {
+        else situation.changeOfShown(call)?.let { Checked.Fine(Call(it.name, call.values), listOf("${call.tool} became ${it.name}")) } ?: run {
             // Tools that do the same come first: for a change that doesn't exist, the other changes.
             val verb = call.tool.substringAfter('/').substringBefore('-')
             val useful = situation.tools.sortedBy { it.name.substringAfter('/').substringBefore('-') != verb }.take(8)
@@ -352,10 +352,21 @@ private fun JsonObject.expected(): String {
 }
 
 /** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
+/**
+ * The model wants to change an item that it was shown, but calls it another kind of thing. After a search only the
+ * change tool for that very item is offered. Never for a delete, because there the person is asked.
+ */
+private fun Situation.changeOfShown(call: Call): AgentTool? {
+    val change = call.tool.substringBefore('/') + "/change-"
+    val id = call.values["_id"] ?: return null
+    val shown = talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().any { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+    return if (shown && call.tool.startsWith(change)) tools.singleOrNull { it.name.startsWith(change) } else null
+}
+
 private fun Situation.words() = talk.joinToString(" ") {
     when (it) {
         is Turn.Person -> it.said
-        is Turn.Assistant -> it.said
+        is Turn.Assistant -> it.said.unquoted()
         is Turn.Used -> ""
     }
 }

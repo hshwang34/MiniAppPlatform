@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
 import { demoAgent } from './agent/demo.ts';
+import { PiAgent } from './agent/pi.ts';
+import type { CodingAgent } from './agent/types.ts';
+import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { MockupChat } from './mockup/chat.ts';
+import { designerRules } from './mockup/looks.ts';
+import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
 import { LIMITS } from './run.ts';
 import { closeSandbox } from './sandbox.ts';
 import { followPairing, loadPairing, newPairing, savePairing, showCode } from './service/pairing.ts';
@@ -14,12 +20,48 @@ import { Studio } from './service/studio.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
-// Claude costs money, so it is never the default.
-const { values } = parseArgs({ options: { agent: { type: 'string', default: 'scripted' } } });
-if (!['scripted', 'claude'].includes(values.agent)) {
-  console.error('Use --agent scripted or --agent claude.');
+/** Real AI costs money, so it is never the default. Claude runs through its own SDK, and Pi works with every service. */
+const DRAFT_MODEL = 'anthropic/claude-sonnet-5-6';
+
+/** The designer that draws with real AI. Each conversation has its own limit, which `MockupChat` keeps. */
+function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; draws: string } {
+  const ids = ai.choices().map((c) => c.id);
+  const model = wanted ?? (ids.includes(DRAFT_MODEL) ? DRAFT_MODEL : ids[0]);
+  if (!model) throw new Error('No model can draw. Add a key for one, or use --flow plan.');
+  ai.model(model);
+  return {
+    draws: model,
+    designers: async (saved) => {
+      const chat = new MockupChat({ ai, model, instructions: await designerRules(), ...(saved ? { saved } : {}) });
+      if (saved) chat.use(model);
+      return chat;
+    },
+  };
+}
+
+function choose(): { agent: CodingAgent; model: string; designers?: Designers; draws?: string } {
+  const { values: { agent, model, flow, 'draft-model': draft } } = parseArgs({
+    options: { agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' } },
+  });
+  if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
+  if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
+  const design = flow === 'design';
+  if (agent === 'scripted') return { agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
+  if (agent === 'claude') return { agent: claudeFromEnvironment(), model: CLAUDE_MODEL, ...(design ? drawing(Ai.fromEnvironment(), draft) : {}) };
+  if (agent !== 'pi') throw new Error('Use --agent scripted, --agent claude or --agent pi.');
+  const ai = Ai.fromEnvironment();
+  if (!model) throw new Error(`Choose a model, such as: npm run serve:pi -- --model ${ai.choices()[0]?.id}`);
+  ai.model(model); // Fails now and not in the middle of the first app.
+  return { agent: new PiAgent(ai), model, ...(design ? drawing(ai, draft) : {}) };
+}
+let chosen;
+try {
+  chosen = choose();
+} catch (error) {
+  console.error((error as Error).message);
   process.exit(1);
 }
+const { agent, model, designers, draws } = chosen;
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
@@ -43,11 +85,10 @@ await rm(join(folder, 'token'), { force: true }); // From before there were code
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
 const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
-const agent = values.agent === 'claude' ? claudeFromEnvironment() : demoAgent();
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model: agent.name === 'claude' ? CLAUDE_MODEL : 'scripted', instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
-  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log,
+  store, versions, agent, model, instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') },
+  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}),
 });
 
 try {
@@ -65,7 +106,8 @@ try {
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${CLAUDE_MODEL}, at most $${LIMITS.costUsd} for each app or change)`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change)`}
+Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 

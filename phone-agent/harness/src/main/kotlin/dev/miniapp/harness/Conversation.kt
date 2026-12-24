@@ -32,6 +32,7 @@ class Conversation(
                 Ending.WORDS, Ending.CHANGED -> outcome.text
                 Ending.GAVE_UP, Ending.STOPPED -> NOT_DONE
             },
+            outcome.about,
         )
         next = outcome.next.ifEmpty { next }
         val starts = talk.indices.filter { talk[it] is Turn.Person }

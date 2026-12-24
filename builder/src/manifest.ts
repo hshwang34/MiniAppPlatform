@@ -35,11 +35,20 @@ export type BasicAction = 'find' | 'add' | 'change' | 'delete';
  * `basicTools` lists what the platform may offer for this data without running the app. All four by default.
  * `unique` names fields whose values, taken together, only one item may have.
  */
-export interface DataType { name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[]; unique?: string[] }
+export interface DataType {
+  name: string; title: string; schema: ValueSchema; basicTools?: BasicAction[]; unique?: string[];
+  /** Other words for the item, for the assistant's search. */
+  alsoCalled?: string[];
+  /** Search words for each tool the platform offers for this data. */
+  search?: Partial<Record<BasicAction, SearchWords>>;
+}
+/** How a person would ask for a tool. Only the assistant's search reads it, never the model. */
+export interface SearchWords { when?: string; tags?: string[]; asks?: string[] }
 export interface Tool {
   name: string;
   title?: string;
   description: string;
+  search?: SearchWords;
   inputSchema: ValueSchema;
   annotations: { readOnlyHint: boolean; title?: string; destructiveHint?: boolean; idempotentHint?: boolean; openWorldHint?: boolean };
 }
@@ -49,6 +58,8 @@ export interface Manifest {
   name: string;
   version: string;
   versionCode: number;
+  /** One sentence on what the app is for, for the assistant's search. */
+  about?: string;
   access: { capability: 'records'; reason: string }[];
   dataTypes: DataType[];
   tools: Tool[];
@@ -57,6 +68,7 @@ export interface Manifest {
 /** What the agent writes in app.json. The builder alone chooses the ID and the version. */
 export interface AppDescription {
   name: string;
+  about?: string;
   recordsReason?: string;
   dataTypes: DataType[];
   tools: Tool[];
@@ -67,6 +79,7 @@ export interface Identity { id: string; versionCode: number }
 
 const appShape = z.strictObject({
   name: z.string(),
+  about: z.string().optional(),
   recordsReason: z.string().optional(),
   dataTypes: z.array(z.looseObject({ name: z.string() })),
   tools: z.array(z.looseObject({ name: z.string() })),
@@ -131,6 +144,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
     name: app.name,
     version: `1.${identity.versionCode - 1}`,
     versionCode: identity.versionCode,
+    ...(app.about === undefined ? {} : { about: app.about }),
     access: app.dataTypes.length ? [{ capability: 'records', reason: app.recordsReason ?? '' }] : [],
     dataTypes: app.dataTypes,
     tools: app.tools,
@@ -166,6 +180,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
     if (!app.dataTypes.some((t) => t.name === name)) problems.push(`examples.${name} has no data type.`);
   }
   for (const tool of app.tools) problems.push(...schemaProblems(tool.inputSchema, `Tool ${tool.name}`), ...sizeProblems(tool.inputSchema, `Tool ${tool.name}`));
+  problems.push(...wordProblems(app));
   return problems.length ? { problems } : { app, manifest, problems };
 }
 
@@ -218,14 +233,65 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
   return problems;
 }
 
+const ACTIONS: BasicAction[] = ['find', 'add', 'change', 'delete'];
+/** Line breaks, and characters nobody can see. Follows VisibleText.kt. */
+const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
+const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
+
+/** Every tool the assistant can find for this app, with its search words: the platform's own for each data type, then the app's. */
+function searched({ dataTypes, tools }: Pick<AppDescription, 'dataTypes' | 'tools'>): { place: string; words: SearchWords | undefined }[] {
+  return [
+    ...dataTypes.flatMap((type) => (type.basicTools ?? ACTIONS).map((action) => ({ place: `Data type ${type.name}, search.${action}`, words: type.search?.[action] }))),
+    ...tools.map((tool) => ({ place: `Tool ${tool.name}, search`, words: tool.search })),
+  ];
+}
+
+/** The search words are data from an app: one line each, nothing hidden, nothing blank, and no request that stands for two tools. */
+function wordProblems(app: AppDescription): string[] {
+  const problems: string[] = [];
+  const texts: [string, string][] = [
+    ...(app.about === undefined ? [] : [['about', app.about] as [string, string]]),
+    ...app.dataTypes.flatMap((type) => [
+      ...(type.alsoCalled ?? []).map((text): [string, string] => [`Data type ${type.name}, alsoCalled`, text]),
+      ...ACTIONS.flatMap((action) => wordsOf(`Data type ${type.name}, search.${action}`, type.search?.[action])),
+    ]),
+    ...app.tools.flatMap((tool) => wordsOf(`Tool ${tool.name}, search`, tool.search)),
+  ];
+  for (const [place, text] of texts) {
+    if (UNSEEN.test(text)) problems.push(`${place}: "${text.replace(UNSEEN, ' ').slice(0, 40)}" has a line break or a character that can't be seen. Each text is one plain line.`);
+    else if (!text.trim()) problems.push(`${place} has a blank text.`);
+  }
+  for (const type of app.dataTypes) {
+    for (const action of ACTIONS) if (type.search?.[action] && !(type.basicTools ?? ACTIONS).includes(action)) problems.push(`Data type ${type.name} has search words for "${action}", which is not in its basicTools.`);
+  }
+  const asked = new Map<string, string>();
+  for (const { place, words } of searched(app)) {
+    for (const ask of new Set((words?.asks ?? []).map(sameWords))) {
+      const other = asked.get(ask);
+      if (other) problems.push(`"${ask.slice(0, 60)}" is in the asks of two tools (${other} and ${place}). A request can only mean one of them.`);
+      else asked.set(ask, place);
+    }
+  }
+  return problems;
+}
+const wordsOf = (place: string, words: SearchWords | undefined): [string, string][] =>
+  [...(words?.when === undefined ? [] : [words.when]), ...words?.tags ?? [], ...words?.asks ?? []].map((text) => [place, text]);
+
+const MIN_ASKS = 3;
 const VERBS: Record<BasicAction, string> = { find: 'find|list|get|search|show', add: 'add|create|new|save', change: 'change|update|edit', delete: 'delete|remove' };
 
 /**
  * Advice for a new app that can be checked. A change to an existing app is not held to it, because a field
  * that was saved without a format can't be given one later.
  */
-export function newAppProblems({ dataTypes, tools, examples }: AppDescription): string[] {
+export function newAppProblems(app: AppDescription): string[] {
+  const { dataTypes, tools, examples } = app;
   const problems: string[] = [];
+  // The assistant shows a small model only the few tools its search finds, so a new app must say how people ask for each.
+  if (!app.about?.trim()) problems.push('app.json needs "about": one sentence on what the app is for.');
+  for (const { place, words } of searched(app)) {
+    if (!words?.when?.trim() || (words.asks ?? []).length < MIN_ASKS) problems.push(`${place} needs "when" and at least ${MIN_ASKS} "asks": ways a person would ask for it.`);
+  }
   for (const type of dataTypes) {
     for (const [name, field] of Object.entries(type.schema.properties ?? {})) {
       const values = (examples[type.name] ?? []).map((item) => item[name]).filter((v) => typeof v === 'string');

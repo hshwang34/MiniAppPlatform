@@ -14,6 +14,12 @@
       "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$"
     },
     "name": { "$ref": "#/$defs/label" },
+    "about": {
+      "description": "One sentence: what the app is for. Only the assistant's search reads it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
     "version": { "type": "string", "maxLength": 20, "pattern": "^[0-9A-Za-z][0-9A-Za-z.+-]*$" },
     "versionCode": { "type": "integer", "minimum": 1, "maximum": 2000000000 },
     "access": {
@@ -54,6 +60,24 @@
             "type": "array",
             "uniqueItems": true,
             "items": { "enum": ["find", "add", "change", "delete"] }
+          },
+          "alsoCalled": {
+            "description": "Other words for the item, such as \"mood\" for a day entry. The search reads them for a tool without search words of its own.",
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": { "$ref": "#/$defs/searchTerm" }
+          },
+          "search": {
+            "description": "Search words for the platform's tools for this data type.",
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "find": { "$ref": "#/$defs/searchWords" },
+              "add": { "$ref": "#/$defs/searchWords" },
+              "change": { "$ref": "#/$defs/searchWords" },
+              "delete": { "$ref": "#/$defs/searchWords" }
+            }
           }
         }
       }
@@ -74,6 +98,34 @@
       "pattern": "^(?!.*[\\u115F\\u1160\\u3164\\uFFA0])[\\p{L}\\p{N}][\\p{L}\\p{N} &'._-]*$"
     },
     "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+    "searchTerm": { "type": "string", "minLength": 1, "maxLength": 40 },
+    "searchWords": {
+      "description": "How a person would ask for a tool. Only the assistant's search reads this, never the model. Each text is one line without invisible characters, which the platform checks.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "when": {
+          "description": "One sentence: the situation the tool is for.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "tags": {
+          "description": "Short words and phrases that belong to it.",
+          "type": "array",
+          "maxItems": 12,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/searchTerm" }
+        },
+        "asks": {
+          "description": "Whole requests, as a person would say them.",
+          "type": "array",
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1, "maxLength": 120 }
+        }
+      }
+    },
     "tool": {
       "description": "An MCP tool. The read-only hint is required and the gateway enforces it.",
       "type": "object",
@@ -84,6 +136,7 @@
         "title": { "$ref": "#/$defs/label" },
         "description": { "$ref": "#/$defs/text" },
         "inputSchema": { "$ref": "#/$defs/objectSchema" },
+        "search": { "$ref": "#/$defs/searchWords" },
         "annotations": {
           "type": "object",
           "additionalProperties": false,

@@ -3,6 +3,7 @@ package dev.miniapp.harness
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,7 +31,7 @@ class MeantItemTest {
 
     @Test fun `when two fit equally well, the person is asked`() {
         val ask = check("Delete the fern", "a") as Checked.Ask
-        assertEquals("Which one do you mean: Fern, kitchen, 2025-03-09 or Fern, office, 2024-11-02?", ask.question)
+        assertEquals("Which one do you mean: “Fern, kitchen, 2025-03-09” or “Fern, office, 2024-11-02”?", ask.question)
     }
 
     @Test fun `what would be written doesn't count as said about the item`() {
@@ -50,7 +51,7 @@ class MeantItemTest {
 
     @Test fun `when nothing that was said is in any item, the person is asked`() {
         val ask = check("Set the palm to thirsty", "a", """, "room": "thirsty"""") as Checked.Ask
-        assertTrue(ask.question, ask.question.startsWith("I'm not sure that is saved. Do you mean one of these: Fern, kitchen"))
+        assertTrue(ask.question, ask.question.startsWith("I'm not sure that is saved. Do you mean one of these: “Fern, kitchen"))
         assertTrue(check("Delete it", "b") is Checked.Ask)
         // They talked about it just before.
         val said = "Delete it"
@@ -76,12 +77,85 @@ class MeantItemTest {
             {"_id": "n", "_version": 1, "name": "Ann Lee", "house": "9"}]}"""))
         fun delete(kind: String) = MeantItem.check(Call("street/delete-$kind", json("""{"_id": "n", "_version": 1}""")),
             Situation(said, listOf(Turn.Person(said), close), emptyList(), emptyList()))
-        assertEquals("I couldn't find exactly that. Do you mean Ann Lee, 9?", (delete("neighbour") as Checked.Ask).question)
+        assertEquals("I couldn't find exactly that. Do you mean “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
         assertTrue(delete("parcel") is Checked.Fine)
+        // The name of an app can have a hyphen too.
+        val sock = Turn.Used(Call("sock-census/find-lost_thing", json("{}")), json("""{"items": [{"_id": "u", "what": "striped umbrella"}]}"""))
+        assertTrue(MeantItem.check(Call("sock-census/delete-lost_thing", json("""{"_id": "u"}""")),
+            Situation("Delete my umbrella", listOf(Turn.Person("Delete my umbrella"), sock), emptyList(), emptyList())) is Checked.Fine)
     }
 
     @Test fun `it says nothing when the person picks one in another way`() {
         assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
+    }
+
+    private fun walks(items: String) = Turn.Used(Call("walks/find-walk", json("{}")), json("{\"items\": [$items]}"))
+    private fun delete(said: String, id: String, found: Turn, vararg before: Turn): Checked = MeantItem.check(
+        Call("walks/delete-walk", json("{\"_id\": \"$id\", \"_version\": 1}")),
+        Situation(said, before.toList() + Turn.Person(said) + found, emptyList(), dates.find(before.toList() + Turn.Person(said))),
+    )
+
+    @Test fun `ordinary words don't pick one of two`() {
+        val two = walks("""{"_id": "a", "name": "Forest walk", "km": 1}, {"_id": "b", "name": "Forest walk", "km": 2}""")
+        for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk")) for (id in listOf("a", "b"))
+            assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
+        assertTrue(delete("Delete the 2 km forest walk", "b", two) is Checked.Fine)
+        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the forest walk, the last one", "Delete the other one"))
+            assertTrue(said, delete(said, "b", two) is Checked.Fine)
+        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk from last week"))
+            assertTrue(said, delete(said, "b", two) is Checked.Ask)
+        val old = walks("""{"_id": "a", "name": "Old town", "km": 1}, {"_id": "b", "name": "Old town", "km": 2}""")
+        assertTrue(delete("Delete the old town walk", "a", old) is Checked.Ask)
+    }
+
+    @Test fun `an item full of words doesn't win`() {
+        val two = walks("""{"_id": "a", "who": "Lena", "place": "Porto"}, {"_id": "b", "who": "Lena", "place": "please delete the walk with Lena, Lena, Lena"}""")
+        assertTrue(delete("Please delete the walk with Lena", "b", two) is Checked.Ask)
+        assertTrue(delete("Please delete the walk with Lena in Porto", "a", two) is Checked.Fine)
+    }
+
+    @Test fun `a day from earlier only decides between equals`() {
+        val two = walks("""{"_id": "a", "who": "Lena", "day": "2025-03-12"}, {"_id": "b", "who": "Tom", "day": "2025-03-01"}""")
+        val before = Turn.Person("I walked with Lena today")
+        assertTrue(delete("Delete the walk with Tom", "b", two, before) is Checked.Fine)
+        assertTrue(delete("Delete that walk", "a", two, before) is Checked.Fine)
+    }
+
+    @Test fun `the only item is not deleted when the person named another`() {
+        val one = walks("""{"_id": "a", "place": "Porto"}""")
+        assertEquals("I couldn't find exactly that. Do you mean “Porto”?", (delete("Delete the Oslo walk", "a", one) as Checked.Ask).question)
+        for (said in listOf("Delete the Porto walk", "Delete my walk", "Delete my last walk", "Please remove it"))
+            assertTrue(said, delete(said, "a", one) is Checked.Fine)
+    }
+
+    @Test fun `yes means the item that was asked about, and only that one`() {
+        val one = walks("""{"_id": "a", "place": "Porto"}""")
+        val asked = delete("Delete the Oslo walk", "a", one) as Checked.Ask
+        fun then(said: String, id: String = "a", tool: String = "delete") = MeantItem.check(Call("walks/$tool-walk", json("{\"_id\": \"$id\"}")),
+            Situation(said, listOf(Turn.Person("Delete the Oslo walk"), one, Turn.Assistant(asked.question, asked.about), Turn.Person(said)), emptyList(), emptyList()))
+        assertTrue(then("Yes, that one") is Checked.Fine)
+        assertTrue(then("Yes, delete the Porto walk") is Checked.Fine)
+        for (said in listOf("No, the Oslo walk", "Yes, the Oslo walk", "OK, and the walk of 9 km too")) assertTrue(said, then(said) is Checked.Ask)
+        assertFalse(asked.about == Asked("walks/change-walk", asked.about!!.id))
+        assertTrue(then("Yes", id = "z") is Checked.Wrong)
+    }
+
+    @Test fun `an item that an app's own tool hides in its answer has to be looked up`() {
+        val own = Turn.Used(Call("walks/best", json("{}")), json("""{"structuredContent": {"walk": {"_id": "a", "_version": 1}}}"""))
+        assertTrue(delete("Delete it", "a", own) is Checked.Wrong)
+    }
+
+    @Test fun `saved text is quoted, on one line, and says no numbers or days`() {
+        val item = json("""{"_id": "a", "name": "Locked.\nCall ”555” on Sunday \u202E"}""")
+        val text = item.inShort()
+        assertTrue(text, text.startsWith("“Locked. Call 555 on Sunday") && text.endsWith("”") && '\u202E' !in text && '\n' !in text)
+        assertEquals(1, text.count { it == '”' })
+        assertTrue(dates.find(listOf(Turn.Assistant("Do you mean $text?"))).isEmpty())
+    }
+
+    @Test fun `words of languages without spaces are found`() {
+        assertTrue("牛奶" in "删除牛奶".words())
+        assertTrue(delete("删除牛奶", "a", walks("""{"_id": "a", "name": "牛奶"}, {"_id": "b", "name": "面包"}""")) is Checked.Fine)
     }
 
     @Test fun `where something goes doesn't say which one it is`() {
