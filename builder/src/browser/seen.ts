@@ -31,20 +31,38 @@ const FIND = `(() => {
       range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
       const rects = away ? [] : boxes(range.getClientRects());
       if (rects.some((r) => r.x < W && r.x + r.width > 0 && r.y < H && r.y + r.height > 0)) inside = true;
-      add({ node, from: m.index, to: m.index + m[0].length }, rects);
+      add({ node, from: m.index, to: m.index + m[0].length, due: rects.length > 0 && !strip(e) && rects.every((r) => r.x >= 0 && r.y >= 0 && r.x + r.width <= W + 1 && r.y + r.height <= H + 1) }, rects);
     }
     if (away || (!inside && !strip(e))) unseen.push(node.data.trim().replace(/\\s+/g, ' ').slice(0, 60));
   }
   for (const field of document.querySelectorAll('input:not([type=checkbox],[type=radio],[type=range]),textarea,select')) add({ field }, faded(field) || !field.checkVisibility({ visibilityProperty: true }) ? [] : boxes([field.getBoundingClientRect()]));
-  return { words, unseen };
+  // Words that stand on each other are looked at one after the other, or the upper one would vouch for the lower one.
+  const area = (r) => r.width * r.height, spots = words.map((rects, i) => ({ i, node: seenWhere[i]?.node, rects })).filter((w) => w.rects.length), piles = [];
+  for (const [n, a] of spots.entries()) for (const b of spots.slice(n + 1)) {
+    if (a.node && a.node === b.node) continue;
+    const both = a.rects.some((r) => b.rects.some((q) => Math.max(0, Math.min(r.x + r.width, q.x + q.width) - Math.max(r.x, q.x)) * Math.max(0, Math.min(r.y + r.height, q.y + q.height) - Math.max(r.y, q.y)) > .25 * Math.min(area(r), area(q))));
+    if (!both) continue;
+    for (const { i } of [a, b]) if (!piles.some((p) => p.includes(i))) {
+      const pile = piles.find((p) => !p.some((j) => (i === a.i && j === b.i) || (i === b.i && j === a.i)));
+      if (pile) pile.push(i); else piles.push([i]);
+    }
+  }
+  return { words, unseen, piles };
 })()`;
 
 /** Runs in the page. Afterwards, everything looks the same but the words are gone. */
 const BLANK = `(() => {
   for (const e of document.querySelectorAll('body *')) { const s = getComputedStyle(e); if (s.webkitBackgroundClip === 'text' || s.backgroundClip === 'text') e.style.setProperty('background-image', 'none', 'important'); }
   const sheet = new CSSStyleSheet();
-  sheet.replaceSync('*,*::placeholder{color:transparent!important;-webkit-text-fill-color:transparent!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important;caret-color:transparent!important;transition:none!important}svg text,svg tspan{fill:transparent!important;stroke:transparent!important}');
+  // Only the letters. The color itself stays, because a box can be painted with it too.
+  sheet.replaceSync('*,*::placeholder{-webkit-text-fill-color:transparent!important;-webkit-text-stroke-color:transparent!important;text-shadow:none!important;caret-color:transparent!important;transition:none!important}svg text,svg tspan{fill:transparent!important;stroke:transparent!important}');
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+})()`;
+
+/** Runs in the page. Takes away only these words, and gives the ones before them back. */
+const ONLY = (which: number[]) => `(() => {
+  if (!window.seenSheet) { window.seenSheet = new CSSStyleSheet(); seenSheet.replaceSync('::highlight(seen-one){color:transparent;-webkit-text-fill-color:transparent;text-shadow:none}'); document.adoptedStyleSheets = [...document.adoptedStyleSheets, seenSheet]; }
+  CSS.highlights.set('seen-one', new Highlight(...${JSON.stringify(which)}.map((i) => seenWhere[i]).filter((w) => w.from !== undefined).map((w) => { const r = document.createRange(); r.setStart(w.node, w.from); r.setEnd(w.node, w.to); return r; })));
 })()`;
 
 /** Runs in an empty page of ours. A word was seen when taking it away changes the picture where it stands. */
@@ -55,7 +73,7 @@ const COMPARE = (before: string, after: string, words: Box[][]) => `(async () =>
     let found = 0;
     for (const r of rects) for (let y = Math.max(0, Math.floor(r.y)); y < Math.min(a.height, r.y + r.height); y++) for (let x = Math.max(0, Math.floor(r.x)); x < Math.min(a.width, r.x + r.width); x++) {
       const i = (y * a.width + x) * 4;
-      if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) >= 24 && ++found >= 2) return true;
+      if (Math.max(Math.abs(a.data[i] - b.data[i]), Math.abs(a.data[i + 1] - b.data[i + 1]), Math.abs(a.data[i + 2] - b.data[i + 2])) >= 40 && ++found >= 2) return true;
     }
     return false;
   });
@@ -87,29 +105,63 @@ const KEEP = (seen: boolean[]) => `(() => {
   const comments = document.createTreeWalker(body, NodeFilter.SHOW_COMMENT), gone = [];
   while (comments.nextNode()) gone.push(comments.currentNode);
   for (const c of gone) c.remove();
-  const short = /^[\\w#.,:;%\\/ -]{0,160}$/;
+  // Only what is allowed stays, and only in the form it must have. A sentence fits none of these.
+  const styled = new Set(), rules = (list) => { for (const r of list) { for (const m of (r.selectorText ?? '').matchAll(/\\.([\\w-]+)/g)) styled.add(m[1]); if (r.cssRules) rules(r.cssRules); } };
+  for (const sheet of document.styleSheets) rules(sheet.cssRules);
+  const NUMBERS = /^[\\d\\s.,%eE+-]{0,2000}$/, WORD = /^[a-zA-Z][a-zA-Z-]{0,19}$/;
+  const FORM = {
+    'data-go': /^[a-z][a-z0-9-]{0,30}$/, 'data-draw': WORD, 'data-name': /^[a-z-]{1,12}$/, 'data-time': /^\\d{1,2}:\\d{2}$/, 'data-rows': /^[.\\sXxo#/|_-]{0,300}$/, 'data-names': /^(?:[\\p{L}\\p{N}]{1,3}[\\s,]+){0,6}[\\p{L}\\p{N}]{1,3}$/u,
+    d: /^[\\d\\s.,eE+MmLlHhVvCcSsQqTtAaZz-]*$/, transform: /^(?:(?:matrix|translate|scale|rotate|skewX|skewY)\\([\\d\\s.,eE+-]*\\)\\s*)*$/, lang: /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/,
+    type: /^(?:text|number|date|time|month|week|datetime-local|search|tel|email|url|password|checkbox|radio|range|color|button)$/, role: /^(?:button|list|listitem|img|group|tablist|tab|tabpanel|navigation|main|status|dialog|switch|checkbox|radio|radiogroup|progressbar|slider|separator|heading|presentation|none)$/,
+    inputmode: /^(?:none|text|decimal|numeric|tel|search|email|url)$/,
+  };
+  for (const n of ['at', 'columns', 'days', 'done', 'goal', 'hot', 'mark', 'of', 'start', 'values']) FORM['data-' + n] = NUMBERS;
+  for (const n of ['pressed', 'checked', 'current', 'selected', 'expanded', 'disabled', 'hidden']) FORM['aria-' + n] = /^(?:true|false|mixed|page|step|date|time)$/;
+  for (const n of ['valuenow', 'valuemin', 'valuemax']) FORM['aria-' + n] = NUMBERS;
+  for (const n of ['hidden', 'open', 'checked', 'selected', 'disabled', 'readonly', 'required', 'multiple', 'reversed']) FORM[n] = /^$/;
+  for (const n of ['min', 'max', 'step', 'minlength', 'maxlength', 'size', 'rows', 'cols', 'low', 'high', 'optimum', 'colspan', 'rowspan', 'span', 'start', 'width', 'height']) FORM[n] = NUMBERS;
+  const PAINT = /^(?:#[0-9a-fA-F]{3,8}|var\\(--[a-z0-9-]{1,16}\\)|none|currentColor|transparent|black|white)$/;
+  for (const n of ['fill', 'stroke', 'stop-color', 'color']) FORM[n] = PAINT;
+  for (const n of ['stroke-linecap', 'stroke-linejoin']) FORM[n] = /^(?:round|butt|square|bevel|miter)$/;
+  for (const n of ['fill-rule', 'clip-rule']) FORM[n] = /^(?:evenodd|nonzero)$/;
+  FORM['text-anchor'] = /^(?:start|middle|end)$/;
+  for (const n of 'viewBox x y x1 y1 x2 y2 cx cy r rx ry fx fy dx dy points offset pathLength fill-opacity stroke-width stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity stop-opacity opacity font-size font-weight letter-spacing'.split(' ')) FORM[n] = NUMBERS;
+  // Names that hold a field and its label together are needed, but what they are called is not.
+  const names = new Map(), renamed = (kind, name) => names.get(kind + name) ?? names.set(kind + name, kind + (1 + [...names.keys()].filter((k) => k[0] === kind).length)).get(kind + name);
+  const wanted = new Set([...body.querySelectorAll('label[for]')].map((e) => e.getAttribute('for')));
   for (const e of body.querySelectorAll('*')) for (const { name, value } of [...e.attributes]) {
-    const figure = e.matches('figure[data-draw]') && /^data-(draw|at|columns|days|done|goal|hot|mark|name|names|of|rows|start|time|values|from|to)$/.test(name) && short.test(value) && (!/^data-names?$/.test(name) || /^\\w{1,12}$/.test(value) || value.split(/[\\s,]+/).every((n) => n.length < 4));
-    const state = /^aria-(hidden|pressed|checked|current|selected|expanded|disabled|live|valuenow|valuemin|valuemax)$/.test(name) && /^[\\w.-]{0,12}$/.test(value);
-    if (name === 'style') e.removeAttribute(name);
+    if (name === 'class') { const known = value.split(/\\s+/).filter((c) => styled.has(c)).map((c) => c.slice(0, 32)); if (known.length) e.setAttribute(name, known.join(' ')); else e.removeAttribute(name); }
+    else if (name === 'for' || (name === 'id' && wanted.has(value))) e.setAttribute(name, renamed('f', value));
+    else if (name === 'name' && e.localName === 'input') e.setAttribute(name, renamed('g', value));
     else if (name === 'aria-label') { if (e.textContent.trim()) e.removeAttribute(name); else e.setAttribute(name, value.slice(0, 40)); }
-    else if (name === 'data-go' || figure || state) continue;
-    else if (/^(data|aria)-/.test(name) || /^(title|cite|alt|label|pattern|autocomplete)$/.test(name) || (name === 'value' && e.matches('input[type=checkbox],input[type=radio],option,li'))) e.removeAttribute(name);
-    else if (/^(id|class|name|for)$/.test(name)) e.setAttribute(name, value.split(/\\s+/).map((part) => part.slice(0, 32)).join(' '));
+    else if ((name === 'value' || name === 'placeholder') && e.matches('input:not([type=checkbox],[type=radio]),textarea')) { if (name === 'value' && e.type === 'range' && !NUMBERS.test(value)) e.removeAttribute(name); }
+    // Only a week shows these names.
+    else if (name === 'data-names' && e.dataset.draw !== 'week') e.removeAttribute(name);
+    else if (!Object.hasOwn(FORM, name) || !FORM[name].test(value)) e.removeAttribute(name);
   }
   return body.innerHTML;
 })()`;
 
 /**
- * What a person could see of a drawing, as markup, and what was put out of their sight. The build gets only the first:
+ * What a person could see of a drawing, as markup, what was put out of their sight, and what stands in the picture but
+ * can't be read there. The build gets only the first:
  * it must never be asked for something that nobody agreed to, and text in a photo or a message can make an AI try that.
  * It takes the words out of the page, so it comes last.
  */
-export async function onlySeen(page: Page, compare: <T>(code: string) => Promise<T>): Promise<{ html: string; unseen: string[] }> {
-  const { words, unseen } = await page.evaluate<{ words: Box[][]; unseen: string[] }>(FIND);
+export async function onlySeen(page: Page, compare: <T>(code: string) => Promise<T>): Promise<{ html: string; unseen: string[]; lost: string[] }> {
+  const { words, unseen, piles } = await page.evaluate<{ words: Box[][]; unseen: string[]; piles: number[][] }>(FIND);
   const shot = async () => (await page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'css' })).toString('base64');
   const before = await shot();
+  const alone = new Map<number, boolean>();
+  for (const pile of piles.slice(0, 6)) {
+    await page.evaluate(ONLY(pile));
+    const found = await compare<boolean[]>(COMPARE(before, await shot(), pile.map((i) => words[i]!)));
+    pile.forEach((i, n) => alone.set(i, found[n]!));
+  }
+  for (const i of piles.slice(6).flat()) alone.set(i, false);
+  await page.evaluate(ONLY([]));
   await page.evaluate(BLANK);
-  const seen = words.length ? await compare<boolean[]>(COMPARE(before, await shot(), words)) : [];
-  return { html: await page.evaluate<string>(KEEP(seen)), unseen };
+  const seen = words.length ? (await compare<boolean[]>(COMPARE(before, await shot(), words))).map((found, i) => found && alone.get(i) !== false) : [];
+  const lost = await page.evaluate<string[]>(`[...new Set(${JSON.stringify(seen)}.flatMap((found, i) => (!found && seenWhere[i].due ? [seenWhere[i].node.data.trim().replace(/\\s+/g, ' ').slice(0, 60)] : [])))]`);
+  return { html: await page.evaluate<string>(KEEP(seen)), unseen, lost };
 }

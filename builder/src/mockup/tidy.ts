@@ -90,6 +90,22 @@ export function without(css: string, gone: Set<string>): string {
   });
 }
 
+/** This many signs in quotes are a mark or a unit. More is a sentence. */
+const SIGNS = 12;
+const quoted = (text: string) => [...text.matchAll(/"([^"]*)"|'([^']*)'/g)].reduce((sum, m) => sum + (m[1] ?? m[2])!.length, 0);
+/**
+ * True for a declaration that could say something in words. A style sheet is no place for sentences: nobody sees them
+ * there, and the build reads them. A picture inside a style sheet can hold words too.
+ */
+function tells(declaration: string): boolean {
+  const name = property(declaration), value = declaration.slice(declaration.indexOf(':') + 1);
+  if (/\burl\(\s*["']?(?!#)/i.test(value) || name.length > 40) return true;
+  if (name === 'font' || name === 'font-family') return value.length > 160;
+  if (quoted(value) > (name.startsWith('grid-template') || name === 'grid' ? 80 : SIGNS)) return true;
+  const most = name.startsWith('--') ? 2 : /^(?:animation|transition|will-change|grid)/.test(name) ? 10 : 4;
+  return Math.max(0, ...value.replace(/"[^"]*"|'[^']*'/g, ' 0 ').split(/[^a-zA-Z\s-]+/).map((run) => run.trim().split(/\s+/).filter(Boolean).length)) > most;
+}
+
 export const known = (font: string, own: boolean) => /\binherit\b|var\(/i.test(font) || (own && ['Instrument Sans', ...Object.values(LETTERS)].some((name) => font.toLowerCase().includes(name.toLowerCase())));
 
 /**
@@ -99,15 +115,14 @@ export const known = (font: string, own: boolean) => /\binherit\b|var\(/i.test(f
 export function tidyCss(css: string, own: boolean, limits: Limits): string {
   return each(css, (rule) => {
     if (/^@(import|font-face|charset|namespace)\b/i.test(rule.head)) return undefined;
-    if (rule.head.startsWith('@') || rule.body.includes('{')) return rule;
-    const all = split(rule.head, ',');
+    if (rule.head.startsWith('@') || rule.body.includes('{')) return rule.body.split(/[;{}]/).some((d) => d.includes(':') && tells(d)) ? undefined : rule;
+    const all = split(rule.head, ',').filter((s) => quoted(s) <= SIGNS);
     const kept = own ? all.filter((s) => ownClass(s) || s === ':root' || /^(from|to|\d+(\.\d+)?%)$/.test(s)) : all;
     if (!kept.length) return undefined;
     const before = split(rule.body, ';');
     const after = before.flatMap((declaration) => {
       const name = property(declaration), value = declaration.slice(declaration.indexOf(':') + 1).trim();
-      // A style sheet is no place for sentences. Nobody would see them, and the build reads them.
-      if (name !== 'font' && name !== 'font-family' && /(["'])(?:(?!\1).){13,}\1/.test(value) && !/url\(/i.test(value)) return [];
+      if (tells(declaration)) return [];
       if (name === 'font-family') return known(value, own) ? [declaration] : [];
       if (!own || (name !== 'font' && name !== 'font-size')) return [declaration];
       const large = value.replace(/(^|\s)(\d+(?:\.\d+)?)px/i, (whole, space: string, px: string) => (Number(px) < limits.smallestText ? `${space}${limits.smallestText}px` : whole));

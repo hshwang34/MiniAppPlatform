@@ -3,7 +3,9 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { chromium } from 'playwright';
 import { Inspector } from '../src/browser/layout.ts';
+import { drawScreens } from '../src/browser/pictures.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
+import { tidyHtml } from '../src/mockup/tidy.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
 import { approved, mistakes, numbered } from '../src/mockup/mockup.ts';
 import { AppChecker } from '../src/check.ts';
@@ -139,4 +141,17 @@ export function App() {
   }));
   // One look in light and in dark is fine for an agreed design, and that rule belongs to the checks themselves.
   assert.deepEqual(r.problems.map((p) => p.message).filter((m) => !/dark mode/.test(m)), []);
+});
+
+test('nothing that can be seen in the ready parts is lost on the way to the build', async () => {
+  const { PARTS } = await import('../src/mockup/gallery.ts');
+  // On one page, the bar at the bottom would cover the message that comes up there.
+  const css = `${await dressed({ css: '' }, OWN)}.nav,.toast,.scrim{position:static!important}`;
+  const words = (html: string) => html.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).sort();
+  for (let i = 0; i < PARTS.length; i += 4) {
+    const html = PARTS.slice(i, i + 4).map(([, , part]) => tidyHtml(part, new Map())).join('');
+    const { seen, problems } = await drawScreens([{ id: 'home', html: `<main class="page">${html}</main>` }], css, new AbortController().signal);
+    assert.deepEqual(problems, []);
+    assert.deepEqual(words(seen[0]!), words(drawn(html)));
+  }
 });

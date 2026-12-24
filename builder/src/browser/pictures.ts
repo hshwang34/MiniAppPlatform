@@ -144,8 +144,9 @@ export function drawScreens(written: { id: string; html: string }[], css: string
             await app.page.emulateMedia({ colorScheme: 'light' });
             if (height > FOLD) await app.page.setViewportSize({ width: 412, height: Math.min(height, MAX_HEIGHT) });
             await within(5000, app.page.evaluate('scrollTo(0, 0)'));
-            const { html, unseen } = await within(15_000, onlySeen(app.page, (code) => browser.inEmptyPage(code)));
+            const { html, unseen, lost } = await within(15_000, onlySeen(app.page, (code) => browser.inEmptyPage(code)));
             seen = html;
+            flaws.push(...lost.slice(0, MAX_NAMED).map((words) => `“${words}” can't be read: it has the color of what is behind it, or something covers it.`));
             problems.push(...unseen.slice(0, MAX_NAMED).map((words) => `“${words}” can't be seen. Everything in a drawing must be visible to them. Show it, or leave it out.`));
           }
           return { id, links, problems, flaws, png, sharp, parts, seen };

@@ -61,6 +61,7 @@ button.main{background:var(--ink);color:var(--board)}
 button.quiet{background:var(--sheet-2)}
 button.hot{background:var(--accent);color:var(--on-accent)}
 button.text{min-width:48px;min-height:48px;padding:0 8px;background:none}
+.toast button.text{color:inherit}
 button.round{flex:none;width:var(--control);padding:0;border-radius:50%}
 button.round.big{width:88px;height:88px}
 button.long{width:100%}

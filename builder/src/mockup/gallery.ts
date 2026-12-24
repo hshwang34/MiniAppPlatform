@@ -23,7 +23,7 @@ const FROM: Record<string, string> = {
   'Month and clock': 'clock seen, month imagined',
 };
 
-const PARTS: [group: string, name: string, html: string][] = [
+export const PARTS: [group: string, name: string, html: string][] = [
   ['Words', 'The four voices', '<h1>Sister\'s wedding</h1><h2>Book the band</h2><p>Body text is the sans, at 16. It carries sentences, rows and buttons.</p><p class="soft">Second-rank words are gray.</p><span class="label">a label says what something is</span><span class="figure">263</span><span class="reading">18:40</span><blockquote>A quiet instrument.</blockquote>'],
   ['Words', 'Key figures', '<div class="stats"><div class="stat"><b>12</b><span>rides</span></div><div class="stat"><b>7</b><span>best</span></div><div class="stat"><b>4</b><span>in a row</span></div></div>'],
   ['Icons', 'By name', `<div class="chips">${ICON_NAMES.map((n) => `<span class="x-g-icon">${icon(n)}<span class="label">${n}</span></span>`).join('')}</div>`],
