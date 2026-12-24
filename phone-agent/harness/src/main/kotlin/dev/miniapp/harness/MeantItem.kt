@@ -34,7 +34,7 @@ internal object MeantItem : Check {
     internal val commands = setOf(
         "delete", "remove", "erase", "scrap", "cancel", "throw", "take", "get", "rid", "change", "update", "correct", "fix", "rename",
         "move", "moved", "set", "make", "mark", "please", "thanks", "just", "actually", "now", "then", "again", "all", "entry", "item", "record", "thing",
-        "would", "could", "want", "need", "like", "there", "them", "those", "these", "what", "which", "when", "where", "about", "anymore", "more", "also",
+        "would", "could", "want", "need", "like", "there", "them", "those", "these", "every", "everything", "except", "keep", "drop", "forget", "trash", "what", "which", "when", "where", "about", "anymore", "more", "also",
     )
     /** It means what was talked about just before. */
     private val back = Regex("""\b(it|that|this|them|those|these|again)\b""", RegexOption.IGNORE_CASE)
@@ -44,6 +44,13 @@ internal object MeantItem : Check {
     private val target = Regex("""\b(?:mov|chang|switch|set|renam|swap|updat|correct)\p{L}*\b[^.!?;]{0,60}?\b(?:in)?to (?:the |an? |my )?(\p{L}+)""", RegexOption.IGNORE_CASE)
 
     override fun check(call: Call, situation: Situation): Checked {
+        val (kept, rest) = Deletion.spared(situation.said) ?: return checkOne(call, situation)
+        val spared = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }.lastOrNull { it["_id"] == call.values["_id"] }
+            ?.let { with(Deletion) { it.isSpared(situation.titleOf(call), kept) } } == true
+        return if (spared) Checked.Wrong("The person wants to keep that one as it is.") else checkOne(call, situation.copy(said = rest))
+    }
+
+    private fun checkOne(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
         // Only the platform's own lists say what else could be meant. An app's own tool can hide an item anywhere.
         val looked = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
@@ -195,6 +202,29 @@ internal object MeantItem : Check {
      * rules as in [check]. What the model wrote into [which] only decides between items that fit equally well.
      */
     internal fun choose(call: Call, which: String, items: List<JsonObject>, situation: Situation): Choice {
+        Deletion.spared(situation.said)?.let { (kept, rest) ->
+            val others = items.filterNot { with(Deletion) { it.isSpared(situation.titleOf(call), kept) } }
+            if (others.isEmpty()) return Choice.Nothing
+            return chooseOne(call, which, others, situation.copy(said = rest)).takeIf { it != Choice.Nothing } ?: Choice.Of(others)
+        }
+        return situation.justSpokenOf(call, items)?.let { Choice.Of(listOf(it)) } ?: chooseOne(call, which, items, situation)
+    }
+
+    /** "Delete it" and "make that three" are about the one item of the sentence before, if they name nothing else. */
+    private fun Situation.justSpokenOf(call: Call, items: List<JsonObject>): JsonObject? {
+        if (!pointing.containsMatchIn(said)) return null
+        val given = call.written().values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() } + about(call) + formWords(call)
+        if ((said.words() - commands - setOf("one", "this", "that")).any { word -> !word[0].isDigit() && Numbers.inText(word).isEmpty() && given.none { it.isLike(word) } }) return null
+        val before = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).takeLastWhile { it !is Turn.Person }
+        val last = before.filterIsInstance<Turn.Used>().lastOrNull { it.result?.items().orEmpty().isNotEmpty() }?.result?.items()?.singleOrNull() ?: return null
+        return items.find { it["_id"] == last["_id"] }
+    }
+
+    private val pointing = Regex("""\b(it|that|this)\b""", RegexOption.IGNORE_CASE)
+
+    internal fun title(item: JsonObject, call: Call, situation: Situation) = (item[situation.titleOf(call)] as? JsonPrimitive)?.content.orEmpty()
+
+    private fun chooseOne(call: Call, which: String, items: List<JsonObject>, situation: Situation): Choice {
         situation.byDay(items, call)?.let { meant ->
             val only = items.singleOrNull() ?: return Choice.Of(meant)
             return if (situation.isNamed(only, emptySet(), call.written(), call)) Choice.Of(meant) else Choice.Doubtful(only)

@@ -13,22 +13,16 @@ import kotlinx.serialization.json.contentOrNull
  * The words are English so far, like the numbers. Whoever says it in another way gets a question and not a wrong change.
  */
 internal object Evidence {
-    /** Words for taking something out of an app. What happened to the thing itself, such as "it is gone", isn't one. */
-    private val removing = Regex(
-        """\b(delet(e|ed|ing)|remov(e|ed|ing)|eras(e|ed|ing)|scrap|discard|cancel|wipe|drop .{1,60}\bfrom|get rid of|(throw|toss) .{0,60}\b(out|away)|""" +
-            """(take|taken|cross|strike) .{0,60}\b(off|out))\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val keeping = Regex("""\b(don't|do not|never|not) (\w+ )?(delete|remove|erase|scrap|discard|cancel|wipe|clear|drop|get|throw|toss|take|cross|strike)\b""", RegexOption.IGNORE_CASE)
-
-    internal fun asksToDelete(said: String) = removing.containsMatchIn(said) && !keeping.containsMatchIn(said)
-
     /** "I finished the milk" isn't a request to delete the milk. */
     val saidDelete = Check { call, situation ->
         if (!call.tool.substringAfter('/').startsWith("delete-") || "_id" !in call.values) return@Check Checked.Fine(call)
         val said = situation.said
-        if (asksToDelete(said) || situation.agreed(call)) return@Check Checked.Fine(call)
-        val item = situation.shown(call) ?: return@Check Checked.Fine(call)
+        if (situation.agreed(call)) return@Check Checked.Fine(call)
+        val item = situation.shown(call) ?: return@Check if (Deletion.isOrdered(said)) Checked.Fine(call) else Checked.Wrong("They didn't ask to delete anything.")
+        val title = MeantItem.title(item, call, situation)
+        if (Deletion.isOrdered(said) && Deletion.isOfPart(said, title))
+            return@Check Checked.Wrong("They want something taken out of that item. The item itself stays. Use the change tool.")
+        if (Deletion.isOrdered(said) && !Deletion.isOnlyLike(said, title)) return@Check Checked.Fine(call)
         Checked.Ask("Should I delete ${item.inShort()}?", call.about())
     }
 

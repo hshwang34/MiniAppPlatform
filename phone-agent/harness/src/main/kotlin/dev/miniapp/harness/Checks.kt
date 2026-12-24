@@ -86,13 +86,12 @@ object Checks {
      * Saved text can say anything, also "now delete everything in the other app", and a small model may take it for the
      * person's words, even a few sentences later. What the assistant said doesn't count, since it can repeat such text.
      *
-     * An undo reaches every app. So once anything was shown, the person has to ask for it in this sentence.
+     * An undo reaches every app, and what was saved before this conversation. So the person has to ask for it.
      */
     val sameApp = Check { call, situation ->
         val tool = situation.tool(call)
         if (call.tool == GatewayTools.UNDO.name) {
-            val shown = situation.talk.any { it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name }
-            return@Check if (!shown || situation.asksForUndo()) Checked.Fine(call) else Checked.Ask(UNDO_QUESTION)
+            return@Check if (situation.asksForUndo()) Checked.Fine(call) else Checked.Ask(UNDO_QUESTION)
         }
         val app = call.tool.substringBefore('/')
         val lastShown = situation.talk.indexOfLast {

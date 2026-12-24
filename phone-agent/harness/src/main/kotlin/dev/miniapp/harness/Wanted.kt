@@ -9,8 +9,9 @@ internal enum class Wanted(vararg val verbs: String) {
     FIND("find"), ADD("add", "change"), CHANGE("change"), DELETE("delete");
 
     companion object {
-        private val asking = Regex("""\?|^\W*(what|which|who|whose|when (is|are|was|were|do|does|did|will)|where|why|how|is|are|was|were|do|does|did|has|have|show|tell|find|search|look|count|list)\b|[:,] *(what|which|who|whose|when|where|how|show|tell me|list)\b""", RegexOption.IGNORE_CASE)
-        private val polite = Regex("""\b(can|could|will|would) you\b(?! (tell|show|find|look|list|say|see|count))""", RegexOption.IGNORE_CASE)
+        private val asking = Regex("""\?|^\W*(what|which|who|whose|when (is|are|was|were|do|does|did|will)|where|why|how|is|are|was|were|do|does|did|has|have|show|tell|find|search|look|count|list|pull up|read me|give me|get (me )?my)\b|[:,] *(what|which|who|whose|when|where|how|show|tell me|list)\b|""" +
+            """\b(want|like) to (see|know|hear)\b|\blet me (see|know)\b|\bremind me (what|which|who|when|where|how)\b|\bcheck (if|whether|what|which|who|when|how)\b""", RegexOption.IGNORE_CASE)
+        private val polite = Regex("""\b(can|could|will|would) you\b(?! (please )?(tell|show|find|look|list|say|see|count|check|search|pull|read|give|remind|let))""", RegexOption.IGNORE_CASE)
         private val changing = Regex("""\b(change|set|mark|update|correct|fix|rename|switch|move|tick|cross|make|turn|raise|lower|increase|decrease|replace|edit|adjust|clear|empty)\b""", RegexOption.IGNORE_CASE)
 
         /**
@@ -21,7 +22,11 @@ internal enum class Wanted(vararg val verbs: String) {
             val plain = apps.filter { it.isNotBlank() }.sortedByDescending { it.length }.fold(said) { text, name -> text.replace(name, " ", ignoreCase = true) }
             val wanted = buildSet {
                 if (asking.containsMatchIn(plain) && !polite.containsMatchIn(plain)) add(FIND)
-                if (Evidence.asksToDelete(plain)) add(DELETE)
+                if (Deletion.isAsked(plain)) {
+                    add(DELETE)
+                    // "Remove Tom from the party" is a change, and "cancel Netflix" can be something to note down.
+                    if (!Deletion.isAll(plain)) add(if (Deletion.isPlain(plain)) CHANGE else ADD)
+                }
                 if (Evidence.adding.containsMatchIn(plain)) add(ADD)
                 if (changing.containsMatchIn(plain)) add(CHANGE)
             }

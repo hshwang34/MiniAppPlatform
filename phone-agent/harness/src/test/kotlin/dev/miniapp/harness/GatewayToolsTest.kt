@@ -458,6 +458,65 @@ class GatewayToolsTest {
         assertEquals(2, saved().size)
     }
 
+    @Test fun `only a plain order deletes`() = runTest {
+        install()
+        add("Lake", 5)
+        for (said in listOf("I didn't mean to delete the lake walk", "Should I delete the lake walk?", "What happens if I delete the lake walk?",
+            "I have to take the dog out to the lake", "Don't delete the lake walk", "How do I delete the lake walk")) {
+            val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say(said)
+            assertTrue("$said: ${outcome.text}", outcome.ending != Ending.CHANGED)
+            assertEquals(said, 1, saved().size)
+        }
+    }
+
+    @Test fun `taking something out of an item doesn't delete it`() = runTest {
+        install()
+        add("Lake", 3)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete the 3 km from the lake walk")
+        assertTrue(outcome.text, outcome.ending != Ending.CHANGED)
+        assertEquals(1, saved().size)
+        assertEquals(Ending.CHANGED, wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk from my things").ending)
+    }
+
+    @Test fun `what comes after except stays as it is`() = runTest {
+        install()
+        add("Lake", 5)
+        add("Hill", 3)
+        assertEquals(Ending.CHANGED, wanting(call("change-walk", """{"_which": "lake", "km": 4}""")).say("Set every walk except the lake one to 4 km").ending)
+        assertEquals(listOf(5, 4), saved().map { it["km"].toString().toInt() })
+        wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete all walks except the lake one")
+        assertEquals(listOf("\"Lake\""), saved().map { it["place"].toString() })
+        assertTrue(wanting(call("delete-walk", """{"_which": "lake"}"""), words("Okay."), words("Okay.")).say("Delete all walks except the lake one").ending != Ending.CHANGED)
+        assertEquals(1, saved().size)
+    }
+
+    @Test fun `a name that is only alike is asked about before it is deleted`() = runTest {
+        install()
+        add("Mario", 5)
+        val talk = wanting(call("delete-walk", """{"_which": "maria"}"""), call("delete-walk", """{"_item": 1}"""))
+        assertTrue(talk.say("Delete the walk with Maria").text.startsWith("Should I delete"))
+        assertEquals(1, saved().size)
+        assertEquals(Ending.CHANGED, talk.say("Yes").ending)
+        assertEquals(0, saved().size)
+    }
+
+    @Test fun `it is the item of the sentence before`() = runTest {
+        install()
+        add("Hill", 3)
+        val talk = wanting(call("add-walk", """{"place": "Lake", "km": 5}"""), call("change-walk", """{"_which": "it", "km": 6}"""), call("delete-walk", """{"_which": "it"}"""))
+        talk.say("Add a walk: Lake, 5 km")
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", talk.say("Make it 6 km").text)
+        assertEquals(Ending.CHANGED, talk.say("Delete it").ending)
+        assertEquals(listOf("\"Hill\""), saved().map { it["place"].toString() })
+    }
+
+    @Test fun `undo has to be asked for`() = runTest {
+        install()
+        add("Lake", 5)
+        assertEquals("Should I take back the last change?", wanting(ModelReply("", listOf(Call("assistant/undo_last", json("{}"))))).say("The lake walk was nice").text)
+        assertEquals(1, saved().size)
+    }
+
     @Test fun `a shoe isn't deleted in place of a walk`() = runTest {
         install()
         run("some-other-request-id", Call("walks/add-shoe", json("""{"model": "Moor"}""")))
