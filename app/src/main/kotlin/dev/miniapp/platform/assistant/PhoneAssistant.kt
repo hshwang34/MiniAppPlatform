@@ -13,7 +13,6 @@ import dev.miniapp.harness.DateFinder
 import dev.miniapp.harness.Ending
 import dev.miniapp.harness.GatewayTools
 import dev.miniapp.harness.PromptedModel
-import dev.miniapp.harness.ToolFinder
 import dev.miniapp.phonemodel.ModelState
 import dev.miniapp.phonemodel.NoModel
 import dev.miniapp.phonemodel.PhoneModel
@@ -37,7 +36,7 @@ import kotlinx.coroutines.launch
  * @param isLocked nothing is changed on a locked phone, because nobody could see the notice.
  * @param notice shows what a request has changed so far.
  * @param undone shows what the assistant took back.
- * @param finder picks the tools for a request.
+ * @param search picks the tools for a request.
  */
 class PhoneAssistant(
     private val gateway: Gateway,
@@ -48,7 +47,7 @@ class PhoneAssistant(
     private val undone: (changes: List<SavedChanges>) -> Unit,
     private val clock: Clock,
     private val now: () -> ZonedDateTime = ZonedDateTime::now,
-    finder: (GatewayTools) -> ToolFinder = ::WordFinder,
+    search: (GatewayTools) -> PhoneSearch,
 ) {
     private val tools = GatewayTools(
         gateway,
@@ -64,6 +63,7 @@ class PhoneAssistant(
             tell(changes, undoes = requestId)
         },
     )
+    private val search = search(tools)
     private val agent = Agent(
         PromptedModel(
             runtime = { prompt ->
@@ -76,7 +76,7 @@ class PhoneAssistant(
             },
             today = { todayFor(now()) },
         ),
-        finder(tools), UndoesOnce(tools), DateFinder({ now().toLocalDate() }),
+        this.search, UndoesOnce(tools), DateFinder({ now().toLocalDate() }),
     )
 
     /** One conversation, and what has to be known about it when the next request comes. */
@@ -116,11 +116,10 @@ class PhoneAssistant(
         end()
         scope.launch {
             try {
-                model.load()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
+                start()
+            } catch (_: NoModel) {
                 // The first request says what is wrong.
+            } catch (_: CantStart) {
             }
         }
     }
@@ -162,6 +161,7 @@ class PhoneAssistant(
 
     private suspend fun start() = try {
         model.load()
+        search.prepare()
     } catch (e: CancellationException) {
         throw e
     } catch (e: NoModel) {

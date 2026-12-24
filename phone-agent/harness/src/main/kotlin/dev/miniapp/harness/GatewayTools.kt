@@ -5,12 +5,14 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.PendingChange
+import dev.miniapp.core.Receipt
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.SavedChanges
 import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
+import dev.miniapp.harness.search.Card
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,10 +42,13 @@ class GatewayTools(
     private val names = LinkedHashMap<String, String>()
     private val naming = Mutex()
 
-    private class Offered(val app: InstalledApp, val name: String, val tool: Tool, val agentTool: AgentTool)
+    private class Offered(val app: InstalledApp, val manifest: Manifest, val name: String, val tool: Tool, val agentTool: AgentTool)
 
     /** All that the assistant may use now, for the search. */
     suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
+
+    /** What the search may read about the tools that the assistant may use now. */
+    internal suspend fun cards(): List<Card> = offered().map { Card.of(it.name, it.manifest, it.tool) }
 
     /**
      * The first tools of a search result, best first. Changing and deleting need a saved item, so until one was shown
@@ -74,13 +79,14 @@ class GatewayTools(
         return apps.flatMap { app ->
             val name = named.getValue(app.appId)
             val access = gateway.assistantAccess(app.appId)
-            Manifest.parse(app.manifestText).offeredTools.filter { tool ->
+            val manifest = Manifest.parse(app.manifestText)
+            manifest.offeredTools.filter { tool ->
                 when {
                     tool.readOnly -> access.read
                     tool.needsItem -> access.read && access.change
                     else -> access.change
                 }
-            }.map { Offered(app, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
+            }.map { Offered(app, manifest, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
         }
     }
 
@@ -279,6 +285,16 @@ class GatewayTools(
                 gateway.cancel(change.changeId)
                 throw e
             }
+            // It is saved now. Whatever goes wrong from here on, nobody may hear that nothing was changed.
+            try {
+                savedNow(requestId, used, offered, change, receipt)
+            } catch (_: Exception) {
+                Ran.Done(JsonObject(mapOf(Conversation.SAVED to JsonArray(emptyList()))), words = "Saved.")
+            }
+        }
+    }
+
+    private suspend fun savedNow(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange, receipt: Receipt): Ran {
             show(requestId, gateway.savedBy(requestId))
             val mayRead = gateway.assistantAccess(used.app.appId).read
             val items = if (!mayRead) emptyList() else receipt.changes.map { saved ->
@@ -287,19 +303,22 @@ class GatewayTools(
                 else item(JsonPrimitive(saved.recordId), JsonPrimitive(now.version), now.data)
             }
             val types = receipt.changes.filter { it.after != null }.map { it.type }.distinct()
-            Ran.Done(
+            return Ran.Done(
                 JsonObject(mapOf(Conversation.SAVED to JsonArray(items))),
                 next = types.flatMap { offered.of(used, "change-$it", "delete-$it") },
                 words = gateway.savedAs(change.changeId).inWords(names = mayRead) + ".",
             )
-        }
     }
 
     private suspend fun undo(requestId: String): Ran = withContext(NonCancellable) {
         val undone = gateway.undoLastRequest(during = requestId)
-        showUndone(undone)
-        val words = undone.map { it to gateway.assistantAccess(it.appId).read }
-            .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
+        val words = try {
+            showUndone(undone)
+            undone.map { it to gateway.assistantAccess(it.appId).read }
+                .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
+        } catch (_: Exception) {
+            "Taken back."
+        }
         // The names of saved items are only for the person: an undo can reach any app, and saved text can say anything.
         Ran.Done(JsonObject(mapOf(Conversation.TAKEN_BACK to JsonPrimitive(true))), words = words)
     }

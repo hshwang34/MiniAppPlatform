@@ -112,7 +112,7 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
     fun find(talk: List<Turn>): List<SaidDate> = talk.flatMap {
         when (it) {
             is Turn.Person -> find(it.said)
-            is Turn.Assistant -> find(it.said)
+            is Turn.Assistant -> find(it.said.unquoted())
             is Turn.Used -> emptyList()
         }
     }.distinct()

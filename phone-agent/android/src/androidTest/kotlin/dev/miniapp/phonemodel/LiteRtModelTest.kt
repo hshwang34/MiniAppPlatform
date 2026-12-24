@@ -7,6 +7,7 @@ import dev.miniapp.harness.Call
 import dev.miniapp.harness.ModelRequest
 import dev.miniapp.harness.Prompts
 import dev.miniapp.harness.Turn
+import dev.miniapp.harness.search.Kind
 import dev.miniapp.phonemodel.LiteRtModel.Companion.asConfig
 import dev.miniapp.phonemodel.LiteRtModel.Companion.asMessage
 import kotlinx.serialization.json.Json
@@ -88,7 +89,7 @@ class LiteRtModelTest {
     }
 
     @Test fun requestsAndDocumentsGetTheWordsThatTheSearchModelWasTrainedWith() {
-        assertEquals("query: tea", LiteRtEmbedder.marked("tea", query = true))
-        assertEquals("document: tea", LiteRtEmbedder.marked("tea", query = false))
+        assertEquals("query: tea", LiteRtEmbedder.marked("tea", Kind.QUERY))
+        assertEquals("document: tea", LiteRtEmbedder.marked("tea", Kind.DOCUMENT))
     }
 }

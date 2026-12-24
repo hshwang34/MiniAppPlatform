@@ -1,10 +1,12 @@
 package dev.miniapp.phonemodel
 
+import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.res.Configuration
 import dev.miniapp.harness.Prompt
 import dev.miniapp.harness.Runtime
+import dev.miniapp.harness.search.Embedder
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,6 +33,15 @@ interface PhoneModel : Runtime {
     suspend fun load()
 }
 
+/** The model that finds tools by meaning. It is worth having, but the model that answers comes first. */
+interface SearchModel {
+    /** Null while it isn't loaded. Using it never loads it. */
+    val loaded: Embedder?
+
+    /** Loads it if its file is there and the memory is enough for both models. */
+    suspend fun prepare()
+}
+
 /** A loaded model file. Its functions block. */
 internal interface Loaded : AutoCloseable {
     fun answer(prompt: Prompt): String
@@ -46,9 +57,13 @@ internal class FileModel(
     scope: CoroutineScope,
     idleMillis: Long,
     private val thread: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1),
+    private val makeRoom: suspend () -> Unit = {},
     private val open: (File) -> Loaded,
 ) : PhoneModel {
-    private val kept = Kept(scope, idleMillis) { withContext(thread) { open(files.check(file)) } }
+    private val kept = Kept(scope, idleMillis) {
+        makeRoom()
+        withContext(thread) { open(files.check(file)) }
+    }
 
     override fun state(): ModelState =
         files.state(file).let { if (it == ModelState.READY && kept.isLoading) ModelState.LOADING else it }
@@ -85,7 +100,7 @@ internal class FileModel(
 
 /** The model files on this phone, ready to use. One for the whole app, because each model takes much memory. */
 class PhoneModels(
-    context: Context,
+    private val context: Context,
     scope: CoroutineScope,
     /**
      * A new engine for every prompt, as on the laptop. It is much slower. One engine for all prompts is only right if
@@ -97,11 +112,29 @@ class PhoneModels(
     // The library keeps a prepared copy of the weights there, as large as the model. Android may delete it.
     private val prepared = File(context.cacheDir, FOLDER)
 
-    private val fileModel = FileModel(files, ModelFile.ASSISTANT, scope, IDLE_MILLIS) { path ->
+    private val embedder = LiteRtEmbedder(files, ModelFile.SEARCH, prepared, scope, IDLE_MILLIS)
+    private val fileModel = FileModel(
+        files, ModelFile.ASSISTANT, scope, IDLE_MILLIS,
+        makeRoom = { if (!hasRoomFor(ModelFile.ASSISTANT)) embedder.free() },
+    ) { path ->
         LiteRtModel(path, prepared.also { it.mkdirs() }, newEngineForEachPrompt)
     }
     val assistant: PhoneModel get() = fileModel
-    val embedder = LiteRtEmbedder(files, ModelFile.SEARCH, prepared, scope, IDLE_MILLIS)
+
+    val search = object : SearchModel {
+        override val loaded get() = embedder.takeIf { it.isLoaded }
+
+        override suspend fun prepare() {
+            if (loaded == null && embedder.state() == ModelState.READY && hasRoomFor(ModelFile.SEARCH)) embedder.load()
+        }
+    }
+
+    /** With a quarter on top for what a model needs while it works. */
+    private fun hasRoomFor(file: ModelFile): Boolean {
+        val memory = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        return !memory.lowMemory && memory.availMem - memory.threshold > file.bytes + file.bytes / 4
+    }
 
     init {
         context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
@@ -109,7 +142,11 @@ class PhoneModels(
             // milder warnings, which loading the model would cause by itself.
             @Suppress("DEPRECATION")
             override fun onTrimMemory(level: Int) {
-                if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL && level != ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) letGo()
+                when {
+                    level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN -> Unit
+                    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL -> letGo()
+                    level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW -> embedder.letGo()
+                }
             }
 
             override fun onConfigurationChanged(newConfig: Configuration) = Unit

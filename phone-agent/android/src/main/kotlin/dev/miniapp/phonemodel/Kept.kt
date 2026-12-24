@@ -29,7 +29,9 @@ internal class Kept<T : AutoCloseable>(
     @Volatile var isLoading = false
         private set
 
-    suspend fun <R> use(block: suspend (T) -> R): R = turn.withLock {
+    /** @param mayLoad false to fail with [IllegalStateException] instead of loading. */
+    suspend fun <R> use(mayLoad: Boolean = true, block: suspend (T) -> R): R = turn.withLock {
+        check(mayLoad || value != null) { "The model isn't loaded." }
         idle?.cancel()
         try {
             val ready = value ?: withContext(NonCancellable) { open() }
@@ -39,15 +41,18 @@ internal class Kept<T : AutoCloseable>(
         } finally {
             idle = scope.launch {
                 delay(idleMillis)
-                turn.withLock { close() }
+                free()
             }
         }
     }
 
     /** Closes it now, or as soon as its user is done. */
     fun letGo() {
-        if (isLoaded || isLoading) scope.launch { turn.withLock { close() } }
+        if (isLoaded || isLoading) scope.launch { free() }
     }
+
+    /** Like [letGo], and returns when it is closed. */
+    suspend fun free() = turn.withLock { close() }
 
     private suspend fun open(): T {
         isLoading = true

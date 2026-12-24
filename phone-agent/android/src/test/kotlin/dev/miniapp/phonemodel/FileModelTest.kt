@@ -123,6 +123,27 @@ class FileModelTest {
         assertEquals(listOf("two"), opened.single().prompts)
     }
 
+    @Test fun `what may only be used while it is loaded never loads itself`() = runBlocking {
+        var loads = 0
+        val kept = Kept(scope, 60_000) { loads++; FakeLoaded() }
+        assertTrue(runCatching { kept.use(mayLoad = false) { } }.exceptionOrNull() is IllegalStateException)
+        assertEquals(0, loads)
+        kept.use { }
+        kept.use(mayLoad = false) { assertFalse(it.closed) }
+        kept.free()
+        assertFalse(kept.isLoaded)
+        assertEquals(1, loads)
+    }
+
+    @Test fun `room is made before the model that answers is loaded`() = runBlocking {
+        ModelFiles(folder.root).path(file).writeText("a model")
+        val steps = mutableListOf<String>()
+        val model = FileModel(ModelFiles(folder.root), file, scope, 60_000, makeRoom = { steps += "room" }) { steps += "open"; FakeLoaded() }
+        model.load()
+        model.load()
+        assertEquals(listOf("room", "open"), steps)
+    }
+
     @Test fun `without a right file nothing is opened, and it works once the file is there`() = runBlocking {
         val model = model()
         val path = ModelFiles(folder.root).path(file)

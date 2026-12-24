@@ -8,8 +8,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Gateway
+import dev.miniapp.harness.search.FileVectors
 import dev.miniapp.phonemodel.PhoneModels
 import dev.miniapp.platform.PhoneClock
+import java.io.File
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +55,9 @@ object AssistantModule {
         notice = notices::show,
         undone = notices::showUndone,
         clock = PhoneClock,
+        search = { tools ->
+            PhoneSearch(tools, FileVectors(File(context.filesDir, "tool-vectors")), gateway, models.search, scope)
+        },
     )
 
     private fun isLocked(context: Context) = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked

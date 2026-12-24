@@ -9,9 +9,12 @@ import dev.miniapp.harness.AgentTool
 import dev.miniapp.harness.ModelRequest
 import dev.miniapp.harness.Prompts
 import dev.miniapp.harness.Turn
+import dev.miniapp.harness.search.InMemoryVectors
+import dev.miniapp.harness.search.Kind
 import dev.miniapp.phonemodel.ModelState
 import dev.miniapp.phonemodel.PhoneModels
 import dev.miniapp.platform.assistant.PhoneAssistant
+import dev.miniapp.platform.assistant.PhoneSearch
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +64,7 @@ class PhoneModelTest {
         val assistant = PhoneAssistant(
             platform.gateway, models.assistant, scope, isLocked = { false },
             notice = { request, _ -> notices += request }, undone = { }, clock = PhoneClock,
+            search = { PhoneSearch(it, InMemoryVectors(), platform.gateway, models.search, scope) },
         )
         suspend fun ask(words: String): List<PhoneEvent> {
             val events = Channel<PhoneEvent>(Channel.UNLIMITED)
@@ -114,10 +118,12 @@ class PhoneModelTest {
 
     @Test
     fun theSearchModelPutsLikeNextToLike() = runBlocking {
-        assumeTrue("The search model isn't on this phone", models.embedder.state() == ModelState.READY)
-        val asked = timed("Loading and one request") { models.embedder.embed(listOf("how far did I run"), query = true) }.single()
+        timed("Loading the search model") { models.search.prepare() }
+        val model = models.search.loaded
+        assumeTrue("The search model isn't on this phone, or there is no memory for it", model != null)
+        val asked = timed("One request") { model!!.embed(listOf("how far did I run"), Kind.QUERY) }.single()
         val (runs, recipes) = timed("Two documents") {
-            models.embedder.embed(listOf("Running log: distance and time of each run", "Recipes: ingredients and steps"), query = false)
+            model!!.embed(listOf("Running log: distance and time of each run", "Recipes: ingredients and steps"), Kind.DOCUMENT)
         }
         fun close(a: FloatArray, b: FloatArray): Double {
             fun dot(x: FloatArray, y: FloatArray) = x.indices.sumOf { x[it].toDouble() * y[it] }

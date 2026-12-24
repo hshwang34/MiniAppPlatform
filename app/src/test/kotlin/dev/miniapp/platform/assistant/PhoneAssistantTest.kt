@@ -20,9 +20,14 @@ import dev.miniapp.harness.GatewayTools
 import dev.miniapp.harness.Prompt
 import dev.miniapp.harness.Ran
 import dev.miniapp.harness.Situation
+import dev.miniapp.harness.search.Embedder
+import dev.miniapp.harness.search.InMemoryVectors
+import dev.miniapp.harness.search.Kind
 import dev.miniapp.phonemodel.ModelState
 import dev.miniapp.phonemodel.NoModel
 import dev.miniapp.phonemodel.PhoneModel
+import dev.miniapp.phonemodel.SearchModel
+import java.util.concurrent.CopyOnWriteArrayList
 import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -65,8 +70,30 @@ class PhoneAssistantTest {
         }
     }
 
+    /** Without a file until [embedder] is set. */
+    private class FakeSearchModel : SearchModel {
+        var embedder: Embedder? = null
+        var prepared = 0
+        override var loaded: Embedder? = null
+        override suspend fun prepare() {
+            prepared++
+            loaded = embedder
+        }
+    }
+
+    private class FakeEmbedder : Embedder {
+        val texts = CopyOnWriteArrayList<Pair<Kind, String>>()
+        override val name = "made up"
+        override suspend fun embed(texts: List<String>, kind: Kind): List<FloatArray> {
+            this.texts += texts.map { kind to it }
+            return texts.map { text -> FloatArray(1024) { i -> (text.hashCode() shr (i % 31) and 1) + 0.5f } }
+        }
+    }
+
     private inner class Phone(test: TestScope) {
         val model = FakeModel()
+        val vectors = InMemoryVectors()
+        val searchModel = FakeSearchModel()
         var locked = false
         val notices = mutableListOf<Pair<String, String>>()
         val undone = mutableListOf<String>()
@@ -77,6 +104,7 @@ class PhoneAssistantTest {
             notice = { request, all -> notices += request to all.joinToString(". ") { it.inWords() } },
             undone = { all -> undone += all.joinToString(". ") { it.inWords() } },
             clock = clock, now = { ZonedDateTime.parse("2026-12-16T20:45:00Z[UTC]") },
+            search = { tools -> PhoneSearch(tools, vectors, gateway, searchModel, scope) },
         )
 
         suspend fun install(read: Boolean = true, change: Boolean = true, name: String = "Notes"): InstalledApp {
@@ -336,6 +364,38 @@ class PhoneAssistantTest {
         assertTrue(phone.model.isLoaded)
     }
 
+    @Test fun `the search by meaning learns the tools after the model that answers is loaded, and new apps later`() = phoneTest { phone ->
+        phone.install()
+        val embedder = FakeEmbedder().also { phone.searchModel.embedder = it }
+        phone.assistant.newConversation()
+        waitUntil { embedder.texts.isNotEmpty() }
+        assertTrue(phone.model.isLoaded)
+        assertTrue(embedder.texts.all { it.first == Kind.DOCUMENT })
+        assertFalse("Recipes" in embedder.texts.toString())
+        phone.install(name = "Recipes")
+        waitUntil { "Recipes" in embedder.texts.toString() }
+        phone.willSay("Hello.")
+        phone.ask("Hi there")
+        waitUntil(phone::allAnswered)
+        assertTrue(Kind.QUERY to "Hi there" in embedder.texts)
+    }
+
+    @Test fun `without the search model, or when it fails, words are enough`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        phone.searchModel.loaded = object : Embedder {
+            override val name = "broken"
+            override suspend fun embed(texts: List<String>, kind: Kind) = throw IllegalStateException("It isn't loaded.")
+        }
+        phone.assistant.newConversation()
+        phone.willAdd("milk")
+        phone.ask("Add a note: milk")
+        waitUntil(phone::allAnswered)
+        assertEquals(setOf("tea", "milk"), phone.saved(notes).toSet())
+    }
+
     @Test fun `without a model it says so and changes nothing`() = phoneTest { phone ->
         phone.install()
         val texts = mapOf(ModelState.MISSING to PhoneAssistant.MISSING, ModelState.DAMAGED to PhoneAssistant.DAMAGED)
@@ -346,6 +406,7 @@ class PhoneAssistantTest {
             val events = phone.ask("Add a note: tea")
             waitUntil(phone::allAnswered)
             assertEquals(PhoneEvent(PhoneStep.ANSWERED, text, failed = true), events.last())
+            assertEquals("nothing else is loaded either", 0, phone.searchModel.prepared)
         }
         phone.model.state = ModelState.READY
         phone.model.startFails = true
@@ -361,6 +422,9 @@ class PhoneAssistantTest {
         val events = phone.ask("Add a note: tea. And another: milk")
         waitUntil(phone::allAnswered)
         assertEquals(listOf("tea"), phone.saved(notes))
-        assertEquals(PhoneEvent(PhoneStep.ANSWERED, PhoneAssistant.BROKEN, changed = true, failed = true), events.last())
+        assertEquals(
+            PhoneEvent(PhoneStep.ANSWERED, "Added Note “tea” to Notes. Something else you asked for didn't work.", changed = true),
+            events.last(),
+        )
     }
 }
