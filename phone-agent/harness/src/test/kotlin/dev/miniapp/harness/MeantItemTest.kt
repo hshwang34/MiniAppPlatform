@@ -1,0 +1,55 @@
+package dev.miniapp.harness
+
+import java.time.LocalDate
+import kotlinx.serialization.json.JsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MeantItemTest {
+    private val dates = DateFinder({ LocalDate.of(2025, 3, 12) }) // a Wednesday
+    private val found = Turn.Used(Call("plants/find-plant", json("{}")), json("""{"items": [
+        {"_id": "a", "_version": 1, "name": "Fern", "room": "kitchen", "since": "2025-03-09"},
+        {"_id": "b", "_version": 1, "name": "Fern", "room": "office", "since": "2024-11-02"},
+        {"_id": "c", "_version": 1, "name": "Cactus", "room": "office", "since": "2025-03-09"}]}"""))
+
+    private fun check(said: String, id: String, more: String = ""): Checked = MeantItem.check(
+        Call("plants/change-plant", json("""{"_id": "$id", "_version": 1$more}""")),
+        Situation(said, listOf(Turn.Person(said), found), emptyList(), dates.find(said)),
+    )
+
+    @Test fun `the item with the words that were said is fine`() {
+        assertTrue(check("Delete the fern in the kitchen", "a") is Checked.Fine)
+        assertTrue(check("Delete Sunday's fern", "a") is Checked.Fine)
+    }
+
+    @Test fun `another item fits better`() {
+        assertTrue(check("Delete the cactus", "a") is Checked.Wrong)
+        assertTrue(check("Delete Sunday's fern", "b") is Checked.Wrong)
+    }
+
+    @Test fun `when two fit equally well, the person is asked`() {
+        val ask = check("Delete the fern", "a") as Checked.Ask
+        assertEquals("Which one do you mean: Fern, kitchen, 2025-03-09 or Fern, office, 2024-11-02?", ask.question)
+    }
+
+    @Test fun `what would be written doesn't count as said about the item`() {
+        assertTrue(check("The kitchen fern moved to the office", "a", """, "room": "office"""") is Checked.Fine)
+        assertTrue(check("The cactus is in the kitchen now", "c", """, "room": "kitchen"""") is Checked.Fine)
+    }
+
+    @Test fun `it says nothing when the words don't help, or pick one in another way`() {
+        assertTrue(check("Delete it", "b") is Checked.Fine)
+        assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
+    }
+
+    @Test fun `close items hold most of the words, in any field`() {
+        val inputs = json("""{"properties": {"name-contains": {"type": "string"}, "room": {"type": "string", "enum": ["office"]}}}""")
+        val items = found.result!!.items()
+        fun ids(asked: String) = items.closeTo(json(asked), inputs).map { (it as JsonObject).getValue("_id").toString().trim('"') }
+        assertEquals(listOf("c"), ids("""{"name-contains": "Cactos", "room": "kitchen"}"""))
+        assertEquals(listOf("a"), ids("""{"name-contains": "kitchen fern"}"""))
+        assertEquals(emptyList<String>(), ids("""{"room": "office"}"""))
+        assertEquals(emptyList<String>(), ids("""{"name-contains": "big fern rose"}"""))
+    }
+}

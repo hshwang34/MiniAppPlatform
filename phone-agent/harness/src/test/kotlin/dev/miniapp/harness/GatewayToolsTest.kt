@@ -46,7 +46,7 @@ class GatewayToolsTest {
         return Conversation(
             Agent(
                 model = { requests += it; left.removeAt(0) },
-                finder = { _, _ -> tools.complete(listOf("walks/change-walk", "walks/add-walk")) },
+                finder = { _, _ -> tools.listed(listOf("walks/change-walk", "walks/add-walk")) },
                 runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
             ),
             clock::monotonicMillis,
@@ -58,7 +58,7 @@ class GatewayToolsTest {
     private suspend fun saved() = gateway.apps().flatMap { app -> store.read { it.records(app.appId, "walk", 100, dev.miniapp.core.RecordPosition.START) } }.map { it.data }
     private fun lastItems() = (requests.last().talk.last { it is Turn.Used } as Turn.Used).result!!.getValue("items").jsonArray
 
-    private suspend fun add(place: String, km: Int) = tools.run("before-the-walk-to-$place", Call("walks/add-walk", json("""{"place": "$place", "km": $km}""")))
+    private suspend fun add(place: String, km: Int) = tools.run("before-the-walk-to-${place.replace(' ', '-')}", Call("walks/add-walk", json("""{"place": "$place", "km": $km}""")))
 
     @Test fun `an item is found and changed in the real store`() = runTest {
         install()
@@ -73,7 +73,7 @@ class GatewayToolsTest {
                     call("change-walk", """{"_id": $id, "_version": ${item["_version"]}, "km": 6}""")
                 }
             },
-            finder = { _, _ -> tools.complete(listOf("walks/change-walk")) },
+            finder = { _, _ -> tools.listed(listOf("walks/change-walk")) },
             runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
         )
         val outcome = agent.answer("The lake walk was 6 km")
@@ -83,12 +83,26 @@ class GatewayToolsTest {
         assertEquals(outcome.requestId, shown.last().first)
     }
 
-    @Test fun `a listed change brings its search along, and undo is always there`() = runTest {
+    @Test fun `changing and deleting are offered once an item was found, and undo is always there`() = runTest {
         install()
-        assertEquals(
-            listOf("walks/change-walk", "walks/find-walk", "assistant/undo_last"),
-            tools.complete(listOf("walks/change-walk", "other/thing")).map { it.name },
-        )
+        add("Lake", 5)
+        val listed = tools.listed(listOf("walks/change-walk", "other/thing", "walks/delete-walk", "walks/add-walk"))
+        assertEquals(listOf("walks/find-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
+        assertEquals(listOf("walks/find-walk", "assistant/undo_last"), tools.listed(listOf("walks/add-walk"), 1).map { it.name })
+        val nothing = tools.run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
+        assertEquals(emptyList<AgentTool>(), nothing.next)
+        val found = tools.run("another-request-id", Call("walks/find-walk", json("{}"))) as Ran.Done
+        assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
+    }
+
+    @Test fun `a search with one condition too many still shows what is close`() = runTest {
+        install()
+        add("Long lake", 5)
+        add("Hill", 3)
+        val found = tools.run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "lake", "km": 9}"""))) as Ran.Done
+        assertEquals("0", found.result.getValue("found").toString())
+        assertEquals("\"Long lake\"", found.result.getValue("closest").jsonArray.single().jsonObject["place"].toString())
+        assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
     }
 
     @Test fun `what was just saved can be changed without a search`() = runTest {

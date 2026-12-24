@@ -1,0 +1,111 @@
+package dev.miniapp.harness
+
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+
+/**
+ * Before one of several found items is changed or deleted: does it fit what the person said at least as well as the
+ * others? If another fits better, the model has to look again. If several fit equally well, the person is asked.
+ *
+ * An item fits by the words, numbers and days that the person said and it holds. What the call would write doesn't
+ * count, because "it was Arun, not Priya" isn't about the item that already says Arun.
+ */
+internal object MeantItem : Check {
+    /** With such a word the person says which one, in a way that this check doesn't understand. */
+    private val picks = Regex("""\b(last|latest|first|next|previous|before|other|big|small|old|new|\p{L}{2,}(est|er) one|\p{L}{3,}est)\b""", RegexOption.IGNORE_CASE)
+
+    override fun check(call: Call, situation: Situation): Checked {
+        val id = call.values["_id"] ?: return Checked.Fine(call)
+        val shown = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+            ?.result?.items().orEmpty()
+        if (shown.size < 2) return Checked.Fine(call)
+        val written = call.values.filterKeys { !it.startsWith("_") }
+        val fits = shown.associateWith { situation.fit(it, written) }
+        val mine = fits.entries.first { it.key["_id"] == id }.value
+        val best = fits.values.max()
+        if (best == 0) return Checked.Fine(call)
+        if (mine < best) return Checked.Wrong("Another item fits better what the person said. Compare the items again.")
+        val equal = fits.filterValues { it == best }.keys
+        if (equal.size == 1 || picks.containsMatchIn(situation.said)) return Checked.Fine(call)
+        return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+    }
+
+    private fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>): Int {
+        val words = said.words()
+        val numbers = Numbers.inText(said)
+        return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
+            .flatMap { it.leaves() }.sumOf { value ->
+                val number = value.takeIf { !it.isString }?.doubleOrNull
+                val day = value.takeIf { it.isString }?.content?.toDay()
+                when {
+                    number != null -> if (number in numbers) 1 else 0
+                    day != null -> if (dates.any { date -> date.options.any { day in it } }) 1 else 0
+                    value.isString -> value.content.words().count { it in words }
+                    else -> 0
+                }
+            }
+    }
+
+    /** Only what tells them apart: "Lena, Porto or Lena, Oslo". */
+    private fun Collection<JsonObject>.describe(): String {
+        val fields = flatMap { it.keys }.distinct().filter { !it.startsWith("_") }
+        val different = fields.filter { name -> map { it[name] }.distinct().size > 1 }
+        val name = fields.firstOrNull { field -> all { (it[field] as? JsonPrimitive)?.isString == true } }
+        val shown = (listOfNotNull(name) + different).distinct().take(3)
+        val texts = map { item -> shown.mapNotNull { item[it] }.flatMap { it.leaves() }.joinToString(", ") { it.content.take(60) } }
+        return texts.dropLast(1).joinToString("; ") + " or " + texts.last()
+    }
+}
+
+/** The found or saved items in a result. */
+internal fun JsonObject.items(): List<JsonObject> = values.filterIsInstance<JsonArray>().flatten()
+    .filterIsInstance<JsonObject>().filter { "_id" in it }
+
+/** Words of three letters or more, without the most common ones, which fit everything. */
+internal fun String.words(): Set<String> = WORD.findAll(lowercase()).map { it.value }.filter { it.length > 2 && it !in COMMON }.toSet()
+
+private val WORD = Regex("""[\p{L}\p{M}]+|\d+""")
+private val COMMON = setOf("the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "not", "has", "had", "have", "you", "can", "one", "its", "but", "out", "off")
+
+/**
+ * The items that hold most of the words that a search looked for, in any field. Without a word to go by there are none:
+ * a day or a choice such as "red" alone fits too much.
+ */
+internal fun List<JsonObject>.closeTo(asked: JsonObject, inputs: JsonObject): List<JsonObject> {
+    val fields = inputs["properties"] as? JsonObject ?: return emptyList()
+    val words = asked.filterKeys { name ->
+        val field = (fields[name] as? JsonObject).takeUnless { name.startsWith("_") }
+        field != null && "enum" !in field && "format" !in field
+    }.values.filterIsInstance<JsonPrimitive>().filter { it.isString }.flatMap { it.content.words() }.toSet()
+    if (words.isEmpty()) return emptyList()
+    return map { item ->
+        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
+        item to words.count { word -> held.any { it.isLike(word) } }
+    }.filter { (_, hits) -> hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
+}
+
+/** The same word, or one letter apart in a long one, because speech and typing go wrong. */
+private fun String.isLike(other: String): Boolean {
+    if (this == other) return true
+    if (minOf(length, other.length) < 5 || kotlin.math.abs(length - other.length) > 1) return false
+    val start = commonPrefixWith(other).length
+    val end = minOf(commonSuffixWith(other).length, minOf(length, other.length) - start)
+    return maxOf(length, other.length) - start - end <= 1
+}
+
+private fun JsonElement.leaves(): List<JsonPrimitive> = when (this) {
+    is JsonPrimitive -> listOf(this)
+    is JsonArray -> flatMap { it.leaves() }
+    is JsonObject -> values.flatMap { it.leaves() }
+}
+
+private fun String.toDay(): LocalDate? = try {
+    LocalDate.parse(take(10))
+} catch (_: DateTimeParseException) {
+    null
+}

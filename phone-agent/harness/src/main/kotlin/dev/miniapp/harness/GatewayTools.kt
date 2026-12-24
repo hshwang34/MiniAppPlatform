@@ -43,13 +43,21 @@ class GatewayTools(
     /** All that the assistant may use now, for the search. */
     suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
 
-    /** [found] with the find tool that a change or deletion can't work without. */
-    suspend fun complete(found: List<String>): List<AgentTool> {
+    /**
+     * The first tools of a search result, best first. Changing and deleting need a saved item, so until one was shown
+     * the find tool for it stands in their place. A search that found something then offers them.
+     */
+    suspend fun listed(ranked: List<String>, limit: Int = 8): List<AgentTool> {
         val offered = offered().associateBy { it.agentTool.name }
-        val listed = found.mapNotNull { offered[it] }
-        val partners = listed.filter { it.tool.isPlatform && it.tool.annotations.destructive == true }
-            .mapNotNull { offered["${it.name}/find-${it.tool.name.substringAfter('-')}"] }
-        return (listed + partners).map { it.agentTool }.distinct() + UNDO
+        return ranked.flatMap { name ->
+            val tool = offered[name]
+            // "Three stars was mean, it deserves five" sounds like something new, so a search comes with every add.
+            val find = tool?.takeIf { it.tool.provider == ToolProvider.PLATFORM }
+                ?.let { offered["${it.name}/find-${it.tool.name.substringAfter('-')}"] }
+            listOfNotNull(find, tool?.takeUnless { it.tool.needsItem })
+        }.map { it.agentTool }.distinct().take(limit).map {
+            if (it.name.substringAfter('/').startsWith("find-")) it.copy(description = "${it.description} $FIND_FIRST") else it
+        } + UNDO
     }
 
     private suspend fun offered(): List<Offered> {
@@ -67,7 +75,7 @@ class GatewayTools(
             Manifest.parse(app.manifestText).offeredTools.filter { tool ->
                 when {
                     tool.readOnly -> access.read
-                    tool.isPlatform && tool.annotations.destructive == true -> access.read && access.change
+                    tool.needsItem -> access.read && access.change
                     else -> access.change
                 }
             }.map { Offered(app, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
@@ -90,7 +98,7 @@ class GatewayTools(
                         // An app's own changing tool can finish without changing anything. That must not look saved.
                         changes -> Ran.Refused("Nothing was changed.")
                         outcome.found == null -> Ran.Done(outcome.result)
-                        else -> found(used, offered, outcome.result, outcome.found!!)
+                        else -> found(used, offered, outcome.result, outcome.found!!, call.values)
                     }
                 }
             }
@@ -100,16 +108,29 @@ class GatewayTools(
         }
     }
 
-    private fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems): Ran {
+    private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject): Ran {
         val page = result.getValue("structuredContent").jsonObject
-        val items = page.getValue("records").jsonArray.map { it.jsonObject }
-            .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
+        val items = page.items()
+        if (items.isEmpty()) {
+            // A small model puts a name into the wrong field, or adds a condition that nobody said. So look once more
+            // without the conditions, and tell it that these are only close.
+            val all = gateway.callTool(used.app.appId, used.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val close = ((all as? ToolOutcome.Completed)?.result?.get("structuredContent") as? JsonObject)?.items().orEmpty()
+                .closeTo(asked, used.tool.inputSchema)
+            return Ran.Done(
+                JsonObject(mapOf("found" to JsonPrimitive(0)) + if (close.isEmpty()) emptyMap() else mapOf("closest" to JsonArray(close))),
+                next = if (close.isEmpty()) emptyList() else offered.of(used, found.changeTool, found.deleteTool),
+            )
+        }
         val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
         return Ran.Done(
             JsonObject(mapOf("found" to JsonPrimitive(items.size), "items" to JsonArray(items)) + more),
-            next = if (items.isEmpty()) emptyList() else offered.of(used, found.changeTool, found.deleteTool),
+            next = offered.of(used, found.changeTool, found.deleteTool),
         )
     }
+
+    private fun JsonObject.items() = getValue("records").jsonArray.map { it.jsonObject }
+        .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
 
     private suspend fun save(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange): Ran {
         if (!mayChange()) {
@@ -154,9 +175,11 @@ class GatewayTools(
     private fun List<Offered>.of(used: Offered, vararg tools: String?) =
         filter { it.app.appId == used.app.appId && it.tool.name in tools }.map { it.agentTool }
 
-    private val Tool.isPlatform get() = provider == ToolProvider.PLATFORM
+    private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */
+        const val FIND_FIRST = "To change or delete one, find it first."
         val UNDO = AgentTool(
             "assistant/undo_last", "", "Takes back the last thing that was saved, changed or deleted.",
             JsonObject(mapOf("type" to JsonPrimitive("object"), "properties" to JsonObject(emptyMap()))), changes = true,

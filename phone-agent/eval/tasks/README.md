@@ -2,7 +2,7 @@
 
 Each task is a short conversation with items already saved. It is graded by what is saved after every step, not by which
 tools were called. The apps are those of the large set (`large/apps/`), installed in the real gateway with a store in memory.
-Only the shared find, add, change and delete tools run, because the apps' own code doesn't exist.
+Only the shared find, add, change and delete tools are offered, because the apps' own code doesn't exist.
 
 `build.jsonl` is for looking at while building. `check.jsonl` only gives scores: nobody who works on the assistant reads it.
 

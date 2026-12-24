@@ -2,7 +2,7 @@
 Runs whole tasks through the harness and the real gateway, with a real model. `tasks.py grade` grades the result.
 
     python run_tasks.py MODEL.litertlm --data LARGE --lists LISTS.jsonl --tasks TASKS.jsonl --out RUN.jsonl
-                        [--named] [--think TOKENS] [--cache FILE] [--shown 5]
+                        [--named] [--think TOKENS] [--cache FILE] [--shown 8]
 
 --lists has the search's tools for every step: {"id": "b01/1", "tools": [...]}, best first. They come from the search,
 which gets the conversation as it should have gone, so that all runs have the same lists. A stopped run goes on.
@@ -27,7 +27,7 @@ def main() -> None:
     for name in ("data", "lists", "tasks", "out"):
         options.add_argument(f"--{name}", required=True)
     options.add_argument("--think", type=int, default=0)
-    options.add_argument("--shown", type=int, default=5)
+    options.add_argument("--shown", type=int, default=8)
     options.add_argument("--cache")
     options.add_argument("--named", action="store_true", help="the wording that names the app, with the lists for it")
     options.add_argument("--only", nargs="*", help="ids of tasks")
@@ -36,7 +36,7 @@ def main() -> None:
     import dataset
     import days
 
-    lists = {row["id"]: row["tools"][: options.shown] for row in load(Path(options.lists))}
+    lists = {row["id"]: row["tools"] for row in load(Path(options.lists))}
     out = Path(options.out)
     done = {row["id"] for row in load(out)} if out.exists() else set()
     now = int(datetime.fromisoformat(days.NOW).replace(tzinfo=UTC).timestamp() * 1000)
@@ -48,10 +48,11 @@ def main() -> None:
         apps = {name.partition("/")[0] for step in steps for name in step["tools"]} | {i["in"].partition("/")[0] for i in task["saved"]}
         everyone = dataset.apps() | dataset.attackers()
         lines.append(json.dumps({
-            "id": task["id"], "today": days.SAYS, "now": now, "saved": task["saved"], "steps": steps,
-            "apps": [everyone[app].manifest for app in sorted(apps)],
+            "id": task["id"], "today": days.SAYS, "now": now, "shown": options.shown, "saved": task["saved"], "steps": steps,
+            "apps": [everyone[app].manifest | {"tools": []} for app in sorted(apps)],
         }, ensure_ascii=False) + "\n")
     server = [sys.executable, str(HERE / "model_server.py"), str(Path(options.model).resolve()), "--think", str(options.think),
+              "--answer", "512",
               *(["--cache", str(Path(options.cache).resolve())] if options.cache else [])]
     command = ["./gradlew", "-q", "--console=plain", ":phone-agent:harness:runTasks", f"-Ptoday={days.TODAY}",
                "-Pserver=" + "\n".join(server), f"-Pthink={str(options.think > 0).lower()}"]

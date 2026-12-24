@@ -137,7 +137,10 @@ private val marks = Regex("""<(?=/?(function|param|parameter|think|tool_|\|))"""
 
 private fun String.unmarked() = marks.replace(this, "\u2039")
 
-private fun String.forModel() = replace("/", "__")
+private fun String.forModel() = asToolWord()
+
+/** How the model sees and writes the name of a tool. */
+internal fun String.asToolWord() = replace("/", "__")
 
 /**
  * Reads calls such as `<function=sip-count__add-drink><parameter=glasses>2</parameter></function>`. With half a

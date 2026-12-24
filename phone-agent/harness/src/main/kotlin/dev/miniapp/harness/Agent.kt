@@ -80,6 +80,8 @@ sealed interface Checked {
     data class Fine(val call: Call, val repairs: List<String> = emptyList()) : Checked
     /** [reason] is for the model: one short sentence about what is wrong, without the wrong call. */
     data class Wrong(val reason: String) : Checked
+    /** Only the person can decide. Nothing runs, and they get this [question] at once, without the model. */
+    data class Ask(val question: String) : Checked
 }
 
 /** Looks at one proposed call before it runs. Plain code, never a model. */
@@ -94,7 +96,7 @@ enum class Ending {
     CHANGED,
     /** No usable answer after the correction. Nothing of that answer ran. */
     GAVE_UP,
-    /** The limit of rounds was reached, or the model asked for the same thing again. */
+    /** The limit of rounds was reached, or the model asked for the same thing again and again. */
     STOPPED,
 }
 
@@ -168,10 +170,18 @@ class Agent(
                 reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction, think))
             }
             correction = null
-            if (reply.calls.isEmpty()) return end(Ending.WORDS, reply.text)
+            if (reply.calls.isEmpty()) {
+                // The model sometimes thinks aloud, about its tools. That is no answer for a person.
+                if (tools.none { it.name.asToolWord() in reply.text || it.name in reply.text }) return end(Ending.WORDS, reply.text)
+                correction = THINKING_ALOUD
+                refusals += THINKING_ALOUD
+                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.GAVE_UP)
+                continue
+            }
 
             val situation = Situation(said, talk.toList(), tools, saidDates)
             val checked = reply.calls.map { check(it, situation) }
+            checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let { return end(Ending.WORDS, it.question) }
             val wrong = checked.filterIsInstance<Checked.Wrong>()
             if (wrong.isNotEmpty()) {
                 // One wrong call stops all calls of this answer, so that a retry can't save the good ones twice.
@@ -182,7 +192,12 @@ class Agent(
             }
             val fine = checked.filterIsInstance<Checked.Fine>()
             val calls = fine.map { it.call }.distinct()
-            if (calls.any { call -> ran.any { it.call == call } }) return end(Ending.STOPPED)
+            if (calls.any { call -> ran.any { it.call == call } }) {
+                correction = AGAIN
+                refusals += AGAIN
+                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.STOPPED)
+                continue
+            }
             repairs += fine.flatMap { it.repairs }
             val refused = mutableListOf<String>()
             for (call in calls) when (val result = runner.run(requestId, call)) {
@@ -210,6 +225,8 @@ class Agent(
     }
 
     private companion object {
+        const val AGAIN = "You already did that. Use the result you have."
+        const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
         const val REST = "Something else you asked for didn't work."
     }
 
@@ -217,7 +234,7 @@ class Agent(
         var current = Checked.Fine(call)
         for (check in checks) {
             when (val next = check.check(current.call, situation)) {
-                is Checked.Wrong -> return next
+                is Checked.Wrong, is Checked.Ask -> return next
                 is Checked.Fine -> current = Checked.Fine(next.call, current.repairs + next.repairs)
             }
         }

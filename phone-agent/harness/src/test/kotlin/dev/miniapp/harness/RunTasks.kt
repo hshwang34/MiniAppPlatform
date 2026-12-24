@@ -84,8 +84,9 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
     )
     val tools = GatewayTools(gateway, { true }) { _, _ -> }
     var listed = emptyList<String>()
+    val shown = task.getValue("shown").jsonPrimitive.content.toInt()
     val conversation = Conversation(
-        Agent(model, { _, _ -> tools.complete(listed) }, tools, DateFinder({ today }), thinkBeforeChange = think),
+        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), thinkBeforeChange = think),
         clock::monotonicMillis,
     )
     return buildJsonObject {

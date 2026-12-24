@@ -98,9 +98,26 @@ class AgentTest {
 
     @Test fun `it stops when the model asks for the same search again`() = runTest {
         val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
-        val outcome = agent(search, search).answer("My walks?")
+        val outcome = agent(search, search, search).answer("My walks?")
         assertEquals(Ending.STOPPED, outcome.ending)
         assertEquals(1, ran.size)
+    }
+
+    @Test fun `after the same search again it can still use the result`() = runTest {
+        val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
+        val outcome = agent(search, search, ModelReply("Two walks.", emptyList())).answer("My walks?")
+        assertEquals("Two walks.", outcome.text)
+        assertEquals(1, ran.size)
+    }
+
+    @Test fun `thinking aloud about tools never reaches the person`() = runTest {
+        val outcome = agent(ModelReply("I should use walks__add-walk with", emptyList()), ModelReply("", listOf(add("km" to "5")))).answer("Walked 5 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        requests.clear(); ran.clear()
+        val aloud = ModelReply("Maybe walks/add-walk?", emptyList())
+        val gaveUp = agent(aloud, aloud).answer("Walked 5 km")
+        assertEquals("", gaveUp.text)
+        assertEquals(Ending.GAVE_UP, gaveUp.ending)
     }
 
     @Test fun `it stops at the limit of rounds`() = runTest {

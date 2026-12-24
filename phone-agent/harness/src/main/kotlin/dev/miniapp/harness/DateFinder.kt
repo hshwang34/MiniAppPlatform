@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit.DAYS
 import java.time.temporal.TemporalAdjusters.next
 import java.time.temporal.TemporalAdjusters.nextOrSame
 import java.time.temporal.TemporalAdjusters.previous
@@ -23,8 +24,12 @@ data class SaidDate(val words: String, val options: List<Days>, private val toda
         val past = options.singleOrNull { it.last < today }
         val coming = options.singleOrNull { it.first > today }
         // Without these words LFM3 took the first day, whatever the sentence said.
-        val means = if (options.size == 2 && past != null && coming != null)
-            "${past.asText()} if it is over, or ${coming.asText()} if it is still to come"
+        val means = if (options.size == 2 && past != null && coming != null) {
+            // The nearer one first, because a small model tends to take the first.
+            val sides = listOf("${past.asText()} if it is over", "${coming.asText()} if it is still to come")
+            val pastIsNearer = DAYS.between(past.last, today) <= DAYS.between(today, coming.first)
+            (if (pastIsNearer) sides else sides.reversed()).joinToString(", or ")
+        }
         else options.joinToString(" or ") { it.asText() }
         return "\"$words\" is $means."
     }

@@ -112,7 +112,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "meantItem" to MeantItem,
         "saidDay" to saidDay, "saidNumber" to saidNumber,
     )
     val all = named.map { it.second }
