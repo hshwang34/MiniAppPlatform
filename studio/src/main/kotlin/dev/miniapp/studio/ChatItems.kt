@@ -1,12 +1,13 @@
 package dev.miniapp.studio
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,18 +21,19 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -43,42 +45,57 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.screens.ArrivingWords
+import dev.miniapp.screens.Mine
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.Rows
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.SmallPicture
+import dev.miniapp.screens.draftFrame
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
+import dev.miniapp.studio.connection.Step
+
+/**
+ * Everything around one item of the chat.
+ *
+ * @property fresh true for words that just arrived.
+ * @property startsRun true for the first of several items that the builder wrote one after the other.
+ */
+internal class Scene(
+    val model: StudioModel,
+    val project: Project,
+    val conversation: Conversation,
+    val install: InstallState,
+    val look: Look,
+    val fresh: Boolean,
+    val startsRun: Boolean,
+)
 
 @Composable
-internal fun ChatItemView(
-    item: ChatItem,
-    model: StudioModel,
-    project: Project,
-    install: InstallState,
-) = when (item) {
-    is ChatItem.FromPerson -> FromPerson(item, model)
-    is ChatItem.FromBuilder -> CompositionLocalProvider(
-        LocalStandIn provides (item.event.id <= project.scriptedUpTo),
-    ) { Event(item, model, project, install) }
+internal fun ChatItemView(item: ChatItem, scene: Scene) = when (item) {
+    is ChatItem.FromPerson -> FromPerson(item, scene.model)
+    is ChatItem.FromBuilder -> CompositionLocalProvider(LocalScene provides scene) { Event(item, scene) }
 }
 
-/** True for what a stand-in wrote, also after real AI has taken over the project. */
-private val LocalStandIn = compositionLocalOf { false }
+private val LocalScene = staticCompositionLocalOf<Scene> { error("Only inside the chat") }
 
 @Composable
-private fun Event(
-    item: ChatItem.FromBuilder,
-    model: StudioModel,
-    project: Project,
-    install: InstallState,
-) = when (val event = item.event) {
-    is BuilderEvent.Said -> FromBuilder { PlainText(event.text) }
+private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = item.event) {
+    is BuilderEvent.Said -> FromBuilder(event) { Arriving(event.text) }
+    is BuilderEvent.Ask -> Ask(event, item, scene.model)
+    is BuilderEvent.Notes -> Notes(event)
+    is BuilderEvent.Draft -> Drawn(event, item, scene)
+    is BuilderEvent.Proposal -> Proposal(event, item, scene)
     is BuilderEvent.Plan -> Plan(event)
-    is BuilderEvent.Layouts -> Layouts(event, item, model)
-    is BuilderEvent.Question -> Question(event, item, model)
-    is Preview -> PreviewCard(event, item, model)
-    is BuilderEvent.Ready -> Ready(event, item, model, project, install)
-    is BuilderEvent.Stopped -> FromBuilder {
+    is BuilderEvent.Layouts -> Layouts(event, item, scene.model)
+    is BuilderEvent.Question -> Question(event, item, scene.model)
+    is Preview -> PreviewCard(event, item, scene.model)
+    is BuilderEvent.Ready -> Ready(event, item, scene.model, scene.project, scene.install)
+    is BuilderEvent.Stopped -> FromBuilder(event) {
         PlainText(event.text)
         event.stillWorks?.let { PlainText(it) }
         Support("Write a message to go on.")
@@ -88,60 +105,139 @@ private fun Event(
 
 @Composable
 private fun FromPerson(item: ChatItem.FromPerson, model: StudioModel) = Column(
-    Modifier.fillMaxWidth().padding(start = 40.dp),
-    Arrangement.spacedBy(4.dp),
-    Alignment.End,
+    Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.XS.dp), Alignment.End,
 ) {
-    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-        Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+    Mine {
+        Column(Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp), Arrangement.spacedBy(Space.S.dp)) {
             if (item.photos.isNotEmpty() || item.ownPhotos.isNotEmpty()) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
-                    for (photo in item.photos) Loaded(photo.fileId, "Your photo", Modifier.width(96.dp).aspectRatio(1f)) {
-                        model.picture(photo)
-                    }
-                    for (name in item.ownPhotos) Loaded(name, "Your photo", Modifier.width(96.dp).aspectRatio(1f)) {
-                        model.ownPhoto(name)
-                    }
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+                    val place = Modifier.width(96.dp).aspectRatio(1f).clip(SmallPicture)
+                    for (photo in item.photos) Loaded(photo.fileId, "Your photo", place, ContentScale.Crop) { model.pictures.sent(photo) }
+                    for (name in item.ownPhotos) Loaded(name, "Your photo", place, ContentScale.Crop) { model.pictures.own(name) }
                 }
             }
+            item.about?.let { Support(it) }
             PlainText(item.text)
         }
     }
     if (item.sending) Support("Sending")
 }
 
+/** What the person picked, as if they had said it. */
+@Composable
+private fun Picked(label: String) = Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) {
+    Mine { PlainText(plainLine(label), Modifier.padding(horizontal = Space.L.dp, vertical = Space.M.dp)) }
+}
+
 /** Everything the builder says stands under its name, so it can't pass for the platform's own words. */
 @Composable
-private fun FromBuilder(content: @Composable ColumnScope.() -> Unit) = Column(
+private fun FromBuilder(event: BuilderEvent, content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier.fillMaxWidth().widthIn(max = 560.dp),
-    Arrangement.spacedBy(12.dp),
+    Arrangement.spacedBy(Space.M.dp),
 ) {
-    Support(if (LocalStandIn.current) "Demo" else "Builder")
+    val scene = LocalScene.current
+    // Also after real AI has taken over a project that a stand-in began.
+    if (scene.startsRun) Support(if (event.id <= scene.project.scriptedUpTo) "Demo" else "Builder")
     content()
 }
 
 @Composable
-private fun Plan(plan: BuilderEvent.Plan) = FromBuilder {
-    PlainText(plan.summary)
+private fun Arriving(text: String) = remember(text) { plain(text) }.let { ArrivingWords(it, LocalScene.current.fresh, Modifier.padding(end = Space.XL.dp)) }
+
+@Composable
+private fun Ask(event: BuilderEvent.Ask, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    Arriving(event.question)
+    if (item.open) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+        for (choice in event.choices.take(4)) SmallButton(plainLine(choice.label), { model.choose(event, choice.id) })
+    }
+    // Without a pick, the person's own words follow.
+    event.choices.find { it.id == item.chosen }?.let { Picked(it.label) }
+}
+
+@Composable
+private fun Notes(event: BuilderEvent.Notes) = FromBuilder(event) {
+    Text("What I know so far")
+    Rows(event.notes.take(5)) { note ->
+        PlainText(plainLine(note.title, 40), style = MaterialTheme.typography.titleSmall)
+        PlainText(note.text)
+        if (note.guess) Support("My guess. Tell me if it's different.")
+    }
+}
+
+/** The drawing itself is at the top. This says what changed in it. */
+@Composable
+private fun Drawn(event: BuilderEvent.Draft, item: ChatItem.FromBuilder, scene: Scene) = FromBuilder(event) {
+    Arriving(event.description)
+    val shown = scene.look.at(scene.conversation) ?: return@FromBuilder
+    if (shown.draft.version != event.version) {
+        val number = scene.conversation.drafts.indexOfFirst { it.version == event.version } + 1
+        SmallButton("Show version $number", {
+            scene.look.version = event.version
+            scene.look.part = null
+        })
+    } else if (item.newest && scene.conversation.canWrite && scene.conversation.open == null) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
+            for (idea in event.ideas.map { plainLine(it, 120) }) SmallButton(idea, { scene.model.ask(idea, shown.about(closer = false)) })
+        }
+    }
+}
+
+/** The check before the build. Its two buttons are Studio's own words, whatever the builder calls its choices. */
+@Composable
+private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, scene: Scene) = FromBuilder(event) {
+    val number = scene.conversation.drafts.indexOfFirst { it.version == event.version } + 1
+    if (!item.open) {
+        Text(
+            when (item.chosen) {
+                BuilderEvent.Proposal.BUILD -> "You chose to build version $number."
+                BuilderEvent.Proposal.NOT_YET -> "You wanted to change more before building."
+                else -> "This check is closed. Nothing was built from it."
+            },
+        )
+        return@FromBuilder
+    }
+    Heading("Shall I build it?", style = MaterialTheme.typography.headlineLarge)
+    Support(if (number > 0) "Version $number. Nothing is built yet." else "Nothing is built yet.")
+    PlainText(plainLine(event.name), style = MaterialTheme.typography.titleMedium)
+    PlainText(event.summary)
+    PlainList("What changes in your app", event.changes)
+    PlainList("What it will do", event.statements)
+    PlainList("What I guessed", event.guesses)
+    if (event.changes.isNotEmpty()) Text("The app you have stays as it is until you approve the new one.")
+    if (event.choices.any { it.id == BuilderEvent.Proposal.BUILD }) {
+        MainButton("Build it", { scene.model.choose(event, BuilderEvent.Proposal.BUILD) })
+    }
+    if (event.choices.any { it.id == BuilderEvent.Proposal.NOT_YET }) {
+        QuietButton("Not yet", { scene.model.choose(event, BuilderEvent.Proposal.NOT_YET) })
+    }
+    Support("Or write what to change.")
+}
+
+@Composable
+private fun Plan(plan: BuilderEvent.Plan) = FromBuilder(plan) {
+    Arriving(plan.summary)
     PlainList("What it assumed", plan.assumptions)
     PlainList("How you can tell that it works", plan.statements)
 }
 
 @Composable
-private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder {
-    if (!item.open) {
-        val name = event.layouts.find { it.choice == item.chosen }?.name
-        Text(if (name == null) "These layouts were not used." else "You picked a layout: ${plainLine(name)}")
+private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    val designing = event.step == Step.DESIGNING
+    val layouts = event.layouts.filter { layout -> event.choices.any { it.id == layout.choice } }
+    if (!item.open || layouts.isEmpty()) {
+        val name = layouts.find { it.choice == item.chosen }?.name
+        val what = if (designing) "idea" else "layout"
+        Text(if (name == null) "These ${what}s were not used." else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(name)}")
         return@FromBuilder
     }
-    var picked by rememberSaveable(event.id) { mutableStateOf(event.layouts.first().choice) }
-    Heading("Pick a layout")
-    Support("Rough drafts. Nothing is built yet.")
+    var picked by rememberSaveable(event.id) { mutableStateOf(layouts.first().choice) }
+    Heading(if (designing) "Which one is closest?" else "Pick a layout")
+    Support(if (designing) "Rough ideas. You can change everything about it." else "Rough drafts. Nothing is built yet.")
     Row(
         Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(12.dp),
         Arrangement.spacedBy(28.dp),
     ) {
-        for (layout in event.layouts) {
+        for (layout in layouts) {
             val selected = layout.choice == picked
             Column(
                 Modifier.width(148.dp)
@@ -159,15 +255,15 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
             }
         }
     }
-    event.layouts.find { it.choice == picked }?.let { layout ->
+    layouts.find { it.choice == picked }?.let { layout ->
         PlainText(layout.description, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    MainButton("Use this layout", onClick = { model.choose(event, picked) })
+    MainButton(if (designing) "Start with this one" else "Use this layout", onClick = { model.choose(event, picked) })
 }
 
 @Composable
-private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder {
-    PlainText(event.problem, style = MaterialTheme.typography.titleLarge)
+private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    PlainText(event.problem, style = MaterialTheme.typography.titleMedium)
     if (!item.open) {
         val label = event.choices.find { it.id == item.chosen }?.label
         Text(if (label == null) "You didn't pick an answer." else "You picked: ${plainLine(label)}")
@@ -182,10 +278,7 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
             val colors = MaterialTheme.colorScheme
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .border(
-                        if (selected) 2.dp else 1.dp, if (selected) colors.onSurface else colors.outline,
-                        MaterialTheme.shapes.medium,
-                    )
+                    .clip(SmallPicture).background(colors.surfaceContainer)
                     .selectable(selected, role = Role.RadioButton) { picked = choice.id }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -198,23 +291,23 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
 }
 
 @Composable
-private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder {
+private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
     val haptics = LocalHapticFeedback.current
     PlainText(plainLine(event.name), style = MaterialTheme.typography.titleLarge)
     if (!item.open) {
         Text(
             when (item.chosen) {
-                Preview.APPROVE -> "You approved draft ${event.version}."
-                Preview.DISCARD -> "You didn't keep draft ${event.version}."
-                else -> "Draft ${event.version} was not used."
+                Preview.APPROVE -> "You approved version ${event.version} of the app."
+                Preview.DISCARD -> "You didn't keep version ${event.version} of the app."
+                else -> "Version ${event.version} of the app was not used."
             },
         )
         return@FromBuilder
     }
     if (item.signingFailed) {
-        Text("This draft couldn't be signed on the computer, so nothing was installed. You can approve it again.")
+        Text("The app couldn't be signed on the computer, so nothing was installed. You can approve it again.")
     }
-    Support("Draft ${event.version}. It is not installed.")
+    Support("Version ${event.version} of the app is built and checked. It is not installed.")
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
         Arrangement.spacedBy(28.dp),
@@ -230,7 +323,7 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
     if (event.resetsAccess) Text("Installing it would turn off the assistant's access, because the app changed.")
     Support("This is the builder's description. Before anything is installed, the platform checks the app itself.")
     if (event.choices.any { it.id == Preview.APPROVE }) {
-        MainButton("Approve this draft", onClick = {
+        MainButton("Approve this app", onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             model.choose(event, Preview.APPROVE)
         })
@@ -300,18 +393,27 @@ private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modif
     Loaded(
         picture.fileId, "Picture from the builder: ${plainLine(picture.description, 300)}",
         modifier.aspectRatio(ratio).draftFrame(),
-    ) { model.picture(picture) }
+    ) { model.pictures.drawn(picture) }
 }
 
+/**
+ * @param description null where the picture stands inside something that already says what it is.
+ * @param again loads once more when it changes and there is nothing to show yet.
+ */
 @Composable
-internal fun Loaded(key: String, description: String, modifier: Modifier, load: suspend () -> ImageBitmap?) {
+internal fun Loaded(
+    key: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
+    load: suspend () -> ImageBitmap?,
+) {
     // Null while loading, and empty when there is nothing to show.
-    val result by produceState<Result<ImageBitmap?>?>(null, key) { value = Result.success(load()) }
+    val result by produceState<Result<ImageBitmap?>?>(null, key, again) {
+        if (value?.getOrNull() == null) value = Result.success(load())
+    }
     Box(modifier, Alignment.Center) {
         val image = result?.getOrNull()
         when {
-            image != null -> Image(image, description, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            result != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
+            image != null -> Image(image, description, Modifier.fillMaxSize(), contentScale = scale)
+            result != null && description != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
         }
     }
 }

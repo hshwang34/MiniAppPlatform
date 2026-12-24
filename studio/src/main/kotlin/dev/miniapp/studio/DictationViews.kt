@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.IconAction
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Support
 import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors

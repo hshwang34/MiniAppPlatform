@@ -107,6 +107,8 @@ dependencies {
     api(project(":studio:connection"))
     implementation(project(":core"))
     implementation(project(":design"))
+    // The places in the bar are part of what the companion app hands over.
+    api(project(":screens"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

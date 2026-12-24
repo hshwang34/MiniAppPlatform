@@ -1,11 +1,13 @@
 package dev.miniapp.studio
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Answered
 import dev.miniapp.studio.connection.BuilderEvent.OpensChoice
 import dev.miniapp.studio.connection.BuilderEvent.Speaker
 import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.Step
+import dev.miniapp.studio.connection.safe
 
 internal sealed interface ChatItem {
     val id: String
@@ -17,6 +19,8 @@ internal sealed interface ChatItem {
         /** Photos still on the phone, by name. */
         val ownPhotos: List<String> = emptyList(),
         val sending: Boolean = false,
+        /** What the words were about, when that isn't just the newest draft. */
+        val about: String? = null,
     ) : ChatItem
 
     data class FromBuilder(
@@ -46,6 +50,18 @@ internal class Conversation(project: Project) {
     val canStop: Boolean
     val canWrite: Boolean
 
+    /** Every version of the drawing, oldest first, without what can't be shown safely. The last one is in front. */
+    val drafts = project.events.filterIsInstance<BuilderEvent.Draft>().map { it.safe() }
+
+    /** True while the app is being shaped, and nothing is built. */
+    val isDesigning = project.events.lastOrNull()?.step == Step.DESIGNING
+
+    /** True while the drawing is what this is about: until there is a real app to look at, and again for its next version. */
+    val showsDraft: Boolean
+
+    /** The person can say that the drawing is what they want. The answer is a check, and not a build. */
+    val canFinish: Boolean
+
     /** All photos of the conversation, with those that are not sent yet. */
     val photos = project.draft.photos.size +
         project.events.sumOf { (it as? BuilderEvent.Said)?.photos?.size ?: 0 } +
@@ -62,11 +78,19 @@ internal class Conversation(project: Project) {
 
         val previews = project.events.filterIsInstance<BuilderEvent.Preview>()
 
+        // Each one replaces the one before.
+        val notes = project.events.filterIsInstance<BuilderEvent.Notes>().lastOrNull()
+
         val told = project.events.mapNotNull { event ->
             when (event) {
                 is BuilderEvent.Progress, is Answered, is BuilderEvent.Unknown -> null
+                is BuilderEvent.Notes -> if (event == notes) ChatItem.FromBuilder(event) else null
+                is BuilderEvent.Draft -> ChatItem.FromBuilder(drafts.first { it.id == event.id }, newest = event.id == drafts.last().id)
                 is BuilderEvent.Said -> if (event.from == Speaker.PERSON) {
-                    ChatItem.FromPerson("event-${event.id}", event.text, event.photos)
+                    ChatItem.FromPerson(
+                        "event-${event.id}", event.text, event.photos,
+                        about = event.about?.inWords(drafts.filter { it.id < event.id }),
+                    )
                 } else ChatItem.FromBuilder(event)
                 else -> ChatItem.FromBuilder(
                     event,
@@ -81,27 +105,52 @@ internal class Conversation(project: Project) {
         }
         val sending = project.outbox.mapNotNull { item ->
             (item.action as? Action.Say)?.let {
-                ChatItem.FromPerson(item.requestId, it.text, ownPhotos = it.photos, sending = true)
+                ChatItem.FromPerson(item.requestId, it.text, ownPhotos = it.photos, sending = true, about = it.about?.inWords(drafts))
             }
         }
         items = told + sending
 
         val last = project.events.lastOrNull()
-        val busy = !project.gone && last != null && last.step in busySteps && latest?.takeIf { it.id !in answers } == null
+        val busy = !project.gone && last != null && latest?.takeIf { it.id !in answers } == null &&
+            if (last.step == Step.DESIGNING) isDesignersTurn(project.events) else last.step in busySteps
         working = when {
             project.gone -> null
             Action.Cancel in waiting -> "Stopping"
             waiting.isNotEmpty() -> "Sending"
-            busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: "Working"
+            busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: if (last.step == Step.DESIGNING) "Thinking" else "Working"
             else -> null
         }
         canStop = busy && waiting.isEmpty() && last.step != Step.APPROVED
         canWrite = !project.gone && working == null
+        showsDraft = drafts.isNotEmpty() && last?.step in drawnSteps
+        canFinish = canWrite && last?.step == Step.DESIGNING && drafts.lastOrNull()?.screens?.isNotEmpty() == true &&
+            open == null
     }
+
+    /** No event says that it is the person's turn while designing, so this goes by what came last. */
+    private fun isDesignersTurn(events: List<BuilderEvent>): Boolean =
+        when (val last = events.lastOrNull { it !is BuilderEvent.Notes && it !is BuilderEvent.Unknown }) {
+            is BuilderEvent.Progress -> true
+            is BuilderEvent.Said -> last.from == Speaker.PERSON
+            // "Not yet" asks for nothing, so there may be no answer to wait for.
+            is Answered -> last.choice != BuilderEvent.Proposal.NOT_YET
+            else -> false
+        }
 
     private companion object {
         val busySteps = setOf(Step.DESCRIBED, Step.BUILDING, Step.APPROVED)
+        val drawnSteps = setOf(Step.DESIGNING, Step.BUILDING, Step.STOPPED)
     }
+}
+
+/** @param drafts those that were there when it was said. */
+private fun About.inWords(drafts: List<BuilderEvent.Draft>): String? {
+    val at = drafts.indexOfFirst { it.version == version }
+    if (at < 0) return null
+    val older = if (at < drafts.lastIndex) "version ${at + 1}" else null
+    val title = drafts[at].screens.find { it.id == screen }?.let { plainLine(it.title) }
+    val place = if (part == null) null else if (title == null) "a part" else "a part of $title"
+    return listOfNotNull(place, older).takeIf { it.isNotEmpty() }?.joinToString(" in ", "About ")
 }
 
 /**
@@ -119,13 +168,20 @@ internal val Project.status: String
         return when {
             gone -> "No longer on your computer"
             serverId == null && outbox.isEmpty() -> "Not sent yet"
-            now.open is BuilderEvent.Layouts -> "Pick a layout"
+            now.open is BuilderEvent.Layouts -> if (now.open.step == Step.DESIGNING) "Pick an idea" else "Pick a layout"
+            now.open is BuilderEvent.Proposal -> "Ready to build when you are"
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
+            now.canFinish -> "Version ${now.drafts.size} is drawn"
             last is BuilderEvent.Ready && installed?.version != last.version -> "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
-            installed != null -> "Installed. Open to change it"
+            installed != null -> INSTALLED
             else -> "In progress"
         }
     }
+
+private const val INSTALLED = "Installed. Open to change it"
+
+/** The newest version is on the phone, and nothing waits for the person. */
+internal val Project.isFinished get() = status == INSTALLED

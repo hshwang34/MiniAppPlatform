@@ -1,0 +1,171 @@
+package dev.miniapp.studio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.miniapp.design.Heading
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
+import dev.miniapp.screens.Frame
+import dev.miniapp.screens.Place
+import dev.miniapp.screens.PlacesBar
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.Scrolling
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.StartedRow
+import dev.miniapp.studio.connection.BuilderEvent
+import dev.miniapp.studio.connection.Picture
+import dev.miniapp.studio.connection.safe
+
+/** Where making starts: say it, or go on with something. It is one of the four places, and the others are the platform's. */
+@Composable
+internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
+    val projects by studio.store.all.collectAsStateWithLifecycle(null)
+    val pairing = studio.pairing?.state?.collectAsStateWithLifecycle()?.value
+    // The project that the words in the box belong to. Words that were never sent are still in it.
+    var idea by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(projects, idea) {
+        val all = projects ?: return@LaunchedEffect
+        if (idea != null && all.none { it.key == idea && !it.isUnsent }) return@LaunchedEffect
+        idea = all.firstOrNull { it.isUnsent && !ProjectStore.isDemo(it.key) }?.key ?: ProjectStore.newKey()
+    }
+    val canStart = pairing?.isUsable == true
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Frame("", bar = true) {
+            Scrolling {
+                Heading("What do you want to make?", Modifier.padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
+                if (canStart) idea?.let { IdeaBox(studio, it, onPair, onOpen) }
+                else if (studio.pairing == null || pairing != null) NotConnected(studio, pairing, onPair, onOpen)
+                val others = projects.orEmpty().filter { it.key != idea || !canStart }
+                Started("Not finished yet", others.filterNot { it.isFinished }, studio, onOpen)
+                Started("Change one you made", others.filter { it.isFinished }, studio, onOpen)
+                if (canStart) Row(
+                    Modifier.fillMaxWidth().padding(top = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+                ) {
+                    Support(pairing.step.summary, Modifier.weight(1f))
+                    SmallButton("Computer", onPair, "Your computer and pairing")
+                }
+            }
+        }
+        PlacesBar(Place.MAKE, { if (it != Place.MAKE) onPlace(it) }, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** The box for a new app. What is in it is kept, and goes nowhere without a tap on Send. */
+@Composable
+private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
+    val connection = studio.connection(key) ?: return
+    val model = viewModel(key = "studio-$key") { StudioModel(studio, connection, key) }
+    val context = LocalContext.current.applicationContext
+    val dictation = remember(studio) { studio.dictation(context) }
+    studio.pairing?.let { FollowPairing(it, model.sync) }
+    val project = model.project.collectAsStateWithLifecycle().value ?: return
+    val conversation = remember(project) { Conversation(project) }
+    val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: model.isOnPhone
+    val handed by studio.handed.collectAsStateWithLifecycle()
+    fun take(words: String) {
+        model.message.setTextAndPlaceCursorAtEnd(words)
+        studio.handed.value = null
+    }
+    // Only an empty box takes them by itself. Words that someone is writing are never replaced.
+    LaunchedEffect(handed) { handed?.let { if (model.message.text.isBlank()) take(it) } }
+    Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+        handed?.takeIf { model.message.text.isNotBlank() }?.let { words ->
+            Support("You also chose “$words”. Your own words are still here.")
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
+                SmallButton("Use it instead", { take(words) })
+                SmallButton("Keep mine", { studio.handed.value = null })
+            }
+        }
+        if (scripted) Support("Your computer answers with a demo and not with real AI. Its answers are prepared.")
+        Composer(
+            model, dictation, conversation, project.draft.photos, scripted, onPair,
+            hint = START_HINT, modifier = Modifier, tall = true, saysLink = false,
+        ) {
+            model.send {
+                onOpen(key)
+                // The chat follows the project from now on.
+                model.rest()
+            }
+        }
+    }
+}
+
+/** What can be done without a computer. It never looks as if an app could be made. */
+@Composable
+private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+        val handed by studio.handed.collectAsStateWithLifecycle()
+        if (pairing == null) {
+            Support("This version can't connect to a computer, so it can't make real apps.")
+        } else {
+            handed?.let { Support("“$it” will be here once your computer is connected.") }
+            Support(
+                if (pairing.hasToken) "Your computer has to be paired again. Nothing you made or sent is lost."
+                else "Your own computer makes the apps. Connect it first.",
+            )
+            MainButton(if (pairing.hasToken) "Pair again" else "Connect your computer", onPair)
+        }
+        if (studio.demo != null) {
+            QuietButton("Try the demo", onClick = { onOpen(ProjectStore.newKey(demo = true)) })
+            Support("The demo shows how making an app works. Its answers are prepared, and no AI is used.")
+        }
+    }
+
+@Composable
+private fun Started(title: String, projects: List<Project>, studio: Studio, onOpen: (projectKey: String) -> Unit) {
+    if (projects.isEmpty()) return
+    Heading(title, Modifier.padding(top = Space.S.dp, bottom = Space.L.dp), MaterialTheme.typography.titleSmall)
+    for (project in projects) key(project.key) {
+        val connection = studio.connection(project.key)
+        val picture = remember(project) { project.newestPicture }
+        StartedRow(
+            project.title,
+            if (project.scripted || ProjectStore.isDemo(project.key)) "Demo. ${project.status}" else project.status,
+            { onOpen(project.key) }, draft = !project.isFinished,
+            art = if (picture == null || connection == null) null else ({
+                val pictures = remember(connection) { Pictures(studio.store, connection, project.key) }
+                Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop) { pictures.drawn(picture, Pictures.SMALL) }
+            }),
+        )
+    }
+}
+
+/** What the app looks like as far as anyone knows: the real one if there is one, or else the drawing. */
+private val Project.newestPicture: Picture?
+    get() = when (val last = events.lastOrNull { it is BuilderEvent.Draft || it is BuilderEvent.Preview }) {
+        is BuilderEvent.Draft -> last.safe().screens.firstOrNull()?.picture
+        is BuilderEvent.Preview -> last.pictures.firstOrNull()
+        else -> null
+    }
+
+private val PairingStep.summary
+    get() = when (this) {
+        PairingStep.CHECKING -> "Checking your computer"
+        PairingStep.NOT_FOUND -> "Can't find your computer. What you send waits on this phone."
+        PairingStep.SOMETHING_ELSE -> "Something else answers in place of your computer. Nothing is sent to it."
+        else -> "Paired with your computer"
+    }
