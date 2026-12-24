@@ -36,15 +36,21 @@ internal object DirectChange {
     }
 
     /**
-     * Whether the new value depends on what is saved: "two more", "as well", "the same seat number". A list always does,
-     * because the whole list is written again. English so far, like the numbers.
+     * Whether the new value depends on what is saved: "two more", "as well", "the same seat number". For a list, also "add
+     * Ola" or "without Tom", because the whole list is written again. It doesn't when all of the new list was said: "the
+     * guests are Ann and Bo". English so far, like the numbers.
      */
     fun needsOldValue(call: Call, item: JsonObject, said: String): Boolean {
         val given = call.values.filterKeys { !it.startsWith("_") }
-        return given.any { (name, value) -> value is JsonArray && (item[name] as? JsonArray).orEmpty().isNotEmpty() } ||
+        val words = said.words()
+        return given.any { (name, value) ->
+            value is JsonArray && (item[name] as? JsonArray).orEmpty().isNotEmpty() &&
+                (partly.containsMatchIn(said) || relative.containsMatchIn(said) || with(LeftOut) { value.texts() }.flatMap { it.words() }.any { word -> words.none { it.isLike(word) } })
+        } ||
             given.any { (name, value) -> value.isNumberOrText() && item[name] != null } && relative.containsMatchIn(said)
     }
 
+    private val partly = Regex("""\b(add|include|remove|delete|drop|without|swap|replace|instead|(take|leave) .{1,40} (off|out)|not)\b""", RegexOption.IGNORE_CASE)
     private val relative = Regex(
         """\b(more|less|fewer|another|extra|additional|double|twice|halve|half of|same|as well|too|also|later|earlier|sooner|(up|down) by|by (\d+|an?|one|two|three))\b""",
         RegexOption.IGNORE_CASE,
