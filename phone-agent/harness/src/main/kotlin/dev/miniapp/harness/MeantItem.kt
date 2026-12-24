@@ -24,7 +24,7 @@ internal object MeantItem : Check {
         val result = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }?.result
         val shown = result?.items().orEmpty()
         val doubtful = (result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
-        if (doubtful && !situation.named(shown.first { it["_id"] == id }, situation.tool(call)))
+        if (doubtful && !situation.named(shown.first { it["_id"] == id }, call))
             return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         if (shown.size < 2) return Checked.Fine(call)
         val written = call.values.filterKeys { !it.startsWith("_") }
@@ -43,10 +43,15 @@ internal object MeantItem : Check {
     }
 
     /** At least half of its title was said, or two other things about it. */
-    private fun Situation.named(item: JsonObject, tool: AgentTool): Boolean {
-        val title = tool.inputs.titleField()?.let { item[it] as? JsonPrimitive }?.content?.words().orEmpty()
+    private fun Situation.named(item: JsonObject, call: Call): Boolean {
+        // A delete tool takes only the id, so the title comes from the other tools for this kind of item.
+        val kind = call.tool.substringAfter('-')
+        val app = call.tool.substringBefore('/')
+        val field = tools.filter { it.name.substringBefore('/') == app && it.name.substringAfter('-') == kind }
+            .firstNotNullOfOrNull { it.inputs.titleField() }?.removeSuffix("-contains")
+        val title = (item[field] as? JsonPrimitive)?.content?.words().orEmpty()
         val words = said.words()
-        return title.isEmpty() || title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2
+        return title.isNotEmpty() && title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2
     }
 
     internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {

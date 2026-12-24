@@ -54,14 +54,17 @@ class MeantItemTest {
     }
 
     @Test fun `an item that only shares a word is not changed`() {
-        val tool = AgentTool("plants/delete-plant", "Plants", "", json("""{"properties": {"_id": {"type": "string"}, "name": {"type": "string"}}}"""), true)
+        val delete = AgentTool("plants/delete-plant", "Plants", "", json("""{"properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}}}"""), true)
+        val find = AgentTool("plants/find-plant", "Plants", "", json("""{"properties": {"name-contains": {"type": "string"}}}"""), false)
         val one = Turn.Used(Call("plants/find-plant", json("{}")), json("""{"note": "${GatewayTools.MAYBE_NOT}", "items": [
             {"_id": "a", "name": "Fern", "room": "kitchen", "pot": "red"}]}"""))
-        fun check(said: String) = MeantItem.check(Call("plants/delete-plant", json("""{"_id": "a"}""")),
-            Situation(said, listOf(Turn.Person(said), one), listOf(tool), emptyList()))
+        fun check(said: String, tools: List<AgentTool> = listOf(delete, find)) = MeantItem.check(
+            Call("plants/delete-plant", json("""{"_id": "a", "_version": 1}""")), Situation(said, listOf(Turn.Person(said), one), tools, emptyList()))
         assertTrue(check("Delete the orchid in the kitchen") is Checked.Wrong)
         assertTrue(check("Delete the fern") is Checked.Fine)
         assertTrue(check("Delete the one in the red pot in the kitchen") is Checked.Fine)
+        // Without a known title one shared word isn't enough.
+        assertTrue(check("Delete the fern", listOf(delete)) is Checked.Wrong)
     }
 
     @Test fun `the same title is close, however long the new value is`() {

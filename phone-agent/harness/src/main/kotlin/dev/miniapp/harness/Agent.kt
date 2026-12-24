@@ -228,9 +228,11 @@ class Agent(
                 think = true
                 val quick = reply
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
-                // Thinking can end in half a call or a needless question. Then a quick answer that passes every check counts.
-                val unusable = if (reply.calls.isEmpty()) '?' in reply.text || reply.text.isBlank()
-                    else reply.calls.any { check(it, now) is Checked.Wrong }
+                // Thinking can end in half a call. Then a quick answer that passes every check counts. A needless question
+                // or a refused call only gives way to something new, never to a change of what is saved.
+                val adds = quick.calls.all { "_id" !in it.values && it.tool != GatewayTools.UNDO.name }
+                val unusable = if (reply.calls.isEmpty()) reply.text.isBlank() || adds && '?' in reply.text
+                    else reply.calls.any { it.tool.isEmpty() || adds && check(it, now) is Checked.Wrong }
                 if (unusable && quick.calls.all { check(it, now) is Checked.Fine }) reply = quick
                 if (reply.calls.any { it.tool in finished }) {
                     stuck = true

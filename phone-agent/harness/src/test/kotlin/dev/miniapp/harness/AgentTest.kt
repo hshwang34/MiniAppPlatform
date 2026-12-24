@@ -187,6 +187,15 @@ class AgentTest {
         }
     }
 
+    @Test fun `a question before a change of something saved reaches the person`() = runTest {
+        val change = Call("walks/change-walk", json("""{"_id": "a", "_version": 1, "km": 5}"""))
+        val found = """{"items": [{"_id": "a", "_version": 1, "km": 4}]}"""
+        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("", listOf(change)),
+            ModelReply("Which walk?", emptyList()), result = found, think = true).answer("Make it 5 km")
+        assertEquals("Which walk?", outcome.text)
+        assertEquals(1, ran.size)
+    }
+
     @Test fun `a wrong quick answer doesn't come back`() = runTest {
         val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("How far?", emptyList()), think = true).answer("Went for a walk")
         assertEquals("How far?", outcome.text)
