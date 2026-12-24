@@ -77,6 +77,9 @@ fun interface ToolRunner {
      * same name. The call then doesn't run, and the model decides again. Null when there is nothing.
      */
     suspend fun lookBefore(call: Call, situation: Situation): Looked? = null
+
+    /** Saved items that fit what the person said, when the model asks them something without having looked. */
+    suspend fun lookBeforeAsking(situation: Situation): Looked? = null
 }
 
 /** What code looked up by itself, as if the model had made this [call]. */
@@ -92,6 +95,8 @@ data class Situation(
     val dates: List<SaidDate>,
 ) {
     fun tool(call: Call) = tools.first { it.name == call.tool }
+    /** The person named a day in this sentence, and not only earlier. */
+    fun saysDays() = dates.any { it.words in said }
 }
 
 sealed interface Checked {
@@ -148,7 +153,8 @@ class Agent(
     private val checks: List<Check> = Checks.all,
     /**
      * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
-     * tool that the model picked. The quick answer is then thrown away.
+     * tool that the model picked. The quick answer is then thrown away. Not after a lookup: with the items in front of it
+     * LFM3 was right at once, and thinking led it back to searching.
      */
     private val thinkBeforeChange: Boolean = true,
     private val maxRounds: Int = 6,
@@ -178,18 +184,25 @@ class Agent(
         var beforeRest: Int? = null
         val finished = mutableSetOf<String>()
         // Whatever goes wrong later, the person hears about what was saved.
-        fun end(ending: Ending, text: String = "") = Outcome(
+        fun outcome(ending: Ending, text: String) = Outcome(
             if (saved.isEmpty()) ending else Ending.CHANGED,
             if (saved.isEmpty()) text else (saved + if (ending == Ending.GAVE_UP) listOf(REST) else emptyList()).joinToString(" "),
             ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name },
         )
+        fun end(ending: Ending, text: String = ""): Outcome {
+            // The model had no good answer after a search that found nothing. Then code can say that much itself.
+            val nothing = saved.isEmpty() && ending in setOf(Ending.GAVE_UP, Ending.STOPPED) &&
+                ran.isNotEmpty() && ran.all { (it.result?.get("found") as? JsonPrimitive)?.content == "0" }
+            return if (nothing) outcome(Ending.WORDS, NOT_FOUND) else outcome(ending, text)
+        }
 
         while (rounds < maxRounds) {
             rounds++
             val open = tools.filter { it.name !in finished }
             var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
-            val looked = reply.calls.filter { call -> open.any { it.name == call.tool } }
-                .firstNotNullOfOrNull { runner.lookBefore(it, Situation(said, talk.toList(), open, saidDates)) }
+            val now = Situation(said, talk.toList(), open, saidDates)
+            val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && '?' in reply.text }?.lookBeforeAsking(now)
+                else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
             if (looked != null) {
                 val used = Turn.Used(looked.call, looked.found.result)
                 ran += used
@@ -200,7 +213,7 @@ class Agent(
                 correction = null
                 continue
             }
-            if (thinkBeforeChange && !think && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+            if (thinkBeforeChange && !think && talk.last() is Turn.Person && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
                 think = true
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
             }
@@ -276,6 +289,7 @@ class Agent(
         /** A sentence that may ask for two things. Only then is it worth another round. */
         val parts = Regex("""[.!?;]\s+\S|\s(and|also|plus)\s""", RegexOption.IGNORE_CASE)
         const val REST_OF_IT = "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
+        const val NOT_FOUND = "I couldn't find that. Nothing was changed."
         const val AGAIN = "You already did that. Use the result you have."
         const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
         const val REST = "Something else you asked for didn't work."

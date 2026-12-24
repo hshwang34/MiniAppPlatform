@@ -124,6 +124,15 @@ class GatewayToolsTest {
         assertEquals(2, saved().size)
     }
 
+    @Test fun `before a question goes to the person, code looks for what they named`() = runTest {
+        install()
+        add("Lake", 5)
+        val talk = talk(words("Which walk do you mean?"), words("Fine."), words("Shall I add one?"))
+        talk.say("Something is wrong with the lake one")
+        assertEquals("\"Lake\"", lastItems().single().jsonObject["place"].toString())
+        assertEquals("Shall I add one?", talk.say("Good evening").text)
+    }
+
     @Test fun `after a search the same search is not offered again`() = runTest {
         install()
         add("Lake", 5)

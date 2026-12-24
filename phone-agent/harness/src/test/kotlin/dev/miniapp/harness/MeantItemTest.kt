@@ -38,6 +38,16 @@ class MeantItemTest {
         assertTrue(check("The cactus is in the kitchen now", "c", """, "room": "kitchen"""") is Checked.Fine)
     }
 
+    @Test fun `values that stay the same are left out before items are compared`() {
+        val said = "The fern in the kitchen is called Bob now"
+        fun check(values: String) = Checks.onlyNew.check(Call("plants/change-plant", json(values)),
+            Situation(said, listOf(Turn.Person(said), found), emptyList(), dates.find(said)))
+        assertEquals(json("""{"_id": "a", "_version": 1, "name": "Bob"}"""),
+            (check("""{"_id": "a", "_version": 1, "name": "Bob", "room": "kitchen"}""") as Checked.Fine).call.values)
+        assertTrue(check("""{"_id": "a", "_version": 1, "room": "kitchen"}""") is Checked.Wrong)
+        assertTrue(check("""{"_id": "a", "_version": 1}""") is Checked.Fine)
+    }
+
     @Test fun `it says nothing when the words don't help, or pick one in another way`() {
         assertTrue(check("Delete it", "b") is Checked.Fine)
         assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)

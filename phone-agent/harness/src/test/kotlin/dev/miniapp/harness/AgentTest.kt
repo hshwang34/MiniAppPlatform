@@ -141,6 +141,19 @@ class AgentTest {
         assertEquals("Which one?", outcome.text)
     }
 
+    @Test fun `after a lookup it doesn't think again`() = runTest {
+        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("", listOf(add("km" to "5"))), think = true).answer("Walked 5 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(listOf(false, false), requests.map { it.think })
+    }
+
+    @Test fun `after an empty search code says so when the model can't`() = runTest {
+        val blank = ModelReply("", emptyList())
+        val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = """{"found": 0}""").answer("Delete the hill walk")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertEquals("I couldn't find that. Nothing was changed.", outcome.text)
+    }
+
     @Test fun `it stops at the limit of rounds`() = runTest {
         val searches = (1..6).map { ModelReply("", listOf(Call("walks/find-walk", json("""{"km": $it}""")))) }
         val outcome = agent(*searches.toTypedArray()).answer("Walks of 1, 2, 3, 4, 5 or 6 km?")

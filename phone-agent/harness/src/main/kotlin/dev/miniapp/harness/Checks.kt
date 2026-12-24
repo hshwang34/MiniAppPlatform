@@ -69,6 +69,17 @@ object Checks {
         else Checked.Wrong("That item hasn't been looked up. Use a find tool first.")
     }
 
+    /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
+    val onlyNew = Check { call, situation ->
+        val id = call.values["_id"] ?: return@Check Checked.Fine(call)
+        val given = call.values.filterKeys { !it.startsWith("_") }
+        val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
+        if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
+        val same = given.filter { (name, value) -> item[name] == value }.keys
+        if (same.size == given.size) Checked.Wrong("These values are saved already. Give only what is different now: \"${situation.said.take(200)}\"")
+        else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same" })
+    }
+
     /**
      * A day is one that the person's words can mean. A model may also give the words themselves, such as "yesterday",
      * and code turns them into the day. Words that [DateFinder] doesn't know, such as "at Easter", can't be checked, so
@@ -88,7 +99,9 @@ object Checks {
                 repairs += "$name: \"$given\" became $day"
             }
             if (situation.dates.isEmpty() || situation.dates.any { said -> said.options.any { day in it } }) continue
-            if (situation.shows(value)) continue
+            // For something new, a day that only another item has was copied from there, if the person named days now.
+            val copied = situation.tool(call).changes && "_id" !in call.values && situation.saysDays()
+            if (!copied && situation.shows(value)) continue
             return@Check Checked.Wrong("$name doesn't fit what was said. ${situation.dates.asFacts()}")
         }
         Checked.Fine(Call(call.tool, JsonObject(values)), repairs)
@@ -112,7 +125,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "meantItem" to MeantItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "onlyNew" to onlyNew, "meantItem" to MeantItem,
         "saidDay" to saidDay, "saidNumber" to saidNumber,
     )
     val all = named.map { it.second }

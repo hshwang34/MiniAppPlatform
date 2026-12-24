@@ -86,6 +86,14 @@ class ChecksTest {
         Checks.saidDay.fine(day("2025-03-05"), "Last week's walk was longer")
     }
 
+    @Test fun `a day copied from another item is no day that was said`() {
+        val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": [{"_id": "a", "day": "2025-03-01"}]}"""))
+        fun check(said: String) = Checks.saidDay.check(add("day" to "\"2025-03-01\""),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(addWalk), DateFinder({ java.time.LocalDate.of(2025, 3, 12) }).find(said)))
+        assertTrue(check("Walked today") is Checked.Wrong)
+        assertTrue(check("Another walk on the same day") is Checked.Fine)
+    }
+
     @Test fun `the person's own words for a day become the day`() {
         fun day(words: String, said: String) = Checks.saidDay.check(add("day" to "\"$words\""), situation(said))
         assertEquals(add("day" to "\"2025-03-11\""), (day("Yesterday", "Walked 5 km yesterday") as Checked.Fine).call)

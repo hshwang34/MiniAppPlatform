@@ -123,7 +123,7 @@ class GatewayTools(
                 val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
                     as? ToolOutcome.Completed ?: continue
                 val items = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty()
-                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items, visibleText(find.app.name) + " " + find.tool.name.replace('-', ' ')) }
+                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items, find.about()) }
                 val kind = all.found
                 if (close.isEmpty() || kind == null) continue
                 return Ran.Done(
@@ -133,7 +133,7 @@ class GatewayTools(
                 )
             }
             // "found: 0" alone made LFM3 give up, also when the person had told it something new.
-            val add = used.add(offered)
+            val add = if (away.containsMatchIn(situation.said)) emptyList() else used.add(offered)
             val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
             return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add,
                 // The whole app was looked through.
@@ -173,6 +173,29 @@ class GatewayTools(
             null
         }
     }
+
+    override suspend fun lookBeforeAsking(situation: Situation): Looked? {
+        val offered = offered()
+        // Only the likeliest app, which is the first one, because the question may be about nothing that is saved.
+        val first = situation.tools.firstNotNullOfOrNull { tool -> offered.find { it.agentTool.name == tool.name } } ?: return null
+        val finds = situation.tools.mapNotNull { tool -> offered.find { it.agentTool.name == tool.name } }
+            .filter { it.app.appId == first.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-") }
+        for (find in finds) try {
+            val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: continue
+            val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.items().orEmpty(), find.about())
+            if (close.isEmpty()) continue
+            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("items" to JsonArray(close))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            continue
+        }
+        return null
+    }
+
+    private fun Offered.about() = visibleText(app.name) + " " + tool.name.replace('-', ' ')
 
     private fun Offered.add(offered: List<Offered>) = offered.of(this, "add-${tool.name.substringAfter('-')}")
 
@@ -225,6 +248,8 @@ class GatewayTools(
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
+        private val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
         const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."
