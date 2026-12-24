@@ -302,11 +302,14 @@ internal class StudioModel(
         studio.scope.launch(onFailure) {
             // The last words may not have been saved yet.
             if (project.value != null) saveText(text)
-            withTimeoutOrNull(1.minutes) { sync.sendRest() }
+            withTimeoutOrNull(FOLLOWS_FOR) { sync.followRest() }
         }
     }
 
     private companion object {
         const val MAX_PACKAGE_BYTES = 10L * 1024 * 1024
+
+        /** A little longer than the builder's own limit for one build. */
+        val FOLLOWS_FOR = 25.minutes
     }
 }
