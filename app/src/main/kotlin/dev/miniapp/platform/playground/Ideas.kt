@@ -44,10 +44,20 @@ private fun roots(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+
     .filter { it.length > 2 && it !in SMALL_WORDS }.map { it.removeSuffix("ing").removeSuffix("es").removeSuffix("s") }.filter { it.length > 2 }.toSet()
 
 /** The things that share the most words with [query], best first. Things that share none are left out. */
-internal fun <T> List<T>.about(query: String, text: (T) -> String): List<T> {
+internal fun <T> List<T>.about(query: String, text: (T) -> String): List<T> = matches(query, text).map { it.first }
+
+/** The one that fits best. If several fit equally well, one that is [ready] comes first. */
+internal fun <T> List<T>.closest(query: String, text: (T) -> String, ready: (T) -> Boolean): T? {
+    val found = matches(query, text)
+    val best = found.filter { it.second == found.first().second }.map { it.first }
+    return best.find(ready) ?: best.firstOrNull()
+}
+
+/** With how many of the words fit, the most first. */
+private fun <T> List<T>.matches(query: String, text: (T) -> String): List<Pair<T, Int>> {
     val asked = roots(query)
     return map { thing ->
         val has = roots(text(thing))
         thing to asked.count { word -> has.any { it.startsWith(word) || word.startsWith(it) } }
-    }.filter { it.second > 0 }.sortedByDescending { it.second }.map { it.first }
+    }.filter { it.second > 0 }.sortedByDescending { it.second }
 }

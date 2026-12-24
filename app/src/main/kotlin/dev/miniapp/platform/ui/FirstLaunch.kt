@@ -20,7 +20,7 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.visibleText
 import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
-import dev.miniapp.platform.playground.about
+import dev.miniapp.platform.playground.closest
 import dev.miniapp.platform.playground.ideasBeside
 import dev.miniapp.screens.FirstActions
 import dev.miniapp.screens.FirstBar
@@ -91,9 +91,8 @@ class FirstViewModel @Inject constructor(
     fun come(idea: String) = state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
 
     fun search(text: String) = state.update { now ->
-        val near = now.pieces.about(text) { searched[it.id] ?: "${it.name} ${it.words}" }
-        // Something that can be tried comes before something that would have to be made.
-        val best = near.find { !isIdea(it.id) } ?: near.firstOrNull()
+        // Of two that fit equally well, the one that can be tried comes before one that would have to be made.
+        val best = now.pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }) { !isIdea(it.id) }
         val step = if (best == null) FirstStep.GAP else if (isIdea(best.id)) FirstStep.IDEA else FirstStep.FITS
         now.copy(step = step, words = text, near = best)
     }

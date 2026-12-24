@@ -100,6 +100,15 @@ class PlaygroundTest {
     }
 
     @Test
+    fun aBetterIdeaComesBeforeAnAppThatHardlyFits() {
+        val all = listOf("idea: books I lent", "app: books I read", "app: books and films I read")
+        fun closest(query: String) = all.closest(query, { it }) { it.startsWith("app") }
+        assertEquals("idea: books I lent", closest("lent my books"))
+        assertEquals("of two that fit equally well, the one to try", "app: books I read", closest("books"))
+        assertNull(closest("water the plants"))
+    }
+
+    @Test
     fun ideasHaveTheirOwnIdsAndStayDrawings() {
         assertEquals(IDEAS.size, IDEAS.map { it.idea.id }.distinct().size)
         assertTrue(IDEAS.none { it.design.inked })

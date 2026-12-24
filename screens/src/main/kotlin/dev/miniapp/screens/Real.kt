@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -117,7 +118,8 @@ private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = 
 /** A picture of the app says what it is before anything is read. Below it are only its name and a tagline. */
 @Composable
 private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("Try it", onOpen)) {
-    Picture(Modifier.height(224.dp), art)
+    // The top of the first screen, down to the end of its large picture.
+    Picture(Modifier.aspectRatio(412f / 474f), art)
     Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
         Text(app.name, style = MaterialTheme.typography.titleSmall)
         if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else app.tagline?.let { Support(it) }
