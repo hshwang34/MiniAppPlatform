@@ -1,42 +1,65 @@
 # Live widgets on the Board
 
-**Status:** proposed, not started · **Decision:** D-039 · **Updated:** 2026-12-22
+**Status:** proposed, not started · **Decision:** D-060, instead of D-039's way of running · **Updated:** 2026-12-24
 
-The owner wants each tile to be a widget that the app itself makes, that always matches the app's state, and that can be touched later. No widget may affect another. This starts after the Board without widgets is merged.
+## What the owner decided
+- Every app can be a widget. The tile shows a simpler version of the app, and a tap opens the app.
+- The tile always shows the app's real current state. The last screen that was open is not good enough.
+- No widget may affect another.
 
-## How many run
-- **At most four at once**, each in its own Android process. In the emulator each used about 78 MB, so four are about 310 MB and eight would be about 620 MB. These are **not phone numbers**. The limit is set again after testing on a real phone, and is lower on phones that Android reports as low on memory.
-- Widgets on the screen run first. When more than four are visible, the ones nearest the middle run and the others show their last picture.
-- While a mini-app or an assistant tool is running, no widget runs.
-- The number of processes is fixed when the platform is built, because Android needs them listed in the manifest.
+How to do that cheaply is proposed here. Nothing below has been built or measured on a phone.
 
-## What a tile shows when its widget isn't running
-| Situation | Tile shows |
-|---|---|
-| Off screen, or over the limit | Its last picture, until it runs again |
-| Android ended the process | Its last picture. The platform starts it again when the tile is visible, with no error |
-| Its data changed since the picture, or dark mode or the text size did | The plain tile until the widget has drawn again. Never an outdated picture |
-| It got stuck or crashed | Restarted once. If that fails, the plain tile until the app is updated or the Board is opened again |
-| First start | The plain tile |
+## The idea: draw when something changes, don't keep running
+An accurate tile doesn't need a running app. It needs a new picture each time the app's state changes, and the platform knows when that is: **everything an app saves goes through our gateway**, including changes by the assistant and undo.
 
-The plain tile is today's Board tile: name, saved items and the access button. The name and access button always come from the platform, outside the widget.
+1. Something is saved, the day changes, or the person switches dark mode, theme or text size.
+2. The platform marks the pictures that are now out of date.
+3. One hidden page, in a process of its own, opens that app's widget with its data, draws it, hands over the picture and is closed. Then it takes the next one.
+4. The tile shows the new picture. Until then it shows the plain tile, never an old picture.
 
-## Keeping it up to date
-The platform tells a widget that its data changed, with the same message an open app gets today. This includes changes by the assistant and undo. A widget doesn't have to keep asking. The platform also redraws it when the day changes. A stopped widget is marked as outdated by the same change, so its old picture isn't shown.
+At rest nothing runs, so the number of apps on the homepage hardly matters. iPhone and Android widgets work in much the same way: the app's code runs for a moment, leaves a result, and the system shows it.
+
+## Ways to do it
+
+| | One hidden page draws all | The app describes a picture, the platform draws it | Every widget keeps running |
+|---|---|---|---|
+| **Looks like the app** | Yes, it is the same code | No. Only shapes the platform knows | Yes |
+| **Accurate** | After each change | After each change, but a second version of the app that can disagree with it | Always |
+| **Memory at rest** | Almost none | Almost none | About 78 MB each, measured in the emulator |
+| **100 apps** | Should be fine | Should be fine | Not possible |
+| **Touch and movement** | No, a tap opens the app | Declared buttons only | Yes |
+| | **Recommended** | | Later, for the one or two widgets that need it |
+
+While it draws, the hidden page may need 100 to 250 MB and 0.1 to 0.5 seconds for each tile. These are estimates from reading, not measurements.
+
+## What an app has to provide
+- One drawing of its state, `Widget({ items, now })`, worked out only from what is saved and the time. It has no buttons and saves nothing.
+- The app shows the same drawing at the top of its own first screen. So there is one version, the app and its tile can't disagree, and the builder's checks already cover it.
+- 16 of the 20 demo apps are written this way. The four older ones aren't, and keep the plain tile until they are changed.
+
+## Time
+- Day changes are redrawn by the platform.
+- A widget that depends on the hour, such as a countdown, has to say when it next changes. It doesn't show seconds.
 
 ## Limits
-- Every limit of a mini-app page holds: no internet (D-019), only its own app's data, no phone features, and no way to reach another widget.
-- **Read only.** The platform refuses every write from a widget. Otherwise, opening the homepage could change data. This needs automated tests.
-- At first a tap anywhere opens the app. Buttons in widgets are a later decision, together with who may save what.
+- Every limit of a mini-app page holds: no internet (D-019), only its own app's data, no phone features.
+- **Read only.** The platform refuses every write from a widget. This needs automated tests.
+- A widget that is stuck is stopped after a few seconds and tried once more. Then its tile is plain until the app is updated. It delays the others by those seconds and doesn't change them.
+- While a mini-app or an assistant's tool is running, drawing waits.
+- The name and the access button always come from the platform, outside the picture.
 
-## Changes to D-020
-D-020 allows one mini-app page at a time, because pages can share a process. A mini-app on the screen and an assistant's tool still follow that rule. Widgets don't share a process with each other or with those pages, so several may run.
+## Test first
+A small prototype, on a real phone, before anything is built into the product:
+- **Taking the picture.** Android's simple way to copy a web page into a picture is outdated, and Chromium warns that it can be wrong. The supported way is to show the page on a hidden display. Check fonts, SVG and dark mode.
+- **Time and memory** for 20 and for 100 tiles, and battery over a day.
+- **Keeping apps apart.** Chromium's documents say that each WebView profile gets its own process, and our pages already use one profile for each app. If that holds, a stuck widget can't stop another, and D-039's separate Android processes aren't needed. Our earlier test had no profiles.
+- **Closing.** Whether the page's process really ends each time.
 
-## Apps with and without a widget
-- An app without one, such as the Life in Pixels installed today, keeps the plain tile. Nothing else changes for it.
-- The manifest gets an optional widget entry: its page, and which sizes it supports.
-- The builder adds a widget to each new app. Its checks cover both sizes, light and dark, large text, an app with nothing saved, and a refused write. The preview the person approves shows the widget too.
-- An existing app gets one when it is next changed through Studio.
+If the pictures aren't right on real phones, the fallback is D-039: up to four running widgets, each in its own process, and pictures for the rest.
 
-## To test before accepting the limit
-A real phone: memory, start time, battery and scrolling. Also the page guards in a separate process, a widget killed by Android under pressure, and a screen reader inside a widget. If separate processes don't work well on phones, the fallback is to run one widget at a time and show the results.
+## Sources
+- [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)
+- [Android: JavaScriptEngine](https://developer.android.com/jetpack/androidx/releases/javascriptengine)
+- [Chromium: WebView renderer processes](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/renderer/README.md)
+- [Chromium: software drawing is deprecated](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/docs/software_draw_deprecated.md)
+- Our test with four widgets: `spikes/widget-isolation/README.md`

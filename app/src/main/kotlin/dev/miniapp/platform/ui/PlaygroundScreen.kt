@@ -18,10 +18,10 @@ import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.Space
-import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.Trials
 import dev.miniapp.platform.playground.about
+import dev.miniapp.platform.playground.ideasBeside
 import dev.miniapp.screens.BrowseActions
 import dev.miniapp.screens.BrowseScreen
 import dev.miniapp.screens.BrowseState
@@ -37,14 +37,19 @@ import kotlinx.coroutines.flow.onEach
 class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, private val readyApps: ReadyApps, val pictures: GalleryPictures) : PlatformViewModel() {
     /** Null until they have been read and checked. */
     val ready = MutableStateFlow<List<ReadyApp>?>(null)
+    /** What a search looks in, by package ID. */
+    var texts = emptyMap<String, String>()
+        private set
 
     init {
         gateway.version.onEach {
             attempt {
                 val here = gateway.apps().associate { it.packageId to it.versionCode }
-                ready.value = readyApps.all().map {
+                val all = readyApps.all()
+                texts = all.associate { it.pkg.manifest.id to it.searched }
+                ready.value = all.map {
                     val app = it.pkg.manifest
-                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true, it.hasPicture)
+                    ReadyApp(app.id, visibleText(app.name), it.tagline?.let(::visibleText), here[app.id]?.let { mine -> mine < app.versionCode } == true)
                 }
             }
         }.launchIn(viewModelScope)
@@ -56,13 +61,12 @@ fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: 
     val ready by model.ready.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val apps = ready ?: return
-    val ideas = IDEAS.map { it.idea }
+    val ideas = ideasBeside(apps.map { it.name })
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(
-        query, apps.about(query) { "${it.name} ${it.words.orEmpty()}" }, ideas.about(query) { "${it.name} ${it.words}" },
+        query, apps.about(query) { model.texts[it.id].orEmpty() }, ideas.about(query) { "${it.name} ${it.tagline} ${it.words}" },
     )
     BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake)) { id ->
-        val app = apps.find { it.id == id }
-        PlaygroundArt(id, app?.name.orEmpty(), app?.words, named = false, model.pictures)
+        PlaygroundArt(id, apps.find { it.id == id }?.name.orEmpty(), words = null, named = false, model.pictures)
     }
 }
 

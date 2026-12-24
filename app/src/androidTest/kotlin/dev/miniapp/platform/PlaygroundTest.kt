@@ -96,6 +96,17 @@ class PlaygroundTest {
     }
 
     @Test
+    fun aCardHasANameAndATaglineAndNeverTheSentence() = runBlocking<Unit> {
+        val ready = app.readyApps().all().firstOrNull { it.tagline != null && it.words != null }
+        assumeTrue("No app in gallery/ has both", ready != null)
+        launch()
+        click("Playground")
+        waitFor(visibleText(ready!!.tagline!!))
+        assertEquals(0, compose.onAllNodes(hasText("“", substring = true)).size())
+        assertEquals(0, compose.onAllNodes(hasText(ready.words!!.substringBefore('.'), substring = true)).size())
+    }
+
+    @Test
     fun anOlderAppIsUpdatedOnlyAfterTheQuestion() = runBlocking<Unit> {
         val ready = aReadyApp()
         val name = visibleText(ready.pkg.manifest.name)
@@ -166,9 +177,9 @@ class PlaygroundTest {
         click("Look around")
         val field = hasSetTextAction()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
-        compose.onNode(field).performTextInput("water my plants")
+        compose.onNode(field).performTextInput("lent my books")
         compose.onNode(field).performImeAction()
-        waitFor("Thirsty Plants is only an idea")
+        waitFor("Lent Out is only an idea")
         compose.onNode(hasText("Make it") and hasClickAction()).assertIsDisplayed()
         assertEquals(0, count("Try it"))
         click("Skip")

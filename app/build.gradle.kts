@@ -105,7 +105,7 @@ abstract class CopyGallery : DefaultTask() {
     abstract val source: DirectoryProperty
 
     @get:InputFiles
-    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "*.png", "words.json") }
+    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "*.png", "words.json", "taglines.json") }
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty

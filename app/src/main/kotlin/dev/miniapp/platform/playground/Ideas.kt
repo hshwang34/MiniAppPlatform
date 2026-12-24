@@ -8,28 +8,31 @@ import dev.miniapp.screens.Idea
 /** An idea and its blue drawing. Nobody has made any of these, and the drawing says so. */
 class DrawnIdea(val idea: Idea, val design: Design)
 
-private fun idea(id: String, name: String, words: String, glyph: Glyph, form: Form = glyph.form) =
-    DrawnIdea(Idea("idea-$id", name, words), Design(glyph, form, inked = false))
+private fun idea(id: String, name: String, tagline: String, words: String, glyph: Glyph, form: Form = glyph.form) =
+    DrawnIdea(Idea("idea-$id", name, tagline, words), Design(glyph, form, inked = false))
 
 /** Only what an app on one phone can do today: keep things and show them. No sounds, photos or other people's phones. */
 internal val IDEAS: List<DrawnIdea> = listOf(
-    idea("plants", "Thirsty Plants", "Tell me which plants need water today.", Glyph.PLANT),
-    idea("nights", "Moon Nights", "Draw how I slept as a moon for each night.", Glyph.MOON, Form.GRID),
-    idea("glasses", "Eight Glasses", "Count my glasses of water.", Glyph.DROP),
-    idea("turn", "Whose Turn", "Pick who does the dishes, and keep it fair.", Glyph.PERSON),
-    idea("reading", "Reading Pile", "Show the books I still want to read.", Glyph.BOOK),
-    idea("wins", "Small Wins", "Give me a star for every small win.", Glyph.STAR),
-    idea("tea", "Tea Shelf", "Show how much of each tea is left.", Glyph.CUP, Form.SHELF),
-    idea("pets", "Hungry Pets", "Show which pet has had dinner.", Glyph.PET),
-    idea("songs", "Guitar Days", "Keep the songs I practice, and how often.", Glyph.NOTE),
-    idea("coffee", "Coffee Count", "How many coffees was that today?", Glyph.COFFEE),
-    idea("lent", "Lent Out", "Remember which books I lent, and to whom.", Glyph.BOOK, Form.WAVE),
-    idea("where", "Where Next", "Spin a wheel with the places I want to see.", Glyph.DOOR, Form.WHEEL),
-    idea("closet", "Laundry Day", "Show which clothes are clean.", Glyph.SHIRT),
-    idea("calls", "Call Home", "Who haven't I called in a while?", Glyph.PERSON, Form.SHELF),
-    idea("herbs", "Herb Wheel", "What can I pick from the balcony this month?", Glyph.PLANT, Form.RING),
-    idea("week", "Good Days", "Give every day of the month a color.", Glyph.DAY),
+    idea("plants", "Thirsty Plants", "Plant care", "Tell me which plants need water today.", Glyph.PLANT),
+    idea("nights", "Moon Nights", "Sleep tracking", "Draw how I slept as a moon for each night.", Glyph.MOON, Form.GRID),
+    idea("glasses", "Eight Glasses", "Water tracking", "Count my glasses of water.", Glyph.DROP),
+    idea("turn", "Whose Turn", "Fair chores", "Pick who does the dishes, and keep it fair.", Glyph.PERSON),
+    idea("reading", "Reading Pile", "Reading progress", "Show the books I still want to read.", Glyph.BOOK),
+    idea("wins", "Small Wins", "Everyday wins", "Give me a star for every small win.", Glyph.STAR),
+    idea("tea", "Tea Shelf", "Pantry tracking", "Show how much of each tea is left.", Glyph.CUP, Form.SHELF),
+    idea("pets", "Hungry Pets", "Pet care", "Show which pet has had dinner.", Glyph.PET),
+    idea("songs", "Guitar Days", "Practice tracking", "Keep the songs I practice, and how often.", Glyph.NOTE),
+    idea("coffee", "Coffee Count", "Caffeine tracking", "How many coffees was that today?", Glyph.COFFEE),
+    idea("lent", "Lent Out", "Lending list", "Remember which books I lent, and to whom.", Glyph.BOOK, Form.WAVE),
+    idea("where", "Where Next", "Travel wishes", "Spin a wheel with the places I want to see.", Glyph.DOOR, Form.WHEEL),
+    idea("closet", "Laundry Day", "Laundry tracking", "Show which clothes are clean.", Glyph.SHIRT),
+    idea("calls", "Call Home", "Staying in touch", "Who haven't I called in a while?", Glyph.PERSON, Form.SHELF),
+    idea("herbs", "Herb Wheel", "Seasonal garden", "What can I pick from the balcony this month?", Glyph.PLANT, Form.RING),
+    idea("week", "Good Days", "Mood tracking", "Give every day of the month a color.", Glyph.DAY),
 )
+
+/** The ideas that nobody has made. One with the name of a real app isn't an idea any more. */
+internal fun ideasBeside(apps: List<String>): List<Idea> = IDEAS.map { it.idea }.filter { idea -> apps.none { it.equals(idea.name, ignoreCase = true) } }
 
 private val SMALL_WORDS = setOf(
     "the", "and", "for", "that", "this", "with", "what", "which", "who", "how", "show", "tell", "make", "app", "each", "every", "want",

@@ -135,7 +135,7 @@ The homepage (Board) and the gallery (Drawer) use one tile component with two fo
 |---|---|---|
 | **Upper area** | A live widget, drawn by the app | A picture |
 | **Surface** | A solid `sheet` card around everything | None. The picture lies bare on the background, with a hairline outline |
-| **Text** | Inside the card: name, then one line such as "355 saved items" | Under the picture: name, then a question in quotes |
+| **Text** | Inside the card: name, then one line such as "355 saved items" | Under the picture: name, then a tagline of two or three words, such as "Sleep tracking" or "A new version of yours". Never the sentence it was made from |
 | **Pins** | None | At every crossing |
 | **Extra control** | None on the tile. Holding it shows Access, size and order | None, because nothing is yours yet |
 | **Nothing to show above** | A plain card with its text | Not allowed. Every gallery app has a picture |
@@ -147,7 +147,7 @@ In code, share the card shape and size rules. Let the two forms pass their own u
 
 ## Widgets on the Board
 
-**Decided:** each app makes its own widget, the widget always matches the app's current data, and no widget may affect another. **Proposed:** how they are kept apart (D-039), and everything else in this section.
+**Decided:** each app makes its own widget, the widget always matches the app's current data, and no widget may affect another. **Proposed:** how they are drawn (D-060), and everything else in this section.
 
 ### Who draws what
 
