@@ -27,3 +27,43 @@ test('the limits are the ones in the Android code', () => {
 test('the change message is the one the platform sends', () => {
   assert.ok(core('Bridge.kt').includes(`"""${RECORDS_CHANGED}"""`));
 });
+
+test('the page rules leave script no way to make a frame, in a desktop Chrome', async (t) => {
+  // A frame would bring back a window with everything the start script took away. This is not Android's WebView,
+  // where the same routes are tried by the hostile app of the platform's own tests.
+  const { headers, startScript } = JSON.parse(current()) as { headers: Record<string, string>; startScript: string };
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('http://app.test/**', (route) => (route.request().url().endsWith('/start.js')
+    ? route.fulfill({ contentType: 'text/javascript', body: startScript })
+    : route.fulfill({ contentType: 'text/html', headers, body: '<!doctype html><html><head><script src="/start.js"></script></head><body></body></html>' })));
+  await page.goto('http://app.test/');
+  const frames = await page.evaluate(() => {
+    const xhtml = 'http://www.w3.org/1999/xhtml';
+    const routes: Record<string, () => Node | null | undefined> = {
+      createElement: () => document.createElement('iframe'),
+      createElementNS: () => document.createElementNS(xhtml, 'h:iframe'),
+      'other document': () => document.implementation.createHTMLDocument('').createElement('iframe'),
+      createDocument: () => document.implementation.createDocument(xhtml, 'iframe').documentElement,
+      'createDocument prefix': () => document.implementation.createDocument(xhtml, 'h:iframe').documentElement,
+      'createDocument object': () => document.implementation.createDocument(xhtml, 'object').documentElement,
+      'new document': () => new Document().createElementNS(xhtml, 'iframe'),
+      innerHTML: () => { document.body.innerHTML = '<iframe></iframe>'; return null; },
+      parser: () => new DOMParser().parseFromString('<iframe xmlns="http://www.w3.org/1999/xhtml"/>', 'application/xhtml+xml').documentElement,
+    };
+    const made: string[] = [];
+    for (const [name, make] of Object.entries(routes)) {
+      try {
+        const node = make();
+        if (node) document.body.append(node);
+      } catch { /* Refused, which is what should happen. */ }
+      if (window.length || document.querySelector('iframe, object, embed')) made.push(name);
+      document.body.replaceChildren();
+    }
+    return { made, rest: document.implementation.createDocument(xhtml, 'p').documentElement.localName };
+  });
+  assert.deepEqual(frames.made, []);
+  assert.equal(frames.rest, 'p', 'other documents can still be made');
+});

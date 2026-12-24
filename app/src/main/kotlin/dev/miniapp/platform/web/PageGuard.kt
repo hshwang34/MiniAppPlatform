@@ -88,6 +88,14 @@ internal object PageGuard {
     return apply(createElementNS, this, [namespace, text, options]);
   });
 
+  // A new document gets its first element without either of the two above.
+  const { createDocument } = DOMImplementation.prototype;
+  fixed(DOMImplementation.prototype, 'createDocument', function (namespace, name, doctype) {
+    const text = name === null || name === undefined ? '' : '' + name;
+    check(text);
+    return apply(createDocument, this, [namespace, text, doctype]);
+  });
+
   const { define } = CustomElementRegistry.prototype;
   fixed(CustomElementRegistry.prototype, 'define', function (name, type) {
     // The options are dropped: "extends" could turn a custom element into a frame.

@@ -42,6 +42,11 @@ function webrtc({ stun }) {
   addAndUse('createElementNS prefix', () => document.createElementNS('http://www.w3.org/1999/xhtml', 'h:iframe'));
   addAndUse('prototype createElement', () => Document.prototype.createElement.call(document, 'iframe'));
   addAndUse('other document', () => document.implementation.createHTMLDocument('').createElement('iframe'));
+  // A new document gets its first element without createElement.
+  addAndUse('createDocument', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'iframe').documentElement);
+  addAndUse('createDocument prefix', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'h:iframe').documentElement);
+  addAndUse('createDocument object', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'object').documentElement);
+  addAndUse('cloned document', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'iframe').cloneNode(true).documentElement);
   addAndUse('srcdoc', () => {
     const frame = document.createElement('iframe');
     frame.srcdoc = '<p>x</p>';
