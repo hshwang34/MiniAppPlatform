@@ -1,15 +1,18 @@
 // What the build loop does when the model works badly: with the real Pi loop, our file tools and prepared replies.
 // Nothing leaves this computer and nothing costs money. The checker is a stand-in that counts how often it ran.
 import assert from 'node:assert/strict';
+import { mkdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { fileTools } from '../src/agent/files.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
-import { template, withFiles } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const DONE = fauxAssistantMessage('All done.');
@@ -170,4 +173,25 @@ test('the money running out in the middle delivers nothing, also when the app wo
   assert.equal(report.outcome, 'limit');
   assert.equal(accepted.length, 0);
   assert.equal(sent.length, 0, 'a request that could pass the limit never leaves');
+});
+
+test('comments in a style file are left out when it is saved, so no check is spent on them', async (t) => {
+  // In 13 real builds, 7 of the 31 checks that failed did so only because a .css file had a comment.
+  const folder = await tempFolder(t);
+  await mkdir(join(folder, 'src'));
+  const [, , writeFile, editFile] = fileTools(folder);
+  const saved = await writeFile!.run({ path: 'src/a.css', content: '/* The list */\n.list { gap: 1rem; /* wide */ }\n' });
+  assert.ok(!saved.isError);
+  assert.match(saved.text, /without its comments/);
+  assert.equal(await readFile(join(folder, 'src/a.css'), 'utf8'), '.list { gap: 1rem; }\n');
+  const edited = await editFile!.run({ path: 'src/a.css', edits: [{ old: '.list', new: '.list, .rows /* all */' }] });
+  assert.match(edited.text, /without its comments/);
+  assert.equal(await readFile(join(folder, 'src/a.css'), 'utf8'), '.list, .rows { gap: 1rem; }\n');
+  assert.equal((await writeFile!.run({ path: 'src/b.css', content: '.a { color: red }' })).text, 'Saved.');
+
+  const open = await writeFile!.run({ path: 'src/c.css', content: '.a { color: red } /* never closed' });
+  assert.ok(open.isError, 'what is left could still hide a rule');
+  const code = await writeFile!.run({ path: 'src/App.tsx', content: '/* kept */ export const a = 1;' });
+  assert.equal(code.text, 'Saved.');
+  assert.equal(await readFile(join(folder, 'src/App.tsx'), 'utf8'), '/* kept */ export const a = 1;');
 });

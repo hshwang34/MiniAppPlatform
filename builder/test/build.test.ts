@@ -127,6 +127,9 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     ['src/a.css', '.day input::-webkit-datetime-edit { opacity: 0 }', /styles ::-webkit-datetime-edit, a part inside.*use DayField/],
     ['src/a.css', 'input::-webkit-date-and-time-value{text-align:left}', /-webkit-date-and-time-value/], ['src/a.css', 'input::-WEBKIT-calendar-picker-indicator { opacity: 0 }', /calendar-picker-indicator/],
     ['src/a.css', 'input::-webkit-datetime-edit-fields-wrapper { color: red }', /datetime-edit-fields-wrapper/], ['src/a.css', 'p { background: url(https://other.example/a.png) }', /internet/],
+    ['src/a.css', 'p { background: url("\\68ttps://other.example/a.png") }', /internet/], ['src/a.css', 'p { background: url(\\2f/other.example/a.png) }', /internet/],
+    ['src/a.css', 'p { background: image-set("https://other.example/a.png" 1x) }', /internet/], ['src/a.css', 'p { background: image-set("//other.example/a.png" 1x) }', /internet/],
+    ['src/look.ts', "export const css = 'input::-webkit-datetime-edit { opacity: 0 }';", /src\/look\.ts styles ::-webkit-datetime-edit/],
   ];
   for (const [path, content, message] of cases) {
     const folder = await tempFolder(t);
@@ -136,6 +139,14 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     }
     assert.match((await collect(folder)).problems.map((p) => p.message).join(), message, `${path}: ${content}`);
   }
+  const fine = await tempFolder(t);
+  const allowed = 'p::before { content: "\\201C see: more" } p { background: url(data:image/svg+xml,%3Csvg/%3E), url("./a.svg"); mask: image-set(url(./a.svg) 1x) } input::-webkit-slider-thumb { width: 3rem }';
+  for (const [name, bytes] of withFiles(await template(), { 'src/a.css': allowed, 'src/a.svg': '<svg xmlns="http://www.w3.org/2000/svg"/>' })) {
+    await mkdir(join(fine, name, '..'), { recursive: true });
+    await writeFile(join(fine, name), bytes);
+  }
+  assert.deepEqual((await collect(fine)).problems, [], 'quotes, pictures inside the file and the app\'s own pictures stay allowed');
+
   const folder = await tempFolder(t);
   await symlink(homedir(), join(folder, 'src'));
   const { source, problems } = await collect(folder);

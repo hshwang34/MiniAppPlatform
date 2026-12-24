@@ -85,7 +85,11 @@ export async function collect(folder: string): Promise<{ source: Source; problem
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {
     if (!source.has(path)) refuse(`${path} is missing.`);
   }
-  for (const [path, content] of source) if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
+  for (const [path, content] of source) {
+    if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
+    // A rule can also be written into the page from code, where the phone ignores it just the same.
+    else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) insideField(path, content.toString(), refuse);
+  }
   return { source, problems };
 }
 
@@ -109,12 +113,17 @@ function checkCss(path: string, css: string, refuse: (message: string) => void) 
       refuse(`${path} may only import its own .css files, written as './name.css'.`);
     }
   }
-  const inside = fieldInside(css);
-  if (inside) {
-    refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
-      + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
-  }
-  if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\//i.test(css)) refuse(`${path} loads something from the internet.`);
+  insideField(path, css, refuse);
+  // An address can be spelled with escapes, and it can stand in a plain string, as in image-set().
+  const plain = css.replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (_, hex: string | undefined, char: string) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : char));
+  if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\/|['"]\s*(?:[a-z][a-z0-9+.-]*:)?\/\/\w/i.test(plain)) refuse(`${path} loads something from the internet.`);
+}
+
+function insideField(path: string, text: string, refuse: (message: string) => void) {
+  const inside = fieldInside(text);
+  if (!inside) return;
+  refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
+    + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
 }
 
 export async function writeSource(source: Source, folder: string) {
