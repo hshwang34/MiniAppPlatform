@@ -16,6 +16,7 @@
     "mockup": "node node-version.mjs && node --env-file-if-exists=.env src/mockup/try.ts",
     "simulate": "node node-version.mjs && node --env-file-if-exists=.env src/simulator/serve.ts",
     "evaluate": "node node-version.mjs && node --env-file-if-exists=.env src/evaluate/run.ts",
+    "benchmark": "node node-version.mjs && node --env-file-if-exists=.env src/benchmark/run.ts",
     "make": "node node-version.mjs && node --env-file-if-exists=.env src/make.ts",
     "app": "node node-version.mjs && node src/cli.ts"
   },
