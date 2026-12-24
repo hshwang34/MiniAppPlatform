@@ -118,11 +118,12 @@ private fun DraftScreen.inWords() = "${plainLine(title)}, drawn: ${plainLine(pic
 internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel, look: Look, typing: Boolean) {
     val link by model.sync.link.collectAsStateWithLifecycle()
     val screens = shown.draft.screens
+    val fontScale = LocalDensity.current.fontScale
     if (screens.isEmpty()) Support("This version can't be shown.", Modifier.padding(Space.L.dp))
     else DrawnScreens(
         screens.map { it.drawn(shown.draft) },
         // The talk needs its room when the keyboard is open or the text is large.
-        if (typing || LocalDensity.current.fontScale >= LARGE_TEXT) 130.dp else 232.dp,
+        if (typing || fontScale >= LARGE_TEXT) 130.dp else 232.dp,
         onLook = {
             look.screen = screens[it].id
             look.isCloser = true

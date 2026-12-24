@@ -94,10 +94,14 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
             if (conversation.canFinish && shown != null) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
         },
     ) {
-        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        // Read every time and not only while typing. Inside the condition, Compose made everything below again when the
+        // keyboard opened. That took the focus from the message field, and the keyboard closed.
+        val density = LocalDensity.current
+        val height = LocalConfiguration.current.screenHeightDp
+        val typing = WindowInsets.ime.getBottom(density) > 0
         // Without room the keyboard would push the message field out, which closes the keyboard, and so on for ever.
         // Each answer still says that it comes from the demo.
-        val onlyTalk = typing && (LocalDensity.current.fontScale >= LARGE_TEXT || LocalConfiguration.current.screenHeightDp < SHORT_SCREEN)
+        val onlyTalk = typing && (density.fontScale >= LARGE_TEXT || height < SHORT_SCREEN)
         if (scripted && !onlyTalk) Support(
             "Demo, not real AI. Its answers are prepared and don't follow your words.",
             Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp),
