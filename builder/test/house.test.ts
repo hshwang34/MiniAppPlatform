@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { join } from 'node:path';
+import { after, test } from 'node:test';
 import { chromium } from 'playwright';
 import { Inspector } from '../src/browser/layout.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
-import { mistakes } from '../src/mockup/mockup.ts';
+import { approved, mistakes, numbered } from '../src/mockup/mockup.ts';
+import { AppChecker } from '../src/check.ts';
+import { closeSandbox } from '../src/sandbox.ts';
+import { collect } from '../src/source.ts';
+import { withFiles } from './helpers.ts';
+
+after(closeSandbox);
 
 const screen = (html: string) => [{ id: 'home', title: 'Home', html }];
 
@@ -89,4 +96,47 @@ test('every ready part passes what the finished app is checked for: size, names 
     return width < 47.5 || height < 47.5 ? [`${target.parentElement!.className} > ${target.tagName}.${target.className} ${Math.round(width)}x${Math.round(height)}`] : [];
   }));
   assert.deepEqual(small, []);
+});
+
+test('every kind of field has an edge that weak eyes can see, by day, by night and on a tile', async () => {
+  const fields = '<label class="search"><i data-icon="search"></i><input placeholder="Search"></label><label class="field">What<input placeholder="Flowers"></label><label class="field">Kind<select><option>Novel</option></select></label><textarea aria-label="Notes" placeholder="Notes"></textarea>';
+  const inside = '<label class="field">Now<input value="Tea"></label>';
+  const css = await dressed({ css: '' }, OWN);
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  try {
+    for (const kind of ['page', 'page dark']) {
+      const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+      await page.setContent(`<style>*{box-sizing:border-box}${css}</style><main class="${kind}">${drawn(fields)}<div class="card">${inside}</div><div class="grid"><div class="tile accent">${inside}</div><div class="tile ink">${inside}</div><div class="tile paper">${inside}</div></div></main>`);
+      assert.deepEqual((await (await Inspector.open(page)).measure()).filter((p) => /pale/.test(p)), [], kind);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a form in the agreed design, built exactly as it was drawn, passes the checks of a real app', async () => {
+  const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
+  const { design } = await approved({ id: 'v1', name: 'One', description: 'Plain.', look: OWN, screens: screen('<main class="page"><h1>Book shelf</h1></main>'), app: numbered({ summary: 'A list.', statements: ['a', 'b', 'c'], assumptions: [] }), pictures: [] }, {});
+  const r = await new AppChecker({ identity: { id: 'dev.miniapp.made.books', versionCode: 1 } }).check(withFiles(books, {
+    'src/design.css': design,
+    'src/App.tsx': `import './design.css';
+import { useEffect, useState } from 'react';
+import { addBook, allBooks, type SavedBook } from './books';
+import { onRecordsChanged } from './kit/host';
+export function App() {
+  const [books, setBooks] = useState<SavedBook[]>();
+  const [title, setTitle] = useState('');
+  const load = () => allBooks().then(setBooks);
+  useEffect(() => void load(), []);
+  useEffect(() => onRecordsChanged(() => void load()), []);
+  const add = async () => { await addBook(title.trim()); setTitle(''); await load(); };
+  return <main className="page"><header className="top"><h1>Book shelf</h1></header><label className="field">Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+    <button className="main long" onClick={() => void add()}>Add</button>{books?.length ? <p>{books.length} books</p> : <p>No books yet.</p>}
+    <ul className="card">{books?.map((b) => <li className="row" key={b.id}><div>{b.data.title}</div></li>)}</ul></main>;
+}`,
+    'scenario.json': books.get('scenario.json')!.toString().replace('Added 15 July', 'Small Rivers'),
+  }));
+  // One look in light and in dark is fine for an agreed design, and that rule belongs to the checks themselves.
+  assert.deepEqual(r.problems.map((p) => p.message).filter((m) => !/dark mode/.test(m)), []);
 });

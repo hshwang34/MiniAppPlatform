@@ -2,6 +2,9 @@
 :root{color-scheme:light}
 html{font-family:var(--sans);font-size:var(--size-body);line-height:1.4;-webkit-font-smoothing:antialiased}
 body{padding:0;min-height:100vh}
+/* The edge of a field: a thin gray line that is still seen by weak eyes, 3 to 1 on the page and on a card, by day and by night. */
+.page,.tile,.card,.sheet,.dialog{--field:1px solid color-mix(in srgb,var(--ink) 55%,var(--sheet))}
+.tile.accent{--field:1px solid var(--ink)}
 h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote,fieldset,legend{margin:0;padding:0;border:0;font:inherit;min-width:0}
 ul,ol{list-style:none}
 button,input,select,textarea{margin:0;border:0;border-radius:0;padding:0;background:none;color:inherit;font:inherit}
@@ -75,7 +78,7 @@ button.row{width:100%;border-radius:0;background:none;padding:10px 0;font-weight
 svg.icon{flex:none;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 
 /* Things to fill in */
-input:not([type=checkbox],[type=radio],[type=range]),select,textarea{width:100%;min-height:var(--control);padding:0 20px;border-radius:var(--corner-card);background:var(--sheet);font-size:var(--size-row)}
+input:not([type=checkbox],[type=radio],[type=range]),select,textarea{width:100%;min-height:var(--control);padding:0 20px;border:var(--field);border-radius:var(--corner-card);background:var(--sheet);font-size:var(--size-row)}
 textarea{min-height:128px;padding:16px 20px}
 ::placeholder{color:var(--ink-soft);opacity:1}
 label.field{display:flex;flex-direction:column;gap:8px;font:400 var(--size-label)/1.3 var(--label);color:var(--ink-soft)}
@@ -171,11 +174,12 @@ input[type=radio]:checked::before{background:var(--board);border-color:var(--ink
 .stepper>:not(button){flex:1;text-align:center}
 input[type=range]{appearance:none;width:100%;height:var(--control);border-radius:999px;background:var(--sheet-2);overflow:hidden}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:8px;height:var(--control);border-radius:0;background:var(--ink);box-shadow:-420px 0 0 416px var(--ink)}
-.search{display:flex;align-items:center;gap:10px;min-height:var(--control);padding:0 20px;border-radius:999px;background:var(--sheet);color:var(--ink-soft)}
-.search input{min-height:0;padding:0;border-radius:0;background:none;color:var(--ink)}
+.search{position:relative;display:flex;align-items:center;min-height:var(--control);color:var(--ink-soft)}
+.search>svg,.search>i{position:absolute;left:20px;pointer-events:none}
+.search input{padding-left:54px;border-radius:999px;color:var(--ink)}
 select{appearance:none}
 input:disabled,button:disabled,.off{opacity:.4}
-input.wrong,textarea.wrong{box-shadow:inset 0 0 0 2px var(--accent)}
+input.wrong,textarea.wrong{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .error{font:400 var(--size-label)/1.3 var(--label);color:var(--accent)}
 
 /* What comes and goes */
@@ -226,8 +230,8 @@ ol.month li.today{background:var(--ink);color:var(--board)}
 .dock .nav{position:static;margin:0}
 .dock>button.round{background:var(--sheet)}
 .said{align-self:flex-end;max-width:80%;padding:12px 18px;border-radius:22px;background:var(--sheet);font-size:var(--size-row)}
-.ask{display:flex;align-items:center;gap:8px;min-height:var(--control);margin-top:auto;padding:0 8px 0 20px;border-radius:999px;background:var(--sheet)}
-.ask input{min-height:0;padding:0;border-radius:0;background:none}
+.ask{display:flex;align-items:center;gap:8px;min-height:var(--control);margin-top:auto}
+.ask input{flex:1;min-width:0;border-radius:999px}
 .ask button{flex:none;min-height:48px;width:48px;margin-right:-4px;padding:0}
 .todo{display:flex;align-items:center;gap:12px;min-height:48px;font-size:var(--size-row)}
 .todo::before{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink);content:""}
