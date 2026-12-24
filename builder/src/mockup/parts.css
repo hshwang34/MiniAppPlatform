@@ -1,0 +1,41 @@
+/* The ready-made parts of a mockup. The AI only names them, so it writes less and every mockup can wear any look. */
+:root{--link:var(--accent);--c1:#F2C6B6;--c2:#F1DD9A;--c3:#BFDDB4;--c4:#AFD7E3;--c5:#C9C4EC;--c6:#E9BFD8}
+@media (prefers-color-scheme:dark){:root{--c1:#7A3F2C;--c2:#6B5716;--c3:#39602C;--c4:#1F5A6B;--c5:#4A4387;--c6:#73395A}}
+body{padding:26px 20px;font-size:17px;line-height:1.4}
+body:has(>.bar),main:has(>.bar){padding-bottom:140px}
+h1{margin:0 0 20px;font-size:28px;line-height:1.15;font-weight:600}
+h2{margin:28px 0 10px;font-size:20px;line-height:1.25;font-weight:600}
+p{margin:0 0 12px}p:last-child{margin-bottom:0}
+ul,ol{margin:0 0 14px;padding:0;list-style:none}
+.soft{color:var(--ink-soft);font-size:15px}
+.big{font-size:30px;line-height:1.2;font-weight:600}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:48px;padding:0 18px;border:1px solid var(--control);border-radius:var(--corner);background:var(--sheet);font-weight:500;cursor:pointer}
+.main,.wide{width:100%}
+.main{min-height:56px;border-color:transparent;background:var(--accent);color:var(--on-accent);font-weight:600}
+.quiet,.back{border-color:transparent;background:none;color:var(--link)}
+.back{margin:0 0 6px -18px}
+.card{display:block;width:100%;margin:0 0 14px;padding:16px;border:1px solid var(--line);border-radius:var(--corner-card);background:var(--sheet);text-align:left;font-weight:400}
+.card>:not(button)+button{margin-top:14px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.list>*{padding:12px 0;border-bottom:1px solid var(--line)}.list>:last-child{border-bottom:0}
+label{display:block;margin:0 0 16px;font-weight:500}
+details{margin:0 0 16px}summary{padding:12px 0;font-weight:500;cursor:pointer}
+fieldset{margin:0 0 16px;padding:0;border:0}legend{margin-bottom:8px;padding:0;font-weight:500}
+input:not([type=checkbox],[type=radio],[type=range]),select,textarea{display:block;width:100%;min-height:52px;margin-top:6px;padding:0 14px;border:1px solid var(--control);border-radius:var(--corner);background:var(--sheet);font-weight:400}
+textarea{min-height:96px;padding:12px 14px}
+input::placeholder,textarea::placeholder{color:var(--ink-soft);opacity:1}
+input,progress,meter{accent-color:var(--link)}
+input[type=checkbox],input[type=radio]{flex:none;width:22px;height:22px;margin:0}
+input[type=range],progress,meter{width:100%}
+label:has(>[type=checkbox],>[type=radio]){display:flex;align-items:center;gap:12px;min-height:48px;margin:0}
+.picks{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
+.picks>*{flex:1 1 90px;min-height:52px;padding:0 10px}
+.picks>label:has(>input){justify-content:center;gap:8px;border:1px solid var(--control);border-radius:var(--corner);background:var(--sheet)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.square{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:min(var(--corner),12px)}
+.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.c4{background:var(--c4)}.c5{background:var(--c5)}.c6{background:var(--c6)}
+.picture{display:grid;place-items:center;min-height:140px;margin:0 0 14px;border:1px dashed var(--control);border-radius:var(--corner-card);color:var(--ink-soft)}
+.bar{position:fixed;bottom:0;left:50%;display:grid;gap:4px;width:100%;max-width:412px;padding:12px 20px 18px;background:var(--board);translate:-50%}

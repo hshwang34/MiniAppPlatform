@@ -5,19 +5,20 @@ import { test } from 'node:test';
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
 import { chromium } from 'playwright';
 import { Ai } from '../src/ai/ai.ts';
-import { MockupChat, MOCKUP_LIMITS } from '../src/mockup/chat.ts';
-import { change, type Mockup } from '../src/mockup/mockup.ts';
+import { MockupChat, MOCKUP_LIMITS, type Preview } from '../src/mockup/chat.ts';
+import { change, changeLines, numbered, type Mockup } from '../src/mockup/mockup.ts';
+import { dressed, LOOKS } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
 
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
-const YEAR = { id: 'year', title: 'Year', html: '<h1>My year</h1><button data-go="day">Today</button>' };
+const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
 const DAY = { id: 'day', title: 'Day', html: '<h1>Today</h1><label><input type="checkbox"> Calm</label><button data-go="year">Back</button>' };
 const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, description: 'Different.', screens, css: 'h1{color:var(--accent)}' });
 const show = (...mockups: object[]) => fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'Two ideas.', mockups, app: APP } as never)], { stopReason: 'toolUse' });
 const edit = (from: string, more: object = {}) => fauxAssistantMessage([fauxToolCall('change_mockup', {
-  say: 'Calmer now.', from, description: 'Softer.', edits: [{ in: 'css', old: 'var(--accent)', new: 'var(--ink-soft)' }], app: APP, ...more } as never)], { stopReason: 'toolUse' });
+  from, say: 'Calmer now.', parts: [{ screen: 'year', part: 'title', do: 'replace', html: '<h1 id="title">Calm year</h1>' }], description: 'Softer.', ...more } as never)], { stopReason: 'toolUse' });
 
 function start(responses: FauxResponseStep[], limitUsd?: number) {
   const faux = (['one', 'two'] as const).map((provider) => fauxProvider({ provider, models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] }));
@@ -31,7 +32,7 @@ test('an idea becomes mockups, a reaction changes one, and going back keeps both
   const { chat, one } = start([
     show(mockup('Year first'), mockup('Day first', [DAY, YEAR])),
     (context) => { seen.push(JSON.stringify(context.messages)); return edit('v2'); },
-    (context) => { seen.push(JSON.stringify(context.messages)); return edit('v1', { edits: [], name: 'Plain' }); },
+    (context) => { seen.push(JSON.stringify(context.messages)); return edit('v2', { parts: [], name: 'Plain', lines: [{ line: 's2', text: 'The year is one calm picture.' }] }); },
   ]);
   const first = await chat.say({ text: 'My year in moods', photos: [Buffer.from('photo')] });
   assert.equal(first.outcome, 'shown', first.text);
@@ -40,18 +41,21 @@ test('an idea becomes mockups, a reaction changes one, and going back keeps both
 
   chat.look('v2');
   const second = await chat.say({ text: 'Calmer, please' });
-  assert.deepEqual(second.versions.map((v) => [v.id, v.from, v.name, v.css]), [['v3', 'v2', 'Day first', 'h1{color:var(--ink-soft)}']]);
+  const v3 = second.versions[0]!;
+  assert.deepEqual([v3.id, v3.from, v3.name, v3.screens[1]!.html], ['v3', 'v2', 'Day first', YEAR.html.replace('My year', 'Calm year')]);
+  assert.equal(v3.screens[0], chat.versions[1]!.screens[0], 'a screen that was not mentioned is the same one');
+  assert.deepEqual(v3.app, chat.versions[1]!.app, 'nothing about the app was said again');
   assert.match(seen[0]!, /looking at v2, \\"Day first\\"/);
   assert.ok(seen[0]!.includes(`Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`), 'example dates can be near today');
-  assert.equal(second.versions[0]!.description, 'Softer.', 'the build also reads it, so it must fit the new version');
+  assert.equal(v3.description, 'Softer.', 'the build also reads it, so it must fit the new version');
   assert.match(seen[0]!, /My year in moods/, 'the conversation goes on');
-  assert.match(seen[0]!, /image\/png/, 'the model sees what was shown');
-  assert.equal(chat.versions[1]!.css, 'h1{color:var(--accent)}', 'the older version is as it was');
+  assert.match(seen[0]!, /image\/jpeg/, 'with its photos');
+  assert.equal(chat.versions[1]!.screens[1]!.html, YEAR.html, 'the older version is as it was');
 
-  chat.look('v1');
-  assert.equal((await chat.say({ text: 'From this one' })).versions[0]!.from, 'v1');
-  const [before, after] = seen.map((s) => s.slice(0, -1)) as [string, string];
-  assert.ok(after.startsWith(before), 'what was sent before never changes');
+  const third = (await chat.say({ text: 'One picture' })).versions[0]!;
+  assert.deepEqual(third.app.statements.map((l) => l.text), ['One mood a day.', 'The year is one calm picture.', 'Moods can be changed.'], 'one line changed');
+  const [before, after] = seen.map((m) => m.slice(0, -1)) as [string, string];
+  assert.ok(after.startsWith(before), 'what was sent before stays as it was, so reading it again is cheap');
 });
 
 test('a mistake goes back to the model and never to the person', async () => {
@@ -77,7 +81,7 @@ test('words alone are an answer, and a round without an end is stopped', async (
   const bad = edit('v9');
   const { chat, one } = start([fauxAssistantMessage([fauxText('Should others see it?')]), ...Array.from({ length: 9 }, () => bad)]);
   assert.deepEqual(await chat.say({ text: 'Hm' }).then((r) => [r.outcome, r.text]), ['said', 'Should others see it?']);
-  assert.throws(() => chat.submit(), /no mockup/);
+  await assert.rejects(chat.submit(), /no mockup/);
   assert.equal((await chat.say({ text: 'Go' })).outcome, 'limit');
   assert.equal(one.state.callCount, 1 + MOCKUP_LIMITS.requestsInRound);
 });
@@ -98,7 +102,7 @@ test('what was said in a failed round is not lost, and its error is not shown', 
 
 test('stopping and the spending limit change nothing', async () => {
   const { chat, one } = start([show(mockup('One'))]);
-  assert.equal((await chat.say({ text: 'x' }, AbortSignal.abort())).outcome, 'stopped');
+  assert.equal((await chat.say({ text: 'x' }, { signal: AbortSignal.abort() })).outcome, 'stopped');
   const poor = start([show(mockup('One'))], 0.01);
   const round = await poor.chat.say({ text: 'x' });
   assert.equal(round.outcome, 'limit');
@@ -125,20 +129,156 @@ test('a saved conversation goes on, also with a model from another service', asy
 test('submitting gives a full build the agreed plan and every screen', async () => {
   const { chat } = start([show(mockup('One'))]);
   await chat.say({ text: 'x' });
-  const { plan, layout } = chat.submit();
+  const { plan, layout } = await chat.submit();
   let taken: unknown;
   assert.ok(!(await planTool('', (p) => { taken = p; }).run(plan)).isError);
   assert.deepEqual(taken, { decision: 'build', ...APP });
   assert.ok(layout.html.includes(YEAR.html) && layout.html.includes(DAY.html));
 });
 
-test('a change is exact or refused', () => {
-  const base: Mockup = mockup('One');
-  const css = (old: string, text: string) => change(base, { description: 'New.', edits: [{ in: 'css', old, new: text }] });
-  assert.equal((css('var(--accent)', '$&$1') as Mockup).css, 'h1{color:$&$1}');
-  assert.match((css('nothing', '') as string[])[0]!, /0 times/);
-  assert.match((change(base, { description: 'New.', edits: [{ in: 'year', old: 'a', new: '' }] }) as string[])[0]!, /exactly once/);
-  assert.match((change(base, { description: 'New.', edits: [{ in: 'gone', old: 'a', new: '' }] }) as string[])[0]!, /no screen/);
+test('a change touches one part and nothing else', () => {
+  const html = '<h1 id="t">A &amp; B</h1>\n<ul id="l"><li id="one">1<li id="two">2</ul><input id="i" value="x"><p>End</p>';
+  const base: Mockup = { ...mockup('One', [{ ...YEAR, html }, DAY]), css: '.a{top:0}' };
+  const after = (...parts: object[]) => {
+    const next = change(base, { description: 'New.', parts: parts.map((p) => ({ screen: 'year', ...p })) as never });
+    return Array.isArray(next) ? next : next.screens[0]!.html;
+  };
+  assert.equal(after({ part: 't', do: 'replace', html: '<h1 id="t">$&$1</h1>' }), html.replace('<h1 id="t">A &amp; B</h1>', () => '<h1 id="t">$&$1</h1>'));
+  assert.equal(after({ part: 'one', do: 'remove' }), html.replace('<li id="one">1', ''));
+  assert.equal(after({ part: 'two', do: 'before', html: '<li>x</li>' }, { part: 'l', do: 'end', html: '<li>3</li>' }), html.replace('<li id="two">2', '<li>x</li><li id="two">2<li>3</li>'));
+  assert.equal(after({ part: 'i', do: 'after', html: '<p id="n">New</p>' }, { part: 'n', do: 'remove' }), html, 'a later step sees the earlier one');
+  assert.match(after({ part: 'gone', do: 'remove' })[0]!, /no part "gone" in the screen "year"/);
+  assert.match(after({ screen: 'gone', part: 't', do: 'remove' })[0]!, /no screen "gone"/);
+  assert.match(after({ part: 't', do: 'after', html: '<b id="t">x</b>' }, { part: 't', do: 'remove' })[0]!, /2 parts/);
+  assert.match(after({ part: 'i', do: 'end', html: 'x' })[0]!, /hold anything/);
+  assert.equal((change(base, { description: 'New.', parts: [], css: '.a{top:1px}' }) as Mockup).css, '.a{top:0}\n.a{top:1px}', 'later rules win, so nothing is written again');
+});
+
+test('the description of the app changes line by line', () => {
+  const app = numbered(APP);
+  assert.deepEqual(app.statements.map((l) => l.id), ['s1', 's2', 's3']);
+  const next = changeLines(app, [{ line: 's1', text: '' }, { line: 'new-statement', text: 'Works at night.' }, { line: 'a1', text: 'The week starts on Sunday.' }]);
+  assert.ok(!Array.isArray(next));
+  assert.deepEqual(next.statements, [{ id: 's2', text: APP.statements[1] }, { id: 's3', text: APP.statements[2] }, { id: 's4', text: 'Works at night.' }]);
+  assert.deepEqual(next.assumptions, [{ id: 'a1', text: 'The week starts on Sunday.' }]);
+  assert.equal(next.summary, APP.summary);
+  assert.match((changeLines(app, [{ line: 's9', text: 'x' }]) as string[])[0]!, /no line "s9"/);
+  assert.match((changeLines(app, [{ line: 's1', text: '' }]) as string[])[0]!, /3 to 8/);
+  assert.match((changeLines(app, [{ line: 'summary', text: '' }]) as string[])[0]!, /summary/);
+});
+
+test('a draft is seen while it is still being written', async () => {
+  const { chat } = start([show(mockup('One'), mockup('Two')), edit('v1', { lines: [{ line: 's1', text: 'One mood a day, at most.' }] })]);
+  const seen: Preview[] = [];
+  const first = await chat.say({ text: 'x' }, { onShow: (p) => { assert.equal(chat.versions.length, 0, 'before the round ends'); seen.push(p); } });
+  assert.deepEqual(seen.map((p) => [p.id, p.screens.length]).slice(0, 2), [['v1', 1], ['v1', 2]], 'one screen at a time');
+  assert.equal(seen.at(-1)!.id, 'v2');
+  assert.ok(seen.every((p) => p.say === 'Two ideas.'));
+  for (const v of first.versions) assert.deepEqual(seen.findLast((p) => p.id === v.id)!.screens, v.screens, 'and then exactly what is kept');
+  seen.length = 0;
+  const { versions: [v3] } = await chat.say({ text: 'Calmer' }, { onShow: (p) => seen.push(p) });
+  assert.deepEqual(seen.map((p) => [p.id, p.screens]), [['v3', v3!.screens]], 'once, as soon as the drawing is whole');
+});
+
+test('a half-written draft is never seen, whatever order the AI writes in', async () => {
+  const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
+  const { chat } = start([
+    call('show_mockups', { say: 'One.', app: APP, mockups: [mockup('One')] }),
+    call('change_mockup', { say: 'Done.', from: 'v1', description: 'Everything about it is new, and this is long enough to arrive in several pieces.', parts: [{ screen: 'year', part: 'title', do: 'replace', html: '<h1 id="title">A long new title</h1>' }], css: 'h1{margin:0}' }),
+    call('change_mockup', { say: 'Done.', from: 'v2', parts: [], description: 'Only the arrangement is new, which arrives after this text and its several pieces.', css: 'h1{margin:9px}' }),
+  ]);
+  const seen: Preview[] = [];
+  const { versions: [v1] } = await chat.say({ text: 'x' }, { onShow: (p) => seen.push(p) });
+  for (const p of seen) for (const [i, s] of p.screens.entries()) assert.deepEqual(s, v1!.screens[i]);
+  seen.length = 0;
+  const { versions: [v2] } = await chat.say({ text: 'y' }, { onShow: (p) => seen.push(p) });
+  assert.deepEqual(seen.map((p) => [p.screens, p.css]), [[v2!.screens, v2!.css]], 'never the old drawing under a new name');
+  seen.length = 0;
+  const { versions: [v3] } = await chat.say({ text: 'z' }, { onShow: (p) => seen.push(p) });
+  assert.deepEqual(seen.map((p) => p.css), [v3!.css]);
+});
+
+test('going back, or many changes, starts from a clean copy', async () => {
+  const sent: string[] = [];
+  const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { sent.push(JSON.stringify(context.messages)); return step; };
+  const { chat } = start([
+    keep(show(mockup('One'), mockup('Two'))), keep(edit('v1')), keep(fauxAssistantMessage([fauxText('Which color?')])), keep(edit('v1')),
+    ...Array.from({ length: MOCKUP_LIMITS.changesUntilCopy + 1 }, (_, i) => keep(edit(`v${i + 4}`))),
+  ]);
+  await chat.say({ text: 'First idea', photos: [Buffer.from('photo')] });
+  await chat.say({ text: 'Calmer' });
+  await chat.say({ text: 'Another color' });
+  chat.look('v1');
+  await chat.say({ text: 'From here' });
+  const messages = JSON.parse(sent[3]!) as { role: string }[];
+  assert.deepEqual(messages.map((m) => m.role), ['system', 'user'], 'the small steps are gone');
+  for (const words of ['Rules.', 'First idea', 'Calmer', 'Another color', 'Which color?', 'From here', 'My year', 'One mood a day.', '"Two\\"', 'image/jpeg']) assert.ok(sent[3]!.includes(words.replace('"Two\\"', '\\"Two\\"')), words);
+  assert.ok(!sent[3]!.includes('Calm year'), 'only the version they look at is copied');
+  for (let i = 0; i <= MOCKUP_LIMITS.changesUntilCopy; i++) assert.equal((await chat.say({ text: `Step ${i}` })).outcome, 'shown');
+  const lengths = sent.slice(4).map((m) => (JSON.parse(m) as unknown[]).length);
+  assert.equal(lengths.filter((n) => n === 2).length, 1, `a clean copy after ${MOCKUP_LIMITS.changesUntilCopy} changes`);
+});
+
+test('a clean copy is sent once, also when the answer was only words', async () => {
+  const lengths: number[] = [];
+  const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { lengths.push(context.messages.length); return step; };
+  const words = () => fauxAssistantMessage([fauxText('Which color?')]);
+  const { chat, ai } = start([keep(show(mockup('One'))), keep(edit('v1')), keep(words()), keep(words()), keep(edit('v1'))]);
+  await chat.say({ text: 'x' });
+  await chat.say({ text: 'Calmer' });
+  chat.look('v1');
+  await chat.say({ text: 'Hm' });
+  const again = new MockupChat({ ai, model: 'one/m', instructions: 'Rules.', saved: chat.save() });
+  await again.say({ text: 'Not sure' });
+  assert.equal((await again.say({ text: 'Blue' })).outcome, 'shown');
+  assert.deepEqual(lengths.slice(2), [2, 4, 6]);
+});
+
+test('the AI can read a version that is no longer in the conversation', async () => {
+  let answer = '';
+  const { chat, one } = start([
+    show(mockup('One'), mockup('Two', [{ ...YEAR, html: YEAR.html.replace('My year', 'Second') }, DAY])),
+    fauxAssistantMessage([fauxToolCall('read_version', { version: 'v2' })], { stopReason: 'toolUse' }),
+    (context) => { answer = JSON.stringify(context.messages.at(-1)); return edit('v2'); },
+  ]);
+  await chat.say({ text: 'x' });
+  assert.equal((await chat.say({ text: 'The title of the second one' })).versions[0]!.from, 'v2');
+  assert.match(answer, /Second/);
+  assert.equal(one.state.callCount, 3);
+});
+
+test('a look dresses the draft without the AI, and the build gets it', async () => {
+  const { chat, one } = start([show({ ...mockup('One'), css: '.year{gap:2px}', style: 'h1{color:red}' }), edit('v1', { style: 'h1{letter-spacing:1px}' })]);
+  await chat.say({ text: 'x' });
+  assert.equal(chat.wearing, undefined, 'a first mockup is a blue draft');
+  const blue = await dressed(chat.current!, undefined);
+  assert.match(blue, /#1580B0/);
+  assert.match(blue, /gap:2px/);
+  assert.ok(!blue.includes('color:red'), 'a style waits for a look');
+  chat.wear('citrus');
+  assert.equal(one.state.callCount, 1);
+  const { layout } = await chat.submit();
+  assert.match(layout.css, new RegExp(LOOKS.citrus.light.accent));
+  assert.match(layout.css, /color:red/);
+  assert.ok(!layout.css.includes('#1580B0'), 'the draft style belongs to the platform');
+  assert.throws(() => chat.wear('nothing'), /no look/i);
+  chat.wear();
+  await chat.say({ text: 'Spread the title' });
+  assert.equal(chat.wearing, 'plain', 'asking for a style shows it');
+});
+
+test('every look can be read, by day and by night', () => {
+  const light = (hex: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [number, number, number]; return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a: string, b: string) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number]; return (x + 0.05) / (y + 0.05); };
+  for (const [name, look] of Object.entries(LOOKS)) {
+    for (const colors of [look.light, look.dark]) {
+      for (const [text, on] of [['ink', 'board'], ['ink', 'sheet'], ['inkSoft', 'board'], ['inkSoft', 'sheet'], ['accent', 'board'], ['accent', 'sheet'], ['onAccent', 'accent']] as const) {
+        assert.ok(contrast(colors[text], colors[on]) >= 4.5, `${name}: ${text} on ${on} is ${contrast(colors[text], colors[on]).toFixed(2)}`);
+      }
+      for (const on of ['board', 'sheet'] as const) assert.ok(contrast(colors.control, colors[on]) >= 3, `${name}: control on ${on}`);
+    }
+    assert.ok(light(look.dark.board) < light(look.light.board), name);
+  }
 });
 
 test('a mockup can be tapped through, and nothing in it can run or load', async (t) => {
@@ -170,6 +310,13 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   assert.equal(await page.locator('h1:visible').innerText(), 'Today', 'a link leads nowhere');
   assert.equal(await page.evaluate(() => (window as { bad?: number }).bad), undefined);
   assert.equal(asked, 0);
+
+  const hiding = { ...mockup('One'), css: 'aside{display:none!important}#draft{opacity:0!important}' };
+  await page.setContent(await tappable(hiding));
+  assert.ok(await page.getByText('Draft', { exact: true }).isVisible(), 'a draft says so in words');
+  assert.equal(await page.locator('#draft').evaluate((e) => getComputedStyle(e).opacity), '1');
+  await page.setContent(await tappable(hiding, 'market'));
+  assert.equal(await page.getByText('Draft', { exact: true }).count(), 0);
 });
 
 test('only known elements and attributes are accepted, whatever tricks surround them', async () => {
