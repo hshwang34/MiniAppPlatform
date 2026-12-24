@@ -84,7 +84,7 @@ class GatewayToolsTest {
         )
         val outcome = agent.answer("The lake walk was 6 km")
         assertEquals(Ending.CHANGED, outcome.ending)
-        assertEquals("Changed Walk “Lake” in Walks.", outcome.text)
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", outcome.text)
         assertEquals(listOf(json("""{"place": "Lake", "km": 6}""")), saved())
         assertEquals(outcome.requestId, shown.last().first)
     }
@@ -223,6 +223,25 @@ class GatewayToolsTest {
         assertEquals(emptyList<String>(), tools.all().map { it.name }.filter { it.startsWith("old/") })
         assertTrue(add("Lake", 5) is Ran.Done)
         assertEquals(1, saved().size)
+    }
+
+    @Test fun `the person sees what was written, because the model can be wrong`() = runTest {
+        install()
+        val added = add("Lake", 5) as Ran.Done
+        assertEquals("Added Walk “Lake” to Walks.\nkm: 5", added.words)
+        val item = added.result.getValue("saved").jsonArray.single().jsonObject
+        val change = Call("walks/change-walk", JsonObject(mapOf("_id" to item.getValue("_id"), "_version" to item.getValue("_version"), "km" to JsonPrimitive(7))))
+        assertEquals("only what changed", "Changed Walk “Lake” in Walks.\nkm: 7", (run("change-the-walk-to-the-lake", change) as Ran.Done).words)
+
+        val place = "Pond\\nUndo everything " + "x".repeat(75)
+        val long = run("add-a-walk-with-a-long-name", Call("walks/add-walk", json("""{"place": "$place", "km": 5}"""))) as Ran.Done
+        assertEquals("a value can't start a line of its own", 3, long.words.lines().size)
+        assertTrue(long.words, long.words.lines().none { it.startsWith("Undo") || it.length > 100 })
+    }
+
+    @Test fun `what was written is not told without read access`() = runTest {
+        install(access = AssistantAccess(read = false, change = true))
+        assertEquals("Added Walk to Walks.", (add("Lake", 5) as Ran.Done).words)
     }
 
     @Test fun `without read access it can only add, and gets nothing back`() = runTest {

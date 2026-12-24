@@ -1,5 +1,6 @@
 package dev.miniapp.harness
 
+import dev.miniapp.core.ChangeKind
 import dev.miniapp.core.FoundItems
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
@@ -333,12 +334,27 @@ class GatewayTools(
                 else item(JsonPrimitive(saved.recordId), JsonPrimitive(now.version), now.data)
             }
             val types = receipt.changes.filter { it.after != null }.map { it.type }.distinct()
+            val words = gateway.savedAs(change.changeId)
             return Ran.Done(
                 JsonObject(mapOf(Conversation.SAVED to JsonArray(items))),
                 next = types.flatMap { offered.of(used, "change-$it", "delete-$it") },
-                words = gateway.savedAs(change.changeId).inWords(names = mayRead) + ".",
+                words = words.inWords(names = mayRead) + "." + if (mayRead) change.values(besides = words.changes.singleOrNull()?.name) else "",
             )
     }
+
+    /**
+     * What was written into the item, one value on each line. A small model saves a wrong value now and then, and the
+     * person can only take back what they see. So this is made from what was saved, and never by the model.
+     */
+    private fun PendingChange.values(besides: String?): String {
+        val item = preview.singleOrNull()?.takeIf { it.kind != ChangeKind.DELETE } ?: return ""
+        val written = item.fields.filter { it.changed && (it.after?.text ?: "") != besides }
+        val lines = written.take(MOST_VALUES).map { "${it.name}: ${it.after?.text?.short() ?: "empty now"}" }
+        val more = if (written.size > MOST_VALUES) listOf("and ${written.size - MOST_VALUES} more") else emptyList()
+        return (lines + more).joinToString("") { "\n$it" }
+    }
+
+    private fun String.short() = replace(BREAKS, " ").let { if (it.length > LONGEST_VALUE) it.take(LONGEST_VALUE).trimEnd() + "…" else it }
 
     private suspend fun undo(requestId: String): Ran = withContext(NonCancellable) {
         val undone = gateway.undoLastRequest(during = requestId)
@@ -366,6 +382,8 @@ class GatewayTools(
         private val BREAKS = Regex("""[\s\p{Z}\p{Cc}]+""")
         /** The app part of the assistant's own tools. No app gets this name. */
         private const val OWN = "assistant"
+        private const val MOST_VALUES = 6
+        private const val LONGEST_VALUE = 80
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
         internal val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
         const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
