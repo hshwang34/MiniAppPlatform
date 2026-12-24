@@ -123,6 +123,21 @@ interface PlatformDao {
     @Upsert
     suspend fun putApp(app: AppRow)
 
+    @Query("DELETE FROM apps WHERE appId = :appId")
+    suspend fun deleteApp(appId: String)
+
+    @Query("DELETE FROM access WHERE appId = :appId")
+    suspend fun deleteAccess(appId: String)
+
+    @Query("DELETE FROM tiles WHERE appId = :appId")
+    suspend fun deleteTile(appId: String)
+
+    @Query("DELETE FROM records WHERE appId = :appId")
+    suspend fun deleteRecords(appId: String)
+
+    @Query("DELETE FROM receipts WHERE appId = :appId")
+    suspend fun deleteReceipts(appId: String)
+
     @Query("SELECT * FROM access WHERE appId = :appId")
     suspend fun access(appId: String): AccessRow?
 

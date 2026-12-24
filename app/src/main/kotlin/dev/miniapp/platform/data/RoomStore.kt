@@ -110,6 +110,15 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
         ),
     )
 
+    // The foreign keys would do the same. Named here, so that what a person deletes never depends on a setting.
+    override suspend fun deleteApp(appId: String) {
+        dao.deleteReceipts(appId)
+        dao.deleteRecords(appId)
+        dao.deleteTile(appId)
+        dao.deleteAccess(appId)
+        dao.deleteApp(appId)
+    }
+
     override suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean) = dao.putAccess(
         AccessRow(appId, access.read, access.change, askAgain = !decided && dao.access(appId)?.askAgain == true),
     )

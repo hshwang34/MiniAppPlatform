@@ -12,6 +12,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
@@ -46,13 +47,19 @@ class ChangeNotices @Inject constructor(
                 setShowBadge(false)
             },
         )
-        // However something is undone, its notice must stop offering that.
-        scope.launch { gateway.version.collect { removeUndone() } }
+        // However something is undone, its notice must stop offering that. And none may still tell what was in an app
+        // that is removed by now.
+        scope.launch {
+            gateway.version.collect {
+                removeUndone()
+                forgetRemoved()
+            }
+        }
     }
 
     fun show(requestId: String, changes: List<SavedChanges>) {
         if (changes.isEmpty()) return
-        post(requestId, "Saved by the assistant", changes.joinToString(". ") { it.inWords() }) {
+        post(requestId, "Saved by the assistant", changes.joinToString(". ") { it.inWords() }, changes.map { it.appId }) {
             addAction(Notification.Action.Builder(null, "Undo", undoIntent(requestId)).setAuthenticationRequired(true).build())
         }
     }
@@ -61,7 +68,7 @@ class ChangeNotices @Inject constructor(
     fun showUndone(changes: List<SavedChanges>) {
         val words = changes.asNotice(undone = true) { true }
         // Never a name that the assistant chose. It could use one twice, and the second notice would replace the first.
-        post(UUID.randomUUID().toString(), "Undone", "${words.title}, ${words.place}", UNDONE_ID) {}
+        post(UUID.randomUUID().toString(), "Undone", "${words.title}, ${words.place}", changes.map { it.appId }, UNDONE_ID) {}
     }
 
     fun undo(requestId: String) = scope.launch {
@@ -69,9 +76,9 @@ class ChangeNotices @Inject constructor(
             gateway.undoRequest(requestId)
             manager.cancel(requestId, ID)
         } catch (e: Refusal) {
-            post(requestId, "Nothing was undone", e.message) {}
+            post(requestId, "Nothing was undone", e.message, gateway.savedBy(requestId).map { it.appId }) {}
         } catch (_: Exception) {
-            post(requestId, "Nothing was undone", "Something went wrong. You can try again in Activity.") {}
+            post(requestId, "Nothing was undone", "Something went wrong. You can try again in Activity.", emptyList()) {}
         }
     }
 
@@ -82,7 +89,22 @@ class ChangeNotices @Inject constructor(
         }
     }
 
-    private fun post(requestId: String, title: String, text: String, id: Int = ID, more: Notification.Builder.() -> Unit) {
+    /** A notice about several apps goes on with the others. */
+    private suspend fun forgetRemoved() {
+        val installed = gateway.apps().map { it.appId }.toSet()
+        for (shown in manager.activeNotifications) {
+            val requestId = shown.tag ?: continue
+            val apps = shown.notification.extras.getStringArray(APPS) ?: continue
+            if (installed.containsAll(apps.asList())) continue
+            manager.cancel(requestId, shown.id)
+            if (shown.id == ID) show(requestId, gateway.savedBy(requestId))
+        }
+    }
+
+    /** @param apps those that the words are about. */
+    private fun post(
+        requestId: String, title: String, text: String, apps: List<String>, id: Int = ID, more: Notification.Builder.() -> Unit,
+    ) {
         val open = PendingIntent.getActivity(
             context, 0, Shortcuts.activityIntent(context), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -100,6 +122,7 @@ class ChangeNotices @Inject constructor(
             // The words can hold saved data, which a lock screen may not show.
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setPublicVersion(hidden)
+            .addExtras(Bundle().apply { putStringArray(APPS, apps.toTypedArray()) })
             .apply(more)
             .build()
         manager.notify(requestId, id, notice)
@@ -115,6 +138,7 @@ class ChangeNotices @Inject constructor(
         const val CHANNEL = "assistant-changes"
         const val ID = 1
         const val UNDONE_ID = 2
+        private const val APPS = "dev.miniapp.platform.APPS"
 
         /** The permission to ask for, or null when Android has none or the person has given it. */
         @SuppressLint("InlinedApi")

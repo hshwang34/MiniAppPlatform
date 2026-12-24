@@ -37,6 +37,8 @@ enum class RefusalCode {
     CHANGE_ALREADY_SAVED,
     UNDO_NOT_POSSIBLE,
     PHONE_UNSUPPORTED,
+    /** The assistant changes nothing while nobody can see it. */
+    PHONE_LOCKED,
 }
 
 /**

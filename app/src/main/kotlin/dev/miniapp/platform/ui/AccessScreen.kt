@@ -32,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.AssistantAccess
@@ -98,10 +99,16 @@ class AccessViewModel @Inject constructor(
 }
 
 @Composable
-fun AccessScreen(appId: String, navigation: NavController, model: AccessViewModel = hiltViewModel()) {
+fun AccessScreen(appId: String, navigation: NavController, model: AccessViewModel = hiltViewModel(), removal: RemoveViewModel = hiltViewModel()) {
     val access by model.access.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val notRemoved by removal.problem.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.load(appId) }
+    Removing(removal) {
+        navigation.back()
+        // The app's own screen has nothing to show any more.
+        if (navigation.currentDestination?.hasRoute<AppRoute>() == true) navigation.back()
+    }
 
     PlatformScaffold("Access", navigation) { padding ->
         Column(
@@ -109,6 +116,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             verticalArrangement = Arrangement.spacedBy(Space.L.dp),
         ) {
             ProblemCard(problem, model::dismissProblem)
+            ProblemCard(notRemoved, removal::dismissProblem)
             val current = access ?: return@Column
             val name = current.app.name
             val context = LocalContext.current
@@ -150,6 +158,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 Support("It can't use the internet, your files or other mini-apps.")
             }
             QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
+            QuietButton("Remove $name", onClick = { removal.ask(appId) })
             Support("Version ${current.app.version}")
         }
     }

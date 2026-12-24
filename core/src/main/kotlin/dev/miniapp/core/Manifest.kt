@@ -111,6 +111,28 @@ data class Manifest(
             return manifest
         }
 
+        /**
+         * The data types of an app that is installed, for showing and undoing what it saved. After an update of the
+         * platform with stricter rules its description may not be valid any more, and its changes must not get stuck. So
+         * whatever can still be read counts, and without anything the list is empty.
+         */
+        internal fun savedTypes(text: String): List<DataType> = try {
+            parse(text).dataTypes
+        } catch (_: Exception) {
+            val types = SafeJson.parseObject(text, text.length)?.get("dataTypes") as? JsonArray
+            types.orEmpty().mapNotNull { savedType(it as? JsonObject ?: return@mapNotNull null) }
+        }
+
+        private fun savedType(type: JsonObject): DataType? {
+            val name = type["name"].textOrNull() ?: return null
+            val properties = ((type["schema"] as? JsonObject)?.get("properties") as? JsonObject).orEmpty()
+            return DataType(
+                name, title = visibleText(type["title"].textOrNull() ?: name),
+                schema = JsonObject(mapOf("properties" to JsonObject(properties.filterValues { it is JsonObject }))),
+                unique = (type["unique"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }.toSet(),
+            )
+        }
+
         private fun checkUnique(type: DataType) {
             for (name in type.unique) {
                 val field = type.properties[name]

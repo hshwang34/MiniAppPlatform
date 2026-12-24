@@ -102,8 +102,8 @@ fun List<String>.inOneLine(): String =
  */
 data class SavedChange(val kind: ChangeKind, val typeTitle: String, val name: String?, val data: JsonObject)
 
-internal fun RecordChange.saved(manifest: Manifest) = SavedChange(
-    kind, visibleText(typeTitle), name(manifest.dataType(type)), (after ?: before)?.data ?: JsonObject(emptyMap()),
+internal fun RecordChange.saved(types: List<DataType>) = SavedChange(
+    kind, visibleText(typeTitle), name(types.find { it.name == type }), (after ?: before)?.data ?: JsonObject(emptyMap()),
 )
 
 /** The values that must be unique, or else the first text or number that the item has. */

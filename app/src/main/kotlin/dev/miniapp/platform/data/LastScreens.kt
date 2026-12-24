@@ -23,16 +23,19 @@ import kotlinx.coroutines.withContext
  * app goes. Losing one does no harm.
  */
 @Singleton
-class LastScreens(private val root: File) {
+class LastScreens(private val root: File) : KeptForApps {
     @Inject constructor(@ApplicationContext context: Context) : this(File(context.noBackupFilesDir, "last-screens"))
 
     private val lock = Mutex()
+    /** Removed since the process started. A picture that was still being made when its app went is not kept. */
+    private val gone = mutableSetOf<String>()
     private val _version = MutableStateFlow(0)
     /** Goes up whenever there is a new picture. */
     val version: StateFlow<Int> = _version.asStateFlow()
 
     /** @param at when it was taken, from the same clock as the changes that it is compared with. */
     suspend fun keep(appId: String, dark: Boolean, at: Long, write: (OutputStream) -> Unit) = onDisk {
+        if (appId in gone) return@onDisk
         val folder = File(root, appId)
         folder.mkdirs()
         // Under another name first, so a half written one is never shown.
@@ -57,6 +60,14 @@ class LastScreens(private val root: File) {
     /** Deletes the pictures of every app that isn't here any more. */
     suspend fun keepOnly(appIds: Set<String>) = onDisk {
         root.listFiles().orEmpty().filter { it.name !in appIds }.forEach { it.deleteRecursively() }
+    }
+
+    override suspend fun appIds(): Set<String> = onDisk { root.list().orEmpty().toSet() }
+
+    override suspend fun forget(appId: String) = onDisk {
+        gone += appId
+        File(root, appId).deleteRecursively()
+        Unit
     }
 
     private class Kept(val file: File, val at: Long)

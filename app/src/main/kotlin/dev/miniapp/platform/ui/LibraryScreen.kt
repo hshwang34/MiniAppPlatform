@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -74,6 +75,8 @@ class LibraryViewModel @Inject constructor(
             attempt {
                 changesOff.value = gateway.changesTurnedOff()
                 val board = gateway.board()
+                // The places in the steps were counted with an app that is gone.
+                if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
                 apps.value = board
                 screens.keepOnly(board.map { it.app.appId }.toSet())
             }
@@ -133,9 +136,12 @@ fun LibraryScreen(
     onMake: () -> Unit,
     onLookAround: () -> Unit,
     model: LibraryViewModel = hiltViewModel(),
+    removal: RemoveViewModel = hiltViewModel(),
 ) {
     val apps by model.apps.collectAsStateWithLifecycle()
-    val problem by model.problem.collectAsStateWithLifecycle()
+    val notDone by model.problem.collectAsStateWithLifecycle()
+    val notRemoved by removal.problem.collectAsStateWithLifecycle()
+    val problem = notDone ?: notRemoved
     val changesOff by model.changesOff.collectAsStateWithLifecycle()
     val steps by model.steps.collectAsStateWithLifecycle()
     val added by add.added.collectAsStateWithLifecycle()
@@ -173,10 +179,11 @@ fun LibraryScreen(
             resize = { id, wide -> model.resize(id, if (wide) TileSize.WIDE else TileSize.SMALL); moved = id },
             undoStep = { model.undo() },
             done = { moved = null; onArranging(false) },
+            remove = { removal.ask(it) },
         ),
         top = {
             if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
-                ProblemCard(problem, model::dismissProblem)
+                ProblemCard(problem) { model.dismissProblem(); removal.dismissProblem() }
                 if (changesOff.isNotEmpty()) ChangesOffCard(changesOff.map { it.name }) { allow ->
                     model.answerAboutChanges(allow)
                     // As in Access, because each change is then told with a notice.
@@ -185,6 +192,9 @@ fun LibraryScreen(
             }
         },
     ) { id, _ -> board.orEmpty().find { it.app.appId == id }?.let { TileArt(it, model) } }
+    Removing(removal) { selected = null }
+    // Without a tile there is nothing to arrange.
+    LaunchedEffect(board?.isEmpty()) { if (board?.isEmpty() == true) onArranging(false) }
 }
 
 /** The app as the person left it. Before that, and once something else has changed it, only what the platform can count. */
