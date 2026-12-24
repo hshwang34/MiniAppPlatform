@@ -118,7 +118,7 @@ All of this has been tried in the Android emulator only.
 | Studio on the phone, with secure pairing | Works with prepared answers. Not tried with real Claude yet |
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
 | Assistant changes that save at once, with Undo | Works by typing, with real Claude |
-| The Board | First version. Arranging tiles is in progress, and live tiles are a proposal |
+| The Board | First version. Tiles can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
 | The assistant on a small model | Runs on a laptop only, in tests with 100 made-up apps. Not reliable enough yet: 17 of 27 easy requests right that we hadn't looked at. Not in the Android app yet |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
 | Gallery | Designed, not built |

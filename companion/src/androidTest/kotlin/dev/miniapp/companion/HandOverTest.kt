@@ -30,7 +30,8 @@ import org.junit.runner.RunWith
 
 /**
  * The companion hands packages to the platform. Both are test builds with names of their own, so the real library
- * is never touched: `./gradlew :app:installIsolation :companion:connectedIsolationAndroidTest`.
+ * is never touched. Run `./gradlew :app:installIsolation` first, then `./gradlew :companion:connectedIsolationAndroidTest`.
+ * In one command the tests can start before the platform is there, and are then skipped.
  */
 @RunWith(AndroidJUnit4::class)
 class HandOverTest {
