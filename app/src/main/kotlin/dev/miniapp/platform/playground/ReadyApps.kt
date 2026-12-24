@@ -13,8 +13,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 
-/** @param words the sentence it was made from, or null if it isn't known. */
-class Ready(val pkg: VerifiedPackage, val words: String?, val open: () -> InputStream)
+/**
+ * @param words the sentence it was made from, or null if it isn't known.
+ * @param pictures its first screen, for light and for dark. The one can stand in for the other.
+ */
+class Ready(val pkg: VerifiedPackage, val words: String?, private val pictures: Pair<String?, String?>, private val files: ReadyApps.Files, val open: () -> InputStream) {
+    val hasPicture get() = pictures.first != null || pictures.second != null
+
+    /** A PNG file, or null if there is none. */
+    fun picture(dark: Boolean): InputStream? = (if (dark) pictures.second ?: pictures.first else pictures.first ?: pictures.second)?.let(files::open)
+}
 
 /**
  * The apps that come with this build. Each one is a real package, and goes through the same checks as any other.
@@ -44,7 +52,9 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
         return names.filter { it.endsWith(".miniapp") }.sorted().mapNotNull { name ->
             try {
                 val pkg = files.open(name).use(reader::read)
-                Ready(pkg, words[pkg.manifest.id]?.takeIf(String::isNotBlank)) { files.open(name) }
+                val id = pkg.manifest.id
+                fun picture(end: String) = "$id$end".takeIf { it in names }
+                Ready(pkg, words[id]?.takeIf(String::isNotBlank), picture(".png") to picture("-dark.png"), files) { files.open(name) }
             } catch (_: Refusal) {
                 null
             } catch (_: IOException) {

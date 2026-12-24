@@ -1,6 +1,7 @@
 package dev.miniapp.platform.ui
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +22,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,13 +32,19 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Space
+import dev.miniapp.platform.PhoneClock
+import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.data.DiskAppFiles
+import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.web.MiniAppPage
 import dev.miniapp.screens.AppScreen as AppFrame
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** @param close ends the session, and whatever else was made for this page. */
 class OpenApp(val session: AppSession, val page: MiniAppPage, val close: () -> Unit)
@@ -96,7 +105,26 @@ abstract class PageViewModel : PlatformViewModel() {
 class AppViewModel @Inject constructor(
     private val gateway: Gateway,
     private val files: DiskAppFiles,
+    private val screens: LastScreens,
+    @DoorScope private val scope: CoroutineScope,
 ) : PageViewModel() {
+    /** Keeps what the app shows now for its tile. A tile without a picture is fine, so nobody hears if it fails. */
+    fun keepPicture() {
+        val app = open.value ?: return
+        // Before it is drawn, so a change that comes in between makes the picture old.
+        val at = PhoneClock.wallMillis()
+        val dark = app.page.view.resources.configuration.isNightModeActive
+        val picture = app.page.picture() ?: return
+        // The screen is about to go.
+        scope.launch {
+            try {
+                screens.keep(app.session.app.appId, dark, at) { picture.compress(Bitmap.CompressFormat.WEBP_LOSSY, 88, it) }
+            } catch (_: IOException) {
+                // The tile stays plain.
+            }
+        }
+    }
+
     override suspend fun prepare(id: String): Prepared {
         val session = gateway.openScreen(id)
         return Prepared(session, files.folder(session.app), profile = id, host = id, session::close)
@@ -132,5 +160,7 @@ internal fun Page(model: PageViewModel, id: String) {
 @Composable
 fun AppScreen(appId: String, navigation: NavController, model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
+    // On the way back, on the way to another screen and when the phone's own home screen comes.
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.keepPicture() }
     AppFrame(open?.session?.app?.name.orEmpty(), navigation::back, { navigation.open(AccessRoute(appId)) }) { Page(model, appId) }
 }

@@ -21,8 +21,6 @@ import dev.miniapp.core.visibleText
 import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.about
-import dev.miniapp.screens.DesignArt
-import dev.miniapp.screens.Cover
 import dev.miniapp.screens.FirstActions
 import dev.miniapp.screens.FirstBar
 import dev.miniapp.screens.FirstScreen
@@ -50,6 +48,7 @@ class FirstViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val gateway: Gateway,
     private val readyApps: ReadyApps,
+    val pictures: GalleryPictures,
 ) : PlatformViewModel() {
     private val seen = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
@@ -129,8 +128,7 @@ fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?
                 ),
                 model.gallery,
             ) { id, _ ->
-                val idea = IDEAS.find { it.idea.id == id }
-                if (idea != null) DesignArt(idea.design) else state.pieces.find { it.id == id }?.let { Cover(it.name, it.words, named = true) }
+                state.pieces.find { it.id == id }?.let { PlaygroundArt(id, it.name, it.words, named = true, model.pictures) }
             }
         }
     }

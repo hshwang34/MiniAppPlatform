@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -25,6 +26,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.inOneLine
 import dev.miniapp.design.Heading
@@ -33,6 +35,8 @@ import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.assistant.ChangeNotices
+import dev.miniapp.platform.data.LastScreens
+import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.HomeActions
 import dev.miniapp.screens.HomeScreen
 import dev.miniapp.screens.HomeState
@@ -49,7 +53,13 @@ import kotlinx.coroutines.sync.withLock
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
     private val gateway: Gateway,
+    private val screens: LastScreens,
 ) : PlatformViewModel() {
+    /** Changes with every new picture. */
+    val pictures = screens.version
+    /** Changes with everything that could make a picture old, also when the number of saved items stays the same. */
+    val changes = gateway.version
+
     /** Null until the first load. */
     val apps = MutableStateFlow<List<BoardApp>?>(null)
 
@@ -63,9 +73,16 @@ class LibraryViewModel @Inject constructor(
         gateway.version.onEach {
             attempt {
                 changesOff.value = gateway.changesTurnedOff()
-                apps.value = gateway.board()
+                val board = gateway.board()
+                apps.value = board
+                screens.keepOnly(board.map { it.app.appId }.toSet())
             }
          }.launchIn(viewModelScope)
+    }
+
+    /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
+    internal suspend fun picture(app: InstalledApp, dark: Boolean): ImageBitmap? = decode {
+        screens.find(app.appId, dark, lastChange(app, gateway.activity(app.appId)))?.inputStream()
     }
 
     fun answerAboutChanges(allow: Boolean) = changesOff.value.map { it.appId }.let { shown ->
@@ -106,7 +123,7 @@ class LibraryViewModel @Inject constructor(
     data class Step(val appId: String, val place: Int, val size: TileSize)
 }
 
-/** Home, with a tile for each app. A tile shows only what the platform knows, because no app can draw its own yet. */
+/** Home, with a tile for each app. A tile shows the app's last screen, because no app can draw its own tile yet. */
 @Composable
 fun LibraryScreen(
     navigation: NavController,
@@ -167,8 +184,25 @@ fun LibraryScreen(
                 }
             }
         },
-    ) { id, _ -> Tally(board.orEmpty().find { it.app.appId == id }?.savedItems ?: 0) }
+    ) { id, _ -> board.orEmpty().find { it.app.appId == id }?.let { TileArt(it, model) } }
 }
+
+/** The app as the person left it. Before that, and once something else has changed it, only what the platform can count. */
+@Composable
+private fun TileArt(tile: BoardApp, model: LibraryViewModel) {
+    val version by model.pictures.collectAsStateWithLifecycle()
+    val changes by model.changes.collectAsStateWithLifecycle()
+    val shown by shownPicture(tile.app, version, changes) { model.picture(tile.app, it) }
+    when (val now = shown) {
+        is Shown.Bitmap -> AppPicture(now.image)
+        Shown.None -> Tally(tile.savedItems)
+        Shown.Loading -> Unit
+    }
+}
+
+/** When what an app shows may last have changed: by a save, by an undo or by a new version of it. */
+internal fun lastChange(app: InstalledApp, history: List<ReceiptSummary>): Long =
+    (history.flatMap { listOfNotNull(it.savedAt, it.undoneAt) } + app.installedAt).max()
 
 private fun saved(items: Int) = when (items) {
     0 -> "Nothing saved yet"

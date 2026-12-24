@@ -51,6 +51,20 @@ class PlaygroundTest {
     }
 
     @Test
+    fun anAppHasThePicturesOfItsOwnId() = runTest {
+        val files = mapOf("a.miniapp" to pack("test.a"), "test.a.png" to "light".encodeToByteArray(), "test.other-dark.png" to "x".encodeToByteArray())
+        fun Ready.look(dark: Boolean) = picture(dark)?.use { it.readBytes().decodeToString() }
+        val one = ready(files).all().single()
+        assertTrue(one.hasPicture)
+        assertEquals("light", one.look(dark = false))
+        assertEquals("a light one is better than none", "light", one.look(dark = true))
+        assertEquals("dark", ready(files + ("test.a-dark.png" to "dark".encodeToByteArray())).all().single().look(dark = true))
+        val none = ready(files - "test.a.png").all().single()
+        assertTrue(!none.hasPicture)
+        assertNull(none.look(dark = true))
+    }
+
+    @Test
     fun ideasAreFoundByWhatTheyAreAbout() {
         fun find(query: String) = IDEAS.map { it.idea }.about(query) { "${it.name} ${it.words}" }.map(Idea::name)
         assertEquals("Thirsty Plants", find("water my plants").first())

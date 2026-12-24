@@ -2,12 +2,14 @@ package dev.miniapp.platform
 
 import android.app.Dialog
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -16,6 +18,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertHasClickAction
@@ -36,9 +42,9 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -75,6 +81,7 @@ import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -126,6 +133,28 @@ class ScreenTest {
         click("Make")
         waitFor("Making apps needs the companion app, which isn't on this phone yet.")
         compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
+    }
+
+    @Test
+    fun aTileShowsTheLastScreenUntilSomethingElseChangesTheApp() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        val kept = File(context.noBackupFilesDir, "last-screens/${quickLog.appId}")
+        fun pictures() = kept.list().orEmpty().filter { it != "draft" }
+        launch()
+        click("Quick Log")
+        waitForButton("Back")
+        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        assertEquals(emptyList<String>(), pictures())
+        click("Back")
+        compose.waitUntil(TIMEOUT) { pictures().size == 1 }
+        val picture = BitmapFactory.decodeFile(File(kept, pictures().single()).path)
+        assertTrue("the app's own words are in it", (0 until picture.width step 3).any { x -> (0 until picture.height step 3).any { y -> picture.getColor(x, y).luminance() < 0.2f } })
+        waitFor("Nothing saved yet")
+
+        // As when the assistant saves something while the app is closed.
+        fixtures.save(gateway, quickLog, "entry", arguments("note" to "Walk", "value" to 30))
+        waitFor("1 saved item")
+        compose.waitUntil(TIMEOUT) { pictures().isEmpty() }
     }
 
     @Test
@@ -776,13 +805,41 @@ class ScreenTest {
     }
 
     /** @param scroll also looks further down the Command screen, whose list only makes the rows in view. */
-    private fun waitFor(text: String, scroll: Boolean = false) = compose.waitUntil(TIMEOUT) {
-        if (scroll) try {
-            compose.onNodeWithTag("command").performScrollToNode(hasText(text))
-        } catch (_: AssertionError) {
-            // Not there yet.
+    private fun waitFor(text: String, scroll: Boolean = false) = try {
+        compose.waitUntil(TIMEOUT) {
+            if (scroll) try {
+                compose.onNodeWithTag("command").performScrollToNode(hasText(text))
+            } catch (_: AssertionError) {
+                // Not there yet.
+            }
+            compose.onAllNodesWithText(text).size() > 0
         }
-        compose.onAllNodesWithText(text).size() > 0
+    } catch (e: ComposeTimeoutException) {
+        throw AssertionError("\"$text\" never came. ${keyboard()}. On the screen: ${onScreen(scroll)}", e)
+    }
+
+    private fun keyboard(): String {
+        var words = "No activity"
+        scenario?.onActivity {
+            val height = it.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom
+            words = "Keyboard $height px high, window ${if (it.hasWindowFocus()) "has" else "without"} focus"
+        }
+        return words
+    }
+
+    /** Every text there is, for the message of a test that fails. */
+    private fun onScreen(scroll: Boolean): List<String> {
+        fun texts() = compose.onAllNodes(SemanticsMatcher("has any text") { node ->
+            SemanticsProperties.Text in node.config || SemanticsProperties.EditableText in node.config
+        }).fetchSemanticsNodes(atLeastOneRootRequired = false).map { node ->
+            (node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.let { "[${it.text}]" })).joinToString(" ")
+        }
+        if (!scroll) return texts()
+        val list = compose.onNodeWithTag("command")
+        list.performScrollToIndex(0)
+        val top = texts()
+        repeat(6) { list.performTouchInput { swipeUp(durationMillis = 100) } }
+        return (top + texts()).distinct()
     }
 
     private fun waitForPart(text: String) = compose.waitUntil(TIMEOUT) {

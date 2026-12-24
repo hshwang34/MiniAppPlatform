@@ -1,12 +1,14 @@
 package dev.miniapp.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,10 +19,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
@@ -42,6 +47,8 @@ data class ReadyApp(
     val id: String, val name: String, val words: String?, val onHome: Boolean,
     /** True if the one on the homepage is older. */
     val isNewer: Boolean = false,
+    /** True if there is a picture of its first screen. Otherwise the sentence takes its place. */
+    val hasPicture: Boolean = false,
 )
 
 /** Something that nobody has made. It is always a blue drawing, so nobody takes it for an app. */
@@ -53,7 +60,7 @@ class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /*
 
 /** The Playground while everything in it is on the phone. */
 @Composable
-fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame("Playground", bar = true) {
+fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
     SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     val looking = state.query.isNotBlank()
     Scrolling {
@@ -64,24 +71,22 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
         }
         if (state.ready.isNotEmpty()) {
             if (looking) Section("Ready to try")
-            // Room for a sentence, also when the text is large.
-            val tall = 148.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
-            for (app in state.ready) {
-                PictureCard(app.name, if (app.isNewer) "A new version of yours" else if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = tall) { art(app.id) }
-            }
+            Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { actions.open(app.id) }) { art(app.id) } }
         }
         if (state.ideas.isNotEmpty()) {
             Section("Ideas to make")
             Support("Nobody has made these yet. Pick one, and it becomes yours.", Modifier.padding(bottom = Space.L.dp))
-            val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) 1 else 2
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp)) {
-                repeat(columns) { column ->
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
-                        state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
-                            Column(Modifier.tappable("Make it") { actions.make(idea.words) }) {
-                                Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
-                                Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
-                                Support("“${idea.words}”")
+            BoxWithConstraints {
+                val columns = columns(maxWidth)
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp)) {
+                    repeat(columns) { column ->
+                        Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
+                            state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
+                                Column(Modifier.tappable("Make it") { actions.make(idea.words) }) {
+                                    Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
+                                    Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
+                                    Support("“${idea.words}”")
+                                }
                             }
                         }
                     }
@@ -90,6 +95,41 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
         }
     }
 }
+
+/** Two beside each other on a phone held upright, more where there is room, and one when the text is large. */
+@Composable
+private fun columns(width: Dp): Int = if (LocalDensity.current.fontScale >= LARGE_TEXT) 1 else (width / 170.dp).toInt().coerceIn(2, 5)
+
+/** In rows, so that they are read in the order they are in. */
+@Composable
+private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val columns = columns(maxWidth)
+    Column(verticalArrangement = Arrangement.spacedBy(Space.L.dp)) {
+        for (row in items.chunked(columns)) Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp)) {
+            for (one in row) item(one, Modifier.weight(1f))
+            repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** A picture of the app says what it is before anything is read. The sentence it was made from comes below. */
+@Composable
+private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("Try it", onOpen)) {
+    Picture(Modifier.height(224.dp), art)
+    Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
+        Text(app.name, style = MaterialTheme.typography.titleSmall)
+        // Without a picture the sentence is already in its place.
+        if (app.hasPicture && app.words != null) Text(
+            "“${firstSentence(app.words)}”", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            overflow = TextOverflow.Ellipsis, maxLines = if (LocalDensity.current.fontScale >= LARGE_TEXT) Int.MAX_VALUE else 3,
+        )
+        if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else if (app.onHome) Support("On your homepage")
+    }
+}
+
+/** What an app looks like, from the top of its screen. The words beside it say what it is. */
+@Composable
+fun AppPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize(), Alignment.TopCenter, ContentScale.FillWidth)
 
 /**
  * The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app.
@@ -101,8 +141,12 @@ fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Uni
     name, onBack,
     bottom = {
         ProblemCard(problem, onDismiss)
-        Support(if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept.", Modifier.padding(bottom = Space.S.dp))
-        if (isNewer) MainButton("Update yours", onAdd, enabled = ready) else if (onHome) MainButton("Open yours", onOpen) else MainButton("Add to my homepage", onAdd, enabled = ready)
+        val about = if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept."
+        val act = @Composable { modifier: Modifier ->
+            if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to my homepage", onAdd, modifier, ready)
+        }
+        if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
+        else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
     },
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
 
@@ -169,8 +213,7 @@ fun Tally(count: Int, modifier: Modifier = Modifier) {
 }
 
 /**
- * The sentence an app was made from, in place of a picture. A picture has to come from the app itself, and none can
- * give one yet. An app whose sentence isn't known shows its name.
+ * The sentence an app was made from, for an app without a picture. One whose sentence isn't known shows its name.
  *
  * @param named for places that don't already say the name below.
  */

@@ -96,6 +96,26 @@ class PlaygroundTest {
     }
 
     @Test
+    fun anOlderAppIsUpdatedOnlyAfterTheQuestion() = runBlocking<Unit> {
+        val ready = aReadyApp()
+        val name = visibleText(ready.pkg.manifest.name)
+        val mine = gateway.install(ready.pkg)
+        app.database().useWriterConnection { it.executeSQL("UPDATE apps SET versionCode = 0") }
+        launch()
+        click("Playground")
+        waitFor("A new version of yours")
+        click(name)
+        waitFor("This is a new version to try. An update keeps what you saved.")
+        click("Update yours")
+        waitFor("Update $name?")
+        assertEquals("asking changes nothing", 0, gateway.apps().single().versionCode)
+        repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
+        click("Update $name")
+        compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
+        assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
+    }
+
+    @Test
     fun aTrialIsApartFromEverythingAndLeavesNothing() = runBlocking<Unit> {
         val pkg = fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())
         val mine = gateway.install(pkg)

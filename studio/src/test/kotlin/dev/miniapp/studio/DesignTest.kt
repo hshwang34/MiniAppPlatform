@@ -77,4 +77,24 @@ class DesignTest {
         assertEquals(500, handedWords("a".repeat(2_000))?.length)
         assertEquals("a character that hides others is made visible", "Count my⟦U+202E⟧ tea", handedWords(" Count my\u202E tea "))
     }
+
+    @Test
+    fun `it is the person's turn only when the builder says so`() {
+        val question = BuilderEvent.Ask(2, Step.DESIGNING, "What first?", listOf(Choice("a", "My books")), yourTurn = true)
+        val picked = BuilderEvent.Answered(3, Step.DESIGNING, 2, "a")
+        val words = BuilderEvent.Said(4, Step.DESIGNING, text = "Here is a first draft.")
+        assertNull(talk(said, question).working)
+        // Without the signal, the designer's own words or a drawing would look like the end of the answer.
+        assertEquals("Thinking", talk(said, question, picked, words).working)
+        assertEquals("Thinking", talk(said, question, picked, words, draft(5, 1)).working)
+        assertFalse(talk(said, question, picked, words, draft(5, 1)).canFinish)
+        val done = talk(said, question, picked, words, draft(5, 1).copy(yourTurn = true))
+        assertTrue(done.canWrite && done.canFinish)
+    }
+
+    @Test
+    fun `an answer that ends with something this phone doesn't know still ends`() {
+        val first = said.copy(yourTurn = true)
+        assertNull(talk(first, BuilderEvent.Progress(2, Step.BUILDING, "Working"), BuilderEvent.Unknown(3, Step.BUILDING, yourTurn = true)).working)
+    }
 }

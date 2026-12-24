@@ -3,6 +3,7 @@ package dev.miniapp.platform.install
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -18,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
@@ -35,6 +37,8 @@ import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.isShort
 import dev.miniapp.screens.toolWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -89,18 +93,25 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
                 Arrangement.spacedBy(Space.L.dp),
             ) { Contents(plan, from, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
-            Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+            val install = @Composable { modifier: Modifier ->
                 MainButton("$verb $name", onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onInstall()
-                }, enabled = settled && seenAll)
+                }, modifier, enabled = settled && seenAll)
+            }
+            // On a phone on its side, the buttons beside each other leave more room for what there is to read.
+            if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+                QuietButton("Don't ${verb.lowercase()}", onClose, Modifier.weight(1f))
+                install(Modifier.weight(1f))
+            } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+                install(Modifier)
                 QuietButton("Don't ${verb.lowercase()}", onClose)
             }
         }
     }
 }
 
-/** Complete, however long, because the person agrees to all of it. */
+/** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
 private fun Contents(plan: InstallPlan, from: String, name: String, verb: String) {
     val manifest = plan.pkg.manifest
@@ -129,12 +140,34 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
             Text(visibleText("${type.title}: ${type.fieldTitles().joinToString()}"))
         }
     }
-    if (manifest.offeredTools.isNotEmpty()) Part("What the assistant could do, if you allow it") {
-        // The app's own tools first. The platform's basic ones are the same for every app.
-        for (tool in manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }) {
-            Text(visibleText(toolWords(tool.label)) + if (tool.readOnly) "" else " (changes what you saved)")
-        }
+    // The app's own tools first. The platform's basic ones are the same for every app.
+    val tools = manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }.map { visibleText(toolWords(it.label)) to !it.readOnly }
+    if (tools.isNotEmpty()) Part("What the assistant could do, if you allow it") {
+        val short = remember(plan) { toolSummary(tools) }
+        var all by rememberSaveable(plan.pkg.revision) { mutableStateOf(false) }
+        if (short != null && !all) {
+            Text(short)
+            SmallButton("Show all ${tools.size}", { all = true })
+        } else for ((title, changes) in tools) Text(title + if (changes) " (changes what you saved)" else "")
         if (plan.replaces == null) Support("The assistant's access starts off.")
+    }
+}
+
+/**
+ * A few of many tools, and always how many of all of them change something. Null if there are so few that the list
+ * itself is short.
+ *
+ * @param tools the title of each one, and whether it changes what was saved.
+ */
+internal fun toolSummary(tools: List<Pair<String, Boolean>>): String? {
+    if (tools.size <= SHOWN_TOOLS + 1) return null
+    val changing = tools.count { it.second }
+    val some = tools.take(SHOWN_TOOLS).joinToString { it.first }
+    return "$some and ${tools.size - SHOWN_TOOLS} more. " + when (changing) {
+        0 -> "None of them changes what you saved."
+        1 -> "One of the ${tools.size} changes what you saved."
+        tools.size -> "All of them change what you saved."
+        else -> "$changing of the ${tools.size} change what you saved."
     }
 }
 
@@ -148,3 +181,4 @@ private fun DataType.fieldTitles(): List<String> = (schema["properties"] as? Jso
     .map { (key, field) -> ((field as? JsonObject)?.get("title") as? JsonPrimitive)?.content ?: key }
 
 private const val SETTLE_MILLIS = 300L
+private const val SHOWN_TOOLS = 3

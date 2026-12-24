@@ -25,8 +25,6 @@ import dev.miniapp.platform.playground.about
 import dev.miniapp.screens.BrowseActions
 import dev.miniapp.screens.BrowseScreen
 import dev.miniapp.screens.BrowseState
-import dev.miniapp.screens.Cover
-import dev.miniapp.screens.DesignArt
 import dev.miniapp.screens.ReadyApp
 import dev.miniapp.screens.TryScreen
 import java.util.UUID
@@ -36,7 +34,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
 @HiltViewModel
-class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, private val readyApps: ReadyApps) : PlatformViewModel() {
+class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, private val readyApps: ReadyApps, val pictures: GalleryPictures) : PlatformViewModel() {
     /** Null until they have been read and checked. */
     val ready = MutableStateFlow<List<ReadyApp>?>(null)
 
@@ -46,18 +44,11 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
                 val here = gateway.apps().associate { it.packageId to it.versionCode }
                 ready.value = readyApps.all().map {
                     val app = it.pkg.manifest
-                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true)
+                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true, it.hasPicture)
                 }
             }
         }.launchIn(viewModelScope)
     }
-}
-
-/** An idea's drawing, or the sentence of an app that is ready. */
-@Composable
-internal fun PlaygroundArt(id: String, ready: List<ReadyApp>) {
-    val idea = IDEAS.find { it.idea.id == id }
-    if (idea != null) DesignArt(idea.design) else ready.find { it.id == id }?.let { Cover(it.name, it.words, named = false) }
 }
 
 @Composable
@@ -69,7 +60,10 @@ fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: 
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(
         query, apps.about(query) { "${it.name} ${it.words.orEmpty()}" }, ideas.about(query) { "${it.name} ${it.words}" },
     )
-    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake)) { PlaygroundArt(it, apps) }
+    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake)) { id ->
+        val app = apps.find { it.id == id }
+        PlaygroundArt(id, app?.name.orEmpty(), app?.words, named = false, model.pictures)
+    }
 }
 
 /** An app that isn't installed, or a fresh copy of one that is. */

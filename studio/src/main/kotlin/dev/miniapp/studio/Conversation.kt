@@ -111,8 +111,8 @@ internal class Conversation(project: Project) {
         items = told + sending
 
         val last = project.events.lastOrNull()
-        val busy = !project.gone && last != null && latest?.takeIf { it.id !in answers } == null &&
-            if (last.step == Step.DESIGNING) isDesignersTurn(project.events) else last.step in busySteps
+        val busy = !project.gone && last != null && latest?.takeIf { it.id !in answers } == null && if (project.events.any { it.yourTurn }) !last.yourTurn
+            else if (last.step == Step.DESIGNING) isDesignersTurn(project.events) else last.step in busySteps
         working = when {
             project.gone -> null
             Action.Cancel in waiting -> "Stopping"
@@ -128,7 +128,10 @@ internal class Conversation(project: Project) {
             drafts.lastOrNull()?.takeIf { it.screens.isNotEmpty() && it.id > (newest?.id ?: 0) } != null
     }
 
-    /** No event says that it is the person's turn while designing, so this goes by what came last. */
+    /**
+     * Before the first event that says whose turn it is, and for an older builder that never does. This goes by what
+     * came last, so between two events of one answer it can be wrong.
+     */
     private fun isDesignersTurn(events: List<BuilderEvent>): Boolean =
         when (val last = events.lastOrNull { it !is BuilderEvent.Notes && it !is BuilderEvent.Unknown }) {
             is BuilderEvent.Progress -> true

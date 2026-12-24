@@ -74,4 +74,14 @@ class RealNumbersTest {
         assertEquals(YouRoute, routeOf("YOU"))
         for (other in listOf(null, "", "MAKE", "home", "AccessRoute")) assertNull(routeOf(other))
     }
+
+    @Test
+    fun aSaveAnUndoAndANewVersionEachMakeAPictureOld() {
+        val app = InstalledApp("a", "test.a", "App", "1", 1, "r", "s", "{}", installedAt = 50)
+        fun change(savedAt: Long, undoneAt: Long? = null) = ReceiptSummary("c", "a", "App", Actor.TOUCH, null, emptyList(), savedAt, undoneAt)
+        assertEquals(50, lastChange(app, emptyList()))
+        assertEquals(70, lastChange(app, listOf(change(70), change(60))))
+        assertEquals("an older change that was undone later", 90, lastChange(app, listOf(change(70), change(60, undoneAt = 90))))
+        assertEquals(50, lastChange(app, listOf(change(40))))
+    }
 }

@@ -96,13 +96,13 @@ abstract class CopyQuickLog : DefaultTask() {
         }
     }
 }
-/** Puts the packages in gallery/ into the app, for the Playground. There may be none. */
+/** Puts the packages in gallery/ into the app, with their pictures, for the Playground. There may be none. */
 abstract class CopyGallery : DefaultTask() {
     @get:Internal
     abstract val source: DirectoryProperty
 
     @get:InputFiles
-    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "words.json") }
+    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "*.png", "words.json") }
 
     @get:OutputDirectory
     abstract val output: DirectoryProperty
