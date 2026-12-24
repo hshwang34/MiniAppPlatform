@@ -1,5 +1,6 @@
 package dev.miniapp.harness
 
+import java.time.LocalDate
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonElement
@@ -103,6 +104,7 @@ data class Situation(
     val tools: List<AgentTool>,
     /** The days that were named anywhere in the conversation, because "take that out again" can mean last night's. */
     val dates: List<SaidDate>,
+    val today: LocalDate? = null,
 ) {
     fun tool(call: Call) = tools.first { it.name == call.tool }
     /** The person named a day in this sentence, and not only earlier. */
@@ -223,7 +225,7 @@ class Agent(
         fun end(ending: Ending, text: String = ""): Outcome {
             // The model had no good answer. The person still hears that nothing was changed, and what the search found.
             if (saved.isNotEmpty() || ending !in setOf(Ending.GAVE_UP, Ending.STOPPED)) return outcome(ending, text)
-            val here = Situation(said, talk.toList(), tools, saidDates)
+            val here = Situation(said, talk.toList(), tools, saidDates, dates.day())
             val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
             val exact = ran.any { used -> used.result?.items().orEmpty().isNotEmpty() && "note" !in used.result.orEmpty() }
             val close = here.closest(found, tools.map { it.appName }.distinct().joinToString(" "))
@@ -257,7 +259,7 @@ class Agent(
                 correction = null
                 continue
             }
-            val now = Situation(said, talk.toList(), open, saidDates)
+            val now = Situation(said, talk.toList(), open, saidDates, dates.day())
             val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && ('?' in reply.text || tells) }?.lookBeforeAsking(now)
                 else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
             if (looked != null) {
@@ -331,7 +333,7 @@ class Agent(
                 continue
             }
 
-            val situation = Situation(said, talk.toList(), open, saidDates)
+            val situation = Situation(said, talk.toList(), open, saidDates, dates.day())
             val checked = reply.calls.map { call -> (if (offered) copyOfShown(call, situation) else null) ?: check(call, situation) }
             checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let {
                 return outcome(Ending.WORDS, it.question, it.about, after = it.question)

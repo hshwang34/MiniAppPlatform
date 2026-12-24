@@ -6,24 +6,28 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.PendingChange
+import dev.miniapp.core.PreviewValue
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.SavedChanges
 import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.ValueKind
 import dev.miniapp.core.visibleText
 import dev.miniapp.harness.search.Card
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * The tools of the installed apps, for the assistant on the phone. The [Gateway] keeps the rules about access, limits,
@@ -349,9 +353,21 @@ class GatewayTools(
     private fun PendingChange.values(besides: String?): String {
         val item = preview.singleOrNull()?.takeIf { it.kind != ChangeKind.DELETE } ?: return ""
         val written = item.fields.filter { it.changed && (it.after?.text ?: "") != besides }
-        val lines = written.take(MOST_VALUES).map { "${it.name}: ${it.after?.text?.short() ?: "empty now"}" }
+        val lines = written.take(MOST_VALUES).map { "${it.name}: ${it.after?.inWords()?.short() ?: "empty now"}" }
         val more = if (written.size > MOST_VALUES) listOf("and ${written.size - MOST_VALUES} more") else emptyList()
         return (lines + more).joinToString("") { "\n$it" }
+    }
+
+    /** The preview shows a list as it is saved, with brackets. Here it is for reading. */
+    private fun PreviewValue.inWords(): String = when (kind) {
+        ValueKind.YES_OR_NO -> if (text == "true") "yes" else "no"
+        ValueKind.LIST -> try {
+            val list = Json.parseToJsonElement(text).jsonArray
+            if (list.isEmpty()) "none" else list.joinToString { visibleText(it.jsonPrimitive.content.replace(BREAKS, " ")) }
+        } catch (_: IllegalArgumentException) {
+            text
+        }
+        else -> text
     }
 
     private fun String.short() = replace(BREAKS, " ").let { if (it.length > LONGEST_VALUE) it.take(LONGEST_VALUE).trimEnd() + "…" else it }

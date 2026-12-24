@@ -190,6 +190,46 @@ class ChecksTest {
         Checks.saidDay.wrong(add("day" to "\"2025-03-01\""), "Take that out again", *before)
     }
 
+    private val loanFields = """"thing": {"type": "string"}, "who": {"type": "string", "title": "Who has it"}, "returned": {"type": "boolean"},
+        "came_back": {"type": "string", "format": "date", "title": "Came back on"}"""
+    private val addLoan = AgentTool("loans/add-loan", "Loans", "", json("""{"properties": {$loanFields}}"""), true)
+    private val changeLoan = AgentTool("loans/change-loan", "Loans", "", json("""{"properties": {"_id": {"type": "string"}, $loanFields}}"""), true)
+
+    private fun loan(said: String, tool: AgentTool, values: String, check: Check) = check.check(Call(tool.name, json(values)),
+        Situation(said, listOf(Turn.Person(said)), listOf(addLoan, changeLoan), dates.find(said), LocalDate.of(2025, 3, 12)))
+
+    @Test fun `today is left out of a change when nobody spoke of it`() {
+        fun left(said: String, values: String) =
+            (loan(said, changeLoan, """{"_id": "a", $values}""", Checks.unsaidToday) as Checked.Fine).call.values["came_back"] == null
+        val today = """"came_back": "2025-03-12""""
+        assertTrue(left("The tent is with Priya", """"who": "Priya", $today"""))
+        assertTrue("it speaks of coming back", !left("Priya gave the tent back", """"who": "Priya", $today"""))
+        assertTrue("a day was said", !left("Priya brought the tent today", """"who": "Priya", $today"""))
+        assertTrue("nothing else changes", !left("The tent is here", today))
+        assertTrue("another day isn't judged here", !left("The tent is with Priya", """"who": "Priya", "came_back": "2025-04-20""""))
+        assertTrue("words it can't read", !left("텐트는 프리야에게 있어", """"who": "프리야", $today"""))
+    }
+
+    @Test fun `today stays when another new value speaks of it`() {
+        val book = AgentTool("books/change-book", "Books", "", json("""{"properties": {"_id": {"type": "string"}, "state": {"type": "string"},
+            "finished_on": {"type": "string", "format": "date"}}}"""), true)
+        val call = Call(book.name, json("""{"_id": "a", "state": "Finished", "finished_on": "2025-03-12"}"""))
+        assertEquals(Checked.Fine(call), Checks.unsaidToday.check(call,
+            Situation("I'm through with Dune", listOf(Turn.Person("I'm through with Dune")), listOf(book), emptyList(), LocalDate.of(2025, 3, 12))))
+    }
+
+    @Test fun `something new may be from today`() =
+        assertTrue("came_back" in (loan("Lent the tent to Priya", addLoan, """{"thing": "tent", "came_back": "2025-03-12"}""",
+            Checks.unsaidToday) as Checked.Fine).call.values)
+
+    @Test fun `the person speaking is not the name that was said`() {
+        fun check(said: String, who: String) = loan(said, addLoan, """{"thing": "tent", "who": "$who"}""", Checks.nobodyIsI)
+        assertTrue((check("I lent my tent to Marco", "I") as Checked.Wrong).reason.endsWith("The person also said Marco."))
+        assertTrue(check("I lent my tent to Marco", "Marco") is Checked.Fine)
+        assertTrue("no other name was said", check("I have the tent", "I") is Checked.Fine)
+        assertTrue("the app's name is no person", check("I have the tent, put it in Loans", "I") is Checked.Fine)
+    }
+
     @Test fun `a number has to be said`() {
         Checks.saidNumber.fine(add("km" to "5"), "Walked five km")
         Checks.saidNumber.fine(add("minutes" to "90"), "Walked for one and a half hours")

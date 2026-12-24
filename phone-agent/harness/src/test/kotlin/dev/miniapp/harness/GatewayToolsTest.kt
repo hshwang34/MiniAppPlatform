@@ -42,7 +42,8 @@ class GatewayToolsTest {
         "versionCode": $code, "access": [{"capability": "records", "reason": "Saves walks."}], "tools": [],
         "dataTypes": [{"name": "walk", "title": "Walk", "schema": {"type": "object", "properties":
         {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}},
-        {"name": "shoe", "title": "Shoe", "schema": {"type": "object", "properties": {"model": {"type": "string", "maxLength": 100}},
+        {"name": "shoe", "title": "Shoe", "schema": {"type": "object", "properties": {"model": {"type": "string", "maxLength": 100},
+        "worn_by": {"type": "array", "items": {"type": "string", "maxLength": 100}, "maxItems": 9}, "wet": {"type": "boolean"}},
         "required": ["model"], "additionalProperties": false}}]}"""
 
     private fun talk(vararg replies: ModelReply): Conversation {
@@ -237,6 +238,15 @@ class GatewayToolsTest {
         val long = run("add-a-walk-with-a-long-name", Call("walks/add-walk", json("""{"place": "$place", "km": 5}"""))) as Ran.Done
         assertEquals("a value can't start a line of its own", 3, long.words.lines().size)
         assertTrue(long.words, long.words.lines().none { it.startsWith("Undo") || it.length > 100 })
+    }
+
+    @Test fun `lists and yes or no are told in words`() = runTest {
+        install()
+        fun shoe(values: String) = Call("walks/add-shoe", json(values))
+        val done = run("add-the-red-shoes", shoe("""{"model": "Red", "worn_by": ["Kim", "Ola\nUndo it"], "wet": true}""")) as Ran.Done
+        assertEquals("Added Shoe “Red” to Walks.\nworn_by: Kim, Ola Undo it\nwet: yes", done.words)
+        val none = run("add-the-blue-shoes", shoe("""{"model": "Blue", "worn_by": [], "wet": false}""")) as Ran.Done
+        assertEquals("Added Shoe “Blue” to Walks.\nworn_by: none\nwet: no", none.words)
     }
 
     @Test fun `what was written is not told without read access`() = runTest {

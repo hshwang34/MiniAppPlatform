@@ -117,6 +117,8 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         }
     }.distinct()
 
+    fun day(): LocalDate = today()
+
     fun find(said: String): List<SaidDate> {
         val now = today()
         val found = mutableListOf<Pair<IntRange, SaidDate>>()

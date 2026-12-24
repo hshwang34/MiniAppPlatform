@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebView
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -82,6 +83,7 @@ import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
 import java.io.File
+import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
 import kotlinx.coroutines.delay
@@ -196,6 +198,42 @@ class ScreenTest {
         ).trim('"')
         val (page100, shown) = heights.split(" of ").map(String::toInt)
         assertTrue(heights, shown > 300 && abs(page100 - shown) <= 1)
+    }
+
+    /** The builder's DayField: the app's own words, and the phone's date field over them, see-through. */
+    @Test
+    fun aTapOnASeeThroughDateFieldOpensTheCalendar() = runBlocking<Unit> {
+        install("quick-log")
+        launch()
+        click("Quick Log")
+        waitForButton("Back")
+        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        var page: WebView? = null
+        scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        val view = page!!
+        val (x, y) = view.run(
+            """(() => {
+                const box = document.createElement('div');
+                box.style = 'position:fixed;top:40%;left:10%;width:80%;height:56px;background:white;z-index:9';
+                box.innerHTML = '<span>No day yet</span><input type="date" id="day" style="position:absolute;inset:0;width:100%;'
+                    + 'height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0">';
+                document.body.append(box);
+                const day = document.getElementById('day');
+                day.onclick = () => { try { day.showPicker(); } catch { } };
+                day.oninput = () => { window.chosen = (window.chosen || 0) + 1; };
+                const at = day.getBoundingClientRect();
+                return [at.x + at.width / 3, at.y + at.height / 2].map((n) => n * window.devicePixelRatio).join(' ');
+            })()""",
+        ).trim('"').split(' ').map { it.toFloat() }
+        val corner = IntArray(2)
+        scenario!!.onActivity { view.getLocationOnScreen(corner) }
+        shell("input tap ${(corner[0] + x).toInt()} ${(corner[1] + y).toInt()}")
+        fun set() = instrumentation.uiAutomation.rootInActiveWindow?.findAccessibilityNodeInfosByViewId("android:id/button1")?.firstOrNull()
+        withTimeout(TIMEOUT) { while (set() == null) delay(100) }
+        assertTrue(set()!!.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+        withTimeout(TIMEOUT) { while (view.run("document.getElementById('day').value") == "\"\"") delay(100) }
+        assertEquals("the app hears of it once", "1", view.run("window.chosen"))
+        assertEquals("\"${LocalDate.now()}\"", view.run("document.getElementById('day').value"))
     }
 
     @Test

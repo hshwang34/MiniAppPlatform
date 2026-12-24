@@ -181,12 +181,45 @@ object Checks {
         Checked.Fine(Call(call.tool, JsonObject(values)), repairs)
     }
 
+    /**
+     * "The tent is with Priya" doesn't say that it came back today. A small model knows the day and likes to fill it in. So
+     * in a change, today is left out if no day was said and nothing else speaks of that field. If the day is the only
+     * thing that would change, it stays, because then it is what the person told. English so far, like the numbers.
+     */
+    val unsaidToday = Check { call, situation ->
+        val today = situation.today?.toString() ?: return@Check Checked.Fine(call)
+        val fields = situation.tool(call).inputs.fields()
+        val days = call.values.filter { (name, value) -> fields[name]?.get("format")?.text() == "date" && value.text() == today }.keys
+        val others = call.values.filterKeys { !it.startsWith("_") && it !in days }
+        if ("_id" !in call.values || days.isEmpty() || others.isEmpty() || situation.saysDays() || situation.said.isInAnotherScript())
+            return@Check Checked.Fine(call)
+        // "Finished" as the new state speaks of the day on which something was finished, and so does a yes to "returned".
+        val told = situation.said.words() + others.flatMap { (name, value) ->
+            if (value == JsonPrimitive(true)) name.replace('_', ' ').words() else value.text().orEmpty().words()
+        }
+        val unsaid = days.filter { name ->
+            val about = listOf(name.replace('_', ' '), fields[name]?.get("title")?.text().orEmpty(), fields[name]?.get("description")?.text().orEmpty())
+            about.flatMap { it.words() }.none { word -> told.any { it.isLike(word) } }
+        }.toSet()
+        Checked.Fine(Call(call.tool, JsonObject(call.values - unsaid)), unsaid.map { "$it: left out, because nobody said a day" })
+    }
+
+    /** "I lent it to Marco" was saved with "I" as the person who has it. So that is no value while a name is missing. */
+    val nobodyIsI = Check { call, situation ->
+        val field = call.values.entries.find { (name, value) -> !name.startsWith("_") && value.text()?.trim() == "I" }?.key
+        if (field == null || !situation.tool(call).changes) return@Check Checked.Fine(call)
+        val used = with(LeftOut) { call.values.values.flatMap { it.texts() } }.flatMap { it.words() } + situation.tool(call).appName.words()
+        val missing = LeftOut.names(situation.said).filter { name -> name.words().let { it.isNotEmpty() && it.none { word -> used.any { it.isLike(word) } } } }
+        if (missing.isEmpty()) Checked.Fine(call)
+        else Checked.Wrong("$field can't be \"I\". The person also said ${missing.distinct().joinToString()}.")
+    }
+
     /** A number was said, or was shown before. Hours for minutes and the like are fine. */
     val saidNumber = Check { call, situation ->
         val fields = situation.tool(call).inputs.fields()
         val text = situation.words()
         // The number words are English so far. In another script nothing can be said about a number.
-        if (text.any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }) return@Check Checked.Fine(call)
+        if (text.isInAnotherScript()) return@Check Checked.Fine(call)
         val said by lazy { Numbers.inText(text) }
         for ((name, value) in call.values) {
             if (name.startsWith("_") || fields[name]?.get("type")?.text() !in setOf("integer", "number")) continue
@@ -200,7 +233,7 @@ object Checks {
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
         "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
-        "saidDay" to saidDay, "saidNumber" to saidNumber,
+        "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber,
     )
     val all: List<Check> = named.map { it.second }
 }
@@ -318,6 +351,8 @@ private fun List<SaidDate>.meantBy(words: String, field: String): LocalDate? {
 /** The names of the apps that are named in [said], by the same rules as in the search. */
 private fun List<AgentTool>.namedIn(said: String): Set<String> =
     NamedApps.find(said, map { it.appName }.filter { it.isNotEmpty() }.distinct().associateWith(NamedApps::name))
+
+private fun String.isInAnotherScript() = any { it.isLetter() && Character.UnicodeScript.of(it.code) != Character.UnicodeScript.LATIN }
 
 private fun JsonObject.fields() = (this["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
 private fun JsonObject.required() = (this["required"] as? JsonArray).orEmpty().mapNotNull { it.text() }.toSet()

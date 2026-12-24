@@ -50,7 +50,7 @@ internal object LeftOut {
     }
 
     /** Words with a capital. At the start of a sentence every word has one, so there it takes a sign that it is a name. */
-    private fun names(said: String): List<String> = Regex("""\p{L}[\p{L}\p{M}'’-]*""").findAll(said).filter { match ->
+    internal fun names(said: String): List<String> = Regex("""\p{L}[\p{L}\p{M}'’-]*""").findAll(said).filter { match ->
         val word = match.value
         val starts = said.take(match.range.first).trimEnd().let { it.isEmpty() || it.last() in ".!?:;" }
         val after = said.drop(match.range.last + 1)
@@ -68,7 +68,7 @@ internal object LeftOut {
 
     private fun JsonElement?.text() = (this as? JsonPrimitive)?.contentOrNull.orEmpty()
 
-    private fun JsonElement.texts(): List<String> = when (this) {
+    internal fun JsonElement.texts(): List<String> = when (this) {
         is JsonPrimitive -> listOf(content)
         is JsonArray -> flatMap { it.texts() }
         is JsonObject -> values.flatMap { it.texts() }
