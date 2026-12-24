@@ -31,5 +31,6 @@ open an app. The test goes through both apps on a running phone or emulator. It 
 installed beside the real ones and never touch your library:
 
 ```sh
-./gradlew :app:installIsolation :companion:connectedIsolationAndroidTest
+./gradlew :app:installIsolation
+./gradlew :companion:connectedIsolationAndroidTest
 ```
