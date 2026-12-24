@@ -8,7 +8,9 @@ import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
+import dev.miniapp.platform.install.InstallQuestion
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
 import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
@@ -35,6 +37,12 @@ class AddAppTest {
     private val reader = PackageReader(listOf(signer.publicKey))
     private val store = InMemoryStore()
     private val clock = FakeClock()
+    private val kept = object : NewApps.Kept {
+        var ids = emptyList<String>()
+        override fun read() = ids
+        override fun write(appIds: List<String>) { ids = appIds }
+    }
+    private var newApps = NewApps(kept)
     private val gateway = Gateway(store, FakeFiles(), { error("Not used") }, clock)
 
     /** What the Playground has now. Reading it can be held up. */
@@ -46,7 +54,7 @@ class AddAppTest {
     ).build(signer)
 
     private fun model() = AddViewModel(
-        ContextWrapper(null), Installer(store, gateway, reader, clock), gateway,
+        ContextWrapper(null), Installer(store, gateway, reader, clock, newApps), gateway, newApps,
         ReadyApps(reader, object : ReadyApps.Files {
             override fun names() = listOf("notes.miniapp")
             override fun open(name: String) = mayRead.await().let { pack(version).inputStream() }
@@ -92,18 +100,42 @@ class AddAppTest {
     }
 
     @Test
+    fun theAssistantIsMentionedForANewAppFromStudio() = runBlocking<Unit> {
+        // As InstallActivity does, which this model knows nothing about.
+        val question = InstallQuestion(Installer(store, gateway, reader, clock, newApps), CoroutineScope(Dispatchers.Default))
+        question.read("test.notes", 1) { pack(1).inputStream() }
+        question.install(question.plan.waitFor { it != null }!!)
+        question.answer.waitFor { it != null }
+        // Android may end the platform while the person is still in Studio.
+        newApps = NewApps(kept)
+        val model = model()
+        assertEquals("Notes", model.new.waitFor { it != null }?.name)
+        model.introduced()
+        model.new.waitFor { it == null }
+        assertEquals("once is enough", emptyList<String>(), NewApps(kept).waiting.value)
+    }
+
+    @Test
+    fun anAppThatIsGoneAgainIsNotMentioned() = runBlocking<Unit> {
+        newApps.add("gone")
+        val model = model()
+        newApps.waiting.waitFor { it.isEmpty() }
+        assertNull(model.new.value)
+    }
+
+    @Test
     fun theAssistantIsMentionedForANewAppAndNotForAnUpdate() = runBlocking<Unit> {
         mayRead.countDown()
         model().let {
             it.add()
-            assertEquals("Notes", it.new.value?.name)
+            assertEquals("Notes", it.new.waitFor { app -> app != null }?.name)
             it.introduced()
-            assertNull(it.new.value)
+            it.new.waitFor { app -> app == null }
         }
         version = 2
         model().let {
             it.add()
-            assertNull(it.new.value)
+            assertEquals(emptyList<String>(), newApps.waiting.value)
         }
         val app = gateway.apps().single()
         assertEquals(2, app.versionCode)

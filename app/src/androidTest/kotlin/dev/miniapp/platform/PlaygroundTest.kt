@@ -102,6 +102,20 @@ class PlaygroundTest {
         assertEquals("it is asked once", 0, count("Use $name with the assistant?"))
     }
 
+    /** Studio installs through its own screen, and the person comes to the homepage later. */
+    @Test
+    fun anAppFromStudioIsIntroducedOnTheHomepage() = runBlocking<Unit> {
+        val installed = app.installer().run { install(read { fixtures.packageOf("quick-log").inputStream() }) }.app
+        launch()
+        waitFor("Use Quick Log with the assistant?")
+        assertEquals("nothing is allowed by itself", AssistantAccess(), gateway.assistantAccess(installed.appId))
+        click("Choose access")
+        compose.waitUntil(TIMEOUT) { count("Use Quick Log with the assistant?") == 0 }
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Nothing saved yet")
+        assertEquals("it is asked once", 0, count("Use Quick Log with the assistant?"))
+    }
+
     @Test
     fun anOlderAppIsUpdatedOnlyAfterTheQuestion() = runBlocking<Unit> {
         val ready = aReadyApp()

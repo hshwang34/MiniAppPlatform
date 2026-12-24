@@ -125,8 +125,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
             Column(Modifier.weight(1f)) {
                 if (!closer || beside) Thread(model, project, conversation, install, look, Modifier.weight(1f))
                 if (conversation.working != null) Working(conversation, model::stop)
-                // There would be nobody to answer.
-                if (!project.isUsedUp) Composer(
+                Composer(
                     model, dictation, conversation, project.draft.photos, scripted, onPair,
                     hint = when {
                         conversation.items.isEmpty() -> START_HINT
@@ -140,6 +139,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
                     // On a phone on its side, a little more space would push the words out of the field.
                     modifier = Modifier.padding(horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp),
                     about = shown?.takeIf { it.part != null || !it.isNewest }?.let { { AboutWords(it, look) } },
+                    // There would be nobody to answer.
+                    canWrite = !project.isUsedUp,
                 ) { model.send(shown?.about(closer)) }
             }
         }

@@ -32,6 +32,7 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.SavedChange
+import dev.miniapp.core.quoted
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.screens.SmallButton
@@ -94,7 +95,7 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
 /** For example "Added Entry “Walk”". The name helps to find the change that should be undone. */
 internal fun ReceiptSummary.inWords(names: List<SavedChange>?): List<String> = changes.mapIndexed { i, change ->
     val name = names?.takeIf { it.size == changes.size }?.get(i)?.name
-    "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " “$name”"
+    "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " ${quoted(name)}"
 }
 
 @Composable

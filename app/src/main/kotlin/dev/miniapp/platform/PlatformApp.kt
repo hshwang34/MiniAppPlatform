@@ -21,6 +21,7 @@ import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.web.HiddenPageExecutor
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,8 +54,13 @@ object PlatformModule {
         Gateway(store, files, executor, PhoneClock)
 
     @Provides
-    fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader): Installer =
-        Installer(store, gateway, reader, PhoneClock)
+    fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader, newApps: NewApps): Installer =
+        Installer(store, gateway, reader, PhoneClock, newApps)
+
+    // One instance, because the screen that installs for Studio tells the homepage.
+    @Provides
+    @Singleton
+    fun newApps(@ApplicationContext context: Context) = NewApps(NewApps.Preferences(context))
 
     @Provides
     @Singleton

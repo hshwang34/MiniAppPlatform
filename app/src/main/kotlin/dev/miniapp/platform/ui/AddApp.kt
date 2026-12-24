@@ -10,6 +10,7 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.install.InstallQuestion
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.studio.door.InstallResult
 import java.io.IOException
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /** @param from where the package comes from, for the question. */
@@ -31,6 +34,7 @@ class AddViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val installer: Installer,
     private val gateway: Gateway,
+    private val newApps: NewApps,
     private val readyApps: ReadyApps,
     @DoorScope private val scope: CoroutineScope,
 ) : PlatformViewModel() {
@@ -39,11 +43,22 @@ class AddViewModel @Inject constructor(
     /** The package ID of an app that was just installed, until its tile has been shown. */
     val added = MutableStateFlow<String?>(null)
 
-    /** An app that is new on this phone. The assistant can't use it until the person says so. */
+    /** An app that is new on this phone, wherever it came from. The assistant can't use it until the person says so. */
     val new = MutableStateFlow<InstalledApp?>(null)
 
     /** From the tap until there is a question or a reason why not. */
     val checking = MutableStateFlow(false)
+
+    init {
+        combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
+            attempt {
+                val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
+                // Some may be gone again before anybody saw them.
+                newApps.introduced(waiting - apps.keys)
+                new.value = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+            }
+        }.launchIn(viewModelScope)
+    }
 
     fun fromFile(file: Uri) = check { ask("a file", null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
 
@@ -56,9 +71,11 @@ class AddViewModel @Inject constructor(
         added.value = null
     }
 
-    fun introduced() {
-        new.value = null
-    }
+    /** The person has been told about the app that is [new]. */
+    fun introduced() = newApps.introduced(listOfNotNull(new.value?.appId))
+
+    /** For the first launch, which explains the assistant in its own way. */
+    fun introducedAll() = newApps.introduced(newApps.waiting.value)
 
     private fun check(ask: suspend () -> Unit) = attempt {
         // One question at a time, however quickly the button is tapped.
@@ -79,15 +96,9 @@ class AddViewModel @Inject constructor(
         now.question.read(packageId, version, open)
         viewModelScope.launch {
             val answer = now.question.answer.filterNotNull().first()
-            val isNew = now.question.plan.value?.replaces == null
             asked.value = null
             when (answer.result) {
-                InstallResult.INSTALLED -> {
-                    val id = answer.app?.packageId
-                    // First, so that whoever shows the new app knows about it.
-                    if (isNew) attempt { new.value = gateway.apps().find { it.packageId == id } }.join()
-                    added.value = id
-                }
+                InstallResult.INSTALLED -> added.value = answer.app?.packageId
                 InstallResult.REFUSED -> tell(answer.message ?: "Nothing was installed.")
                 else -> Unit
             }

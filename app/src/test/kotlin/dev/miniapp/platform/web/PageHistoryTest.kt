@@ -1,6 +1,8 @@
 package dev.miniapp.platform.web
 
-import dev.miniapp.core.testing.FakeClock
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,14 +10,18 @@ import org.junit.Test
 
 /** Back goes through an app's own screens, and always out of the app in the end. */
 class PageHistoryTest {
-    private val clock = FakeClock()
-    private val history = PageHistory(clock)
+    private val history = PageHistory()
 
     /** As the browser does: it says where the page is after every step. */
     private var place = 0
     private fun page(steps: Int) {
         place += steps
         history.visited(place)
+    }
+
+    private fun tap() {
+        history.touch(MotionEvent.ACTION_DOWN)
+        history.touch(MotionEvent.ACTION_UP)
     }
 
     private fun back() {
@@ -32,7 +38,6 @@ class PageHistoryTest {
     @Test
     fun eachInnerScreenIsOneStep() {
         page(1)
-        clock.advance(5_000)
         page(1)
         assertTrue(history.canGoBack.value)
         back()
@@ -53,18 +58,90 @@ class PageHistoryTest {
     fun anInnerScreenAfterABackCountsAgain() {
         page(1)
         back()
-        clock.advance(2_000)
+        // At once, as a quick person does.
+        tap()
+        page(1)
+        assertTrue(history.canGoBack.value)
+    }
+
+    /** At once or after five seconds: there is no clock here that a page could wait for. */
+    @Test
+    fun aPageThatComesBackByItselfCantHoldThePerson() {
+        page(1)
+        back()
+        page(1)
+        assertFalse("the next Back leaves", history.canGoBack.value)
+        page(3)
+        assertFalse(history.canGoBack.value)
+    }
+
+    @Test
+    fun whatALongPressOpensCountsWhenTheFingerIsLifted() {
+        page(1)
+        back()
+        history.touch(MotionEvent.ACTION_DOWN)
+        page(1)
+        assertFalse("it may still be Android's own gesture", history.canGoBack.value)
+        history.touch(MotionEvent.ACTION_UP)
+        assertTrue(history.canGoBack.value)
+    }
+
+    @Test
+    fun aBackGestureIsNoTouch() {
+        page(1)
+        history.touch(MotionEvent.ACTION_DOWN)
+        history.touch(MotionEvent.ACTION_CANCEL)
+        back()
+        page(1)
+        history.touch(MotionEvent.ACTION_DOWN)
+        history.touch(MotionEvent.ACTION_MOVE)
+        history.touch(MotionEvent.ACTION_CANCEL)
+        page(1)
+        assertFalse(history.canGoBack.value)
+    }
+
+    @Test
+    fun aKeyboardCountsButNotTheKeysThatLeave() {
+        page(1)
+        back()
+        history.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK, isSystem = true)
+        history.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ESCAPE, isSystem = false)
+        history.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_VOLUME_UP, isSystem = true)
+        history.key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER, isSystem = false)
+        page(1)
+        assertFalse(history.canGoBack.value)
+        history.key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER, isSystem = false)
         page(1)
         assertTrue(history.canGoBack.value)
     }
 
     @Test
-    fun aPageThatComesBackAtOnceCantHoldThePerson() {
+    fun aTapWithAScreenReaderCountsButNotItsFocus() {
         page(1)
         back()
-        clock.advance(100)
+        history.assisted(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS)
+        history.assisted(AccessibilityNodeInfo.ACTION_FOCUS)
         page(1)
-        assertFalse("the next Back leaves", history.canGoBack.value)
+        assertFalse("it moves its focus by itself", history.canGoBack.value)
+        history.assisted(AccessibilityNodeInfo.ACTION_CLICK)
+        page(1)
+        assertTrue(history.canGoBack.value)
+    }
+
+    @Test
+    fun oneTapDoesntGiveAPageMoreThanAFewSteps() {
+        page(1)
+        back()
+        tap()
+        repeat(500) { page(1) }
+        var backs = 0
+        while (history.canGoBack.value) {
+            back()
+            // It tries again after every one.
+            page(2)
+            backs++
+        }
+        assertEquals(PageHistory.MAX_STEPS, backs)
     }
 
     @Test

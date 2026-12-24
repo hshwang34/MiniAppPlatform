@@ -190,7 +190,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             first.added()
             add.shown()
             // One thing at a time. You leads to the access and to the set-up too.
-            add.introduced()
+            add.introducedAll()
         } else navigation.popBackStack(LibraryRoute, inclusive = false)
     }
     LaunchedEffect(requested) {

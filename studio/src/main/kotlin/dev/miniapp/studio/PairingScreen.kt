@@ -80,9 +80,11 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
     }
 }
 
-/** A cable is the only way for now, so this says what it really takes. */
+/** Today this takes the source code, a terminal and a cable, so this says so. The builder's README has the details. */
 internal val CONNECTING = listOf(
-    "On your computer, open the builder folder of MiniApps in a terminal and run “npm run serve”. Leave it running.",
+    "Only the first time: on your computer, open the builder folder of MiniApps in a terminal and run “npm run setup”. The computer needs Google Chrome and Node 24.16 or later.",
+    "Only if you have no signing key yet: in the same folder, run “node ../tools/keygen.mjs”. Then build MiniApps again and install it on this phone, so that the phone accepts the apps that your computer makes.",
+    "In the same folder, run “npm run serve” and leave it running. It shows the pairing code.",
     "Connect this phone to the computer with a USB cable.",
     "On this phone, turn on USB debugging. It is in Android's Settings, under Developer options. Allow your computer when the phone asks.",
     "In a second terminal, run “adb reverse tcp:8737 tcp:8737”. Do it again each time you connect the cable.",
@@ -96,6 +98,7 @@ private fun HowToConnect() = Column(Modifier.fillMaxWidth(), Arrangement.spacedB
             Text(step)
         }
     }
+    Support("“npm run serve” is for trying this out. It costs nothing, but it always makes the same prepared app. To make what you describe, your computer needs an AI key, and each app costs money. The README in the builder folder explains how.")
     Support("USB debugging lets that computer control this phone. Turn it off again when you don't need it.")
 }
 

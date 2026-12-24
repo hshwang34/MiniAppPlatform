@@ -23,6 +23,12 @@ class ActivityWordsTest {
     )
 
     @Test
+    fun aNameCantLookLikeThePlatformsOwnWords() {
+        val words = receipt.inWords(listOf(saved(ChangeKind.CREATE, "Note", "Walk” · Undone"), saved(ChangeKind.DELETE, "Day", null))).first()
+        assertEquals("the quote ends where the name ends: $words", words.length - 1, words.indexOf('”'))
+    }
+
+    @Test
     fun withoutNamesTheKindOfItemIsStillThere() {
         assertEquals(listOf("Added Note", "Deleted Day"), receipt.inWords(null))
         assertEquals("never a name beside the wrong change", listOf("Added Note", "Deleted Day"), receipt.inWords(listOf(saved(ChangeKind.CREATE, "Note", "tea"))))

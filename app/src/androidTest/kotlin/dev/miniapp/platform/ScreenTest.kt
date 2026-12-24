@@ -265,6 +265,44 @@ class ScreenTest {
         waitFor("Nothing saved yet")
     }
 
+    @Test
+    fun aPageThatAddsScreensByItselfCantHoldThePerson() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("again" !in inPage("document.title")) delay(50) }
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    @Test
+    fun aTouchAfterBackMakesTheNextInnerScreenCount() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        scenario!!.onActivity {
+            val page = it.window.decorView.findWebView()!!
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+            }
+        }
+        inPage("document.title = 'inside'; history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        assertTrue("the app is still open", "Save" in pageText())
+        back()
+        waitFor("Nothing saved yet")
+    }
+
     private fun goesBack(): Boolean {
         var can = false
         scenario!!.onActivity { can = it.window.decorView.findWebView()?.canGoBack() == true }

@@ -34,7 +34,6 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import dev.miniapp.core.Inbox
 import dev.miniapp.core.MessageHandler
-import dev.miniapp.platform.PhoneClock
 import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.CompletableDeferred
@@ -75,7 +74,7 @@ class MiniAppPage private constructor(
         .setDomain(host)
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
-    private val history = PageHistory(PhoneClock)
+    private val history = PageHistory()
     private var closed = false
 
     /** True while Android's Back belongs to the app, because it shows an inner screen. */
@@ -90,7 +89,7 @@ class MiniAppPage private constructor(
 
     init {
         WebViewSupport.requireSupported(context)
-        view = WebView(context)
+        view = PersonsWebView(context, history)
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.

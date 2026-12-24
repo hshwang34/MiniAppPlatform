@@ -40,6 +40,7 @@ import dev.miniapp.screens.WordsBox
  *
  * @param about what the words are about, shown in the box.
  * @param tall gives the words a line of their own.
+ * @param canWrite false when nothing more can be sent. What the person has to know about the computer and this phone stays.
  * @param saysLink false where the screen says in another way whether the computer is there.
  */
 @Composable
@@ -55,6 +56,7 @@ internal fun Composer(
     about: (@Composable () -> Unit)? = null,
     tall: Boolean = false,
     saysLink: Boolean = true,
+    canWrite: Boolean = true,
     onSend: () -> Unit,
 ) {
     val resolver = LocalContext.current.contentResolver
@@ -89,6 +91,7 @@ internal fun Composer(
                 SmallButton("Dismiss", onClick = { model.sync.notice.value = null })
             }
         }
+        if (!canWrite) return@Column
         val dictating by dictation.state.collectAsStateWithLifecycle()
         // The microphone is never left on behind another app.
         LifecycleStartEffect(dictation) { onStopOrDispose { dictation.leave() } }

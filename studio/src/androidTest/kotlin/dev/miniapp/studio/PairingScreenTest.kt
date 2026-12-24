@@ -77,6 +77,7 @@ class PairingScreenTest {
         enter("first-ok")
         waitFor("Nothing answers yet.")
         waitFor("Connect this phone to the computer with a USB cable.")
+        for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "always makes the same prepared app")) waitFor(first)
         door.instead = DoorAnswer.SomethingElse
         enter("first-ok")
         waitFor("Something else answered, so your code was not sent.")
