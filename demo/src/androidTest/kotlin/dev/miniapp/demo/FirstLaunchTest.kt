@@ -43,7 +43,7 @@ class FirstLaunchTest {
     }
 
     @Test fun aNewPersonGoesFromTheGalleryToTheirOwnAppInIt() {
-        tap("Look around"); waitFor("Tap one to try it")
+        tap("Look around"); waitFor("Tap one you like")
         rule.runOnUiThread { first.open("plants") }
         waitFor("Put it on my homepage"); tap("Put it on my homepage")
         waitFor("Is something missing?"); waitFor("Who walked the dog today")

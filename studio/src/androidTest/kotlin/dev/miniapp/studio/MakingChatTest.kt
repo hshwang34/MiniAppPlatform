@@ -1,7 +1,11 @@
 package dev.miniapp.studio
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -11,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
@@ -32,7 +37,7 @@ class MakingChatTest {
 
     private var host: StudioHost? = null
 
-    private fun chat(fontScale: Float = 1f, slow: Boolean = false) = StudioHost(compose, fontScale) { folder ->
+    private fun chat(fontScale: Float = 1f, slow: Boolean = false, dark: Boolean = false) = StudioHost(compose, fontScale, dark) { folder ->
         ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, if (slow) 3.seconds else 30.milliseconds, designs = true)
     }.also {
         host = it
@@ -62,6 +67,29 @@ class MakingChatTest {
         val node = hasContentDescription(description, substring = true) and hasClickAction()
         compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(node).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(node).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** No text may keep the black that Compose uses where a screen doesn't say its color. */
+    private fun assertReadableInTheDark(where: String) {
+        val unreadable = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
+            .fetchSemanticsNodes().filter { node ->
+                val found = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(found)
+                found.any { it.layoutInput.style.color.let { color -> color == Color.Unspecified || color == Color.Black } }
+            }
+        assertEquals(where, emptyList<Any>(), unreadable.map { it.config.getOrNull(SemanticsProperties.Text) })
+    }
+
+    @Test
+    fun everyLineCanBeReadInTheDark() = with(chat(dark = true)) {
+        toTheDrawing()
+        assertReadableInTheDark("the talk and the drawing")
+        tap("Finish")
+        waitFor("Shall I build it?")
+        assertReadableInTheDark("the check before building")
+        tap("Build it")
+        waitFor("Approve this app")
+        assertReadableInTheDark("the finished app")
     }
 
     @Test

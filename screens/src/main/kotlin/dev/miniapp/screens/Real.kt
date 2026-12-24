@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
@@ -60,7 +61,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
         if (state.ready.isNotEmpty()) {
             if (looking) Section("Ready to try")
             state.ready.forEachIndexed { i, app ->
-                PictureCard(app.name, if (app.onHome) "On your homepage" else app.words?.let { "“$it”" } ?: "Ready to try", { actions.open(app.id) }, height = if (i == 0 && !looking) 260.dp else 180.dp) { art(app.id) }
+                PictureCard(app.name, if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = if (i == 0 && !looking) 260.dp else 180.dp) { art(app.id) }
             }
         }
         if (state.ideas.isNotEmpty()) {
@@ -157,12 +158,30 @@ fun Tally(count: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/** An app's name in place of a picture. A picture has to come from the app itself, and none can give one yet. */
+/**
+ * The sentence an app was made from, in place of a picture. A picture has to come from the app itself, and none can
+ * give one yet. An app whose sentence isn't known shows its name.
+ *
+ * @param named for places that don't already say the name below.
+ */
 @Composable
-fun Cover(name: String) = BoxWithConstraints(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet), Alignment.BottomStart) {
+fun Cover(name: String, words: String?, named: Boolean) = BoxWithConstraints(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet)) {
     val small = maxWidth < 180.dp
-    Text(
-        name, Modifier.padding(if (small) Space.M.dp else Space.L.dp).clearAndSetSemantics { }, LocalPlatformColors.current.ink,
-        style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineLarge,
-    )
+    val sentence = words?.let(::firstSentence).orEmpty()
+    val type = MaterialTheme.typography
+    val ink = LocalPlatformColors.current.ink
+    Column(Modifier.fillMaxSize().padding(if (small) Space.M.dp else Space.L.dp).clearAndSetSemantics { }) {
+        // It gives way when there is little room, so the name is never cut.
+        Box(Modifier.weight(1f)) {
+            if (sentence.isNotEmpty()) Text("“$sentence”", color = ink, style = if (small) type.bodySmall else type.headlineSmall, overflow = TextOverflow.Ellipsis)
+        }
+        if (named || sentence.isEmpty()) Text(name, color = ink, style = if (small) type.titleMedium else type.headlineLarge)
+    }
 }
+
+/** What someone wrote can be long, and its first sentence says what the app is. */
+fun firstSentence(words: String): String = words.trim().split(Regex("(?<=[.!?])\\s+"), limit = 2).first()
+
+/** An app doesn't have to give its tools a title. `add_book` reads as "Add book" then. */
+fun toolWords(label: String): String =
+    if (label.matches(Regex("[a-z][a-z0-9_]*"))) label.replace('_', ' ').trim().replaceFirstChar(Char::uppercase) else label

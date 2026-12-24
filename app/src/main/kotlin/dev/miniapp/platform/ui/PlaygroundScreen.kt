@@ -53,11 +53,11 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
     }
 }
 
-/** An idea's drawing, or the name of an app that is ready. */
+/** An idea's drawing, or the sentence of an app that is ready. */
 @Composable
 internal fun PlaygroundArt(id: String, ready: List<ReadyApp>) {
     val idea = IDEAS.find { it.idea.id == id }
-    if (idea != null) DesignArt(idea.design) else Cover(ready.find { it.id == id }?.name.orEmpty())
+    if (idea != null) DesignArt(idea.design) else ready.find { it.id == id }?.let { Cover(it.name, it.words, named = false) }
 }
 
 @Composable

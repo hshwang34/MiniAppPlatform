@@ -120,7 +120,7 @@ class PlaygroundTest {
         launch()
         waitFor("Every app starts as a sentence")
         click("Look around")
-        waitFor("Tap one to try it")
+        waitFor("Tap one you like")
         // It drifts, so it is opened as a screen reader would.
         compose.onNode(hasContentDescription("$name, ready to try", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
         waitFor("Nothing you do here is kept.")

@@ -130,7 +130,7 @@ fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?
                 model.gallery,
             ) { id, _ ->
                 val idea = IDEAS.find { it.idea.id == id }
-                if (idea != null) DesignArt(idea.design) else Cover(state.pieces.find { it.id == id }?.name.orEmpty())
+                if (idea != null) DesignArt(idea.design) else state.pieces.find { it.id == id }?.let { Cover(it.name, it.words, named = true) }
             }
         }
     }

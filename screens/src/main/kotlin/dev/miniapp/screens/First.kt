@@ -178,7 +178,7 @@ private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
     var text by rememberSaveable { mutableStateOf("") }
     // Ideas come once the person starts to say something, so the gallery has more room before that.
     var asked by rememberSaveable { mutableStateOf(false) }
-    Say(if (state.added) "Is something missing?" else "Tap one to try it")
+    Say(if (state.added) "Is something missing?" else "Tap one you like")
     Soft(if (state.added) "Say what you'd want your phone to help with." else "Or look for something you need.")
     SearchBox(
         text, { text = it }, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background,

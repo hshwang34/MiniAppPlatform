@@ -1,6 +1,7 @@
 package dev.miniapp.studio
 
 import dev.miniapp.screens.Place
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -16,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -146,6 +148,7 @@ class SystemAnswers : ActivityResultRegistryOwner {
 class StudioHost(
     private val compose: AndroidComposeTestRule<*, ComponentActivity>,
     private val fontScale: Float = 1f,
+    private val dark: Boolean = false,
     private val pair: ((BuilderConnection) -> Pairing)? = null,
     private val connect: (File) -> BuilderConnection? = { folder ->
         ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, 30.milliseconds)
@@ -175,6 +178,9 @@ class StudioHost(
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, fontScale),
+            LocalConfiguration provides Configuration(LocalConfiguration.current).apply {
+                if (dark) uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES
+            },
             LocalActivityResultRegistryOwner provides system,
         ) {
             PlatformTheme {

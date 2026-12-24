@@ -35,6 +35,7 @@ import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.screens.toolWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -131,7 +132,7 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
     if (manifest.offeredTools.isNotEmpty()) Part("What the assistant could do, if you allow it") {
         // The app's own tools first. The platform's basic ones are the same for every app.
         for (tool in manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }) {
-            Text(visibleText(tool.label) + if (tool.readOnly) "" else " (changes what you saved)")
+            Text(visibleText(toolWords(tool.label)) + if (tool.readOnly) "" else " (changes what you saved)")
         }
         if (plan.replaces == null) Support("The assistant's access starts off.")
     }

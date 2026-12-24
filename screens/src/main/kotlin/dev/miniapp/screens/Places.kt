@@ -143,6 +143,16 @@ fun SideBySide(modifier: Modifier = Modifier, first: @Composable (Modifier) -> U
     }
 }
 
+/** What happened, and a small button for it at the end of the line, or below it when the text is large. */
+@Composable
+fun TextAndAction(modifier: Modifier = Modifier, action: (@Composable () -> Unit)?, text: @Composable ColumnScope.() -> Unit) {
+    if (LocalDensity.current.fontScale >= LARGE_TEXT) Column(modifier, Arrangement.spacedBy(Space.XS.dp)) { text(); action?.invoke() }
+    else Row(modifier, Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XS.dp), content = text)
+        action?.invoke()
+    }
+}
+
 /** Things of one kind on one card, with a thin line between them. */
 @Composable
 fun <T> Rows(items: List<T>, modifier: Modifier = Modifier, row: @Composable ColumnScope.(T) -> Unit) = Surface(

@@ -54,6 +54,7 @@ import dev.miniapp.screens.Rows
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.SmallPicture
 import dev.miniapp.screens.draftFrame
+import dev.miniapp.screens.toolWords
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
@@ -318,7 +319,7 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
     )
     PlainList(
         "What the assistant could do, if you allow it",
-        event.tools.map { "${it.title}. ${if (it.changes) "You approve each change." else "Only reads."}" },
+        event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
     )
     if (event.resetsAccess) Text("Installing it would turn off the assistant's access, because the app changed.")
     Support("This is the builder's description. Before anything is installed, the platform checks the app itself.")
@@ -412,7 +413,8 @@ internal fun Loaded(
     Box(modifier, Alignment.Center) {
         val image = result?.getOrNull()
         when {
-            image != null -> Image(image, description, Modifier.fillMaxSize(), contentScale = scale)
+            // What is cut off is at the bottom, because an app says at the top what it is.
+            image != null -> Image(image, description, Modifier.fillMaxSize(), if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale)
             result != null && description != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
         }
     }

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -63,27 +64,30 @@ fun Frame(
     actions: (@Composable RowScope.() -> Unit)? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
-) = Column(
-    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-        // What scrolls goes on under the floating bar.
-        .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else WindowInsets.safeDrawing),
-) {
-    // A screen that starts with its own words needs no empty row above them.
-    if (title.isEmpty() && onBack == null && actions == null) Spacer(Modifier.height(Space.M.dp))
-    else Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Space.L.dp, vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
-        if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
-        if (title.isEmpty()) Spacer(Modifier.weight(1f)) else Heading(
-            title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp),
-            if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
+) = CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+    // It paints the background, so it also says which color can be read on it. Text would be black in dark mode.
+    Column(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            // What scrolls goes on under the floating bar.
+            .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else WindowInsets.safeDrawing),
+    ) {
+        // A screen that starts with its own words needs no empty row above them.
+        if (title.isEmpty() && onBack == null && actions == null) Spacer(Modifier.height(Space.M.dp))
+        else Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Space.L.dp, vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
+            if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
+            if (title.isEmpty()) Spacer(Modifier.weight(1f)) else Heading(
+                title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp),
+                if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
+            )
+            actions?.invoke(this)
+        }
+        val under = if (bar) barHeight() + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+        CompositionLocalProvider(LocalUnderBar provides under) { Column(Modifier.weight(1f).fillMaxWidth(), content = content) }
+        if (bottom != null) Column(
+            Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
+            content = bottom,
         )
-        actions?.invoke(this)
     }
-    val under = if (bar) barHeight() + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
-    CompositionLocalProvider(LocalUnderBar provides under) { Column(Modifier.weight(1f).fillMaxWidth(), content = content) }
-    if (bottom != null) Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
-        content = bottom,
-    )
 }
 
 /** Content that scrolls between the title and the bottom. */

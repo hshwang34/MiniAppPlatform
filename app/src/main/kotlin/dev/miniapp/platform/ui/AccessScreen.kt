@@ -129,7 +129,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 HorizontalDivider()
                 Choice(
                     "Can make changes",
-                    "They are saved at once, deletions included. You can undo them, and Activity lists them. " +
+                    "They are saved at once, deletions too. You can undo them in Activity. " +
                         "To change or delete what is saved, it also has to read.",
                     current.assistant.change,
                 ) { on ->
