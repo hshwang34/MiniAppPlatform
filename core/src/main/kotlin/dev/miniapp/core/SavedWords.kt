@@ -124,7 +124,7 @@ internal fun RecordChange.name(type: DataType?): String? {
  */
 fun quoted(text: String): String = "“" + text.replace(quoteMarks, "’") + "”"
 
-private const val DOUBLE = "\"“”„‟″‴‶〝〞〟＂❝❞ʺ˝״"
+private const val DOUBLE = "\"“”„‟″‴⁗‶〝〞〟〃＂❝❞🙶🙷🙸ʺˮ˝״⹂"
 private const val SINGLE = "'‘’‚‛′‵`´ʹʼ＇❛❜"
 private val quoteMarks = Regex("[$SINGLE]*[$DOUBLE][$SINGLE$DOUBLE]*|[$SINGLE]{2,}")
 
