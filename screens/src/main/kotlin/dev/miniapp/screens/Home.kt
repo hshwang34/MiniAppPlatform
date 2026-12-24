@@ -1,5 +1,10 @@
 package dev.miniapp.screens
 
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Density
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
@@ -87,6 +92,10 @@ data class HomeState(
     val invite: Boolean = false,
     /** What matters now, in one sentence. The words between two stars stand out. */
     val lead: String = "",
+    /** The tile that a screen reader's action has just changed. Its new place is told. */
+    val moved: String? = null,
+    /** What is told above the tiles. When it changes, the screen goes back to the top. */
+    val told: Any? = null,
 )
 
 class HomeActions(
@@ -110,6 +119,8 @@ class HomeActions(
 fun HomeScreen(
     state: HomeState,
     actions: HomeActions,
+    /** Messages above the tiles. */
+    top: @Composable ColumnScope.() -> Unit = {},
     /** Lets a tile grow into its app when it opens. */
     tileMotion: @Composable (id: String) -> Modifier = { Modifier },
     widget: @Composable (id: String, wide: Boolean) -> Unit,
@@ -117,29 +128,37 @@ fun HomeScreen(
     val tiles = state.tiles
     val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
     BackHandler(state.arranging, actions.done)
+    val density = LocalDensity.current
+    var across by remember { mutableIntStateOf(2) }
+    // With one tile in a row, both sizes look the same.
+    val canResize = across > 1
     Frame(
         "",
         actions = {
             if (!state.arranging) {
                 if ((tiles?.size ?: 0) > 1) Tool(R.drawable.ic_arrange, "Arrange") { actions.arrange(null) }
-                Tool(R.drawable.ic_activity, "Recent changes", actions.history)
+                Tool(R.drawable.ic_activity, "Activity", actions.history)
             }
         },
-        bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize = !largeText) }) else null,
+        bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize) }) else null,
         bar = !state.arranging,
     ) {
         val scroll = rememberScrollState()
         // A new app is last. It is in view before its drawing arrives from the screen where it was made.
         val new = state.show != null && tiles?.lastOrNull()?.id == state.show
         LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
+        LaunchedEffect(state.told) { if (state.told != null) scroll.animateScrollTo(0) }
+        // Outside what scrolls, so it is told wherever the tile is.
+        state.whereabouts(state.moved, canResize)?.let { Text(it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall) }
         Scrolling(state = scroll) {
             if (tiles?.isEmpty() == true) EmptyBoard(actions) else Lead(state.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
+            top()
             val invite = state.invite && !state.arranging && !tiles.isNullOrEmpty()
-            if (tiles != null) Board(if (invite) tiles + INVITE else tiles, oneColumn = largeText) { tile, modifier ->
+            if (tiles != null) Board(if (invite) tiles + INVITE else tiles, Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
                 if (tile === INVITE) return@Board Invite(modifier, actions.make)
                 val place = tiles.indexOf(tile)
                 Tile(
-                    tile, modifier.then(tileMotion(tile.id)), largeText,
+                    tile, place, modifier.then(tileMotion(tile.id)), largeText,
                     show = tile.id == state.show && !new,
                     selected = if (state.arranging) tile.id == state.selected else null,
                     actions = actions,
@@ -147,13 +166,20 @@ fun HomeScreen(
                         add("What the assistant may do" to { actions.access(tile.id) })
                         if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
                         if (place < tiles.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
-                        if (!largeText) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
+                        if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
                     },
                     widget = { widget(tile.id, tile.wide || largeText) },
                 )
             }
         }
     }
+}
+
+/** Where a tile is now, for the bar and for a screen reader. */
+private fun HomeState.whereabouts(id: String?, withSize: Boolean): String? {
+    val place = tiles.orEmpty().indexOfFirst { it.id == id }
+    val tile = tiles.orEmpty().getOrNull(place) ?: return null
+    return "${tile.name}, ${place + 1} of ${tiles?.size}" + if (withSize) (if (tile.wide) ", wide" else ", small") else ""
 }
 
 private val INVITE = HomeTile("invite", "", "")
@@ -175,34 +201,49 @@ private fun EmptyBoard(actions: HomeActions) {
         Arrangement.spacedBy(Space.S.dp),
     ) {
         Lead("Nothing here yet")
-        Text("Find an app someone made, or describe your own. It takes its place here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Find an app to try, or describe your own. It takes its place here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         MainButton("Look around", actions.discover, Modifier.padding(top = Space.L.dp))
         QuietButton("Make an app", actions.make, Modifier.padding(top = Space.XS.dp))
     }
 }
 
-/** Two small tiles in a row, or one wide one. Each is as high as the highest in its row. Tiles glide to a new place. */
+/** The narrowest a small tile gets while another fits beside it. */
+private val SMALL_TILE = 150.dp
+
+/** As many small tiles side by side as fit. Large text needs the whole width, whatever size was chosen. */
+private fun Density.tilesAcross(width: Int): Int {
+    if (fontScale >= LARGE_TEXT) return 1
+    val gap = Space.M.dp.roundToPx()
+    return ((width + gap) / (SMALL_TILE.roundToPx() + gap)).coerceAtLeast(1)
+}
+
+/** Rows of small tiles. A wide one takes the place of two, and no tile moves up into a gap. Each is as high as the highest in its row. Tiles glide to a new place. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Board(tiles: List<HomeTile>, oneColumn: Boolean, tile: @Composable (HomeTile, Modifier) -> Unit) =
+private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (HomeTile, Modifier) -> Unit) =
     LookaheadScope {
-        Layout({ for (item in tiles) key(item.id) { tile(item, Modifier.animateBounds(this@LookaheadScope)) } }, Modifier.fillMaxWidth()) { parts, space ->
+        Layout({ for (item in tiles) key(item.id) { tile(item, Modifier.animateBounds(this@LookaheadScope)) } }, modifier.fillMaxWidth()) { parts, space ->
             val gap = Space.M.dp.roundToPx()
             val full = space.maxWidth
             val placed = mutableListOf<Triple<Placeable, Int, Int>>()
             var y = 0
             var next = 0
+            val across = tilesAcross(full)
+            val small = (full - gap * (across - 1)) / across
+            fun places(item: HomeTile) = if (item.wide) minOf(2, across) else 1
             while (next < tiles.size) {
-                val alone = oneColumn || tiles[next].wide
-                val pair = !alone && next + 1 < tiles.size && !tiles[next + 1].wide
-                val width = if (alone) full else (full - gap) / 2
-                val row = parts.subList(next, next + if (pair) 2 else 1)
-                val height = row.maxOf { it.minIntrinsicHeight(width) }
-                row.forEachIndexed { i, part ->
-                    placed += Triple(part.measure(Constraints.fixed(width, height)), i * (width + gap), y)
+                var free = across
+                var end = next
+                while (end < tiles.size && places(tiles[end]) <= free) free -= places(tiles[end++])
+                val row = (next until end).map { parts[it] to places(tiles[it]).let { n -> if (n == across) full else small * n + gap * (n - 1) } }
+                val height = row.maxOf { (part, width) -> part.minIntrinsicHeight(width) }
+                var x = 0
+                for ((part, width) in row) {
+                    placed += Triple(part.measure(Constraints.fixed(width, height)), x, y)
+                    x += width + gap
                 }
                 y += height + gap
-                next += row.size
+                next = end
             }
             layout(full, (y - gap).coerceAtLeast(0)) { for ((part, x, top) in placed) part.placeRelative(x, top) }
         }
@@ -211,6 +252,7 @@ private fun Board(tiles: List<HomeTile>, oneColumn: Boolean, tile: @Composable (
 @Composable
 private fun Tile(
     tile: HomeTile,
+    place: Int,
     modifier: Modifier,
     largeText: Boolean,
     show: Boolean,
@@ -222,7 +264,7 @@ private fun Tile(
     val colors = LocalPlatformColors.current
     val draft = tile.status == TileStatus.DRAFT
     val view = remember { BringIntoViewRequester() }
-    LaunchedEffect(show, selected, tile.wide) { if (show || selected == true) view.bringIntoView() }
+    LaunchedEffect(show, selected, tile.wide, place) { if (show || selected == true) view.bringIntoView() }
     val shape = MaterialTheme.shapes.large
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
@@ -293,7 +335,7 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
     val place = tiles.indexOfFirst { it.id == state.selected }
     val tile = tiles.getOrNull(place)
     Text(
-        if (tile == null) "Tap a tile to move or resize it." else "${tile.name}, ${place + 1} of ${tiles.size}",
+        state.whereabouts(state.selected, canResize) ?: "Tap a tile to move or resize it.",
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         style = MaterialTheme.typography.titleSmall,
     )
@@ -303,6 +345,8 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
             SmallButton("Later", { actions.move(tile.id, 1) }, enabled = place < tiles.lastIndex)
             if (canResize) SmallButton(if (tile.wide) "Small" else "Wide", { actions.resize(tile.id, !tile.wide) })
         }
+        // Without opening the app, so that access can be turned off without running it.
+        if (tile != null) SmallButton("Access", { actions.access(tile.id) }, "Access for ${tile.name}")
         if (state.canUndoStep) SmallButton("Undo", actions.undoStep)
     }
     MainButton("Done", actions.done)

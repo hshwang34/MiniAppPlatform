@@ -1,5 +1,12 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Design
+import dev.miniapp.screens.PAINTS
+import dev.miniapp.screens.PAPER
+import dev.miniapp.screens.groundOf
+import dev.miniapp.screens.DesignArt
 import dev.miniapp.screens.MainLook
 import android.content.res.Configuration
 import android.os.Bundle

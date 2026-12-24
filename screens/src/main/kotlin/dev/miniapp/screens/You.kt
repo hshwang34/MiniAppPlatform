@@ -150,7 +150,7 @@ fun YouScreen(state: YouState, actions: YouActions, badge: @Composable () -> Uni
 
 /** One number is large, with its week under it. The others are a tap away. The strokes change height in place. */
 @Composable
-private fun Measures(measures: List<Measure>, modifier: Modifier = Modifier) {
+internal fun Measures(measures: List<Measure>, modifier: Modifier = Modifier) {
     var at by rememberSaveable { mutableIntStateOf(0) }
     val chosen = measures[at.coerceAtMost(measures.lastIndex)]
     Column(modifier.fillMaxWidth()) {

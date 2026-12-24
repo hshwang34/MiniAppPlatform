@@ -1,0 +1,168 @@
+package dev.miniapp.screens
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.dp
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.MainButton
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
+
+/*
+ * Screens for what is really on the phone. They have no place for other people, downloads or shared apps, because
+ * none of that exists yet.
+ */
+
+/**
+ * An app that can be tried now.
+ *
+ * @param words the sentence it was made from, if it is known.
+ */
+data class ReadyApp(val id: String, val name: String, val words: String?, val onHome: Boolean)
+
+/** Something that nobody has made. It is always a blue drawing, so nobody takes it for an app. */
+data class Idea(val id: String, val name: String, val words: String)
+
+data class BrowseState(val query: String, val ready: List<ReadyApp>, val ideas: List<Idea>)
+
+class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /** Starts making an app from these words. */ val make: (String) -> Unit)
+
+/** The Playground while everything in it is on the phone. */
+@Composable
+fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame("Playground", bar = true) {
+    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
+    val looking = state.query.isNotBlank()
+    Scrolling {
+        if (looking) {
+            val found = state.ready.size + state.ideas.size
+            Lead(if (found == 0) "Nothing here fits yet" else if (found == 1) "*This one* could fit" else "*$found* could fit")
+            MainButton("Make it", { actions.make(state.query.trim()) }, Modifier.padding(top = Space.L.dp))
+        }
+        if (state.ready.isNotEmpty()) {
+            if (looking) Section("Ready to try")
+            state.ready.forEachIndexed { i, app ->
+                PictureCard(app.name, if (app.onHome) "On your homepage" else app.words?.let { "“$it”" } ?: "Ready to try", { actions.open(app.id) }, height = if (i == 0 && !looking) 260.dp else 180.dp) { art(app.id) }
+            }
+        }
+        if (state.ideas.isNotEmpty()) {
+            Section("Ideas to make")
+            Support("Nobody has made these yet. Pick one, and it becomes yours.", Modifier.padding(bottom = Space.L.dp))
+            val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) 1 else 2
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp)) {
+                repeat(columns) { column ->
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
+                        state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
+                            Column(Modifier.tappable("Make it") { actions.make(idea.words) }) {
+                                Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
+                                Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
+                                Support("“${idea.words}”")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app. */
+@Composable
+fun TryScreen(name: String, onHome: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, app: @Composable () -> Unit) = Frame(
+    name, onBack,
+    bottom = {
+        ProblemCard(problem, onDismiss)
+        Support(if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept.", Modifier.padding(bottom = Space.S.dp))
+        if (onHome) MainButton("Open yours", onOpen) else MainButton("Add to my homepage", onAdd, enabled = ready)
+    },
+) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
+
+/** @param access what the assistant may do with it now. */
+data class MineApp(val id: String, val name: String, val access: String)
+
+data class MineState(val measures: List<Measure>, val apps: List<MineApp>)
+
+class MineActions(
+    val history: () -> Unit, val access: (String) -> Unit,
+    /** Both are for testing, until apps come from other places and the assistant can be spoken to. */
+    val install: () -> Unit, val command: () -> Unit,
+)
+
+/** What the person and the assistant did this week, and what the assistant may do. There is no account yet. */
+@Composable
+fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Unit = {}) = Frame("", bar = true) {
+    Scrolling {
+        top()
+        if (state.measures.isEmpty()) Lead("No changes this week") else Measures(state.measures)
+        QuietButton("See every change", actions.history, Modifier.padding(top = Space.XL.dp))
+        if (state.apps.isNotEmpty()) {
+            Section("What the assistant may do")
+            Rows(state.apps) { app ->
+                Column(Modifier.fillMaxWidth().tappable("Change") { actions.access(app.id) }) {
+                    Text(app.name, style = MaterialTheme.typography.titleSmall)
+                    Support(app.access)
+                }
+            }
+        }
+        Section("For testing")
+        Rows(listOf(Triple("Install a mini-app", "From a .miniapp file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))) { (title, line, act) ->
+            Column(Modifier.fillMaxWidth().tappable(onClick = act)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Support(line)
+            }
+        }
+    }
+}
+
+/**
+ * A pencil stroke for each saved thing, in groups of five. It is what the platform itself knows about an app, so it
+ * is there for every app and never made up. The number is in words below it.
+ */
+@Composable
+fun Tally(count: Int, modifier: Modifier = Modifier) {
+    val colors = LocalPlatformColors.current
+    Canvas(modifier.fillMaxSize().padding(Space.L.dp).clearAndSetSemantics { }) {
+        val step = 9.dp.toPx()
+        val group = 5 * step + 9.dp.toPx()
+        val tall = 26.dp.toPx()
+        val line = tall + 10.dp.toPx()
+        val lean = 3.dp.toPx()
+        val across = ((size.width + 9.dp.toPx()) / group).toInt().coerceAtLeast(1)
+        val rows = ((size.height + 10.dp.toPx()) / line).toInt().coerceAtLeast(1)
+        // With nothing saved, the first five places are still open.
+        val drawn = if (count == 0) 5 else minOf(count, across * rows * 5)
+        for (i in 0 until drawn) {
+            val x = i / 5 % across * group + i % 5 * step + 2.dp.toPx()
+            val y = i / 5 / across * line
+            drawLine(if (count == 0) colors.line else colors.ink, Offset(x, y + tall), Offset(x + lean, y), 2.5.dp.toPx(), StrokeCap.Round)
+        }
+    }
+}
+
+/** An app's name in place of a picture. A picture has to come from the app itself, and none can give one yet. */
+@Composable
+fun Cover(name: String) = BoxWithConstraints(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet), Alignment.BottomStart) {
+    val small = maxWidth < 180.dp
+    Text(
+        name, Modifier.padding(if (small) Space.M.dp else Space.L.dp).clearAndSetSemantics { }, LocalPlatformColors.current.ink,
+        style = if (small) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineLarge,
+    )
+}

@@ -128,12 +128,12 @@ fun Tool(@DrawableRes icon: Int, description: String, onClick: () -> Unit) = Sur
 
 /** What is chosen is ink, so a choice never depends on color. */
 @Composable
-fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
+fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalPlatformColors.current
     val ground by animateColorAsState(if (selected) colors.ink else quiet(), tween(MotionMillis.TAP), label = "ground")
     val ink by animateColorAsState(if (selected) colors.sheet else colors.ink, tween(MotionMillis.TAP), label = "ink")
     Box(
-        Modifier.clip(MaterialTheme.shapes.small).selectable(selected, role = Role.RadioButton, onClick = onClick).background(ground)
+        Modifier.clip(MaterialTheme.shapes.small).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).background(ground)
             .heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp), Alignment.Center,
     ) { Text(text, color = ink, style = MaterialTheme.typography.titleSmall) }
 }

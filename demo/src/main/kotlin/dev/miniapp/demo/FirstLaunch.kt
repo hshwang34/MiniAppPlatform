@@ -1,5 +1,8 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Stand
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -42,7 +45,7 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
 
     val parts = 6
     val part get() = when (demo.screen) {
-        Screen.First -> when (step) { FirstStep.ARRIVE -> 1; FirstStep.LOOK, FirstStep.FITS -> 2; FirstStep.GAP -> 3; FirstStep.JOIN -> 6 }
+        Screen.First -> when (step) { FirstStep.ARRIVE -> 1; FirstStep.LOOK, FirstStep.FITS, FirstStep.IDEA -> 2; FirstStep.GAP -> 3; FirstStep.JOIN -> 6 }
         is Screen.Try -> 2
         is Screen.Work -> 4
         is Screen.Use, is Screen.Ask -> 5

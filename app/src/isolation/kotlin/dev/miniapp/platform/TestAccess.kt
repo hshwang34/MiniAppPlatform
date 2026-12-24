@@ -1,5 +1,7 @@
 package dev.miniapp.platform
 
+import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.playground.Trials
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -14,4 +16,6 @@ interface TestAccess {
     fun gateway(): Gateway
     fun door(): AssistantDoor
     fun database(): PlatformDatabase
+    fun readyApps(): ReadyApps
+    fun trials(): Trials
 }

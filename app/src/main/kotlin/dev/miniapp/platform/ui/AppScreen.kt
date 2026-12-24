@@ -27,49 +27,57 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.ScreenBridge
-import dev.miniapp.design.IconAction
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Space
-import dev.miniapp.platform.R
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.web.MiniAppPage
+import dev.miniapp.screens.AppScreen as AppFrame
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 
-class OpenApp(val session: AppSession, val page: MiniAppPage)
+/** @param close ends the session, and whatever else was made for this page. */
+class OpenApp(val session: AppSession, val page: MiniAppPage, val close: () -> Unit)
 
-@HiltViewModel
-class AppViewModel @Inject constructor(
-    private val gateway: Gateway,
-    private val files: DiskAppFiles,
-) : PlatformViewModel() {
+/** Runs one mini-app's page on a screen. */
+abstract class PageViewModel : PlatformViewModel() {
     val open = MutableStateFlow<OpenApp?>(null)
     val stopped = MutableStateFlow<String?>(null)
 
     private var opening: Job? = null
 
-    fun open(appId: String, activity: Context) {
+    /** @param profile the browser profile, and [host] the web origin. Neither may be shared with another app. */
+    class Prepared(val session: AppSession, val folder: File, val profile: String, val host: String, val close: () -> Unit)
+
+    protected abstract suspend fun prepare(id: String): Prepared
+
+    fun open(id: String, activity: Context) {
         close()
         stopped.value = null
         dismissProblem()
-        opening = attempt { start(appId, activity) }
+        opening = attempt { start(id, activity) }
     }
 
-    private suspend fun start(appId: String, activity: Context) {
-        val session = gateway.openScreen(appId)
-        val page = MiniAppPage.open(
-            context = activity,
-            appId = appId,
-            folder = files.folder(session.app),
-            hostLabel = appId,
-            handler = ScreenBridge(session),
-            onStopped = {
-                close()
-                stopped.value = it
-            },
-        )
-        open.value = OpenApp(session, page)
+    private suspend fun start(id: String, activity: Context) {
+        val app = prepare(id)
+        val page = try {
+            MiniAppPage.open(
+                context = activity,
+                appId = app.profile,
+                folder = app.folder,
+                hostLabel = app.host,
+                handler = ScreenBridge(app.session),
+                onStopped = {
+                    close()
+                    stopped.value = it
+                },
+            )
+        } catch (e: Throwable) {
+            app.close()
+            throw e
+        }
+        open.value = OpenApp(app.session, page, app.close)
         page.load()
     }
 
@@ -77,43 +85,52 @@ class AppViewModel @Inject constructor(
         opening?.cancel()
         val app = open.value ?: return
         open.value = null
-        app.session.close()
+        app.close()
         app.page.close()
     }
 
     override fun onCleared() = close()
 }
 
+@HiltViewModel
+class AppViewModel @Inject constructor(
+    private val gateway: Gateway,
+    private val files: DiskAppFiles,
+) : PageViewModel() {
+    override suspend fun prepare(id: String): Prepared {
+        val session = gateway.openScreen(id)
+        return Prepared(session, files.folder(session.app), profile = id, host = id, session::close)
+    }
+}
+
+/** The app's page, or what went wrong with it. */
 @Composable
-fun AppScreen(appId: String, navigation: NavController, model: AppViewModel = hiltViewModel()) {
+internal fun Page(model: PageViewModel, id: String) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
     val activity = LocalContext.current
 
     // The page belongs to the activity's context, so it lives only as long as this screen.
-    LaunchedEffect(appId) { model.open(appId, activity) }
-    DisposableEffect(appId) { onDispose(model::close) }
+    LaunchedEffect(id) { model.open(id, activity) }
+    DisposableEffect(id) { onDispose(model::close) }
 
-    PlatformScaffold(
-        title = open?.session?.app?.name.orEmpty(),
-        navigation = navigation,
-        actions = {
-            val name = open?.session?.app?.name ?: "this mini-app"
-            IconAction(R.drawable.ic_access, "Access for $name") { navigation.open(AccessRoute(appId)) }
-        },
-    ) { padding ->
-        val app = open
-        val message = stopped ?: problem
-        when {
-            message != null -> Column(Modifier.padding(padding), Arrangement.spacedBy(Space.L.dp)) {
-                Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                MainButton("Try again", onClick = { model.open(appId, activity) })
-            }
-            app == null -> CircularProgressIndicator(
-                Modifier.padding(padding).semantics { contentDescription = "Opening" },
-            )
-            else -> key(app) { AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize()) }
+    val app = open
+    val message = stopped ?: problem
+    when {
+        message != null -> Column(Modifier.padding(Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
+            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            MainButton("Try again", onClick = { model.open(id, activity) })
         }
+        app == null -> CircularProgressIndicator(
+            Modifier.padding(Space.L.dp).semantics { contentDescription = "Opening" },
+        )
+        else -> key(app) { AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize()) }
     }
+}
+
+@Composable
+fun AppScreen(appId: String, navigation: NavController, model: AppViewModel = hiltViewModel()) {
+    val open by model.open.collectAsStateWithLifecycle()
+    AppFrame(open?.session?.app?.name.orEmpty(), navigation::back, { navigation.open(AccessRoute(appId)) }) { Page(model, appId) }
 }

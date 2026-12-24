@@ -65,6 +65,7 @@ enum class FirstStep {
     /** Apps drift by, and their sentences are written. */ ARRIVE,
     /** The person tries apps, or says what is missing. */ LOOK,
     /** An app that may be what they said comes forward. */ FITS,
+    /** Something that nobody has made yet comes forward. */ IDEA,
     /** Nothing fits. The gallery opens a space with their words in it. */ GAP,
     /** Their own app joins the gallery. */ JOIN,
 }
@@ -89,7 +90,7 @@ class FirstActions(
 
 /** How far the person has come, and the way out. It stays above every step. */
 @Composable
-fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
+fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
     val colors = LocalPlatformColors.current
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
@@ -103,7 +104,7 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
             }
         }
         // Without a frame, so it stays quiet next to what the step is about.
-        TextButton(onSkip, Modifier.heightIn(min = Size.TOUCH.dp)) { Text("Skip", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall) }
+        TextButton(onSkip, Modifier.heightIn(min = Size.TOUCH.dp)) { Text(out, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall) }
     }
 }
 
@@ -111,7 +112,7 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
 fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState, art: @Composable (String, Boolean) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var covered by remember { mutableIntStateOf(0) }
-        val focus = when (state.step) { FirstStep.FITS -> state.near?.id; FirstStep.JOIN -> state.mine.takeIf { state.checking }; else -> null }
+        val focus = when (state.step) { FirstStep.FITS, FirstStep.IDEA -> state.near?.id; FirstStep.JOIN -> state.mine.takeIf { state.checking }; else -> null }
         Gallery(
             state.pieces, gallery, focus, state.words.takeIf { state.step == FirstStep.GAP }, if (state.checking) setOfNotNull(state.mine) else emptySet(), covered,
             actions.open, art = art,
@@ -127,15 +128,20 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.L.dp).padding(top = Space.XL.dp, bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                     when (step) {
                         FirstStep.ARRIVE -> {
-                            Say("Every app here started as a sentence")
+                            Say("Every app starts as a sentence")
                             Sentences(gallery)
                             MainButton("Look around", actions.look)
                         }
                         FirstStep.LOOK -> Look(state, actions)
                         FirstStep.FITS -> state.near?.let { near ->
                             Say("${near.name} might fit")
-                            Soft("${near.maker} asked for: “${near.words}”")
+                            Soft(if (near.words.isEmpty()) "You can try it now." else if (near.maker == null) "It was made from this: “${near.words}”" else "${near.maker} asked for: “${near.words}”")
                             Choices("Try it", { actions.open(near.id) }, "Not quite it. Make my own", actions.own)
+                        }
+                        FirstStep.IDEA -> state.near?.let { near ->
+                            Say("${near.name} is only an idea")
+                            Soft("“${near.words}” You can have it made, and change anything about it.")
+                            Choices("Make it", actions.make, "Keep looking", actions.look)
                         }
                         FirstStep.GAP -> {
                             // Something close exists, so only the first of these would be untrue.

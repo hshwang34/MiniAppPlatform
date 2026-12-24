@@ -13,8 +13,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Keeps verified web files in the platform's private storage, one folder per app revision. */
-class DiskAppFiles @Inject constructor(@ApplicationContext context: Context) : AppFiles {
-    private val root = File(context.filesDir, "miniapps")
+class DiskAppFiles(private val root: File) : AppFiles {
+    @Inject constructor(@ApplicationContext context: Context) : this(File(context.filesDir, "miniapps"))
 
     fun folder(app: InstalledApp) = File(File(root, app.appId), app.revision)
 

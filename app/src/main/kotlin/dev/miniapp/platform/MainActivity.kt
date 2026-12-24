@@ -10,6 +10,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.platform.ui.ActivityRoute
 import dev.miniapp.platform.ui.AppRoute
 import dev.miniapp.platform.ui.PlatformUi
+import dev.miniapp.platform.ui.routeOf
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @AndroidEntryPoint
@@ -35,5 +36,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun requestedScreen(intent: Intent): Any? =
-        if (Shortcuts.asksForActivity(intent)) ActivityRoute else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
+        if (Shortcuts.asksForActivity(intent)) ActivityRoute
+        // Any app can ask for this too. It only opens one of the platform's own places.
+        else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE))
+        else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
+
+    /** The making chat is in the companion, and the bar there leads back here. */
+    companion object {
+        const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
+        const val EXTRA_PLACE = "place"
+    }
 }

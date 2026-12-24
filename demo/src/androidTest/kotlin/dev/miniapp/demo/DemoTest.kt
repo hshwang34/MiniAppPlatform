@@ -1,5 +1,9 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Stand
+import dev.miniapp.screens.Design
 import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed

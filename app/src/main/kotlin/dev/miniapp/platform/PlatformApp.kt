@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
 import android.content.Context
 import android.os.SystemClock
@@ -54,6 +55,10 @@ object PlatformModule {
     @Provides
     fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader): Installer =
         Installer(store, gateway, reader, PhoneClock)
+
+    @Provides
+    @Singleton
+    fun readyApps(@ApplicationContext context: Context, reader: PackageReader) = ReadyApps(reader, ReadyApps.Assets(context))
 
     @Provides
     fun packageReader(): PackageReader = PackageReader(

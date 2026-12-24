@@ -1,5 +1,10 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Design
+import dev.miniapp.screens.NIGHT
+
 /** An app that someone shared. All of these people and numbers are made up. */
 class Shared(
     val id: String, val name: String, val maker: String, val about: String, val asks: List<String>, val keeps: String,

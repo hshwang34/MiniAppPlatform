@@ -1,4 +1,4 @@
-package dev.miniapp.demo
+package dev.miniapp.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable

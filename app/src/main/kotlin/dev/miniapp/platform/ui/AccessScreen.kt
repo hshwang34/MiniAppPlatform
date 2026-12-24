@@ -43,8 +43,8 @@ import dev.miniapp.core.RefusalCode
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.Shortcuts

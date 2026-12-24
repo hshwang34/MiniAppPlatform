@@ -1,0 +1,98 @@
+package dev.miniapp.platform.ui
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.miniapp.core.Actor
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.design.ProblemCard
+import dev.miniapp.screens.Measure
+import dev.miniapp.screens.MineActions
+import dev.miniapp.screens.MineApp
+import dev.miniapp.screens.MineScreen
+import dev.miniapp.screens.MineState
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+
+/** What was saved on each of the last seven days, counted from the history. What was undone doesn't count. */
+internal fun measures(history: List<ReceiptSummary>, today: LocalDate, zone: ZoneId): List<Measure> {
+    val first = today.minusDays(6)
+    val days = history.filter { it.undoneAt == null }.groupBy { it.actor == Actor.TOUCH }.mapValues { (_, saved) ->
+        val counts = MutableList(7) { 0 }
+        for (receipt in saved) {
+            val day = ChronoUnit.DAYS.between(first, Instant.ofEpochMilli(receipt.savedAt).atZone(zone).toLocalDate())
+            if (day in 0..6) counts[day.toInt()] += receipt.changes.size
+        }
+        counts
+    }
+    // The history holds a limited number of changes. If its oldest one is from this week, some may be missing.
+    val oldest = history.minOfOrNull { it.savedAt }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    val note = if (history.size >= Gateway.MAX_HISTORY && oldest != null && oldest >= first) "The latest ${Gateway.MAX_HISTORY} saves" else "The last 7 days"
+    return listOf(true to "changes by you", false to "changes by the assistant")
+        .mapNotNull { (touch, title) -> days[touch]?.takeIf { it.sum() > 0 }?.let { Measure(title, it.sum(), it, note) } }
+}
+
+internal fun AssistantAccess.inWords() = when {
+    read && change -> "It can read and make changes"
+    read -> "It can read"
+    change -> "It can make changes, but not read"
+    else -> "Nothing"
+}
+
+@HiltViewModel
+class YouViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
+    val state = MutableStateFlow<MineState?>(null)
+
+    init {
+        gateway.version.onEach { load() }.launchIn(viewModelScope)
+    }
+
+    /** Also when the screen comes back, because the days move on. */
+    fun load() = attempt {
+        state.value = MineState(
+            measures(gateway.activity(), LocalDate.now(), ZoneId.systemDefault()),
+            gateway.apps().map { MineApp(it.appId, it.name, gateway.assistantAccess(it.appId).inWords()) },
+        )
+    }
+}
+
+@Composable
+fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel = hiltViewModel()) {
+    val state by model.state.collectAsStateWithLifecycle()
+    val problem by model.problem.collectAsStateWithLifecycle()
+    val notAdded by add.problem.collectAsStateWithLifecycle()
+    // Package files have no registered type, so the picker shows every file.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
+        if (file != null) add.fromFile(file)
+    }
+    LifecycleResumeEffect(Unit) {
+        model.load()
+        onPauseOrDispose {}
+    }
+    val now = state ?: return
+    MineScreen(
+        now,
+        MineActions(
+            history = { navigation.open(ActivityRoute) }, access = { navigation.open(AccessRoute(it)) },
+            install = { picker.launch(arrayOf("*/*")) }, command = { navigation.open(CommandRoute) },
+        ),
+    ) {
+        ProblemCard(problem, model::dismissProblem)
+        ProblemCard(notAdded, add::dismissProblem)
+    }
+}

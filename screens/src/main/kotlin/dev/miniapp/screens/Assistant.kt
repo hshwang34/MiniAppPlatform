@@ -97,7 +97,7 @@ fun AssistantPanel(state: AssistantState, onClose: () -> Unit, onSettings: () ->
 data class HistoryEntry(val id: Int, val change: String, val app: String, val by: String, val undone: Boolean = false, val canUndo: Boolean = false)
 
 @Composable
-fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Recent changes", onBack) {
+fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Activity", onBack) {
     Scrolling {
         if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.")
         if (entries.isNotEmpty()) Rows(entries.toList()) { entry ->

@@ -1,0 +1,137 @@
+package dev.miniapp.platform.ui
+
+import android.content.Context
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.core.content.edit
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.visibleText
+import dev.miniapp.platform.playground.IDEAS
+import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.playground.about
+import dev.miniapp.screens.DesignArt
+import dev.miniapp.screens.Cover
+import dev.miniapp.screens.FirstActions
+import dev.miniapp.screens.FirstBar
+import dev.miniapp.screens.FirstScreen
+import dev.miniapp.screens.FirstState
+import dev.miniapp.screens.FirstStep
+import dev.miniapp.screens.GalleryState
+import dev.miniapp.screens.Piece
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What a new person might miss. None of the apps or ideas is about these. */
+private val MISSING = listOf("Who walked the dog", "Which lightbulb fits where", "When the bins go out")
+
+/** How tall each picture is for a width of 1, one after another. */
+private val TALL = listOf(1.2f, 0.95f, 1.05f, 1.25f, 1.1f, 0.95f, 1.1f)
+
+/**
+ * The first launch: a gallery of real apps and of ideas, and the way to making one's own. It ends there. Sharing an
+ * app with others doesn't exist yet, so nothing here speaks of it.
+ */
+@HiltViewModel
+class FirstViewModel @Inject constructor(
+    @ApplicationContext context: Context,
+    private val gateway: Gateway,
+    private val readyApps: ReadyApps,
+) : PlatformViewModel() {
+    private val seen = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+
+    /** Null until it is known. Someone who already has apps is not new. */
+    val isFirst = MutableStateFlow<Boolean?>(null)
+    val state = MutableStateFlow(FirstState(FirstStep.ARRIVE, emptyList(), MISSING))
+    val gallery = GalleryState(IDEAS.map { it.idea.id }.toSet())
+
+    init {
+        viewModelScope.launch {
+            isFirst.value = try {
+                !seen.getBoolean(DONE, false) && gateway.apps().isEmpty()
+            } catch (_: Exception) {
+                // Home says what is wrong, and the gallery can't.
+                false
+            }
+            if (isFirst.value == true) attempt {
+                val ready = readyApps.all()
+                val pieces = IDEAS.map { it.idea }.map { it.id to Pair(it.name, it.words) }.toMutableList()
+                // In the middle column, where the first ones are seen.
+                ready.forEachIndexed { i, app ->
+                    pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
+                }
+                state.update {
+                    it.copy(pieces = pieces.mapIndexed { i, (id, about) -> Piece(id, about.first, null, about.second, TALL[i % TALL.size]) })
+                }
+            }
+        }
+    }
+
+    fun look() = state.update { it.copy(step = FirstStep.LOOK) }
+
+    fun isIdea(id: String) = IDEAS.any { it.idea.id == id }
+
+    fun come(idea: String) = state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
+
+    fun search(text: String) = state.update { now ->
+        val near = now.pieces.about(text) { "${it.name} ${it.words}" }
+        // Something that can be tried comes before something that would have to be made.
+        val best = near.find { !isIdea(it.id) } ?: near.firstOrNull()
+        val step = if (best == null) FirstStep.GAP else if (isIdea(best.id)) FirstStep.IDEA else FirstStep.FITS
+        now.copy(step = step, words = text, near = best)
+    }
+
+    /** Goes on with the person's own words. */
+    fun own() = state.update { it.copy(step = FirstStep.GAP) }
+
+    fun added() = state.update { it.copy(step = FirstStep.LOOK, added = true) }
+
+    fun finish() {
+        if (!seen.getBoolean(DONE, false)) seen.edit { putBoolean(DONE, true) }
+    }
+
+    companion object {
+        const val PREFERENCES = "first-launch"
+        const val DONE = "done"
+    }
+}
+
+@Composable
+fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?) -> Unit, onLeave: () -> Unit) {
+    val state by model.state.collectAsStateWithLifecycle()
+    BackHandler(state.step != FirstStep.ARRIVE) { model.look() }
+    Column {
+        FirstBar(
+            when (state.step) { FirstStep.ARRIVE -> 1; FirstStep.GAP -> 3; else -> 2 }, 3, onLeave,
+            out = if (state.added) "To my homepage" else "Skip",
+        )
+        if (state.pieces.isEmpty()) return@Column
+        Column(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
+            FirstScreen(
+                state,
+                FirstActions(
+                    look = model::look, open = { if (model.isIdea(it)) model.come(it) else onTry(it) }, search = model::search,
+                    idea = { model.search(MISSING[it]) }, own = model::own,
+                    make = { onMake(if (state.step == FirstStep.IDEA) state.near?.words else state.words) }, home = onLeave,
+                ),
+                model.gallery,
+            ) { id, _ ->
+                val idea = IDEAS.find { it.idea.id == id }
+                if (idea != null) DesignArt(idea.design) else Cover(state.pieces.find { it.id == id }?.name.orEmpty())
+            }
+        }
+    }
+}

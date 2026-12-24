@@ -29,9 +29,9 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.design.ChoiceChip
+import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import javax.inject.Inject

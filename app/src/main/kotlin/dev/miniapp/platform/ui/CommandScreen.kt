@@ -40,13 +40,13 @@ import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.argumentsFrom
 import dev.miniapp.core.inputs
-import dev.miniapp.design.ChoiceChip
+import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.Heading
-import dev.miniapp.design.IconAction
+import dev.miniapp.screens.Tool as RoundButton
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.R
@@ -169,7 +169,7 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
     PlatformScaffold(
         "Command",
         navigation,
-        actions = { IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
+        actions = { RoundButton(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) } },
     ) { padding ->
         LazyColumn(
             Modifier.testTag("command"),

@@ -36,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -106,6 +107,7 @@ class ScreenTest {
     @Before
     fun removeEverything() = runBlocking<Unit> {
         app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
+        firstLaunchIsDone(context, true)
     }
 
     @After
@@ -121,7 +123,7 @@ class ScreenTest {
         install("quick-log")
         launch()
         waitFor("Quick Log")
-        click("Make an app")
+        click("Make")
         waitFor("Making apps needs the companion app, which isn't on this phone yet.")
         compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
     }
@@ -140,7 +142,7 @@ class ScreenTest {
         val quickLog = install("quick-log")
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
         launch()
-        click("Command")
+        openCommand()
         click("Add entry")
         typeInto("Note", "Walk\u200B")
         typeInto("Number", "30")
@@ -178,7 +180,7 @@ class ScreenTest {
         gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
         fixtures.save(gateway, quickLog, "entry", arguments("note" to "Walk\u200B", "value" to 30))
         launch()
-        click("Command")
+        openCommand()
         waitFor("Basic tools")
         waitFor("Tools from Quick Log")
 
@@ -265,6 +267,9 @@ class ScreenTest {
         // Otherwise Android's own question would lie over the switches.
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         launch()
+        // Without opening the app, so access can be turned off without running it.
+        waitFor("Quick Log")
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performTouchInput { longClick() }
         click("Access for Quick Log")
         waitFor("Can read Quick Log")
         val read = compose.onNode(isToggleable() and hasText("Can read Quick Log"))
@@ -308,8 +313,6 @@ class ScreenTest {
         // One name needs more lines than the other, and the tiles still match.
         assertEquals(left.top to left.bottom, right.top to right.bottom)
         assertTrue(wide.bottom < left.top && left.right < right.left)
-        val access = compose.onNode(hasContentDescription("Access for ${BOARD[0]}")).fetchSemanticsNode().boundsInRoot
-        assertEquals("Access is not in the tile's corner", wide.bottom to wide.right, access.bottom to access.right)
     }
 
     @Test
@@ -320,7 +323,7 @@ class ScreenTest {
         compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
         waitFor("Sound Diary, 2 of 3, small")
         // The app has not opened, and taps now select.
-        compose.onNodeWithText("Arrange").assertIsDisplayed()
+        compose.onNodeWithText("Done").assertIsDisplayed()
         click("Earlier")
         waitFor("Sound Diary, 1 of 3, small")
         compose.onNodeWithText("Earlier").assertIsNotEnabled()
@@ -341,8 +344,8 @@ class ScreenTest {
 
         // Back leaves arranging, not the platform.
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
-        waitFor("Your apps")
-        compose.onNodeWithText("Make an app").assertIsDisplayed()
+        waitForButton("Make")
+        assertEquals(0, compose.onAllNodesWithText("Done").size())
     }
 
     @Test
@@ -360,7 +363,7 @@ class ScreenTest {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("Move earlier", "Make wide"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("What the assistant may do", "Move earlier", "Make wide"), node().config[SemanticsActions.CustomActions].map { it.label })
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
@@ -393,7 +396,7 @@ class ScreenTest {
         }
         compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
         click("Done")
-        waitFor("Make an app")
+        waitForButton("Make")
         compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
     }
 
@@ -527,7 +530,7 @@ class ScreenTest {
         val probe = install("probe-app")
         gateway.setAssistantAccess(probe.appId, AssistantAccess(change = true))
         launch()
-        click("Command")
+        openCommand()
         click("Add Entry")
         typeInto("note", "Walk")
         typeInto("value", "30")
@@ -546,7 +549,7 @@ class ScreenTest {
         val entries = List(3) { arguments("note" to "Walk $it", "value" to it) }
         fixtures.save(gateway, quickLog, "entry", *entries.toTypedArray())
         launch()
-        click("Command")
+        openCommand()
         click("Find Entry")
         typeInto("Most results", "2")
         clickRun()
@@ -576,7 +579,7 @@ class ScreenTest {
         val huge = arguments("note" to "n".repeat(400), "value" to 1, *fields)
         fixtures.save(gateway, probe, "entry", huge)
         launch()
-        click("Command")
+        openCommand()
         find()
         waitFor("100 more characters are not shown.", scroll = true)
         waitFor("1990 more fields are not shown.", scroll = true)
@@ -587,7 +590,7 @@ class ScreenTest {
         val probe = install("probe-app")
         gateway.setAssistantAccess(probe.appId, AssistantAccess(change = true))
         launch()
-        click("Command")
+        openCommand()
         click("stage_then_hang")
         clickRun()
         waitFor("Probe took too long and was stopped. Nothing was saved.", scroll = true)
@@ -726,6 +729,16 @@ class ScreenTest {
         val button = (hasText(text) or hasContentDescription(text)) and hasClickAction() and isEnabled()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).size() > 0 }
         compose.onNode(button).performClick()
+    }
+
+    private fun waitForButton(description: String) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1 }
+
+    /** It is far down on You, and the bar floats over the end of that screen. */
+    private fun openCommand() {
+        click("You")
+        waitFor("Command")
+        compose.onNode(hasText("Command") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
     }
 
     private fun clickRun() = clickBelow("Run")

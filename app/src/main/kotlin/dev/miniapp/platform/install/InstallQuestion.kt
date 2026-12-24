@@ -34,7 +34,8 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
     /** The person left while the package was checked again, so nobody is there for a second question. */
     @Volatile private var left = false
 
-    fun read(packageId: String, version: Int, open: () -> InputStream) = answering("This app couldn't be checked.") {
+    /** @param packageId what this has to be, with its [version], or null if the person chose the file. */
+    fun read(packageId: String?, version: Int?, open: () -> InputStream) = answering("This app couldn't be checked.") {
         val pkg = try {
             installer.read(open)
         } catch (_: IOException) {
@@ -42,8 +43,8 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
         } catch (_: SecurityException) {
             return@answering refused("The package can't be read any more. Nothing was installed.")
         }
-        if (pkg.manifest.id != packageId || pkg.manifest.versionCode != version) {
-            return@answering refused("This is not the app that Studio asked for. Nothing was installed.")
+        if (packageId != null && (pkg.manifest.id != packageId || pkg.manifest.versionCode != version)) {
+            return@answering refused("This is not the app that was asked for. Nothing was installed.")
         }
         _plan.value = installer.check(pkg)
         null

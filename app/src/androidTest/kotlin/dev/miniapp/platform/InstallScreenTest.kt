@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.ContextWrapper
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -108,13 +109,18 @@ class InstallScreenTest {
     fun onlyTheRealCompanionIsOpenedForStudio() {
         val started = mutableListOf<Intent>()
         val here = object : ContextWrapper(context) {
-            override fun startActivity(intent: Intent) { started += intent }
+            override fun startActivity(intent: Intent, options: Bundle?) { started += intent }
         }
-        assertFalse(here.openStudio(OtherApp.OTHER_SIGNER))
-        assertFalse(here.openStudio(OtherApp.MISSING))
+        assertFalse(here.openStudio(companion = OtherApp.OTHER_SIGNER))
+        assertFalse(here.openStudio(companion = OtherApp.MISSING))
         assertEquals(0, started.size)
-        assertTrue(here.openStudio(OtherApp.TRUSTED))
+        assertTrue(here.openStudio(companion = OtherApp.TRUSTED))
         assertEquals(Door.COMPANION_PACKAGE, started.single().`package`)
+        // Only words that the person chose go along, and nothing else.
+        assertNull(started.single().extras)
+        assertTrue(here.openStudio("Count my tea".repeat(100), OtherApp.TRUSTED))
+        assertEquals(setOf("words"), started.last().extras?.keySet())
+        assertEquals(500, started.last().getStringExtra("words")?.length)
     }
 
     @Test
@@ -165,7 +171,7 @@ class InstallScreenTest {
             scenario.onActivity {
                 it.setContent {
                     PlatformTheme {
-                        InstallSheet(plan, { installs.incrementAndGet() }, { closes.incrementAndGet() })
+                        InstallSheet(plan, "Studio", { installs.incrementAndGet() }, { closes.incrementAndGet() })
                     }
                 }
             }

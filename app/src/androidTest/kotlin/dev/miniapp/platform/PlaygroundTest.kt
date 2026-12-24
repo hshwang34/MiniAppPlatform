@@ -1,0 +1,215 @@
+package dev.miniapp.platform
+
+import android.content.Context
+import android.content.Intent
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteractionCollection
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dagger.hilt.android.EntryPointAccessors
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.ScreenBridge
+import dev.miniapp.core.visibleText
+import dev.miniapp.platform.playground.Ready
+import java.io.File
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Finding, trying and adding an app, and the first launch. It uses the packages in gallery/, which are real apps. */
+@RunWith(AndroidJUnit4::class)
+class PlaygroundTest {
+    @get:Rule val compose = createEmptyComposeRule()
+    private val fixtures = TestPlatform()
+    private val context: Context = fixtures.context
+    private val app = EntryPointAccessors.fromApplication(context, TestAccess::class.java)
+    private val gateway = app.gateway()
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun removeEverything() = runBlocking<Unit> {
+        app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
+        firstLaunchIsDone(context, true)
+    }
+
+    @After
+    fun close() {
+        scenario?.close()
+        firstLaunchIsDone(context, true)
+        fixtures.close()
+    }
+
+    @Test
+    fun anAppIsTriedWithoutKeepingAnythingAndAddedOnlyAfterTheQuestion() = runBlocking<Unit> {
+        val ready = aReadyApp()
+        val name = visibleText(ready.pkg.manifest.name)
+        launch()
+        click("Playground")
+        click(name)
+        waitFor("Nothing you do here is kept.")
+        withTimeout(TIMEOUT) { while (pageText().isBlank()) delay(100) }
+        assertEquals("trying installs nothing", 0, gateway.apps().size)
+
+        click("Add to my homepage")
+        waitForPart("New app from the Playground.")
+        assertEquals("asking installs nothing", 0, gateway.apps().size)
+        click("Don't install")
+        compose.waitUntil(TIMEOUT) { count("Install $name?") == 0 }
+        assertEquals("no installs nothing", 0, gateway.apps().size)
+
+        click("Add to my homepage")
+        waitFor("Install $name?")
+        repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
+        click("Install $name")
+        waitFor("Nothing saved yet")
+        val added = gateway.apps().single()
+        assertEquals(ready.pkg.manifest.id, added.packageId)
+        assertEquals("the assistant's access starts off", AssistantAccess(), gateway.assistantAccess(added.appId))
+    }
+
+    @Test
+    fun aTrialIsApartFromEverythingAndLeavesNothing() = runBlocking<Unit> {
+        val pkg = fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())
+        val mine = gateway.install(pkg)
+        fixtures.save(gateway, mine, "entry", arguments("note" to "Mine", "value" to 1))
+        val trials = app.trials()
+        val trial = trials.start(pkg)
+        val found = ScreenBridge(trial.session).onMessage(
+            """{"jsonrpc":"2.0","id":1,"method":"records/list","params":{"type":"entry"}}""",
+        ).orEmpty()
+        assertTrue(found, "Mine" !in found)
+        assertTrue(trial.folder.exists())
+        trial.close()
+        withTimeout(TIMEOUT) { while (File(context.filesDir, "trials").list().orEmpty().isNotEmpty()) delay(50) }
+        assertEquals(1, gateway.board().single().savedItems)
+        assertEquals("the trial isn't in the history", 1, gateway.activity().size)
+    }
+
+    @Test
+    fun theFirstLaunchLeadsToARealAppAndShowsOnlyOnce() = runBlocking<Unit> {
+        val ready = aReadyApp()
+        val name = visibleText(ready.pkg.manifest.name)
+        firstLaunchIsDone(context, false)
+        launch()
+        waitFor("Every app starts as a sentence")
+        click("Look around")
+        waitFor("Tap one to try it")
+        // It drifts, so it is opened as a screen reader would.
+        compose.onNode(hasContentDescription("$name, ready to try", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
+        waitFor("Nothing you do here is kept.")
+        click("Add to my homepage")
+        waitFor("Install $name?")
+        repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
+        click("Install $name")
+        waitFor("Is something missing?")
+        click("To my homepage")
+        waitFor("Nothing saved yet")
+        scenario!!.close()
+        app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
+        launch()
+        waitFor("Nothing here yet")
+        assertEquals(0, count("Every app starts as a sentence"))
+    }
+
+    @Test
+    fun anIdeaIsNeverShownAsAnApp() {
+        firstLaunchIsDone(context, false)
+        launch()
+        click("Look around")
+        val field = hasSetTextAction()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
+        compose.onNode(field).performTextInput("water my plants")
+        compose.onNode(field).performImeAction()
+        waitFor("Thirsty Plants is only an idea")
+        compose.onNode(hasText("Make it") and hasClickAction()).assertIsDisplayed()
+        assertEquals(0, count("Try it"))
+        click("Skip")
+        waitFor("Nothing here yet")
+    }
+
+    @Test
+    fun someoneWithAppsIsNotNew() = runBlocking<Unit> {
+        gateway.install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream()))
+        firstLaunchIsDone(context, false)
+        launch()
+        waitFor("Quick Log")
+        assertEquals(0, count("Every app starts as a sentence"))
+    }
+
+    @Test
+    fun theCompanionCanOnlyOpenAPlace() {
+        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "YOU"))
+        waitFor("No changes this week")
+        scenario!!.close()
+        launch(Intent(context, MainActivity::class.java).setAction(MainActivity.ACTION_PLACE).putExtra(MainActivity.EXTRA_PLACE, "anything"))
+        waitFor("Nothing here yet")
+    }
+
+    private suspend fun aReadyApp(): Ready {
+        val first = app.readyApps().all().firstOrNull()
+        assumeTrue("There are no signed packages in gallery/", first != null)
+        return first!!
+    }
+
+    private fun launch(intent: Intent = Intent(context, MainActivity::class.java)) {
+        scenario = ActivityScenario.launch(intent)
+    }
+
+    private fun click(text: String) {
+        val button = (hasText(text) or hasContentDescription(text)) and hasClickAction() and isEnabled()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).size() > 0 }
+        compose.onNode(button).performClick()
+    }
+
+    private fun waitFor(text: String) = compose.waitUntil(TIMEOUT) { count(text) > 0 }
+
+    private fun waitForPart(text: String) =
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text, substring = true)).size() > 0 }
+
+    private fun count(text: String) = compose.onAllNodes(hasText(text)).size()
+
+    private fun SemanticsNodeInteractionCollection.size() = fetchSemanticsNodes(atLeastOneRootRequired = false).size
+
+    private suspend fun pageText(): String {
+        var page: WebView? = null
+        scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        return page?.run("document.body ? document.body.innerText : ''").orEmpty().trim('"')
+    }
+
+    private fun View.findWebView(): WebView? = when (this) {
+        is WebView -> this
+        is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findWebView() }
+        else -> null
+    }
+
+    private companion object {
+        const val TIMEOUT = 20_000L
+    }
+}
