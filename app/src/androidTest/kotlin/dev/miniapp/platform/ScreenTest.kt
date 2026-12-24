@@ -174,6 +174,30 @@ class ScreenTest {
         assertEquals(emptyList<String>(), File(context.noBackupFilesDir, "last-screens/${quickLog.appId}").list().orEmpty().filter { it != "draft" })
     }
 
+    /** Designs put their main button at the bottom with 100vh. That was 0 here, so the button sat in the middle. */
+    @Test
+    fun aPageKnowsHowHighItIs() = runBlocking<Unit> {
+        install("quick-log")
+        launch()
+        click("Quick Log")
+        waitForButton("Back")
+        withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
+        var page: WebView? = null
+        scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        val heights = page!!.run(
+            """(() => {
+                const probe = document.createElement('div');
+                probe.style.cssText = 'position:absolute;height:100vh';
+                document.body.append(probe);
+                const height = probe.getBoundingClientRect().height;
+                probe.remove();
+                return Math.round(height) + ' of ' + window.innerHeight;
+            })()""",
+        ).trim('"')
+        val (page100, shown) = heights.split(" of ").map(String::toInt)
+        assertTrue(heights, shown > 300 && abs(page100 - shown) <= 1)
+    }
+
     @Test
     fun aShortcutOpensQuickLog() = runBlocking<Unit> {
         val quickLog = install("quick-log")

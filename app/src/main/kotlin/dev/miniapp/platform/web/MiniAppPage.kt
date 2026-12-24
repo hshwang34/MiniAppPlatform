@@ -85,6 +85,8 @@ class MiniAppPage private constructor(
     init {
         WebViewSupport.requireSupported(context)
         view = WebView(context)
+        // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
+        view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             val profile = ProfileStore.getInstance().getOrCreateProfile("app-$appId")
