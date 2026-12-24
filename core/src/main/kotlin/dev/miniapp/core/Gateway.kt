@@ -90,6 +90,9 @@ private fun platformResult(text: String) = buildJsonObject {
  * The only route from mini-apps and the assistant to stored data.
  *
  * Every rule that guards a write is checked inside the same [Store.transaction] as the write.
+ *
+ * @param isLocked whether the phone is locked. The assistant then changes and undoes nothing, because nobody could see
+ * it. The person's own changes don't depend on this.
  */
 class Gateway(
     private val store: Store,
@@ -97,6 +100,7 @@ class Gateway(
     private val executor: ToolExecutor,
     private val clock: Clock,
     private val newId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
+    private val isLocked: () -> Boolean = { false },
 ) {
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
@@ -354,6 +358,7 @@ class Gateway(
         val needsRead = tool.readOnly || basic?.needsRead == true
         val offBefore = store.transaction {
             it.requireToolAccess(app, tool, needsRead)
+            if (!tool.readOnly) requireUnlocked()
             timesOff[appId] ?: TimesOff()
         }
         firstProblem(tool.inputSchema, arguments)?.let {
@@ -398,6 +403,7 @@ class Gateway(
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool, needsRead)
+            if (!tool.readOnly) requireUnlocked()
             val off = timesOff[appId] ?: TimesOff()
             val interrupted = needsRead && off.read != offBefore.read ||
                 !tool.readOnly && off.change != offBefore.change
@@ -452,6 +458,7 @@ class Gateway(
                 )
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
+                if (requestId != null) requireUnlocked()
                 val manifest = Manifest.parse(app.manifestText)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     used = change
@@ -531,6 +538,7 @@ class Gateway(
     suspend fun undoLastRequest(
         only: String? = null, during: String? = null,
     ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
+        requireUnlocked()
         if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
@@ -556,6 +564,10 @@ class Gateway(
             "This was already undone, or something newer was saved. Activity shows it.",
         )
         tx.wholeRequest(last).onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
+    }
+
+    private fun requireUnlocked() {
+        if (isLocked()) refuse(RefusalCode.PHONE_LOCKED, "The phone is locked, so nothing was changed.")
     }
 
     private suspend fun ReadTransaction.wholeRequest(receipt: Receipt): List<Receipt> =

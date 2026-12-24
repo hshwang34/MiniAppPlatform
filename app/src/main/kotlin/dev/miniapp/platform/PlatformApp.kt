@@ -2,6 +2,7 @@ package dev.miniapp.platform
 
 import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.os.SystemClock
 import android.util.Base64
@@ -72,8 +73,12 @@ object PlatformModule {
     // One instance, because it holds the changes waiting for confirmation.
     @Provides
     @Singleton
-    fun gateway(store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor): Gateway =
-        Gateway(store, files, executor, PhoneClock)
+    fun gateway(
+        @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
+    ): Gateway {
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked })
+    }
 
     @Provides
     fun installer(store: RoomStore, gateway: Gateway, reader: PackageReader): Installer =
