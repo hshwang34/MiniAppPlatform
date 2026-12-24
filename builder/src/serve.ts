@@ -39,12 +39,15 @@ function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; dr
   };
 }
 
+let mostUsd: number | undefined;
 function choose(): { agent: CodingAgent; model: string; designers?: Designers; draws?: string } {
-  const { values: { agent, model, flow, 'draft-model': draft } } = parseArgs({
-    options: { agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' } },
+  const { values: { agent, model, flow, 'draft-model': draft, most } } = parseArgs({
+    options: { most: { type: 'string' }, agent: { type: 'string', default: 'scripted' }, model: { type: 'string' }, flow: { type: 'string', default: 'design' }, 'draft-model': { type: 'string' } },
   });
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
+  if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
+  mostUsd = most === undefined ? undefined : Number(most);
   const design = flow === 'design';
   if (agent === 'scripted') return { agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
   if (agent === 'claude') return { agent: claudeFromEnvironment(), model: CLAUDE_MODEL, ...(design ? drawing(Ai.fromEnvironment(), draft) : {}) };
@@ -88,7 +91,7 @@ const read = (name: string) => readFile(join(builder, 'template', name), 'utf8')
 const log = (message: string) => console.error(message);
 const studio = new Studio({
   store, versions, agent, model, instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') },
-  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}),
+  template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
 });
 
 try {
@@ -106,7 +109,7 @@ try {
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change)`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change${mostUsd === undefined ? '' : `, and $${mostUsd} for one app with all its drafts and changes`})`}
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}

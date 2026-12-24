@@ -52,8 +52,8 @@ const quick = (versions: Versions, compared: (number | null)[]) => async (id: st
   };
 };
 
-interface Setup { real?: boolean; designers?: Designers; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number }
-async function service(t: TestContext, { real, designers, agent = demoAgent(), folder, sign, heartbeatMs }: Setup = {}) {
+interface Setup { real?: boolean; designers?: Designers; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number; mostUsd?: number }
+async function service(t: TestContext, { real, designers, agent = demoAgent(), folder, sign, heartbeatMs, mostUsd }: Setup = {}) {
   let stop = async () => {};
   const close = async () => {
     const last = stop;
@@ -71,7 +71,7 @@ async function service(t: TestContext, { real, designers, agent = demoAgent(), f
   const log = (text: string) => void logs.push(text);
   const studio = new Studio({
     store, versions, agent, model: 'test', instructions: { design: '', build: '' }, template: await template(), log,
-    ...(real ? {} : { checker: quick(versions, compared) }), ...(designers ? { designers } : {}),
+    ...(real ? {} : { checker: quick(versions, compared) }), ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
     sign: real ? async (version) => packageVersion(versions, version, await signingTools(t)) : sign ?? (async (version) => {
       signed.push(version.number);
       const file = join(home, `package-${version.number}`);
@@ -706,4 +706,30 @@ test('the conversation goes on after a restart, and can be cancelled while the d
   const after = (await later.until(id, 'draft', stopped.id)).at(-1)!;
   assert.ok(after.type === 'draft' && after.from === 'v1');
   assert.deepEqual(later.logs, []);
+});
+
+test('an app stops at its own cost limit, whatever each draft and build may spend', async (t) => {
+  const allowed: number[] = [];
+  const s = await service(t, {
+    mostUsd: 1,
+    designers: async (saved) => {
+      const designer = await scriptedDesigner(saved);
+      const say = designer.say.bind(designer);
+      designer.allow = (usd: number) => void allowed.push(Math.round(usd * 100) / 100);
+      designer.say = async (...heard) => ({ ...await say(...heard), costUsd: 0.4 });
+      return designer;
+    },
+  });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  const ideas = (await s.until(id, 'layouts', ask.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd1' });
+  const draft = (await s.until(id, 'draft', ideas.id)).at(-1)!;
+  assert.deepEqual(allowed, [1, 0.6, 0.2], 'each round may spend only what is left');
+  await s.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
+  const stopped = (await s.until(id, 'stopped', draft.id)).at(-1)!;
+  assert.ok(stopped.type === 'stopped' && stopped.reason === 'limit');
+  assert.match(stopped.text, /reached its limit of \$1\./);
+  assert.equal((await s.until(id, 'draft')).filter((e) => e.type === 'draft').length, 1, 'nothing more was drawn');
 });

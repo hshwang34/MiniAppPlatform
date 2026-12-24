@@ -116,6 +116,12 @@ The phone never gets what the AI wrote as markup. The service draws each draft i
 
 The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
 
+To set one limit for a whole app, with all its drafts, builds and later changes, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
+
+```bash
+npm run serve:pi -- --model anthropic/claude-opus-5-6 --most 3
+```
+
 To start with a plan and layouts instead, as before the design conversation existed:
 
 ```bash
@@ -133,6 +139,49 @@ npm run app -- delete-project <id>
 ```
 
 This can't be undone. Finished versions of the app stay in `.apps/`.
+
+## Make one app without a phone
+
+`npm run make` takes the same steps as Studio, one for each command, through the same service code. Give the app a short name. Everything about it is kept in `.made/<name>/`, which git ignores, so a step can follow hours after the one before.
+
+```bash
+npm run make -- shelf start "Keep a list of my books"
+```
+
+Without `--agent` this is free: the prepared designer and the prepared app answer, and you still get a really checked and signed package. Use it to try the whole way first.
+
+With real AI, put the key in `builder/.env` as above. The script reads it from there, takes it out of its environment at once, and never prints or saves it. **This costs money.** `--most` is a hard limit for this one app, with all its drafts, builds and later changes. It is $3 unless you say otherwise, and it is fixed when you start.
+
+```bash
+npm run make -- pixels start "A year of days, one dot for each" --agent pi --model anthropic/claude-opus-5-6 --most 3
+```
+
+If the key is kept in another file, name that file yourself. Nothing is copied:
+
+```bash
+node --env-file=<path to the file> src/make.ts pixels start "A year of days, one dot for each" --agent pi --model anthropic/claude-opus-5-6 --most 3
+```
+
+Each step prints what the designer said and what you can do next:
+
+| Command | What it does |
+|---|---|
+| `npm run make -- pixels pick a1` | Answers what is open: a question, an idea (`d1`), the check before the build (`build` or `not-yet`), a failed check, or the preview (`approve` or `discard`). The choices are printed with the word to type. |
+| `npm run make -- pixels say "Make the dots larger"` | Asks for a change to the newest draft. Add `v2` at the end to go back to that draft. After the app is signed, this starts its next version. |
+| `npm run make -- pixels ready` | Asks for the check before the build. Nothing is built before you pick `build`. |
+| `npm run make -- pixels show` | Prints everything so far. Costs nothing. |
+| `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. `gallery/words.json` gets the sentence the app was made from, by package ID. Costs nothing. |
+
+Where things end up, all in `.made/<name>/`:
+
+- `pictures/`: every idea and draft, and the pictures of the finished app. Look at them before you pick.
+- `cost.json`: what the app has cost so far, and its limit. Each step also prints "Spent $1.20 of $3".
+- `<app>-<version>.miniapp`: the signed package, after you pick `approve`. Install it as in "Put an app on a phone".
+- `studio/` and `apps/`: the project and its versions, as the service keeps them. Each build leaves a `report.json` with its own cost in the project's `runs/` folder.
+
+A phone installs a package only if its Android build trusts the key that signed it. The package is signed with `.keys/dev-signing.key` of the checkout you run this in, and the Android build trusts `.keys/dev-signing.pub` of the checkout it is built in. So either run `gallery` in the checkout the app is built from, or put the same two key files in both checkouts first and build the app again. The `.made/` folder can be copied to another checkout as it is.
+
+Run one step at a time for one name.
 
 ## How a run works
 

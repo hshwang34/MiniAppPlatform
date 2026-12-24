@@ -7,7 +7,7 @@ import { approved, numbered, type Approved, type Brief, type Direction, type Moc
  * What the service needs from whoever leads the conversation that shapes an app. The real one is `MockupChat`.
  * Kept small, so that another designer can take its place.
  */
-export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'spentUsd' | 'look' | 'say' | 'submit' | 'delivered' | 'save'>;
+export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'spentUsd' | 'allow' | 'look' | 'say' | 'submit' | 'delivered' | 'save'>;
 /** Starts a conversation, or goes on with a saved one. */
 export type Designers = (saved?: string) => Promise<Designer>;
 
@@ -61,6 +61,7 @@ interface Kept {
 export class ScriptedDesigner implements Designer {
   readonly versions: Version[] = [];
   readonly spentUsd = 0;
+  allow() {}
   private looking?: string;
   private facts: Brief = {};
   private heard: string[] = [];

@@ -29,6 +29,8 @@ export interface StudioOptions {
   sign: (version: Version) => Promise<string>;
   /** Leads the conversation that shapes an app before anything is built. Without one, a project starts with a plan and layouts. */
   designers?: Designers;
+  /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
+  mostUsd?: number;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -318,7 +320,13 @@ export class Studio {
 
   private async turn(id: string, signal: AbortSignal): Promise<void> {
     try {
-      const { next } = this.store.get(id).work;
+      const { next, totalUsd = 0 } = this.store.get(id).work;
+      const most = this.options.mostUsd;
+      // Signing costs nothing, so an app that is already checked can still be handed over.
+      if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most}. Nothing more was made.`));
+        return;
+      }
       // Each saves its result last. From then on the person may already have started something else.
       if (await (next === 'talk' ? this.talk(id, signal) : next === 'design' ? this.design(id, signal) : next === 'build' ? this.build(id, signal) : this.sign(id))) return;
     } catch (error) {
@@ -343,7 +351,7 @@ export class Studio {
     const pictures = await Promise.all(design.layouts.map((layout) => this.picture(layout.png, layout.description)));
     await this.store.change(id, (entry) => {
       const { project, work: now } = entry;
-      now.spentUsd += design.costUsd;
+      spend(now, design.costUsd);
       if (design.outcome === 'ready') {
         project.step = 'layouts';
         now.sketches = design.layouts.map(({ png: _, ...sketch }) => sketch);
@@ -356,6 +364,11 @@ export class Studio {
       }
     });
     return true;
+  }
+
+  /** What this project may still cost. */
+  private left(work: Work): number {
+    return this.options.mostUsd === undefined ? Infinity : this.options.mostUsd - (work.totalUsd ?? 0);
   }
 
   private session(id: string): Promise<Designer> {
@@ -380,6 +393,7 @@ export class Studio {
     const { work, project, events } = this.store.get(id);
     const { text, photos, about, ready = false } = work.talk!;
     const session = await this.session(id);
+    session.allow(this.left(work));
     await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
     if (about) session.look(about.version);
     const last = (type: EventBody['type']) => events.findLast((e) => e.type === type)?.id ?? 0;
@@ -397,7 +411,7 @@ export class Studio {
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
       delete next.talk;
-      next.spentUsd += round.costUsd;
+      spend(next, round.costUsd);
       now.step = 'designing';
       now.draft = session.current?.id ?? null;
       const say = (words: string) => { if (words.trim()) emit(entry, { type: 'said', from: 'agent', text: words.trim().slice(0, 4000) }); };
@@ -493,7 +507,7 @@ export class Studio {
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => (work.design ? new Map([...base, ['src/design.css', Buffer.from(work.design)]]) : base)), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
-      hasEarlier: project.version !== null, limits: { costUsd: LIMITS.costUsd - work.spentUsd }, signal, keepIn: run,
+      hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
@@ -504,7 +518,7 @@ export class Studio {
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
-      next.spentUsd += report.estimatedCostUsd;
+      spend(next, report.estimatedCostUsd);
       if (preview) return preview(entry);
       if (refused(entry, report.plan)) return;
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
@@ -655,6 +669,14 @@ const firstWords = (text: string) => {
   const line = text.trim().split('\n')[0]!;
   return line.length <= 40 ? line : `${line.slice(0, 40).replace(/\s+\S*$/, '')}…`;
 };
+
+/** Less than this is not worth starting anything with. */
+const SMALLEST_USD = 0.05;
+
+function spend(work: Work, usd: number) {
+  work.spentUsd += usd;
+  work.totalUsd = (work.totalUsd ?? 0) + usd;
+}
 
 function stop(entry: Entry, reason: StopReason, text: string) {
   entry.project.step = 'stopped';
