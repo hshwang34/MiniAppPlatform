@@ -1,0 +1,25 @@
+/**
+ * What no app here can do, and how a sentence promises it. English only: in other languages, the designer's instructions
+ * and the coding agent's are the only guard.
+ */
+const IMPOSSIBLE: [what: string, promise: RegExp][] = [
+  ['remind or notify anyone, or do anything while it is closed', /\bnotif(?:y|ies|ications?)\b|\breminds? (?:you|me|us|them|everyone)\b|\b(?:sends?|gets?|gives?|sets?) (?:\w+ ){0,3}(?:reminders?|alerts?)\b|\balerts? (?:you|me|us)\b|\bwakes? (?:you|me) up\b|\bin the background\b/i],
+  ['use the internet, send anything or share with another phone', /\bsync(?:s|ed|hroni[sz]es?)?\b|\b(?:in|to|from) the cloud\b|\bfrom the (?:internet|web)\b|\bonline\b|\blive (?:weather|scores?|prices?|news|traffic|data|results)\b|\b(?:downloads?|uploads?) \w+|\b(?:sends?|share|shares|e-?mails?) (?:\w+ ){0,4}(?:to|with) (?:your|my|a|the|other|another|friends?|family|others|someone|everyone)\b|\bother (?:phones?|people's phones?)\b/i],
+  ['use the camera or keep photos', /\b(?:takes?|taking|snaps?|adds?|attach(?:es)?|uploads?) (?:\w+ ){0,2}(?:photos?|pictures?|selfies?)\b(?! you describe)|\bcamera\b|\bscans?\b|\bbarcodes?\b|\bQR\b/i],
+  ['use the microphone', /\bmicrophone\b|\brecords? (?:\w+ ){0,2}(?:sounds?|audio|voice|voices|voice notes?|memos?)\b|\blistens? (?:to you|for)\b/i],
+  ['know where the phone is', /\bGPS\b|\btracks? (?:your|my) (?:location|route|position)\b|\b(?:your|my) current (?:location|position)\b|\bknows? where (?:you|I) (?:are|am)\b/i],
+  ['take payments', /\bpay(?:s|ments?)? (?:by|with|through) (?:\w+ )?(?:card|phone|paypal|wallet)\b|\bcheck ?out with\b|\bcharges? (?:your|my) card\b|\b(?:google|apple) pay\b|\bin-app purchases?\b/i],
+];
+const DENIED = /\b(?:can(?:no|')t|cannot|can’t|won['’]t|doesn['’]t|don['’]t|isn['’]t|not|no|never|without|instead of|nothing)\b/i;
+
+/** What these texts promise that the phone won't let an app do. A sentence that says it can't is honest. */
+export function promises(texts: (string | undefined)[]): string[] {
+  const found = new Map<string, string>();
+  for (const text of texts) {
+    for (const sentence of (text ?? '').split(/(?<=[.!?;])\s+|\n+/)) {
+      if (DENIED.test(sentence)) continue;
+      for (const [what, promise] of IMPOSSIBLE) if (!found.has(what) && promise.test(sentence)) found.set(what, sentence.trim().slice(0, 200));
+    }
+  }
+  return [...found].map(([what, sentence]) => `“${sentence}” sounds like a promise, but an app here can't ${what}. Say what it does instead, or that it can't.`);
+}

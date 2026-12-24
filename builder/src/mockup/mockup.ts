@@ -4,6 +4,7 @@ import { planShape, type Plan } from '../plan.ts';
 import { fieldInside } from '../source.ts';
 import type { Part } from '../browser/pictures.ts';
 import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
+import { compact, ownClass, split, without } from './tidy.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
 /** One screen of a mockup. `data-go="id"` on anything in it leads to another screen. An `id` makes it a part that can be changed alone. */
@@ -16,9 +17,9 @@ const css = z.string().max(20_000).describe('Only the rules for the app\'s own o
 const design = z.string().min(1).max(500).describe('Your idea, before you draw it, in a few words each: the one large thing, light or dark, which layout and instruments, the app\'s own objects if any (at most three), and what the mark of color means.');
 const theme = z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]).optional().describe('Leave it out. Your own `css` is the design.');
 const color = z.enum(Object.keys(COLORS) as [ColorName, ...ColorName[]]).optional().describe('Only together with `theme`.');
-const name = z.string().min(1).max(40).describe('Two or three plain words, such as "Year first".');
-const description = z.string().min(1).max(300).describe('What is special about it as it is now, with one honest drawback.');
-const say = z.string().min(1).max(400).describe('One or two short sentences to the person.');
+const name = z.string().trim().min(1).max(40).describe('Two or three plain words, such as "Year first".');
+const description = z.string().trim().min(1).max(300).describe('What is special about it as it is now, with one honest drawback.');
+const say = z.string().trim().min(1).max(400).describe('One or two short sentences to the person.');
 
 const app = z.strictObject({
   summary: planShape.shape.summary,
@@ -32,16 +33,18 @@ export type About = keyof typeof ABOUT;
 export type Brief = Partial<Record<About, { text: string; guess?: boolean }>>;
 const learned = z.array(z.strictObject({
   about: z.enum(Object.keys(ABOUT) as [About, ...About[]]),
-  text: z.string().min(1).max(160).describe('One short line in plain words, such as "In bed, before sleeping".'),
+  text: z.string().trim().min(1).max(160).describe('One short line in plain words, such as "In bed, before sleeping".'),
   guess: z.boolean().optional().describe('True when they didn\'t say it and you filled it in.'),
 })).max(5).describe('What is new or different since you last wrote it down. Leave out what stayed the same.');
 
 const question = z.strictObject({
-  question: z.string().min(1).max(160).describe('One question, in everyday words, about one thing.'),
-  options: z.array(z.strictObject({ label: z.string().min(1).max(40), detail: z.string().max(90).optional().describe('What that would mean for the app.') })).min(2).max(4)
+  question: z.string().trim().min(1).max(160).describe('One question, in everyday words, about one thing.'),
+  options: z.array(z.strictObject({ label: z.string().trim().min(1).max(40), detail: z.string().max(90).optional().describe('What that would mean for the app.') })).min(2).max(4)
     .describe('Real alternatives that lead to different apps, the likeliest first. They can also type their own answer or let you choose, so don\'t add those.'),
   several: z.boolean().optional().describe('True if more than one can be picked.'),
 });
+/** More guesses than this don't fit into a plan. */
+export const MOST_GUESSES = 8;
 export type Question = z.infer<typeof question>;
 export const askShape = question.extend({ learned: learned.optional() });
 
@@ -50,7 +53,7 @@ export const directionsShape = z.strictObject({
   say: say.describe('One short sentence that shows you understood, and asks which one is closest.'),
   directions: z.array(z.strictObject({
     name,
-    idea: z.string().min(1).max(110).describe('What you do in it and why someone would want it, in one short sentence.'),
+    idea: z.string().trim().min(1).max(110).describe('What you do in it and why someone would want it, in one short sentence.'),
     design,
     css: z.string().max(4000).describe('Only the rules for its own objects, whose class names begin with "x-". Often empty.'),
     html: z.string().min(1).max(4000).describe('The most telling part of its first screen, with their own words. Few elements, each one drawn well.'),
@@ -73,7 +76,7 @@ export const buildShape = z.strictObject({
   learned: learned.optional(),
 });
 
-const ideas = z.array(z.string().min(1).max(44)).min(1).max(3).optional()
+const ideas = z.array(z.string().trim().min(1).max(44)).min(1).max(3).optional()
   .describe('Two or three things they may want next, as they would say them, such as "Let it droop when it\'s thirsty". They tap one to get it.');
 
 // The order matters. Models write fields in this order, and a draft is shown as soon as its drawing is whole.
@@ -158,12 +161,31 @@ export function change(base: Mockup, { name = base.name, description, parts = []
   }
   for (const id of removeScreens) if (!screens.delete(id)) problems.push(`There is no screen "${id}" to remove.`);
   if (problems.length) return problems;
-  const all = [base.css, css].filter(Boolean).join('\n');
+  const now = [...screens.values(), ...addScreens], worn = wornIn(now);
+  // Rules only ever get added, so what nothing wears any more would fill the space for good.
+  const left = without(base.css ?? '', new Set([...wornIn(base.screens)].filter((c) => !worn.has(c))));
+  const all = [left, css].filter(Boolean).join('\n');
   const look = theme ? lookOf(theme, color) : { ...base.look, ...(color ? { color } : {}) };
-  return { name, description, look, ...(base.design ? { design: base.design } : {}), screens: [...screens.values(), ...addScreens], ...(all ? { css: all } : {}) };
+  return { name, description, look, ...(base.design ? { design: base.design } : {}), screens: now, ...(all ? { css: all.length > LONG_CSS ? compact(all) : all } : {}) };
 }
 
-function place(html: string, { screen, part, do: how, html: text = '' }: z.infer<typeof step>): { html: string } | { problem: string } {
+/** From this length on, a style sheet is written together. */
+const LONG_CSS = 1500;
+/** The app's own class names in these screens. */
+const wornIn = (screens: { html: string }[]) => new Set(screens.flatMap((s) => [...s.html.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)].flatMap((m) => (m[1] ?? m[2] ?? m[3])!.split(/\s+/))).filter((c) => c.startsWith('x-')));
+
+/** A part that takes another's place without a name gets the old one, so it can be changed again. */
+function named(html: string, id: string): string {
+  const roots = parseFragment(html, { sourceCodeLocationInfo: true }).childNodes.filter((n) => 'attrs' in n);
+  const has = (nodes: DefaultTreeAdapterTypes.ChildNode[]): boolean => nodes.some((n) => 'attrs' in n && (n.attrs.some((a) => a.name === 'id' && a.value === id) || has(n.childNodes)));
+  const first = roots[0], at = first?.sourceCodeLocation?.startOffset;
+  if (!first || at === undefined || has(roots) || first.attrs.some((a) => a.name === 'id')) return html;
+  const after = at + 1 + first.tagName.length;
+  return `${html.slice(0, after)} id="${id}"${html.slice(after)}`;
+}
+
+function place(html: string, { screen, part, do: how, html: text }: z.infer<typeof step>): { html: string } | { problem: string } {
+  if (how !== 'remove' && !text?.trim()) return { problem: `"${how}" needs the new html, or "remove" was meant` };
   const found: DefaultTreeAdapterTypes.Element[] = [];
   const look = (nodes: DefaultTreeAdapterTypes.ChildNode[]) => {
     for (const node of nodes) {
@@ -181,7 +203,7 @@ function place(html: string, { screen, part, do: how, html: text = '' }: z.infer
     replace: [at.startOffset, at.endOffset], remove: [at.startOffset, at.endOffset],
     before: [at.startOffset, at.startOffset], after: [at.endOffset, at.endOffset], end: [at.endTag?.startOffset ?? 0, at.endTag?.startOffset ?? 0],
   }[how] as [number, number];
-  return { html: html.slice(0, start) + (how === 'remove' ? '' : text) + html.slice(end) };
+  return { html: html.slice(0, start) + (how === 'remove' ? '' : how === 'replace' ? named(text!, part) : text!) + html.slice(end) };
 }
 
 export const numbered = ({ summary, statements, assumptions }: z.infer<typeof app>): App => ({
@@ -212,8 +234,16 @@ export function changeLines(old: App, lines: { line: string; text: string }[]): 
   return next.statements.length < 3 || next.statements.length > 8 ? ['There must be 3 to 8 statements.'] : [z.prettifyError(read.error)];
 }
 
-/** Mistakes that can be found without drawing anything. */
-export function mistakes({ screens, css = '', look, limits }: Pick<Mockup, 'screens' | 'css'> & { look?: Look; limits?: Limits }): string[] {
+/** Room for the rules of one more change. */
+const CHANGE_CSS = 500;
+/** Mistakes that can be found without drawing anything. What the version `before` has already is no reason to refuse a change to it. */
+export function mistakes({ before, limits, ...now }: Pick<Mockup, 'screens' | 'css'> & { look?: Look; limits?: Limits; before?: Mockup }): string[] {
+  if (!before || !limits) return found({ ...now, limits });
+  const old = new Set(found({ ...before, limits }));
+  return found({ ...now, limits: { ...limits, ownCss: Math.max(limits.ownCss, (before.css ?? '').length + CHANGE_CSS) } }).filter((p) => !old.has(p));
+}
+
+function found({ screens, css = '', look, limits }: Pick<Mockup, 'screens' | 'css'> & { look?: Look; limits?: Limits | undefined }): string[] {
   const own = look?.theme === 'own';
   const letters = own ? ['Instrument Sans', ...Object.values(LETTERS)] : [];
   // The phone doesn't have the fonts of this computer, so the app would look different from the draft.
@@ -233,7 +263,6 @@ export function mistakes({ screens, css = '', look, limits }: Pick<Mockup, 'scre
   ];
 }
 
-/** Where a drawing leaves the house style: more of its own than is allowed, or an instrument that doesn't exist. */
 /** The app's own class names that are only ever used inside another object of its own: pieces of that object. */
 function pieces(screens: { html: string }[]): Set<string> {
   const alone = new Set<string>(), inside = new Set<string>();
@@ -249,11 +278,12 @@ function pieces(screens: { html: string }[]): Set<string> {
   return new Set([...inside].filter((name) => !alone.has(name)));
 }
 
+/** Where a drawing leaves the house style: more of its own than is allowed, or an instrument that doesn't exist. */
 function offHouse(screens: { id: string; html: string }[], css: string, limits: Limits): string[] {
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const selectors = [...rules.matchAll(/(?:^|})\s*([^{}@]+)\{/g)].flatMap((m) => m[1]!.split(',')).map((s) => s.trim()).filter(Boolean);
-  const foreign = selectors.filter((s) => !/^\.x-[a-z0-9-]+/i.test(s) && s !== ':root' && !/^(from|to|\d+%)$/.test(s));
-  const named = new Set(selectors.map((s) => /^\.(x-[a-z0-9]+)/i.exec(s)?.[1]).filter(Boolean)) as Set<string>;
+  const selectors = [...rules.matchAll(/(?:^|})\s*([^{}@]+)\{/g)].flatMap((m) => split(m[1]!, ','));
+  const foreign = selectors.filter((s) => !ownClass(s) && s !== ':root' && !/^(from|to|\d+%)$/.test(s));
+  const named = new Set(selectors.map(ownClass).filter(Boolean)) as Set<string>;
   const worn = screens.flatMap((s) => [...s.html.matchAll(/class="([^"]*)"/g)].map((m) => m[1]!.split(/\s+/)));
   const onPart = (name: string) => { const uses = worn.filter((list) => list.some((c) => c === name || c.startsWith(`${name}-`))); return uses.length > 0 && uses.every((list) => list.some((c) => !c.startsWith('x-'))); };
   const parts = pieces(screens);
@@ -298,10 +328,20 @@ export interface Approved {
 export async function approved(version: Version, brief: Brief): Promise<Approved> {
   const html = version.screens.map((s) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${drawn(s.html)}`).join('\n\n');
   const app = plain(version.app);
-  const guesses = (Object.entries(brief) as [About, { text: string; guess?: boolean }][]).filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`);
+  const notes = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
+  const guesses = notes.filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`);
   return {
-    plan: { decision: 'build', ...app, assumptions: [...app.assumptions, ...guesses].slice(0, 8) },
-    layout: { name: version.name, description: `${version.description}${version.design ? ` The idea behind the design: ${version.design}` : ''} All of its CSS is in src/design.css already.`, html, css: '' },
+    plan: { decision: 'build', ...app, assumptions: [...app.assumptions, ...guesses].slice(0, MOST_GUESSES) },
+    layout: {
+      name: version.name, html, css: '',
+      description: [
+        version.description,
+        version.design && `The idea behind the design: ${version.design}`,
+        notes.length > 0 && `What the designer learned about it: ${notes.map(([about, b]) => `${ABOUT[about]}: ${b.text}${b.guess ? ' (a guess)' : ''}`).join(' | ')}.`,
+        '`data-go="id"` on a part leads to the screen with that id. `data-draw` marks an instrument: its picture shows example values, and the app must draw it from its own data. Neither does anything by itself.',
+        'All of its CSS is in src/design.css already.',
+      ].filter(Boolean).join(' '),
+    },
     design: await dressed(version, version.look, true),
   };
 }
