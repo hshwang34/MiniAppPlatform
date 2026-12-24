@@ -171,7 +171,8 @@ class AssistantDoorTest {
     @Test
     fun `the assistant's side offers only these`() {
         val methods = IAssistantDoor::class.java.declaredMethods.map { it.name }.toSet()
-        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast", "undoShown"), methods)
+        val phone = setOf("phoneState", "newPhoneConversation", "askPhone", "stopAsking")
+        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast", "undoShown") + phone, methods)
     }
 
     @Test
@@ -430,8 +431,8 @@ class AssistantDoorTest {
         assertEquals("RESULT_TOO_LONG", platform.call(app.appId, "read")!!.code)
     }
 
-    private companion object {
-        const val MANIFEST = """
+    companion object {
+        internal const val MANIFEST = """
 {"formatVersion": 1, "id": "dev.miniapp.${'$'}id", "name": "${'$'}name", "version": "1.0", "versionCode": 1,
  "access": [{"capability":"records","reason":"Save your notes."}],
  "dataTypes": [{"name": "note", "title": "Note", ${'$'}unique "schema": {

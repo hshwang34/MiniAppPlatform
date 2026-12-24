@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonObject
 /** Names and limits that both apps have to agree on. */
 object Door {
     /** Goes up when either side could misunderstand the other. */
-    const val VERSION = 3
+    const val VERSION = 4
 
     // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
     // a constant's value into libraries that have no test build of their own.
@@ -74,3 +74,49 @@ data class DoorResult(
  */
 @Serializable
 data class DoorNotice(val title: String, val place: String, val deletes: Boolean, val undoes: String? = null)
+
+/** Whether the phone's own assistant can answer. [LOADING] takes seconds, and [READY] can still mean that it has to load. */
+@Serializable
+enum class PhoneAnswers {
+    @SerialName("ready") READY,
+    @SerialName("loading") LOADING,
+    @SerialName("missing") MISSING,
+    @SerialName("damaged") DAMAGED,
+}
+
+@Serializable
+data class PhoneState(val answers: PhoneAnswers)
+
+@Serializable
+enum class PhoneStep {
+    @SerialName("loading") LOADING,
+    @SerialName("thinking") THINKING,
+
+    /** Something was saved or taken back, and there is a notice about it. The answer comes later. */
+    @SerialName("changed") CHANGED,
+
+    /** The last one for this request, with the text. */
+    @SerialName("answered") ANSWERED,
+
+    /** The last one for a request that was stopped. */
+    @SerialName("stopped") STOPPED,
+}
+
+/**
+ * What the phone's own assistant tells the panel. The companion has internet access, so what the assistant looked up
+ * is never in here, apart from what its answer says.
+ *
+ * @property text what to show as the answer.
+ * @property changed whether this request saved or took back something.
+ * @property failed whether it ended without a usable answer.
+ */
+@Serializable
+data class PhoneEvent(
+    val step: PhoneStep,
+    val text: String? = null,
+    val changed: Boolean = false,
+    val failed: Boolean = false,
+    val notice: DoorNotice? = null,
+) {
+    val isLast get() = step == PhoneStep.ANSWERED || step == PhoneStep.STOPPED
+}

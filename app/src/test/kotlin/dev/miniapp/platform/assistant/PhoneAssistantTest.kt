@@ -1,0 +1,366 @@
+package dev.miniapp.platform.assistant
+
+import dev.miniapp.assistant.door.Door
+import dev.miniapp.assistant.door.DoorNotice
+import dev.miniapp.assistant.door.PhoneAnswers
+import dev.miniapp.assistant.door.PhoneEvent
+import dev.miniapp.assistant.door.PhoneStep
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.PackageReader
+import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.testing.FakeClock
+import dev.miniapp.core.testing.FakeFiles
+import dev.miniapp.core.testing.InMemoryStore
+import dev.miniapp.core.testing.TestPackage
+import dev.miniapp.core.testing.TestSigner
+import dev.miniapp.harness.Call
+import dev.miniapp.harness.GatewayTools
+import dev.miniapp.harness.Prompt
+import dev.miniapp.harness.Ran
+import dev.miniapp.harness.Situation
+import dev.miniapp.phonemodel.ModelState
+import dev.miniapp.phonemodel.NoModel
+import dev.miniapp.phonemodel.PhoneModel
+import java.time.ZonedDateTime
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** From a typed request to what is saved, with the real gateway and harness. Only the model's raw text is made up. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class PhoneAssistantTest {
+    private val signer = TestSigner()
+    private val store = InMemoryStore()
+    private val clock = FakeClock()
+
+    private class FakeModel : PhoneModel {
+        var state = ModelState.READY
+        var startFails = false
+        var replies = ArrayDeque<suspend (Prompt) -> String>()
+        val prompts = mutableListOf<Prompt>()
+        override var isLoaded = false
+        override fun state() = state
+        override suspend fun load() {
+            if (state != ModelState.READY) throw NoModel(state)
+            check(!startFails)
+            isLoaded = true
+        }
+        override suspend fun generate(prompt: Prompt): String {
+            prompts += prompt
+            return replies.removeFirst()(prompt)
+        }
+    }
+
+    private inner class Phone(test: TestScope) {
+        val model = FakeModel()
+        var locked = false
+        val notices = mutableListOf<Pair<String, String>>()
+        val undone = mutableListOf<String>()
+        val gateway = Gateway(store, FakeFiles(), { throw AssertionError("The app's code ran") }, clock)
+        val scope = CoroutineScope(test.backgroundScope.coroutineContext + SupervisorJob() + StandardTestDispatcher(test.testScheduler))
+        val assistant = PhoneAssistant(
+            gateway, model, scope, { locked },
+            notice = { request, all -> notices += request to all.joinToString(". ") { it.inWords() } },
+            undone = { all -> undone += all.joinToString(". ") { it.inWords() } },
+            clock = clock, now = { ZonedDateTime.parse("2026-12-16T20:45:00Z[UTC]") },
+        )
+
+        suspend fun install(read: Boolean = true, change: Boolean = true, name: String = "Notes"): InstalledApp {
+            val manifest = AssistantDoorTest.MANIFEST.replace("\$id", name.lowercase()).replace("\$name", name).replace("\$unique", "")
+            val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()))
+            gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
+            return app
+        }
+
+        suspend fun saved(app: InstalledApp) =
+            store.read { it.records(app.appId, "note", 100, RecordPosition.START) }.map { it.data.getValue("text").jsonPrimitive.content }
+
+        /** The model answers with these, one for each time it is asked. */
+        fun willSay(vararg texts: String) = texts.forEach { text -> model.replies += { text } }
+
+        /** A change is asked for twice: quickly, and after thinking. */
+        fun willAdd(text: String) = add(text).let { willSay(it, it) }
+
+        private var asks = 0
+        private val all = mutableListOf<List<PhoneEvent>>()
+        fun ask(words: String): List<PhoneEvent> = mutableListOf<PhoneEvent>().also { events ->
+            all += events
+            assistant.ask("ask-${asks++}", words) { events += it }
+        }
+
+        fun allAnswered() = all.all { it.lastOrNull()?.isLast == true }
+    }
+
+    private fun add(text: String) = "<tool_call>\n<function=notes__add-note>\n<parameter=text>\n$text\n</parameter>\n</function>\n</tool_call>"
+    private val find = "<tool_call><function=notes__find-note></function></tool_call>"
+    private val undo = "<tool_call><function=assistant__undo_last></function></tool_call>"
+
+    /** Reading saved items uses other threads, so the test's own clock alone doesn't tell when all is done. */
+    private fun TestScope.waitUntil(condition: () -> Boolean) {
+        val end = System.nanoTime() + 10_000_000_000
+        runCurrent()
+        while (!condition()) {
+            check(System.nanoTime() < end) { "It took too long." }
+            Thread.sleep(1)
+            runCurrent()
+        }
+    }
+
+    private fun phoneTest(test: suspend TestScope.(Phone) -> Unit) = runTest { test(Phone(this)) }
+
+    @Test fun `a request is saved at once, with a notice, and the answer follows`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals(listOf("tea"), phone.saved(notes))
+        val request = phone.gateway.activity().single().requestId!!
+        assertEquals(listOf(request to "Added Note “tea” to Notes"), phone.notices)
+        assertEquals(PhoneStep.LOADING, events[1].step)
+        val changed = events.single { it.step == PhoneStep.CHANGED }
+        assertEquals(DoorNotice("Added Note “tea”", "to Notes", deletes = false, undoes = request), changed.notice)
+        assertEquals(PhoneEvent(PhoneStep.ANSWERED, "Added Note “tea” to Notes.", changed = true), events.last())
+    }
+
+    @Test fun `the model gets the words of the measurements`() = phoneTest { phone ->
+        phone.install()
+        phone.willSay("Hello.")
+        phone.ask("Hi")
+        waitUntil(phone::allAnswered)
+        val system = phone.model.prompts.single().system
+        // From phone-agent/eval/large/days.py.
+        assertTrue(system, system.endsWith("\nToday is Wednesday, 16 December 2026, and it is 20:45. The time zone is UTC."))
+    }
+
+    @Test fun `what was looked up stays here, and only the answer goes out`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("the secret garden")
+        phone.ask("Add a note: the secret garden")
+        waitUntil(phone::allAnswered)
+        phone.willSay(find, "You have one note.")
+        val events = phone.ask("How many notes do I have?")
+        waitUntil(phone::allAnswered)
+        assertTrue("the model has it", "secret" in phone.model.prompts.last().toString())
+        assertEquals(PhoneEvent(PhoneStep.ANSWERED, "You have one note."), events.last())
+        assertTrue(events.dropLast(1).all { it == PhoneEvent(it.step) })
+        assertFalse("secret" in events.joinToString { Door.json.encodeToString(it) })
+        assertEquals(1, phone.saved(notes).size)
+    }
+
+    @Test fun `without read access the panel hears that something was saved, but not what`() = phoneTest { phone ->
+        phone.install(read = false)
+        phone.willAdd("tea")
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals("Added Note", events.single { it.notice != null }.notice!!.title)
+        assertFalse("tea" in events.joinToString())
+        assertTrue("the person sees it", "tea" in phone.notices.single().second)
+    }
+
+    @Test fun `it takes back what it saved, and tells both`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        phone.ask("Add a note: tea")
+        phone.willSay(undo, undo)
+        val events = phone.ask("Undo that")
+        waitUntil(phone::allAnswered)
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        assertEquals(listOf("Added Note “tea” to Notes"), phone.undone)
+        assertEquals(1, phone.notices.size)
+        assertNull(events.single { it.notice != null }.notice!!.undoes)
+        assertTrue(events.last().changed)
+    }
+
+    /** The harness doesn't repeat an undo either, so the limit is tried without it. */
+    @Test fun `one request undoes once`() = runTest {
+        var undone = 0
+        val limited = UndoesOnce { _, _, _ -> undone++; Ran.Done(JsonObject(emptyMap())) }
+        val call = Call(GatewayTools.UNDO.name, JsonObject(emptyMap()))
+        val situation = Situation("Undo that", emptyList(), emptyList(), emptyList())
+        assertTrue(limited.run("one", call, situation) is Ran.Done)
+        assertTrue(limited.run("one", call, situation) is Ran.Refused)
+        assertEquals(1, undone)
+        assertTrue(limited.run("two", call, situation) is Ran.Done)
+        assertTrue("other tools have no such limit", limited.run("two", Call("notes/add-note", call.values), situation) is Ran.Done)
+    }
+
+    @Test fun `Undo in the notice works, and the assistant's memory follows`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        val door = AssistantDoor(phone.gateway, { false }, { _, _ -> }, { })
+        door.undoShown(events.firstNotNullOf { it.notice }.undoes!!, object : Caller {
+            override val alive = true
+            override fun result(result: dev.miniapp.assistant.door.DoorResult) = Unit
+        })
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        phone.willSay("You're welcome.")
+        phone.ask("Thanks")
+        waitUntil(phone::allAnswered)
+        val prompt = phone.model.prompts.last().messages.toString()
+        assertTrue(prompt, "That was taken back." in prompt)
+        assertFalse(prompt, "_version" in prompt)
+    }
+
+    @Test fun `nothing is changed on a locked phone`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.locked = true
+        phone.willSay(add("tea"), add("tea"), "The phone is locked.")
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        assertEquals(emptyList<Any>(), phone.notices)
+        assertFalse(events.last().changed)
+    }
+
+    @Test fun `an app that is off is not known to the model`() = phoneTest { phone ->
+        val notes = phone.install(read = false, change = false)
+        phone.willSay("I can't do that.")
+        phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertFalse("notes__" in phone.model.prompts.single().tools.toString())
+        assertEquals(emptyList<String>(), phone.saved(notes))
+    }
+
+    @Test fun `turning access off while the model thinks stops the change`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.model.replies += { add("tea") }
+        phone.model.replies += {
+            phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true))
+            add("tea")
+        }
+        phone.willSay("I may not do that.", "I may not do that.")
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        assertFalse(events.last().changed)
+    }
+
+    @Test fun `what it read from an app is neither told nor kept once read access is off`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("the secret garden")
+        phone.ask("Add a note: the secret garden")
+        waitUntil(phone::allAnswered)
+        phone.willSay(find)
+        phone.model.replies += {
+            phone.gateway.setAssistantAccess(notes.appId, AssistantAccess())
+            "You noted the secret garden."
+        }
+        val events = phone.ask("What did I note?")
+        waitUntil(phone::allAnswered)
+        assertEquals(PhoneAssistant.ACCESS_CHANGED, events.last().text)
+        phone.willSay("I don't know.")
+        phone.ask("And now?")
+        waitUntil(phone::allAnswered)
+        assertFalse("secret" in phone.model.prompts.last().toString())
+    }
+
+    @Test fun `a request that is stopped saves nothing`() = phoneTest { phone ->
+        val notes = phone.install()
+        val thinking = CompletableDeferred<Unit>()
+        phone.model.replies += { add("tea") }
+        phone.model.replies += { thinking.await(); add("tea") }
+        val events = phone.ask("Add a note: tea")
+        waitUntil { phone.model.prompts.size == 2 }
+        phone.assistant.stop("ask-0")
+        thinking.complete(Unit)
+        waitUntil(phone::allAnswered)
+        assertEquals(PhoneEvent(PhoneStep.STOPPED), events.last())
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        phone.willAdd("milk")
+        phone.ask("Add a note: milk")
+        waitUntil(phone::allAnswered)
+        assertEquals(listOf("milk"), phone.saved(notes))
+    }
+
+    /** The model's answer can arrive in the same moment, too late for the model to be stopped. */
+    @Test fun `a request that is stopped with the call in hand saves nothing`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.model.replies += { add("tea") }
+        phone.model.replies += { phone.assistant.stop("ask-0"); add("tea") }
+        phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals(emptyList<String>(), phone.saved(notes))
+        assertEquals(emptyList<Any>(), phone.notices)
+    }
+
+    @Test fun `requests are answered one after the other`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        phone.willAdd("milk")
+        val first = phone.ask("Add a note: tea")
+        val second = phone.ask("Add a note: milk")
+        waitUntil(phone::allAnswered)
+        assertEquals(setOf("tea", "milk"), phone.saved(notes).toSet())
+        assertTrue(first.last().step == PhoneStep.ANSWERED && second.last().step == PhoneStep.ANSWERED)
+        assertEquals(2, phone.notices.map { it.first }.distinct().size)
+    }
+
+    @Test fun `when the panel closes, everything stops and is forgotten`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willSay("Nice.")
+        phone.ask("My secret is a garden")
+        waitUntil(phone::allAnswered)
+        phone.model.replies += { CompletableDeferred<String>().await() }
+        val waiting = listOf(phone.ask("Add a note: tea"), phone.ask("Add a note: milk"))
+        waitUntil { phone.model.prompts.size == 2 }
+        phone.assistant.end()
+        waitUntil(phone::allAnswered)
+        assertTrue(waiting.all { it.last().step == PhoneStep.STOPPED })
+        phone.assistant.newConversation()
+        phone.willSay("Hello.")
+        phone.ask("Hi")
+        waitUntil(phone::allAnswered)
+        assertFalse("secret" in phone.model.prompts.last().toString())
+        assertEquals(emptyList<String>(), phone.saved(notes))
+    }
+
+    @Test fun `a new conversation loads the model before anything is asked`() = phoneTest { phone ->
+        phone.assistant.newConversation()
+        runCurrent()
+        assertTrue(phone.model.isLoaded)
+    }
+
+    @Test fun `without a model it says so and changes nothing`() = phoneTest { phone ->
+        phone.install()
+        val texts = mapOf(ModelState.MISSING to PhoneAssistant.MISSING, ModelState.DAMAGED to PhoneAssistant.DAMAGED)
+        for ((state, text) in texts) {
+            phone.model.state = state
+            assertEquals(PhoneAnswers.valueOf(state.name), phone.assistant.state().answers)
+            phone.assistant.newConversation()
+            val events = phone.ask("Add a note: tea")
+            waitUntil(phone::allAnswered)
+            assertEquals(PhoneEvent(PhoneStep.ANSWERED, text, failed = true), events.last())
+        }
+        phone.model.state = ModelState.READY
+        phone.model.startFails = true
+        val events = phone.ask("Add a note: tea")
+        waitUntil(phone::allAnswered)
+        assertEquals(PhoneAssistant.CANT_START, events.last().text)
+    }
+
+    @Test fun `a model that fails after something was saved doesn't hide that`() = phoneTest { phone ->
+        val notes = phone.install()
+        phone.willAdd("tea")
+        phone.model.replies += { throw IllegalStateException("The prompt is too long.") }
+        val events = phone.ask("Add a note: tea. And another: milk")
+        waitUntil(phone::allAnswered)
+        assertEquals(listOf("tea"), phone.saved(notes))
+        assertEquals(PhoneEvent(PhoneStep.ANSWERED, PhoneAssistant.BROKEN, changed = true, failed = true), events.last())
+    }
+}

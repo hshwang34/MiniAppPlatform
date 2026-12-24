@@ -8,6 +8,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Gateway
+import dev.miniapp.phonemodel.PhoneModels
+import dev.miniapp.platform.PhoneClock
 import javax.inject.Qualifier
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +32,28 @@ object AssistantModule {
     @Singleton
     fun door(@ApplicationContext context: Context, gateway: Gateway, notices: ChangeNotices) = AssistantDoor(
         gateway,
-        isLocked = { context.getSystemService(KeyguardManager::class.java).isKeyguardLocked },
+        isLocked = { isLocked(context) },
         notice = notices::show,
         undone = notices::showUndone,
     )
+
+    // One instance, because it holds the conversation and the model takes much memory.
+    @Provides
+    @Singleton
+    fun phoneModels(@ApplicationContext context: Context, @DoorScope scope: CoroutineScope) = PhoneModels(context, scope)
+
+    @Provides
+    @Singleton
+    fun phoneAssistant(
+        @ApplicationContext context: Context, gateway: Gateway, notices: ChangeNotices, models: PhoneModels,
+        @DoorScope scope: CoroutineScope,
+    ) = PhoneAssistant(
+        gateway, models.assistant, scope,
+        isLocked = { isLocked(context) },
+        notice = notices::show,
+        undone = notices::showUndone,
+        clock = PhoneClock,
+    )
+
+    private fun isLocked(context: Context) = context.getSystemService(KeyguardManager::class.java).isKeyguardLocked
 }

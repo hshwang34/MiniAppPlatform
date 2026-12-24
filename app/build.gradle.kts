@@ -45,6 +45,10 @@ android {
         compose = true
         buildConfig = true
     }
+    packaging {
+        // The assistant's model runs only on 64-bit phones. This half of its library would do nothing on others.
+        jniLibs.excludes += "lib/armeabi-v7a/libLiteRt.so"
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -121,6 +125,7 @@ dependencies {
     implementation(project(":assistant:door"))
     implementation(project(":core"))
     implementation(project(":design"))
+    implementation(project(":phone-agent:android"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.viewmodel.compose)

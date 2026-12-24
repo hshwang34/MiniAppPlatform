@@ -10,6 +10,7 @@ import dev.miniapp.assistant.door.Door
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
+import dev.miniapp.assistant.door.IPhoneEvents
 import dev.miniapp.core.Refusal
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -20,6 +21,7 @@ import kotlinx.coroutines.runBlocking
 @AndroidEntryPoint
 class AssistantDoorService : Service() {
     @Inject lateinit var door: AssistantDoor
+    @Inject lateinit var phone: PhoneAssistant
     @Inject @DoorScope lateinit var scope: CoroutineScope
     private val callers by lazy { CallerCheck(this) }
 
@@ -46,6 +48,28 @@ class AssistantDoorService : Service() {
         override fun undoShown(requestId: String, reply: IDoorReply): Unit = checked {
             scope.launch { door.undoShown(requestId, BinderCaller(reply)) }
         }
+
+        override fun phoneState(): String = checked { Door.json.encodeToString(phone.state()) }
+
+        override fun newPhoneConversation(): Unit = checked { phone.newConversation() }
+
+        override fun askPhone(askId: String, words: String, events: IPhoneEvents): Unit = checked {
+            phone.ask(askId, words) { event ->
+                try {
+                    events.onEvent(Door.json.encodeToString(event))
+                } catch (_: RemoteException) {
+                    // The assistant's app has stopped. Then onUnbind stops this too.
+                }
+            }
+        }
+
+        override fun stopAsking(askId: String): Unit = checked { phone.stop(askId) }
+    }
+
+    /** Nobody is connected any more: the panel has closed, or its app has stopped. */
+    override fun onUnbind(intent: Intent): Boolean {
+        phone.end()
+        return super.onUnbind(intent)
     }
 
     private fun <T> checked(block: () -> T): T {

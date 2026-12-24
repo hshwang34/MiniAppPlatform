@@ -1,6 +1,7 @@
 package dev.miniapp.assistant.door;
 
 import dev.miniapp.assistant.door.IDoorReply;
+import dev.miniapp.assistant.door.IPhoneEvents;
 
 /**
  * Everything the assistant can do with mini-apps. Changes are saved at once, and the platform tells the person.
@@ -34,4 +35,21 @@ interface IAssistantDoor {
      * is undone if another request is the newest by now. The answer goes to the reply.
      */
     void undoShown(String requestId, IDoorReply reply);
+
+    /** A PhoneState: whether the assistant that runs on this phone can answer. */
+    String phoneState();
+
+    /** Stops what the phone's assistant is doing, forgets what was said, and gets its model ready. */
+    void newPhoneConversation();
+
+    /**
+     * What the person typed, for the assistant that runs on this phone. Returns at once. One request is answered after
+     * the other. It uses the tools itself, so nothing that it looks up goes through here.
+     *
+     * @param askId only for stopAsking. The platform makes the id under which changes are saved.
+     */
+    void askPhone(String askId, String words, IPhoneEvents events);
+
+    /** Nothing more is saved for it. What was saved before stays, with its notice. */
+    void stopAsking(String askId);
 }
