@@ -32,11 +32,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.miniapp.design.ChoiceChip
 import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -59,7 +57,7 @@ fun RemixScreen(state: RemixState, actions: RemixActions, canvas: @Composable ()
 ) {
     Box(Modifier.padding(horizontal = Space.XL.dp, vertical = Space.M.dp).fillMaxWidth().height(200.dp).draftFrame()) { canvas() }
     Scrolling {
-        AnimatedContent(state.name, label = "name") { Heading(it, style = MaterialTheme.typography.headlineSmall) }
+        AnimatedContent(state.name, label = "name") { Heading(it, style = MaterialTheme.typography.headlineLarge) }
         Support("Made from ${state.from}")
         Heading("What's it for?", Modifier.padding(top = Space.L.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
         Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
@@ -91,12 +89,12 @@ internal fun PictureChoices(names: List<String>, at: Int, onPick: (Int) -> Unit,
     val colors = LocalPlatformColors.current
     names.forEachIndexed { i, name ->
         Column(
-            Modifier.width(112.dp).clip(MaterialTheme.shapes.medium).selectable(i == at, role = Role.RadioButton) { onPick(i) },
+            Modifier.width(112.dp).clip(SmallPicture).selectable(i == at, role = Role.RadioButton) { onPick(i) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Surface(
-                Modifier.fillMaxWidth().height(84.dp), shape = MaterialTheme.shapes.medium, color = colors.sheet,
-                border = BorderStroke(if (i == at) 2.5.dp else 1.dp, if (i == at) colors.ink else colors.line),
+                Modifier.fillMaxWidth().height(84.dp), shape = SmallPicture, color = colors.sheet,
+                border = if (i == at) BorderStroke(3.dp, colors.ink) else null,
             ) { art(i) }
             Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
         }

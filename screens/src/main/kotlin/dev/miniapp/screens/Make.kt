@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -120,7 +119,7 @@ internal fun Composer(state: ChatState, actions: ChatActions, hint: String, modi
             about?.invoke()
             state.photo?.let { photo ->
                 Box(Modifier.padding(Space.S.dp)) {
-                    Image(photo, "Your photo", Modifier.size(72.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
+                    Image(photo, "Your photo", Modifier.size(72.dp).clip(SmallPicture), contentScale = ContentScale.Crop)
                     Surface(actions.dropPhoto, Modifier.align(Alignment.TopEnd).offset(12.dp, (-12).dp).semantics { contentDescription = "Remove the photo" }, shape = CircleShape, color = colors.ink, contentColor = colors.sheet) {
                         Icon(painterResource(R.drawable.ic_close), null, Modifier.padding(4.dp).size(16.dp))
                     }
@@ -195,18 +194,20 @@ fun AccessScreen(
 ) = Frame(name, onBack, bottom = { MainButton("Open $name", onOpen) }) {
     Scrolling {
         Surface(
-            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth(),
+            Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
-        ) { Box(Modifier.heightIn(max = 164.dp)) { art() } }
-        Heading("Assistant", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp))
-        AccessSwitch("Can read what you saved", null, canRead, onRead)
-        AccessSwitch("Can make changes", "They save at once. You can undo the last one.", canChange, onChange)
+        ) { Box(Modifier.heightIn(max = 240.dp)) { art() } }
+        Section("What the assistant may do")
+        Rows(listOf(false, true)) { change ->
+            if (change) AccessSwitch("Can make changes", "They save at once. You can undo the last one.", canChange, onChange)
+            else AccessSwitch("Can read what you saved", null, canRead, onRead)
+        }
     }
 }
 
 @Composable
 internal fun AccessSwitch(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp),
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp),
     Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {

@@ -261,6 +261,12 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         else -> marks[id].orEmpty().let { open -> if (open.isEmpty()) "All done" else designOf(id)!!.glyph.let { if (it == Glyph.MOON) "Clear tonight" else "${open.size} ${it.left}" } }
     }
 
+    /** What needs the person now, from the two apps that come first. */
+    fun lead(): String {
+        val open = home.tiles.orEmpty().filter { it.status != TileStatus.DRAFT }.mapNotNull { tile -> marks[tile.id]?.size?.takeIf { it > 0 }?.let { designOf(tile.id)?.glyph?.waiting(it) } }
+        return if (open.isEmpty()) "All done for now" else open.take(2).joinToString(", and ") + "."
+    }
+
     private fun update(id: String, change: (HomeTile) -> HomeTile) {
         home = home.copy(tiles = home.tiles.orEmpty().map { if (it.id == id) change(it) else it })
     }
@@ -636,14 +642,14 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun measures(): List<Measure> {
         if (made.none { it.usedThisWeek > 0 }) return listOf(Measure("downloads", 0, List(7) { 0 }, "Share an app to see this grow"))
         return listOf(
-            Measure("downloads", 1240, listOf(9, 14, 11, 22, 18, 31, 27), "132 this week"), Measure("used it this week", 412, listOf(188, 201, 214, 209, 236, 251, 243), "People each day"),
+            Measure("people this week", 412, listOf(88, 131, 104, 172, 159, 251, 223), "Who used your apps each day"), Measure("downloads", 1240, listOf(9, 14, 11, 22, 18, 31, 27), "132 this week"),
             Measure("remixes", 38, listOf(0, 1, 0, 2, 1, 3, 2), "9 this week"),
         )
     }
     fun care(id: String): CareState {
         val app = made.first { it.id == id }
-        val week = if (id == "pets") listOf(181, 190, 204, 199, 224, 240, 231) else listOf(5, 7, 6, 9, 8, 11, 9)
-        return CareState(app, Measure("used it this week", app.usedThisWeek, week, "People each day").takeIf { app.usedThisWeek > 0 }, needs.filter { it.app == app.name }, versions[id].orEmpty())
+        val week = if (id == "pets") listOf(81, 124, 97, 163, 150, 240, 214) else listOf(3, 7, 5, 9, 6, 11, 9)
+        return CareState(app, Measure("people this week", app.usedThisWeek, week, "Who used it each day").takeIf { app.usedThisWeek > 0 }, needs.filter { it.app == app.name }, versions[id].orEmpty())
     }
     fun need(id: String) {
         if (id == "fix") go(Screen.Fix("pets")) else {

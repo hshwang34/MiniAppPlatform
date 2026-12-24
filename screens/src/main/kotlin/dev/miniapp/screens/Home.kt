@@ -15,8 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,16 +54,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
-import dev.miniapp.design.Heading
-import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.Size
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
-import dev.miniapp.design.Support
 import kotlinx.coroutines.flow.first
 
 /** What a tile's widget is doing. The platform says this in words, never the widget. */
@@ -93,6 +85,8 @@ data class HomeState(
     val show: String? = null,
     /** True while an empty place asks for an app of the person's own. */
     val invite: Boolean = false,
+    /** What matters now, in one sentence. The words between two stars stand out. */
+    val lead: String = "",
 )
 
 class HomeActions(
@@ -124,11 +118,11 @@ fun HomeScreen(
     val largeText = LocalDensity.current.fontScale >= LARGE_TEXT
     BackHandler(state.arranging, actions.done)
     Frame(
-        if (state.arranging) "Arrange" else "Your apps",
+        "",
         actions = {
             if (!state.arranging) {
-                if ((tiles?.size ?: 0) > 1) IconAction(R.drawable.ic_arrange, "Arrange") { actions.arrange(null) }
-                IconAction(R.drawable.ic_activity, "Recent changes", actions.history)
+                if ((tiles?.size ?: 0) > 1) Tool(R.drawable.ic_arrange, "Arrange") { actions.arrange(null) }
+                Tool(R.drawable.ic_activity, "Recent changes", actions.history)
             }
         },
         bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize = !largeText) }) else null,
@@ -139,7 +133,7 @@ fun HomeScreen(
         val new = state.show != null && tiles?.lastOrNull()?.id == state.show
         LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
         Scrolling(state = scroll) {
-            if (tiles?.isEmpty() == true) EmptyBoard(actions)
+            if (tiles?.isEmpty() == true) EmptyBoard(actions) else Lead(state.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
             val invite = state.invite && !state.arranging && !tiles.isNullOrEmpty()
             if (tiles != null) Board(if (invite) tiles + INVITE else tiles, oneColumn = largeText) { tile, modifier ->
                 if (tile === INVITE) return@Board Invite(modifier, actions.make)
@@ -150,6 +144,7 @@ fun HomeScreen(
                     selected = if (state.arranging) tile.id == state.selected else null,
                     actions = actions,
                     changes = buildList {
+                        add("What the assistant may do" to { actions.access(tile.id) })
                         if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
                         if (place < tiles.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
                         if (!largeText) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
@@ -176,10 +171,10 @@ private fun Invite(modifier: Modifier, onMake: () -> Unit) = Column(
 @Composable
 private fun EmptyBoard(actions: HomeActions) {
     Column(
-        Modifier.fillMaxWidth().padding(vertical = Space.XL.dp),
-        Arrangement.spacedBy(Space.XS.dp),
+        Modifier.fillMaxWidth().padding(top = Space.S.dp),
+        Arrangement.spacedBy(Space.S.dp),
     ) {
-        Heading("Nothing here yet")
+        Lead("Nothing here yet")
         Text("Find an app someone made, or describe your own. It takes its place here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         MainButton("Look around", actions.discover, Modifier.padding(top = Space.L.dp))
         QuietButton("Make an app", actions.make, Modifier.padding(top = Space.XS.dp))
@@ -249,7 +244,7 @@ private fun Tile(
         selected == true -> BorderStroke(3.dp, colors.ink)
         draft -> null
         tile.status == TileStatus.CHANGED -> BorderStroke(2.5.dp, colors.ink)
-        else -> BorderStroke(1.dp, colors.line)
+        else -> null
     }
     Surface(
         modifier.bringIntoViewRequester(view).graphicsLayer { scaleX = scale; scaleY = scale }
@@ -260,7 +255,7 @@ private fun Tile(
     ) {
         Column {
             Box(
-                Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 164.dp else 122.dp)
+                Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 176.dp else 136.dp)
                     .background(if (draft) Color.Transparent else colors.sheetInset),
             ) {
                 when (tile.status) {
@@ -275,23 +270,18 @@ private fun Tile(
                     else -> widget()
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(start = Space.L.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = Space.M.dp)) {
-                    Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink)
-                    Text(
-                        when (tile.status) {
-                            TileStatus.STARTING -> "Starting…"
-                            TileStatus.UPDATING -> "Updating…"
-                            TileStatus.CHANGED -> "Just changed"
-                            else -> tile.line
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (draft) colors.draftText else colors.inkSoft,
-                    )
-                }
-                // The space stays while arranging, so no tile changes its height.
-                if (selected != null || draft) Spacer(Modifier.size(Size.TOUCH.dp))
-                else IconAction(R.drawable.ic_access, "Access for ${tile.name}") { actions.access(tile.id) }
+            Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
+                Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink)
+                Text(
+                    when (tile.status) {
+                        TileStatus.STARTING -> "Starting…"
+                        TileStatus.UPDATING -> "Updating…"
+                        TileStatus.CHANGED -> "Just changed"
+                        else -> tile.line
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (draft) colors.draftText else colors.inkSoft,
+                )
             }
         }
     }

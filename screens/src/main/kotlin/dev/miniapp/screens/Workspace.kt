@@ -1,5 +1,6 @@
 package dev.miniapp.screens
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
@@ -88,8 +89,6 @@ import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
@@ -103,12 +102,12 @@ fun MakeStartScreen(
     chat: ChatState, actions: ChatActions, theme: String?, unfinished: List<Unfinished>, starters: List<StoreApp>,
     onResume: (String) -> Unit, onRemix: (String) -> Unit, onCombine: () -> Unit, onMore: () -> Unit,
     pair: @Composable () -> Unit, art: @Composable (String) -> Unit,
-) = Frame("Make", bar = true) {
-    Heading(theme ?: "What do you want to make?", Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
+) = Frame("", bar = true) {
+    Heading(theme ?: "What do you want to make?", Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
     Composer(chat, actions, "An app that…", tall = true)
     Scrolling {
         if (unfinished.isNotEmpty()) {
-            Heading("Not finished yet", Modifier.padding(bottom = Space.M.dp))
+            Heading("Not finished yet", Modifier.padding(top = Space.S.dp, bottom = Space.L.dp), MaterialTheme.typography.titleSmall)
             for (item in unfinished) Row(
                 Modifier.fillMaxWidth().tappable("Continue") { onResume(item.id) }.padding(bottom = Space.L.dp),
                 Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
@@ -266,7 +265,7 @@ private fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Compo
             LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
             Box(
                 Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
-                    .border(if (i == at) 2.5.dp else 1.dp, if (i == at) colors.ink else colors.line, RoundedCornerShape(10.dp))
+                    .border(if (i == at) 3.dp else 0.dp, if (i == at) colors.ink else Color.Transparent, RoundedCornerShape(10.dp))
                     .semantics { contentDescription = "Version ${i + 1}" },
             ) { version(i) }
         }
@@ -301,7 +300,7 @@ private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, boxTop: () 
                 key(i) {
                     if (!line.mine) Theirs(line, i >= read) { said = maxOf(said, i + 1) }
                     else if (line.picked != null) Rise(i >= read, Modifier.align(Alignment.End)) {
-                        Bubble(line) { line.shows?.let { at -> Box(move("$i ${line.picked}").size(112.dp, 84.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Show this version") { actions.show(at) }) { version(at) } } }
+                        Bubble(line) { line.shows?.let { at -> Box(move("$i ${line.picked}").size(112.dp, 84.dp).clip(SmallPicture).clickable(onClickLabel = "Show this version") { actions.show(at) }) { version(at) } } }
                     } else Flying(i >= read, boxTop, Modifier.align(Alignment.End)) { Bubble(line) }
                 }
             }
@@ -317,7 +316,7 @@ private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, boxTop: () 
                             Modifier.graphicsLayer { alpha = here.value; translationY = (1 - here.value) * 24.dp.toPx() }.width(124.dp).tappable { if (settled) actions.answer(i) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(this@AnimatedVisibility.move("${question.line} $i").fillMaxWidth().height(93.dp).clip(MaterialTheme.shapes.medium).border(1.dp, LocalPlatformColors.current.line, MaterialTheme.shapes.medium)) { answer(i) }
+                            Box(this@AnimatedVisibility.move("${question.line} $i").fillMaxWidth().height(93.dp).clip(SmallPicture)) { answer(i) }
                             Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -359,7 +358,7 @@ private fun Bubble(line: ChatLine, picture: (@Composable () -> Unit)? = null) = 
 ) {
     Column(Modifier.padding(if (picture != null || line.photo != null) Space.S.dp else 0.dp)) {
         picture?.invoke()
-        line.photo?.let { Image(it, "Your photo", Modifier.size(168.dp, 126.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop) }
+        line.photo?.let { Image(it, "Your photo", Modifier.size(168.dp, 126.dp).clip(SmallPicture), contentScale = ContentScale.Crop) }
         if (line.text.isNotEmpty()) Column(Modifier.padding(horizontal = if (picture != null) Space.S.dp else Space.L.dp, vertical = if (picture != null) Space.XS.dp else Space.M.dp)) {
             line.about?.let { Support(it) }
             Text(line.text)
@@ -426,7 +425,7 @@ private fun ColumnScope.Checking(state: WorkState) {
             }
         }
         AnimatedContent(state.check.orEmpty(), transitionSpec = { (fadeIn(tween(MotionMillis.MOVE)) + slideInVertically { it / 2 }) togetherWith fadeOut(tween(MotionMillis.TAP)) using SizeTransform(clip = false) }, label = "check") {
-            Heading(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineSmall)
+            Heading(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineLarge)
         }
         Support("You can leave. It keeps going, and you'll find it on your homepage.")
         // One after the other, so there is something new to read for as long as it takes.

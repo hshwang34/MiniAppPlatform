@@ -69,6 +69,18 @@ enum class Glyph(
 
     /** Finishes a line such as "3 need water". */
     val left get() = when (this) { PLANT -> "need water"; PERSON -> "up next"; else -> todo.lowercase() }
+
+    /** What [n] of them wait for, as a sentence that begins with the number. Null if they never wait for anyone. */
+    fun waiting(n: Int): String? {
+        val things = "*$n ${if (n == 1) one else many}*"
+        val what = when (this) {
+            MOON, BAR -> return null
+            PLANT -> return "$things ${if (n == 1) "needs" else "need"} water"
+            PET -> "hungry"; PERSON -> "up next"; DROP -> "left to drink"; CUP -> "ready"; COFFEE -> "left today"; SHIRT -> "clean"
+            BOOK -> "still away"; NOTE -> "left to play"; DOOR -> "left to find"; DAY, STAR -> "still to do"
+        }
+        return "$things ${if (n == 1) "is" else "are"} $what"
+    }
 }
 
 /** How the things are laid out. [how] finishes the sentence "Every sound you keep, ...". */

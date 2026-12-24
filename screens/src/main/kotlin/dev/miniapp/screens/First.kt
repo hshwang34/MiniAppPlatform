@@ -56,10 +56,7 @@ import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Panel
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.Radius
 import dev.miniapp.design.Size
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -121,7 +118,7 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
         )
         Surface(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.76f).onSizeChanged { covered = it.height },
-            shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             AnimatedContent(
                 state.step, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
@@ -243,7 +240,7 @@ fun AskScreen(state: AskState, onAsk: () -> Unit, onAllow: (Boolean) -> Unit, on
                         FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) { SmallButton("You may look", { onAllow(true) }); SmallButton("Not now", { onAllow(false) }) }
                     }
                     Asking.LOOKING -> Drawing()
-                    Asking.REFUSED -> Text("Then I won't. You can change that with the sliders on its tile.")
+                    Asking.REFUSED -> Text("Then I won't. You can change that in the app, with the sliders at the top.")
                     else -> {
                         Text(state.answer)
                         Support("I can only look. Changing things is a separate yes.", Modifier.padding(top = Space.S.dp))

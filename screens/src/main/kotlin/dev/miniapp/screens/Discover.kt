@@ -22,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,14 +36,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
-import dev.miniapp.design.ChoiceChip
 import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.Panel
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -78,7 +75,7 @@ fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Compos
     SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     if (state.query.isNotBlank()) return@Frame Found(state, actions, art)
     Scrolling {
-        Picture(Modifier.height(230.dp)) { play(state.hero.id) }
+        Picture(Modifier.height(320.dp)) { play(state.hero.id) }
         Row(Modifier.padding(top = Space.M.dp), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
             Column(Modifier.weight(1f).tappable("Open") { actions.open(state.hero.id) }) {
                 Heading(state.hero.name)
@@ -100,30 +97,34 @@ fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Compos
         Cards(state.apps, actions.open, art)
 
         Section("People are asking for")
-        Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-            for (request in state.requests) Panel {
-                Text(request.text, style = MaterialTheme.typography.titleSmall)
-                Support(if (request.byYou) "You asked for this" else "${request.who} and ${request.wanted} others want this")
-                FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
-                    SmallButton("Make it", { actions.make(request.text) }, "Make it. ${request.text}")
-                    if (!request.byYou) SmallButton("I want it too", { actions.want(request.id) }, "I want it too. ${request.text}")
-                }
+        Rows(state.requests) { request ->
+            Text(request.text)
+            Support(if (request.byYou) "You asked for this" else "${request.who} and ${request.wanted} others want this")
+            FlowRow(Modifier.padding(top = Space.M.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
+                SmallButton("Make it", { actions.make(request.text) }, "Make it. ${request.text}")
+                if (!request.byYou) SmallButton("I want it too", { actions.want(request.id) }, "I want it too. ${request.text}")
             }
         }
     }
 }
 
 @Composable
-internal fun Section(title: String) = Heading(title, Modifier.padding(top = Space.XXL.dp, bottom = Space.M.dp))
+internal fun Section(title: String) = Heading(title, Modifier.padding(top = 44.dp, bottom = Space.M.dp), MaterialTheme.typography.titleSmall)
 
+/** Two columns whose pictures differ in height, so the page reads as things people made and not as a table. */
 @Composable
-private fun Cards(apps: List<StoreApp>, onOpen: (String) -> Unit, art: @Composable (String) -> Unit) =
-    Column(Modifier.padding(top = Space.M.dp), Arrangement.spacedBy(Space.S.dp)) {
-        for (two in apps.chunked(2)) SideBySide(
-            first = { size -> PictureCard(two[0].name, line(two[0]), { onOpen(two[0].id) }, size) { art(two[0].id) } },
-            second = { size -> if (two.size > 1) PictureCard(two[1].name, line(two[1]), { onOpen(two[1].id) }, size) { art(two[1].id) } else Box(size) },
-        )
+private fun Cards(apps: List<StoreApp>, onOpen: (String) -> Unit, art: @Composable (String) -> Unit) {
+    val columns = if (LocalDensity.current.fontScale >= LARGE_TEXT) 1 else 2
+    Row(Modifier.padding(top = Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
+        repeat(columns) { column ->
+            Column(Modifier.weight(1f), Arrangement.spacedBy(Space.M.dp)) {
+                apps.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, app ->
+                    PictureCard(app.name, line(app), { onOpen(app.id) }, height = if ((row + column) % 2 == 0) 196.dp else 140.dp) { art(app.id) }
+                }
+            }
+        }
     }
+}
 
 private fun line(app: StoreApp) = if (app.yours) "By you" else if (app.onHome) "On your homepage" else "“${app.asks.first()}”"
 
@@ -131,7 +132,7 @@ private fun line(app: StoreApp) = if (app.yours) "By you" else if (app.onHome) "
 @Composable
 private fun androidx.compose.foundation.layout.ColumnScope.Found(state: DiscoverState, actions: DiscoverActions, art: @Composable (String) -> Unit) = Scrolling {
     var asked by rememberSaveable(state.query) { mutableStateOf(false) }
-    Heading(if (state.apps.isEmpty()) "Nobody has made that yet" else if (state.apps.size == 1) "This one fits" else "${state.apps.size} apps fit")
+    Lead(if (state.apps.isEmpty()) "Nobody has made that yet" else if (state.apps.size == 1) "*This one* fits" else "*${state.apps.size} apps* fit")
     if (state.apps.isNotEmpty()) Cards(state.apps, actions.open, art)
     Text(if (state.apps.isEmpty()) "You could be the first." else "Not quite it?", Modifier.padding(top = Space.S.dp, bottom = Space.M.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     MainButton("Make it", { actions.make(state.query) })
@@ -179,7 +180,7 @@ fun AppPageScreen(app: StoreApp, remixes: List<StoreApp>, actions: AppPageAction
 ) {
     var reported by rememberSaveable(app.id) { mutableStateOf(false) }
     Scrolling {
-        Picture(Modifier.height(250.dp)) { play() }
+        Picture(Modifier.height(340.dp)) { play() }
         Support("Try it here. Nothing you do is kept.", Modifier.padding(top = Space.S.dp))
         Heading(app.name, Modifier.padding(top = Space.L.dp), MaterialTheme.typography.headlineLarge)
         Text("By ${if (app.yours) "you" else app.maker}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -194,7 +195,7 @@ fun AppPageScreen(app: StoreApp, remixes: List<StoreApp>, actions: AppPageAction
         for (child in remixes) FamilyRow(child.name, "${if (child.yours) "You" else child.maker} made this from it", { actions.show(child.id) }) { art(child.id) }
 
         Section("Things to ask")
-        for (ask in app.asks) Text("“$ask”", Modifier.padding(vertical = Space.XS.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Rows(app.asks) { Text("“$it”") }
         Section("What it keeps")
         Text("${app.keeps} It stays on your phone.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(Modifier.padding(top = Space.XL.dp), Arrangement.spacedBy(Space.S.dp)) {
