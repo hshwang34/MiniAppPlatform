@@ -199,7 +199,8 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
         return@FromBuilder
     }
     Heading("Shall I build it?", style = MaterialTheme.typography.headlineLarge)
-    Support(if (number > 0) "Version $number. Nothing is built yet." else "Nothing is built yet.")
+    val built = if (event.changes.isEmpty()) "Nothing is built yet." else "This change isn't built yet."
+    Support(if (number > 0) "Version $number. $built" else built)
     PlainText(plainLine(event.name), style = MaterialTheme.typography.titleMedium)
     PlainText(event.summary)
     PlainList("What changes in your app", event.changes)
