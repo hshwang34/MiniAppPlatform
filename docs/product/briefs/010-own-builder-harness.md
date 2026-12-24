@@ -24,23 +24,32 @@ People find out what they want by reacting to something. Today Studio lets them 
 
 ```mermaid
 flowchart LR
-  idea[Idea] --> show[2 or 3 mockups<br/>to tap through]
+  idea[Idea] --> known{Is the idea clear?}
+  known -->|no| ask[One question,<br/>or looks to choose from]
+  ask --> known
+  known -->|yes| show[2 drafts<br/>to tap through]
   show --> react{Reaction}
   react -->|change this| edit[New version]
   react -->|something else| show
   react -->|go back| older[Older version]
   edit --> react
   older --> react
-  react -->|Submit| build[Full build<br/>and checks]
-  build --> preview[Preview and install]
+  react -->|I like it| check[Good to go?<br/>What it will do, and guesses]
+  check -->|not yet| react
+  check -->|Build it| build[Full build<br/>and checks]
+  build --> use[Use the app]
+  use -->|change this| react
 ```
 
 | Step | What the person does | What they get |
 |---|---|---|
-| **Idea** | Writes or dictates it, with photos if they like | Two or three mockups with different ideas, not different colors. No questions first |
+| **Idea** | Writes or dictates a wish, with photos if they like | At most three questions, one at a time, with answers to tap. None if the idea is clear |
+| **Feeling** | Picks one of three looks, or says it in words | The looks are shown on a few words of their own app |
+| **First drafts** | Compares two drafts | They differ in what comes first, not only in color |
 | **React** | Taps through the screens and says what to change | A new version of the one they are looking at. Everything else stays |
 | **Go back** | Picks any older version | It is exactly as it was. Later versions stay too |
-| **Agree** | Presses Submit | Only now is the app built, from that version |
+| **Agree** | Reads what the app will do and what the designer guessed, and presses Build it | Only now is the app built, from that version |
+| **Later** | Says what should be different in the real app | A draft in seconds first. The app changes when they agree |
 
 Six rules behind this:
 
@@ -48,7 +57,7 @@ Six rules behind this:
 2. **Fast beats perfect.** A round ends as soon as there is something to show. The AI doesn't look at its own drawing and polish it, because the person is about to judge it anyway. A change sends only what is different, and a draft appears while the rest is still being written. *Proposed goal: something to look at within 10 seconds, every time.*
 3. **Nothing is lost.** Versions never change. If a round fails, what the person said is sent again with the next message.
 4. **Mistakes stay behind the curtain.** A button that leads nowhere, or a screen nobody can reach, goes back to the AI and is never shown.
-5. **Blue first, then a look** *(Proposed)*. Mockups are blue drafts, so people talk about what goes where and not about colors. When that is right, they try on a finished look. This is instant and free, because no AI is needed.
+5. **One designer to talk to** *(Proposed)*. The person talks to a designer, never to the agent that writes code. The designer keeps the brief, draws, and can only *propose* a build. The person starts it, because it costs money and minutes.
 6. **Nothing the AI writes runs before Submit.** A mockup can be tapped because *our* small script moves between its screens. The AI only marks a button with the screen it leads to.
 
 ## 2. Why Pi
@@ -71,7 +80,7 @@ Six rules behind this:
 | Use a ChatGPT or Claude account login | Refuse it | Anthropic doesn't let other products offer its login without approval, and Pi leaves out the limit on a reply's length for ChatGPT logins |
 | Keep the conversation on Anthropic's side | Turn that off | It lives on the person's computer |
 | Name itself and the computer's system in requests | Send only "miniapp-builder" | It is nobody's business |
-| Run any tool it is given | Give it three of ours, and no files or commands | It can't touch the computer, so it needs no sandbox |
+| Run any tool it is given | Give it six of ours, and no files or commands | It can't touch the computer, so it needs no sandbox |
 
 ## 3. How the mockup conversation works
 
@@ -85,9 +94,31 @@ The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builde
 | What the app does | Only the lines that are different, such as "s3". Nothing at all when only the layout changed | All other lines |
 | How things are arranged | Rules to add. Later rules win | Earlier rules |
 
-**Three tools.** `show_mockups` shows one to three new mockups. `change_mockup` makes a new version from an old one. `read_version` gives the AI an older version in full, and the person sees nothing. If a part isn't there exactly once, nothing changes and the AI hears why. When the AI only needs to ask or explain something, it answers in words. [parse5](https://github.com/inikulin/parse5) 8.1.1 (MIT) finds where a part begins and ends. The other choice was to do that ourselves, and HTML has too many special cases for that.
+**An agent, not only a chatbot.** A chatbot could ask questions. This one also has to draw, change and judge whether it knows enough. It has six tools, and all but the last end the round:
 
-**The platform draws, and the AI arranges** *(Proposed)*. The AI names ready-made parts, such as `card`, `list` or `main`, and writes almost no CSS. [`parts.css`](../../../builder/src/mockup/parts.css) shapes them, [`draft.css`](../../../builder/src/mockup/draft.css) turns them into a blue draft, and [`looks.ts`](../../../builder/src/mockup/looks.ts) holds four looks. If someone asks for something special, such as torn paper edges, the AI writes extra style that is only seen with a look. A build gets the screens and the look, never the blue style. Without a choice it gets the look "Plain".
+| Tool | What the person sees |
+|---|---|
+| `ask` | One question with two to four answers to tap |
+| `offer_looks` | Two to four themes, on a few words of their own app. Our code draws them, so they cost almost nothing |
+| `show_mockups` | One to three new drafts, sometimes with the next question |
+| `change_mockup` | A new version of an older one |
+| `propose_build` | "Good to go?", with everything the app will do and all guesses |
+| `read_version` | Nothing. The AI reads an older version in full |
+
+**Our code holds the designer to its job.** The AI decides what to ask. These rules don't depend on it:
+
+- The designer keeps notes on five things: what the app is for, when it is used, what you do in it, what it remembers, and how it feels. Each is something the person said, or a guess marked as one. They see this list fill up.
+- It can't propose a build while one of the five is missing, or without a draft. A guess is enough, so nobody is stuck. The person sees every guess before they agree.
+- It gets three questions before the first draft *(Proposed)*. After that it must show something.
+- If the AI can't be reached, the person can still build the version they have.
+
+If a part isn't there exactly once, nothing changes and the AI hears why. When the AI only needs to ask or explain something, it answers in words. [parse5](https://github.com/inikulin/parse5) 8.1.1 (MIT) finds where a part begins and ends. The other choice was to do that ourselves, and HTML has too many special cases for that.
+
+**The platform draws, and the AI arranges** *(Proposed)*. The AI names ready-made parts, such as `card`, `list` or `hero`, and writes almost no CSS. [`parts.css`](../../../builder/src/mockup/parts.css) shapes them, and [`looks.ts`](../../../builder/src/mockup/looks.ts) dresses them. A look is one of eight themes in one of nine colors. A theme has its own type, corners and spacing, by day and by night. Each keeps its own lightness, so every color stays readable. Changing a look needs no AI. An earlier version of this brief started with blue drafts. The owner asked for real designs from the start, and they cost the same, because the AI writes the same few words.
+
+**The design is a file, not a description.** A build gets the screens, and the finished CSS as `src/design.css`. The coding agent uses it and may not change it. So nobody has to draw the agreed design a second time.
+
+**What the designer knows about taste** is in [`MOCKUP.md`](../../../builder/template/MOCKUP.md): one thing leads each screen, quiet is a feature, color means something, strong letters only where they are large, their own words and people, and one small surprise.
 
 **A draft is seen while it is written.** The AI writes the drawing first and the text about the app last. Each screen is shown as soon as it is whole, before the full check. This is safe, because the page it is shown in runs and loads nothing from the AI. It becomes a version only after the check, so an early draft can still change or disappear.
 
@@ -102,6 +133,7 @@ The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builde
 | Limit | Value |
 |---|---|
 | Money for all mockups of one app | $2 |
+| Questions before the first draft | 3 |
 | Requests in one round | 5 |
 | Time for one round | 4 minutes |
 | Length of one reply | 16,000 tokens |
@@ -151,7 +183,22 @@ This is one chat about one idea. It shows that changes can be done in under 10 s
 
 The draft was then built on Pi with Claude Opus 5.6: it passed every check after 274 seconds, for $0.85. "Put this month's spending above who owes whom" changed the finished app in 94 seconds, for $0.15, while the drafts above were still being changed.
 
-**Still open:** a change to the finished app doesn't reach the drafts. Someone who then builds from a draft may lose that change.
+**Solved since:** a change to the finished app didn't reach the drafts. Now every change starts as a draft.
+
+**The designer, tried on 2026-12-23** with Claude Sonnet 5.6 and six ideas in nine chats. The AI that built this played the person, so it shows that the steps work and not that people like them.
+
+| Idea | Before the first draft | Whole chat |
+|---|---|---|
+| "Something for my plants" | One question, then looks | about $0.09 |
+| "Notify me every hour to drink water" | Said that it can't, and asked what else would help. Then looks | $0.08 |
+| "A mood a day, so my year becomes one picture" | Looks | $0.12 |
+| "Counting down to our trip to Lisbon" | One question, then looks | $0.08 |
+| "Shared groceries…, like a till receipt" | Nothing. It drew at once | $0.08 |
+| "Something fun with my cat. Surprise me" | Nothing. It drew at once | $0.08 to $0.10 |
+
+A question took 2 to 6 seconds. The first draft could be seen after 4 to 7 seconds, and both were done after 15 to 22. In the chats we timed, changes could be seen after 1.5 to 6 seconds and were done after 4 to 10.
+
+**From the draft to the real app.** The plant draft was built on Pi with Claude Opus 5.6. It passed every check after 165 seconds, for $0.49, and looks almost the same as the draft. Claude first saw the wrong colors and had to work around them. The cause was ours: the design file was read before the kit's defaults and lost to them. After the fix, the same app passes every check without the workaround. "Show me how many days in a row nothing was thirsty" was then drawn in 5.7 seconds, agreed, and built into the same app in 233 seconds, for $0.65. That is slow for one line: three of the rounds fixed mistakes in the code.
 
 ## 5. The full build
 
@@ -185,6 +232,7 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 | 1 | Pi, several keys, and one money limit for all | **Done**, with prepared replies |
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
 | 2b | Small changes on top of each version, blue drafts and looks, early drafts, clean copies | **Done**, and tried in one real chat |
+| 2d | A designer that asks, offers looks and checks before a build. Eight themes, and the design handed over as a file | **Done**, and tried in nine real chats |
 | 2c | A page in the browser with the whole experience, so the owner can judge it before the phone app changes | **Done**. The owner's criticism comes next |
 | 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude**. OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
@@ -221,7 +269,11 @@ Checked with prepared replies, not real AI:
 - [x] A change sends only what is different, and everything else stays the same to the letter.
 - [x] A draft is seen before the round ends, and what is kept is what was shown.
 - [x] The AI knows everything that was said, also after a clean copy, and between copies nothing sent earlier changes.
-- [x] Trying on a look needs no AI, and the build gets that look and never the blue draft.
+- [x] Changing a look needs no AI, and the build gets the design as a file that passes our checks.
+- [x] A fourth question before the first draft is refused.
+- [x] A build can't be proposed without a draft, or while one of the five things is unknown, and guesses are shown.
+- [x] Only the person can start a build, and they can also do it when the designer fails.
+- [x] After a build, a wish becomes a draft first, and a change to the app says what will be different.
 - [x] All looks have enough contrast, by day and by night.
 - [x] A normal round is one request.
 - [x] A mockup with code, web addresses, a dead button or an unreachable screen is never shown.
@@ -258,7 +310,7 @@ For teaching the assistant (part 7):
 About shaping an app:
 
 1. **What do people see first?** Options: A (two or three different mockups), B (one, to be faster and cheaper). **Recommendation:** A, because comparing is easier than imagining.
-   → *Answer:*
+   → *Answer:* The owner wants the designer to find out enough first, and then offer different options (2026-12-23).
 2. **What happens to a request made after Submit, while the app is being built?** Options: A (it waits and becomes the first change afterwards), B (the build stops and goes back to mockups). **Recommendation:** A, with a Stop button for B.
    → *Answer:*
 3. **How much may the mockups of one app cost at most?** **Recommendation:** $2, and show the running total. In the trial, three rounds cost at most $0.30, so $2 leaves room for about 15 or more.

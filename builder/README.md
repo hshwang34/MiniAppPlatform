@@ -26,7 +26,7 @@ The last command checks any app folder. Add `--shots <folder>` to keep the scree
 
 ## Shape an app with your own AI key
 
-This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You describe an app, get blue drafts you can tap through in a browser, and say what to change. When the layout is right, `/wear market` tries on a finished look for free. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
+This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You say what you wish for. A designer asks what it needs to know, offers looks, and shows drafts you can tap through in a browser. You say what to change, or put on another look for free with `/wear soft pink`. This command doesn't build the app. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
 
 Put a key in `builder/.env`, which git ignores: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. **This costs money:** at most $1 for a conversation, unless you add `--limit`.
 
@@ -38,15 +38,17 @@ It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI servi
 
 ### In the browser
 
-This page tries out the whole experience before the phone app has it: chat, drafts you can tap, looks, the real build, and the finished app with its data.
+This page tries out the whole experience before the phone app has it: a designer that asks and offers choices, drafts you can tap, looks, the real build, and the finished app with its data.
 
 ```bash
 npm run simulate
 ```
 
-Open the address it prints in Google Chrome. Click **Point at something** to show which part you mean. A message changes whatever is in the phone: a draft in seconds, or the finished app in minutes. **Note a problem** writes to `notes.md` in the conversation's folder under `.mockups/`. Add `-- --continue` to go on with the last conversation. **This costs money:** at most $5 for the drafts of one app, and $5 for each build.
+Open the address it prints in Google Chrome. Click **Point at something** to show which part you mean. **Ready to build** asks the designer whether everything is clear. You then see what the app will do and what was guessed, and only **Build it** starts the build. Later wishes become a draft first too. **Note a problem** writes to `notes.md` in the conversation's folder under `.mockups/`. Add `-- --continue` to go on with the last conversation. **This costs money:** at most $5 for the drafts of one app, and $5 for each build.
 
-It is a tool for making the product and no part of it. Only this computer can reach it, and a finished app runs under the phone's page rules, as a separate site.
+The themes and their colors are in `src/mockup/looks.ts`, and the designer's instructions in `template/MOCKUP.md`. The theme fonts are Doto, JetBrains Mono, Newsreader, Nunito and Pixelify Sans, all under the SIL Open Font License 1.1. Each license lies beside its font in `template/src/kit/`. [culori](https://culorijs.org) (MIT) turns the themes' colors into CSS.
+
+The page is a tool for making the product and no part of it. Only this computer can reach it, and a finished app runs under the phone's page rules, as a separate site.
 
 ## Put an app on a phone
 
