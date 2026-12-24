@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import dev.miniapp.screens.Place
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -164,7 +165,8 @@ class StudioHost(
 
     private var session by mutableStateOf(Session())
     private val key = ProjectStore.newKey(demo = true)
-    var exits = 0
+    /** Where the person went from the bar. */
+    val places = mutableListOf<Place>()
 
     /** @param home true to begin at the list of projects, as the companion app does. */
     fun show(home: Boolean = false) = compose.setContent {
@@ -176,7 +178,7 @@ class StudioHost(
             PlatformTheme {
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
-                        if (home) StudioApp(session.studio, onExit = { exits++ })
+                        if (home) StudioApp(session.studio, onPlace = { places += it })
                         else StudioScreen(session.studio, key, onBack = {}, onPair = {})
                     }
                 }

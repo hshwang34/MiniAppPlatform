@@ -54,7 +54,7 @@ internal fun DraftPhotos(
             photos.forEachIndexed { index, name ->
                 key(name) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Loaded(name, "Photo ${index + 1}", Modifier.size(64.dp)) { model.ownPhoto(name) }
+                        Loaded(name, "Photo ${index + 1}", Modifier.size(64.dp)) { model.pictures.own(name) }
                         IconAction(R.drawable.ic_studio_close, "Remove photo ${index + 1}") { model.removePhoto(name) }
                     }
                 }
