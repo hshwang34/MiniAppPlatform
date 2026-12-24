@@ -238,10 +238,10 @@ export class Studio {
     });
   }
 
-  private hear(entry: Entry, { text }: Said, photos: Picture[]) {
+  private hear(entry: Entry, { text, about }: Said, photos: Picture[]) {
     entry.work.said.push({ text, photos: photos.map((p) => p.fileId) });
     entry.work.spentUsd = 0;
-    emit(entry, { type: 'said', from: 'person', text, ...(photos.length ? { photos } : {}) });
+    emit(entry, { type: 'said', from: 'person', text, ...(photos.length ? { photos } : {}), ...(about ? { about } : {}) });
   }
 
   /** Marks the project as running. The caller adds it to the queue once this is saved. */
@@ -574,7 +574,8 @@ export class Studio {
       const preview = events.findLast((e) => e.type === 'preview')!;
       await this.store.change(id, (entry) => {
         Object.assign(entry.project, { step: 'ready', running: false, appId: app.manifest.id, version: kept.number });
-        entry.work = { next: 'build', said: [], runs: work.runs, spentUsd: 0, appId: app.manifest.id };
+        // The limit for one app holds for its later versions too, so the total is kept.
+        entry.work = { next: 'build', said: [], runs: work.runs, spentUsd: 0, appId: app.manifest.id, ...(work.totalUsd === undefined ? {} : { totalUsd: work.totalUsd }) };
         emit(entry, {
           type: 'ready', name: project.name, appId: app.manifest.id, version: kept.number, resetsAccess: preview.resetsAccess,
           package: { fileId, fileName: `${name}-${kept.number}.miniapp`, bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') },

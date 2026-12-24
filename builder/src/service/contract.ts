@@ -7,11 +7,11 @@ export type Step = 'described' | 'designing' | 'layouts' | 'building' | 'preview
 export type StopReason = 'cancelled' | 'declined' | 'discarded' | 'limit' | 'interrupted' | 'failed';
 export interface Picture { fileId: string; width: number; height: number; description: string }
 export interface Choice { id: string; label: string }
-export interface DraftPart { id: string; x: number; y: number; width: number; height: number; leadsTo?: string }
+export interface DraftPart { id: string; x: number; y: number; width: number; height: number; leadsTo?: string; name?: string }
 export interface DraftScreen { id: string; title: string; picture: Picture; parts: DraftPart[] }
 export interface Note { about: 'for' | 'moment' | 'does' | 'keeps' | 'feel'; title: string; text: string; guess: boolean }
 export type EventBody =
-  | { type: 'said'; from: 'person' | 'agent'; text: string; photos?: Picture[] }
+  | { type: 'said'; from: 'person' | 'agent'; text: string; photos?: Picture[]; about?: About }
   | { type: 'plan'; summary: string; assumptions: string[]; statements: string[] }
   | { type: 'layouts'; layouts: { choice: string; name: string; description: string; picture: Picture }[]; choices: Choice[] }
   | { type: 'progress'; text: string }
@@ -30,7 +30,8 @@ export type EventBody =
   | { type: 'draft'; version: string; from: string | null; name: string; description: string; screens: DraftScreen[]; ideas: string[] }
   | { type: 'notes'; notes: Note[] }
   | { type: 'proposal'; version: string; name: string; summary: string; statements: string[]; guesses: string[]; changes: string[]; choices: Choice[] };
-export type StudioEvent = { id: number; at: string; step: Step } & EventBody;
+/** `yourTurn` is on the last event of an answer: nothing is running, and the next move is the person's. */
+export type StudioEvent = { id: number; at: string; step: Step; yourTurn?: true } & EventBody;
 
 export interface Project {
   id: string; name: string; step: Step; running: boolean; openEventId: number | null; lastEventId: number;
