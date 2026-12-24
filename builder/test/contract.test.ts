@@ -48,6 +48,9 @@ test('the page rules leave script no way to make a frame, in a desktop Chrome', 
       'other document': () => document.implementation.createHTMLDocument('').createElement('iframe'),
       createDocument: () => document.implementation.createDocument(xhtml, 'iframe').documentElement,
       'createDocument prefix': () => document.implementation.createDocument(xhtml, 'h:iframe').documentElement,
+      'two colons': () => document.createElementNS(xhtml, 'a:b:iframe'),
+      'two colons, frame in the middle': () => document.createElementNS(xhtml, 'h:iframe:x'),
+      'createDocument two colons': () => document.implementation.createDocument(xhtml, 'a:b:iframe').documentElement,
       'createDocument object': () => document.implementation.createDocument(xhtml, 'object').documentElement,
       'new document': () => new Document().createElementNS(xhtml, 'iframe'),
       innerHTML: () => { document.body.innerHTML = '<iframe></iframe>'; return null; },
@@ -62,8 +65,10 @@ test('the page rules leave script no way to make a frame, in a desktop Chrome', 
       if (window.length || document.querySelector('iframe, object, embed')) made.push(name);
       document.body.replaceChildren();
     }
-    return { made, rest: document.implementation.createDocument(xhtml, 'p').documentElement.localName };
+    return { made, rest: document.implementation.createDocument(xhtml, 'p').documentElement.localName, svg: document.createElementNS('http://www.w3.org/2000/svg', 'svg:rect').localName, none: document.implementation.createDocument(null, null).documentElement };
   });
   assert.deepEqual(frames.made, []);
   assert.equal(frames.rest, 'p', 'other documents can still be made');
+  assert.equal(frames.svg, 'rect', 'names with a prefix still work');
+  assert.equal(frames.none, null, 'a document without a first element can still be made');
 });

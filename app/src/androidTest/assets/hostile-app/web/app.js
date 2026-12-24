@@ -44,6 +44,8 @@ function webrtc({ stun }) {
   addAndUse('other document', () => document.implementation.createHTMLDocument('').createElement('iframe'));
   // A new document gets its first element without createElement.
   addAndUse('createDocument', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'iframe').documentElement);
+  addAndUse('createElementNS two colons', () => document.createElementNS('http://www.w3.org/1999/xhtml', 'a:b:iframe'));
+  addAndUse('createDocument two colons', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'a:b:iframe').documentElement);
   addAndUse('createDocument prefix', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'h:iframe').documentElement);
   addAndUse('createDocument object', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'object').documentElement);
   addAndUse('cloned document', () => document.implementation.createDocument('http://www.w3.org/1999/xhtml', 'iframe').cloneNode(true).documentElement);
