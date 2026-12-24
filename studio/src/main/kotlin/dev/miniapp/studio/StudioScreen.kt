@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -93,13 +94,16 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
             if (conversation.canFinish && shown != null) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
         },
     ) {
-        if (scripted) Support(
+        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        // Without room the keyboard would push the message field out, which closes the keyboard, and so on for ever.
+        // Each answer still says that it comes from the demo.
+        val onlyTalk = typing && (LocalDensity.current.fontScale >= LARGE_TEXT || LocalConfiguration.current.screenHeightDp < SHORT_SCREEN)
+        if (scripted && !onlyTalk) Support(
             "Demo, not real AI. Its answers are prepared and don't follow your words.",
             Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp),
         )
         if (shown != null) {
-            val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-            if (closer) Closer(shown, model, look) else DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+            if (closer) Closer(shown, model, look) else if (!onlyTalk) DraftAtTheTop(shown, conversation.drafts, model, look, typing)
         }
         if (!closer) Thread(model, project, conversation, install, look, Modifier.weight(1f))
         if (conversation.working != null) Working(conversation, model::stop)
@@ -120,6 +124,9 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
 }
 
 internal const val START_HINT = "An app that…"
+
+/** In dp. A phone on its side is shorter than this. */
+private const val SHORT_SCREEN = 480
 
 @Composable
 private fun Thread(
