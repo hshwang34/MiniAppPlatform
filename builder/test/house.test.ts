@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { chromium } from 'playwright';
+import { Inspector } from '../src/browser/layout.ts';
 import { drawn, house, houseCss } from '../src/mockup/house.ts';
 import { designerRules, dressed, OWN } from '../src/mockup/looks.ts';
 import { mistakes } from '../src/mockup/mockup.ts';
@@ -72,4 +74,19 @@ test('an icon is called by name, and the gallery shows every part without a mist
   const body = page.slice(page.indexOf('</style>'));
   assert.ok(!body.includes('NaN') && !body.includes('undefined'));
   assert.match(drawn('<figure data-draw="glyph" data-rows="X.X/.o./X.X"></figure>'), /(<circle class="on"[^>]*>){2}<circle class="hot"[^>]*>(<circle class="on"[^>]*>){2}<\/svg>/, 'the designer can build its own picture from dots');
+});
+
+test('every ready part passes what the finished app is checked for: size, names and contrast', async (t) => {
+  const { gallery } = await import('../src/mockup/gallery.ts');
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  await page.setContent(await gallery());
+  // The build may not change these parts, so it could never mend them.
+  assert.deepEqual(await (await Inspector.open(page)).accessibility(), []);
+  const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter((e) => e.checkVisibility()).flatMap((e) => {
+    const target = e.closest('label') ?? e, { width, height } = target.getBoundingClientRect();
+    return width < 47.5 || height < 47.5 ? [`${target.parentElement!.className} > ${target.tagName}.${target.className} ${Math.round(width)}x${Math.round(height)}`] : [];
+  }));
+  assert.deepEqual(small, []);
 });
