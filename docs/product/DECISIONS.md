@@ -692,3 +692,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Ask before every deletion and addition: Safest, but goes against saving at once
 
 **Why:** The owner approved it with brief 014. It is a small exception to D-036 for requests that are not clear.
+
+## D-059: Measure the assistant with clear, direct requests that name the app
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Requests can be tested in many wordings, from direct commands to hints, small talk and sentences that fit two items.
+
+- **Only direct requests that name the app and say what is wanted** (chosen): Shows whether the basics work every time. It says nothing about people who speak less clearly
+- Tricky and ambiguous requests too: Finds more holes, but the scores are about cases that the owner doesn't expect
+
+**Why:** The owner decided it: the assumption is that the person says explicitly what they want.

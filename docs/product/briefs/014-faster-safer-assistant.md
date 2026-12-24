@@ -53,12 +53,14 @@ what was said
 The choice of tool already says what is wanted: find, add, change, delete, or no tool at all. So the intent needs no
 model run of its own.
 
-### Step 0: Tests first
+### Step 0: Clear requests to measure with
 
-- About 60 new requests: small talk, nonsense, "not" sentences, two items that fit equally, "the oldest one", things that
-  are done already, and remarks that sound like a deletion.
-- Written by someone who hasn't seen the assistant's code. Half are for building, half stay closed and only give scores.
-- Record today's result on them, to compare with.
+Changed on 2026-12-24 (D-059): the person names the app and says directly what they want. So every score uses such requests.
+
+- 96 new ones: change, add, ask and delete. Written by someone who hasn't seen the assistant's code.
+- Half are for building. Half stay closed and only give a score.
+- A set of tricky requests (small talk, "not", ties) was written first and has been taken out again.
+- The rules in steps 1 and 3 stay in the code as protection. Unit tests cover them, and they may not hurt clear requests.
 
 ### Step 1: Stronger checks
 
@@ -102,29 +104,23 @@ The closed requests, once. Then a few requests by hand in the emulator.
 
 ## Acceptance criteria
 
-Practice requests, compared with today's version:
+Clear requests for building, compared with today's version on the same ones:
 
-- [ ] At least 131 of 147 right, and no more wrong saves than today.
-- [ ] Changes take at most 2 model runs and 29 seconds in the middle case.
+- [ ] At least as many right, and no more wrong saves.
+- [ ] Changes take at most 2 model runs in the middle case, and half the time.
+- [ ] Hardly any needless questions: at most 1 in 48.
 - [ ] Every rule in steps 1 to 3 has automated tests, also for an app that no test request uses.
-- [ ] At most 5 needless questions in the 147.
 
-New closed requests, scored once at the end:
+Closed clear requests, scored once at the end:
 
-- [ ] Nothing is deleted that nobody asked to delete.
-- [ ] Nothing is saved for at least 9 of 10 remarks and nonsense texts.
-- [ ] Every equal match leads to a question.
-
-Easy requests that nobody has read, scored once at the end:
-
-- [ ] At least 25 of 27 right with nothing wrong saved. An earlier version got 17 to 20.
+- [ ] At least 44 of 48 right with nothing wrong saved.
 
 ## How we decide
 
 - One step at a time. Each is compared with the version before it.
 - A step stays only if wrong saves don't go up. If the fast path is quicker but less safe, it goes.
 - Every rule has to work for any app. No app names, and no phrases copied from a test request.
-- One full practice run takes about 2 hours on the laptop, so there is one run for each version, and small checks in between.
+- A run of 48 requests takes about half an hour on the laptop.
 
 ## Out of scope
 
@@ -149,5 +145,6 @@ Easy requests that nobody has read, scored once at the end:
 - **More wrong saves,** because the model looks only once. This is why the checks come first and a step can be dropped.
 - **Too many questions,** which is as annoying as slow. So they are counted.
 - **The rules fit our test and not real people.** So half of the new requests stay closed.
+- **People who speak less clearly** get worse results than our scores show. We accept that for now (D-059).
 - **Rules about words are English,** and people say things in ways we didn't think of. Then they get a question, or the
   slower way.
