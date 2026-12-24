@@ -67,7 +67,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
   const simulator = await startSimulator({ ai, agent: noBuilds, folder: join(folder, 'page'), draftModel, buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
   const context = await browser.newContext({ viewport: PHONE, colorScheme: 'light', hasTouch: true });
   const session: Session = { person: person.id, outcome: 'broke', moments: [], log: [], versions: [], brief: [], pictures: [] };
-  const state = async () => await (await fetch(`${simulator.url}/state`)).json() as State;
+  const state = async () => await (await fetch(`${simulator.url}/state`, { headers: { cookie: simulator.cookie } })).json() as State;
   try {
     const page = await context.newPage();
     page.setDefaultTimeout(15_000);
@@ -89,7 +89,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       await page.locator('#message').fill(text);
       await page.locator('#send').click();
     };
-    await page.goto(simulator.url);
+    await page.goto(simulator.entry);
     await page.locator('#message').waitFor();
     await say(person.opening, !!person.photo?.first);
     await settle();

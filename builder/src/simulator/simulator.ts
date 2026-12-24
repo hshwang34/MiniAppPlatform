@@ -433,6 +433,8 @@ export async function startSimulator(options: SimulatorOptions) {
     url: origin(), appUrl,
     /** The address to open. Only this one lets a browser in. */
     entry: `${origin()}/?key=${key}`,
+    /** For code on this computer that asks without a browser, such as a test. */
+    cookie: `${cookie()}=${key}`,
     async close() {
       drawing?.stop.abort();
       building?.stop.abort();
