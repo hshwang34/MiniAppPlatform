@@ -65,9 +65,12 @@ class GatewayTools(
      *
      * An app writes its own search words, so one could take every place. Two of the eight stay for other apps that were
      * found too. When the person names an app, only that one is in [ranked].
+     *
+     * With what the person [said], only the tools for what they want are listed, for the likeliest kinds of item.
      */
-    suspend fun listed(ranked: List<String>, limit: Int = 8): List<AgentTool> {
+    suspend fun listed(ranked: List<String>, limit: Int = 8, said: String? = null, before: String? = null): List<AgentTool> {
         val offered = offered().associateBy { it.agentTool.name }
+        if (direct && said != null) return offered.wanted(ranked, limit, said, before)
         val found = ranked.flatMap { name ->
             val tool = offered[name]
             // "Three stars was mean, it deserves five" sounds like something new, so a search comes with every add.
@@ -86,6 +89,20 @@ class GatewayTools(
                 else -> tool
             }
         } + UNDO
+    }
+
+    private fun Map<String, Offered>.wanted(ranked: List<String>, limit: Int, said: String, before: String?): List<AgentTool> {
+        val verbs = Wanted.of(said, values.map { visibleText(it.app.name) }.distinct(), before).flatMap { it.verbs.toList() }.distinct()
+        val kinds = mutableSetOf<String>()
+        return ranked.mapNotNull { this[it] }.flatMap { tool ->
+            val kind = "${tool.name}/${tool.tool.name.substringAfter('-')}"
+            if (tool.tool.provider != ToolProvider.PLATFORM) listOf(tool)
+            else if (kind in kinds || kinds.size == MOST_KINDS) emptyList()
+            else {
+                kinds += kind
+                verbs.mapNotNull { verb -> this["${tool.name}/$verb-${tool.tool.name.substringAfter('-')}"] }
+            }
+        }.withOthers(limit).map { if (it.isChange || it.isDelete) DirectChange.of(it.agentTool) else it.agentTool } + UNDO
     }
 
     private fun List<Offered>.withOthers(limit: Int): List<Offered> {
@@ -280,13 +297,16 @@ class GatewayTools(
 
     override suspend fun pick(call: Call, situation: Situation): Picked {
         val offered = offered()
-        val used = offered.find { it.agentTool.name == call.tool && it.isChange } ?: return Picked.Nothing
+        val used = offered.find { it.agentTool.name == call.tool && (it.isChange || it.isDelete) } ?: return Picked.Nothing
         val here = pick(call, used, offered, situation)
         if (here != Picked.Nothing) return here
         // An app can keep similar things in two lists, such as what was lent and what was borrowed, and a small model takes
         // the wrong one. So the same change is tried in the other lists. It counts only if exactly one item is clearly meant.
         val given = call.values.keys.filter { !it.startsWith("_") }
-        return offered.filter { it.app.appId == used.app.appId && it.isChange && it != used && (it.tool.inputSchema["properties"] as? JsonObject).orEmpty().keys.containsAll(given) }
+        // The neighbour of a parcel is no parcel. So something of another kind is deleted only if that kind was said.
+        val said = situation.said.words()
+        fun Offered.isSaid() = tool.name.substringAfter('-').replace('_', ' ').words().any { word -> said.any { it.isLike(word) } }
+        return offered.filter { it.app.appId == used.app.appId && it.isChange == used.isChange && it.isDelete == used.isDelete && it != used && (it.isChange || it.isSaid()) && (it.tool.inputSchema["properties"] as? JsonObject).orEmpty().keys.containsAll(given) }
             .map { pick(Call(it.agentTool.name, call.values), it, offered, situation.copy(tools = (situation.tools + it.agentTool).distinctBy { tool -> tool.name })) }
             .filterIsInstance<Picked.Item>().singleOrNull() ?: Picked.Nothing
     }
@@ -298,8 +318,12 @@ class GatewayTools(
             // Another form of the same value, such as "Yes" for true, has to count as the same.
             val shaped = (Checks.shape.check(call, situation) as? Checked.Fine)?.call ?: call
             // Which item it is, only code decides. An id that the model made up never gets further.
-            val values = JsonObject(shaped.values - DirectChange.WHICH - ItemNumbers.ID - ItemNumbers.VERSION - ItemNumbers.NUMBER)
             val which = (call.values[DirectChange.WHICH] as? JsonPrimitive)?.content.orEmpty()
+            val given = shaped.values - DirectChange.WHICH - ItemNumbers.ID - ItemNumbers.VERSION - ItemNumbers.NUMBER
+            // A small model also writes the name of the item into its title. That is no new value.
+            val title = used.tool.inputSchema.titleField()
+            val named = which.isNotBlank() && given.size > 1 && (given[title] as? JsonPrimitive)?.content?.words() == which.words()
+            val values = JsonObject(if (named) given - title!! else given)
             val choice = MeantItem.choose(Call(call.tool, values), which, items, situation)
             fun looked(shown: List<JsonObject>) = Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(shown))), next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
@@ -308,12 +332,12 @@ class GatewayTools(
             when (choice) {
                 MeantItem.Choice.Nothing -> Picked.Nothing
                 MeantItem.Choice.Unclear -> Picked.ToSee(looked(situation.closest(items, find.about()).ifEmpty { items.take(5) }))
-                is MeantItem.Choice.Doubtful -> Picked.Ask(looked(listOf(choice.item)), "I couldn't find exactly that. Do you mean ${choice.item.inShort()}?",
+                is MeantItem.Choice.Doubtful -> Picked.Ask(looked(listOf(choice.item)), MeantItem.doubt(call.tool, choice.item),
                     Asked(call.tool, choice.item["_id"]))
                 is MeantItem.Choice.Of -> {
                     val item = choice.items.singleOrNull() ?: return Picked.Ask(looked(choice.items.take(5)), MeantItem.question(choice.items))
                     val change = Call(call.tool, JsonObject(values + mapOf("_id" to item.getValue("_id"), "_version" to item.getValue("_version"))))
-                    if (values.none { !it.key.startsWith("_") } && "_remove" !in values || DirectChange.needsOldValue(change, item, situation.said)) Picked.ToSee(looked(listOf(item)))
+                    if (!used.isDelete && values.none { !it.key.startsWith("_") } && "_remove" !in values || DirectChange.needsOldValue(change, item, situation.said)) Picked.ToSee(looked(listOf(item)))
                     else Picked.Item(looked(listOf(item)), change)
                 }
             }
@@ -464,6 +488,8 @@ class GatewayTools(
 
     private val Offered.isChange get() = tool.provider == ToolProvider.PLATFORM && tool.name.startsWith("change-")
 
+    private val Offered.isDelete get() = tool.provider == ToolProvider.PLATFORM && tool.name.startsWith("delete-")
+
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
@@ -472,6 +498,8 @@ class GatewayTools(
         private const val OWN = "assistant"
         private const val MOST_VALUES = 6
         private const val MOST_ITEMS = 500
+        /** In 136 practice requests the right kind was always among the first four, and once it was the fourth. */
+        private const val MOST_KINDS = 4
         private const val LONGEST_VALUE = 80
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
         internal val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)

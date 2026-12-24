@@ -153,6 +153,35 @@ object Checks {
     }
 
     /**
+     * "Mark it as heavy" means the yes/no field called heavy. A small model also puts the word into some field for text. And
+     * for something new it fills in a no that nobody said.
+     */
+    val yesOrNo = Check { call, situation ->
+        val tool = situation.tool(call)
+        if (!tool.changes) return@Check Checked.Fine(call)
+        val fields = tool.inputs.fields()
+        val said = situation.said.words()
+        fun isSaid(name: String) = (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+        val yesNo = fields.filterValues { it["type"]?.text() == "boolean" }.keys
+        val repairs = mutableListOf<String>()
+        val values = call.values.toMutableMap()
+        for ((name, value) in call.values) {
+            if (name.startsWith("_")) continue
+            val meant = value.text()?.words()?.takeIf { it.isNotEmpty() }?.let { words -> yesNo.singleOrNull { it.replace('_', ' ').words() == words } }
+            if (meant != null && meant !in call.values && name !in tool.inputs.required() && !isSaid(name)) {
+                values -= name
+                values[meant] = JsonPrimitive(true)
+                repairs += "$name: \"${value.text()}\" became a yes for $meant"
+            }
+            if ("_id" !in call.values && name in yesNo && value == JsonPrimitive(false) && name !in tool.inputs.required() && !isSaid(name)) {
+                values -= name
+                repairs += "$name: left out, because nobody said it"
+            }
+        }
+        Checked.Fine(Call(call.tool, JsonObject(values)), repairs)
+    }
+
+    /**
      * A small model writes the same new value into a second field. In a change, only the fields that the person spoke of
      * keep it. When none or all of them were spoken of, nobody can tell, so the call stays.
      */
@@ -256,7 +285,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "meantItem" to MeantItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "yesOrNo" to yesOrNo, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "meantItem" to MeantItem,
         "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
         "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber, "compared" to Compared,
     )

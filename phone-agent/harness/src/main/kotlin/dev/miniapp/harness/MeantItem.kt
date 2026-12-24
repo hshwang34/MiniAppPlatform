@@ -54,8 +54,9 @@ internal object MeantItem : Check {
         val doubtful = (looked.result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
         if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
-        val otherKind = call.tool.isDelete() && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
-        if (otherKind) return Checked.Ask(call.doubt(item), call.asked())
+        fun isSaid(kind: String) = kind.replace('_', ' ').words().any { word -> situation.said.words().any { it.isLike(word) } }
+        val otherKind = call.tool.isDelete() && !(isSaid(call.tool.kind()) && !isSaid(looked.call.tool.kind())) && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
+        if (otherKind) return Checked.Ask(doubt(call.tool, item), call.asked())
 
         val written = call.values.filterKeys { !it.startsWith("_") }
         val about = situation.about(call)
@@ -71,7 +72,7 @@ internal object MeantItem : Check {
             // It is the only one, but "the Oslo walk" isn't the one in Porto.
             val somethingElse = fits == null && !known && !picked &&
                 if (call.tool.isDelete()) situation.saysWhich(about) else situation.namesAnother(call, about)
-            return if (somethingElse) Checked.Ask(call.doubt(item), call.asked()) else Checked.Fine(call)
+            return if (somethingElse) Checked.Ask(doubt(call.tool, item), call.asked()) else Checked.Fine(call)
         }
         situation.byDay(shown, call)?.let { meant ->
             return if (meant.size > 1) Checked.Ask("Which one do you mean: ${meant.take(4).describe()}?")
@@ -120,7 +121,7 @@ internal object MeantItem : Check {
     }
 
     /** A yes to this lets the call run, so it has to say when that deletes something. */
-    private fun Call.doubt(item: JsonObject) = "I couldn't find exactly that. " +
+    internal fun doubt(tool: String, item: JsonObject) = "I couldn't find exactly that. " +
         if (tool.isDelete()) "Should I delete ${item.inShort()}?" else "Do you mean ${item.inShort()}?"
 
     private fun Call.asked() = Asked(tool, values.getValue("_id"))

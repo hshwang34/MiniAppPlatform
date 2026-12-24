@@ -90,7 +90,7 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way:
     var listed = emptyList<String>()
     val shown = task.getValue("shown").jsonPrimitive.content.toInt()
     val conversation = Conversation(
-        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT else SecondLook.ALWAYS),
+        Agent(model, { said, before -> tools.listed(listed, shown, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) }, tools, DateFinder({ today }), secondLook = if (!think || way == "fast") SecondLook.NEVER else if (way.isEmpty()) SecondLook.IN_DOUBT else SecondLook.ALWAYS),
         clock::monotonicMillis,
     )
     return buildJsonObject {

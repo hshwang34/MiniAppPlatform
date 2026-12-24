@@ -51,7 +51,7 @@ object Prompts {
     """.trimIndent()
 
     private const val FIND_FIRST = "- To change or delete something that is saved, call the find tool first."
-    private const val CHANGE_DIRECTLY = "- To change something that is saved, call its change tool at once. To delete something, call the find tool first."
+    private const val CHANGE_DIRECTLY = "- To change or delete something that is saved, call its tool at once. In _which, say which item is meant, in the person's words. The other fields are only for what is new."
 
     fun of(request: ModelRequest, today: String): Prompt {
         val rules = if (request.tools.any(DirectChange::isDirect)) SYSTEM.replace(FIND_FIRST, CHANGE_DIRECTLY) else SYSTEM
@@ -130,8 +130,10 @@ object Prompts {
     private fun AgentTool.compact(said: String, namesDays: Boolean): JsonObject {
         val fields = (inputs["properties"] as? JsonObject).orEmpty()
         val isSearch = "_cursor" in fields
+        val words = said.words()
         val kept = fields.filterKeys { name ->
-            if (!isSearch) name != "_remove" || emptied.containsMatchIn(said) else when {
+            // Only when the person speaks of a field, because "remove the jar" doesn't empty the jar's fields.
+            if (!isSearch) name != "_remove" || emptied.containsMatchIn(said) && (fields.keys - name).any { field -> field.replace('_', ' ').words().any { word -> words.any { it.isLike(word) } } } else when {
                 name == "_cursor" || "$name-contains" in fields -> false
                 name in ORDER -> ordered.containsMatchIn(said)
                 // Code reads "over 5" itself. See [Compared].

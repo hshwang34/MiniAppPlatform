@@ -21,11 +21,13 @@ internal object Evidence {
     )
     private val keeping = Regex("""\b(don't|do not|never|not) (\w+ )?(delete|remove|erase|scrap|discard|cancel|wipe|clear|drop|get|throw|toss|take|cross|strike)\b""", RegexOption.IGNORE_CASE)
 
+    internal fun asksToDelete(said: String) = removing.containsMatchIn(said) && !keeping.containsMatchIn(said)
+
     /** "I finished the milk" isn't a request to delete the milk. */
     val saidDelete = Check { call, situation ->
         if (!call.tool.substringAfter('/').startsWith("delete-") || "_id" !in call.values) return@Check Checked.Fine(call)
         val said = situation.said
-        if (removing.containsMatchIn(said) && !keeping.containsMatchIn(said) || situation.agreed(call)) return@Check Checked.Fine(call)
+        if (asksToDelete(said) || situation.agreed(call)) return@Check Checked.Fine(call)
         val item = situation.shown(call) ?: return@Check Checked.Fine(call)
         Checked.Ask("Should I delete ${item.inShort()}?", call.about())
     }
@@ -55,7 +57,7 @@ internal object Evidence {
         Checked.Fine(call)
     }
 
-    private val adding = Regex(
+    internal val adding = Regex(
         """\b(add|log|save|note|record|track|remember|write|jot|put|enter|register|store|new|another|list|keep)\b""", RegexOption.IGNORE_CASE,
     )
     /** The name of an app doesn't count: "Lend List" has no request to list something. */

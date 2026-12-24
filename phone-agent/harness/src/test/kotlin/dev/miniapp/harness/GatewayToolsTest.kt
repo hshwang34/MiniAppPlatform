@@ -60,6 +60,19 @@ class GatewayToolsTest {
         )
     }
 
+    /** Like [talk], with only the tools for what is said. */
+    private fun wanting(vararg replies: ModelReply): Conversation {
+        val left = replies.toMutableList()
+        return Conversation(
+            Agent(
+                model = { requests += it; left.removeAt(0) },
+                finder = { said, before -> tools.listed(listOf("walks/find-walk", "walks/find-shoe"), 8, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said) },
+                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
+            ),
+            clock::monotonicMillis,
+        )
+    }
+
     private fun call(tool: String, values: String) = ModelReply("", listOf(Call("walks/$tool", json(values))))
     private fun words(text: String) = ModelReply(text, emptyList())
     private suspend fun saved() = gateway.apps().flatMap { app -> store.read { it.records(app.appId, "walk", 100, dev.miniapp.core.RecordPosition.START) } }.map { it.data }
@@ -407,6 +420,56 @@ class GatewayToolsTest {
         install()
         val text = talk(call("add-walk", """{"place": "Lake", "km": 5}"""), call("change-walk", """{"_which": "moor", "km": 6}""")).say("Add a walk, Lake, 5 km, and set the moor walk to 6 km").text
         assertTrue(text, text.startsWith("Added Walk “Lake”") && text.endsWith("Something else you asked for didn't work."))
+    }
+
+    @Test fun `only the tools for what was asked are offered`() = runTest {
+        install()
+        suspend fun offered(said: String) = tools.listed(listOf("walks/find-walk"), 8, said).map { it.name } - "assistant/undo_last"
+        assertEquals(listOf("walks/delete-walk"), offered("Delete the lake walk"))
+        assertEquals(listOf("walks/change-walk"), offered("Set the lake walk to 6 km"))
+        assertEquals(listOf("walks/find-walk"), offered("How long was the lake walk?"))
+        assertEquals(listOf("walks/add-walk", "walks/change-walk"), offered("The lake walk was 6 km"))
+    }
+
+    @Test fun `one step deletes the item that was named, and undo brings it back`() = runTest {
+        install()
+        add("Lake", 5)
+        add("Hill", 3)
+        val outcome = wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(listOf(json("""{"place": "Hill", "km": 3}""")), saved())
+        assertEquals("the model ran once", 1, requests.size)
+        assertEquals(outcome.requestId, shown.last().first)
+        run("take-it-back-please", Call("assistant/undo_last", json("{}")))
+        assertEquals(2, saved().size)
+    }
+
+    @Test fun `nothing is deleted when it isn't clear which one`() = runTest {
+        install()
+        add("Lake north", 5)
+        add("Lake south", 3)
+        val two = wanting(call("delete-walk", """{"_which": "lake"}""")).say("Delete the lake walk")
+        assertTrue(two.text, two.text.startsWith("Which one do you mean"))
+        // The model names one that the person didn't.
+        val other = wanting(call("delete-walk", """{"_which": "lake north"}""")).say("Delete the moor walk")
+        assertTrue(other.text, other.ending == Ending.WORDS)
+        val none = wanting(call("delete-walk", """{"_which": "moor"}""")).say("Delete the moor walk")
+        assertEquals("I couldn't find that. Nothing was changed.", none.text)
+        assertEquals(2, saved().size)
+    }
+
+    @Test fun `a shoe isn't deleted in place of a walk`() = runTest {
+        install()
+        run("some-other-request-id", Call("walks/add-shoe", json("""{"model": "Moor"}""")))
+        val outcome = wanting(call("delete-walk", """{"_which": "moor"}""")).say("Delete the moor walk")
+        assertEquals("I couldn't find that. Nothing was changed.", outcome.text)
+        assertEquals(1, gateway.apps().flatMap { app -> store.read { it.records(app.appId, "shoe", 100, dev.miniapp.core.RecordPosition.START) } }.size)
+    }
+
+    @Test fun `the name of the item in its title is no new value`() = runTest {
+        install()
+        add("Lake", 5)
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", wanting(call("change-walk", """{"_which": "lake", "place": "lake", "km": 6}""")).say("Set the lake walk to 6 km").text)
     }
 
     @Test fun `the item may be in another list of the app than the model thinks`() = runTest {

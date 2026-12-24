@@ -20,12 +20,11 @@ internal object DirectChange {
 
     fun isDirect(tool: AgentTool) = WHICH in (tool.inputs["properties"] as? JsonObject).orEmpty()
 
-    /** The form of a platform change tool, with words in place of the id and the version. */
+    /** The form of a platform tool that changes or deletes an item, with words in place of the id and the version. */
     fun of(tool: AgentTool): AgentTool {
         val fields = (tool.inputs["properties"] as? JsonObject).orEmpty()
         val which = buildJsonObject {
             put("type", "string")
-            put("description", "The saved item that is meant, in the person's words, such as its name. Not the new value.")
         }
         val required = (tool.inputs["required"] as? JsonArray).orEmpty().filter { (it as? JsonPrimitive)?.contentOrNull !in setOf(ItemNumbers.ID, ItemNumbers.VERSION) }
         return tool.copy(

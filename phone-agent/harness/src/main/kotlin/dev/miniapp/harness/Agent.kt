@@ -338,7 +338,7 @@ class Agent(
                     // The person spoke of something that is there. It isn't, so nothing is added in its place, unless they
                     // asked for something new and the model took the wrong tool.
                     if (saved.isNotEmpty()) return end(Ending.GAVE_UP)
-                    if (Checks.changing.containsMatchIn(said) || !Evidence.asksToAdd(said, tools)) return end(Ending.WORDS, NOT_FOUND)
+                    if (Checks.changing.containsMatchIn(said) || Evidence.asksToDelete(said) || !Evidence.asksToAdd(said, tools)) return end(Ending.WORDS, NOT_FOUND)
                     tools = tools.filterNot { it.name == direct.single().tool }
                     correction = NOT_THERE
                     refusals += NOT_THERE

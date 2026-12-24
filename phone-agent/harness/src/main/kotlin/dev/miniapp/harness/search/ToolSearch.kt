@@ -40,7 +40,8 @@ class ToolSearch(
     @Volatile private var index: Index? = null
     private val learning = Mutex()
 
-    override suspend fun find(said: String, before: List<Turn>): List<AgentTool> = tools.listed(rank(said, before), limit)
+    override suspend fun find(said: String, before: List<Turn>): List<AgentTool> = 
+        tools.listed(rank(said, before), limit, said, before.filterIsInstance<Turn.Person>().lastOrNull()?.said)
 
     /** The names of the tools, best first. */
     suspend fun rank(said: String, before: List<Turn> = emptyList()): List<String> = withContext(Dispatchers.Default) {
