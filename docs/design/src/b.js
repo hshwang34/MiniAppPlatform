@@ -11,11 +11,11 @@ const tok = (t, art = '', cls = '') => `<button class="tok ${cls}">${art ? `<spa
 const B = {
   library: () => phone('B', `<header><span></span><button class="hit" aria-label="Recent changes">${icon('activity')}</button></header>
     <div class="pad grow scroll-y"><ul class="lines say">
-      <li>${tok('Life in Pixels', mini.pix)} is missing today.</li><li>${tok('Closet Agent', mini.clo)} says wear the grey coat.</li>
+      <li>${tok('Life in Pixels', mini.pix)} is missing today.</li><li>${tok('Closet Agent', mini.clo)} says wear the gray coat.</li>
       <li>${tok('Side Quest', mini.sq)} ends at 20:00.</li><li>${tok('Sound Diary', mini.snd)} has three new clips.</li><li class="dim">${tok('Plant check', mini.plt)} is half made.</li></ul></div>
     <div class="ask"><span class="grow" style="flex:1">Make an app that…</span><button class="hit" aria-label="Dictate">${icon('mic')}</button><button class="hit go" aria-label="Start">${icon('send')}</button></div>`),
   chat: () => phone('B', `<header><button class="hit" aria-label="Back">${icon('back')}</button></header>
-    <div class="pad"><p class="say">An app where every ${tok('day')} is a ${tok('square')} coloured by ${tok('my mood')} and set out like ${tok('this page', mini.photo)}.</p></div>
+    <div class="pad"><p class="say">An app where every ${tok('day')} is a ${tok('square')} colored by ${tok('my mood')} and set out like ${tok('this page', mini.photo)}.</p></div>
     <div class="grow pad" style="display:flex;flex-direction:column;justify-content:flex-end;gap:14px;padding-bottom:16px"><p class="bubble dim">My whole year as one picture. One square a day, like my paper one.</p><p>That's the app so far, in the sentence above. Tap any word to change it.</p><p>Should a day hold a note as well?</p></div>
     <div class="ask" style="border-radius:26px;display:block;padding:14px 8px 8px"><p style="padding:0 12px 8px;color:var(--ink)">Yes, a short note. <span style="text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px">And a way to see just one mood</span></p>
       <div class="row" style="gap:4px"><button class="hit" aria-label="Add a photo">${icon('photo')}</button><button class="stopd">Stop ${meter(16)}</button><button class="hit go" aria-label="Send">${icon('send')}</button></div></div>`),
@@ -35,9 +35,9 @@ const B = {
       <div style="width:176px;margin-top:30px;display:flex;gap:14px;align-items:center"><div style="flex:0 0 62px">${yearColumns({ w: 62, h: 2, gap: 1, r: 0, letters: false })}</div>${icon('next')}<div style="flex:0 0 140px">${svg(140, 106, Array.from({ length: 31 }, (_, i) => `<rect x="${i % 7 * 20}" y="${Math.floor(i / 7) * 21}" width="18" height="19" rx="2" fill="${MOODS[YEAR[9][i]].c}"/>`).join(''), 'art')}</div></div></div>
     <div class="pad" style="padding-bottom:6px"><p class="sm dim" style="padding-bottom:12px">Everything else passed. Your draft is safe.</p><button class="yes">Open the month first</button></div>`),
   confirm: () => phone('B', `<header><span></span><button class="hit" aria-label="Don't add">${icon('close')}</button></header>
-    <div class="pad grow"><p class="say">Colour ${tok('today')} as ${tok('calm', mini.dot(MOODS[1].c))} in ${tok('Life in Pixels', mini.pix)} with the note ${tok('Walked by the river')}.</p>
+    <div class="pad grow"><p class="say">Color ${tok('today')} as ${tok('calm', mini.dot(MOODS[1].c))} in ${tok('Life in Pixels', mini.pix)} with the note ${tok('Walked by the river')}.</p>
       <div style="margin-top:34px;display:flex;gap:18px;align-items:flex-end"><div style="width:124px">${yearColumns({ w: 124, h: 4.4, gap: 1.3, r: 0, letters: false, today: (x, y, w, h) => `<rect x="${x - 2}" y="${y - 2}" width="${w + 4}" height="${h + 4}" fill="${MOODS[1].c}" stroke="currentColor" stroke-width="2"/>` })}</div><p class="sm dim" style="flex:1">Today was empty.<br>Tap a word to change it before you add it.</p></div></div>
     <div class="pad" style="padding-bottom:6px"><button class="yes">Add it</button><button class="no">Don't add</button></div>`),
   voice: () => phone('B', `${messagesApp()}<div class="sheet" style="margin-top:auto"><div class="row"><span style="width:90px">${meter(12)}</span><span class="grow sm dim">Listening</span><button class="hit" aria-label="Close the assistant">${icon('close')}</button></div>
-      <p class="say m" style="padding:10px 0 18px">Colour ${tok('today')} as ${tok('calm', mini.dot(MOODS[1].c))} in ${tok('Life in Pixels', mini.pix)}, with the note ${tok('Walked by the river')}.</p><button class="yes">Add it</button></div>`),
+      <p class="say m" style="padding:10px 0 18px">Color ${tok('today')} as ${tok('calm', mini.dot(MOODS[1].c))} in ${tok('Life in Pixels', mini.pix)}, with the note ${tok('Walked by the river')}.</p><button class="yes">Add it</button></div>`),
 };

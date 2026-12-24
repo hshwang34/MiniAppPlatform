@@ -1,0 +1,55 @@
+/* Gallery screens, on top of Blue pencil. Pins mark the grid. Only the mini-apps' own pictures carry colour. */
+.gal .pins{grid-column:1/-1;display:flex;justify-content:space-between;margin:0 -10px;height:4px}.gal .pins i{width:4px;height:4px;border-radius:50%;background:var(--ctl)}
+.gal .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;align-items:start}.gal .tile.w,.gal .hole.w{grid-column:1/-1}
+.gal .tile{display:block;min-width:0;width:100%}.gal .fw{display:block;height:132px;border-radius:20px;overflow:hidden;position:relative;background:var(--sheet)}.gal .tile.w .fw{height:214px}
+.gal .fc{position:absolute;inset:0;width:100%;height:100%;display:block}.gal picture img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}.gal .dk,[data-mode=dark] .gal .lt{display:none!important}[data-mode=dark] .gal .dk{display:block!important}
+.gal .tile:active .fw{box-shadow:0 0 0 2.5px var(--ink)}
+.gal .cp{display:block;padding:8px 2px 4px;font-size:calc(14px*var(--fs));line-height:1.35}.gal .cp b{display:block;font-size:calc(15px*var(--fs));font-weight:600}.gal .cp .q,.gal .cp .s{display:block;color:var(--ink2)}
+.gal .plan,.gal .mine{display:flex;align-items:center;gap:6px;font-size:calc(13px*var(--fs));line-height:1.35;margin-top:3px;font-weight:550}.gal .plan{color:var(--ink2)}.gal .plan i{width:9px;height:9px;border:1.5px solid var(--ctl);flex:none;display:inline-block}
+.gal .hole{height:132px;border-radius:20px;border:1.5px solid var(--edge)}.gal .hole.w{height:120px}
+.gal .none{padding:26px 0 30px}.gal .none .t3{margin-top:4px;font-size:calc(16px*var(--fs));max-width:26ch}
+.gal .lead1{margin-top:20px}
+/* The way to start from nothing: stays at the top while the gallery scrolls under it */
+.gal .entry-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:2px;margin:12px 8px 0;padding:6px;background:var(--sheet);border-radius:22px;box-shadow:0 0 0 8px var(--bg)}.gal .ent{flex:1;min-height:52px;padding:0 14px!important;color:var(--ink2);border-radius:16px}
+.gal .off{display:flex;gap:10px;margin-top:18px!important;font-size:calc(15px*var(--fs));line-height:1.4}.gal .off i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink);flex:none;margin-top:5px}
+.gal .fw::after,.gal .shots picture::after,.gal .th::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ctl) 55%,transparent);pointer-events:none}.gal .shots picture{position:relative}
+/* Yours, on the Board: one solid card. The app draws inside .wbox. The platform draws everything else, and nothing overlaps. */
+.gal .wt{position:relative;background:var(--sheet);border-radius:20px;overflow:hidden;min-width:0}.gal .wt.wide{grid-column:1/-1}.gal .wt .tap{display:flex;flex-direction:column;width:100%;height:100%;text-align:left}
+.gal .wbox{display:block;height:164px;width:100%;overflow:hidden;background:#FBF8F6;border-bottom:1px solid var(--edge);position:relative}[data-mode=dark] .gal .wbox{background:#1D171D}.gal .wt.sm .wbox{height:122px}
+.gal .wt .cp{padding:12px 60px 14px 16px;display:block}.gal .wt.sm .cp{padding:10px 0 14px 14px}.gal .wt.sm .s{padding-right:44px;font-stretch:88%}.gal .wt .hit{position:absolute;right:4px;bottom:6px}.gal .wt.sm .hit{right:0;bottom:2px}.gal .wt.bare .cp{padding-top:16px}
+.gal .wt::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--edge);pointer-events:none}.gal .wt.changed::after{box-shadow:inset 0 0 0 2.5px var(--ink)}.gal .wt.changed .s{color:var(--ink);font-weight:600}
+.gal .wbox.start,.gal .wbox.broken{background:var(--sheet2)!important}.gal .wbox.wait .wg{opacity:.3}.gal .stop{position:absolute;inset:0;display:flex;align-items:center;padding:14px 16px;font-size:calc(16px*var(--fs));line-height:1.3;color:var(--ink);max-width:270px}.gal .wt.sm .stop{font-size:calc(14px*var(--fs));padding:12px 14px}
+/* the widget itself, in the app's own colors */
+.gal .wg{display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:14px 12px 12px;color:#2B212B;font-weight:600;font-size:calc(16px*var(--fs))}[data-mode=dark] .gal .wg{color:#F5EFF2}.gal .wg svg{display:block;width:100%}.gal .wg .weave{height:88px;flex:none}.gal .wg.sm{align-items:center;justify-content:center;padding:0}.gal .wg.sm svg{width:136px}
+.gal .wg rect,.gal .wg .sq{fill:var(--c);background:var(--c)}.gal .wg .Great{--c:#F0B02E}.gal .wg .Good{--c:#79B56A}.gal .wg .Okay{--c:#C9B08C}.gal .wg .Low{--c:#9790CF}.gal .wg .Rough{--c:#E07A68}.gal .wg .Tired{--c:#E2A0C4}.gal .wg .unset{--c:#D9CFCC}.gal .wg .later{--c:#ECE5E2}[data-mode=dark] .gal .wg .unset{--c:#4A404B}[data-mode=dark] .gal .wg .later{--c:#2C242D}.gal .wg rect.ring{fill:none;stroke:currentColor;stroke-width:2}
+.gal .now{display:flex;align-items:center;gap:10px}.gal .now .sq{width:28px;height:28px;border-radius:8px;box-shadow:0 0 0 2px #FBF8F6,0 0 0 4px currentColor;margin-left:4px;flex:none}[data-mode=dark] .gal .now .sq{box-shadow:0 0 0 2px #1D171D,0 0 0 4px currentColor}.gal .set{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.gal .set .sq{height:48px;border-radius:12px}
+.gal .lift{padding:26px 0 0}.gal .lift .wt{transform:scale(.95) rotate(-1.2deg);box-shadow:0 0 0 2.5px var(--ink)}.gal.spec{padding:16px;border-radius:24px;background:var(--bg);color:var(--ink);font-family:var(--font);width:360px;max-width:100%;margin-bottom:18px}
+/* index */
+.gal .ix{margin:0 16px;border-top:1px solid var(--ctl)}.gal .ix.own{display:flex;align-items:center;border:0;background:var(--sheet);border-radius:22px;margin:4px 8px 0;padding:8px}.gal .own .t1{color:var(--ink2)}
+.gal .ixb{display:flex!important;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:72px;flex:1}.gal .own .ixb{min-height:56px;padding:0 8px!important}.gal .th{width:64px;height:48px;border-radius:12px;overflow:hidden;position:relative;flex:none}
+.gal .ixo{padding-bottom:20px;display:grid;gap:8px}.gal .ixo .fw{height:196px;margin-bottom:4px}.gal .ixo .q{color:var(--ink2)}.gal .ixo .btn{margin-top:8px}
+/* app page */
+.gal .shots{display:flex;gap:12px;overflow-x:auto;padding:0 16px;scroll-snap-type:x proximity;scroll-padding:16px;scrollbar-width:none}.gal .shots figure{flex:0 0 184px;scroll-snap-align:start}.gal .shots picture{display:block;height:268px;border-radius:20px;overflow:hidden}.gal .shots figcaption{padding:7px 2px 0;font-size:calc(13px*var(--fs));line-height:1.35;color:var(--ink2);font-stretch:88%;max-width:none}
+.gal .hero{height:216px}.gal .hero .low img{object-position:0 20%}.gal .hero.play .k{animation:put .01s steps(1) both;animation-delay:calc(120ms + var(--i)*70ms)}@keyframes put{from{opacity:0}to{opacity:1}}
+.gal .asks{margin-top:8px!important}.gal .asks li{border-top:1px solid var(--edge)}.gal .asks li:last-child{border-bottom:1px solid var(--edge)}.gal .asks li>*{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;width:100%;min-height:60px;padding:11px 0!important;line-height:1.35}.gal .asks .ic{grid-area:1/2/3/3}.gal .asks small{grid-column:1;display:flex;gap:7px;align-items:center;color:var(--ink2);font-size:calc(13px*var(--fs));margin-top:3px}.gal .asks small .ic{grid-area:auto}
+.gal .two{display:grid;grid-template-columns:2fr 3fr;gap:8px;padding-top:8px;padding-bottom:6px}.gal .two.stack{grid-template-columns:1fr}.gal .btn.one{grid-column:1/-1}.gal .two .btn{padding:10px 8px!important}
+/* try it */
+.gal .trybar{padding:4px 8px 6px 16px!important;line-height:1.3}.gal .trybar b{display:block;font-size:calc(16px*var(--ft))}.gal .trybar small{font-size:calc(13px*var(--ft));color:var(--ink2)}.gal .trybar .opt{flex:none}
+.gal .appbox{position:relative;overflow:hidden}.gal .appf{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
+.gal .tp{background:var(--sheet);padding:14px 16px 26px;margin-bottom:-20px;border-radius:24px 24px 0 0;margin-top:-20px;position:relative;z-index:2;max-height:62%;overflow-y:auto;scrollbar-width:none}.gal .qs{display:flex;gap:8px;overflow-x:auto;margin:10px -16px 0;padding:2px 16px;scrollbar-width:none}.gal .qs .opt{flex:none;max-width:250px;line-height:1.3;font-size:calc(15px*var(--fs))}
+.gal .ans{font-size:calc(18px*var(--ft))!important;line-height:1.35;font-weight:560!important;margin-top:4px!important}.gal .tn1{margin:14px 0 4px}
+/* chat, change, ready */
+.gal .from{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center}.gal .from .fw{height:104px;border-radius:16px}.gal .from p{line-height:1.35}
+.gal .six{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:12px 10px}.gal .six i{font-style:normal;font-weight:600;color:#1F1722;min-height:60px;border-radius:12px;display:grid;place-items:center}.gal .six .new{border-radius:0;color:var(--pencil-text);transition:none}
+.gal .diff li,.gal .facts li{position:relative;padding:6px 0 6px 22px;line-height:1.4}.gal .diff li::before,.gal .facts li::before{content:"";position:absolute;left:3px;top:calc(6px + .7em - 4px);width:8px;height:8px}.gal .diff li::before{border:1.5px solid var(--pencil)}.gal .facts li::before{background:var(--ink)}.gal .facts{margin-top:14px!important}
+/* large text */
+.gal.big .grid{grid-template-columns:1fr}.gal.big .tile,.gal.big .hole{grid-column:1/-1}.gal.big .fw{height:150px}.gal.big .tile.w .fw{height:170px}.gal.big .pins i:nth-child(2){visibility:hidden}
+.gal.big .two{grid-template-columns:1fr}.gal.big .hero{height:150px}.gal.big .shots picture{height:180px}.gal.big .shots figure{flex-basis:260px}.gal.big .qs{flex-direction:column}.gal.big .qs .opt{max-width:none}.gal.big .from{grid-template-columns:1fr}.gal.big .from .fw{display:none}.gal.big .six{grid-template-columns:repeat(2,1fr)}
+.gal.big .th{width:48px}.gal.big .trybar small{display:block}.gal.big .ent{white-space:nowrap}
+.gal.big .tp{max-height:74%}.gal.big .heard{display:none}
+/* reading order */
+.phone.tall{height:auto}.phone.tall .scr,.phone.tall .grow{flex:none;overflow:visible}.phone.tall .entry-bar{position:relative}
+.num{position:absolute;z-index:30;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--pi);color:var(--p);font:600 13px/24px "Instrument Sans",sans-serif;text-align:center;box-shadow:0 0 0 2px var(--p)}
+.gal .under{background:#FBF8F6;overflow:hidden}[data-mode=dark] .gal .under{background:#1D171D}.gal .under img{width:100%;height:auto;display:block}
+.gal.big .wt{grid-column:1/-1}.gal.big .wbox{height:186px}.gal.big .wg .weave{height:96px}.gal.big .wt .cp{padding:14px 64px 18px 16px}.gal.big .now .sq{width:36px;height:36px}.gal.big .stop{max-width:none;font-size:calc(14px*var(--fs))}
+.gal.spec button{appearance:none;background:none;border:0;padding:0;font:inherit;color:inherit}.gal.spec .hit{width:48px;height:48px;display:grid;place-items:center}.gal .wg.picks .weave{height:74px}

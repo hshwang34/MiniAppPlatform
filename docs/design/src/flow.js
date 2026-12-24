@@ -5,7 +5,7 @@ function mountFlow(root, onHint = () => {}) {
   let s = fresh(), timers = [];
   const later = (f, ms) => timers.push(setTimeout(f, calm.matches ? Math.min(ms, 60) : ms));
   const stop = () => { timers.forEach(clearTimeout); timers = []; };
-  const SAY = 'My whole year as one picture. One square a day, coloured by how I felt.', SAY2 = 'A colour and a short note.';
+  const SAY = 'My whole year as one picture. One square a day, colored by how I felt.', SAY2 = 'A color and a short note.';
   const hints = {
     library: s => s.done ? 'Your new app is in the library. Open it, or start another.' : 'Tap “Make an app”.',
     chat: s => s.dict ? 'Dictated words stay blue until you stop. Then you can edit them like any text.' : s.sent ? 'Answer with a tap, or type a reply.' : 'Type anything, or tap the microphone for a sample. Add the sample photo too, then send.',
@@ -13,12 +13,11 @@ function mountFlow(root, onHint = () => {}) {
     refine: () => 'Change one part at a time. Nothing else moves. Then build it.',
     build: () => 'Months turn from blue pencil to ink as real checks pass.',
     stuck: () => 'One check failed. The app says what is wrong and asks for the one decision it needs.',
-    ready: () => 'Assistant access starts off. Turn on suggestions if you want to try the assistant later.',
+    ready: () => 'Assistant access starts off. Turn on changes if you want to try the assistant later.',
     app: () => 'Tap the year to open December and set today by hand. Or hold the power button, below.',
     month: () => 'Your own taps save straight away.',
-    voice: () => 'The assistant opens over any app. Its suggestion is blue because it is not saved.',
+    voice: () => 'The assistant opens over any app. The change is saved already, and one tap undoes it.',
     locked: () => 'Access is off, so the assistant can only say so.',
-    confirm: () => 'The same suggestion, shown in the place it would land.',
     activity: () => 'Every saved change is listed here, with who made it.',
   };
   const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -72,12 +71,10 @@ function mountFlow(root, onHint = () => {}) {
     read: () => { s.read = !s.read; if (!s.read) s.propose = 0; draw('[data-act=read]'); },
     propose: () => { s.propose = !s.propose; draw('[data-act=propose]'); },
     home: () => { s.home = 1; draw('[data-act=home]'); },
-    today: () => {}, mood: v => { s.mood = +v; saved('Set by you'); draw(`[data-act=mood][data-v="${v}"]`); },
-    save: () => { s.mood = 1; saved('Suggested by the assistant, approved by you'); go('app'); toast(); },
-    cancel: () => go('app'), closevoice: () => go('app'), undo: () => { const l = s.log.find(l => !l.undone); if (!l) return; l.undone = 1; const p = s.log.find(l => !l.undone); s.mood = p ? p.mood : -1; if (s.view === 'activity') draw(); else go('app'); }, activity: () => go('activity'),
+    today: () => {}, mood: v => { s.mood = +v; saved('By you, in the app'); draw(`[data-act=mood][data-v="${v}"]`); },
+    closevoice: () => go('app'), undo: () => { const l = s.log.find(l => !l.undone); if (!l) return; l.undone = 1; const p = s.log.find(l => !l.undone); s.mood = p ? p.mood : -1; if (s.view === 'activity') draw(); else go('app'); }, activity: () => go('activity'),
   };
-  function toast() { const t = document.createElement('div'); t.setAttribute('role', 'status'); t.style.cssText = 'position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--sheet);border-radius:16px;padding:4px 6px 4px 18px;display:flex;align-items:center;justify-content:space-between;font-family:var(--font)'; t.innerHTML = '<span>Added to Life in Pixels</span><button data-act="undo" style="min-height:48px;padding:0 14px;font-weight:600">Undo</button>'; root.querySelector('.lip').append(t); }
   root.addEventListener('click', e => { const b = e.target.closest('[data-go],[data-act]'); if (!b || !root.contains(b)) return; if (b.dataset.go) { if (b.dataset.go === 'chat' && s.view === 'library') { const d = s; s = { ...fresh(), done: d.done, mood: d.mood, log: d.log, read: d.read, propose: d.propose, home: d.home }; } go(b.dataset.go); } else act[b.dataset.act]?.(b.dataset.v); });
   draw();
-  return { reset: () => { stop(); s = fresh(); draw(); }, assistant: () => { go(s.propose ? 'voice' : 'locked'); }, jump: v => { s.done = +['ready', 'app', 'voice'].includes(v); s.sent = 1; s.text ||= SAY; s.propose = +(v === 'voice') || s.propose; s.read = s.propose || s.read; if (v === 'build') { stop(); s.fixed = 0; runBuild(); } else go(v); } };
+  return { reset: () => { stop(); s = fresh(); draw(); }, assistant: () => { if (s.propose) { s.mood = 1; saved('By the assistant'); } go(s.propose ? 'voice' : 'locked'); }, jump: v => { s.done = +['ready', 'app', 'voice'].includes(v); s.sent = 1; s.text ||= SAY; s.propose = +(v === 'voice') || s.propose; s.read = s.propose || s.read; if (v === 'voice') { s.mood = 1; saved('By the assistant'); } if (v === 'build') { stop(); s.fixed = 0; runBuild(); } else go(v); } };
 }
