@@ -135,9 +135,10 @@ class MeantItemTest {
         for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk")) for (id in listOf("a", "b"))
             assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
         assertTrue(delete("Delete the 2 km forest walk", "b", two) is Checked.Fine)
-        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the forest walk, the last one", "Delete the other one"))
+        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the other one"))
             assertTrue(said, delete(said, "b", two) is Checked.Fine)
-        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk from last week"))
+        // Without any day in them, nobody can tell which one was the last.
+        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk, the last one", "Delete the forest walk from last week"))
             assertTrue(said, delete(said, "b", two) is Checked.Ask)
         val old = walks("""{"_id": "a", "name": "Old town", "km": 1}, {"_id": "b", "name": "Old town", "km": 2}""")
         assertTrue(delete("Delete the old town walk", "a", old) is Checked.Ask)
@@ -235,5 +236,44 @@ class MeantItemTest {
         assertEquals(listOf("a"), ids("""{"name-contains": "kitchen fern"}"""))
         assertEquals(emptyList<String>(), ids("""{"room": "office"}"""))
         assertEquals(emptyList<String>(), ids("""{"name-contains": "big fern rose"}"""))
+    }
+
+    private val ferns = found.result!!.items()
+    private fun choose(said: String, which: String, values: String = """{"room": "attic"}""") = MeantItem.choose(
+        Call("plants/change-plant", json(values)), which, ferns, Situation(said, listOf(Turn.Person(said)), listOf(plant), dates.find(said), LocalDate.of(2025, 3, 12)),
+    )
+    private val plant = AgentTool("plants/change-plant", "Plants", "", json("""{"properties": {"name": {"type": "string"}, "room": {"type": "string"},
+        "since": {"type": "string", "format": "date"}}}"""), true)
+    private fun ids(choice: MeantItem.Choice) = (choice as MeantItem.Choice.Of).items.map { (it["_id"] as JsonPrimitive).content }
+
+    @Test fun `days decide which one is the oldest or the latest`() {
+        assertEquals(listOf("b"), ids(choose("Move my oldest fern to the attic", "oldest fern")))
+        assertEquals(listOf("a"), ids(choose("My latest fern is in the attic", "latest fern")))
+        assertEquals(listOf("b"), ids(choose("The first plant is in the attic", "first plant")))
+        // Two came on the same day.
+        assertEquals(listOf("a", "c"), ids(choose("My newest plant is in the attic", "newest plant")))
+        val wrong = check("Delete the oldest fern", "a") as Checked.Wrong
+        assertEquals("b", (wrong.about as JsonPrimitive).content)
+        assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
+        // Days can't tell how tall it is.
+        assertEquals(MeantItem.Choice.Unclear, choose("The taller fern is in the attic", "taller fern"))
+    }
+
+    @Test fun `code finds the item that was named`() {
+        assertEquals(listOf("c"), ids(choose("The cactus is in the attic", "cactus")))
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern")))
+        assertEquals(listOf("a"), ids(choose("The kitchen fern is in the attic", "kitchen fern")))
+        assertEquals(MeantItem.Choice.Nothing, choose("The palm is in the attic", "palm"))
+        // One is there already, so the other is meant.
+        assertEquals(listOf("b"), ids(choose("The fern is in the kitchen", "fern", """{"room": "kitchen"}""")))
+        // What the model makes up doesn't decide.
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern in the office")))
+    }
+
+    @Test fun `more was said than the item holds, so it is asked`() {
+        val one = MeantItem.choose(Call("boats/change-boat", json("""{"sold": true}""")), "red kayak",
+            listOf(json("""{"_id": "a", "_version": 1, "name": "red canoe", "sold": false}""")),
+            Situation("The red kayak is sold", listOf(Turn.Person("The red kayak is sold")), emptyList(), emptyList()))
+        assertTrue(one is MeantItem.Choice.Doubtful)
     }
 }

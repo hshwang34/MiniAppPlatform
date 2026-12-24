@@ -94,7 +94,7 @@ class GatewayToolsTest {
         install()
         add("Lake", 5)
         val listed = tools.listed(listOf("walks/change-walk", "other/thing", "walks/delete-walk", "walks/add-walk"))
-        assertEquals(listOf("walks/find-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
+        assertEquals(listOf("walks/find-walk", "walks/change-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
         assertEquals(listOf("walks/find-walk", "assistant/undo_last"), tools.listed(listOf("walks/add-walk"), 1).map { it.name })
         val nothing = run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
         assertEquals(listOf("walks/add-walk"), nothing.next.map { it.name })
@@ -366,5 +366,44 @@ class GatewayToolsTest {
         gateway.setAssistantAccess(app.appId, AssistantAccess(read = false, change = true))
         assertFalse("it can only add", told { tools.run("the-second-request-id", Call("walks/add-walk", json("""{"place": "Hill", "km": 5}""")), situation("")) })
         assertFalse(told { tools.run("the-third-request-id", GatewayTools.UNDO.let { Call(it.name, json("{}")) }, situation("")) })
+    }
+
+    @Test fun `a change takes one run of the model, and code finds the item`() = runTest {
+        install(); add("Lake", 5); add("Hill", 3)
+        val outcome = talk(call("change-walk", """{"_which": "lake walk", "km": 6}""")).say("The lake walk was 6 km")
+        assertEquals("Changed Walk “Lake” in Walks.\nkm: 6", outcome.text)
+        assertEquals(1, requests.size)
+        assertEquals(setOf(json("""{"place": "Lake", "km": 6}"""), json("""{"place": "Hill", "km": 3}""")), saved().toSet())
+    }
+
+    @Test fun `a change of something that isn't there or isn't clear saves nothing`() = runTest {
+        install(); add("Lake north", 5); add("Lake south", 3)
+        val before = saved()
+        val tie = talk(call("change-walk", """{"_which": "lake", "km": 6}""")).say("The lake walk was 6 km")
+        assertEquals(Ending.WORDS, tie.ending)
+        assertTrue(tie.text, tie.text.startsWith("Which one do you mean"))
+        val none = talk(call("change-walk", """{"_which": "moor", "km": 6}""")).say("The moor walk should be 6 km")
+        assertEquals("I couldn't find that. Nothing was changed.", none.text)
+        val same = talk(call("change-walk", """{"_which": "lake north", "km": 5}""")).say("The lake north walk was 5 km")
+        assertEquals("That's already saved: “Lake north, 5”. Nothing was changed.", same.text)
+        assertEquals(before, saved())
+    }
+
+    @Test fun `the model sees the item first when the new value depends on the old one`() = runTest {
+        install(); add("Lake", 5)
+        val outcome = talk(call("change-walk", """{"_which": "lake", "km": 2}"""), words("It is 5 km now. By how much?"), words("By how much?")).say("The lake walk was 2 km more")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertEquals("5", lastItems().single().jsonObject["km"].toString())
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
+        // Now the tool takes the item that was shown.
+        assertTrue(requests.last().tools.none(DirectChange::isDirect))
+    }
+
+    @Test fun `without access nothing is found and nothing is changed`() = runTest {
+        val app = install(); add("Lake", 5)
+        val talk = talk(call("change-walk", """{"_which": "lake", "km": 6}"""), words("I can't do that."))
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = false, change = true))
+        talk.say("The lake walk was 6 km")
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
     }
 }

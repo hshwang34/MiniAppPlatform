@@ -49,7 +49,11 @@ object Prompts {
         - If a needed value is missing, don't call a tool. Ask for it in one short question.
     """.trimIndent()
 
+    private const val FIND_FIRST = "- To change or delete something that is saved, call the find tool first."
+    private const val CHANGE_DIRECTLY = "- To change something that is saved, call its change tool at once. To delete something, call the find tool first."
+
     fun of(request: ModelRequest, today: String): Prompt {
+        val rules = if (request.tools.any(DirectChange::isDirect)) SYSTEM.replace(FIND_FIRST, CHANGE_DIRECTLY) else SYSTEM
         // Saved text in the person's own message is easier to mistake for their words, so this is not the usual way.
         val now = request.talk.indexOfLast { it is Turn.Person }
         val done = request.talk.drop(now + 1).filterIsInstance<Turn.Used>()
@@ -66,7 +70,7 @@ object Prompts {
         return Prompt(
             // In the model's raw text a copied mark can't be told from a real one. So the model never reads one, whoever
             // wrote the text: the person, an app's description, or something that was saved.
-            system = (listOf(SYSTEM, today) + request.facts).joinToString("\n").unmarked(),
+            system = (listOf(rules, today) + request.facts).joinToString("\n").unmarked(),
             messages = JsonArray(messages.dropLast(1)).withoutMarks() as JsonArray,
             tools = JsonArray(request.tools.map { it.compact() }).withoutMarks() as JsonArray,
             last = messages.last().withoutMarks(),

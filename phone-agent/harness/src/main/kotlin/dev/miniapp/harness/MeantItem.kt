@@ -30,7 +30,7 @@ internal object MeantItem : Check {
     }
 
     /** Words that say what to do and not to which item. */
-    private val commands = setOf(
+    internal val commands = setOf(
         "delete", "remove", "erase", "scrap", "cancel", "throw", "take", "get", "rid", "change", "update", "correct", "fix", "rename",
         "move", "moved", "set", "make", "mark", "please", "thanks", "just", "actually", "now", "then", "again", "all", "entry", "item", "record", "thing",
         "would", "could", "want", "need", "like", "there", "them", "those", "these", "what", "which", "when", "where", "about", "anymore", "more", "also",
@@ -68,8 +68,14 @@ internal object MeantItem : Check {
         val picked = situation.picksOne(shown)
         if (shown.size < 2) {
             // It is the only one, but "the Oslo walk" isn't the one in Porto.
-            val somethingElse = call.tool.isDelete() && fits == null && !known && !picked && situation.saysWhich(about)
+            val somethingElse = fits == null && !known && !picked &&
+                if (call.tool.isDelete()) situation.saysWhich(about) else situation.namesAnother(call, about)
             return if (somethingElse) Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", call.asked()) else Checked.Fine(call)
+        }
+        situation.byDay(shown, call)?.let { meant ->
+            return if (meant.size > 1) Checked.Ask("Which one do you mean: ${meant.take(4).describe()}?")
+            else if (meant.single() == item) Checked.Fine(call)
+            else Checked.Wrong("Another item fits better what the person said. Compare the items again.", meant.single()["_id"])
         }
         if (fits == null) {
             // Nothing that was said is in any of them. Then a small model takes the first one. It is fine if they talked
@@ -114,6 +120,101 @@ internal object MeantItem : Check {
 
     private fun Call.asked() = Asked(tool, values.getValue("_id"))
 
+    /** A word that days can decide, and what it is about: "the oldest one", "my last walk", "our most recent dinner". */
+    private val byAge = Regex(
+        "\\b(?:(oldest|earliest|newest|latest|(?:most|least) recent)|(?:the|my|our|his|her|their) (?:very )?(last|first|next))\\b(?:\\W+(\\p{L}+))?(?:\\W+(\\p{L}+))?",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * The items that "the oldest" or "my last walk" can mean, worked out from their days and not by the model. Null if
+     * the person said nothing like it. More than one if the days don't decide.
+     */
+    internal fun Situation.byDay(items: List<JsonObject>, call: Call): List<JsonObject>? {
+        val match = byAge.find(said) ?: return null
+        val word = match.groupValues.drop(1).take(2).first { it.isNotEmpty() }.lowercase()
+        val held = items.flatMap { item -> item.filterKeys { !it.startsWith("_") }.values }.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
+        if (word in held) return null
+        val about = about(call)
+        // "The last bit of it" and "the first of June" don't pick an item. "The last walk" and "the last one" do.
+        val nouns = match.groupValues.drop(3).filter { it.isNotEmpty() }.map { it.lowercase() }
+        val picksItem = nouns.isEmpty() || nouns.first() == "one" || nouns.first() != "of" && nouns.any { noun -> (about + held).any { it.isLike(noun) } }
+        if (!picksItem) return null
+
+        val fits = items.associateWith { score(it, call.written(), about + word) }
+        val best = fits.values.maxOrNull() ?: return null
+        val those = items.filter { fits[it] == best }
+        val days = those.flatMap { item -> item.filterValues { (it as? JsonPrimitive)?.content?.toDay() != null }.keys }.distinct()
+        val winners = days.mapNotNull { name ->
+            val dated = those.mapNotNull { item -> (item[name] as? JsonPrimitive)?.content?.toDay()?.let { item to it } }
+            val now = today
+            val past = dated.filter { now == null || it.second <= now }
+            val chosen = when (word) {
+                "oldest", "earliest", "first", "least recent" -> dated.minOfOrNull { it.second }
+                "next" -> dated.filter { now == null || it.second >= now }.minOfOrNull { it.second }
+                "newest" -> dated.maxOfOrNull { it.second }
+                else -> past.ifEmpty { dated }.maxOfOrNull { it.second }
+            }
+            dated.filter { it.second == chosen }.map { it.first }.ifEmpty { null }
+        }
+        return winners.distinct().singleOrNull() ?: those
+    }
+
+    private fun Call.written() = values.filterKeys { !it.startsWith("_") }
+
+    /** What code makes of the item that the model named in the person's words. */
+    internal sealed interface Choice {
+        /** One is meant, or several fit equally well and the person has to say which. */
+        data class Of(val items: List<JsonObject>) : Choice
+        /** Something fits, but the person named more than it holds: a red kayak, and there is a red canoe. */
+        data class Doubtful(val item: JsonObject) : Choice
+        /** They pick one in a way that code doesn't understand, such as "the longer one". */
+        data object Unclear : Choice
+        data object Nothing : Choice
+    }
+
+    /**
+     * Finds the item that a [call] is about among all [items] of its kind. What the person said decides, by the same
+     * rules as in [check]. What the model wrote into [which] only decides between items that fit equally well.
+     */
+    internal fun choose(call: Call, which: String, items: List<JsonObject>, situation: Situation): Choice {
+        situation.byDay(items, call)?.let { return Choice.Of(it) }
+        if (items.size > 1 && situation.picksOne(items)) return Choice.Unclear
+        val about = situation.about(call)
+        val written = call.written()
+        val fits = listOf(about, emptySet()).firstNotNullOfOrNull { without ->
+            items.associateWith { situation.score(it, written, without) }.takeIf { all -> all.values.any { it > 0 } }
+        } ?: return Choice.Nothing
+        val best = fits.values.max()
+        var equal = situation.narrowed(fits.filterValues { it == best }.keys, call)
+        // One broom is back already, so "the broom is back" is about the other one.
+        fun undone(item: JsonObject) = written.isEmpty() || written.any { (name, value) -> item[name] != value }
+        if (equal.size > 1) equal = equal.filter(::undone).toSet().ifEmpty { equal }
+        val words = which.words().intersect(situation.said.words())
+        if (equal.size > 1 && words.isNotEmpty()) {
+            val named = situation.copy(said = words.joinToString(" "))
+            val closer = equal.associateWith { named.fit(it, written, about, emptyList()) }
+            equal = equal.filter { closer[it] == closer.values.max() }.toSet()
+        }
+        val item = equal.singleOrNull() ?: return Choice.Of(equal.toList())
+        return if (situation.isNamed(item, words - about, written, call)) Choice.Of(listOf(item)) else Choice.Doubtful(item)
+    }
+
+    /** All of its title was said, or it holds more than half of the words that name it. */
+    private fun Situation.isNamed(item: JsonObject, which: Set<String>, written: Map<String, JsonElement>, call: Call): Boolean {
+        val title = (item[titleOf(call)] as? JsonPrimitive)?.content?.words().orEmpty()
+        val spoken = said.words()
+        if (title.isNotEmpty() && title.all { part -> spoken.any { it.isLike(part) } }) return true
+        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }
+        val given = written.values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
+        val telling = which.filter { word -> word !in commands && given.none { it.isLike(word) } }
+        return telling.count { word -> held.any { it.isLike(word) } } * 2 > telling.size || telling.isEmpty()
+    }
+
+    internal fun question(items: List<JsonObject>) = "Which one do you mean: ${items.take(4).describe()}?"
+
+    internal fun saysYes(said: String) = yes.containsMatchIn(said) && !no.containsMatchIn(said)
+
     /** The person says yes to the question whether this item is meant, and names nothing else beside it. */
     private fun Situation.agreedTo(call: Call, item: JsonObject): Boolean {
         val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
@@ -135,6 +236,13 @@ internal object MeantItem : Check {
 
     private fun Situation.saysWhich(about: Set<String>) =
         (said.words() - commands).any { word -> about.none { it.startsWith(word) || word.startsWith(it) } } || saysDays()
+
+    /** At least two words that are neither about the change itself nor in its form. "It was 6 in the end" has only one. */
+    private fun Situation.namesAnother(call: Call, about: Set<String>): Boolean {
+        val form = (tools.find { it.name == call.tool }?.inputs?.get("properties") as? JsonObject).orEmpty().keys.flatMap { it.replace('_', ' ').words() }
+        val given = call.written().values.flatMap { it.leaves() }.flatMap { it.content.words() } + dates.flatMap { it.words.words() }
+        return (said.words() - commands).count { word -> !word[0].isDigit() && (about + form + given).none { it.isLike(word) || word.startsWith(it) } } >= 2
+    }
 
     private fun Situation.about(call: Call) =
         (tools.find { it.name == call.tool }?.appName.orEmpty() + " " + call.tool.kind().replace('_', ' ')).words()

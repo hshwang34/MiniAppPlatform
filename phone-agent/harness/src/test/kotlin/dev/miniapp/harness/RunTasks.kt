@@ -30,10 +30,12 @@ import kotlinx.serialization.json.putJsonArray
  */
 fun main(args: Array<String>) = runBlocking {
     val (today, command, think) = args
+    // "slow": the model searches first. "quick": no second look for a change in which code finds the item.
+    val way = args.getOrElse(3) { "" }
     val server = ProcessBuilder(command.split("\n")).redirectError(ProcessBuilder.Redirect.INHERIT).start()
     try {
         for (line in generateSequence(::readLine)) {
-            println(run(Json.parseToJsonElement(line).jsonObject, LocalDate.parse(today), think.toBoolean(), server))
+            println(run(Json.parseToJsonElement(line).jsonObject, LocalDate.parse(today), think.toBoolean(), way, server))
             System.out.flush()
         }
     } finally {
@@ -41,7 +43,7 @@ fun main(args: Array<String>) = runBlocking {
     }
 }
 
-private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, server: Process): JsonObject {
+private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, way: String, server: Process): JsonObject {
     val clock = FakeClock(wall = task.getValue("now").jsonPrimitive.content.toLong())
     val store = InMemoryStore()
     val signer = TestSigner()
@@ -84,11 +86,11 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
         },
         today = { task.text("today") },
     )
-    val tools = GatewayTools(gateway, { true }) { _, _ -> }
+    val tools = GatewayTools(gateway, { true }, direct = way != "slow") { _, _ -> }
     var listed = emptyList<String>()
     val shown = task.getValue("shown").jsonPrimitive.content.toInt()
     val conversation = Conversation(
-        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), thinkBeforeChange = think),
+        Agent(model, { _, _ -> tools.listed(listed, shown) }, tools, DateFinder({ today }), thinkBeforeChange = think, thinkBeforeDirect = think && way != "quick"),
         clock::monotonicMillis,
     )
     return buildJsonObject {

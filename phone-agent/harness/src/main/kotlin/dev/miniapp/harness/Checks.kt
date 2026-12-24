@@ -42,6 +42,9 @@ object Checks {
         return if (meant.isEmpty()) tools else tools.filter { it.appName.isEmpty() || it.appName in meant }
     }
 
+    /** Whether the person named the app of this [tool]. */
+    internal fun names(said: String, tool: AgentTool) = tool.appName in listOf(tool).namedIn(said)
+
     /** Every value fits the tool. A value that says the same in another form is corrected, and that is reported. */
     val shape = Check { call, situation ->
         val inputs = situation.tool(call).inputs
@@ -233,6 +236,7 @@ object Checks {
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
         "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
+        "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
         "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber,
     )
     val all: List<Check> = named.map { it.second }

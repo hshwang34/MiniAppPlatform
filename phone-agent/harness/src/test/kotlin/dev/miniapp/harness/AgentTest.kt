@@ -312,7 +312,7 @@ class AgentTest {
             model = { requests += it; if (requests.size == 1) ModelReply("", listOf(add("km" to "5"))) else error("Out of memory") },
             finder = { _, _ -> listOf(addWalk) }, runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) },
             dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
-        ).answer("Walked 5 km and it was nice")
+        ).answer("Walked 5 km and yesterday 9")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
     }
@@ -330,15 +330,15 @@ class AgentTest {
 
     @Test fun `what the person said and the model forgot is filled in`() = runTest {
         assertEquals(json("""{"place": "Kelp Bay", "with": ["Amir"]}"""),
-            trip("Amir and I went to Kelp Bay last Sunday", """{"place": "Kelp Bay"}""", """{"place": "the bay", "with": ["Amir"]}"""))
+            trip("For Trips: Amir and I went to Kelp Bay last Sunday", """{"place": "Kelp Bay"}""", """{"place": "the bay", "with": ["Amir"]}"""))
         assertTrue("Amir" in requests[1].correction!!)
         assertEquals(json("""{"place": "Old Mill", "by_night": true}"""),
-            trip("Went to the Old Mill at night", """{"place": "Old Mill"}""", """{"place": "Old Mill", "by_night": true}"""))
+            trip("Add to Trips: went to the Old Mill at night", """{"place": "Old Mill"}""", """{"place": "Old Mill", "by_night": true}"""))
     }
 
     @Test fun `nothing is made up when it looks again, and it doesn't look again for nothing`() = runTest {
         val alone = json("""{"place": "Kelp Bay"}""")
-        assertEquals(alone, trip("Went to Kelp Bay with Amir", """{"place": "Kelp Bay"}""", """{"place": "Kelp Bay", "with": ["Bea"]}"""))
+        assertEquals(alone, trip("Trips: went to Kelp Bay with Amir", """{"place": "Kelp Bay"}""", """{"place": "Kelp Bay", "with": ["Bea"]}"""))
         assertEquals(alone, trip("Went to Kelp Bay on Sunday, add it to Trips", """{"place": "Kelp Bay"}"""))
         assertEquals(1, requests.size)
     }
