@@ -17,7 +17,7 @@ class AgentTest {
     private fun agent(vararg replies: ModelReply, result: String = "{}", think: Boolean = false) = Agent(
         model = { requests += it; replies[requests.size - 1] },
         finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
-        runner = { _, call -> ran += call; Ran.Done(json(result)) },
+        runner = { _, call, _ -> ran += call; Ran.Done(json(result)) },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         thinkBeforeChange = think,
     )
@@ -86,7 +86,7 @@ class AgentTest {
         val agent = Agent(
             model = { requests += it; ModelReply("", listOf(add("km" to "5"), add("km" to "6"))) },
             finder = { _, _ -> listOf(addWalk) },
-            runner = { _, call -> ran += call; if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.") },
+            runner = { _, call, _ -> ran += call; if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.") },
             dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
         )
         val outcome = agent.answer("Walked 5 km and 6 km")
@@ -120,11 +120,32 @@ class AgentTest {
         assertEquals(Ending.GAVE_UP, gaveUp.ending)
     }
 
+    @Test fun `it is asked for the rest of a sentence with two parts, once`() = runTest {
+        val change = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
+        val said = "Walked 5 km today. And how far was the last one?"
+        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), change, ModelReply("Done.", emptyList())).answer(said)
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(listOf("walks/add-walk", "walks/find-walk"), ran.map { it.tool })
+        assertTrue("note" in (requests[1].talk.last() as Turn.Used).result!!)
+        assertTrue("note" !in outcome.ran.first().result!!)
+    }
+
+    @Test fun `the rest of a sentence never adds with the same tool again`() = runTest {
+        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), ModelReply("", listOf(add("km" to "5", "note" to "\"nice\"")))).answer("Walked 5 km today and it was nice")
+        assertEquals("Saved.", outcome.text)
+        assertEquals(1, ran.size)
+    }
+
+    @Test fun `an empty answer is not shown to the person`() = runTest {
+        val outcome = agent(ModelReply(" ", emptyList()), ModelReply("Which one?", emptyList())).answer("Change it")
+        assertEquals("Which one?", outcome.text)
+    }
+
     @Test fun `it stops at the limit of rounds`() = runTest {
-        val searches = (1..4).map { ModelReply("", listOf(Call("walks/find-walk", json("""{"km": $it}""")))) }
-        val outcome = agent(*searches.toTypedArray()).answer("Walks of 1, 2, 3 or 4 km?")
+        val searches = (1..6).map { ModelReply("", listOf(Call("walks/find-walk", json("""{"km": $it}""")))) }
+        val outcome = agent(*searches.toTypedArray()).answer("Walks of 1, 2, 3, 4, 5 or 6 km?")
         assertEquals(Ending.STOPPED, outcome.ending)
-        assertEquals(4, outcome.rounds)
+        assertEquals(6, outcome.rounds)
     }
 
     @Test fun `it thinks before a change, and the quick answer never runs`() = runTest {

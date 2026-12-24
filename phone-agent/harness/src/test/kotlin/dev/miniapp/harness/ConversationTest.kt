@@ -15,7 +15,7 @@ class ConversationTest {
     private val conversation = Conversation(
         Agent(
             model = { requests += it; ModelReply("Fine ${requests.size}.", emptyList()) },
-            finder = { _, _ -> listOf(findWalk) }, runner = { _, _ -> error("Nothing runs") },
+            finder = { _, _ -> listOf(findWalk) }, runner = { _, _, _ -> error("Nothing runs") },
             dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         ),
         clock = { now }, exchanges = 2,

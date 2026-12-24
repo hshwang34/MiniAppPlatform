@@ -47,9 +47,9 @@ fun main(args: Array<String>) = runBlocking {
                 room = Room(Int.MAX_VALUE),
             )
             val agent = Agent(
-                model = { if (it.talk.last() is Turn.Used) ModelReply("", emptyList()) else model.reply(it) },
+                model = { if (it.talk.last() is Turn.Used) ModelReply("Done.", emptyList()) else model.reply(it) },
                 finder = { _, _ -> case.tools() },
-                runner = { _, _ -> Ran.Done(JsonObject(emptyMap())) },
+                runner = { _, _, _ -> Ran.Done(JsonObject(emptyMap())) },
                 dates = dates,
                 thinkBeforeChange = think.toBoolean(),
             )

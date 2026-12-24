@@ -35,7 +35,7 @@ internal object MeantItem : Check {
         return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
     }
 
-    private fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>): Int {
+    internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>): Int {
         val words = said.words()
         val numbers = Numbers.inText(said)
         return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
@@ -87,6 +87,13 @@ internal fun List<JsonObject>.closeTo(asked: JsonObject, inputs: JsonObject): Li
         val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
         item to words.count { word -> held.any { it.isLike(word) } }
     }.filter { (_, hits) -> hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
+}
+
+/** The items that fit best what the person said themselves, whatever the model searched for. */
+internal fun Situation.closest(items: List<JsonObject>): List<JsonObject> {
+    val fits = with(MeantItem) { items.map { it to fit(it, emptyMap()) } }
+    val best = fits.maxOfOrNull { it.second } ?: 0
+    return if (best == 0) emptyList() else fits.filter { it.second == best }.take(5).map { it.first }
 }
 
 /** The same word, or one letter apart in a long one, because speech and typing go wrong. */

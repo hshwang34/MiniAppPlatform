@@ -2,6 +2,7 @@ package dev.miniapp.harness
 
 import java.util.UUID
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** A tool as the model sees it. [changes] is true when it can save, change or delete something. */
 data class AgentTool(
@@ -60,8 +61,11 @@ sealed interface Ran {
 
 /** Runs a call that passed every check. For our app this is the gateway, which checks again and keeps the undo. */
 fun interface ToolRunner {
-    /** @param requestId the same for all that one sentence of the person causes, so that it is undone together. */
-    suspend fun run(requestId: String, call: Call): Ran
+    /**
+     * @param requestId the same for all that one sentence of the person causes, so that it is undone together.
+     * @param situation what the person said, for finding what they may mean when a search has no exact match.
+     */
+    suspend fun run(requestId: String, call: Call, situation: Situation): Ran
 }
 
 /** What a check may look at. */
@@ -132,7 +136,7 @@ class Agent(
      * tool that the model picked. The quick answer is then thrown away.
      */
     private val thinkBeforeChange: Boolean = true,
-    private val maxRounds: Int = 4,
+    private val maxRounds: Int = 6,
     private val maxCorrections: Int = 1,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
@@ -155,6 +159,8 @@ class Agent(
         var correction: String? = null
         var think = false
         var rounds = 0
+        // How much had run when it was asked for the rest of the sentence. Null before that.
+        var beforeRest: Int? = null
         // Whatever goes wrong later, the person hears about what was saved.
         fun end(ending: Ending, text: String = "") = Outcome(
             if (saved.isEmpty()) ending else Ending.CHANGED,
@@ -172,7 +178,10 @@ class Agent(
             correction = null
             if (reply.calls.isEmpty()) {
                 // The model sometimes thinks aloud, about its tools. That is no answer for a person.
-                if (tools.none { it.name.asToolWord() in reply.text || it.name in reply.text }) return end(Ending.WORDS, reply.text)
+                if (reply.text.isNotBlank() && tools.none { it.name.asToolWord() in reply.text || it.name in reply.text })
+                    return end(Ending.WORDS, reply.text)
+                // It was only asked whether something is left, and named nothing.
+                if (beforeRest == ran.size) return end(Ending.CHANGED)
                 correction = THINKING_ALOUD
                 refusals += THINKING_ALOUD
                 if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.GAVE_UP)
@@ -192,6 +201,9 @@ class Agent(
             }
             val fine = checked.filterIsInstance<Checked.Fine>()
             val calls = fine.map { it.call }.distinct()
+            // The rest of a sentence never adds with the same tool again. One item missing is better than one twice.
+            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } })
+                return end(Ending.CHANGED)
             if (calls.any { call -> ran.any { it.call == call } }) {
                 correction = AGAIN
                 refusals += AGAIN
@@ -200,7 +212,7 @@ class Agent(
             }
             repairs += fine.flatMap { it.repairs }
             val refused = mutableListOf<String>()
-            for (call in calls) when (val result = runner.run(requestId, call)) {
+            for (call in calls) when (val result = runner.run(requestId, call, situation)) {
                 is Ran.Refused -> refused += result.reason
                 is Ran.Done -> {
                     val used = Turn.Used(call, result.result)
@@ -218,13 +230,21 @@ class Agent(
             // After something was saved there is no second try, because it could save the same thing again. It only goes on
             // to use what the same answer looked up, as in "add the kale, and the poppies are good until 2028".
             if (saved.isNotEmpty() && refused.isNotEmpty()) return end(Ending.GAVE_UP)
-            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) return end(Ending.CHANGED)
+            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) {
+                if (beforeRest != null || !parts.containsMatchIn(said)) return end(Ending.CHANGED)
+                beforeRest = ran.size
+                val last = talk.last() as Turn.Used
+                talk[talk.lastIndex] = last.copy(result = JsonObject(last.result.orEmpty() + ("note" to JsonPrimitive(REST_OF_IT))))
+            }
             if (refusals.size > maxCorrections) return end(Ending.GAVE_UP)
         }
         return end(Ending.STOPPED)
     }
 
     private companion object {
+        /** A sentence that may ask for two things. Only then is it worth another round. */
+        val parts = Regex("""[.!?;]\s+\S|\s(and|also|plus)\s""", RegexOption.IGNORE_CASE)
+        const val REST_OF_IT = "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
         const val AGAIN = "You already did that. Use the result you have."
         const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
         const val REST = "Something else you asked for didn't work."

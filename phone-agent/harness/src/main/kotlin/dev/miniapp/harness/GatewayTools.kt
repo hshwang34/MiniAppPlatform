@@ -82,7 +82,7 @@ class GatewayTools(
         }
     }
 
-    override suspend fun run(requestId: String, call: Call): Ran {
+    override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
         val offered = offered()
         val used = offered.find { it.agentTool.name == call.tool }
         val changes = call.tool == UNDO.name || used?.agentTool?.changes == true
@@ -98,7 +98,7 @@ class GatewayTools(
                         // An app's own changing tool can finish without changing anything. That must not look saved.
                         changes -> Ran.Refused("Nothing was changed.")
                         outcome.found == null -> Ran.Done(outcome.result)
-                        else -> found(used, offered, outcome.result, outcome.found!!, call.values)
+                        else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation)
                     }
                 }
             }
@@ -108,25 +108,33 @@ class GatewayTools(
         }
     }
 
-    private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject): Ran {
+    private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject,
+        situation: Situation): Ran {
         val page = result.getValue("structuredContent").jsonObject
         val items = page.items()
         if (items.isEmpty()) {
-            // A small model puts a name into the wrong field, or adds a condition that nobody said. So look once more
-            // without the conditions, and tell it that these are only close.
-            val all = gateway.callTool(used.app.appId, used.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
-            val close = ((all as? ToolOutcome.Completed)?.result?.get("structuredContent") as? JsonObject)?.items().orEmpty()
-                .closeTo(asked, used.tool.inputSchema)
-            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
-            if (close.isEmpty()) {
-                val add = offered.of(used, "add-${used.tool.name.substringAfter('-')}")
-                val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
-                return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add)
+            // A small model puts a name into the wrong field, searches for the new value instead of the old one, or
+            // looks among the wrong kind of items. So look at everything in this app, first the same kind, and tell the
+            // model that these are only close.
+            val finds = listOf(used) + offered.filter {
+                it != used && it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-")
             }
-            return Ran.Done(
-                JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(close))),
-                next = offered.of(used, found.changeTool, found.deleteTool),
-            )
+            for (find in finds) {
+                val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+                    as? ToolOutcome.Completed ?: continue
+                val items = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty()
+                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items) }
+                val kind = all.found
+                if (close.isEmpty() || kind == null) continue
+                return Ran.Done(
+                    JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(close))),
+                    next = offered.of(find, kind.changeTool, kind.deleteTool) + used.add(offered),
+                )
+            }
+            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
+            val add = used.add(offered)
+            val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
+            return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add)
         }
         val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
         return Ran.Done(
@@ -134,6 +142,8 @@ class GatewayTools(
             next = offered.of(used, found.changeTool, found.deleteTool),
         )
     }
+
+    private fun Offered.add(offered: List<Offered>) = offered.of(this, "add-${tool.name.substringAfter('-')}")
 
     private fun JsonObject.items() = getValue("records").jsonArray.map { it.jsonObject }
         .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
@@ -186,7 +196,8 @@ class GatewayTools(
     companion object {
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."
-        const val CLOSE = "Nothing matches exactly. These are the closest. Use one if it is what the person means."
+        const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without " +
+            "asking, because everything can be undone. If they told you something new, add it."
         /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */
         const val FIND_FIRST = "To change or delete one, find it first."
         val UNDO = AgentTool(

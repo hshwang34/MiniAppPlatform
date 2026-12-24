@@ -58,7 +58,9 @@ class GatewayToolsTest {
     private suspend fun saved() = gateway.apps().flatMap { app -> store.read { it.records(app.appId, "walk", 100, dev.miniapp.core.RecordPosition.START) } }.map { it.data }
     private fun lastItems() = (requests.last().talk.last { it is Turn.Used } as Turn.Used).result!!.getValue("items").jsonArray
 
-    private suspend fun add(place: String, km: Int) = tools.run("before-the-walk-to-${place.replace(' ', '-')}", Call("walks/add-walk", json("""{"place": "$place", "km": $km}""")))
+    private suspend fun run(requestId: String, call: Call, said: String = "") =
+        tools.run(requestId, call, Situation(said, listOf(Turn.Person(said)), emptyList(), DateFinder({ LocalDate.of(2025, 3, 12) }).find(said)))
+    private suspend fun add(place: String, km: Int) = run("before-the-walk-to-${place.replace(' ', '-')}", Call("walks/add-walk", json("""{"place": "$place", "km": $km}""")))
 
     @Test fun `an item is found and changed in the real store`() = runTest {
         install()
@@ -89,9 +91,9 @@ class GatewayToolsTest {
         val listed = tools.listed(listOf("walks/change-walk", "other/thing", "walks/delete-walk", "walks/add-walk"))
         assertEquals(listOf("walks/find-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
         assertEquals(listOf("walks/find-walk", "assistant/undo_last"), tools.listed(listOf("walks/add-walk"), 1).map { it.name })
-        val nothing = tools.run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
+        val nothing = run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
         assertEquals(listOf("walks/add-walk"), nothing.next.map { it.name })
-        val found = tools.run("another-request-id", Call("walks/find-walk", json("{}"))) as Ran.Done
+        val found = run("another-request-id", Call("walks/find-walk", json("{}"))) as Ran.Done
         assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
     }
 
@@ -99,9 +101,12 @@ class GatewayToolsTest {
         install()
         add("Long lake", 5)
         add("Hill", 3)
-        val found = tools.run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "lake", "km": 9}"""))) as Ran.Done
+        val found = run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "lake", "km": 9}"""))) as Ran.Done
         assertEquals("\"Long lake\"", found.result.getValue("items").jsonArray.single().jsonObject["place"].toString())
-        assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
+        assertEquals(listOf("walks/change-walk", "walks/delete-walk", "walks/add-walk"), found.next.map { it.name })
+        // Searching for the new value finds nothing, but the person named the place.
+        val byWords = run("another-request-id", Call("walks/find-walk", json("""{"km": 9}""")), "The lake walk was 9 km, not 5") as Ran.Done
+        assertEquals("\"Long lake\"", byWords.result.getValue("items").jsonArray.single().jsonObject["place"].toString())
     }
 
     @Test fun `what was just saved can be changed without a search`() = runTest {
@@ -112,7 +117,7 @@ class GatewayToolsTest {
         val used = requests.last().talk.filterIsInstance<Turn.Used>().single()
         val item = used.result!!.getValue("saved").jsonArray.single().jsonObject
         assertTrue(requests.last().tools.any { it.name == "walks/delete-walk" })
-        val changed = tools.run("a-later-request-id", Call("walks/change-walk", JsonObject(mapOf(
+        val changed = run("a-later-request-id", Call("walks/change-walk", JsonObject(mapOf(
             "_id" to item.getValue("_id"), "_version" to item.getValue("_version"), "km" to JsonPrimitive(6)))))
         assertTrue(changed is Ran.Done)
         assertEquals(listOf(json("""{"place": "Lake", "km": 6}""")), saved())
@@ -140,7 +145,7 @@ class GatewayToolsTest {
         locked = true
         val before = saved()
         assertTrue(add("Hill", 3) is Ran.Refused)
-        assertTrue(tools.run("another-request-id", Call("assistant/undo_last", json("{}"))) is Ran.Refused)
+        assertTrue(run("another-request-id", Call("assistant/undo_last", json("{}"))) is Ran.Refused)
         assertEquals(before, saved())
     }
 
@@ -158,7 +163,7 @@ class GatewayToolsTest {
         assertEquals(JsonArray(emptyList()), done.result["saved"])
         assertFalse("Lake" in done.words)
         assertEquals(emptyList<AgentTool>(), done.next)
-        assertTrue(tools.run("another-request-id", Call("walks/find-walk", json("{}"))) is Ran.Refused)
+        assertTrue(run("another-request-id", Call("walks/find-walk", json("{}"))) is Ran.Refused)
     }
 
     @Test fun `a refusal goes back to the model once, and nothing is saved`() = runTest {
