@@ -15,6 +15,7 @@ import androidx.webkit.WebViewOutcomeReceiver
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.MessageHandler
 import dev.miniapp.core.RefusalCode
+import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.platform.web.BrowserStorage
 import dev.miniapp.platform.web.MiniAppPage
@@ -23,6 +24,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -336,6 +338,52 @@ class MiniAppTest {
             }
         }
         assertTrue("\"records\":[]" in send(probe, "records/list", arguments("type" to "entry")))
+    }
+
+    @Test
+    fun anOpenPageEndsWhenItsAppIsRemovedAndCannotSave() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        val probe = install("probe-app")
+        platform.allow(probe, read = true)
+        platform.open(quickLog).apply { saveEntry("Tea", "1") }.close()
+        val stopped = CompletableDeferred<String>()
+        val session = platform.gateway.openScreen(quickLog.appId)
+        val bridge = ScreenBridge(session)
+        platform.open(quickLog) { stopped.complete(it) }.waitForText("Tea")
+
+        platform.gateway.remove(quickLog.appId)
+        val entry = arguments("type" to "entry", "data" to arguments("note" to "Late", "value" to 1))
+        val request = arguments("jsonrpc" to "2.0", "id" to 1, "method" to "records/create", "params" to entry)
+        val late = bridge.onMessage(request.toString()).orEmpty()
+        assertTrue(late, "APP_NOT_FOUND" in late)
+        withContext(Dispatchers.Main) { withTimeout(10_000) { MiniAppPage.forget(quickLog.appId) } }
+        assertEquals("This mini-app was removed.", withTimeout(5_000) { stopped.await() })
+        assertFalse(platform.folder(quickLog).exists())
+        assertRefused(RefusalCode.APP_NOT_FOUND) { platform.gateway.openScreen(quickLog.appId) }
+        session.close()
+        // Another app runs as before.
+        assertTrue("\"records\":[]" in send(probe, "records/list", arguments("type" to "entry")))
+    }
+
+    @Test
+    fun aRunningToolEndsWhenItsAppIsRemoved() = runBlocking<Unit> {
+        val probe = install("probe-app")
+        val quickLog = install("quick-log")
+        platform.allow(probe, read = true, change = true)
+        platform.allow(quickLog, read = true)
+        val call = async(Dispatchers.Default) {
+            assertRefused(RefusalCode.APP_NOT_FOUND) {
+                platform.gateway.callTool(probe.appId, "stage_then_hang", JsonObject(emptyMap()))
+            }
+        }
+        // Long enough for its page to start, and shorter than its time limit.
+        delay(2_000)
+        assertTrue("the tool has already ended", call.isActive)
+        platform.gateway.remove(probe.appId)
+        val refusal = withTimeout(5_000) { call.await() }
+        assertTrue(refusal.message.orEmpty(), "was removed. Nothing was saved." in refusal.message.orEmpty())
+        assertEquals(0, platform.gateway.activity().size)
+        assertTrue("No entries yet" in latest(quickLog))
     }
 
     @Test

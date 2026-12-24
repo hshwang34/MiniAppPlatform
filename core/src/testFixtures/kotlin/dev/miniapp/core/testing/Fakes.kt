@@ -36,6 +36,10 @@ class FakeFiles : AppFiles {
     override suspend fun deleteOtherRevisions(appId: String, keep: String) {
         written.keys.removeAll { it.first == appId && it.second != keep }
     }
+
+    override suspend fun keepOnly(appIds: Set<String>) {
+        written.keys.removeAll { it.first !in appIds }
+    }
 }
 
 /** Keeps the same promises as the real store: one transaction at a time, and rollback on failure. */
@@ -83,6 +87,19 @@ class InMemoryStore : Store {
         override suspend fun apps() = state.apps.values.sortedBy { it.name }
         override suspend fun putApp(app: InstalledApp) {
             state = state.copy(apps = state.apps + (app.appId to app))
+        }
+
+        override suspend fun deleteApp(appId: String) {
+            val receipts = state.receipts.filter { it.appId == appId }
+            state = state.copy(
+                apps = state.apps - appId,
+                access = state.access - appId,
+                changesTurnedOff = state.changesTurnedOff - appId,
+                undoneBy = state.undoneBy - receipts.map { it.changeId }.toSet(),
+                tiles = state.tiles.filter { it.appId != appId },
+                records = state.records.filterKeys { it.first != appId },
+                receipts = state.receipts - receipts.toSet(),
+            )
         }
 
         override suspend fun access(appId: String) = state.access[appId] ?: AssistantAccess()

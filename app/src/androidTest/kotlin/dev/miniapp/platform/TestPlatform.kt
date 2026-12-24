@@ -46,7 +46,9 @@ class TestPlatform(databaseName: String? = null) : Closeable {
         else Room.databaseBuilder<PlatformDatabase>(context, databaseName))
             .setDriver(BundledSQLiteDriver())
             .build()
-    private val files = DiskAppFiles(context)
+    /** Not the app's own folder. When the app starts, it deletes what no app in its own database owns. */
+    private val root = File(context.filesDir, "test-miniapps")
+    private val files = DiskAppFiles(root)
     val store = RoomStore(database)
     val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
 
@@ -104,7 +106,7 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     override fun close() = database.close()
 
     fun deleteFiles(vararg apps: InstalledApp) {
-        for (app in apps) File(context.filesDir, "miniapps/${app.appId}").deleteRecursively()
+        for (app in apps) File(root, app.appId).deleteRecursively()
     }
 }
 

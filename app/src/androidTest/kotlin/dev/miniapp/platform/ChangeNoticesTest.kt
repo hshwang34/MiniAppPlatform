@@ -128,6 +128,17 @@ class ChangeNoticesTest {
         assertEquals(List(5) { "Entry “Tea $it” is gone again, in Quick Log" }.toSet(), words)
     }
 
+    @Test
+    fun noNoticeTellsWhatWasInARemovedApp() = runBlocking<Unit> {
+        val quickLog = install()
+        add(quickLog, "Tea", "request-1")
+        add(quickLog, "Milk", "request-2")
+        undoLast("undoing-once")
+        waitUntil { notices().any { it.id == ChangeNotices.UNDONE_ID } }
+        app.remover().remove(quickLog.appId)
+        waitUntil { notices().isEmpty() }
+    }
+
     private suspend fun undoLast(request: String) = app.door().undoLast(request, object : Caller {
         override val alive = true
         override fun result(result: DoorResult) = assertEquals("$result", DoorStatus.DONE, result.status)

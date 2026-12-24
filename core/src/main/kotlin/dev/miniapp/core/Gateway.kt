@@ -3,16 +3,21 @@ package dev.miniapp.core
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -95,7 +100,8 @@ class Gateway(
 ) {
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
-     * Entries are only read or changed inside a store transaction.
+     * Entries are only read or changed inside a store transaction. [remove] is the exception, and there the app is
+     * already gone, so nothing can be saved in between.
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
     private val toolLock = Mutex()
@@ -113,6 +119,9 @@ class Gateway(
     private val timesOff = ConcurrentHashMap<String, TimesOff>()
 
     private data class TimesOff(val read: Int = 0, val change: Int = 0)
+
+    /** The ids of apps that were removed since the process started, for the tools that are still running. */
+    private val removed = MutableStateFlow<Set<String>>(emptySet())
 
     private val _version = MutableStateFlow(0)
     /** Goes up whenever apps, access or saved data change. */
@@ -183,6 +192,52 @@ class Gateway(
             "You already have a different mini-app called ${other.name}. This one was not installed, " +
                 "because its name looks the same.",
         )
+    }
+
+    // Removing
+
+    /**
+     * Removes an app with everything that is saved about it. For the person only, and it can't be undone.
+     *
+     * One transaction decides, so all of it is gone or none of it. The files go after that, because nothing can
+     * reach them any more. If the process ends in between, [deleteLeftFiles] deletes them later. The app's id is never
+     * used again, so whatever still knows it, such as an open page, finds nothing and can't write.
+     */
+    suspend fun remove(appId: String) = withContext(NonCancellable) {
+        val app = store.transaction { tx -> tx.requireApp(appId).also { tx.deleteApp(appId) } }
+        removed.update { it + appId }
+        for (change in waiting.values.filter { it.appId == appId }) {
+            val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
+            waiting[change.changeId] = change.copy(
+                changes = emptyList(), preview = emptyList(), conflict = null, blockedBy = saved ?: wasRemoved(app.name),
+            )
+        }
+        timesOff.remove(appId)
+        changed()
+        try {
+            deleteLeftFiles()
+        } catch (_: Exception) {
+            // The app is gone all the same, and the next start tries again.
+        }
+    }
+
+    /** Deletes the files of apps that aren't installed, such as those that a stopped removal or installation left. */
+    suspend fun deleteLeftFiles() {
+        // An installation writes its files inside a transaction too, so they are never taken for left ones.
+        store.transaction { tx -> files.keepOnly(tx.apps().map { it.appId }.toSet()) }
+    }
+
+    /** Runs [block], but ends it as soon as [app] is removed. */
+    private suspend fun <T> whileInstalled(app: InstalledApp, block: suspend () -> T): T = coroutineScope {
+        val removal = launch {
+            removed.first { app.appId in it }
+            throw wasRemoved(app.name)
+        }
+        try {
+            block()
+        } finally {
+            removal.cancel()
+        }
     }
 
     suspend fun apps(): List<InstalledApp> = store.read { it.apps() }
@@ -311,9 +366,11 @@ class Gateway(
         }
         val session = AppSession(scope, RecordReader(scope, store.readOnly), writer)
         val completed = try {
-            if (basic != null) basic.run(session, arguments) else toolLock.withLock {
-                withTimeout(TOOL_TIMEOUT_MILLIS) {
-                    ToolOutcome.Completed(executor.execute(ToolCall(session, tool, arguments, newId())))
+            if (basic != null) basic.run(session, arguments) else whileInstalled(app) {
+                toolLock.withLock {
+                    withTimeout(TOOL_TIMEOUT_MILLIS) {
+                        ToolOutcome.Completed(executor.execute(ToolCall(session, tool, arguments, newId())))
+                    }
                 }
             }
         } catch (e: TimeoutCancellationException) {
@@ -773,5 +830,8 @@ private fun cannotUndoThere(appName: String) = Refusal(
     // The assistant may not even be allowed to know that the app exists.
     forAssistant = "The last change is in an app that the assistant may not change now. It can be undone in Activity.",
 )
+
+private fun wasRemoved(appName: String) =
+    Refusal(RefusalCode.APP_NOT_FOUND, "$appName was removed. Nothing was saved.")
 
 private fun alreadySaved() = Refusal(RefusalCode.CHANGE_ALREADY_SAVED, "This change was already saved.")

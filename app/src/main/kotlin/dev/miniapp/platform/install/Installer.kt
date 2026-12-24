@@ -62,5 +62,6 @@ class Installer(
     private object NoFiles : AppFiles {
         override suspend fun write(appId: String, revision: String, files: Map<String, ByteArray>) = Unit
         override suspend fun deleteOtherRevisions(appId: String, keep: String) = Unit
+        override suspend fun keepOnly(appIds: Set<String>) = Unit
     }
 }

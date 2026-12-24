@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class MiniAppPage private constructor(
     context: Context,
-    appId: String,
+    private val appId: String,
     folder: File,
     hostLabel: String,
     private val handler: MessageHandler,
@@ -89,7 +89,7 @@ class MiniAppPage private constructor(
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            val profile = ProfileStore.getInstance().getOrCreateProfile("app-$appId")
+            val profile = ProfileStore.getInstance().getOrCreateProfile(profileName(appId))
             WebViewCompat.setProfile(view, profile.name)
             profile.cookieManager.setAcceptCookie(false)
             storage = profile.webStorage
@@ -305,6 +305,23 @@ class MiniAppPage private constructor(
             // No suspension from here on, so two callers can't both get through.
             return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped).also { live = it }
         }
+
+        /** For an app that was removed: ends its page, wherever it is open, and deletes its browser profile. */
+        @MainThread
+        suspend fun forget(appId: String) {
+            live?.takeIf { it.appId == appId }?.let { page ->
+                page.stop("This mini-app was removed.")
+                page.gone.await()
+            }
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
+            try {
+                ProfileStore.getInstance().deleteProfile(profileName(appId))
+            } catch (_: IllegalStateException) {
+                // It was used since the process started. It is empty, because every page deletes what it stored.
+            }
+        }
+
+        private fun profileName(appId: String) = "app-$appId"
 
         private fun blocked() = WebResourceResponse(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),

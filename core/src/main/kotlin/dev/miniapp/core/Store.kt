@@ -157,6 +157,8 @@ interface ReadTransaction {
 
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
+    /** Also deletes everything that belongs to the app: its access, tile, records and receipts. */
+    suspend fun deleteApp(appId: String)
     /** @param decided whether the person decided about changes. If not, [changesTurnedOff] stays as it is. */
     suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean = true)
     /** Replaces the whole board. */
@@ -189,6 +191,9 @@ interface AppFiles {
     suspend fun write(appId: String, revision: String, files: Map<String, ByteArray>)
 
     suspend fun deleteOtherRevisions(appId: String, keep: String)
+
+    /** Deletes the files of every other app. */
+    suspend fun keepOnly(appIds: Set<String>)
 }
 
 interface Clock {

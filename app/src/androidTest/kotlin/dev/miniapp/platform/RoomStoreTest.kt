@@ -1,6 +1,7 @@
 package dev.miniapp.platform
 
 import androidx.room3.executeSQL
+import androidx.room3.useReaderConnection
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
@@ -85,6 +86,52 @@ class RoomStoreTest {
         assertEquals(listOf("a2", "b1"), store.read { it.receiptSummaries(null, 10) }.map { it.changeId })
         assertEquals(listOf("b1"), store.read { it.receiptSummaries("b", 10) }.map { it.changeId })
         assertEquals(receipt("a", "a2"), store.read { it.receipt("a2") })
+    }
+
+    @Test
+    fun removingAnAppLeavesNothingOfItAndEverythingOfTheOthers() = runBlocking<Unit> {
+        fillTwoApps()
+        val before = rowsOf("b")
+        assertEquals(TABLES.map { 1 }, rowsOf("a"))
+        store.transaction { it.deleteApp("a") }
+        assertEquals(TABLES.map { 0 }, rowsOf("a"))
+        assertEquals(before, rowsOf("b"))
+        assertEquals(TABLES.map { 1 }, before)
+    }
+
+    @Test
+    fun aRemovalThatFailsRemovesNothing() = runBlocking<Unit> {
+        fillTwoApps()
+        try {
+            store.transaction { tx ->
+                tx.deleteApp("a")
+                error("stop")
+            }
+            fail("Expected the error")
+        } catch (e: IllegalStateException) {
+            assertEquals("stop", e.message)
+        }
+        assertEquals(TABLES.map { 1 }, rowsOf("a"))
+        assertEquals(TABLES.map { 1 }, rowsOf("b"))
+    }
+
+    /** One row in every table for each app. */
+    private suspend fun fillTwoApps() {
+        for (id in listOf("a", "b")) {
+            putApp(id)
+            store.transaction { tx ->
+                tx.setAccess(id, AssistantAccess(read = true, change = true))
+                tx.putRecord(record(id, "1"))
+                tx.addReceipt(receipt(id, "${id}1"))
+            }
+        }
+        store.transaction { it.setTiles(listOf(Tile("a", TileSize.WIDE), Tile("b", TileSize.SMALL))) }
+    }
+
+    private suspend fun rowsOf(appId: String): List<Int> = TABLES.map { table ->
+        platform.database.useReaderConnection { connection ->
+            connection.usePrepared("SELECT COUNT(*) FROM $table WHERE appId = '$appId'") { it.step(); it.getInt(0) }
+        }
     }
 
     @Test
@@ -350,6 +397,9 @@ class RoomStoreTest {
         Receipt(changeId, appId, appId, Actor.TOUCH, null, emptyList(), savedAt = 0)
 
     private companion object {
+        /** Every table. Each names the app that a row belongs to. */
+        val TABLES = listOf("apps", "access", "tiles", "records", "receipts")
+
         /** The identity hashes in schemas/dev.miniapp.platform.data.PlatformDatabase. */
         const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
 
