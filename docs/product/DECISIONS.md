@@ -532,3 +532,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Gemma 4 E4B: Its test was stopped early
 
 **Why:** The owner chose this on 2026-12-23. The larger model didn't get more right and is about four times slower. The harness takes any model, so this can be changed later.
+
+## D-045: Design and build apps with cloud AI, never with on-device AI
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** The project has two kinds of agents: one designs and builds the mini-apps, the other uses the finished ones. Work on small on-device models could be mistaken for a plan for both.
+
+- **Cloud AI for design and building, on-device AI only for the assistant** (chosen): Strong design and coding, but making or changing an app needs a connection and costs money
+- On-device AI for both: Private and offline, but small models are unlikely to design, write and repair whole apps
+
+**Why:** The owner chose this on 2026-12-23. It settles the first half of D-013. The assistant stays on the device, as in D-044.
