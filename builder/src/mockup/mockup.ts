@@ -206,6 +206,8 @@ export function mistakes({ screens, css = '' }: Pick<Mockup, 'screens' | 'css'>)
     ...(screens.length ? [] : ['A mockup needs a screen.']),
     ...(screens.length > 6 ? ['A mockup has at most 6 screens.'] : []),
     ...(css.length > 20_000 || screens.some((s) => s.html.length > 20_000) ? ['A screen or the CSS is longer than 20,000 characters.'] : []),
+    // The phone doesn't have the fonts of this computer, so the app would look different from the draft.
+    ...(/font-family\s*:(?!\s*(inherit|var\())/i.test(css) ? ['Leave out font-family. The phone only has the letters of the theme.'] : []),
     ...(new Set(ids).size < ids.length ? ['Give each screen its own id.'] : []),
   ];
 }

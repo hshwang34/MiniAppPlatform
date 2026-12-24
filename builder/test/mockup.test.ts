@@ -6,7 +6,7 @@ import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxRe
 import { chromium } from 'playwright';
 import { Ai } from '../src/ai/ai.ts';
 import { MockupChat, MOCKUP_LIMITS, type Preview } from '../src/mockup/chat.ts';
-import { change, changeLines, numbered, type Mockup } from '../src/mockup/mockup.ts';
+import { mistakes, change, changeLines, numbered, type Mockup } from '../src/mockup/mockup.ts';
 import { paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
@@ -232,6 +232,23 @@ test('going back, or many changes, starts from a clean copy', async () => {
   for (let i = 0; i <= MOCKUP_LIMITS.changesUntilCopy; i++) assert.equal((await chat.say({ text: `Step ${i}` })).outcome, 'shown');
   const lengths = sent.slice(4).map((m) => (JSON.parse(m) as unknown[]).length);
   assert.equal(lengths.filter((n) => n === 2).length, 1, `a clean copy after ${MOCKUP_LIMITS.changesUntilCopy} changes`);
+});
+
+test('a drawing kept for repeating takes no room, and things side by side line up', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  await page.setContent(await tappable({ name: 'x', look: LOOK, screens: [{ id: 'one', title: 'One', html: '<svg hidden><symbol id="leaf" viewBox="0 0 9 9"><circle r="4"/></symbol></svg><h1>Plants</h1><div class="row"><button>-</button><label><input aria-label="kg" value="80"></label><button>+</button></div>' }] }));
+  assert.ok((await page.locator('h1').boundingBox())!.y < 60, 'nothing above the title');
+  const [button, field] = [(await page.locator('main .row button').first().boundingBox())!, (await page.locator('main .row input').boundingBox())!];
+  assert.ok(Math.abs(button.y + button.height / 2 - field.y - field.height / 2) < 1);
+});
+
+test('a draft only uses letters that the phone has too', () => {
+  const draft = (css: string) => mistakes({ screens: [{ id: 'one', title: 'One', html: '<p>x</p>' }], css });
+  assert.match(draft('b{font-family:casual,cursive}').join(), /font-family/);
+  assert.match(draft("b{color:red;font-family : Impact}").join(), /font-family/);
+  assert.deepEqual(draft('b{font-family:var(--text-font);font-weight:900}i{font-family:inherit}'), []);
 });
 
 test('the designer sees the screen that someone means', async () => {

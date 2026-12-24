@@ -12,7 +12,7 @@ import { byCheck, summary, writeReport, type Result, type Run } from './report.t
 import { play } from './session.ts';
 
 /** The most that one person may cost. Most cost a fifth of it, because pictures are counted at their dearest beforehand. */
-const MOST = { draftsUsd: 0.5, othersUsd: 0.8 };
+const MOST = { draftsUsd: 0.6, othersUsd: 0.6 };
 const home = join(import.meta.dirname, '../../.evals');
 
 const { values } = parseArgs({ options: {

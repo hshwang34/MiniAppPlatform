@@ -141,7 +141,7 @@ function question({ question, options, several }, open, chosen) {
 }
 
 const card = ({ name, idea, look }, src, open, chosen) => h('div', { class: 'look-card' }, small(name, src),
-  h('button', { disabled: !open, 'aria-pressed': chosen ? String(chosen === name) : undefined, onclick: () => answer(name) }, h('b', {}, name), h('span', {}, idea), h('small', {}, `${theme(look.theme).name}, ${look.color}`)));
+  h('button', { disabled: !open, 'aria-pressed': chosen ? String(chosen === name) : undefined, onclick: () => answer(name) }, h('b', {}, name), h('span', {}, idea), h('small', {}, `${theme(look.theme).name}, ${look.color === 'gray' ? 'black and white' : look.color}`)));
 
 function directions(list, open, line, chosen) {
   return h('div', { class: 'choose' }, h('div', { class: 'offer' }, ...list.map((d, i) => card(d, `/direction/${line}/${i}`, open, chosen))),

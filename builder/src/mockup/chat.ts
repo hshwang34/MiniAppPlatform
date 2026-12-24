@@ -373,7 +373,7 @@ export class MockupChat {
       usingApp && 'Right now they are using the real app.',
       this.ready && 'They pressed "Ready to build". Decide what is still open yourself, write it down as a guess, and call propose_build.',
       this.missing.length > 0 && `You don't know yet: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}.`,
-    ].filter(Boolean).join(' ')}\n\n${words}`;
+    ].filter(Boolean).join(' ')}\n\n${words}\n\n(They are waiting. Answer at once, without planning first.)`;
   }
 
   /** Fixed words, because a service's own message can hold anything. */
