@@ -132,10 +132,10 @@ Three tables and two file stores:
 | Private files | Source, draft and design, handed out only for apps that may be remixed |
 
 ### Finding: the server
-One function, `similar`, takes the wish in the form and the person's own words. It returns up to five public cards. Two searches run together in Postgres:
+One function, `similar`, takes the wish in the form, and nothing else from the person. It returns up to five public cards. Two searches run together in Postgres:
 
 - **Embedding:** the wish's three lines against the card's three lines.
-- **Words:** the wish's lines and the person's own words against the three lines and the search words.
+- **Words:** the wish's lines against the three lines and the search words. Part 1 still accepts the person's own words as well. Part 2 takes that out.
 
 Their ranks are combined, as the assistant's tool search does (D-047). **The combined rank only gives the order.** It can't say that nothing is similar, because something is always first. In the test it told matches from non-matches clearly worse than the embedding's closeness did (0.80 against 0.98, where 1 is perfect). So that closeness is returned too, and cards below a limit are left out.
 
@@ -204,9 +204,11 @@ Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps th
 
 ## Plan for part 2: the check in the chat
 
-Planned on 2026-12-24, not built. It starts when part 1 is in `develop` and the current work on the designer has landed. It is written against that work (branch `designer-harness`).
+Planned on 2026-12-24, not built. The delegated lead (the coordinating session) approved it the same day, with the 3 seconds, the limit of 6 requests, the use of the general wish and the rule on what is sent. **The owner hasn't confirmed these answers yet.** It starts when part 1 is in `develop` and the current work on the designer has landed. It is written against that work (branch `designer-harness`).
 
 **When it searches.** Once for each new app: when the designer knows what the app does and keeps, and before it draws anything. A clear first message is searched at once, and an unclear one after the designer's question. It never searches for a change to a finished app.
+
+**What is sent.** Only the three lines that the designer wrote. Never the person's own words, and nothing from their photos. The form also leaves out anything personal, but our code can't check that. Leaving out the person's own words costs nothing in the test: with gte-small the right app is still first for 20 of 20, and the results at 0.86 are the same.
 
 **What the person sees.** One message with one or two apps, and never more:
 
@@ -247,12 +249,12 @@ A button that can't work isn't shown. Until part 4 the phone has only its own Pl
 | `playground/` | The builder's service opens the search at its start, so that loading the model isn't part of the 3 seconds |
 
 **Two things to solve**
-- A round may make 5 requests to the AI, and the search uses one. Either it doesn't count, or the limit goes to 6. **Recommendation:** 6, so that one number still limits the cost.
+- A round may make 5 requests to the AI, and the search uses one. The limit goes to 6, in the same change as the search, so that one number still limits the cost.
 - The local database is meant for one process at a time. While the service has it open, `submit` must go through the service or refuse. **Recommendation:** refuse with a clear sentence, because the server ends the problem.
 
 **The card comes from the build.** The app builder is learning to write the card with each build: the tagline, the three lines, the search words and a general wish. Then:
 - `submit` reads the card from the finished build and checks it with `cardProblems`. The `card` command and its AI call go away.
-- `card.ts` stays the one place for the form, for the builder and the designer. Only the three lines are embedded. Tagline and general wish are for people to read.
+- `card.ts` stays the one place for the form, for the builder and the designer. Only the three lines are embedded. The tagline and the general wish are for people. The first launch and the Playground show the general wish where they show the person's own sentence today (`gallery/words.json`), and the phone's own word search may read it.
 - An app without a card, or with one of an older form, can't be submitted until it is built again.
 - A change to an app writes a new card, so the search never describes an old version.
 
@@ -296,12 +298,12 @@ A button that can't work isn't shown. Until part 4 the phone has only its own Pl
    → *Answer (2026-12-24):* B first, and A if it falls short (D-065).
 
 5. **Does the card get a tagline?** The branch `demo-app` shows a name and a tagline of two or three words in the Playground, such as "life tracking", and not the sentence an app was made from. Options: A (add a tagline to the card, for people to read and never embedded), B (keep only the author's sentence). **Recommendation:** A, so that both places show the same.
-   → *Answer (2026-12-24):* A, and the app builder writes it with the rest of the card. Decided by the coordinating session, to which the owner delegated product decisions.
+   → *Answer (2026-12-24):* A, and the app builder writes it with the rest of the card. Decided by the delegated lead (the coordinating session). **Not confirmed by the owner yet.**
 
 ## Risks
 - **Wrong suggestions annoy more than a missed one.** So at most two are shown, once, and lookalikes are a third of the test.
 - **Packages from a server need a key that every phone trusts.** Today each developer signs with their own, and a release build trusts none. Part 4 needs a store key and a safe place for it.
-- **The search adds a request to the first answer,** which should come within 6 seconds. If it is too slow, our code can run the search with the person's own words at once, while the designer reads them.
+- **The search adds a request to the first answer,** which should come within 6 seconds. It can't be started early with the person's own words, because those are never sent.
 - **A remix can carry a mistake on.** It passes all checks again, but those don't judge whether the idea is good.
 
 ## Sources
