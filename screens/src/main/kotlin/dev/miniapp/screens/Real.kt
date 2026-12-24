@@ -60,7 +60,7 @@ class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /*
 
 /** The Playground while everything in it is on the phone. */
 @Composable
-fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame("Playground", bar = true) {
+fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
     SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     val looking = state.query.isNotBlank()
     Scrolling {
@@ -119,7 +119,10 @@ private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art
     Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
         Text(app.name, style = MaterialTheme.typography.titleSmall)
         // Without a picture the sentence is already in its place.
-        if (app.hasPicture && app.words != null) Support("“${firstSentence(app.words)}”")
+        if (app.hasPicture && app.words != null) Text(
+            "“${firstSentence(app.words)}”", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            overflow = TextOverflow.Ellipsis, maxLines = if (LocalDensity.current.fontScale >= LARGE_TEXT) Int.MAX_VALUE else 3,
+        )
         if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else if (app.onHome) Support("On your homepage")
     }
 }
@@ -138,8 +141,12 @@ fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Uni
     name, onBack,
     bottom = {
         ProblemCard(problem, onDismiss)
-        Support(if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept.", Modifier.padding(bottom = Space.S.dp))
-        if (isNewer) MainButton("Update yours", onAdd, enabled = ready) else if (onHome) MainButton("Open yours", onOpen) else MainButton("Add to my homepage", onAdd, enabled = ready)
+        val about = if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept."
+        val act = @Composable { modifier: Modifier ->
+            if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to my homepage", onAdd, modifier, ready)
+        }
+        if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
+        else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
     },
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
 

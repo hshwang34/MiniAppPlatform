@@ -3,6 +3,7 @@ package dev.miniapp.platform.install
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +38,7 @@ import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.isShort
 import dev.miniapp.screens.toolWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -91,11 +93,18 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
                 Arrangement.spacedBy(Space.L.dp),
             ) { Contents(plan, from, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
-            Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+            val install = @Composable { modifier: Modifier ->
                 MainButton("$verb $name", onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onInstall()
-                }, enabled = settled && seenAll)
+                }, modifier, enabled = settled && seenAll)
+            }
+            // On a phone on its side, the buttons beside each other leave more room for what there is to read.
+            if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+                QuietButton("Don't ${verb.lowercase()}", onClose, Modifier.weight(1f))
+                install(Modifier.weight(1f))
+            } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
+                install(Modifier)
                 QuietButton("Don't ${verb.lowercase()}", onClose)
             }
         }

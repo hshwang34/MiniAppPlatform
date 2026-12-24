@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
@@ -112,14 +114,19 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
 fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState, art: @Composable (String, Boolean) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var covered by remember { mutableIntStateOf(0) }
+        // On a phone on its side the words stand beside the gallery. Below it, they would leave no room for it.
+        val beside = maxHeight < 480.dp && maxWidth > maxHeight
+        val panel = if (beside) minOf(420.dp, maxWidth / 2) else maxWidth
         val focus = when (state.step) { FirstStep.FITS, FirstStep.IDEA -> state.near?.id; FirstStep.JOIN -> state.mine.takeIf { state.checking }; else -> null }
         Gallery(
-            state.pieces, gallery, focus, state.words.takeIf { state.step == FirstStep.GAP }, if (state.checking) setOfNotNull(state.mine) else emptySet(), covered,
-            actions.open, art = art,
+            state.pieces, gallery, focus, state.words.takeIf { state.step == FirstStep.GAP }, if (state.checking) setOfNotNull(state.mine) else emptySet(), if (beside) 0 else covered,
+            actions.open, if (beside) Modifier.padding(end = panel) else Modifier, art,
         )
         Surface(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.76f).onSizeChanged { covered = it.height },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+            if (beside) Modifier.align(Alignment.CenterEnd).width(panel).fillMaxHeight()
+            else Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.76f).onSizeChanged { covered = it.height },
+            shape = if (beside) RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             AnimatedContent(
                 state.step, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
