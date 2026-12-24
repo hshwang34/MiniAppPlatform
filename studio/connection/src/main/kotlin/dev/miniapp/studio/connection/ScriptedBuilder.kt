@@ -389,7 +389,7 @@ class ScriptedBuilder(
             ),
             BuilderEvent.Layout(
                 "list", "A list of days", "The easiest to read. You never see the whole year at once.",
-                picture(DRAFT_LIST, "A list with one coloured square and one line for each day"),
+                picture(DRAFT_LIST, "A list with one colored square and one line for each day"),
             ),
         )
         val shown = if (round == 0) all else all.takeLast(2)

@@ -37,7 +37,7 @@ class RealNumbersTest {
         assertEquals(
             listOf(
                 Measure("changes by you", 4, listOf(1, 0, 0, 0, 0, 0, 3), "The last 7 days"),
-                Measure("changes by the assistant", 1, listOf(0, 0, 0, 0, 0, 1, 0), "The last 7 days"),
+                Measure("change by the assistant", 1, listOf(0, 0, 0, 0, 0, 1, 0), "The last 7 days"),
             ),
             measures(history, today, zone),
         )

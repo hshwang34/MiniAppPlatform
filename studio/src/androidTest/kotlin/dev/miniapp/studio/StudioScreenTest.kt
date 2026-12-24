@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import android.view.WindowInsets
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -328,6 +329,22 @@ class StudioScreenTest {
             val height = maxOf(touch.height, node.size.height.toFloat())
             assertTrue("${node.config}", width >= least && height >= least)
         }
+    }
+
+    @Test
+    fun theKeyboardStaysWhileSomeoneTypes() = with(show()) {
+        type("My year")
+        compose.waitUntil(StudioHost.TIMEOUT) { isKeyboardOpen() }
+        // It used to close again a moment after it opened.
+        repeat(10) {
+            Thread.sleep(100)
+            compose.onNode(hasSetTextAction()).assertIsFocused()
+        }
+        assertTrue(isKeyboardOpen())
+    }
+
+    private fun isKeyboardOpen() = compose.runOnUiThread {
+        compose.activity.window.decorView.rootWindowInsets.isVisible(WindowInsets.Type.ime())
     }
 
     @Test

@@ -3,6 +3,7 @@ package dev.miniapp.studio
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -94,32 +97,51 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
             if (conversation.canFinish && shown != null) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
         },
     ) {
-        val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        // Read every time and not only while typing. Inside the condition, Compose made everything below again when the
+        // keyboard opened. That took the focus from the message field, and the keyboard closed.
+        val density = LocalDensity.current
+        val height = LocalConfiguration.current.screenHeightDp
+        val typing = WindowInsets.ime.getBottom(density) > 0
         // Without room the keyboard would push the message field out, which closes the keyboard, and so on for ever.
         // Each answer still says that it comes from the demo.
-        val onlyTalk = typing && (LocalDensity.current.fontScale >= LARGE_TEXT || LocalConfiguration.current.screenHeightDp < SHORT_SCREEN)
+        val onlyTalk = typing && (density.fontScale >= LARGE_TEXT || height < SHORT_SCREEN)
         if (scripted && !onlyTalk) Support(
             "Demo, not real AI. Its answers are prepared and don't follow your words.",
             Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp),
         )
-        if (shown != null) {
-            if (closer) Closer(shown, model, look) else if (!onlyTalk) DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+        // On a phone on its side the drawing is beside the talk. Above it, it would leave no room for the message field.
+        val beside = height < SHORT_SCREEN
+        val drawing: @Composable ColumnScope.() -> Unit = {
+            if (shown != null) {
+                if (closer) Closer(shown, model, look) else if (!onlyTalk) DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+            }
         }
-        if (!closer) Thread(model, project, conversation, install, look, Modifier.weight(1f))
-        if (conversation.working != null) Working(conversation, model::stop)
-        Composer(
-            model, dictation, conversation, project.draft.photos, scripted, onPair,
-            hint = when {
-                conversation.items.isEmpty() -> START_HINT
-                shown?.part != null -> "Say what to change about it"
-                shown != null && !shown.isNewest -> "Say what to change in version ${shown.number}"
-                conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
-                conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
-                shown != null && conversation.canWrite -> "Say what to change, or tap the drawing"
-                else -> "Reply or change something"
-            },
-            about = shown?.takeIf { it.part != null || !it.isNewest }?.let { { AboutWords(it, look) } },
-        ) { model.send(shown?.about(closer)) }
+        if (!beside) drawing()
+        // The field is always at the same place in here, so nothing takes the focus from it.
+        Row(if (closer && !beside) Modifier else Modifier.weight(1f)) {
+            if (beside && shown != null && !onlyTalk) Column(
+                if (closer) Modifier.weight(1f) else Modifier.weight(1f).verticalScroll(rememberScrollState()), content = drawing,
+            )
+            Column(Modifier.weight(1f)) {
+                if (!closer || beside) Thread(model, project, conversation, install, look, Modifier.weight(1f))
+                if (conversation.working != null) Working(conversation, model::stop)
+                Composer(
+                    model, dictation, conversation, project.draft.photos, scripted, onPair,
+                    hint = when {
+                        conversation.items.isEmpty() -> START_HINT
+                        shown?.part != null -> "Say what to change about it"
+                        shown != null && !shown.isNewest -> "Say what to change in version ${shown.number}"
+                        conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
+                        conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
+                        shown != null && conversation.canWrite -> "Say what to change, or tap the drawing"
+                        else -> "Reply or change something"
+                    },
+                    // On a phone on its side, a little more space would push the words out of the field.
+                    modifier = Modifier.padding(horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp),
+                    about = shown?.takeIf { it.part != null || !it.isNewest }?.let { { AboutWords(it, look) } },
+                ) { model.send(shown?.about(closer)) }
+            }
+        }
     }
 }
 
