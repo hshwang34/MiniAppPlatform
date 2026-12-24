@@ -195,10 +195,19 @@ class Agent(
             ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name },
         )
         fun end(ending: Ending, text: String = ""): Outcome {
-            // The model had no good answer after a search that found nothing. Then code can say that much itself.
-            val nothing = saved.isEmpty() && ending in setOf(Ending.GAVE_UP, Ending.STOPPED) &&
-                ran.isNotEmpty() && ran.all { (it.result?.get("found") as? JsonPrimitive)?.content == "0" }
-            return if (nothing) outcome(Ending.WORDS, NOT_FOUND) else outcome(ending, text)
+            // The model had no good answer. The person still hears that nothing was changed, and what the search found.
+            if (saved.isNotEmpty() || ending !in setOf(Ending.GAVE_UP, Ending.STOPPED)) return outcome(ending, text)
+            val here = Situation(said, talk.toList(), tools, saidDates)
+            val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
+            val exact = ran.any { used -> used.result?.items().orEmpty().isNotEmpty() && "note" !in used.result.orEmpty() }
+            val close = here.closest(found, tools.map { it.appName }.distinct().joinToString(" "))
+            return when {
+                // An app's own tool can answer anything, so nothing is known about what is saved.
+                ran.isEmpty() || ran.any { "found" !in it.result.orEmpty() && "items" !in it.result.orEmpty() } -> outcome(ending, NOT_DONE)
+                close.isEmpty() -> outcome(Ending.WORDS, NOT_FOUND)
+                exact -> outcome(ending, NOT_DONE)
+                else -> outcome(Ending.WORDS, "I couldn't find exactly that. The closest I found is ${close.first().inShort()}. Nothing was changed.")
+            }
         }
 
         while (rounds < maxRounds) {
@@ -319,6 +328,7 @@ class Agent(
         /** A sentence that may ask for two things. Only then is it worth another round. */
         val parts = Regex("""[.!?;]\s+\S|\s(and|also|plus)\s""", RegexOption.IGNORE_CASE)
         const val REST_OF_IT = "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
+        const val NOT_DONE = "I couldn't do that. Nothing was changed. Can you say it in another way?"
         const val NOT_FOUND = "I couldn't find that. Nothing was changed."
         const val AGAIN = "You already did that. Use the result you have."
         const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."

@@ -50,6 +50,7 @@ class AgentTest {
     @Test fun `after one correction it gives up and nothing is saved`() = runTest {
         val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("", listOf(add("km" to "9")))).answer("Walked 5 km")
         assertEquals(Ending.GAVE_UP, outcome.ending)
+        assertEquals("I couldn't do that. Nothing was changed. Can you say it in another way?", outcome.text)
         assertTrue(ran.isEmpty())
     }
 
@@ -117,7 +118,7 @@ class AgentTest {
         requests.clear(); ran.clear()
         val aloud = ModelReply("Maybe walks/add-walk?", emptyList())
         val gaveUp = agent(aloud, aloud).answer("Walked 5 km")
-        assertEquals("", gaveUp.text)
+        assertTrue(gaveUp.text, gaveUp.text.startsWith("I couldn't do that."))
         assertEquals(Ending.GAVE_UP, gaveUp.ending)
     }
 
@@ -162,6 +163,19 @@ class AgentTest {
         val outcome = agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = """{"found": 0}""").answer("Delete the hill walk")
         assertEquals(Ending.WORDS, outcome.ending)
         assertEquals("I couldn't find that. Nothing was changed.", outcome.text)
+    }
+
+    @Test fun `when the model gives up, code names the closest thing that was found`() = runTest {
+        val blank = ModelReply("", emptyList())
+        suspend fun ends(said: String, result: String) = requests.clear().let {
+            agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), blank, blank, result = result).answer(said).text
+        }
+        val item = """"items": [{"_id": "a", "_version": 1, "place": "Lake", "km": 5}]"""
+        assertEquals("I couldn't find exactly that. The closest I found is Lake, 5. Nothing was changed.",
+            ends("Delete the lake parcel", """{"note": "close", $item}"""))
+        assertEquals("I couldn't find that. Nothing was changed.", ends("Delete the hill walk", "{$item}"))
+        // It is there, so code doesn't say that it isn't.
+        assertTrue(ends("Delete the lake walk", "{$item}").startsWith("I couldn't do that."))
     }
 
     @Test fun `it stops at the limit of rounds`() = runTest {
