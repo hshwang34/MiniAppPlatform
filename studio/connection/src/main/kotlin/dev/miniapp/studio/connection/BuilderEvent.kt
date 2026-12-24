@@ -42,6 +42,9 @@ sealed interface BuilderEvent {
     val id: Int
     val step: Step
 
+    /** True on the last event of an answer: nothing is running, and the next move is the person's. */
+    val yourTurn: Boolean
+
     /** An event that waits for the person to pick one of [choices]. An [Answered] event closes it. */
     sealed interface OpensChoice : BuilderEvent {
         val choices: List<Choice>
@@ -56,6 +59,7 @@ sealed interface BuilderEvent {
         val text: String,
         val photos: List<Picture> = emptyList(),
         val about: About? = null,
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     @Serializable
@@ -72,6 +76,7 @@ sealed interface BuilderEvent {
         override val step: Step = Step.OTHER,
         val question: String,
         override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
     ) : OpensChoice
 
     /**
@@ -92,6 +97,7 @@ sealed interface BuilderEvent {
         val screens: List<DraftScreen>,
         /** Things to try next. Sending one as a message asks for it. */
         val ideas: List<String> = emptyList(),
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     @Serializable
@@ -108,7 +114,7 @@ sealed interface BuilderEvent {
     /** What the designer knows about the app so far. Each one replaces the one before. */
     @Serializable
     @SerialName("notes")
-    data class Notes(override val id: Int, override val step: Step = Step.OTHER, val notes: List<Note>) : BuilderEvent
+    data class Notes(override val id: Int, override val step: Step = Step.OTHER, val notes: List<Note>, override val yourTurn: Boolean = false) : BuilderEvent
 
     @Serializable
     data class Note(val title: String, val text: String, /** True when the person never said it. */ val guess: Boolean)
@@ -127,6 +133,7 @@ sealed interface BuilderEvent {
         /** Only for an app that exists already: what will be different in it. */
         val changes: List<String> = emptyList(),
         override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
     ) : OpensChoice {
         companion object {
             const val BUILD = "build"
@@ -143,6 +150,7 @@ sealed interface BuilderEvent {
         val assumptions: List<String> = emptyList(),
         /** What will be true of the app. A person can check each one by using it. */
         val statements: List<String> = emptyList(),
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     /** At [Step.DESIGNING] these are ideas for the app, and picking one leads to a draft. Otherwise it leads to a build. */
@@ -153,6 +161,7 @@ sealed interface BuilderEvent {
         override val step: Step = Step.OTHER,
         val layouts: List<Layout>,
         override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
     ) : OpensChoice
 
     @Serializable
@@ -160,7 +169,7 @@ sealed interface BuilderEvent {
 
     @Serializable
     @SerialName("progress")
-    data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String) : BuilderEvent
+    data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String, override val yourTurn: Boolean = false) : BuilderEvent
 
     /** The app passed its checks. Nothing is signed until the person chooses [APPROVE]. */
     @Serializable
@@ -175,6 +184,7 @@ sealed interface BuilderEvent {
         val tools: List<Tool>,
         val resetsAccess: Boolean,
         override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
     ) : OpensChoice {
         companion object {
             const val APPROVE = "approve"
@@ -197,6 +207,7 @@ sealed interface BuilderEvent {
         val question: String,
         val stillWorks: String? = null,
         override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
     ) : OpensChoice
 
     @Serializable
@@ -207,6 +218,7 @@ sealed interface BuilderEvent {
         val eventId: Int,
         /** Null when a message or a cancel closed it. */
         val choice: String? = null,
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     @Serializable
@@ -219,6 +231,7 @@ sealed interface BuilderEvent {
         val version: Int,
         @SerialName("package") val file: PackageFile,
         val resetsAccess: Boolean,
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     @Serializable
@@ -232,6 +245,7 @@ sealed interface BuilderEvent {
         val reason: StopReason = StopReason.FAILED,
         val text: String,
         val stillWorks: String? = null,
+        override val yourTurn: Boolean = false,
     ) : BuilderEvent
 
     @Serializable
@@ -247,7 +261,7 @@ sealed interface BuilderEvent {
     /** From a newer builder. Kept only for its number. */
     @Serializable
     @SerialName("unknown")
-    data class Unknown(override val id: Int, override val step: Step = Step.OTHER) : BuilderEvent
+    data class Unknown(override val id: Int, override val step: Step = Step.OTHER, override val yourTurn: Boolean = false) : BuilderEvent
 }
 
 /** Reads and writes the contract. New fields, event types and values from a newer builder do no harm. */

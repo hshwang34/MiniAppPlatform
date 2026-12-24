@@ -85,6 +85,8 @@ class ContractTest {
         assertEquals("v2", proposal.version)
         assertEquals(3, proposal.statements.size)
         assertEquals(About("v2", "sill"), read.filterIsInstance<BuilderEvent.Said>().last().about)
+        assertEquals(design.map { "yourTurn" in it.jsonObject }, read.map { it.yourTurn })
+        assertTrue(read.last().yourTurn)
     }
 
     @Test
