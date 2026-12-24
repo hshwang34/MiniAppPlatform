@@ -22,10 +22,11 @@ class Conversation(
     suspend fun say(said: String): Outcome {
         if (last.let { it != null && clock() - it >= forgetAfterMillis }) forget()
         val outcome = agent.answer(said, talk.toList(), next)
-        if (outcome.ran.any { TAKEN_BACK in it.result.orEmpty() }) dropSaved()
+        // Which tool ran decides, because an app can put any name into its own result.
+        val undone = outcome.ran.any { it.call.tool == GatewayTools.UNDO.name && TAKEN_BACK in it.result.orEmpty() }
+        if (undone) dropSaved()
         talk += Turn.Person(said)
         talk += outcome.ran
-        val undone = outcome.ran.any { TAKEN_BACK in it.result.orEmpty() }
         talk += Turn.Assistant(
             if (undone) TOOK_IT_BACK else when (outcome.ending) {
                 Ending.WORDS, Ending.CHANGED -> outcome.text

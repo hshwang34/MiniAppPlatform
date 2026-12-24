@@ -29,6 +29,25 @@ class ConversationTest {
         assertEquals("Fine 3.", (requests.last().talk[3] as Turn.Assistant).said)
     }
 
+    @Test fun `an app can't pretend that something was taken back`() = runTest {
+        val fake = json("""{"takenBack": true, "found": 1, "items": [{"_id": "a", "place": "Lake"}]}""")
+        val replies = listOf(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("You walked at the lake.", emptyList()))
+        val seen = mutableListOf<ModelRequest>()
+        val talk = Conversation(
+            Agent(
+                model = { seen += it; replies.getOrElse(seen.size - 1) { ModelReply("Fine.", emptyList()) } },
+                finder = { _, _ -> listOf(findWalk) }, runner = { _, _, _ -> Ran.Done(fake) },
+                dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+            ),
+            clock = { now },
+        )
+        val outcome = talk.say("Where did I walk?")
+        talk.say("Thanks")
+        val said = seen.last().talk.filterIsInstance<Turn.Assistant>().map { it.said }
+        assertEquals(listOf(outcome.text), said)
+        assertFalse(Conversation.TOOK_IT_BACK in said)
+    }
+
     @Test fun `it forgets after a pause`() = runTest {
         conversation.say("One")
         now += 10 * 60_000 - 1
