@@ -121,7 +121,7 @@ function tile(v) {
   return h('div', { class: 'tile lines', 'data-draft': v.id, 'data-chosen': same(view, { kind: 'draft', id: v.id }) },
     small(`Draft ${v.id}`, `/draft/${v.id}?${v.look ? Object.values(v.look).join('-') : 'early'}`),
     h('button', { 'data-key': `tile ${v.id}`, 'aria-pressed': String(same(view, { kind: 'draft', id: v.id })), onclick: () => { open({ kind: 'draft', id: v.id }); tab('app'); } },
-      h('b', {}, `${v.id} ${v.name}`), h('span', {}, v.description ?? 'Still being drawn')));
+      h('b', {}, `${v.id} ${v.name}`), h('span', {}, v.description ?? 'Still being drawn'), h('span', { class: 'try' }, 'Try it')));
 }
 
 const theme = (id) => state.themes.find((t) => t.id === id);
@@ -156,7 +156,7 @@ async function ready() {
 function readyCard({ version, changes }, open) {
   const v = state.versions.find((o) => o.id === version);
   const list = (title, lines) => (lines.length ? [h('h3', {}, title), h('ul', { class: 'does' }, ...lines.map((l) => h('li', {}, l)))] : []);
-  return h('div', { class: 'ready' }, h('h3', {}, `${v.id} ${v.name}`), changes?.length ? '' : h('p', {}, v.app.summary),
+  return h('div', { class: 'ready' }, h('h3', {}, `${v.id} ${v.name}`), h('div', { class: 'shots' }, ...v.screens.slice(0, 3).map((s) => small(s.title, `/draft/${v.id}?${Object.values(v.look).join('-')}#${encodeURIComponent(s.id)}`))), changes?.length ? '' : h('p', {}, v.app.summary),
     ...(changes?.length ? list('What will be different', changes) : list('What it will do', v.app.statements.map((l) => l.text))),
     ...list('My guesses, please check', [...v.app.assumptions.map((l) => l.text), ...state.brief.filter((b) => b.guess).map((b) => `${b.about}: ${b.text}`)]),
     open ? h('div', { class: 'also' },
@@ -178,7 +178,7 @@ function entry(e, line, open, chosen) {
     e.ready ? readyCard(e.ready, open) : '',
     open && state.versions.length && !e.ready && !e.ask && !e.directions && e.who === 'ai' ? h('div', { class: 'also next' },
       ...(e.ideas ?? []).map((text) => h('button', { onclick: () => answer(text) }, text)),
-      h('button', { class: 'happy', 'data-key': 'happy', onclick: ready }, 'I’m happy with it')) : '',
+      h('button', { class: 'happy', 'data-key': 'happy', onclick: ready }, `I’m happy with ${view?.kind === 'draft' ? view.id : state.current}`)) : '',
     e.steps?.length ? h('ul', { class: `steps${e.built ? ' done' : ''}`, 'data-end': true }, ...e.steps.map((s) => h('li', {}, s))) : '',
     running ? h('p', { class: 'wait' }, 'Building for ', h('span', { 'data-since': state.building }), '. You can keep changing the draft.') : '',
     running ? h('div', {}, h('button', { 'data-key': 'stop build', onclick: () => post('/stop', { what: 'building' }) }, 'Stop building')) : '',
@@ -193,7 +193,7 @@ function line(e, i) {
   const later = state.log.slice(i + 1);
   const open = !state.drawing && !later.some((l) => l.who === 'you') && !(e.ready && (state.building || later.some((l) => l.built)));
   const chosen = e.ask || e.directions ? later.find((l) => l.who === 'you')?.text : undefined;
-  const key = JSON.stringify([e, open, chosen, e.versions && [view, e.versions.map((id) => draftOf(id)?.look)], open && e.who === 'ai' && state.versions.length, e.ready && open && [state.brief, state.built.length]]);
+  const key = JSON.stringify([e, open, chosen, e.versions && [view, e.versions.map((id) => draftOf(id)?.look)], open && e.who === 'ai' && [state.versions.length, view], e.ready && open && [state.brief, state.built.length]]);
   if (drawn.get(i)?.key !== key) drawn.set(i, { key, element: entry(e, i, open, chosen) });
   return drawn.get(i).element;
 }
@@ -207,7 +207,7 @@ function arriving() {
     coming = { say, offer, tiles, wait, element: h('div', { class: 'ai' }, say, offer, tiles, wait) };
   }
   const { say, offer, tiles, wait, element } = coming;
-  const text = state.offering?.say ?? state.early[0]?.say;
+  const text = state.saying;
   [say.hidden, say.textContent] = [!text, text ?? ''];
   for (const [i, d] of (state.offering?.directions ?? []).entries()) if (!offer.children[i]) offer.append(card(d, `/direction/now/${i}`, false));
   const gone = [...tiles.children].filter((t) => !state.early.some((v) => v.id === t.dataset.draft));

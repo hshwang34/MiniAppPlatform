@@ -23,11 +23,15 @@ button{min-height:48px;padding:0 18px;border:1px solid var(--control);border-rad
 .main,.wide{width:100%}
 .main{min-height:56px;border-color:transparent;background:var(--accent);color:var(--on-accent);font-weight:600}
 .quiet,.back{border-color:transparent;background:none;color:var(--link)}
+:is(body,main)>.quiet{margin-left:-18px}
 .back{margin:0 0 6px -18px}
 .card{display:block;width:100%;margin:0 0 14px;padding:16px;border:1px solid var(--line);border-radius:var(--corner-card);background:var(--sheet);text-align:left;font-weight:400}
 .card>:not(button)+button{margin-top:14px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.list{margin:0 0 20px}*+.list{margin-top:20px}:is(h1,h2)+.list{margin-top:0}
 .list>*{padding:12px 0;border-bottom:1px solid var(--line)}.list>:last-child{border-bottom:0}
+.list>button,.list>label{width:100%;min-height:56px;margin:0}
+.list>button:not(.main){border-width:0 0 1px;border-color:var(--line);border-radius:0;background:none;box-shadow:none;text-align:left}.list>button:last-child{border-bottom:0}
 label{display:block;margin:0 0 16px;font-weight:500}
 details{margin:0 0 16px}summary{padding:12px 0;font-weight:500;cursor:pointer}
 fieldset{margin:0 0 16px;padding:0;border:0}legend{margin-bottom:8px;padding:0;font-weight:500}
@@ -39,8 +43,9 @@ input[type=checkbox],input[type=radio]{flex:none;width:22px;height:22px;margin:0
 input[type=range],progress,meter{width:100%}
 label:has(>[type=checkbox],>[type=radio]){display:flex;align-items:center;gap:12px;min-height:48px;margin:0}
 .picks{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 16px}
-.picks>*{flex:1 1 90px;min-height:52px;padding:0 10px}
+.picks>*{flex:1 1 90px;min-height:52px;padding:0 10px}.picks>:first-child:nth-last-child(4),.picks>:first-child:nth-last-child(4)~*{flex-basis:40%}
 .picks>label:has(>input){justify-content:center;gap:8px;border:1px solid var(--control);border-radius:var(--corner);background:var(--sheet)}
+:is(.tiles,.picks)>.card{margin:0;font-weight:600}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 16px}
 .three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seven{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}

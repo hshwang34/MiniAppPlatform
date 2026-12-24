@@ -118,6 +118,7 @@ export class MockupChat {
   private readonly offered = new Map<string, string>();
   private onShow?: (preview: Preview) => void;
   private onOffer?: (offering: Offering) => void;
+  private onSay?: (words: string) => void;
   private ready = false;
 
   constructor({ ai, model, instructions, limitUsd = MOCKUP_LIMITS.costUsd, saved }: { ai: Ai; model: string; instructions: string; limitUsd?: number; saved?: string }) {
@@ -142,7 +143,7 @@ export class MockupChat {
       finishTurn: () => (this.end || ++this.requests >= MOCKUP_LIMITS.requestsInRound ? { action: 'end' } : undefined),
     });
     this.agent.subscribe((event) => {
-      if ((!this.onShow && !this.onOffer) || event.type !== 'message_update' || event.message.role !== 'assistant' || (event.assistantMessageEvent.type !== 'toolcall_delta' && event.assistantMessageEvent.type !== 'toolcall_end')) return;
+      if ((!this.onShow && !this.onOffer && !this.onSay) || event.type !== 'message_update' || event.message.role !== 'assistant' || (event.assistantMessageEvent.type !== 'toolcall_delta' && event.assistantMessageEvent.type !== 'toolcall_end')) return;
       const { type, contentIndex } = event.assistantMessageEvent;
       const call = event.message.content[contentIndex];
       if (call?.type === 'toolCall') this.preview(call.name, call.arguments, type === 'toolcall_end');
@@ -192,11 +193,11 @@ export class MockupChat {
     return version;
   }
 
-  async say({ text, photos = [], on, usingApp, ready = false }: Said, { signal, onShow, onOffer }: { signal?: AbortSignal; onShow?: (preview: Preview) => void; onOffer?: (offering: Offering) => void } = {}): Promise<Round> {
+  async say({ text, photos = [], on, usingApp, ready = false }: Said, { signal, onShow, onOffer, onSay }: { signal?: AbortSignal; onSay?: (words: string) => void; onShow?: (preview: Preview) => void; onOffer?: (offering: Offering) => void } = {}): Promise<Round> {
     this.free();
     this.busy = true;
     const before = { spent: this.budget.spentUsd, messages: this.agent.state.messages.slice() };
-    [this.made, this.end, this.requests, this.onShow, this.onOffer, this.ready] = [[], undefined, 0, onShow, onOffer, ready && !!this.current];
+    [this.made, this.end, this.requests, this.onShow, this.onOffer, this.onSay, this.ready] = [[], undefined, 0, onShow, onOffer, onSay, ready && !!this.current];
     const brief = this.facts;
     this.offered.clear();
     const said = [...this.waiting, { text, photos: photos.map((p) => Buffer.from(p)) }];
@@ -249,7 +250,7 @@ export class MockupChat {
     } finally {
       stop.removeEventListener('abort', abort);
       this.busy = false;
-      this.onShow = this.onOffer = undefined;
+      this.onShow = this.onOffer = this.onSay = undefined;
     }
   }
 
@@ -298,6 +299,11 @@ export class MockupChat {
     const last = ended ? undefined : Object.keys(args).at(-1);
     const say = typeof args.say === 'string' && last !== 'say' ? args.say : undefined;
     if (say === undefined) return;
+    // The words are there seconds before the drawing.
+    if (this.offered.get('say') !== say) {
+      this.offered.set('say', say);
+      this.onSay?.(say);
+    }
     const next = this.versions.length + 1;
     if (tool === 'offer_directions' && Array.isArray(args.directions)) {
       // The last one is still being written, unless the field after it has begun.

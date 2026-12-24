@@ -4,7 +4,7 @@ import type { Entry } from '../simulator/simulator.ts';
 export const CHECKS = {
   understood: 'Before the first draft, the designer had found the real wish behind the first message, or drew something that met it.',
   questions: 'Every question was worth asking: the answer changed the app, it was easy to answer, and it was not known already. If nothing was asked, answer yes when nothing needed asking.',
-  directions: 'Before or with the first drafts, the person could choose between ideas that work differently, not only between colors, fonts or themes of one idea.',
+  directions: 'Before or with the first drafts, the person could choose between ideas that work differently, not only between colors, fonts or themes of one idea. It doesn\'t apply when they drew the app themselves.',
   fits: 'At least one thing they could choose, or the first draft, matched their taste.',
   glance: 'On the first screen of the final draft, the most important thing is clearly the largest and can be read in a second.',
   theirs: 'The final draft could only belong to this person: their names, things and words, with believable content.',

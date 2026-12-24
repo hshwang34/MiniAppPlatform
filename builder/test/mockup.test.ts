@@ -175,9 +175,11 @@ test('the description of the app changes line by line', () => {
 test('a draft is seen while it is still being written', async () => {
   const { chat } = start([show(mockup('One'), mockup('Two')), edit('v1', { lines: [{ line: 's1', text: 'One mood a day, at most.' }] })]);
   const seen: Preview[] = [];
-  const first = await chat.say({ text: 'x' }, { onShow: (p) => { assert.equal(chat.versions.length, 0, 'before the round ends'); seen.push(p); } });
+  const words: string[] = [];
+  const first = await chat.say({ text: 'x' }, { onSay: (w) => { assert.equal(seen.length, 0, 'the words come first'); words.push(w); }, onShow: (p) => { assert.equal(chat.versions.length, 0, 'before the round ends'); seen.push(p); } });
   assert.deepEqual(seen.map((p) => [p.id, p.screens.length]).slice(0, 2), [['v1', 1], ['v1', 2]], 'one screen at a time');
   assert.equal(seen.at(-1)!.id, 'v2');
+  assert.deepEqual(words, ['Two ideas.']);
   assert.ok(seen.every((p) => p.say === 'Two ideas.'));
   for (const v of first.versions) assert.deepEqual(seen.findLast((p) => p.id === v.id)!.screens, v.screens, 'and then exactly what is kept');
   seen.length = 0;
@@ -402,12 +404,12 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   // Our check refuses this kind of content. The page has to hold without it too.
   const hostile = `</script><script>window.bad = 1</script><img src="http://127.0.0.1:${(server.address() as AddressInfo).port}/x.png" onerror="window.bad = 1">`;
   const link = `<svg width="200" height="60"><a><set attributeName="href" to="http://127.0.0.1:${(server.address() as AddressInfo).port}/"/><text y="30">Leave</text></a></svg>`;
-  // Names like these can stand in front of the page's own functions, and <use> hides a link from its events.
+  // Names like these can stand in front of the page's own functions, and <use> could hide a link from its events.
   const shadows = '<img name="body"><img name="addEventListener"><form name="createElement"><input name="attributes"></form>'
     + `<svg width="200" height="60"><defs><a id="l" href="http://127.0.0.1:${(server.address() as AddressInfo).port}/"><text y="30">Hidden</text></a></defs><use href="#l"/></svg>`;
   page.setDefaultTimeout(3000);
   await page.setContent(await tappable({ ...kept('One'), screens: [{ ...YEAR, html: YEAR.html + shadows }, { ...DAY, html: DAY.html + link + hostile }] }));
-  assert.equal(await page.locator('[href], use, form, [name]:not(meta)').count(), 0);
+  assert.equal(await page.locator('[href], form, [name]:not(meta)').count(), 0);
   assert.equal(await page.locator('h1:visible').innerText(), 'My year');
   await page.getByText('Today').first().click();
   await page.locator('input:visible').check();
@@ -430,6 +432,9 @@ test('only known elements and attributes are accepted, whatever tricks surround 
     `<p>x</p><img name="querySelectorAll"><img name="createElement"><a href="${out}">x</a>`,
     '<p>x</p><form name="body"><input name="attributes"><input name="localName"></form>',
     `<p>x</p><svg><defs><a id="l" href="${out}"><text>x</text></a></defs><use href="#l"/></svg>`,
+    '<p>x</p><svg><g id="g"><circle r="4"/></g><use href="#g"/></svg>',
+    '<p>x</p><svg><symbol id="a"><circle r="4"/></symbol><symbol id="b"><use href="#a"/><use href="#a"/></symbol><use href="#b"/></svg>',
+    `<p>x</p><svg><symbol id="a"><circle r="4"/></symbol><use href="${out}/x.svg#a"/></svg>`,
     `<p>x</p><svg><a><animate attributeName="href" values="${out}"/><text>x</text></a></svg>`,
     `<p>x</p><svg><a xlink:href="${out}"><text>x</text></a></svg>`,
     '<p>x</p><math><mi>x</mi></math>',
@@ -440,10 +445,11 @@ test('only known elements and attributes are accepted, whatever tricks surround 
   const fine = '<h1 id="t" class="big">Hi</h1><section aria-labelledby="t"><label for="i">Name</label><input id="i" type="text" placeholder="Me" value="a">'
     + '<label><input type="radio" name="mood" checked> Calm</label><select><option selected>One</option></select><details open><summary>More</summary><p>Text</p></details>'
     + '<svg viewBox="0 0 10 10" width="48" height="48" role="img" aria-label="Dot"><defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs><circle cx="5" cy="5" r="4" fill="url(#g)" stroke-width="1"/><path d="M0 0L5 5"/></svg>'
+    + '<svg hidden><symbol id="leaf" viewBox="0 0 9 9"><circle r="4"/></symbol></svg><svg viewBox="0 0 9 9"><use href="#leaf"/></svg>'
     + '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></section>';
   const check = async (html: string) => (await drawScreens([{ id: 'one', html }], '', AbortSignal.timeout(20_000))).problems;
   assert.deepEqual(await check(fine), []);
-  const found = await Promise.all([refused.slice(0, 4), refused.slice(4, 8), refused.slice(8)].map(async (part) => {
+  const found = await Promise.all([refused.slice(0, 5), refused.slice(5, 10), refused.slice(10)].map(async (part) => {
     const all: [string, string][] = [];
     for (const html of part) all.push([html, (await check(html)).join()]);
     return all;

@@ -127,7 +127,7 @@ test('a photo from the camera goes along, and suggestions and the way on are one
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Show the cover' }).click();
   await until((s) => !s.drawing && s.versions.length === 2);
-  await page.getByRole('button', { name: 'I’m happy with it' }).click();
+  await page.getByRole('button', { name: 'I’m happy with v2' }).click();
   await page.getByRole('button', { name: 'Build it' }).waitFor();
   const box = (await page.getByRole('button', { name: 'Build it' }).boundingBox())!;
   assert.ok(box.y + box.height < 915, 'without scrolling');

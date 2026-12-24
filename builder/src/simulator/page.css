@@ -64,6 +64,8 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 .pick[aria-pressed=true]{background:var(--draft-fill);color:var(--on-draft);opacity:1}.pick[aria-pressed=true] span{color:inherit}
 .pick:disabled:not([aria-pressed=true]){border-color:var(--line)}
 .also{display:flex;flex-wrap:wrap;gap:8px}
+.tile .try{display:inline-block;margin-top:8px;padding:6px 16px;border-radius:var(--radius-chip);background:var(--ink);color:var(--sheet);font-weight:600}
+.shots{display:flex;gap:8px}.shots .window{flex:1 1 0;max-width:150px;aspect-ratio:412/780;border:1px solid var(--line)}.shots iframe{height:860px}
 .next button{border-color:var(--draft-line);background:var(--sheet)}.next .happy{border:2px solid var(--ink);font-weight:600}
 .choose{display:grid;gap:12px;min-width:0}
 .offer{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 3px 8px}
@@ -95,7 +97,7 @@ details summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 #added{display:flex;flex-wrap:wrap;gap:10px;padding:4px 8px}#added div{position:relative}
 #added img{display:block;width:76px;height:76px;border-radius:var(--radius-chip);object-fit:cover}
 #added button{position:absolute;top:-12px;right:-12px;width:44px;padding:0;border:0}#added button::before{position:absolute;inset:8px;z-index:-1;border-radius:50%;background:var(--ink);content:""}#added button{isolation:isolate;color:var(--sheet)}
-.pictures{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.pictures img{display:block;max-width:100%;max-height:220px;border-radius:12px}
+.pictures{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.pictures img{display:block;height:170px;max-width:100%;object-fit:cover;border-radius:12px}
 #camera{padding:14px}#camera[open]{display:grid;gap:14px}#lens{width:100%;max-height:70vh;background:var(--ink)}
 .photo{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--control);border-radius:var(--radius-chip);cursor:pointer}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}

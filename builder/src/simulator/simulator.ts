@@ -61,6 +61,8 @@ export interface State {
   /** Still being written. `n` goes up each time more of it can be seen. */
   early: { id: string; name: string; say: string; n: number }[];
   offering?: Offering;
+  /** What the designer already said in this round. */
+  saying?: string;
   current?: string;
   built: { number: number; name: string }[];
   log: Entry[];
@@ -144,6 +146,7 @@ export async function startSimulator(options: SimulatorOptions) {
   let building: { since: number; stop: AbortController; done: Promise<void> } | undefined;
   const early = new Map<string, Preview & { n: number }>();
   let offering: Offering | undefined;
+  let saying: string | undefined;
   const open = new Map<number, { gateway: FakeGateway; session?: Session }>();
   const listeners = new Set<ServerResponse>();
 
@@ -154,7 +157,7 @@ export async function startSimulator(options: SimulatorOptions) {
     brief: Object.entries(ABOUT).map(([about, name]) => ({ about: name, ...(chat.brief as Record<string, Brief['for']>)[about] })),
     ...(drawing ? { drawing: drawing.since } : {}), ...(building ? { building: building.since } : {}),
     versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({ id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
-    early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })), ...(offering ? { offering } : {}),
+    early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })), ...(offering ? { offering } : {}), ...(saying ? { saying } : {}),
     ...(chat.current ? { current: chat.current.id } : {}),
     built, log, usd: chat.spentUsd + buildUsd,
   });
@@ -200,6 +203,7 @@ export async function startSimulator(options: SimulatorOptions) {
       }
       const round = await chat.say({ text: text || (clean.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
+        onSay: (words) => { saying = words; tell(); },
         onOffer: (now) => {
           first ??= seconds();
           offering = now;
@@ -225,7 +229,7 @@ export async function startSimulator(options: SimulatorOptions) {
     }
     log.push(entry);
     drawing = undefined;
-    offering = undefined;
+    offering = saying = undefined;
     early.clear();
     tell();
     await keep();

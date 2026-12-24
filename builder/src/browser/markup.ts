@@ -7,7 +7,7 @@
  */
 export function cleanMarkup(html: string): { content: DocumentFragment; refused: string[]; links: string[] } {
   const elements = 'a,abbr,article,aside,b,blockquote,br,button,caption,code,col,colgroup,datalist,dd,del,details,dialog,div,dl,dt,em,fieldset,figcaption,figure,footer,h1,h2,h3,h4,h5,h6,header,hr,i,img,input,ins,kbd,label,legend,li,main,mark,menu,meter,nav,ol,optgroup,option,output,p,picture,pre,progress,q,s,search,section,select,small,span,strong,sub,summary,sup,table,tbody,td,textarea,tfoot,th,thead,time,tr,u,ul,var,wbr,'
-    + 'svg,circle,clipPath,defs,desc,ellipse,g,line,linearGradient,mask,path,pattern,polygon,polyline,radialGradient,rect,stop,symbol,text,title,tspan';
+    + 'svg,circle,clipPath,defs,desc,ellipse,g,line,linearGradient,mask,path,pattern,polygon,polyline,radialGradient,rect,stop,symbol,text,title,tspan,use';
   const attributes = new Set(('id class title lang dir hidden role tabindex inert open for type value placeholder checked selected disabled readonly required multiple min max step minlength maxlength pattern size rows cols wrap label list low high optimum inputmode enterkeyhint autocomplete autocapitalize spellcheck datetime cite colspan rowspan scope span start reversed alt width height '
     + 'xmlns viewBox preserveAspectRatio x y x1 y1 x2 y2 cx cy r rx ry fx fy dx dy d points offset pathLength transform transform-origin gradientUnits gradientTransform spreadMethod patternUnits patternTransform patternContentUnits clipPathUnits maskUnits clip-path clip-rule mask fill fill-opacity fill-rule stroke stroke-width stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity stop-color stop-opacity opacity color vector-effect paint-order shape-rendering focusable '
     + 'text-anchor dominant-baseline alignment-baseline font-family font-size font-weight font-style letter-spacing textLength lengthAdjust').split(' '));
@@ -25,6 +25,9 @@ export function cleanMarkup(html: string): { content: DocumentFragment; refused:
       if (attributes.has(name) || /^(aria|data)-/.test(name)) continue;
       // Radio buttons need a name. On an image it could replace a function of the page.
       if (name === 'name' && ['input', 'details'].includes(element.localName)) continue;
+      // A drawing that is repeated. Only a symbol, and never one inside another, because those could multiply without end.
+      if (name === 'href' && element.localName === 'use' && /^#[\w-]+$/.test(value) && !element.closest('symbol')
+        && [...template.content.querySelectorAll('[id]')].filter((e) => e.id === value.slice(1)).every((e) => e.localName === 'symbol')) continue;
       if (name === 'src' && element.localName === 'img' && value.startsWith('data:image/')) continue;
       refused.add(`The attribute ${name}`);
       element.removeAttribute(name);

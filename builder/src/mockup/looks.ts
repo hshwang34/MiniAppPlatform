@@ -70,7 +70,7 @@ h1{font-size:34px;font-weight:500;letter-spacing:-.03em}
     light: { board: [.985, .006], sheet: [.985, .006], ink: [.24, .05], soft: [.45, .05], line: [.87, .045], control: [.56, .07], accent: [.42, .15], onAccent: [.99, 0], six: [.88, .07] },
     dark: { board: [.225, .022], sheet: [.225, .022], ink: [.95, .015], soft: [.77, .03], line: [.36, .035], control: [.62, .05], accent: [.84, .09], onAccent: [.2, .03], six: [.42, .075] },
     css: `body{min-height:100vh;font-size:19px;padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px)}
-.bar{padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px) var(--board)}
+.bar{padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px) var(--board)}.bar::before{left:34px}
 h1{font-size:38px;font-weight:400;letter-spacing:-.02em;line-height:1.05}
 :root{--big:46px}.big{font-weight:400;letter-spacing:-.02em}
 .soft{font-size:17px;font-style:italic}
@@ -107,8 +107,8 @@ button{border-color:transparent;font-weight:700}
     dark: { board: [.21, .065], sheet: [.29, .08], ink: [.96, .03], soft: [.84, .06], line: [.88, .07], control: [.88, .07], accent: [.87, .15], onAccent: [.19, .06], six: [.46, .12] },
     css: `h1,h2,.big,button{font-family:'Pixelify Sans',var(--text-font);font-weight:600}
 h1{font-size:36px;line-height:1}:root{--big:60px}.big{line-height:.95}
-button{font-size:19px}
-button:not(.quiet,.back),.card{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
+button{font-size:19px}h1,h2,.big,button{font-variant-ligatures:none}
+button:not(.quiet,.back,.list>*),.card{border:3px solid var(--line);box-shadow:4px 4px 0 var(--line)}
 button:not(.quiet,.back):active{box-shadow:none;translate:4px 4px}
 .card{margin-bottom:18px}
 .square{box-shadow:none!important}`,
