@@ -29,6 +29,8 @@ data class ModelRequest(
     val facts: List<String>,
     /** Why the last answer could not be used. The answer itself is left out, because small models repeat it. */
     val correction: String?,
+    /** Think first. It is several times slower. */
+    val think: Boolean = false,
 )
 
 data class ModelReply(val text: String, val calls: List<Call>)
@@ -106,6 +108,11 @@ class Agent(
     private val runner: ToolRunner,
     private val dates: DateFinder,
     private val checks: List<Check> = Checks.all,
+    /**
+     * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
+     * tool that the model picked. The quick answer is then thrown away.
+     */
+    private val thinkBeforeChange: Boolean = true,
     private val maxRounds: Int = 4,
     private val maxCorrections: Int = 1,
 ) {
@@ -114,7 +121,7 @@ class Agent(
     }
 
     suspend fun answer(said: String, before: List<Turn> = emptyList()): Outcome {
-        val tools = finder.find(said, before)
+        val tools = Checks.ofNamedApps(said, finder.find(said, before))
         val facts = dates.find(said).map { it.asFact() }
         val talk = (before + Turn.Person(said)).toMutableList()
         val saidDates = dates.find(talk)
@@ -122,12 +129,17 @@ class Agent(
         val repairs = mutableListOf<String>()
         val refusals = mutableListOf<String>()
         var correction: String? = null
+        var think = false
         var rounds = 0
         fun end(ending: Ending, text: String = "") = Outcome(ending, text, ran, repairs, refusals, rounds)
 
         while (rounds < maxRounds) {
             rounds++
-            val reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction))
+            var reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction, think))
+            if (thinkBeforeChange && !think && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+                think = true
+                reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction, think))
+            }
             correction = null
             if (reply.calls.isEmpty()) return end(Ending.WORDS, reply.text)
 

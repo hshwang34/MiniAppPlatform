@@ -31,6 +31,14 @@ class ChecksTest {
         Checks.namedApp.fine(pro, "Walked 5 km")
     }
 
+    @Test fun `the model sees only the tools of the app that was named`() {
+        val undo = addWalk.copy(name = "assistant/undo", appName = "")
+        val tools = listOf(addWalk, other, undo)
+        assertEquals(listOf(addWalk, undo), Checks.ofNamedApps("Put 5 km in walk log", tools))
+        assertEquals(listOf(other, undo), Checks.ofNamedApps("Put 5 km in Walk Log Pro", tools))
+        assertEquals(tools, Checks.ofNamedApps("Walked 5 km", tools))
+    }
+
     @Test fun `one ordinary word is an app only with its capital`() {
         val tide = addWalk.copy(name = "tide/add", appName = "Tide")
         val tools = listOf(addWalk, tide)

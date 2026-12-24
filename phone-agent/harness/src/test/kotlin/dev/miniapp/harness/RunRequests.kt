@@ -21,7 +21,7 @@ import kotlinx.serialization.json.putJsonArray
  * The test set grades the first step, so a request ends after the first calls that ran. Nothing is really saved.
  */
 fun main(args: Array<String>) = runBlocking {
-    val (today, command) = args
+    val (today, command, think) = args
     val server = command.takeIf { it.isNotEmpty() }?.let {
         ProcessBuilder(it.split("\n")).redirectError(ProcessBuilder.Redirect.INHERIT).start()
     }
@@ -48,6 +48,7 @@ fun main(args: Array<String>) = runBlocking {
                 finder = { _, _ -> case.tools() },
                 runner = { JsonObject(emptyMap()) },
                 dates = dates,
+                thinkBeforeChange = think.toBoolean(),
             )
             val outcome = try {
                 agent.answer(case.text("said"), case.before())
@@ -88,4 +89,5 @@ private fun Prompt.asJson() = buildJsonObject {
     put("messages", messages)
     put("tools", tools)
     put("last", last)
+    put("think", think)
 }

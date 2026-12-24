@@ -12,7 +12,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /** All that a model runtime needs, in the shape that LiteRT-LM takes. */
-data class Prompt(val system: String, val messages: JsonArray, val tools: JsonArray, val last: JsonElement)
+data class Prompt(val system: String, val messages: JsonArray, val tools: JsonArray, val last: JsonElement, val think: Boolean)
 
 /** Runs the model file and returns its raw text. Every prompt starts from nothing, so no state is kept between them. */
 fun interface Runtime {
@@ -55,6 +55,7 @@ object Prompts {
             messages = JsonArray(messages.dropLast(1)).withoutMarks() as JsonArray,
             tools = JsonArray(request.tools.map { it.compact() }).withoutMarks() as JsonArray,
             last = messages.last().withoutMarks(),
+            think = request.think,
         )
     }
 

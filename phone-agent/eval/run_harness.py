@@ -1,7 +1,7 @@
 """
 Runs requests of the large set through the harness with a real model, and saves what it did.
 
-    python run_harness.py MODEL.litertlm --data FOLDER --same-as REPLIES.jsonl --out RUN.jsonl [--think TOKENS]
+    python run_harness.py MODEL.litertlm --data FOLDER --same-as REPLIES.jsonl --out RUN.jsonl [--think TOKENS] [--cache FILE]
     python run_harness.py --data FOLDER --same-as REPLIES.jsonl --prompts      only checks the prompts, without a model
 
 The requests and the lists of tools are those of an earlier run without the harness, so the two can be compared. A run
@@ -29,6 +29,7 @@ def main() -> None:
     options.add_argument("--out")
     options.add_argument("--prompts", action="store_true")
     options.add_argument("--think", type=int, default=0)
+    options.add_argument("--cache")
     options = options.parse_args()
     sys.path.insert(0, options.data)
     import dataset
@@ -43,9 +44,10 @@ def main() -> None:
     lines = "".join(json.dumps(case(requests[row["id"]], row["shown"]) | {"today": days.SAYS}, ensure_ascii=False) + "\n"
                     for row in rows)
     server = [] if options.prompts else [
-        sys.executable, str(HERE / "model_server.py"), str(Path(options.model).resolve()), "--think", str(options.think)]
+        sys.executable, str(HERE / "model_server.py"), str(Path(options.model).resolve()), "--think", str(options.think),
+        *(["--cache", str(Path(options.cache).resolve())] if options.cache else [])]
     command = ["./gradlew", "-q", "--console=plain", ":phone-agent:harness:runRequests", f"-Ptoday={days.TODAY}",
-               "-Pserver=" + "\n".join(server)]
+               "-Pserver=" + "\n".join(server), f"-Pthink={str(options.think > 0).lower()}"]
     # A file and not a pipe: with a pipe, both sides can wait for each other forever.
     with tempfile.TemporaryFile("w+", encoding="utf-8") as given:
         given.write(lines)

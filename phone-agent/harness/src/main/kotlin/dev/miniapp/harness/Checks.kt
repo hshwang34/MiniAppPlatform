@@ -21,14 +21,20 @@ object Checks {
 
     /** When the person names an app, only that app's tools may be used. This also stops apps with a similar name. */
     val namedApp = Check { call, situation ->
-        // A tool of the assistant itself, such as undo, has no app and always fits.
-        val used = situation.tool(call).appName.ifEmpty { return@Check Checked.Fine(call) }
-        val apps = situation.tools.map { it.appName }.filter { it.isNotEmpty() }.distinct()
-        val named = apps.filter { situation.said.names(it) }
+        if (situation.tool(call) in ofNamedApps(situation.said, situation.tools)) Checked.Fine(call)
+        else Checked.Wrong("The person named another app. Use only its tools.")
+    }
+
+    /**
+     * The tools of the apps that the person named, or all of them when no listed app was named. The model gets only
+     * these, because a small model picks the wrong one again after a correction.
+     */
+    fun ofNamedApps(said: String, tools: List<AgentTool>): List<AgentTool> {
+        val named = tools.map { it.appName }.filter { it.isNotEmpty() && said.names(it) }.distinct()
         // "Bean Notes" is inside "Bean Notes Plus", so the longest name that was said counts.
         val meant = named.filter { name -> named.none { it != name && it.contains(name, ignoreCase = true) } }
-        if (meant.isEmpty() || used in meant) Checked.Fine(call)
-        else Checked.Wrong("The person named the app ${meant.joinToString(" or ")}, so use only its tools.")
+        // A tool of the assistant itself, such as undo, has no app and always fits.
+        return if (meant.isEmpty()) tools else tools.filter { it.appName.isEmpty() || it.appName in meant }
     }
 
     /** Every value fits the tool. A value that says the same in another form is corrected, and that is reported. */

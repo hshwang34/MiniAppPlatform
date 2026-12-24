@@ -31,6 +31,6 @@ tasks.register<JavaExec>("replayChecks") {
 tasks.register<JavaExec>("runRequests") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.miniapp.harness.RunRequestsKt"
-    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""))
+    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("false"))
     standardInput = System.`in`
 }

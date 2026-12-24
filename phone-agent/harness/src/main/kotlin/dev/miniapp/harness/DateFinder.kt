@@ -17,11 +17,19 @@ data class Days(val first: LocalDate, val last: LocalDate = first) {
 }
 
 /** Words that name a day, and every stretch of days that they can mean. */
-data class SaidDate(val words: String, val options: List<Days>) {
+data class SaidDate(val words: String, val options: List<Days>, private val today: LocalDate) {
     /** For the model, which then only has to choose and never has to calculate. */
-    fun asFact(): String = "\"$words\" is " + options.joinToString(" or ") {
-        if (it.first == it.last) "${it.first}" else "${it.first} to ${it.last}"
-    } + "."
+    fun asFact(): String {
+        val past = options.singleOrNull { it.last < today }
+        val coming = options.singleOrNull { it.first > today }
+        // Without these words LFM3 took the first day, whatever the sentence said.
+        val means = if (options.size == 2 && past != null && coming != null)
+            "${past.asText()} if it is over, or ${coming.asText()} if it is still to come"
+        else options.joinToString(" or ") { it.asText() }
+        return "\"$words\" is $means."
+    }
+
+    private fun Days.asText() = if (first == last) "$first" else "$first to $last"
 }
 
 /**
@@ -103,7 +111,7 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
         for (rule in rules) for (match in rule.regex.findAll(said)) {
             if (found.any { (place, _) -> place.first <= match.range.last && match.range.first <= place.last }) continue
             val options = rule.meaning(match, now)?.takeIf { it.isNotEmpty() } ?: continue
-            found += match.range to SaidDate(match.value.trim(), options)
+            found += match.range to SaidDate(match.value.trim(), options, now)
         }
         return found.sortedBy { it.first.first }.map { it.second }.distinct()
     }

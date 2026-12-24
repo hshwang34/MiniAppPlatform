@@ -14,11 +14,12 @@ class AgentTest {
     private val requests = mutableListOf<ModelRequest>()
     private val ran = mutableListOf<Call>()
 
-    private fun agent(vararg replies: ModelReply, result: String = "{}") = Agent(
+    private fun agent(vararg replies: ModelReply, result: String = "{}", think: Boolean = false) = Agent(
         model = { requests += it; replies[requests.size - 1] },
         finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
         runner = { ran += it; json(result) },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+        thinkBeforeChange = think,
     )
 
     @Test fun `words end the request and run nothing`() = runTest {
@@ -86,9 +87,28 @@ class AgentTest {
         assertEquals(4, outcome.rounds)
     }
 
+    @Test fun `it thinks before a change, and the quick answer never runs`() = runTest {
+        val outcome = agent(ModelReply("", listOf(add("km" to "5"))), ModelReply("Nice!", emptyList()), think = true).answer("If only I had walked 5 km")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertEquals(listOf(false, true), requests.map { it.think })
+        assertTrue(ran.isEmpty())
+    }
+
+    @Test fun `it doesn't think for a search or for words`() = runTest {
+        agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("None.", emptyList()), think = true).answer("My walks?")
+        assertEquals(listOf(false, false), requests.map { it.think })
+    }
+
+    @Test fun `a correction after thinking thinks again`() = runTest {
+        val wrong = ModelReply("", listOf(add("km" to "9")))
+        agent(wrong, wrong, ModelReply("", listOf(add("km" to "5"))), think = true).answer("Walked 5 km")
+        assertEquals(listOf(false, true, true), requests.map { it.think })
+        assertEquals(listOf(add("km" to "5")), ran)
+    }
+
     @Test fun `the model gets the days already worked out`() = runTest {
         agent(ModelReply("ok", emptyList())).answer("I walked on Sunday")
-        assertEquals(listOf("\"Sunday\" is 2025-03-09 or 2025-03-16."), requests[0].facts)
+        assertEquals(listOf("\"Sunday\" is 2025-03-09 if it is over, or 2025-03-16 if it is still to come."), requests[0].facts)
     }
 }
 
