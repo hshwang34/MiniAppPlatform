@@ -1,6 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
 import { planShape, type Plan } from '../plan.ts';
+import type { Part } from '../browser/pictures.ts';
 import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
@@ -136,6 +137,10 @@ export interface Version extends Mockup {
   app: App;
   /** One picture for each screen, in the look it was drawn in. */
   pictures: Buffer[];
+  /** The same pictures, sharper, for showing them to the person. Not kept when the conversation is saved. */
+  sharp?: Buffer[];
+  /** For each screen, what can be pointed at or tapped, in the sharp picture's pixels. */
+  parts?: Part[][];
   /** The person put on another look since. */
   repainted?: boolean;
 }

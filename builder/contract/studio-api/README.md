@@ -26,7 +26,7 @@
 
 ## The design conversation
 
-When `GET /v1/status` says `"flow": "design"`, a project starts with a conversation that shapes the app, at the step `designing`. `examples.json` holds one whole history of it under `design`. The older start, with a plan and layouts, is `"flow": "plan"`.
+When `GET /v1/status` says `"flow": "design"`, a project starts with a conversation that shapes the app, at the step `designing`. `examples.json` holds one whole history of it under `design`. The older start, with a plan and layouts, is `"flow": "plan"`: start the service with `--flow plan` to get it. The service without a key (`npm run serve`) leads the whole conversation with prepared answers, for tests: one question, two ideas, a draft of a shelf of books, and a new draft for every message. A request with `[problem]` in it fails a check once.
 
 | What happens | Event | What the person can do |
 |---|---|---|

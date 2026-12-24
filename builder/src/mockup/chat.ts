@@ -279,7 +279,7 @@ export class MockupChat {
       format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}),
       brief: this.facts, questions: this.questions,
       talk: this.talk, known: this.known, changes: this.changes, spentUsd: this.spentUsd,
-      versions: this.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
+      versions: this.versions.map(({ sharp: _, ...v }) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
       waiting: this.waiting.map((w) => ({ text: w.text, photos: w.photos.map((p) => p.toString('base64')) })),
     } satisfies Saved);
   }
@@ -452,7 +452,7 @@ export class MockupChat {
     for (const m of mockups) drawn.push(await drawScreens(m.screens, await dressed(m, m.look), signal));
     const problems = drawn.flatMap((d, i) => d.problems.map((p) => which(mockups[i]!) + p));
     const flaws = drawn.flatMap((d, i) => d.flaws.map((p) => which(mockups[i]!) + p));
-    const made = mockups.map((m, i) => ({ ...m, id: `v${this.versions.length + i + 1}`, ...(from ? { from } : {}), app, pictures: drawn[i]!.pictures }));
+    const made = mockups.map((m, i) => ({ ...m, id: `v${this.versions.length + i + 1}`, ...(from ? { from } : {}), app, pictures: drawn[i]!.pictures, sharp: drawn[i]!.sharp, parts: drawn[i]!.parts }));
     // They are waiting. A small flaw is worth one more try, and then they judge for themselves.
     if (problems.length || (flaws.length && !this.broken)) {
       if (made.length > 1) {

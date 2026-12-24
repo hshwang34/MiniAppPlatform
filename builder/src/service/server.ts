@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual, X509Certificate } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createServer } from 'node:https';
 import type { AddressInfo } from 'node:net';
-import { ApiError, parse, STATUS_OF, type Choose, type Said, type StudioEvent } from './contract.ts';
+import { ApiError, parse, STATUS_OF, type AskToBuild, type Choose, type Said, type StudioEvent } from './contract.ts';
 import { prove, type Pairing } from './pairing.ts';
 import type { Store } from './store.ts';
 import type { Studio } from './studio.ts';
@@ -47,12 +47,13 @@ export async function startServer(options: ServerOptions) {
     const route = version === 'v1' && !more.length ? `${request.method} ${group}${id ? '/id' : ''}${action ? `/${action}` : ''}` : '';
     const read = async <T>(kind: Parameters<typeof parse>[0]) => parse<T>(kind, await readBody(request));
     switch (route) {
-      case 'GET status': return send(response, 200, { service: 'miniapp-builder', apiVersion: 1, agent: options.agent, maxRequestBytes: MAX_REQUEST_BYTES });
+      case 'GET status': return send(response, 200, { service: 'miniapp-builder', apiVersion: 1, agent: options.agent, maxRequestBytes: MAX_REQUEST_BYTES, flow: studio.flow });
       case 'GET projects': return send(response, 200, { projects: store.all().map((e) => e.project).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)) });
       case 'POST projects': return send(response, 202, await studio.start(await read<Said>('startProject')));
       case 'GET projects/id': return send(response, 200, store.get(id!).project);
       case 'POST projects/id/messages': return send(response, 202, await studio.message(id!, await read<Said>('sendMessage')));
       case 'POST projects/id/choices': return send(response, 202, await studio.choose(id!, await read<Choose>('choose')));
+      case 'POST projects/id/ready': return send(response, 202, await studio.ready(id!, await read<AskToBuild>('askToBuild')));
       case 'POST projects/id/cancel': return send(response, 202, await studio.cancel(id!, await read('cancel')));
       case 'GET projects/id/events': return stream(request, response, id!, url.searchParams.get('after'));
       case 'GET files/id': {

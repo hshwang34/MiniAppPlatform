@@ -20,6 +20,8 @@ export interface Look {
   now: string;
   zone: string;
   width?: number;
+  /** Device pixels for each CSS pixel, for a sharper picture. The page is laid out the same. */
+  scale?: number;
   dark?: boolean;
   /** The phone's "remove animations" setting. */
   calm?: boolean;
@@ -99,7 +101,7 @@ export class AppBrowser {
 
   async open(web: Web, session: Session, look: Look): Promise<AppPage> {
     const context = await this.browser.newContext({
-      viewport: { width: look.width ?? 412, height: 915 }, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
+      viewport: { width: look.width ?? 412, height: 915 }, deviceScaleFactor: look.scale ?? 1, colorScheme: look.dark ? 'dark' : 'light', reducedMotion: look.calm ? 'reduce' : 'no-preference', timezoneId: look.zone, locale: 'en-US',
       hasTouch: true, isMobile: true, serviceWorkers: 'block', acceptDownloads: false,
     });
     const origin = `https://app-${++this.hosts}.invalid`;

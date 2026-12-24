@@ -1,17 +1,20 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
-import { BadPhoto, cleanPhotos, pngSize } from '../browser/pictures.ts';
+import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import type { CheckedApp, Checker, Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
+import { dressed } from '../mockup/looks.ts';
+import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
+import type { Designer, Designers } from '../mockup/scripted.ts';
 import type { Plan } from '../plan.ts';
 import { LIMITS, runBuilder } from '../run.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
-import { ApiError, type Accepted, type Choice, type Choose, type EventBody, type Picture, type Said, type StopReason, type Step } from './contract.ts';
+import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step } from './contract.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
 
 export interface StudioOptions {
@@ -24,6 +27,8 @@ export interface StudioOptions {
   template: Source;
   /** Signs a finished version and returns the package's path. It runs only after the person approved the preview. */
   sign: (version: Version) => Promise<string>;
+  /** Leads the conversation that shapes an app before anything is built. Without one, a project starts with a plan and layouts. */
+  designers?: Designers;
   /** Tests only. */
   checker?: (appId: string, delivered: number | null) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
@@ -36,6 +41,11 @@ const MAX_PHOTOS = 4;
 const MAX_PROGRESS = 300;
 const LEAVE = 'Leave the app as it is';
 const HAS_VERSION = 'The version you have now still works.';
+/** The person's words and photos, as the designer keeps them. It stays in the project's private folder. */
+const CONVERSATION = 'conversation.json';
+/** What the designer hears when the person says they are ready. */
+const READY = 'I like it. Is everything good to go?';
+const PROPOSAL: Choice[] = [{ id: 'build', label: 'Build it' }, { id: 'not-yet', label: 'Not yet' }];
 
 /** Leads each project from a request to a signed app, one project at a time. */
 export class Studio {
@@ -46,10 +56,16 @@ export class Studio {
   private photos: Promise<unknown> = Promise.resolve();
   private current?: { id: string; stop: AbortController; done: Promise<void> };
   private closing = false;
+  private readonly sessions = new Map<string, Promise<Designer>>();
 
   constructor(options: StudioOptions) {
     this.options = options;
     this.store = options.store;
+  }
+
+  /** How a project starts here: with the design conversation, or with a plan and layouts. */
+  get flow(): 'design' | 'plan' {
+    return this.options.designers ? 'design' : 'plan';
   }
 
   /** After a restart: an approved app is still signed, and any other work that was cut off is reported. */
@@ -72,17 +88,19 @@ export class Studio {
     return this.once('start', body, async (record) => {
       if (this.waiting.length >= MAX_WAITING) throw new ApiError('too_many', 'Too many apps are waiting.');
       const photos = await this.clean(body);
+      const designing = this.flow === 'design';
       const id = `p_${randomBytes(8).toString('hex')}`;
       const now = new Date().toISOString();
       const entry: Entry = {
         project: {
-          id, name: firstWords(body.text), step: 'described', running: false, openEventId: null, lastEventId: 0,
-          appId: null, version: null, createdAt: now, updatedAt: now,
+          id, name: firstWords(body.text), step: designing ? 'designing' : 'described', running: false, openEventId: null, lastEventId: 0,
+          appId: null, version: null, createdAt: now, updatedAt: now, ...(designing ? { draft: null } : {}),
         },
         events: [], requests: {}, work: { next: 'design', said: [], runs: 0, spentUsd: 0 },
       };
       this.hear(entry, body, photos);
-      this.begin(entry, 'design');
+      if (designing) entry.work.talk = { text: body.text, photos: photos.map((p) => p.fileId) };
+      this.begin(entry, designing ? 'talk' : 'design');
       const answer = record(entry);
       await this.store.create(entry);
       this.enqueue(id);
@@ -96,18 +114,50 @@ export class Studio {
         if (entry.project.running) throw new ApiError('busy', 'Wait until the current work ends, or cancel it.');
       };
       free(this.store.get(id));
+      const designing = this.flow === 'design';
+      const { about } = body;
+      if (about && !(designing && (await this.session(id)).versions.some((v) => v.id === about.version))) throw new ApiError('bad_request', `There is no draft ${about.version}.`);
       const photos = await this.clean(body);
       let answer!: Accepted;
       await this.store.change(id, (entry) => {
         free(entry);
         const { project, work } = entry;
-        project.step = 'described';
+        project.step = designing ? 'designing' : 'described';
         if (project.openEventId) emit(entry, { type: 'answered', eventId: project.openEventId, choice: null });
         this.hear(entry, body, photos);
         // New words can change the plan, so the agent makes a new one. A picked layout stays.
         delete work.plan;
         delete work.fix;
-        this.begin(entry, hasBase(entry) || work.layout ? 'build' : 'design');
+        delete work.agree;
+        if (designing) work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
+        this.begin(entry, designing ? 'talk' : hasBase(entry) || work.layout ? 'build' : 'design');
+        answer = record(entry);
+      });
+      this.enqueue(id);
+      return answer;
+    });
+  }
+
+  /** The person says they are ready. The designer answers with the check before the build, and nothing is built. */
+  ready(id: string, body: AskToBuild): Promise<Accepted> {
+    return this.once(`ready ${id}`, body, async (record) => {
+      const free = (entry: Readonly<Entry>) => {
+        if (entry.project.running) throw new ApiError('busy', 'Wait until the current work ends, or cancel it.');
+      };
+      free(this.store.get(id));
+      if (this.flow !== 'design') throw new ApiError('bad_request', 'This service has no design conversation.');
+      const session = await this.session(id);
+      const version = body.version ?? session.current?.id;
+      if (!version || !session.versions.some((v) => v.id === version)) throw new ApiError('bad_request', 'There is no such draft yet.');
+      let answer!: Accepted;
+      await this.store.change(id, (entry) => {
+        free(entry);
+        const { project, work } = entry;
+        project.step = 'designing';
+        if (project.openEventId) emit(entry, { type: 'answered', eventId: project.openEventId, choice: null });
+        delete work.agree;
+        work.talk = { text: READY, photos: [], about: { version }, ready: true };
+        this.begin(entry, 'talk');
         answer = record(entry);
       });
       this.enqueue(id);
@@ -213,12 +263,23 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
     };
-    if (open.type === 'layouts') {
+    if (open.type === 'ask' || (open.type === 'layouts' && open.step === 'designing')) {
+      // The answer goes to the designer in words, as if the person had typed it.
+      work.talk = { text: picked.label, photos: [] };
+      go('designing', 'talk');
+    } else if (open.type === 'proposal') {
+      if (choice === 'build') {
+        work.agree = { version: open.version, changes: open.changes };
+        go('building', 'build');
+      } else {
+        emit(entry, { type: 'answered', eventId, choice });
+      }
+    } else if (open.type === 'layouts') {
       work.layout = work.sketches![open.choices.indexOf(picked)]!;
       delete work.sketches;
       go('building', 'build');
@@ -259,7 +320,7 @@ export class Studio {
     try {
       const { next } = this.store.get(id).work;
       // Each saves its result last. From then on the person may already have started something else.
-      if (await (next === 'design' ? this.design(id, signal) : next === 'build' ? this.build(id, signal) : this.sign(id))) return;
+      if (await (next === 'talk' ? this.talk(id, signal) : next === 'design' ? this.design(id, signal) : next === 'build' ? this.build(id, signal) : this.sign(id))) return;
     } catch (error) {
       this.log(error);
     }
@@ -297,7 +358,123 @@ export class Studio {
     return true;
   }
 
+  private session(id: string): Promise<Designer> {
+    let session = this.sessions.get(id);
+    if (!session) {
+      session = readFile(join(this.store.home(id), CONVERSATION), 'utf8').catch(() => undefined).then((saved) => this.options.designers!(saved));
+      this.sessions.set(id, session);
+      session.catch(() => this.sessions.delete(id));
+    }
+    return session;
+  }
+
+  private async keep(id: string, session: Designer) {
+    await writeFile(join(this.store.home(id), CONVERSATION), session.save(), { mode: 0o600 });
+  }
+
+  /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
+  private async talk(id: string, signal: AbortSignal): Promise<boolean> {
+    const { work, project, events } = this.store.get(id);
+    const { text, photos, about, ready = false } = work.talk!;
+    const session = await this.session(id);
+    await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
+    if (about) session.look(about.version);
+    const last = (type: EventBody['type']) => events.findLast((e) => e.type === type)?.id ?? 0;
+    const usingApp = project.version !== null && !about && last('ready') > last('draft');
+    const screen = session.current?.screens.find((s) => s.id === about?.screen);
+    const round = await session.say({
+      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), ready,
+      ...(screen ? { on: { screen: screen.id, ...(about?.part ? { part: about.part } : {}) } } : {}), ...(usingApp ? { usingApp } : {}),
+    }, { signal });
+    await this.keep(id, session);
+    if (signal.aborted || round.outcome === 'stopped') return false;
+    const drafts = await Promise.all(round.versions.map((version) => this.draft(version)));
+    const ideas = round.directions ? await this.ideas(round.directions, signal) : [];
+    if (signal.aborted) return false;
+    await this.store.change(id, (entry) => {
+      const { project: now, work: next } = entry;
+      delete next.talk;
+      next.spentUsd += round.costUsd;
+      now.step = 'designing';
+      now.draft = session.current?.id ?? null;
+      const say = (words: string) => { if (words.trim()) emit(entry, { type: 'said', from: 'agent', text: words.trim().slice(0, 4000) }); };
+      const notes = notesOf(session.brief);
+      const before = entry.events.findLast((e) => e.type === 'notes');
+      if (notes.length && JSON.stringify(before?.type === 'notes' ? before.notes : []) !== JSON.stringify(notes)) emit(entry, { type: 'notes', notes });
+      const propose = () => {
+        say(round.text);
+        emit(entry, proposal(session.current!, session.brief, round.changes ?? []));
+      };
+      if (round.outcome === 'asked' && round.ask) {
+        if (round.text.trim() !== round.ask.question) say(round.text);
+        emit(entry, { type: 'ask', question: round.ask.question, choices: round.ask.options.slice(0, 4).map(({ label }, i) => ({ id: `a${i + 1}`, label })) });
+      } else if (round.outcome === 'directions') {
+        if (ideas.length < 2) return stop(entry, 'failed', 'The ideas could not be drawn. Send a message to try again.');
+        say(round.text);
+        const layouts = ideas.map((idea, i) => ({ choice: `d${i + 1}`, ...idea }));
+        emit(entry, { type: 'layouts', layouts, choices: layouts.map(({ choice, name }) => ({ id: choice, label: name })) });
+      } else if (round.outcome === 'shown') {
+        say(round.text);
+        for (const [i, draft] of drafts.entries()) emit(entry, { type: 'draft', ...draft, ideas: i === drafts.length - 1 ? (round.ideas ?? []).slice(0, 3).map((idea) => idea.slice(0, 120)) : [] });
+      } else if (round.outcome === 'ready' && session.current) {
+        propose();
+      } else if (round.outcome === 'said' || round.outcome === 'asked' || round.outcome === 'ready') {
+        say(round.text);
+      } else if (ready && session.current) {
+        // The designer checks first, but the person can always build, even when the designer can't be reached.
+        propose();
+      } else {
+        return stop(entry, round.outcome === 'limit' ? 'limit' : 'failed', round.text || 'Something went wrong. Nothing was changed.');
+      }
+      now.running = false;
+    });
+    return true;
+  }
+
+  /** A draft as the phone gets it: one picture for each screen, and where its parts are. Never its markup. */
+  private async draft(version: Draft) {
+    const screens: DraftScreen[] = [];
+    for (const [i, screen] of version.screens.slice(0, 8).entries()) {
+      const picture = await this.picture(version.sharp?.[i] ?? version.pictures[i]!, `${version.name}: ${screen.title}`);
+      const seen = new Set<string>();
+      // The rectangles were measured on the sharp picture. Without it there is nothing they fit.
+      const parts = (version.sharp ? version.parts?.[i] ?? [] : []).filter((p) => p.x + p.width <= picture.width && p.y + p.height <= picture.height && !seen.has(p.id) && seen.add(p.id));
+      screens.push({ id: screen.id, title: screen.title.slice(0, 80), picture, parts });
+    }
+    return { version: version.id, from: version.from ?? null, name: version.name.slice(0, 80), description: version.description.slice(0, 300), screens };
+  }
+
+  /** Each idea as a picture. One that can't be drawn is left out. */
+  private async ideas(directions: Direction[], signal: AbortSignal) {
+    const drawn: { name: string; description: string; picture: Picture }[] = [];
+    for (const direction of directions.slice(0, 3)) {
+      const { sharp, pictures } = await drawScreens([{ id: 'idea', html: direction.html }], await dressed({ css: direction.css ?? '' }, direction.look), signal)
+        .catch((error: unknown) => { this.log(error); return { sharp: [], pictures: [] }; });
+      const png = sharp[0] ?? pictures[0];
+      if (png) drawn.push({ name: direction.name.slice(0, 80), description: direction.idea.slice(0, 300), picture: await this.picture(png, `${direction.name}: ${direction.idea}`) });
+    }
+    return drawn;
+  }
+
+  /** Takes the agreed draft as the plan, the layout and the design that the build starts from. */
+  private async agreed(id: string) {
+    const { agree } = this.store.get(id).work;
+    if (!agree) return;
+    const session = await this.session(id);
+    session.look(agree.version);
+    const said = [...session.said, ...(agree.changes.length ? [`Agreed: this will be different in the app. ${agree.changes.join(' ')}`] : [])];
+    const approved = await session.submit();
+    await this.keep(id, session);
+    await this.store.change(id, ({ work }) => {
+      const photos = work.said.flatMap((s) => s.photos);
+      work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
+      Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
+      delete work.agree;
+    });
+  }
+
   private async build(id: string, signal: AbortSignal): Promise<boolean> {
+    await this.agreed(id);
     const { versions } = this.options;
     const started = await this.store.change(id, ({ work }) => {
       work.runs++;
@@ -312,7 +489,7 @@ export class Studio {
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
+      start: await this.base(started).then((base) => (work.design ? new Map([...base, ['src/design.css', Buffer.from(work.design)]]) : base)), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
       hasEarlier: project.version !== null, limits: { costUsd: LIMITS.costUsd - work.spentUsd }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
@@ -370,6 +547,11 @@ export class Studio {
       // A restart can come between keeping the version and signing it.
       const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app, { after: project.version });
       const bytes = await readFile(await this.options.sign(kept));
+      if (work.drawn && this.options.designers) {
+        const session = await this.session(id);
+        session.delivered(kept.number, work.drawn);
+        await this.keep(id, session);
+      }
       const fileId = await this.store.putFile(bytes);
       const name = app.manifest.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'app';
       const preview = events.findLast((e) => e.type === 'preview')!;
@@ -442,6 +624,20 @@ export class Studio {
   private log(error: unknown) {
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
+}
+
+const notesOf = (brief: Brief): Note[] => (Object.keys(ABOUT) as Topic[]).flatMap((about) => {
+  const known = brief[about];
+  return known ? [{ about, title: ABOUT[about], text: known.text.slice(0, 300), guess: !!known.guess }] : [];
+});
+
+function proposal(draft: Draft, brief: Brief, changes: string[]): EventBody {
+  const app = plain(draft.app);
+  const guesses = [...app.assumptions, ...notesOf(brief).filter((n) => n.guess).map((n) => `${n.title}: ${n.text}`)];
+  return {
+    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
+    guesses: guesses.slice(0, 8).map((g) => g.slice(0, 300)), changes: changes.slice(0, 10).map((c) => c.slice(0, 200)), choices: PROPOSAL,
+  };
 }
 
 const PREVIEW: Choice[] = [{ id: 'approve', label: 'Approve' }, { id: 'discard', label: 'Discard' }];

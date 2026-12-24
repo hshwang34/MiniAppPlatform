@@ -107,9 +107,20 @@ npm run serve:pi -- --model openai/gpt-6.2-sol
 ```
 
 1. The person describes an app, with photos if they like. Each photo is drawn again, which removes its location and other hidden data.
-2. The agent offers two or three layouts as pictures. A change to an existing app skips this.
-3. The chosen layout is built and checked, and the person sees a preview.
-4. Only after they approve it is the app signed.
+2. A designer asks at most a few questions, offers two or three ideas as pictures, and draws a draft. The person changes it by talking, and can go back to any earlier draft.
+3. When they say they are ready, they see what will be built. Nothing is built before they choose Build it.
+4. The agreed draft is built and checked, and the person sees a preview of the real app.
+5. Only after they approve it is the app signed. A later message draws the next version first, and the app they have stays as it is.
+
+The phone never gets what the AI wrote as markup. The service draws each draft in its own closed browser and sends pictures, plain words and the places of the parts.
+
+The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
+
+To start with a plan and layouts instead, as before the design conversation existed:
+
+```bash
+npm run serve -- --flow plan
+```
 
 Projects are kept until you delete them, with their photos. Stop the service first:
 

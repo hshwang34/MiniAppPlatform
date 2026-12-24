@@ -13,6 +13,8 @@ import { unzipSync } from 'fflate';
 import { demoAgent, prepared } from '../src/agent/demo.ts';
 import { ScriptedAgent } from '../src/agent/scripted.ts';
 import type { CodingAgent } from '../src/agent/types.ts';
+import { pngSize } from '../src/browser/pictures.ts';
+import { scriptedDesigner, type Designers } from '../src/mockup/scripted.ts';
 import { packageVersion } from '../src/deliver.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { describeApp, isMoment } from '../src/manifest.ts';
@@ -50,8 +52,8 @@ const quick = (versions: Versions, compared: (number | null)[]) => async (id: st
   };
 };
 
-interface Setup { real?: boolean; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number }
-async function service(t: TestContext, { real, agent = demoAgent(), folder, sign, heartbeatMs }: Setup = {}) {
+interface Setup { real?: boolean; designers?: Designers; agent?: CodingAgent; folder?: string; sign?: (version: Version) => Promise<string>; heartbeatMs?: number }
+async function service(t: TestContext, { real, designers, agent = demoAgent(), folder, sign, heartbeatMs }: Setup = {}) {
   let stop = async () => {};
   const close = async () => {
     const last = stop;
@@ -69,7 +71,7 @@ async function service(t: TestContext, { real, agent = demoAgent(), folder, sign
   const log = (text: string) => void logs.push(text);
   const studio = new Studio({
     store, versions, agent, model: 'test', instructions: { design: '', build: '' }, template: await template(), log,
-    ...(real ? {} : { checker: quick(versions, compared) }),
+    ...(real ? {} : { checker: quick(versions, compared) }), ...(designers ? { designers } : {}),
     sign: real ? async (version) => packageVersion(versions, version, await signingTools(t)) : sign ?? (async (version) => {
       signed.push(version.number);
       const file = join(home, `package-${version.number}`);
@@ -573,4 +575,135 @@ test('with the real build, checks and signing', async (t) => {
   assert.ok(ready.type === 'ready');
   const file = Buffer.from(await (await fetch(`${s.base}/files/${ready.package.fileId}`, { headers: s.headers })).arrayBuffer());
   assert.ok('hashes.sig' in unzipSync(file) && file.length === ready.package.bytes);
+});
+
+test('Build it starts the real build from the agreed draft, checks it, signs it and hands over the package', async (t) => {
+  const s = await service(t, { real: true, designers: scriptedDesigner });
+  const { projectId: id } = await s.post('projects', { text: 'A list of my books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  const ideas = (await s.until(id, 'layouts', ask.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd1' });
+  const draft = (await s.until(id, 'draft', ideas.id)).at(-1)!;
+  await s.post(`projects/${id}/ready`, {});
+  const proposal = (await s.until(id, 'proposal', draft.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: proposal.id, choice: 'build' });
+  const preview = (await s.until(id, 'preview', proposal.id, 90_000)).at(-1)!;
+  assert.ok(preview.type === 'preview' && preview.pictures[0]!.width >= 360);
+  await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
+  const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
+  assert.ok(ready.type === 'ready');
+  const file = Buffer.from(await (await fetch(`${s.base}/files/${ready.package.fileId}`, { headers: s.headers })).arrayBuffer());
+  const files = unzipSync(file);
+  assert.ok('hashes.sig' in files && file.length === ready.package.bytes && createHash('sha256').update(file).digest('hex') === ready.package.sha256);
+  assert.deepEqual(s.logs, []);
+});
+
+test('the design conversation: a question, ideas, drafts, going back, the check, a build with one decision, and a change to the finished app', async (t) => {
+  const s = await service(t, { designers: scriptedDesigner });
+  const status = await s.get<{ flow: string }>('status');
+  fits('status', status);
+  assert.equal(status.flow, 'design');
+  const { projectId: id } = await s.post('projects', { text: 'A list of my books [problem]' });
+  const asked = await s.until(id, 'ask');
+  assert.equal(types(asked), 'said notes ask');
+  const ask = asked.at(-1)!;
+  assert.ok(ask.type === 'ask' && ask.step === 'designing');
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: ask.choices[0]!.id });
+
+  const offered = await s.until(id, 'layouts', ask.id);
+  assert.equal(types(offered), 'answered notes said layouts');
+  const ideas = offered.at(-1)!;
+  assert.ok(ideas.type === 'layouts' && ideas.step === 'designing' && ideas.layouts.length === 2);
+  await s.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd2' });
+
+  const first = await s.until(id, 'draft', ideas.id);
+  assert.equal(types(first), 'answered notes said draft');
+  const v1 = first.at(-1)!;
+  assert.ok(v1.type === 'draft');
+  assert.deepEqual([v1.version, v1.from, v1.name, v1.screens.map((screen) => screen.id), v1.ideas.length], ['v1', null, 'Add first', ['shelf', 'add'], 2]);
+  const { picture, parts } = v1.screens[0]!;
+  const png = Buffer.from(await (await fetch(`${s.base}/files/${picture.fileId}`, { headers: s.headers })).arrayBuffer());
+  assert.deepEqual([pngSize(png), picture.width, picture.height], [{ width: 824, height: 1830 }, 824, 1830], 'twice as sharp as the phone is wide');
+  const add = parts.find((part) => part.id === 'add-book')!;
+  assert.ok(add.leadsTo === 'add' && add.width > 400 && add.x + add.width <= 824 && add.y + add.height <= 1830, JSON.stringify(add));
+  assert.ok(!JSON.stringify(first).includes('<'), 'no markup reaches the phone');
+  assert.deepEqual([(await s.project(id)).draft, (await s.project(id)).step, s.compared], ['v1', 'designing', []]);
+
+  await s.post(`projects/${id}/messages`, { text: 'Bigger <b>titles</b>', about: { version: 'v1', screen: 'shelf', part: 'title' } });
+  const second = await s.until(id, 'draft', v1.id);
+  assert.equal(types(second), 'said said draft');
+  await s.post(`projects/${id}/messages`, { text: 'No, start again from the first', about: { version: 'v1' } });
+  const third = (await s.until(id, 'draft', second.at(-1)!.id)).at(-1)!;
+  assert.ok(third.type === 'draft');
+  assert.deepEqual([third.version, third.from, (await s.project(id)).draft], ['v3', 'v1', 'v3'], 'a message about an older draft goes on from it');
+  assert.equal((await s.post(`projects/${id}/messages`, { text: 'x', about: { version: 'v9' } }, 400)).error?.code, 'bad_request');
+
+  await s.post(`projects/${id}/ready`, { version: 'v2' });
+  const checked = await s.until(id, 'proposal', third.id);
+  const proposal = checked.at(-1)!;
+  assert.ok(proposal.type === 'proposal');
+  assert.deepEqual([proposal.version, proposal.statements.length, proposal.changes, proposal.guesses.length], ['v2', 3, [], 3]);
+  await s.post(`projects/${id}/choices`, { eventId: proposal.id, choice: 'not-yet' });
+  assert.deepEqual([(await s.project(id)).running, (await s.project(id)).openEventId, s.compared], [false, null, []], 'nothing is built before Build it');
+
+  await s.post(`projects/${id}/ready`, {});
+  const again = (await s.until(id, 'proposal', proposal.id + 1)).at(-1)!;
+  assert.ok(again.type === 'proposal' && again.version === 'v2');
+  await s.post(`projects/${id}/choices`, { eventId: again.id, choice: 'build' });
+  const failed = await s.until(id, 'question', again.id);
+  assert.equal(types(failed), 'answered question', 'a failed check comes as one decision');
+  const question = failed.at(-1)!;
+  assert.ok(question.type === 'question');
+  await s.post(`projects/${id}/choices`, { eventId: question.id, choice: question.choices[0]!.id });
+  const preview = (await s.until(id, 'preview', question.id)).at(-1)!;
+  assert.deepEqual(s.signed, []);
+  await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
+  const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
+  assert.ok(ready.type === 'ready');
+  const made = await s.versions.read(ready.appId, 1);
+  assert.match(made.source.get('src/design.css')!.toString(), /\.page/, 'the build starts with the agreed design');
+
+  await s.post(`projects/${id}/messages`, { text: 'Count the books I read' });
+  const fourth = (await s.until(id, 'draft', ready.id)).at(-1)!;
+  assert.ok(fourth.type === 'draft' && fourth.version === 'v4' && fourth.step === 'designing');
+  assert.deepEqual([(await s.project(id)).version, (await s.project(id)).step], [1, 'designing'], 'the finished app stays while its next version is drawn');
+  await s.post(`projects/${id}/ready`, {});
+  const change = (await s.until(id, 'proposal', fourth.id)).at(-1)!;
+  assert.ok(change.type === 'proposal' && change.changes.length === 1);
+  await s.post(`projects/${id}/choices`, { eventId: change.id, choice: 'build' });
+  const next = (await s.until(id, 'preview', change.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: next.id, choice: 'approve' });
+  await s.until(id, 'ready', next.id);
+  assert.deepEqual([(await s.project(id)).version, s.signed, s.logs], [2, [1, 2], []]);
+  await s.post(`projects/${id}/ready`, { version: 'v1' }, 202);
+
+  const plain = await service(t);
+  assert.equal((await plain.get<{ flow: string }>('status')).flow, 'plan');
+  const { projectId: other } = await plain.post('projects', { text: 'A list of my books' });
+  await plain.until(other, 'layouts');
+  assert.equal((await plain.post(`projects/${other}/ready`, {}, 400)).error?.code, 'bad_request');
+});
+
+test('the conversation goes on after a restart, and can be cancelled while the designer works', async (t) => {
+  const folder = await tempFolder(t);
+  const s = await service(t, { designers: scriptedDesigner, folder });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  const ideas = (await s.until(id, 'layouts', ask.id)).at(-1)!;
+  await s.close();
+
+  const later = await service(t, { designers: scriptedDesigner, folder });
+  await later.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd1' });
+  const draft = (await later.until(id, 'draft', ideas.id)).at(-1)!;
+  assert.ok(draft.type === 'draft' && draft.version === 'v1' && draft.name === 'List first', 'it did not start over');
+  await later.post(`projects/${id}/messages`, { text: 'Another one' });
+  await later.post(`projects/${id}/cancel`, {});
+  const stopped = (await later.until(id, 'stopped', draft.id)).at(-1)!;
+  assert.ok(stopped.type === 'stopped' && stopped.reason === 'cancelled');
+  await later.post(`projects/${id}/messages`, { text: 'Go on' });
+  const after = (await later.until(id, 'draft', stopped.id)).at(-1)!;
+  assert.ok(after.type === 'draft' && after.from === 'v1');
+  assert.deepEqual(later.logs, []);
 });
