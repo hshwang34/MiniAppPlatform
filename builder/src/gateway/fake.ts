@@ -148,6 +148,10 @@ export class Session {
   readonly refusals: Refusal[] = [];
   /** How often the page asked for saved data. */
   reads = 0;
+  /** Everything this page saved, changed or deleted itself, in order. */
+  readonly own: Change[] = [];
+  /** For the checks: the next saves are refused, as when the phone has no room left. */
+  failSaves = false;
   /** Sends the page a message it did not ask for. Set by whoever shows the page. */
   push?: (text: string) => void;
 
@@ -252,7 +256,9 @@ export class Session {
   }
 
   private change(change: Change): JsonObject {
+    if (this.failSaves) refuse('LIMIT_REACHED', 'There is no room left on this phone to save that.');
     this.handle!(change);
+    this.own.push(change);
     if (!change.after) return { id: change.id, type: change.type };
     const old = change.kind === 'update' ? this.gateway.record(change.id) : undefined;
     return { id: change.id, type: change.type, version: (change.expectedVersion ?? 0) + 1, createdAt: old?.createdAt ?? change.createdAt!, data: change.after };
