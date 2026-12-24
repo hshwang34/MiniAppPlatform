@@ -197,6 +197,10 @@ class Agent(
         var stuck = false
         var hinted = false
         var offered = false
+        // Every sentence tells something, or at least one does.
+        val sentences = said.split(sentenceEnd).filter { it.isNotBlank() }
+        val tells = sentences.none { asks.containsMatchIn(it) }
+        val tellsToo = sentences.any { !asks.containsMatchIn(it) }
         fun corrections() = refusals.size - if (stuck) 1 else 0
         // Whatever goes wrong later, the person hears about what was saved.
         fun outcome(ending: Ending, text: String, about: Asked? = null, after: String? = null) = Outcome(
@@ -233,6 +237,8 @@ class Agent(
         try { while (rounds < maxRounds) {
             rounds++
             val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
+                // The item is found and only the change is missing, so there is nothing else to do.
+                .filter { tool -> !offered || tool.changes && next.any { it.appName == tool.appName } }
             var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck))
             // Also when it makes up another search after the whole app was looked through.
             fun again(call: Call) = call.tool in finished || finished.isNotEmpty() && open.none { it.isSearch() || it.name == call.tool } &&
@@ -244,7 +250,7 @@ class Agent(
                 continue
             }
             val now = Situation(said, talk.toList(), open, saidDates)
-            val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && '?' in reply.text }?.lookBeforeAsking(now)
+            val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && ('?' in reply.text || tells) }?.lookBeforeAsking(now)
                 else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
             if (looked != null) {
                 use(looked)
@@ -292,12 +298,14 @@ class Agent(
                     if (corrections() > maxCorrections) return end(Ending.GAVE_UP)
                     continue
                 }
-                // "Her tooth fell out" was told, the tooth was found, and the model offers to change it instead of doing it.
+                // "Her tooth fell out" was told and the tooth was found, but the model only talks about it or offers to change it.
                 val canChange = next.any { tool -> tool.changes && open.any { it.name == tool.name } }
-                if (!offered && saved.isEmpty() && canChange && '?' in reply.text && !asks.containsMatchIn(said)) {
+                if (!offered && saved.isEmpty() && canChange && (tells || tellsToo && offers.containsMatchIn(reply.text))) {
                     offered = true
                     think = true
-                    correction = DO_IT
+                    val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
+                    val meant = found.singleOrNull() ?: now.closest(found, next.map { it.appName }.distinct().joinToString(" ")).singleOrNull()
+                    correction = listOfNotNull(DO_IT, meant?.let { "It is probably ${it.inShort()}." }).joinToString(" ")
                     continue
                 }
                 // The first part is saved, and the model says that the other one didn't work.
@@ -407,6 +415,9 @@ class Agent(
             """\?|^\W*(who|what|when|where|which|why|how|is|are|was|were|do|does|did|have|has|show|tell|list|find|look)\b""",
             RegexOption.IGNORE_CASE,
         )
+        val sentenceEnd = Regex("""(?<=[.!?;])\s+""")
+        /** The model says that it could do it. */
+        val offers = Regex("""\?|\b(let me know|if you('d| would)? (like|want)|I can|I could)\b""", RegexOption.IGNORE_CASE)
         const val DO_IT = "The person told you this so that it is saved. If it is about one of the items you found, change that item now. " +
             "Ask only if you can't tell which item it is."
         const val NOT_SAVED = "Nothing was saved or changed yet. Call the tool that does it, or say what is missing."

@@ -123,6 +123,9 @@ object Checks {
     /** The person speaks of something that is there already. English so far, like the numbers. */
     internal val changing: Regex = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""", RegexOption.IGNORE_CASE)
 
+    /** The person gives something a new name. */
+    private fun naming(said: String) = Regex("""\b(renam|call|name|title|spell)""", RegexOption.IGNORE_CASE).containsMatchIn(said)
+
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
         val id = call.values["_id"] ?: return@Check Checked.Fine(call)
@@ -134,7 +137,14 @@ object Checks {
         val title = situation.tools.find { it.name == call.tool }?.inputs?.titleField()
         val called = title?.let { item[it] }?.text()?.words().orEmpty()
         val naming = given.filter { (name, value) -> name != title && value.text()?.words().orEmpty().let { it.isNotEmpty() && it == called } }.keys
-        val same = if ((equal + naming).size < given.size) equal + naming else equal
+        // "The dripping tap is waiting, they order a part" gives no new name. The model wrote more into the name that was said.
+        val longer = title?.let { given[it] }?.text()?.takeIf { new ->
+            val words = situation.said.words()
+            called.isNotEmpty() && words.containsAll(called) && new.words().containsAll(called) &&
+                !situation.said.contains(new, ignoreCase = true) && !naming(situation.said)
+        }?.let { setOf(title) }.orEmpty()
+        val extra = equal + naming + longer
+        val same = if (extra.size < given.size) extra else equal
         if (same.size == given.size) Checked.Wrong("These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(200)}\"")
         else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same or only names the item" })
     }

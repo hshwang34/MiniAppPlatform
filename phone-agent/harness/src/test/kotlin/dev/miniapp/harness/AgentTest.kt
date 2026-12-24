@@ -62,6 +62,21 @@ class AgentTest {
         assertEquals(offer.text, finding(search, offer).answer("How long was the walk").text)
     }
 
+    @Test fun `talking about the found item is not enough when the person told something new`() = runTest {
+        val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
+        assertEquals(Ending.CHANGED, finding(search, talks, toSix).answer("It was 6 km in the end").ending)
+        // Then there is only the change left to do.
+        assertTrue(requests.last().tools.all { it.changes })
+        requests.clear(); ran.clear()
+        assertEquals(talks.text, finding(search, talks).answer("How long was it?").text)
+        requests.clear(); ran.clear()
+        // A question with something told beside it: only when the model offers it.
+        assertEquals(talks.text, finding(search, talks).answer("Why is it 5 km? It was 6").text)
+        requests.clear(); ran.clear()
+        val offers = ModelReply("It says 5 km. Let me know if I should make it 6.", emptyList())
+        assertEquals(Ending.CHANGED, finding(search, offers, toSix).answer("Why is it 5 km? It was 6").ending)
+    }
+
     @Test fun `saved items are looked up before a question that came from thinking`() = runTest {
         val looked = Looked(search.calls.single(), Ran.Done(json(found), next = listOf(changeWalk)))
         // Nobody said 9, so this quick answer can't be used.

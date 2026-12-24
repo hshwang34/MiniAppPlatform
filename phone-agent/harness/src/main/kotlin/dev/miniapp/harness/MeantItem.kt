@@ -78,12 +78,38 @@ internal object MeantItem : Check {
             else Checked.Ask("I'm not sure that is saved. Do you mean one of these: ${shown.take(4).describe()}?")
         }
         val best = fits.values.max()
-        val equal = fits.filterValues { it == best }.keys
-        if (fits.getValue(item) < best) {
+        val equal = situation.narrowed(fits.filterValues { it == best }.keys, call)
+        if (item !in equal) {
             return if (equal.size == 1 || picked) Checked.Wrong("Another item fits better what the person said. Compare the items again.")
             else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
         }
         return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+    }
+
+    /**
+     * Items that fit equally well. "Ida's party" is the one that is called Ida, and not the one where she is a guest.
+     * And "last night" is the latest of two nights, because some apps count the evening and others the morning.
+     */
+    private fun Situation.narrowed(equal: Set<JsonObject>, call: Call): Set<JsonObject> {
+        if (equal.size < 2) return equal
+        val field = titleOf(call)
+        val words = said.words()
+        val called = equal.filter { item ->
+            val title = (item[field] as? JsonPrimitive)?.content?.words().orEmpty()
+            title.isNotEmpty() && title.all { part -> words.any { it.isLike(part) } }
+        }.ifEmpty { equal }
+        val night = dates.find { it.words.equals("last night", ignoreCase = true) && it.words in said } ?: return called.toSet()
+        fun JsonObject.night() = values.filterIsInstance<JsonPrimitive>().filter { it.isString }.mapNotNull { it.content.toDay() }
+            .filter { day -> night.options.any { day in it } }.maxOrNull()
+        val latest = called.mapNotNull { it.night() }.maxOrNull() ?: return called.toSet()
+        return called.filter { it.night() == latest }.toSet()
+    }
+
+    /** A delete tool takes only the id, so the title comes from the other tools for this kind of item. */
+    private fun Situation.titleOf(call: Call): String? {
+        val app = call.tool.substringBefore('/')
+        return tools.filter { it.name.substringBefore('/') == app && it.name.kind() == call.tool.kind() }
+            .firstNotNullOfOrNull { it.inputs.titleField() }?.removeSuffix("-contains")
     }
 
     private fun Call.asked() = Asked(tool, values.getValue("_id"))
@@ -121,10 +147,7 @@ internal object MeantItem : Check {
 
     /** At least half of its title was said, or two other things about it. */
     private fun Situation.named(item: JsonObject, call: Call): Boolean {
-        // A delete tool takes only the id, so the title comes from the other tools for this kind of item.
-        val app = call.tool.substringBefore('/')
-        val field = tools.filter { it.name.substringBefore('/') == app && it.name.kind() == call.tool.kind() }
-            .firstNotNullOfOrNull { it.inputs.titleField() }?.removeSuffix("-contains")
+        val field = titleOf(call)
         val title = (item[field] as? JsonPrimitive)?.content?.words().orEmpty()
         val words = said.words()
         return title.isNotEmpty() && title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2

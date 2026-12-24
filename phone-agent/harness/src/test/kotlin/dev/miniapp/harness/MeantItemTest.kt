@@ -60,6 +60,40 @@ class MeantItemTest {
         assertTrue(MeantItem.check(call, Situation(said, talk, emptyList(), emptyList())) is Checked.Fine)
     }
 
+    private fun among(said: String, id: String, items: String, title: String): Checked {
+        val tool = AgentTool("list/change-thing", "List", "", json("""{"properties": {"$title": {"type": "string"}}}"""), changes = true)
+        val shown = Turn.Used(Call("list/find-thing", json("{}")), json("""{"items": [$items]}"""))
+        return MeantItem.check(Call(tool.name, json("""{"_id": "$id", "_version": 1}""")),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(tool), dates.find(said)))
+    }
+
+    @Test fun `the item that is called so comes before one that only mentions the name`() {
+        val parties = """{"_id": "a", "_version": 1, "for": "Theo", "guests": ["Jonas", "Ida"]},
+            {"_id": "b", "_version": 1, "for": "Ida", "guests": ["Jonas", "Theo"]}"""
+        assertTrue(among("Jonas isn't coming to Ida's party", "b", parties, "for") is Checked.Fine)
+        assertTrue(among("Jonas isn't coming to Ida's party", "a", parties, "for") is Checked.Wrong)
+        // Both are called by what was said, so only the person knows.
+        assertTrue(among("Ida and Theo changed places", "b", parties, "for") is Checked.Ask)
+    }
+
+    @Test fun `last night is the latest of two nights`() {
+        val nights = """{"_id": "a", "_version": 1, "woke": "2025-03-12"}, {"_id": "b", "_version": 1, "woke": "2025-03-11"}"""
+        assertTrue(among("Last night was five hours", "a", nights, "note") is Checked.Fine)
+        assertTrue(among("Last night was five hours", "b", nights, "note") is Checked.Wrong)
+    }
+
+    @Test fun `a name that the model made longer stays as it was`() {
+        val tool = AgentTool("list/change-job", "List", "", json("""{"properties": {"what": {"type": "string"}, "state": {"type": "string"}}}"""), changes = true)
+        val shown = Turn.Used(Call("list/find-job", json("{}")), json("""{"items": [{"_id": "a", "_version": 1, "what": "dripping tap", "state": "open"}]}"""))
+        fun values(said: String, what: String) = (Checks.onlyNew.check(
+            Call(tool.name, json("""{"_id": "a", "_version": 1, "what": "$what", "state": "waiting"}""")),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(tool), emptyList())) as Checked.Fine).call.values
+        assertFalse("what" in values("The dripping tap is waiting, they order a part", "order part for dripping tap"))
+        // Said in these words, or a new name was given.
+        assertTrue("what" in values("It is the dripping tap upstairs, and waiting", "dripping tap upstairs"))
+        assertTrue("what" in values("Rename the dripping tap, add kitchen, and it waits", "kitchen dripping tap"))
+    }
+
     @Test fun `more than one of a thing is still that thing, and short numbers count`() {
         assertTrue(check("The ferns in the kitchen are dry", "a") is Checked.Fine)
         val sizes = Turn.Used(Call("army/find-brush", json("{}")), json("""{"items": [
