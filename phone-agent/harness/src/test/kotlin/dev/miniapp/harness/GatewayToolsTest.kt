@@ -30,7 +30,8 @@ class GatewayToolsTest {
     private val gateway = Gateway(store, FakeFiles(), { throw AssertionError("The app's code ran") }, clock)
     private var locked = false
     private val shown = mutableListOf<Pair<String, List<SavedChanges>>>()
-    private val tools = GatewayTools(gateway, { !locked }) { request, changes -> shown += request to changes }
+    private val takenBack = mutableListOf<SavedChanges>()
+    private val tools = GatewayTools(gateway, { !locked }, { takenBack += it }) { request, changes -> shown += request to changes }
     private val requests = mutableListOf<ModelRequest>()
 
     private suspend fun install(id: String = "dev.miniapp.walks", name: String = "Walks", access: AssistantAccess = AssistantAccess(true, true)) =
@@ -186,6 +187,8 @@ class GatewayToolsTest {
         talk.say("Walked 5 km at the lake")
         val outcome = talk.say("No, take that out again")
         assertEquals("Taken back: Added Walk “Lake” to Walks.", outcome.text)
+        assertEquals("not shown as saved", listOf("Added Walk “Lake” to Walks"), takenBack.map { it.inWords() })
+        assertFalse(outcome.requestId in shown.map { it.first })
         // The person sees the name, the model doesn't.
         assertEquals("true", outcome.ran.single().result!!.getValue(Conversation.TAKEN_BACK).toString())
         assertEquals(listOf(json("""{"place": "Hill", "km": 3}""")), saved())

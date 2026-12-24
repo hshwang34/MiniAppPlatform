@@ -27,11 +27,13 @@ import kotlinx.serialization.json.jsonObject
  * saving and undoing, and decides again on every call.
  *
  * @param mayChange false on a locked phone, because nobody could see what was changed.
+ * @param showUndone tells the person what the assistant took back. That has no Undo.
  * @param show tells the person at once what a request has changed so far, with Undo.
  */
 class GatewayTools(
     private val gateway: Gateway,
     private val mayChange: () -> Boolean,
+    private val showUndone: suspend (changes: List<SavedChanges>) -> Unit = {},
     private val show: suspend (requestId: String, changes: List<SavedChanges>) -> Unit,
 ) : ToolRunner {
     /** The short name of each app, by its id. Once given it stays, so a call can't reach another app after an update. */
@@ -295,7 +297,7 @@ class GatewayTools(
 
     private suspend fun undo(requestId: String): Ran = withContext(NonCancellable) {
         val undone = gateway.undoLastRequest(during = requestId)
-        show(requestId, undone)
+        showUndone(undone)
         val words = undone.map { it to gateway.assistantAccess(it.appId).read }
             .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
         // The names of saved items are only for the person: an undo can reach any app, and saved text can say anything.
