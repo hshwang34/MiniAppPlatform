@@ -72,7 +72,7 @@ import dev.miniapp.design.Support
 
 /** Who can get an app. */
 enum class Reach(val line: String) {
-    ONLY_YOU("Only you"), LINK("Anyone with the link"), CHECKING("Being checked for Discover"), DISCOVER("In Discover"),
+    ONLY_YOU("Only you"), LINK("Anyone with the link"), CHECKING("Being checked"), DISCOVER("In the Playground"),
 }
 
 /** @param week how often something happened on each of the last seven days. */
@@ -286,9 +286,14 @@ fun FixScreen(title: String, why: String, onBack: () -> Unit, onSend: () -> Unit
 }
 
 /** @param name the name others see, or empty if the person has not chosen one. */
-data class ShareState(val app: String, val reach: Reach, val name: String, val done: Boolean)
+data class ShareState(val app: String, val reach: Reach, val name: String, val done: Boolean, val lead: String? = null)
 
-class ShareActions(val back: () -> Unit, val send: (Reach, String) -> Unit)
+class ShareActions(
+    val back: () -> Unit, val done: () -> Unit = back,
+    /** Goes on without sharing. Only where the person didn't ask to share. */
+    val keep: (() -> Unit)? = null,
+    val send: (Reach, String) -> Unit,
+)
 
 /** What goes and what stays is always on the screen before anything is shared. */
 @Composable
@@ -299,23 +304,27 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
     Frame(
         "Share ${state.app}", actions.back,
         bottom = {
-            if (state.done) MainButton("Done", actions.back)
-            else MainButton(if (reach == Reach.LINK) "Create a link" else "Send it to Discover", { actions.send(reach, name.trim()) }, enabled = !needsName || name.isNotBlank())
+            if (state.done) MainButton("Done", actions.done)
+            else {
+                MainButton(if (reach == Reach.LINK) "Create a link" else "Put it in the Playground", { actions.send(reach, name.trim()) }, enabled = !needsName || name.isNotBlank())
+                actions.keep?.let { QuietButton("Keep it to myself", it, Modifier.padding(top = Space.S.dp)) }
+            }
         },
     ) {
         Scrolling {
-            Picture(Modifier.height(180.dp), art)
+            if (!state.done) state.lead?.let { Heading(it, Modifier.padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge) }
+            Picture(Modifier.height(if (state.lead == null) 180.dp else 120.dp), art)
             if (state.done) {
                 Heading(if (reach == Reach.LINK) "Your link is ready" else "We're checking it now", Modifier.padding(top = Space.XL.dp).semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineLarge)
                 Text(
-                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy." else "We look for anything unsafe or misleading. You'll see it in Discover when that's done.",
+                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy." else "We look for anything unsafe or misleading. You'll see it in the Playground when that's done.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 return@Scrolling
             }
             Column(Modifier.padding(top = Space.L.dp).selectableGroup(), Arrangement.spacedBy(Space.S.dp)) {
                 Option("A link", "For friends. Only people who have it can find the app.", reach == Reach.LINK) { reach = Reach.LINK }
-                Option("Discover", "For everyone. We check it first.", reach == Reach.DISCOVER) { reach = Reach.DISCOVER }
+                Option("The Playground", "For everyone. We check it first.", reach == Reach.DISCOVER) { reach = Reach.DISCOVER }
             }
             AnimatedVisibility(needsName) {
                 Column(Modifier.padding(top = Space.L.dp)) {
@@ -324,6 +333,7 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
                     Surface(Modifier.padding(top = Space.S.dp).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainer) {
                         BasicTextField(name, { name = it }, Modifier.padding(Space.L.dp).semantics { contentDescription = "The name others see" }, textStyle = style, singleLine = true, cursorBrush = SolidColor(style.color))
                     }
+                    Support("This makes your account, so people know who made it.", Modifier.padding(top = Space.S.dp))
                 }
             }
             Goes("Goes with it", if (reach == Reach.DISCOVER) "The app, and the name you go by." else "The app.")

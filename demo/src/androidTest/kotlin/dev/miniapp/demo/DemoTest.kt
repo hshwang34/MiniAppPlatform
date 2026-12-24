@@ -51,7 +51,7 @@ class DemoTest {
     }
 
     @Test fun eachPlaceOpensAndBackLeadsHome() {
-        for ((name, screen) in listOf("Discover" to Screen.Discover, "Make" to Screen.Make, "You" to Screen.You)) {
+        for ((name, screen) in listOf("Playground" to Screen.Discover, "Make" to Screen.Make, "You" to Screen.You)) {
             tap(name)
             rule.runOnIdle { assertEquals(screen, demo.screen); assertEquals(2, demo.stack.size) }
         }
@@ -182,9 +182,9 @@ class DemoTest {
         rule.runOnUiThread { demo.go(Screen.Care("moon")) }
         waitFor("Share it"); tap("Share it")
         waitFor("Everything you saved in it.")
-        rule.onNode(hasText("Discover", substring = false)).performClick()
+        tap("The Playground")
         rule.runOnIdle { assertEquals(Reach.ONLY_YOU, demo.made.first { it.id == "moon" }.reach) }
-        tap("Send it to Discover")
+        tap("Put it in the Playground")
         rule.runOnIdle { assertEquals(Reach.CHECKING, demo.made.first { it.id == "moon" }.reach); assertFalse(demo.found().any { it.id == "moon" }) }
         rule.waitUntil(15_000) { demo.made.first { it.id == "moon" }.reach == Reach.DISCOVER }
         rule.runOnIdle { assertTrue(demo.found().any { it.id == "moon" }) }
@@ -207,7 +207,7 @@ class DemoTest {
 
     @Test fun aNewPersonFindsAWayInFromEveryPlace() {
         rule.runOnUiThread { demo.empty() }
-        waitFor("Look around")
+        waitFor("Look around"); tap("Skip"); waitFor("Nothing here yet")
         tap("You"); waitFor("Make your first app")
         tap("Make"); waitFor("What do you want to make?")
     }

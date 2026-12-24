@@ -46,6 +46,11 @@ sealed interface Screen {
     data class Share(val app: String) : Screen
     data object MakerPage : Screen
     data object History : Screen
+    /** The gallery that a new person sees first. The three after it belong to the first launch too. */
+    data object First : Screen
+    data class Try(val app: String) : Screen
+    data class Use(val app: String) : Screen
+    data class Ask(val app: String) : Screen
 }
 
 val MOODS = listOf("Great", "Good", "Okay", "Low", "Rough")
@@ -86,6 +91,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     val screen get() = stack.last()
 
     var home by mutableStateOf(HomeState(emptyList()))
+    /** Null once the first launch is over. */
+    var first by mutableStateOf<FirstLaunch?>(null)
     /** The mood of the sample day, or null while it is not set. */
     var today by mutableStateOf<Int?>(null)
     /** What the last change replaced. */
@@ -138,7 +145,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     private fun clear() {
         listOf(talking, checking, showing).forEach { it?.cancel() }
         work.values.forEach { it.cancel() }; work.clear(); sent.clear()
-        stack.clear(); stack.add(Screen.Home)
+        stack.clear(); stack.add(Screen.Home); first = null
         today = null; marks.clear(); designs.clear(); names.clear(); made = emptyList(); versions.clear(); earlier.clear(); needs = emptyList(); myName = ""
         idea = ChatState(); theme = null; projects.clear(); remix = null; mix = Mix(LIFE, "sound"); shared = false; query = ""; filter = 0
         canRead.clear(); canChange.clear(); assistant = null; notice = null; history.clear(); steps.clear()
@@ -156,7 +163,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         names["moon"] = "Moon Tonight"; designs["moon"] = Design(Glyph.MOON)
         designs["pets"] = Design(Glyph.PET, scale = 0.62f)
         made = listOf(MadeApp("pets", "Hungry Pets", Reach.DISCOVER, 396, 6), MadeApp("water", "Water Today", Reach.LINK, 16, 3), MadeApp("moon", "Moon Tonight", Reach.ONLY_YOU, 0, 1))
-        versions["pets"] = listOf(Triple(6, "Pets you fed fade out", "2 days ago"), Triple(5, "Room for six pets", "Last week"), Triple(4, "Shared in Discover", "3 weeks ago"))
+        versions["pets"] = listOf(Triple(6, "Pets you fed fade out", "2 days ago"), Triple(5, "Room for six pets", "Last week"), Triple(4, "Shared in the Playground", "3 weeks ago"))
         versions["water"] = listOf(Triple(3, "Six glasses, not eight", "Yesterday"), Triple(2, "A new color", "Yesterday"))
         versions["moon"] = listOf(Triple(1, "First version", "Today"))
         earlier["pets" to 5] = Design(Glyph.PET, scale = 0.62f, paint = 1, ground = 1); earlier["pets" to 4] = Design(Glyph.PET, Form.ONE)
@@ -175,7 +182,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     }
 
     /** A person who has just arrived. */
-    fun empty() { clear(); home = HomeState(emptyList()) }
+    fun empty() { clear(); home = HomeState(emptyList(), invite = true); first = FirstLaunch(this, scope); stack.add(Screen.First) }
 
     fun everyState() {
         fill()
@@ -185,7 +192,13 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     }
 
     fun go(next: Screen) { if (screen != next) stack.add(next) }
-    fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun back() {
+        if (screen == Screen.First) first?.let { return it.back() }
+        if (stack.size > 1) stack.removeAt(stack.lastIndex)
+        if (screen == Screen.Home) first?.finish()
+    }
+    /** Opens a screen with only the homepage behind it. */
+    fun startAt(next: Screen) { goHome(); go(next) }
     fun goHome() { while (stack.size > 1) stack.removeAt(stack.lastIndex) }
 
     /** Counts taps on the place that is already open. Each one starts it again from the top. */
@@ -239,7 +252,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun ask(text: String) { requests = listOf(Request(requests.size + 10, text.trim(), ME, 0, byYou = true)) + requests }
 
     private fun tile(id: String, wide: Boolean = false) = HomeTile(id, nameOf(id), lineOf(id), wide)
-    private fun lineOf(id: String) = when (id) {
+    fun lineOf(id: String) = when (id) {
         LIFE -> today?.let { "Today, ${MOODS[it].lowercase()}" } ?: "How was today?"
         "days" -> "Lisbon, 3 January"
         "closet" -> "Coat weather"
@@ -309,7 +322,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         if (projects[id]?.thinking != true) return
         work[id]?.cancel()
         idea = idea.copy(typed = idea.typed.ifEmpty { last.text }, photo = idea.photo ?: last.photo)
-        if (last.before != null) projects[id] = last.before else { back(); scope.launch { delay(600); projects.remove(id) } }
+        if (last.before != null) projects[id] = last.before else { back(); first?.stopped(); scope.launch { delay(600); projects.remove(id) } }
     }
 
     private fun edit(id: String, change: (Project) -> Project) { projects[id]?.let { projects[id] = change(it) } }
@@ -339,11 +352,11 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     private fun fresh() = "made${++count}"
 
     /** Draws a first version while the first question is on its way. */
-    fun start(text: String, photo: ImageBitmap? = null) {
-        val glyph = glyphFor(text)
+    fun start(text: String, photo: ImageBitmap? = null, name: String? = null, about: Glyph? = null): String {
+        val glyph = about ?: glyphFor(text)
         val first = colored(Design(glyph ?: Glyph.DAY, inked = false, scale = if (glyph == null) 0f else 1f), photo)
         val id = fresh()
-        projects[id] = Project(id, if (glyph == null) "New app" else own(glyph.app), listOf(first), lines = listOf(ChatLine(text, true, photo = photo)))
+        projects[id] = Project(id, if (glyph == null) "New app" else own(name ?: glyph.app), listOf(first), lines = listOf(ChatLine(text, true, photo = photo)))
         theme = null
         go(Screen.Work(id))
         sent[id] = Sent(null, text, photo)
@@ -353,6 +366,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
             else it.copy(step = -1, answers = listOf(Glyph.DAY, Glyph.DOOR, Glyph.PERSON, Glyph.PLANT, Glyph.SHIRT).map { g -> KINDS.getValue(g) to first.copy(glyph = g, form = g.form, scale = 1f) })
                 .theirs(colors + "What will you keep in it? Pick the closest one, and we'll make it yours.")
         }
+        return id
     }
     private fun Project.askForm(question: String): Project {
         val own = design.glyph.form
@@ -540,6 +554,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
             made = made + MadeApp(app, project.name, Reach.ONLY_YOU, 0, 1)
             versions[app] = listOf(Triple(1, "First version", "Just now"))
             update(app) { HomeTile(app, project.name, "New") }
+            if (made.size > 1) home = home.copy(invite = false)
         } else newVersion(app, "Changed by you")
         feel()
         if (screen == Screen.Work(id)) edit(id) { it.copy(ready = true, done = null) } else {
@@ -553,9 +568,17 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         val app = projects[id]?.target ?: id
         goHome()
         home = home.copy(show = app)
-        scope.launch { delay(600); projects.remove(id) }
+        forget(id)
     }
-    fun leave(id: String) { val over = projects[id]?.ready == true; back(); if (over) scope.launch { delay(600); projects.remove(id) } }
+    /** A project that is done goes away once its screen has left. */
+    fun forget(id: String) { scope.launch { delay(600); projects.remove(id) } }
+    fun leave(id: String) {
+        val project = projects[id]
+        // There is nothing to go back to once the first app is being built.
+        first?.let { if (project?.target == null && (project?.ready == true || project?.done != null)) return it.finish() }
+        back()
+        if (project?.ready == true) forget(id)
+    }
 
     private fun newVersion(id: String, what: String) {
         val number = (made.firstOrNull { it.id == id }?.version ?: 0) + 1
@@ -658,8 +681,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
         feel()
         reach(id, if (reach == Reach.LINK) Reach.LINK else Reach.CHECKING)
         if (reach == Reach.DISCOVER) scope.launch {
-            delay(6_000)
-            if (made.any { it.id == id && it.reach == Reach.CHECKING }) { reach(id, Reach.DISCOVER); show(Notice("${nameOf(id)} is in Discover", "Anyone can find it now", canUndo = false), 5_000) }
+            delay(if (first != null) 3_500 else 6_000)
+            if (made.any { it.id == id && it.reach == Reach.CHECKING }) { reach(id, Reach.DISCOVER); show(Notice("${nameOf(id)} is in the Playground", "Anyone can find it now", canUndo = false), 5_000) }
         }
     }
     fun reach(id: String, reach: Reach) { made = made.map { if (it.id == id) it.copy(reach = reach) else it } }
@@ -707,7 +730,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
             delay(400)
             val has = home.tiles.orEmpty().any { it.id == LIFE }
             assistant = when {
-                !has -> AssistantState(SPOKEN, true, "You don't have an app for that yet", "Life in Pixels keeps a color for every day. You can find it in Discover.")
+                !has -> AssistantState(SPOKEN, true, "You don't have an app for that yet", "Life in Pixels keeps a color for every day. You can find it in the Playground.")
                 canChange[LIFE] != true -> AssistantState(SPOKEN, true, "I can't change Life in Pixels", "The assistant can't make changes there. You can turn that on and ask again.", needsAccess = true)
                 else -> AssistantState(SPOKEN, true, "Today is good, with your note")
             }
@@ -725,6 +748,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun closeAssistant() { talking?.cancel(); assistant = null }
 
     private fun show(next: Notice, millis: Long) {
+        // The first launch says these things itself.
+        if (first != null) return
         showing?.cancel()
         notice = next
         showing = scope.launch {
@@ -754,4 +779,6 @@ fun lookOf(form: Form) = LOOKS.getValue(form)
 private val KINDS = mapOf(Glyph.DAY to "My days", Glyph.DOOR to "Places", Glyph.PERSON to "People", Glyph.PLANT to "Plants", Glyph.SHIRT to "My things")
 private const val SAY_IDEA = "Tell me which of my plants needs water today."
 private val COMMON = setOf("app", "that", "the", "for", "and", "with", "who", "which", "something", "make", "tells", "tell", "helps", "help", "our", "your")
+/** What is new to someone who has never had an app of their own. */
+val FACTS = listOf("Change it whenever you like. Just say what.", "You can always go back to an earlier version.", "What you save in it stays on this phone.")
 val CHECKS = listOf("Drawing your app", "Remembering what you save", "Making it easy to tap", "Making text easy to read", "Trying it with the assistant")

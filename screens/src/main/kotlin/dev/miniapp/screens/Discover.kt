@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -72,8 +74,8 @@ class DiscoverActions(
 )
 
 @Composable
-fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Composable (String) -> Unit, art: @Composable (String) -> Unit) = Frame("Discover", bar = true) {
-    SearchBox(state.query, actions.search)
+fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Composable (String) -> Unit, art: @Composable (String) -> Unit) = Frame("Playground", bar = true) {
+    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
     if (state.query.isNotBlank()) return@Frame Found(state, actions, art)
     Scrolling {
         Picture(Modifier.height(230.dp)) { play(state.hero.id) }
@@ -134,24 +136,28 @@ private fun androidx.compose.foundation.layout.ColumnScope.Found(state: Discover
     Text(if (state.apps.isEmpty()) "You could be the first." else "Not quite it?", Modifier.padding(top = Space.S.dp, bottom = Space.M.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     MainButton("Make it", { actions.make(state.query) })
     if (!asked) QuietButton("Ask someone to make it", { asked = true; actions.ask(state.query) }, Modifier.padding(top = Space.S.dp))
-    AnimatedVisibility(asked) { Text("Your idea is in Discover now. You'll hear when someone makes it.", Modifier.padding(top = Space.M.dp)) }
+    AnimatedVisibility(asked) { Text("Your idea is in the Playground now. You'll hear when someone makes it.", Modifier.padding(top = Space.M.dp)) }
 }
 
 @Composable
-private fun SearchBox(text: String, onType: (String) -> Unit) {
+internal fun SearchBox(
+    text: String, onType: (String) -> Unit, modifier: Modifier = Modifier, hint: String = "Find or describe an app",
+    color: Color = LocalPlatformColors.current.sheet, onGo: (() -> Unit)? = null,
+) {
     val colors = LocalPlatformColors.current
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
-    Surface(Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp).fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = colors.sheet) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
         Row(Modifier.heightIn(min = 52.dp).padding(start = Space.L.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = colors.inkSoft)
             Box(Modifier.weight(1f).padding(horizontal = Space.M.dp, vertical = Space.S.dp)) {
-                if (text.isEmpty()) Text("Find or describe an app", style = style, color = colors.inkSoft)
+                if (text.isEmpty()) Text(hint, style = style, color = colors.inkSoft)
                 BasicTextField(
-                    text, onType, Modifier.fillMaxWidth().semantics { contentDescription = "Find or describe an app" },
+                    text, onType, Modifier.fillMaxWidth().semantics { contentDescription = hint },
                     textStyle = style, cursorBrush = SolidColor(colors.ink), singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onGo?.invoke() ?: defaultKeyboardAction(ImeAction.Search) }),
                 )
             }
-            if (text.isNotEmpty()) IconAction(R.drawable.ic_close, "Clear") { onType("") }
+            if (text.isNotEmpty()) { if (onGo != null) IconAction(R.drawable.ic_send, "Go on", onGo) else IconAction(R.drawable.ic_close, "Clear") { onType("") } }
         }
     }
 }

@@ -61,7 +61,10 @@ enum class Glyph(
     BAR("sound", "sounds", "Sound Diary", "New", "Heard", listOf("Rain on the stairs", "Morning market", "Theo laughing", "Last tram"), "sound music song record voice noise rain", 3, 5, Form.WAVE),
     SHIRT("outfit", "outfits", "Closet", "Clean", "In the wash", listOf("Gray coat", "Dark jeans", "Red scarf", "White shirt", "Linen shirt", "Blue sweater"), "cloth wear outfit laundry", 4, 4, Form.SHELF),
     DOOR("place", "places", "Side Quest", "To find", "Found", listOf("A red door", "A cat in a window", "Something older than you", "A blue bicycle", "A clock that is wrong"), "quest find walk place trip travel explore visit", 2, 2, Form.ONE),
-    DAY("day", "days", "Good Days", "To do", "Done", listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), "day mood habit week year", 0, 4, Form.GRID);
+    DAY("day", "days", "Good Days", "To do", "Done", listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"), "day mood habit week year", 0, 4, Form.GRID),
+    BOOK("book", "books", "Lent Out", "Still away", "Back", listOf("The gray atlas", "Bread at home", "Short stories", "Old maps", "Garden birds", "The blue cookbook", "Knots", "Night trains", "A field guide"), "book read lent lend librar", 1, 1, Form.SHELF),
+    NOTE("song", "songs", "Guitar Days", "To play", "Played", listOf("Scales", "The slow one", "The new one", "The one for Ana", "Just for fun"), "guitar piano violin practi", 3, 5, Form.WAVE),
+    STAR("win", "wins", "Small Wins", "To do", "Done", listOf("Called the bank", "Fixed the lamp", "Wrote a letter", "Went to bed early", "Cooked for six", "Ran in the rain"), "proud goal achiev", 2, 2, Form.GRID);
 
     /** Finishes a line such as "3 need water". */
     val left get() = when (this) { PLANT -> "need water"; PERSON -> "up next"; else -> todo.lowercase() }
@@ -115,6 +118,9 @@ private val SHAPES: Map<Glyph, Path> = mapOf(
     Glyph.SHIRT to path("M20 10L30 16L40 10L55 21L48 31L43 28V52H17V28L12 31L5 21Z"),
     Glyph.DOOR to path("M13 54V24Q30 -4 47 24V54Z"),
     Glyph.DAY to path("M16 8H44A8 8 0 0 1 52 16V44A8 8 0 0 1 44 52H16A8 8 0 0 1 8 44V16A8 8 0 0 1 16 8Z"),
+    Glyph.BOOK to path("M17 6H45V44H19A3 3 0 0 0 19 50H45V54H18A6 6 0 0 1 12 48V11A5 5 0 0 1 17 6Z"),
+    Glyph.NOTE to path("M23 11L49 5V41A8 7 0 1 1 43 34V18L29 21V47A8 7 0 1 1 23 40Z"),
+    Glyph.STAR to path("M30 6L37 22L54 24L41 36L45 53L30 44L15 53L19 36L6 24L23 22Z"),
 )
 private val PHASES = List(7) { i ->
     val disc = Path().apply { addOval(Rect(Offset(30f, 30f), 23f)) }

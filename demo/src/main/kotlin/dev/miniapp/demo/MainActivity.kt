@@ -26,9 +26,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -59,6 +65,7 @@ import dev.miniapp.screens.AccessScreen
 import dev.miniapp.screens.AppPageActions
 import dev.miniapp.screens.AppPageScreen
 import dev.miniapp.screens.AppScreen
+import dev.miniapp.screens.AskScreen
 import dev.miniapp.screens.AssistantPanel
 import dev.miniapp.screens.AssistantState
 import dev.miniapp.screens.BottomPanel
@@ -70,12 +77,16 @@ import dev.miniapp.screens.CombineState
 import dev.miniapp.screens.DiscoverActions
 import dev.miniapp.screens.DiscoverScreen
 import dev.miniapp.screens.DiscoverState
+import dev.miniapp.screens.FirstActions
+import dev.miniapp.screens.FirstBar
+import dev.miniapp.screens.FirstScreen
 import dev.miniapp.screens.FixScreen
 import dev.miniapp.screens.HistoryScreen
 import dev.miniapp.screens.HomeActions
 import dev.miniapp.screens.HomeScreen
 import dev.miniapp.screens.MakeStartScreen
 import dev.miniapp.screens.MakerPageScreen
+import dev.miniapp.screens.MeetScreen
 import dev.miniapp.screens.Notice
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
@@ -96,6 +107,7 @@ import dev.miniapp.screens.YouActions
 import dev.miniapp.screens.YouScreen
 import dev.miniapp.screens.YouState
 import dev.miniapp.screens.barHeight
+import dev.miniapp.screens.growFrom
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -146,7 +158,10 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
     // Each screen keeps its place while another one is open.
     val pages = rememberSaveableStateHolder()
     Box(Modifier.fillMaxSize()) {
-        SharedTransitionLayout {
+        val first = demo.first
+        Column {
+        AnimatedVisibility(first != null) { var last by remember { mutableStateOf(first) }; first?.let { last = it }; last?.let { FirstBar(it.part, it.parts, it::finish) } }
+        SharedTransitionLayout(Modifier.weight(1f).then(if (first != null) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier)) {
             AnimatedContent(demo.screen, transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(160)) }, label = "screen") { screen -> pages.SaveableStateProvider(if (screen == Screen.Discover || screen == Screen.You || screen == Screen.Make) "$screen ${demo.again}" else screen.toString()) {
                 // An app grows out of its tile and returns to it.
                 val grow: @Composable (String) -> Modifier = { id ->
@@ -157,6 +172,7 @@ private fun Everything(demo: Demo) = Surface(color = MaterialTheme.colorScheme.b
                 }
                 Show(demo, screen, grow)
             } }
+        }
         }
         var place by remember { mutableStateOf(Place.HOME) }
         demo.place?.let { place = it }
@@ -293,11 +309,20 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
                 { demo.back(); demo.change(screen.app, after) }, { DesignArt(before) }, { DesignArt(after) },
             )
         }
-        is Screen.Share -> ShareScreen(
-            ShareState(demo.nameOf(screen.app), demo.made.first { it.id == screen.app }.reach, demo.myName, demo.shared),
-            ShareActions(demo::back) { reach, name -> demo.send(screen.app, reach, name) },
-        ) { Widget(demo, screen.app, wide = true) }
+        is Screen.Share -> {
+            val first = remember { demo.first }
+            ShareScreen(
+                ShareState(demo.nameOf(screen.app), demo.made.first { it.id == screen.app }.reach, demo.myName, demo.shared, "Someone else may be looking for this too".takeIf { first != null }),
+                if (first != null) ShareActions(demo::back, first::finish, first::finish, first::send) else ShareActions(demo::back) { reach, name -> demo.send(screen.app, reach, name) },
+            ) { Widget(demo, screen.app, wide = true) }
+        }
         Screen.History -> HistoryScreen(demo.history, demo::back) { demo.undo() }
+        Screen.First, is Screen.Try, is Screen.Use, is Screen.Ask -> {
+            // It is still there while its last screen leaves.
+            var last by remember { mutableStateOf(demo.first) }
+            demo.first?.let { last = it }
+            last?.let { First(demo, it, screen, grow) }
+        }
     }
 }
 
@@ -307,6 +332,8 @@ private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composa
     // The pictures of the last question stay until they have left the screen.
     var asked by remember { mutableStateOf(project.answers) }
     if (project.answers.isNotEmpty()) asked = project.answers
+    val first = remember { demo.first }
+    val from = remember { first?.from }
     val many = project.design.glyph.many.replaceFirstChar(Char::uppercase)
     fun nameOf(part: Part) = if (part == Part.THINGS) many else "Background"
     WorkspaceScreen(
@@ -316,16 +343,32 @@ private fun Work(demo: Demo, project: Project, chat: ChatActions, grow: @Composa
                 Pointed(nameOf(part), x, y, if (part == Part.THINGS) listOf("Bigger", "Smaller", "Another color", "Another layout") else listOf("Another color", "Night"), part in project.kept)
             },
             project.kept.map(::nameOf), canFinish = project.step >= 2 && !project.stuck && !project.thinking,
-            check = project.done?.let { CHECKS[it] }, checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready, does = project.design.does,
+            check = project.done?.let { CHECKS[it] }, checksDone = project.done ?: 0, checks = CHECKS.size, ready = project.ready, does = project.design.does, facts = if (first != null && project.target == null) FACTS else emptyList(),
         ),
         WorkActions(
             chat, { demo.leave(id) }, { demo.answer(id, it) }, { demo.say(id, it) }, { demo.showVersion(id, it) }, { demo.changePart(id, it) }, { demo.keepPart(id) },
-            { demo.leavePart(id) }, { demo.stop(id) }, { demo.finish(id) }, { demo.putHome(id) }, { demo.share(project.target ?: id) },
+            { demo.leavePart(id) }, { demo.stop(id) }, { demo.finish(id) }, { if (first != null) first.use(id) else demo.putHome(id) }, if (first != null) null else ({ demo.share(project.target ?: id) }),
         ),
-        canvasMotion = grow(project.target ?: id),
+        canvasMotion = grow(project.target ?: id).growFrom(from.takeIf { project.target == null }),
         canvas = { DesignArt(project.design, drawOn = !project.design.inked, onTouch = { thing, x, y -> demo.point(id, thing, x, y) }) },
         version = { DesignArt(project.versions[it], pad = 4.dp) },
     ) { i -> asked.getOrNull(i)?.let { DesignArt(it.second, pad = 6.dp) } }
+}
+
+/** The screens that only the first launch has. */
+@Composable
+private fun First(demo: Demo, first: FirstLaunch, screen: Screen, grow: @Composable (String) -> Modifier) {
+    val from = remember { first.from }
+    when (screen) {
+        is Screen.Try -> MeetScreen(first.meet(screen.app), { first.keep(screen.app) }, demo::back, { demo.countUse = it }, Modifier.growFrom(from)) { DesignArt(demo.designOf(screen.app)!!, play = true) }
+        is Screen.Use -> MeetScreen(first.meet(screen.app), first::ask, first::change, {}, grow(screen.app)) {
+            DesignArt(demo.designOf(screen.app)!!, marks = demo.marks[screen.app], onTouch = { thing, _, _ -> thing?.let(first::touch) })
+        }
+        is Screen.Ask -> AskScreen(first.askState(screen.app), first::question, first::allow, first::share, grow(screen.app)) { Widget(demo, screen.app, wide = true) }
+        else -> FirstScreen(first.state(), FirstActions(first::look, first::open, first::search, first::idea, first::own, first::make, first::finish), first.gallery) { id, inked ->
+            demo.designOf(id)?.let { DesignArt(it.copy(inked = inked), pad = 8.dp) }
+        }
+    }
 }
 
 /** Chooses what to look at. It is not part of the design. */
@@ -336,7 +379,7 @@ private fun Controls(demo: Demo) = BottomPanel("Preview", { demo.controls = fals
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { for ((name, on, pick) in options) ChoiceChip(name, on, onClick = pick) }
     }
     choices(
-        "Start again with", Triple("My apps", false) { demo.fill() }, Triple("A new person", false) { demo.empty() },
+        "Start again with", Triple("My apps", false) { demo.fill() }, Triple("The first launch", false) { demo.empty() },
         Triple("Every tile state", false) { demo.everyState() },
     )
     choices(

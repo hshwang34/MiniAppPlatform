@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +47,7 @@ import androidx.compose.ui.layout.LookaheadScope
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -88,6 +91,8 @@ data class HomeState(
     val selected: String? = null,
     val canUndoStep: Boolean = false,
     val show: String? = null,
+    /** True while an empty place asks for an app of the person's own. */
+    val invite: Boolean = false,
 )
 
 class HomeActions(
@@ -135,7 +140,9 @@ fun HomeScreen(
         LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
         Scrolling(state = scroll) {
             if (tiles?.isEmpty() == true) EmptyBoard(actions)
-            if (tiles != null) Board(tiles, oneColumn = largeText) { tile, modifier ->
+            val invite = state.invite && !state.arranging && !tiles.isNullOrEmpty()
+            if (tiles != null) Board(if (invite) tiles + INVITE else tiles, oneColumn = largeText) { tile, modifier ->
+                if (tile === INVITE) return@Board Invite(modifier, actions.make)
                 val place = tiles.indexOf(tile)
                 Tile(
                     tile, modifier.then(tileMotion(tile.id)), largeText,
@@ -152,6 +159,18 @@ fun HomeScreen(
             }
         }
     }
+}
+
+private val INVITE = HomeTile("invite", "", "")
+
+/** A place that is still open, so it is blue. */
+@Composable
+private fun Invite(modifier: Modifier, onMake: () -> Unit) = Column(
+    modifier.draftFrame().tappable(onClick = onMake).heightIn(min = 150.dp).padding(Space.L.dp), Arrangement.SpaceBetween,
+) {
+    val colors = LocalPlatformColors.current
+    Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(28.dp), tint = colors.draftText)
+    Text("Describe your own", Modifier.padding(top = Space.L.dp), style = MaterialTheme.typography.titleMedium, color = colors.draftText)
 }
 
 @Composable

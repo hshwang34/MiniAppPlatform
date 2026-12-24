@@ -50,7 +50,7 @@ import dev.miniapp.design.Support
 
 /** The four main places. */
 enum class Place(val title: String, internal val icon: Int) {
-    HOME("Home", R.drawable.ic_home), DISCOVER("Discover", R.drawable.ic_discover), MAKE("Make", R.drawable.ic_plus), YOU("You", R.drawable.ic_you),
+    HOME("Home", R.drawable.ic_home), DISCOVER("Playground", R.drawable.ic_discover), MAKE("Make", R.drawable.ic_plus), YOU("You", R.drawable.ic_you),
 }
 
 /** The height of the bar without the phone's own navigation area. */
@@ -79,9 +79,11 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
                         }
                         if (item == waiting && !on) Box(Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 2.dp).size(8.dp).background(colors.danger, CircleShape))
                     }
+                    // The longest name has a quarter of the width, so the names stop growing at some point.
+                    val name = minOf(12 * LocalDensity.current.fontScale, 16f) / LocalDensity.current.fontScale
                     Text(
                         item.title, Modifier.padding(top = 2.dp), maxLines = 1,
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), fontWeight = if (on) FontWeight.SemiBold else null,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = name.sp, lineHeight = (name * 1.33f).sp), fontWeight = if (on) FontWeight.SemiBold else null,
                     )
                 }
             }

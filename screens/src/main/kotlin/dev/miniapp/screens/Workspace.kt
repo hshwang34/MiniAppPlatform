@@ -133,7 +133,7 @@ fun MakeStartScreen(
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.M.dp)) {
             for (app in starters) PictureCard(app.name, "Remix", { onRemix(app.id) }, Modifier.width(150.dp), 112.dp) { art(app.id) }
         }
-        QuietButton("See more in Discover", onMore, Modifier.padding(top = Space.S.dp))
+        QuietButton("See more in the Playground", onMore, Modifier.padding(top = Space.S.dp))
     }
 }
 
@@ -148,6 +148,8 @@ data class WorkState(
     val name: String, val chat: ChatState, val thinking: Boolean, val answers: List<String>, val ideas: List<String>,
     val versions: Int, val at: Int, val pointed: Pointed?, val kept: List<String>, val canFinish: Boolean,
     val does: List<String> = emptyList(), val check: String? = null, val checksDone: Int = 0, val checks: Int = 0, val ready: Boolean = false,
+    /** Things to know about an app of one's own, for the first time someone waits for one. */
+    val facts: List<String> = emptyList(),
 )
 
 class WorkActions(
@@ -155,7 +157,9 @@ class WorkActions(
     /** Changes the part that was pointed at. */
     val change: (String) -> Unit, val keep: () -> Unit, val leavePart: () -> Unit,
     /** Takes back what was just said, while the answer is on its way. */
-    val stop: () -> Unit, val finish: () -> Unit, val place: () -> Unit, val share: () -> Unit,
+    val stop: () -> Unit, val finish: () -> Unit, val place: () -> Unit,
+    /** Null in the first launch, where trying the app comes next. */
+    val share: (() -> Unit)?,
 )
 
 /** The app is drawn at the top and changes with every answer. The talk is under it. */
@@ -171,8 +175,8 @@ fun WorkspaceScreen(
         state.name, actions.back,
         actions = { if (state.canFinish && !state.ready && state.check == null) Box(Modifier.padding(end = Space.S.dp)) { SmallButton("Finish", actions.finish) } },
         bottom = if (state.ready) ({
-            MainButton("Put it on your homepage", actions.place)
-            QuietButton("Share it", actions.share, Modifier.padding(top = Space.S.dp))
+            MainButton(if (actions.share != null) "Put it on your homepage" else "Try it", actions.place)
+            actions.share?.let { QuietButton("Share it", it, Modifier.padding(top = Space.S.dp)) }
         }) else null,
     ) {
         val finished by animateFloatAsState(if (state.ready) 1f else 0f, tween(MotionMillis.INK_IN), label = "finished")
@@ -390,7 +394,7 @@ private fun Theirs(line: ChatLine, fresh: Boolean, onSaid: () -> Unit) {
 
 /** A line being drawn, while the next answer is on its way. */
 @Composable
-private fun Drawing() {
+internal fun Drawing() {
     val color = LocalPlatformColors.current.draftLine
     val time by rememberInfiniteTransition(label = "drawing").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "line")
     Canvas(Modifier.size(64.dp, 20.dp).semantics { contentDescription = "Drawing" }) {
@@ -410,7 +414,7 @@ private fun Drawing() {
 @Composable
 private fun ColumnScope.Checking(state: WorkState) {
     val colors = LocalPlatformColors.current
-    Column(Modifier.weight(1f).padding(Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.XS.dp)) {
             repeat(state.checks) { i ->
                 val done by animateFloatAsState(if (i < state.checksDone) 1f else 0f, tween(MotionMillis.INK_IN), label = "check")
@@ -425,5 +429,7 @@ private fun ColumnScope.Checking(state: WorkState) {
             Heading(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineSmall)
         }
         Support("You can leave. It keeps going, and you'll find it on your homepage.")
+        // One after the other, so there is something new to read for as long as it takes.
+        state.facts.forEachIndexed { i, fact -> AnimatedVisibility(state.checksDone >= i, enter = fadeIn(tween(MotionMillis.INK_IN)) + slideInVertically(tween(MotionMillis.INK_IN)) { it / 2 }) { Does(fact) } }
     }
 }
