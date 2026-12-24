@@ -1,0 +1,112 @@
+package dev.miniapp.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.miniapp.design.Heading
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.Radius
+import dev.miniapp.design.Space
+
+/** From here on, a layout made for normal text no longer fits. */
+internal const val LARGE_TEXT = 1.5f
+
+/**
+ * A title, the content and what stays at the bottom. The top bar grows with the text.
+ *
+ * @param bar true if the bar with the four places is under this screen.
+ * @param onBack null on the first screen, whose title is larger.
+ */
+@Composable
+internal fun Frame(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    bar: Boolean = false,
+    actions: @Composable RowScope.() -> Unit = {},
+    bottom: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) = Column(
+    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        // The keyboard covers the bar, so the taller of the two counts.
+        .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.union(WindowInsets.navigationBars.add(WindowInsets(bottom = barHeight()))) else WindowInsets.safeDrawing),
+) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Space.XS.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) IconAction(R.drawable.ic_back, "Back", onBack)
+        Heading(
+            title,
+            Modifier.weight(1f).padding(start = if (onBack == null) Space.M.dp else Space.XS.dp),
+            if (onBack == null) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
+        )
+        actions()
+    }
+    Column(Modifier.weight(1f).fillMaxWidth(), content = content)
+    if (bottom != null) Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
+        content = bottom,
+    )
+}
+
+/** Content that scrolls between the title and the bottom. */
+@Composable
+internal fun ColumnScope.Scrolling(modifier: Modifier = Modifier, state: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.weight(1f).fillMaxWidth().verticalScroll(state).padding(Space.L.dp), content = content)
+
+/** Something that rises over the screen. It is part of the same window, so it follows the same text size and colors. */
+@Composable
+fun BottomPanel(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onClose)
+    Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f))
+                .pointerInput(onClose) { detectTapGestures { onClose() } },
+        )
+        Surface(
+            // Taps on the panel stay on the panel.
+            Modifier.fillMaxWidth().semantics { paneTitle = title }.pointerInput(Unit) { detectTapGestures { } },
+            shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+        ) {
+            Column(
+                Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                    .verticalScroll(rememberScrollState()).padding(Space.L.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Heading(title, Modifier.weight(1f), MaterialTheme.typography.titleMedium)
+                    IconAction(R.drawable.ic_close, "Close", onClose)
+                }
+                content()
+            }
+        }
+    }
+}
