@@ -3,8 +3,10 @@ import { z } from 'zod';
 import { planShape, type Plan } from '../plan.ts';
 import { fieldInside } from '../source.ts';
 import type { Part } from '../browser/pictures.ts';
+import { shortened } from './fit.ts';
 import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
-import { compact, ownClass, split, without } from './tidy.ts';
+import { impossible } from './promises.ts';
+import { compact, ownClass, split, tidyHtml, without } from './tidy.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
 /** One screen of a mockup. `data-go="id"` on anything in it leads to another screen. An `id` makes it a part that can be changed alone. */
@@ -45,6 +47,7 @@ const question = z.strictObject({
 });
 /** More guesses than this don't fit into a plan. */
 export const MOST_GUESSES = 8;
+export const LONGEST_GUESS = 300;
 export type Question = z.infer<typeof question>;
 export const askShape = question.extend({ learned: learned.optional() });
 
@@ -138,7 +141,13 @@ export interface Version extends Mockup {
   id: string;
   /** The version it was made from. */
   from?: string;
+  /** For a new drawing: the version that was in front of them when they asked for it. */
+  after?: string;
   app: App;
+  /** What the designer knew when it was the newest, so going back also goes back in that. */
+  notes?: Brief;
+  /** For each screen, the markup of what can be seen on it and nothing else. */
+  seen?: string[];
   /** One picture for each screen, in the look it was drawn in. */
   pictures: Buffer[];
   /** The same pictures, sharper, for showing them to the person. Not kept when the conversation is saved. */
@@ -325,18 +334,36 @@ export interface Approved {
   design: string;
 }
 
+/**
+ * Everything that is not certain, as the person reads it before a build and as the build gets it. Nothing is left out:
+ * when there are too many, short ones share a line. What an app here can't do is said too, if the AI still promises it.
+ */
+export function guessed(app: App, brief: Brief): string[] {
+  const notes = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
+  const list = [
+    ...impossible([app.summary, ...app.statements.map((l) => l.text), ...app.assumptions.map((l) => l.text), ...notes.map(([, b]) => b.text)])
+      .map(({ what, sentence }) => `An app here can't ${what}, so this holds only without that: “${shortened(sentence, 120)}”`),
+    ...app.assumptions.map((l) => l.text), ...notes.filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`),
+  ];
+  while (list.length > MOST_GUESSES) {
+    const [a, b] = list.map((text, i) => ({ i, long: text.length })).sort((x, y) => x.long - y.long).slice(0, 2).map((x) => x.i).sort((x, y) => x - y) as [number, number];
+    list.splice(a, 1, `${list[a]!.replace(/[^.!?”]$/, '$&.')} ${list[b]!}`);
+    list.splice(b, 1);
+  }
+  return list;
+}
+
+/** For a build. A version that was drawn in a conversation always has `seen`; one that is written by hand is only tidied. */
 export async function approved(version: Version, brief: Brief): Promise<Approved> {
-  const html = version.screens.map((s) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${drawn(s.html)}`).join('\n\n');
+  const html = version.screens.map((s, i) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${version.seen?.[i] ?? drawn(tidyHtml(s.html))}`).join('\n\n');
   const app = plain(version.app);
   const notes = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
-  const guesses = notes.filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`);
   return {
-    plan: { decision: 'build', ...app, assumptions: [...app.assumptions, ...guesses].slice(0, MOST_GUESSES) },
+    plan: { decision: 'build', ...app, assumptions: guessed(version.app, brief) },
     layout: {
       name: version.name, html, css: '',
       description: [
         version.description,
-        version.design && `The idea behind the design: ${version.design}`,
         notes.length > 0 && `What the designer learned about it: ${notes.map(([about, b]) => `${ABOUT[about]}: ${b.text}${b.guess ? ' (a guess)' : ''}`).join(' | ')}.`,
         '`data-go="id"` on a part leads to the screen with that id. `data-draw` marks an instrument: its picture shows example values, and the app must draw it from its own data. Neither does anything by itself.',
         'All of its CSS is in src/design.css already.',

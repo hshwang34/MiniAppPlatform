@@ -106,6 +106,8 @@ export function tidyCss(css: string, own: boolean, limits: Limits): string {
     const before = split(rule.body, ';');
     const after = before.flatMap((declaration) => {
       const name = property(declaration), value = declaration.slice(declaration.indexOf(':') + 1).trim();
+      // A style sheet is no place for sentences. Nobody would see them, and the build reads them.
+      if (name !== 'font' && name !== 'font-family' && /(["'])(?:(?!\1).){13,}\1/.test(value) && !/url\(/i.test(value)) return [];
       if (name === 'font-family') return known(value, own) ? [declaration] : [];
       if (!own || (name !== 'font' && name !== 'font-size')) return [declaration];
       const large = value.replace(/(^|\s)(\d+(?:\.\d+)?)px/i, (whole, space: string, px: string) => (Number(px) < limits.smallestText ? `${space}${limits.smallestText}px` : whole));
@@ -142,7 +144,11 @@ export function tidyHtml(html: string, titles?: Map<string, string>): string {
   const ids = new Set<string>();
   const all: [Element, Element[]][] = [];
   const walk = (nodes: Node[], above: Element[]) => { for (const node of nodes) if (isElement(node)) { all.push([node, above]); walk(node.childNodes, [...above, node]); } };
-  walk(parseFragment(html, { sourceCodeLocationInfo: true }).childNodes, []);
+  const root = parseFragment(html, { sourceCodeLocationInfo: true });
+  walk(root.childNodes, []);
+  // Notes in the markup are for nobody the person knows of.
+  const notes = (nodes: Node[]): void => { for (const n of nodes) { const at = n.sourceCodeLocation; if (n.nodeName === '#comment' && at) edits.push({ from: at.startOffset, to: at.endOffset, text: '' }); else if ('childNodes' in n) notes(n.childNodes); } };
+  notes(root.childNodes);
   const forIds = new Set(all.flatMap(([e]) => (e.tagName === 'label' ? [get(e, 'for')] : [])));
   const wordless = all.filter(([e, above]) => e.tagName === 'input' && get(e, 'type') === 'radio' && above.some((a) => a.tagName === 'label' && !words(a).trim())).map(([e]) => e);
   const taken = new Set(all.map(([e]) => get(e, 'id')));
@@ -164,6 +170,8 @@ export function tidyHtml(html: string, titles?: Map<string, string>): string {
     const icon = get(e, 'data-icon');
     if (icon !== undefined && !ICON_NAMES.includes(icon) && Object.hasOwn(SAME, icon)) put('data-icon', SAME[icon]!);
     if (!titles) put('data-go', undefined);
+    // The person sees a picture and can't unfold it.
+    if (e.tagName === 'details' && get(e, 'open') === undefined) edits.push({ from: start.startOffset + 8, to: start.startOffset + 8, text: ' open' });
     if (get(e, 'aria-label') || get(e, 'aria-labelledby') || get(e, 'title')) continue;
     let name: string | undefined;
     if (e.tagName === 'button') {

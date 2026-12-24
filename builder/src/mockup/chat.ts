@@ -4,22 +4,27 @@ import type { Ai } from '../ai/ai.ts';
 import { drawScreens, partName } from '../browser/pictures.ts';
 import { fit, shortened } from './fit.ts';
 import { house, type Limits } from './house.ts';
-import { promises } from './promises.ts';
+import { denials, promises } from './promises.ts';
 import { compact, tidyCss, tidyHtml } from './tidy.ts';
 import { Budget } from '../budget.ts';
 import { COLORS, dressed, isLook, lookOf, THEMES, type ColorName, type ThemeName } from './looks.ts';
 import {
-  ABOUT, approved, askShape, buildShape, change, changeLines, changeShape, copy, directionsShape, drawingShape, mistakes, MOST_GUESSES, numbered, showShape,
+  ABOUT, approved, askShape, buildShape, change, changeLines, changeShape, copy, directionsShape, drawingShape, guessed, LONGEST_GUESS, mistakes, MOST_GUESSES, numbered, showShape,
   type About, type App, type Approved, type Brief, type Direction, type Mockup, type Question, type Version,
 } from './mockup.ts';
 
 /** For everything before Submit. The full build has its own limits. */
 export const MOCKUP_LIMITS = { costUsd: 2, requests: 120, requestsInRound: 5, roundMs: 4 * 60_000, changesUntilCopy: 8, questionsFirst: 3 };
 
+/** The reason for a stop that the person didn't ask for: the computer is shutting down. What they said is then kept. */
+export const CLOSING = 'closing';
+
 export interface Said {
   text: string;
   /** Already cleaned. */
   photos?: Uint8Array[];
+  /** What the caller calls these photos, so that `photoNames` can say which still count. */
+  photoNames?: string[];
   /** What they were looking at, by the names the AI gave. */
   on?: { screen: string; part?: string };
   /** They have the finished app in front of them, not a draft. */
@@ -61,8 +66,11 @@ interface Talk {
   text: string;
   /** The question this answers. */
   to?: string;
+  /** The version in front of them, if there was one. */
+  at?: string;
   /** The versions that this led to. */
   made?: string[];
+  photos?: string[];
   /** Only the press of the button before a build, which asks for nothing. */
   ready?: boolean;
 }
@@ -81,13 +89,14 @@ interface Saved {
   built?: Built;
   /** How much had been said when the person started a build that isn't finished. */
   submitted?: number;
+  submittedApp?: App;
   asked?: string;
   /** Everything said so far, in short. */
   talk: Talk[];
   known: string[];
   /** Changes since the AI last read a whole version. */
   changes: number;
-  waiting: { text: string; photos: string[] }[];
+  waiting: { text: string; photos: string[]; names?: string[] }[];
   spentUsd: number;
 }
 
@@ -110,17 +119,22 @@ function opened(saved: string): Saved {
 /** Talk that is kept word for word, and photos from the beginning and the end, when the AI starts from a clean copy. */
 const COPY = { latest: 4, short: 40, photos: 4 };
 /** The browser itself failed, not the drawing. */
-const HICCUP = /\btimeout \d+ ?ms exceeded|\b(?:target|browser|page|context)\b.{0,40}\b(?:closed|crashed)/i;
+const HICCUP = /\btoo slow\b|\btimeout \d+ ?ms exceeded|\b(?:target|browser|page|context)\b.{0,40}\b(?:closed|crashed)/i;
 /** Words that were meant for a tool, or for us. */
 const CODE = /```|<\/?[a-z][a-z0-9]*(?:\s[^>]*)?>|\b(?:show_mockups|change_mockup|offer_directions|propose_build|read_version)\b/i;
+const QUESTION = /[?？؟](?:\s|["”’)]|$)/;
 /** The same question, apart from capitals and punctuation. */
 const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 /** Their words, set in, so that no line of theirs can pass for one of ours. */
 const theirs = (text: string) => text.replace(/\r\n?|[\u2028\u2029\v\f\u0085]/g, '\n').replace(/\n/g, '\n    ');
+/** Goes back, or names no draft but means an older one. */
+const BACK = /\b(?:back|undo|undone|revert|restore|earlier|previous(?:ly)?|before|original(?:ly)?|old(?:er)?|first|second|third|used to|again|instead|v\d+)\b/i;
+/** Words that say something was drawn or changed. Without a drawing they are not true. English only. */
+const CLAIM = /\b(?:done|all set)\b[.!]|\bI(?:['’]ve| have| just)? (?:just |now |also )?(?:made|added|changed|moved|removed|updated|turned|put|replaced|redrew|drew|drawn|fixed|gave|given)\b|\b(?:is|are|looks?|shows?|has|have) now\b|\bnow (?:is|are|has|have|shows?|looks?|says?|opens?)\b|\bhere(?:['’]s| is| are) (?:the|your|a|an) (?:new|updated|first|draft|app|version|picture|design)\b/i;
 const listed = (words: string[]) => words.map((w) => `"${w}"`).join(', ');
 
 /** The finished app: its number, the version it was made from, and how much had been said by then. */
-interface Built { number: number; from: string; said: number }
+interface Built { number: number; from: string; said: number; app?: App }
 
 /**
  * The designer, and the only one the person talks to: it finds out what the app should be, draws it, changes it, and
@@ -141,23 +155,27 @@ export class MockupChat {
   private questions = 0;
   private built?: Built;
   private submitted?: number;
+  /** The lines as they were agreed. The version may get other ones while the app is being built. */
+  private submittedApp?: App;
   private talk: Talk[] = [];
   /** The versions that the conversation ends with, so the model still knows them well. */
   private known: string[] = [];
-  private changes = 0;
+  private since = 0;
   private readonly ai: Ai;
   private readonly agent: Agent;
   private readonly budget: Budget;
   private readonly mostUsd: number;
   private readonly drawing: typeof drawScreens;
   /** What was said in rounds that failed. It is sent again, so nobody has to repeat it. */
-  private waiting: { text: string; photos: Buffer[] }[] = [];
+  private waiting: { text: string; photos: Buffer[]; names?: string[] }[] = [];
   private busy = false;
   /** The question that is open. */
   private asked?: string;
   private limits?: Limits;
   /** Their newest words, which answer the open question. */
   private answer = '';
+  /** All the words of this round, with those of rounds that failed. */
+  private heard = '';
   // The rest belongs to the round that is running.
   private made: Version[] = [];
   /** A draft that nobody has seen whole yet, because something in it looks broken. The model mends only that part. */
@@ -194,9 +212,10 @@ export class MockupChat {
       this.versions = old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) }));
       this.looking = (this.versions.find((v) => v.id === old.current) ?? this.versions.at(-1))?.id;
       this.submitted = old.submitted;
+      this.submittedApp = old.submittedApp;
       [this.facts, this.questions, this.built, this.asked] = [old.brief, old.questions, old.built, old.asked];
-      [this.talk, this.known, this.changes] = [old.talk, old.known, old.changes];
-      this.waiting = old.waiting.map((w) => ({ text: w.text, photos: w.photos.map((p) => Buffer.from(p, 'base64')) }));
+      [this.talk, this.known, this.since] = [old.talk, old.known, old.changes];
+      this.waiting = old.waiting.map((w) => ({ ...w, photos: w.photos.map((p) => Buffer.from(p, 'base64')) }));
     }
     this.agent = new Agent({
       // Saved messages begin with the instructions they were made with. Those must stay, or the cache is lost.
@@ -232,13 +251,51 @@ export class MockupChat {
   get brief(): Brief { return this.facts; }
   get missing(): About[] { return (Object.keys(ABOUT) as About[]).filter((a) => !this.facts[a]); }
 
-  /** Everything the person said, in order. After a build, only what came after it. What they went back on is marked. */
+  /**
+   * What the person asked for, in order, on the way to the version in front. What was said about a draft they left is
+   * not in it. After a build, it holds what came after it, and before that what they once said no to.
+   */
   get said(): string[] {
-    const by = new Map(this.versions.map((v) => [v.id, v])), chain = new Set(this.before(this.looking));
-    // A version is taken back when they went on from one before it.
-    const undone = (id: string): boolean => { const from = by.get(id)?.from; return !chain.has(id) && !!from && (chain.has(from) || undone(from)); };
-    return this.talk.slice(this.built?.said ?? 0).filter((t) => t.who === 'person' && !t.ready)
-      .map((t) => `${t.made?.length && t.made.every(undone) ? 'Taken back later, so leave it out: ' : ''}${t.to ? `After the question “${t.to}”: ` : ''}${t.text}`);
+    const from = this.built?.said ?? 0, before = [...new Set(this.wishes(0, from).flatMap((t) => denials(t.text)))];
+    return [
+      ...(before.length ? [`Said before the app was built. It still holds, unless something below says otherwise: ${before.join(' ')}`] : []),
+      ...this.wishes(from).map((t) => (t.to ? `After the question “${t.to}”: ${t.text}` : t.text)),
+    ];
+  }
+
+  /** The photos that belong to these words, by the names the caller gave. */
+  get photoNames(): string[] { return this.wishes(this.built?.said ?? 0).flatMap((t) => t.photos ?? []); }
+
+  /** Everything that is not certain. The person sees this list before they agree, and the build gets the same one. */
+  get guesses(): string[] { return this.current ? guessed(this.current.app, this.facts) : []; }
+
+  /** What will be different in the real app, worked out here, for when the designer can't be asked. */
+  get changes(): string[] {
+    return this.built && this.current ? this.differences(this.current.app, this.wishes(this.built.said).map((t) => shortened(t.text, 200))) : [];
+  }
+
+  /** Every line of the app that is not what was built, whatever the AI says about it, and then what else it says. */
+  private differences(app: App, more: string[]): string[] {
+    const old = this.built && (this.built.app ?? this.versions.find((v) => v.id === this.built!.from)?.app);
+    if (!old) return more;
+    const had = new Set(old.statements.map((l) => l.text)), now = new Set(app.statements.map((l) => l.text)), ids = new Set(app.statements.map((l) => l.id));
+    const lines = [...app.statements.filter((l) => !had.has(l.text)).map((l) => l.text), ...old.statements.filter((l) => !now.has(l.text) && !ids.has(l.id)).map((l) => `No longer: ${l.text}`)];
+    const told = new Set(lines.map(bare));
+    return [...lines, ...more.filter((m) => !told.has(bare(m)))];
+  }
+
+  /** What the person said on the way to the version in front, from one place in the talk to another. */
+  private wishes(start: number, end?: number): Talk[] {
+    const counts = this.onTheWay();
+    return this.talk.slice(start, end).filter((t) => t.who === 'person' && !t.ready && counts(t));
+  }
+
+  /** Tells whether words belong to the version in front. Words about one of several drafts shown together belong to all of them. */
+  private onTheWay(): (t: Talk) => boolean {
+    const way = new Set<string>();
+    for (let at = this.current; at && !way.has(at.id); at = this.versions.find((v) => v.id === (at!.from ?? at!.after))) way.add(at.id);
+    const near = new Set([...way, ...this.talk.flatMap((t) => (t.made?.some((id) => way.has(id)) ? t.made : []))]);
+    return ({ made, at }) => (made?.length ? made.some((id) => way.has(id)) : !at || near.has(at));
   }
 
   /** A version and all that it was made from, the latest first. */
@@ -260,8 +317,9 @@ export class MockupChat {
 
   /** The real app was made from this version. What was said while it was being built counts for the next one. */
   delivered(number: number, from: string) {
-    this.built = { number, from, said: this.submitted ?? this.talk.length };
-    this.submitted = undefined;
+    const app = this.submittedApp ?? this.versions.find((v) => v.id === from)?.app;
+    this.built = { number, from, said: this.submitted ?? this.talk.length, ...(app ? { app } : {}) };
+    this.submitted = this.submittedApp = undefined;
   }
 
   /** Another model goes on with the same conversation. */
@@ -276,10 +334,12 @@ export class MockupChat {
     const version = this.versions.find((v) => v.id === id);
     if (!version) throw new Error(`There is no ${id}.`);
     this.looking = id;
+    // What was learned about a draft they left is not known about this one.
+    if (version.notes) this.facts = version.notes;
     return version;
   }
 
-  async say({ text, photos = [], on, usingApp, ready = false }: Said, { signal, onShow, onOffer, onSay }: { signal?: AbortSignal; onSay?: (words: string) => void; onShow?: (preview: Preview) => void; onOffer?: (offering: Offering) => void } = {}): Promise<Round> {
+  async say({ text, photos = [], photoNames = [], on, usingApp, ready = false }: Said, { signal, onShow, onOffer, onSay }: { signal?: AbortSignal; onSay?: (words: string) => void; onShow?: (preview: Preview) => void; onOffer?: (offering: Offering) => void } = {}): Promise<Round> {
     this.free();
     this.busy = true;
     const before = { spent: this.budget.spentUsd, messages: this.agent.state.messages.slice() };
@@ -292,8 +352,10 @@ export class MockupChat {
     this.refused.clear();
     this.doubted.clear();
     [this.spare, this.stuck, this.cuts, this.undrawn, this.budget.refused] = [undefined, false, 0, false, false];
-    const said = [...this.waiting, { text, photos: photos.map((p) => Buffer.from(p)) }];
+    const said = [...this.waiting, { text, photos: photos.map((p) => Buffer.from(p)), ...(photoNames.length ? { names: photoNames } : {}) }];
     this.answer = text;
+    this.heard = said.map((s) => s.text).join('\n');
+    const at = this.looking;
     const time = AbortSignal.timeout(MOCKUP_LIMITS.roundMs);
     const again = this.needsCopy();
     const stop = signal ? AbortSignal.any([signal, time]) : time;
@@ -322,22 +384,25 @@ export class MockupChat {
       const words = this.words();
       const costUsd = () => this.budget.spentUsd - before.spent;
       let end: End | undefined = this.end;
-      if (!end && words && !CODE.test(words) && !stop.aborted && !this.stuck) {
+      if (!end && words && !CODE.test(words) && !this.unfit(words) && !stop.aborted && !this.stuck) {
         // They pressed the button because nothing is open for them. Words alone must not leave them without the next one.
-        end = this.ready ? { outcome: 'ready', text: shortened(words, 400), ...(this.built ? { changes: this.said } : {}) } : { outcome: 'said', text: words };
+        end = this.ready ? { outcome: 'ready', text: shortened(words, 400), ...(this.built ? { changes: this.changes } : {}) } : { outcome: 'said', text: words };
       }
       const spare = !end && !signal?.aborted ? this.spare as { end: End; made: Version[] } | undefined : undefined;
       if (spare) [end, this.made] = [spare.end, spare.made];
       if (end) {
-        if (again) [this.known, this.changes] = [[this.looking!], 0];
+        if (again) [this.known, this.since] = [[this.looking!], 0];
         if (this.made.length) {
+          for (const v of this.made) v.notes = this.facts;
           this.versions.push(...this.made);
           this.known = this.made.map((v) => v.id);
-          this.changes = this.made.some((v) => v.from) ? this.changes + 1 : 0;
+          this.since = this.made.some((v) => v.from) ? this.since + 1 : 0;
           // With several to choose from, the person picks. Until then, "it" means the first.
           this.looking = this.made[0]!.id;
-        } else if (end.ask && !this.versions.length) {
-          this.questions++;
+        } else {
+          if (this.current) this.current.notes = this.facts;
+          // An answer to their own question is not one of ours.
+          else if (end.ask || (end.outcome === 'said' && (QUESTION.test(end.text) || !QUESTION.test(text)))) this.questions++;
         }
         if (spare) {
           // The end of this round is a failed try. Without it, the AI needs to be told what is shown.
@@ -347,15 +412,16 @@ export class MockupChat {
         }
         this.waiting = [];
         const to = this.talk.at(-1)?.who === 'you' ? this.asked : undefined;
-        this.talk.push(...said.map((s, i) => ({ who: 'person' as const, text: s.text, ...(to && !i ? { to } : {}), ...(this.made.length ? { made: this.made.map((v) => v.id) } : {}), ...(this.ready ? { ready } : {}) })), { who: 'you', text: inWords(end) });
+        this.talk.push(...said.map((s, i) => ({ who: 'person' as const, text: s.text, ...(to && !i ? { to } : {}), ...(at ? { at } : {}), ...(s.names ? { photos: s.names } : {}), ...(this.made.length ? { made: this.made.map((v) => v.id) } : {}), ...(this.ready ? { ready } : {}) })), { who: 'you', text: inWords(end) });
         this.asked = end.ask?.question;
         return { ...end, versions: this.made, costUsd: costUsd() };
       }
       this.facts = brief;
       // Only the unfinished end is dropped. What was sent in finished rounds never changes.
       this.agent.state.messages = before.messages;
-      this.waiting = said;
       const outcome = signal?.aborted ? 'stopped' : this.budget.refused || time.aborted || (this.requests >= MOCKUP_LIMITS.requestsInRound && !this.stuck) ? 'limit' : 'failed';
+      // Whoever cancels doesn't want it any more. After a failure or a limit, nobody should have to say it again.
+      this.waiting = outcome === 'stopped' && signal?.reason !== CLOSING ? [] : said;
       return { outcome, text: this.sorry(outcome), versions: [], costUsd: costUsd() };
     } finally {
       stop.removeEventListener('abort', abort);
@@ -367,8 +433,13 @@ export class MockupChat {
   /** The person agrees to the version they are looking at. Nothing is built before this. */
   async submit(): Promise<Approved> {
     this.free();
-    if (!this.current) throw new Error('There is no mockup to submit yet.');
+    const now = this.current;
+    if (!now) throw new Error('There is no mockup to submit yet.');
+    // Saved before we kept what can be seen of it.
+    now.seen ??= (await this.draw(now, AbortSignal.timeout(MOCKUP_LIMITS.roundMs))).seen;
+    if (now.seen.length !== now.screens.length) throw new Error('This draft holds something that can\'t be seen or drawn. Change it first.');
     this.submitted = this.talk.length;
+    this.submittedApp = now.app;
     return approved(this.current, this.facts);
   }
 
@@ -376,11 +447,11 @@ export class MockupChat {
   save(): string {
     this.free();
     return JSON.stringify({
-      format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}), ...(this.submitted === undefined ? {} : { submitted: this.submitted }),
+      format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}), ...(this.submitted === undefined ? {} : { submitted: this.submitted }), ...(this.submittedApp ? { submittedApp: this.submittedApp } : {}),
       brief: this.facts, questions: this.questions,
-      talk: this.talk, known: this.known, changes: this.changes, spentUsd: this.spentUsd,
+      talk: this.talk, known: this.known, changes: this.since, spentUsd: this.spentUsd,
       versions: this.versions.map(({ sharp: _, ...v }) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
-      waiting: this.waiting.map((w) => ({ text: w.text, photos: w.photos.map((p) => p.toString('base64')) })),
+      waiting: this.waiting.map((w) => ({ ...w, photos: w.photos.map((p) => p.toString('base64')) })),
     } satisfies Saved);
   }
 
@@ -397,15 +468,15 @@ export class MockupChat {
 
   /** An older version, or one that is many changes old, is hard for the model to piece together. */
   private needsCopy(): boolean {
-    return !!this.looking && (this.changes >= MOCKUP_LIMITS.changesUntilCopy || !this.known.includes(this.looking));
+    return !!this.looking && (this.since >= MOCKUP_LIMITS.changesUntilCopy || !this.known.includes(this.looking));
   }
 
   /** Stands in for the whole conversation. Everything the person said stays. Of the designer's own words, only the latest matter. */
   private soFar(): string {
-    const old = this.talk.filter((t) => t.who === 'you').slice(0, -COPY.latest), latest = this.versions.slice(-COPY.latest);
+    const counts = this.onTheWay(), old = this.talk.filter((t) => t.who === 'you').slice(0, -COPY.latest), latest = this.versions.slice(-COPY.latest);
     return [
       'This conversation goes on from here. What was said so far:',
-      this.talk.map((t) => (t.who === 'you' ? `You: ${theirs(old.includes(t) ? shortened(t.text, COPY.short) : t.text)}` : `They: ${theirs(t.text)}`)).join('\n'),
+      this.talk.map((t) => (t.who === 'you' ? `You: ${theirs(old.includes(t) ? shortened(t.text, COPY.short) : t.text)}` : `They${counts(t) ? '' : ', about a draft they have left since'}: ${theirs(t.text)}`)).join('\n'),
       `All versions. Use read_version when you need one of the others:\n${this.versions.map((v) => `${v.id}, "${v.name}"${v.from ? `, made from ${v.from}` : ''}: ${latest.includes(v) ? v.description : shortened(v.description, COPY.short)}`).join('\n')}`,
       `What you know:\n${(Object.entries(this.facts) as [About, Brief[About]][]).map(([about, b]) => `${about}: ${theirs(b!.text)}${b!.guess ? ' (your guess)' : ''}`).join('\n') || 'Nothing written down yet.'}`,
       `The version they are looking at:\n\n${copy(this.current!)}`,
@@ -426,8 +497,29 @@ export class MockupChat {
     if (last.stopReason !== 'stop') return undefined;
     const words = this.words();
     if (!words) return 'Your answer was empty. Answer them now, with a tool or in one or two sentences.';
+    const unfit = this.unfit(words);
+    if (unfit) return unfit;
     if (this.ready) return 'They can\'t go on from words alone. Call propose_build now.';
     return CODE.test(words) ? 'They would see this as code. To show something, use the tool for it. Otherwise answer in one or two plain sentences.' : undefined;
+  }
+
+  /** Words that must not reach the person as they are, and what to do instead. */
+  private unfit(words: string): string | undefined {
+    if (this.ready) return undefined;
+    if (!this.versions.length && this.questions >= MOCKUP_LIMITS.questionsFirst && (QUESTION.test(words) || !QUESTION.test(this.heard))) return `You have asked ${this.questions} questions. Show a mockup now, and write down what you don't know as a guess.`;
+    // When they asked something, "it is on the second screen now" can be the answer, so that is only doubted.
+    if (CLAIM.test(words) && (!QUESTION.test(this.heard) || this.doubt('claim'))) return 'You sent no drawing, so nothing has changed for them. Send it now with a tool. If nothing should change, say so plainly and why.';
+    return undefined;
+  }
+
+  /** What a change starts from. That is the draft in front, unless they asked for another one. */
+  private base(from: unknown, drawing: z.infer<typeof drawingShape>, lines: { line: string; text: string }[] = []): { base?: Version; older?: boolean } {
+    const named = this.draft(from), now = this.current;
+    if (!named || !now || named === this.broken || this.before(now.id).indexOf(named.id) < 1) return named ? { base: named } : {};
+    const said = this.heard.toLowerCase(), called = named.name !== now.name && said.includes(named.name.toLowerCase());
+    // It fits the newer draft as well, so an old number was only a slip.
+    if (!called && !BACK.test(said) && ![change(now, { ...drawing, description: now.description }), changeLines(now.app, lines)].some(Array.isArray)) return { base: now };
+    return { base: named, older: !called };
   }
 
   /** Shows what is whole so far. A field is whole once the next one has begun, so the last one never counts. */
@@ -468,8 +560,8 @@ export class MockupChat {
         });
       }
     } else if (tool === 'change_mockup' && DRAWING.some((field) => field in args) && !DRAWING.includes(last ?? '')) {
-      const base = this.draft(args.from);
       const read = drawingShape.safeParse(args);
+      const { base } = read.success ? this.base(args.from, read.data) : {};
       const changed = base && read.success ? change(base, { ...read.data, description: base.description }) : [];
       // Later fields may still bring the first real difference.
       const drawn = (m: Mockup) => JSON.stringify([m.screens, m.css, m.look]);
@@ -559,26 +651,28 @@ export class MockupChat {
           : this.show({ say, ideas }, numbered(app), mockups.map(({ theme, color, ...m }) => ({ ...m, look: lookOf(theme, color) })), undefined, signal))),
       this.tool('change_mockup', 'Changes one version and shows the result as a new one. Send only what is different. The round ends here.', changeShape,
         async ({ say, from, lines = [], ideas, learned: _, ...changes }, signal) => {
-          const base = this.draft(from);
+          const { base, older } = this.base(from, changes, lines);
           if (!base) return [`There is no ${from}. The versions are ${this.versions.map((v) => v.id).join(', ') || 'not made yet'}.`];
-          const now = this.before(this.looking);
-          if (base !== this.broken && now.indexOf(from) > 0 && this.doubt('older')) return [`${from} is older than ${now[0]}, which they are looking at. What changed since then would be lost. Change ${now[0]} instead. Only if they want to go back, send the same again.`];
+          const now = this.looking;
+          if (older && this.doubt('older')) return [`${from} is older than ${now}, which they are looking at. What changed since then would be lost. Change ${now} instead. Only if they want to go back, send the same again.`];
           const [next, app] = [change(base, changes), changeLines(base.app, lines)];
           const problems = [next, app].flatMap((r) => (Array.isArray(r) ? r : []));
-          return problems.length ? problems : this.show({ say, ideas }, app as App, [next as Mockup], base === this.broken ? base.from : from, signal, base);
+          return problems.length ? problems : this.show({ say, ideas }, app as App, [next as Mockup], base === this.broken ? base.from : base.id, signal, base);
         }),
       this.tool('propose_build', 'Says that everything is clear, and gives the person the button that builds the real app, or changes the one that exists. The round ends here.', buildShape, async ({ say, changes = [], lines = [] }) => {
         if (!this.current) return ['There is no mockup yet, so nobody knows what would be built. Show one first.'];
         if (this.missing.length) return [`You don't know enough yet. Still open: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}. Ask what matters most, or put a sensible guess in \`learned\`.`];
-        if (this.built && !changes.length) return ['The real app exists already. List in `changes` what will be different in it.'];
         const app = changeLines(this.current.app, lines);
         if (Array.isArray(app)) return app;
-        const wrong = promises([say, ...changes, ...linesOf(app)]);
+        const different = this.differences(app, changes);
+        if (this.built && !different.length) return ['The real app exists already. List in `changes` what will be different in it.'];
+        const wrong = promises([say, ...changes, ...linesOf(app), ...Object.values(this.facts).map((b) => b.text)]);
         if (wrong.length && this.doubt('promise')) return wrong;
         const guesses = app.assumptions.length + Object.values(this.facts).filter((b) => b.guess).length;
         if (guesses > MOST_GUESSES && this.doubt('guesses')) return [`There are ${guesses} guesses, yours in the notes included. The list they agree to holds ${MOST_GUESSES}. Remove or join the ones that matter least, with \`lines\`: ${app.assumptions.map((a) => a.id).join(', ')}.`];
+        if (guessed(app, this.facts).some((g) => g.length > LONGEST_GUESS)) return [`The guesses don't fit on the list they agree to. Make them shorter, or remove some with \`lines\`: ${app.assumptions.map((a) => a.id).join(', ')}.`];
         this.current.app = app;
-        this.end = { outcome: 'ready', text: say, ...(this.built ? { changes } : {}) };
+        this.end = { outcome: 'ready', text: say, ...(this.built ? { changes: different } : {}) };
         return [];
       }),
       {
@@ -645,7 +739,7 @@ export class MockupChat {
     const before = base === this.broken ? undefined : base;
     if (before && drawing(before) === drawing(mockups[0]!) && before.name === mockups[0]!.name && JSON.stringify(before.app) === JSON.stringify(app)) return [`Nothing in it is different from ${before.id}. Send the change that they asked for, or tell them in words why it stays.`];
     const id = (i: number) => `v${this.versions.length + i + 1}`;
-    const version = (m: Mockup, i: number, drawn?: Drawn): Version => ({ ...m, id: id(i), ...(from ? { from } : {}), app, pictures: drawn?.pictures ?? [], ...(drawn ? { sharp: drawn.sharp, parts: drawn.parts } : {}) });
+    const version = (m: Mockup, i: number, drawn?: Drawn): Version => ({ ...m, id: id(i), ...(from ? { from } : this.looking ? { after: this.looking } : {}), app, pictures: drawn?.pictures ?? [], ...(drawn ? { sharp: drawn.sharp, parts: drawn.parts, seen: drawn.seen } : {}) });
     const mend = (more: string) => `They don't see this yet. Your drawing is kept as ${id(0)}. Mend only what is wrong: call change_mockup with from "${id(0)}" and the ${more} that must be different.`;
     const wrong = mockups.flatMap((m) => mistakes({ ...m, limits, ...(before ? { before } : {}) }).map((p) => which(m) + p));
     if (wrong.length) {

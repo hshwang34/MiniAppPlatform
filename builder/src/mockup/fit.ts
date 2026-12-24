@@ -3,7 +3,7 @@ import { z } from 'zod';
 /** Words that are only read. Shortening them loses nothing that anyone agreed to. A line of the app is not one of them. */
 const READ_ONLY = new Set(['say', 'description', 'design', 'idea', 'ideas', 'name', 'title', 'label', 'detail', 'question', 'proof', 'fixes', 'thinks', 'best', 'worst', 'missing']);
 /** Lists of which any few will do. */
-const ANY_FEW = new Set(['ideas', 'options', 'directions']);
+const ANY_FEW = new Set(['ideas']);
 
 /** At most `most` characters, ending with a whole sentence or at least with a whole word. */
 export function shortened(text: string, most: number): string {

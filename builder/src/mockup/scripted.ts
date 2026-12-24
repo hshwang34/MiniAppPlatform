@@ -1,13 +1,13 @@
 import { drawScreens } from '../browser/pictures.ts';
 import type { MockupChat, Round, Said } from './chat.ts';
 import { dressed, OWN } from './looks.ts';
-import { approved, numbered, type Approved, type Brief, type Direction, type Mockup, type Question, type Version } from './mockup.ts';
+import { approved, guessed, numbered, type Approved, type Brief, type Direction, type Mockup, type Question, type Version } from './mockup.ts';
 
 /**
  * What the service needs from whoever leads the conversation that shapes an app. The real one is `MockupChat`.
  * Kept small, so that another designer can take its place.
  */
-export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'spentUsd' | 'allow' | 'look' | 'say' | 'submit' | 'delivered' | 'save'>;
+export type Designer = Pick<MockupChat, 'versions' | 'current' | 'brief' | 'said' | 'photoNames' | 'guesses' | 'changes' | 'spentUsd' | 'allow' | 'look' | 'say' | 'submit' | 'delivered' | 'save'>;
 /** Starts a conversation, or goes on with a saved one. */
 export type Designers = (saved?: string) => Promise<Designer>;
 
@@ -83,6 +83,9 @@ export class ScriptedDesigner implements Designer {
   get current(): Version | undefined { return this.versions.find((v) => v.id === this.looking); }
   get brief(): Brief { return this.facts; }
   get said(): string[] { return this.heard.slice(this.from); }
+  get photoNames(): string[] { return []; }
+  get guesses(): string[] { return this.current ? guessed(this.current.app, this.facts) : []; }
+  get changes(): string[] { return this.built && this.current ? [`It will look like ${this.current.id}.`] : []; }
 
   look(id: string): Version {
     const version = this.versions.find((v) => v.id === id);
@@ -95,7 +98,7 @@ export class ScriptedDesigner implements Designer {
     const end = (round: Pick<Round, 'outcome' | 'text'> & Partial<Round>): Round => ({ versions: [], costUsd: 0, ...round });
     if (signal?.aborted) return end({ outcome: 'stopped', text: 'Stopped.' });
     const now = this.current;
-    if (ready && now) return end({ outcome: 'ready', text: 'This is what I would build.', ...(this.built ? { changes: [`It will look like ${now.id}.`] } : {}) });
+    if (ready && now) return end({ outcome: 'ready', text: 'This is what I would build.', ...(this.built ? { changes: this.changes } : {}) });
     this.heard.push(text);
     if (this.step === 0) {
       this.step = 1;
@@ -112,7 +115,7 @@ export class ScriptedDesigner implements Designer {
     const drawn = await drawScreens(mockup.screens, await dressed(mockup, mockup.look), signal ?? new AbortController().signal);
     if (signal?.aborted) return end({ outcome: 'stopped', text: 'Stopped.' });
     if (drawn.problems.length) return end({ outcome: 'failed', text: 'The prepared drawing could not be made. Nothing was changed.' });
-    const version: Version = { ...mockup, id: `v${this.versions.length + 1}`, ...(now ? { from: now.id } : {}), app: APP, pictures: drawn.pictures, sharp: drawn.sharp, parts: drawn.parts };
+    const version: Version = { ...mockup, id: `v${this.versions.length + 1}`, ...(now ? { from: now.id } : {}), app: APP, pictures: drawn.pictures, sharp: drawn.sharp, parts: drawn.parts, seen: drawn.seen };
     this.versions.push(version);
     this.looking = version.id;
     this.facts = { ...this.facts, keeps: { text: 'Each book, its day and whether you read it.' }, feel: { text: 'Quiet and plain.', guess: true } };

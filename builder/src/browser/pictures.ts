@@ -5,6 +5,7 @@ import { FakeGateway } from '../gateway/fake.ts';
 import { drawn } from '../mockup/house.ts';
 import { Inspector } from './layout.ts';
 import { cleanMarkup } from './markup.ts';
+import { MAX_HEIGHT, onlySeen } from './seen.ts';
 import { AppBrowser, firstLine, within, type AppPage } from './browser.ts';
 
 export const KIT_FOLDER = join(import.meta.dirname, '../../template/src/kit');
@@ -68,6 +69,8 @@ export function drawSketches(sketches: Sketch[], signal: AbortSignal): Promise<{
 }
 
 const MAX_NAMED = 20;
+/** The height of a phone's screen. */
+const FOLD = 915;
 /** For whoever shows a mockup as a picture: twice as sharp as the one the model looks at. */
 const SHARP = 2;
 const MAX_PARTS = 80;
@@ -88,8 +91,10 @@ const PARTS = `(() => [...document.querySelectorAll('body [id], body [data-go]')
 /**
  * Draws every screen of a mockup and checks that it holds nothing but a picture of an app: no code, no way out of the
  * page, and only links to screens that exist. `flaws` are what looks broken. Those pictures are there, but should be mended.
+ * `pictures` hold the first screenful, for the model. `sharp` and `parts` are for the person and hold all of it, and
+ * `seen` is the markup of what can be seen there and nothing else.
  */
-export function drawScreens(written: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; sharp: Buffer[]; parts: Part[][]; problems: string[]; flaws: string[] }> {
+export function drawScreens(written: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; sharp: Buffer[]; parts: Part[][]; seen: string[]; problems: string[]; flaws: string[] }> {
   const screens = written.map((s) => ({ ...s, html: drawn(s.html) }));
   return withBrowser(signal, async (browser) => {
     const kit = await kitFiles();
@@ -104,7 +109,7 @@ export function drawScreens(written: { id: string; html: string }[], css: string
         ...links.filter((to) => !screens.some((s) => s.id === to)).slice(0, MAX_NAMED).map((to) => `data-go="${to}" leads to no screen.`),
       ];
       const flaws: string[] = [];
-      const none = { png: undefined, sharp: undefined, parts: [] as Part[] };
+      const none = { png: undefined, sharp: undefined, seen: '', parts: [] as Part[] };
       if (problems.length) return { id, links, problems, flaws, ...none };
       const web: Web = new Map([['index.html', page(html)], ...kit, ['sketch.css', Buffer.from(BASE + css)]]);
       try {
@@ -112,22 +117,38 @@ export function drawScreens(written: { id: string; html: string }[], css: string
           const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));
           const problems = [...app.problems, ...(empty ? ['It shows no text.'] : [])];
           const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'css' });
+          const whole = async () => Math.ceil(await within(5000, app.page.evaluate<number>('document.documentElement.scrollHeight')));
+          let height = png ? await whole() : 0;
+          // Only what they can see is agreed, so the picture for them ends where the screen ends.
+          if (height > FOLD) {
+            await app.page.setViewportSize({ width: 412, height: Math.min(height, MAX_HEIGHT) });
+            height = await whole();
+          }
+          if (height > MAX_HEIGHT) problems.push(`It is ${height} high. At most ${MAX_HEIGHT}, which is four phone screens. Show fewer examples, or put a part on a screen of its own.`);
           const sharp = png && await app.page.screenshot({ timeout: 5000, animations: 'disabled', scale: 'device' });
           const measured = png ? await within(5000, app.page.evaluate<Part[]>(PARTS)) : [];
           const parts = measured.slice(0, MAX_PARTS).map(({ id, leadsTo, name, ...box }) => ({
             id: String(id).slice(0, 60), x: Math.round(box.x * SHARP), y: Math.round(box.y * SHARP), width: Math.max(1, Math.floor(box.width * SHARP)), height: Math.max(1, Math.floor(box.height * SHARP)),
             ...(leadsTo && screens.some((s) => s.id === leadsTo) ? { leadsTo } : {}), ...(partName(name) ? { name: partName(name) } : {}),
           }));
+          let seen = '';
           // Sizes and contrast can wait for the real app. What looks broken can't.
           if (png) {
+            if (height > FOLD) await app.page.setViewportSize({ width: 412, height: FOLD });
             const inspector = await Inspector.open(app.page);
             flaws.push(...(await within(5000, inspector.overlaps())), ...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
             for (const [colorScheme, when] of [['light', 'By day'], ['dark', 'By night']] as const) {
               await app.page.emulateMedia({ colorScheme });
               for (const what of await within(5000, inspector.faint())) if (!flaws.some((f) => f.endsWith(what))) flaws.push(`${when}, this text is hard to read on what is behind it: ${what}`);
             }
+            await app.page.emulateMedia({ colorScheme: 'light' });
+            if (height > FOLD) await app.page.setViewportSize({ width: 412, height: Math.min(height, MAX_HEIGHT) });
+            await within(5000, app.page.evaluate('scrollTo(0, 0)'));
+            const { html, unseen } = await within(15_000, onlySeen(app.page, (code) => browser.inEmptyPage(code)));
+            seen = html;
+            problems.push(...unseen.slice(0, MAX_NAMED).map((words) => `“${words}” can't be seen. Everything in a drawing must be visible to them. Show it, or leave it out.`));
           }
-          return { id, links, problems, flaws, png, sharp, parts };
+          return { id, links, problems, flaws, png, sharp, parts, seen };
         }, SHARP);
       } catch (error) {
         return { id, links, problems: [firstLine(error)], flaws, ...none };
@@ -140,7 +161,7 @@ export function drawScreens(written: { id: string; html: string }[], css: string
       problems.push(...screens.filter((s) => !reached.has(s.id)).map((s) => `Nothing leads to the screen "${s.id}". Add data-go="${s.id}" to something.`));
     }
     const whole = !problems.length;
-    return { pictures: whole ? drawn.map((d) => d.png!) : [], sharp: whole ? drawn.map((d) => d.sharp!) : [], parts: whole ? drawn.map((d) => d.parts) : [], problems, flaws: drawn.flatMap((d) => d.flaws.map((f) => `Screen "${d.id}": ${f}`)) };
+    return { pictures: whole ? drawn.map((d) => d.png!) : [], sharp: whole ? drawn.map((d) => d.sharp!) : [], parts: whole ? drawn.map((d) => d.parts) : [], seen: whole ? drawn.map((d) => d.seen) : [], problems, flaws: drawn.flatMap((d) => d.flaws.map((f) => `Screen "${d.id}": ${f}`)) };
   });
 }
 
