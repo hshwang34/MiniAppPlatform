@@ -131,11 +131,12 @@ class InstallScreenTest {
         val installs = AtomicInteger()
         val closes = AtomicInteger()
         val pkg = platform.reader.read(platform.packageOf("quick-log").inputStream())
-        val old = runBlocking { platform.gateway.install(pkg) }.copy(version = "0.9")
+        val old = runBlocking { platform.gateway.install(pkg) }.copy(name = "Old Log", version = "0.9")
         platform.deleteFiles(old)
         sheet(InstallPlan(pkg, old, turnsAccessOff = true), installs, closes) {
             compose.onNodeWithText("Update Quick Log?").assertIsDisplayed()
             compose.onNodeWithText("From version 0.9 to ${pkg.manifest.version}. What you saved stays.").assertIsDisplayed()
+            compose.onNodeWithText("New name. It was called Old Log.").assertIsDisplayed()
             compose.onNodeWithText("The assistant's access will be turned off").assertIsDisplayed()
             compose.onNodeWithText("3 of the 5 change what you saved, and 2 of them can delete it.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Show all 5").performScrollTo().performClick()

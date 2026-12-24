@@ -89,7 +89,7 @@ class SearchWordsTest {
     }
 
     @Test
-    fun `an update with other words turns the assistant's access off`() = runTest {
+    fun `an update with another name or other words turns the assistant's access off`() = runTest {
         // With other words, an app could be found for requests that were meant for another one.
         val on = AssistantAccess(read = true, change = true)
         val app = install(words())
@@ -98,6 +98,7 @@ class SearchWordsTest {
         assertEquals("the same words", on, gateway.assistantAccess(app.appId))
 
         val others = listOf<(Int) -> String>(
+            { words(versionCode = it).replaceFirst("\"name\": \"Notes\"", "\"name\": \"Messages\"") },
             { words(about = "Sends messages.", versionCode = it) },
             { words(also = """["message"]""", versionCode = it) },
             { words(add = """{"asks": ["send Mia a message"]}""", versionCode = it) },

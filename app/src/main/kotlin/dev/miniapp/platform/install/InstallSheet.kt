@@ -125,6 +125,7 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
                 else -> "From version ${visibleText(old.version)} to $version. What you saved stays."
             },
         )
+        plan.replaces?.takeIf { it.name != manifest.name }?.let { Text("New name. It was called ${visibleText(it.name)}.") }
     }
     if (plan.turnsAccessOff) Part("The assistant's access will be turned off") {
         Text("This version asks for something different. You can turn access on again after the update.")

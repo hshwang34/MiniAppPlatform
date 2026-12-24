@@ -72,11 +72,11 @@ data class Manifest(
         else basicTools.any { it.action == BasicAction.DELETE && it.tool.name == tool.name }
 
     /**
-     * True when nothing the person agreed to has changed. Search words count too. They give an app no new right, but
-     * with other words it can be found for requests that were meant for another app.
+     * True when nothing the person agreed to has changed. The name and the search words count too. They give an app no
+     * new right, but with others it can be found for requests that were meant for another app.
      */
     internal fun asksForSameAs(other: Manifest) =
-        access == other.access && dataTypes == other.dataTypes && tools == other.tools && about == other.about
+        name == other.name && access == other.access && dataTypes == other.dataTypes && tools == other.tools && about == other.about
 
     private fun everySearchText(): List<String> = listOfNotNull(about) + dataTypes.flatMap { it.alsoCalled } +
         (dataTypes.flatMap { it.search.values } + tools.mapNotNull { it.search }).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
