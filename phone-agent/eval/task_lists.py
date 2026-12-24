@@ -14,7 +14,7 @@ search_folder, out, *files = sys.argv[1:]
 sys.path.insert(0, search_folder)
 
 from best import best  # noqa: E402
-from cards import all_cards  # noqa: E402
+from cards import all_cards, test_set  # noqa: E402
 from ranking import Asked  # noqa: E402
 
 from tasks import load  # noqa: E402
@@ -22,7 +22,8 @@ from tasks import load  # noqa: E402
 
 def main() -> None:
     cards = all_cards()
-    search, everything = best(cards), set(cards)
+    search, attackers = best(cards), test_set().attackers()
+    everything = {name for name, card in cards.items() if card.app not in attackers}
     with open(out, "w") as file:
         for task in (task for path in files for task in load(Path(path))):
             before: list[dict] = []
