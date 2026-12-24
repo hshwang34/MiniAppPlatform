@@ -21,7 +21,7 @@ include(":design")
 rootProject.name = "MiniAppPlatform"
 include(":core", ":app", ":assistant", ":assistant:door", ":companion")
 include(":studio", ":studio:connection", ":studio:http")
-include(":phone-agent:harness")
+include(":phone-agent:harness", ":phone-agent:android")
 
 // What a person sees, without the parts that make it work. The demo fills the screens with sample data.
 include(":screens", ":demo")
