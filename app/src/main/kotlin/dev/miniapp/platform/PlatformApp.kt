@@ -21,14 +21,15 @@ import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.data.DiskAppFiles
-import dev.miniapp.platform.data.KeptForApps
 import dev.miniapp.platform.data.LastScreens
+import dev.miniapp.platform.data.LeftToDelete
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.Remover
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -52,12 +53,6 @@ class PlatformApp : Application() {
 object PhoneClock : Clock {
     override fun wallMillis() = System.currentTimeMillis()
     override fun monotonicMillis() = SystemClock.elapsedRealtime()
-}
-
-/** A page that is open can only do so while the process runs, so there is nothing to find after a start. */
-private object OpenPages : KeptForApps {
-    override suspend fun appIds() = emptySet<String>()
-    override suspend fun forget(appId: String) = withContext(Dispatchers.Main) { MiniAppPage.forget(appId) }
 }
 
 @Module
@@ -88,7 +83,21 @@ object PlatformModule {
     @Singleton
     fun remover(
         @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
-    ): Remover = Remover(gateway, searchWords, listOf(pictures, Shortcuts.Icons(context), OpenPages))
+    ): Remover {
+        fun left(name: String, delete: suspend (String) -> Boolean) =
+            LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
+        return Remover(
+            gateway,
+            listOf(
+                pictures, Shortcuts.Icons(context),
+                // Not listed from the browser, because that would load it at every start.
+                left("profiles") { withContext(Dispatchers.Main) { MiniAppPage.forget(it) } },
+                // Nobody can tell which app they belong to, so all of them go. Until the assistant has learned them
+                // again, it finds tools by words alone.
+                left("search-words") { searchWords.keepOnly(emptySet()); true },
+            ),
+        )
+    }
 
     @Provides
     @Singleton

@@ -1,7 +1,6 @@
 package dev.miniapp.platform.install
 
 import dev.miniapp.core.Gateway
-import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.data.KeptForApps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -12,19 +11,17 @@ import kotlinx.coroutines.withContext
  * app is touched. What is kept outside its database goes right after that. If the process ends in between, [finish]
  * does the rest at the next start.
  *
- * @param searchWords what the assistant learned from the descriptions of all apps, to find their tools.
+ * @param places everything outside the database that is kept for apps.
  */
 class Remover(
     private val gateway: Gateway,
-    private val searchWords: VectorStore,
     private val places: List<KeptForApps>,
 ) {
     /** Goes on when the screen that asked for it closes. */
     suspend fun remove(appId: String) = withContext(NonCancellable) {
-        // Nobody can tell which app they belong to, so all of them go. That does no harm if the app stays: the
-        // assistant finds its tools by words alone until it has learned them again. So this can come first.
         gateway.app(appId)
-        searchWords.keepOnly(emptySet())
+        // Nothing here may stop a removal. It is often how a person makes room on a full disk.
+        for (place in places) orLater { place.before(appId) }
         gateway.remove(appId)
         for (place in places) orLater { place.forget(appId) }
     }
