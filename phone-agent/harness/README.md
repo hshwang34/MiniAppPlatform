@@ -9,7 +9,7 @@ which has run with the real model in the emulator and on no phone yet. The plan 
 | File | What it does |
 |---|---|
 | `Agent.kt` | The loop: search, ask the model, check, run, give the result back. At most six rounds and one correction. |
-| `Checks.kt` | Checks in code before a call runs: a known tool, the app that was named, fitting values, an item that was shown, no change in an app that nobody named, only new values, a day and a number that were said. |
+| `Checks.kt` | Checks in code before a call runs: a known tool, the app that was named, fitting values, an item that was shown, no change in an app that nobody named, only new values, a day and a number that were said, no "today" that nobody spoke of in a change, and no "I" while a name is missing. |
 | `MeantItem.kt` | Does the item fit what was said? If several fit equally well, the person is asked. |
 | `GatewayTools.kt` | Runs the calls through the gateway. Looks for close items when a search finds nothing, and before something is added. |
 | `Conversation.kt`, `Room.kt` | Remember this conversation, and make it fit into the model's 4,096 tokens. Nothing is kept for later conversations. |
@@ -92,7 +92,8 @@ copied, and it isn't a dependency (D-043).
 
 - Words for days and numbers are English. Names of weekdays and months come from the system for any language that is
   switched on. Numbers in another script aren't checked, and German or Spanish number words can be stopped wrongly.
-- Days are checked, times of day aren't. Texts and names aren't checked against what was said.
+- Days are checked, times of day aren't. Texts and names aren't checked against what was said,
+  except "I". A change without any day in the sentence loses only "today", and only in English sentences.
 - "From the 3rd to the 17th" without a month: each day is taken for this month's or last month's.
 - The test with fake instructions inside saved items hasn't been run with the model yet.
 - Calls are read from the model's raw text. The model never reads the marks of a call in anybody's text, and an answer
@@ -109,6 +110,9 @@ Whole tasks with LFM3 on a laptop, graded by what is saved at the end, with the 
 |---|---|---|
 | Early evening | 23 of 27 | 17 of 27 |
 | Later | 26 of 27 | 17 of 27, with 8 wrong changes |
+| 2026-12-24 | 24 of 27 | not scored |
+
+Other practice tasks on 2026-12-24: 57 of 60 easy ones, and 50 of 60 in loose everyday wording, 6 of them with something wrong saved.
 
 So those fixes fitted the tasks we studied. The goal is 25 of 27 with nothing wrong saved, and then 56 of 60 in `eval/tasks/easy-check.jsonl`,
 which is used once. The version here has more fixes and hasn't been scored on tasks we hadn't looked at. A step took about 36 seconds on a laptop.

@@ -29,7 +29,7 @@ Tried by hand in the emulator on 2026-12-24, with real Claude and the real small
 
 What isn't good enough yet:
 
-- **The assistant writes wrong values now and then.** Of three changes by hand, one saved "I" instead of the name that was said, and one added a date that nobody had said. Every change now shows what was written, with Undo below. That makes mistakes visible, not rarer.
+- **The assistant writes wrong values now and then.** Of three changes by hand, one saved "I" instead of the name that was said, and one added a date that nobody had said. Every change now shows what was written, with Undo below. That makes mistakes visible, not rarer. Two checks in code now stop these two mistakes. Four changes by hand after that were right, and a fifth request, which had nothing new in it, was answered with "I couldn't do that". The 147 practice requests score the same as before, because none has these mistakes.
 - **It is slow:** 16 to 53 seconds for one request in the emulator. No phone has been measured.
 - **Nobody gets the model files yet.** They are copied by hand, and without the smaller one, tools are found by words only.
 

@@ -656,3 +656,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Wait for live widgets: The better end state, but Home stays plain until then
 
 **Why:** A step before live widgets, not a replacement for them.
+
+## D-056: Leave out values that nobody said when something saved is changed
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The small model filled in today as the day something came back, though nobody had said that it did. It also wrote "I" where a name had been said.
+
+- **Code leaves out such a day, and asks the model again when it wrote "I" and a name is missing** (recommended): No extra tap. It covers only these two mistakes, and a day that was meant but not said can be lost
+- Ask before each change of something saved: Safer, but one more tap every time
+- Only show the values, with Undo: Nothing is lost, but every mistake has to be noticed
+
+**Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
