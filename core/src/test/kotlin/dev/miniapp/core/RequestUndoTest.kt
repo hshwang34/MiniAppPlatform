@@ -291,6 +291,17 @@ class RequestUndoTest {
     // Words
 
     @Test
+    fun `the reason against an undo keeps a saved name in its quote`() = runTest {
+        val app = install()
+        val id = touch(app, "Tea”. Deleted 3 Days")
+        val added = gateway.activity().single().changeId
+        gateway.openScreen(app.appId).writer!!.update(id, 1, text("x"))
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(added) }
+        assertEquals("This can't be undone because the Note “Tea’. Deleted 3 Days” has changed since.", refusal.message)
+        assertEquals(refusal.message, refusal.forAssistant)
+    }
+
+    @Test
     fun `what was saved is told with its contents only when the assistant may read`() = runTest {
         val app = install()
         request(app) { it.create("note", text("secret")) }

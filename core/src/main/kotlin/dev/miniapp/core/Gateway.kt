@@ -595,7 +595,7 @@ class Gateway(
             val last = steps.last()
             val untouched = steps.zipWithNext().all { (one, next) -> one.after?.version == next.before?.version }
             if (!untouched || record(appId, last.recordId)?.version != last.after?.version) {
-                val name = last.name(types.find { it.name == last.type })?.let { " “$it”" }.orEmpty()
+                val name = last.name(types.find { it.name == last.type })?.let { " ${quoted(it)}" }.orEmpty()
                 val what = visibleText(last.typeTitle)
                 fun message(name: String) = "This can't be undone because the $what$name has changed since."
                 throw Refusal(
