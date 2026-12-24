@@ -43,8 +43,9 @@ internal fun measures(history: List<ReceiptSummary>, today: LocalDate, zone: Zon
     // The history holds a limited number of changes. If its oldest one is from this week, some may be missing.
     val oldest = history.minOfOrNull { it.savedAt }?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
     val note = if (history.size >= Gateway.MAX_HISTORY && oldest != null && oldest >= first) "The latest ${Gateway.MAX_HISTORY} saves" else "The last 7 days"
-    return listOf(true to "changes by you", false to "changes by the assistant")
-        .mapNotNull { (touch, title) -> days[touch]?.takeIf { it.sum() > 0 }?.let { Measure(title, it.sum(), it, note) } }
+    return listOf(true to "by you", false to "by the assistant").mapNotNull { (touch, who) ->
+        days[touch]?.takeIf { it.sum() > 0 }?.let { Measure("${if (it.sum() == 1) "change" else "changes"} $who", it.sum(), it, note) }
+    }
 }
 
 internal fun AssistantAccess.inWords() = when {

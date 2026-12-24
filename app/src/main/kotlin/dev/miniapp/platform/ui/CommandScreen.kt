@@ -34,6 +34,7 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.PendingChange
+import dev.miniapp.core.Refusal
 import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolInput
 import dev.miniapp.core.ToolOutcome
@@ -89,7 +90,14 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
     }
 
     private suspend fun loadApps() {
-        val apps = gateway.apps().map { AppTools(it, Manifest.parse(it.manifestText).offeredTools) }
+        // One app that can't be read any more must not keep the others from being used.
+        val apps = gateway.apps().mapNotNull { app ->
+            try {
+                AppTools(app, Manifest.parse(app.manifestText).offeredTools)
+            } catch (_: Refusal) {
+                null
+            }
+        }
         state.update { it.copy(apps = apps, appId = it.appId ?: apps.singleOrNull()?.app?.appId) }
     }
 

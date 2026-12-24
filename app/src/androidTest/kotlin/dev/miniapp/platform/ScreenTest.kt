@@ -699,6 +699,17 @@ class ScreenTest {
         assertEquals(0, gateway.activity().size)
     }
 
+    @Test
+    fun anAppThatCantBeReadKeepsNoOtherOutOfCommand() = runBlocking<Unit> {
+        fillBoard(listOf("Broken"))
+        install("quick-log")
+        launch()
+        openCommand()
+        waitFor("Quick Log")
+        waitFor("Add entry", scroll = true)
+        assertEquals(0, compose.onAllNodesWithText("Broken").size())
+    }
+
     private suspend fun install(name: String): InstalledApp =
         gateway.install(fixtures.reader.read(fixtures.packageOf(name).inputStream()))
 

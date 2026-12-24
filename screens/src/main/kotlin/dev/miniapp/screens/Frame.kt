@@ -76,9 +76,10 @@ fun Frame(
             // What scrolls goes on under the floating bar.
             .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else WindowInsets.safeDrawing),
     ) {
+        val gap = if (isShort()) Space.XS.dp else Space.S.dp
         // A screen that starts with its own words needs no empty row above them.
         if (title.isEmpty() && onBack == null && actions == null) Spacer(Modifier.height(Space.M.dp))
-        else Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = Space.L.dp, vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
+        else Row(Modifier.fillMaxWidth().heightIn(min = 48.dp + gap * 2).padding(horizontal = Space.L.dp, vertical = gap), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically) {
             if (onBack != null) Tool(R.drawable.ic_back, "Back", onBack)
             if (title.isEmpty()) Spacer(Modifier.weight(1f)) else Heading(
                 title, Modifier.weight(1f).padding(start = if (onBack == null) 0.dp else Space.XS.dp),
