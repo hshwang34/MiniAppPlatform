@@ -12,6 +12,7 @@
     "check-app": "node node-version.mjs && node src/cli.ts check",
     "serve": "node node-version.mjs && node src/serve.ts",
     "serve:claude": "node node-version.mjs && node --env-file-if-exists=.env src/serve.ts --agent claude",
+    "serve:pi": "node node-version.mjs && node --env-file-if-exists=.env src/serve.ts --agent pi",
     "mockup": "node node-version.mjs && node --env-file-if-exists=.env src/mockup/try.ts",
     "app": "node node-version.mjs && node src/cli.ts"
   },

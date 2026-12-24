@@ -73,9 +73,10 @@ export class Ai {
 
   /**
    * Sends requests for Pi's loop. Like the relay, it sets aside the most a request can cost before it leaves, so the
-   * limit holds with every service. Pi expects failures as a reply and not as an exception.
+   * limit holds with every service. Pi expects failures as a reply and not as an exception. `onStatus` receives the
+   * HTTP status of each answer.
    */
-  sender(budget: Budget): StreamFn {
+  sender(budget: Budget, onStatus?: (status: number) => void): StreamFn {
     return (model, context, options) => {
       const settle = budget.takeRequest() ? budget.reserve(mostUsd(model, mostTokens(model, context.messages))) : undefined;
       if (!settle) return failed(model, 'The spending limit was reached.');
@@ -92,7 +93,10 @@ export class Ai {
         onPayload: (request) => {
           if (!hasLimit(request)) throw new Error('A request without a limit for the reply was not sent.');
         },
-        onResponse: (response) => { status = response.status; },
+        onResponse: (response) => {
+          status = response.status;
+          onStatus?.(status);
+        },
       });
       void stream.result().then((reply) => settle(actualUsd(model, reply, status)), () => settle());
       return stream;

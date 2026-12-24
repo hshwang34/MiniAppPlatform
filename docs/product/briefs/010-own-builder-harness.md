@@ -123,9 +123,11 @@ On 2026-12-23, three made-up ideas each got a first request, a change to the loo
 
 ## 5. The full build
 
-It still uses the Claude Agent SDK. Submitting gives it the agreed list as its plan, and the HTML and CSS of every screen. Two steps are missing: Studio has to use the new conversation, and the build has to work with other services.
+It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi is new, and works with every service. Submitting gives either one the agreed list as its plan, and the HTML and CSS of every screen. Studio still has to use the new conversation.
 
-**On Pi, the full build** would be a second `CodingAgent` behind the [interface](../../../builder/src/agent/types.ts) we have. Pi runs the loop. We add tools for reading, writing and editing that accept only the app's own file names, and keep today's checks, repair rounds and limits. Somebody who has only an OpenAI or Google key needs this. For Claude, the SDK stays the default until a comparison.
+**On Pi**, the full build is a second `CodingAgent` behind the [interface](../../../builder/src/agent/types.ts) we had. Pi runs the loop. We added four tools, to list, read, write and edit files, that accept only names an app may have. The checks, repair rounds and limits are the same ones the SDK uses. Somebody who has only an OpenAI or Google key needs this.
+
+**Tested so far, only with prepared replies:** a whole build that makes a mistake, reads the check's answer, fixes it and passes every real check, and a shorter build in the message format of each of the three services. That shows the parts fit together. It doesn't show how well a real model builds with them.
 
 **The comparison** gives both the same 10 descriptions, from a water counter to splitting shared costs, with the same limits and checks. We compare apps that pass, repairs, cost, time, and whether the owner would use them without knowing which is which. 20 builds would cost about $17 to $30 *(calculated)*. Nothing runs until the owner approves an amount.
 
@@ -137,7 +139,7 @@ It still uses the Claude Agent SDK. Submitting gives it the agreed list as its p
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
 | 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude.** OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
-| 5 | The full build on Pi, for people without a Claude key | After 3 |
+| 5 | The full build on Pi, for people without a Claude key | **Done**, with prepared replies. Real AI needs an approved amount |
 | 6 | The comparison, then a decision about the SDK | Needs an approved amount |
 
 Step 3 comes before step 4 on purpose. If the mockups aren't good or quick enough, it is cheaper to find out before changing the phone app.
@@ -170,6 +172,9 @@ Checked with prepared replies, not real AI:
 - [x] No request leaves without enough money set aside.
 - [x] Each key goes only to its own service.
 - [x] A submitted mockup is accepted as a plan by the full build.
+- [x] The full build on Pi finds and fixes a mistake, and passes every real check.
+- [x] The full build on Pi can touch only the app's own files.
+- [x] The full build works in the message format of each service.
 
 With real AI:
 - [x] Most changes appear in under 30 seconds *(Proposed target)*. In the trial, 10 of 11 were answered in time, and the slowest took 35 seconds.
@@ -303,7 +308,9 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - Words in languages other than English need another way to split and shorten words. The trial was only in English.
 
 ## Engineering decisions (filled in by the lead while building)
-- The mockup conversation runs inside the builder and not in the sandbox, because its two tools can't reach files, commands or the network. The full build on Pi will need its own security review.
+- The mockup conversation runs inside the builder and not in the sandbox, because its two tools can't reach files, commands or the network.
+- The full build on Pi also runs inside the builder. The model gets no shell, no search and no network, only file tools that take the names an app may have. Nothing it can do makes a link, so a name can't lead out of the folder. What it wrote is still copied, checked and built in the sandbox, as with the SDK. *An independent security review is still open.*
+- A reply that breaks off is asked for again up to two times. Without that, one lost connection would throw away a build that already cost money. A refused key or an empty account ends the build at once.
 - One look at the picture goes back to the AI with each round, so that it sees what the person saw.
 - A mockup may use only elements and attributes from a list of allowed ones. The check refuses the rest before drawing anything, and the page that shows it leaves them out again. A list of forbidden ones was tried first, and reviews kept finding ways around it.
 - Submitting gives the same plan and layout that Studio's build takes today, so step 4 doesn't change the build.
@@ -321,6 +328,7 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - **Private words in a package.** A search word could repeat a name from the person's request, and packages can be shared. The instructions forbid it, but our code can't recognize every name.
 
 ## Not checked yet
+- The full build on Pi with any real AI.
 - OpenAI and Google with real requests, photos with real AI, and conversations longer than three rounds.
 - The full build from a submitted mockup.
 - How a mockup feels on a phone. It has been drawn and tapped only in Chrome on a computer.

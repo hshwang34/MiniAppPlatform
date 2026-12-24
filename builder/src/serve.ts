@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
 import { demoAgent } from './agent/demo.ts';
+import { PiAgent } from './agent/pi.ts';
+import type { CodingAgent } from './agent/types.ts';
+import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
 import { LIMITS } from './run.ts';
 import { closeSandbox } from './sandbox.ts';
@@ -14,12 +17,26 @@ import { Studio } from './service/studio.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
-// Claude costs money, so it is never the default.
-const { values } = parseArgs({ options: { agent: { type: 'string', default: 'scripted' } } });
-if (!['scripted', 'claude'].includes(values.agent)) {
-  console.error('Use --agent scripted or --agent claude.');
+/** Real AI costs money, so it is never the default. Claude runs through its own SDK, and Pi works with every service. */
+function choose(): { agent: CodingAgent; model: string } {
+  const { values: { agent, model } } = parseArgs({ options: { agent: { type: 'string', default: 'scripted' }, model: { type: 'string' } } });
+  if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
+  if (agent === 'scripted') return { agent: demoAgent(), model: 'scripted' };
+  if (agent === 'claude') return { agent: claudeFromEnvironment(), model: CLAUDE_MODEL };
+  if (agent !== 'pi') throw new Error('Use --agent scripted, --agent claude or --agent pi.');
+  const ai = Ai.fromEnvironment();
+  if (!model) throw new Error(`Choose a model, such as: npm run serve:pi -- --model ${ai.choices()[0]?.id}`);
+  ai.model(model); // Fails now and not in the middle of the first app.
+  return { agent: new PiAgent(ai), model };
+}
+let chosen;
+try {
+  chosen = choose();
+} catch (error) {
+  console.error((error as Error).message);
   process.exit(1);
 }
+const { agent, model } = chosen;
 const builder = join(import.meta.dirname, '..');
 const folder = join(builder, '.studio');
 
@@ -43,10 +60,9 @@ await rm(join(folder, 'token'), { force: true }); // From before there were code
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
 const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
-const agent = values.agent === 'claude' ? claudeFromEnvironment() : demoAgent();
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model: agent.name === 'claude' ? CLAUDE_MODEL : 'scripted', instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
+  store, versions, agent, model, instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log,
 });
 
@@ -65,7 +81,7 @@ try {
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${CLAUDE_MODEL}, at most $${LIMITS.costUsd} for each app or change)`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change)`}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 

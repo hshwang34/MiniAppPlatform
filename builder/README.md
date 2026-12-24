@@ -74,6 +74,12 @@ The stand-in always makes the same prepared app. To use Claude instead, put `ANT
 npm run serve:claude
 ```
 
+To build with a key from OpenAI or Google, or with Claude without its SDK, use Pi and choose a model. This has been tested only with prepared replies. The same $5 limit holds.
+
+```bash
+npm run serve:pi -- --model openai/gpt-6.2-sol
+```
+
 1. The person describes an app, with photos if they like. Each photo is drawn again, which removes its location and other hidden data.
 2. The agent offers two or three layouts as pictures. A change to an existing app skips this.
 3. The chosen layout is built and checked, and the person sees a preview.
@@ -106,7 +112,7 @@ This can't be undone. Finished versions of the app stay in `.apps/`.
 | `src/service/`, `src/serve.ts` | The local service: requests, projects, events and the order of steps |
 | `src/design.ts`, `src/plan.ts` | The layouts to choose from, and the plan that comes before any code |
 | `src/browser/pictures.ts` | Draws layouts and cleans photos, in a browser without a network |
-| `src/agent/` | `claude.ts` runs Claude. `scripted.ts` and `demo.ts` stand in for it |
+| `src/agent/` | `claude.ts` runs Claude with its SDK. `pi.ts` runs any service, with the tools in `files.ts`. `scripted.ts` and `demo.ts` stand in for it |
 | `src/sandbox.ts` | Runs a program that can read only listed folders and has no network |
 | `src/relay.ts` | Holds the AI key. Passes on only known requests to fixed addresses, and drops them when a run stops |
 | `src/budget.ts` | The dated price table and the spending limit that every round of a run shares |
