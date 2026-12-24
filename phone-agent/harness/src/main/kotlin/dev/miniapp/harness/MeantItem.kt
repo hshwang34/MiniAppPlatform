@@ -28,12 +28,23 @@ internal object MeantItem : Check {
         val doubtful = (result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
         if (doubtful && !situation.named(shown.first { it["_id"] == id }, call))
             return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
+        val looked = situation.talk.filterIsInstance<Turn.Used>().last { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+        // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
+        val otherKind = call.tool.isDelete() && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
+        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${shown.first { it["_id"] == id }.inShort()}?")
         if (shown.size < 2) return Checked.Fine(call)
         val written = call.values.filterKeys { !it.startsWith("_") }
         val fits = shown.associateWith { situation.fit(it, written) }
         val mine = fits.entries.first { it.key["_id"] == id }.value
         val best = fits.values.max()
-        if (best == 0) return Checked.Fine(call)
+        if (best == 0) {
+            // Nothing that was said is in any of them. Then a small model takes the first one. It is fine if they talked
+            // about this item before, or if the person picks one in a way that code doesn't understand.
+            val before = situation.talk.take(situation.talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0))
+            val known = before.any { turn -> turn is Turn.Used && turn.result?.items().orEmpty().any { it["_id"] == id } }
+            return if (known || picks.containsMatchIn(situation.said)) Checked.Fine(call)
+            else Checked.Ask("I'm not sure that is saved. Do you mean one of these: ${shown.take(4).describe()}?")
+        }
         val equal = fits.filterValues { it == best }.keys
         if (mine < best) {
             return if (equal.size == 1 || picks.containsMatchIn(situation.said))
@@ -58,8 +69,8 @@ internal object MeantItem : Check {
 
     internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {
         // "Moved to the bedroom" says where it is now, and not which one.
-        val target = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
-        val words = said.words().filterNot { word -> word in target || without.any { it.startsWith(word) || word.startsWith(it) } }
+        val targets = targets()
+        val words = said.words().filterNot { word -> word in targets || without.any { it.startsWith(word) || word.startsWith(it) } }
         val numbers = Numbers.inText(said)
         return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
             .flatMap { it.leaves() }.sumOf { value ->
@@ -68,11 +79,17 @@ internal object MeantItem : Check {
                 when {
                     number != null -> if (number in numbers) 1 else 0
                     day != null -> if (dates.any { date -> date.options.any { day in it } }) 1 else 0
-                    value.isString -> value.content.words().count { it in words }
+                    value.isString -> value.content.words().count { word -> words.any { it.isLike(word) } }
                     else -> 0
                 }
             }
     }
+
+    /** Where something goes, in "moved to the bedroom". */
+    internal fun Situation.targets(): Set<String> = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
+
+    private fun String.kind() = substringAfter('-', "")
+    private fun String.isDelete() = substringAfter('/').startsWith("delete-")
 
     /** Only what tells them apart: "Lena, Porto or Lena, Oslo". */
     private fun Collection<JsonObject>.describe(): String {
@@ -94,8 +111,8 @@ internal fun JsonObject.titleField(): String? = (this["properties"] as? JsonObje
 internal fun JsonObject.items(): List<JsonObject> = values.filterIsInstance<JsonArray>().flatten()
     .filterIsInstance<JsonObject>().filter { "_id" in it }
 
-/** Words of three letters or more, without the most common ones, which fit everything. */
-internal fun String.words(): Set<String> = WORD.findAll(lowercase()).map { it.value }.filter { it.length > 2 && it !in COMMON }.toSet()
+/** Numbers, and words of three letters or more, without the most common ones, which fit everything. */
+internal fun String.words(): Set<String> = WORD.findAll(lowercase()).map { it.value }.filter { (it.length > 2 || it[0].isDigit()) && it !in COMMON }.toSet()
 
 private val WORD = Regex("""[\p{L}\p{M}]+|\d+""")
 private val COMMON = setOf("the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "not", "has", "had", "have", "you", "can", "one", "its", "but", "out", "off")
@@ -132,9 +149,14 @@ internal fun Situation.closest(items: List<JsonObject>, about: String): List<Jso
     return if (best == 0) emptyList() else fits.filter { it.second == best }.take(5).map { it.first }
 }
 
-/** The same word, or one letter apart in a long one, because speech and typing go wrong. */
+/** An item in a few words of its own: its first two texts or numbers. */
+internal fun JsonObject.inShort(): String =
+    filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.take(2).joinToString(", ") { it.content.take(60) }
+
+/** The same word, also with an s at the end, or one letter apart in a long one, because speech and typing go wrong. */
 private fun String.isLike(other: String): Boolean {
     if (this == other) return true
+    if (minOf(length, other.length) > 2 && !first().isDigit() && removeSuffix("s") == other.removeSuffix("s")) return true
     if (minOf(length, other.length) < 5 || kotlin.math.abs(length - other.length) > 1) return false
     val start = commonPrefixWith(other).length
     val end = minOf(commonSuffixWith(other).length, minOf(length, other.length) - start)

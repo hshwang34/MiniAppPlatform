@@ -125,9 +125,15 @@ class GatewayTools(
                 val kind = all?.found ?: return@mapNotNull null
                 Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty())
             }
+            // "Moved to the bedroom" says where it is now, so the item isn't found by that.
+            val targets = with(MeantItem) { situation.targets() }
+            val where = JsonObject(asked.filterValues { value ->
+                val words = (value as? JsonPrimitive)?.content.orEmpty().words()
+                words.isEmpty() || !targets.containsAll(words)
+            })
             // What was searched for, in any list, before what only shares some other word with the sentence.
             val strong = everything.firstNotNullOfOrNull { (find, kind, items) ->
-                items.closeTo(asked, used.tool.inputSchema).ifEmpty { null }?.let { Triple(find, kind, it) }
+                items.closeTo(where, used.tool.inputSchema).ifEmpty { null }?.let { Triple(find, kind, it) }
             }
             val shown = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
             val close = strong ?: everything.firstNotNullOfOrNull { (find, kind, items) ->
@@ -180,6 +186,7 @@ class GatewayTools(
             val all = gateway.callTool(used.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
             val kind = (all as? ToolOutcome.Completed)?.found ?: return null
             val similar = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().closeTo(call.values, used.tool.inputSchema)
+                .filterNot { it.onAnotherDay(call, used, situation) }
             if (similar.isEmpty()) return null
             Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
@@ -239,6 +246,16 @@ class GatewayTools(
             continue
         }
         return null
+    }
+
+    /** A walk at the same place on another day is another walk, unless the person speaks of a change. */
+    private fun JsonObject.onAnotherDay(call: Call, used: Offered, situation: Situation): Boolean {
+        if (!situation.saysDays() || Checks.changing.containsMatchIn(situation.said)) return false
+        val fields = used.tool.inputSchema["properties"] as? JsonObject ?: return false
+        return fields.any { (name, field) ->
+            ((field as? JsonObject)?.get("format") as? JsonPrimitive)?.content == "date" &&
+                call.values[name] != null && this[name] != null && call.values[name] != this[name]
+        }
     }
 
     private fun Offered.about() = visibleText(app.name) + " " + tool.name.replace('-', ' ')
