@@ -1,8 +1,8 @@
 # 014: A Playground on a server, with similar apps found first and remixing
 
-**Status:** building, part 1 · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
+**Status:** building, part 1 done on one computer · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
-On 2026-12-24 the owner chose the direction: Playground apps live in a server database with embeddings, the designer checks it before it draws, and people can remix what it finds. The owner approved it the same day (D-061 to D-065). The card, the database and the search of part 1 are built and run on a computer. Nothing is on a server yet. Numbers marked *(Proposed)* are first guesses, to be set by the tests below.
+On 2026-12-24 the owner chose the direction: Playground apps live in a server database with embeddings, the designer checks it before it draws, and people can remix what it finds. The owner approved it the same day (D-061 to D-065). Part 1 is built and runs on a computer, in `builder/.playground/`. Nothing is on a server yet: Supabase's free plan allows two active projects, and both are in use. The owner chose to go on locally. The builder runs on the same computer, so the server is needed only when phones load the Playground from it, in part 4. Numbers marked *(Proposed)* are first guesses, to be set by the tests below.
 
 ## Problem
 Someone who asks for an app that already exists pays for a new design and build. Nothing in the making chat looks at existing apps. The Playground's text box matches words only: a "mood dashboard" and Year wall ("how each day was, from awful to great") have almost no words in common. The Playground is also a folder inside debug builds, so there is no place that a new app could be added to for everybody.
@@ -101,6 +101,22 @@ This set is small, and one person wrote both its cards and its requests, so it s
 | 0.40 | 19 of 20 | 14 of 20 | 18 of 20 |
 | **0.45** | **18 of 20** | **16 of 20** | **20 of 20** |
 | 0.50 | 16 of 20 | 16 of 20 | 20 of 20 |
+
+The same test with **gte-small**, the model inside Supabase, on this computer:
+
+| | Right app first | Among five |
+|---|---|---|
+| **Meaning and words together** | **20 of 20** | **20 of 20** |
+
+| Limit on closeness | Right app still shown | Nothing shown for a lookalike | Nothing shown when nothing is close |
+|---|---|---|---|
+| 0.84 | 20 of 20 | 5 of 20 | 16 of 20 |
+| **0.86** | **20 of 20** | **12 of 20** | **19 of 20** |
+| 0.88 | 19 of 20 | 20 of 20 | 20 of 20 |
+
+So gte-small is the model, and Voyage isn't needed (D-065). We use 0.86, because the designer can drop a wrong app but can't bring back a missing one. Its scores lie close together, and the limit was chosen on these same requests, so it needs new ones to be sure.
+
+With only our four apps, the mood dashboard request finds Year wall (0.91) and "plants" finds nothing. A wish about clothes finds Wardrobe (0.94), and also Side quest at 0.862, which the designer has to drop.
 
 A limit alone can't tell a match from a lookalike, so the designer still has to judge. The limit should be low, and belongs to one model. It has to be found again for the model we use.
 
@@ -203,7 +219,9 @@ Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps th
 - **Our own word ranking,** a few lines of SQL. Postgres' `ts_rank` doesn't count rare words for more, and the usual BM25 extensions would have to be offered by the host.
 - **No fixed vector size** in the table, so another model needs no new table.
 - **`npm run make -- <name> card`** writes the card of a finished app. It leaves out the person's own messages. It wasn't tried with real AI yet.
-- **Not built in part 1 yet:** the function on the server that embeds and searches, the upload of packages and pictures, and the command that sends an app. They need the Supabase project.
+- **`npm run make -- <name> submit`** puts a finished app in this computer's Playground, and `npm run playground` lists and searches it. The cards of our four apps were written by an AI from the approved facts only.
+- **Transformers.js 4.3.2** (Apache 2.0) runs gte-small (MIT, 133 MB, not in the repository, checked by its hash). It is only for this computer and brings 440 MB of packages. On Supabase the model is built in.
+- **Left for the server:** the function that embeds and searches, and the upload of packages, pictures and source.
 
 ## Out of scope
 - Submissions from everybody. They need accounts, a review, reports and a way to take an app down.

@@ -727,6 +727,6 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - **Supabase's own gte-small, and Voyage only if it falls short** (chosen): No further company sees the wish. It is made for English, and so are the cards
 - Voyage from the start: Probably better, but one more company and key
 
-**Why:** The owner chose this on 2026-12-24. The choice between them depends on a test with 150 made-up apps.
+**Why:** The owner chose this on 2026-12-24. In a test with 150 made-up apps it put the right one first for 20 of 20 requests, so Voyage isn't needed.
 
 **Evidence:** [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search)

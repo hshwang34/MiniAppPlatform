@@ -9,6 +9,7 @@
  *   npm run make -- <name> show                 everything so far
  *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/
  *   npm run make -- <name> card                 writes the card by which people will find the finished app in the Playground
+ *   npm run make -- <name> submit [--no-remix]  puts the finished app in this computer's Playground, with its card
  */
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -23,8 +24,9 @@ import { packageVersion } from './deliver.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
-import { writeCard } from './playground/card.ts';
-import { factsOf } from './playground/submit.ts';
+import { writeCard, type Card } from './playground/card.ts';
+import { localPlayground } from './playground/local.ts';
+import { entryOf, factsOf } from './playground/submit.ts';
 import { closeSandbox } from './sandbox.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
@@ -45,15 +47,15 @@ const fail = (message: string): never => {
 };
 const { values, positionals: [name, action, ...rest] } = parseArgs({
   allowPositionals: true,
-  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' } },
+  options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' }, 'no-remix': { type: 'boolean' } },
 });
 if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
-if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'card'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery or card.');
+if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'card', 'submit'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery, card or submit.');
 
 const builder = join(import.meta.dirname, '..');
 const home = join(builder, '.made', name!);
 const settingsFile = join(home, 'settings.json');
-if (!existsSync(join(builder, '../.keys/dev-signing.key'))) fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
+if (action !== 'card' && action !== 'submit' && !existsSync(join(builder, '../.keys/dev-signing.key'))) fail('No signing key yet. Run this first: node ../tools/keygen.mjs');
 
 let settings: Settings;
 if (action === 'start') {
@@ -73,7 +75,7 @@ let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
 let ai: Ai | undefined;
 // Looking at what there is and signing it again cost nothing, so they need no key.
-if (settings.agent === 'pi' && action !== 'show' && action !== 'gallery') {
+if (settings.agent === 'pi' && !['show', 'gallery', 'submit'].includes(action!)) {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const own = ai = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
@@ -156,6 +158,19 @@ try {
     await writeFile(join(home, 'card.json'), JSON.stringify(card, null, 2) + '\n');
     console.log(`The card, for $${budget.spentUsd.toFixed(3)}. Read it, and change what is wrong in .made/${name}/card.json:\n${JSON.stringify(card, null, 2)}`);
   }
+  if (action === 'submit') {
+    const { appId, version: number } = entry.project;
+    if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
+    const card = JSON.parse(await readFile(join(home, 'card.json'), 'utf8').catch(() => fail(`There is no card yet. Write it with: npm run make -- ${name} card`))) as Card;
+    const { manifest } = await versions.read(appId!, number!);
+    const playground = await localPlayground();
+    try {
+      await playground.store.submit(entryOf({ manifest, events: entry.events, card, author: 'MiniAppPlatform', state: 'listed', mayRemix: !values['no-remix'] }));
+    } finally {
+      await playground.close();
+    }
+    console.log(`${manifest.name}, version ${number}, is in this computer's Playground.${values['no-remix'] ? ' It can\'t be remixed.' : ''}`);
+  }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
     return join('.made', name!, file);
@@ -180,7 +195,7 @@ try {
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
   };
-  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' || action === 'card' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
+  for (const event of entry.events.slice(action === 'show' ? 0 : ['gallery', 'card', 'submit'].includes(action!) ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
 
   const spent = entry.work.totalUsd ?? 0;
   await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');

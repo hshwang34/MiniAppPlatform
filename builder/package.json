@@ -17,6 +17,7 @@
     "simulate": "node node-version.mjs && node --env-file-if-exists=.env src/simulator/serve.ts",
     "evaluate": "node node-version.mjs && node --env-file-if-exists=.env src/evaluate/run.ts",
     "make": "node node-version.mjs && node --env-file-if-exists=.env src/make.ts",
+    "playground": "node node-version.mjs && node src/playground/local.ts",
     "app": "node node-version.mjs && node src/cli.ts"
   },
   "dependencies": {
@@ -36,6 +37,7 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",
     "@electric-sql/pglite-pgvector": "0.2.0",
+    "@huggingface/transformers": "4.3.2",
     "@types/culori": "4.0.1",
     "@types/node": "24.19.5",
     "fflate": "0.8.4",
