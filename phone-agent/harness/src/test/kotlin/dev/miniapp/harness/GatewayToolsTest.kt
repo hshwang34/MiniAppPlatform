@@ -109,6 +109,37 @@ class GatewayToolsTest {
         assertEquals("\"Long lake\"", byWords.result.getValue("items").jsonArray.single().jsonObject["place"].toString())
     }
 
+    @Test fun `an add first shows what is saved under that name, once`() = runTest {
+        install()
+        add("Long lake", 5)
+        val talk = talk(
+            call("add-walk", """{"place": "the long lake", "km": 6}"""),
+            call("add-walk", """{"place": "the long lake", "km": 6}"""),
+        )
+        val outcome = talk.say("The long lake was 6 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(1, lastItems().size)
+        assertTrue(requests[1].tools.any { it.name == "walks/change-walk" })
+        assertFalse(requests[1].tools.any { it.name == "walks/find-walk" })
+        assertEquals(2, saved().size)
+    }
+
+    @Test fun `after a search the same search is not offered again`() = runTest {
+        install()
+        add("Lake", 5)
+        val talk = talk(call("find-walk", """{"place-contains": "lake"}"""), words("5 km."))
+        talk.say("How long was the lake walk?")
+        assertTrue(requests[0].tools.any { it.name == "walks/find-walk" })
+        assertFalse(requests[1].tools.any { it.name == "walks/find-walk" })
+    }
+
+    @Test fun `a word from the name of the app doesn't make an item close`() = runTest {
+        install()
+        add("Lake walk", 5)
+        val nothing = run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "hill"}""")), "Delete the hill walk") as Ran.Done
+        assertEquals("0", nothing.result.getValue("found").toString())
+    }
+
     @Test fun `what was just saved can be changed without a search`() = runTest {
         install()
         val talk = talk(call("add-walk", """{"place": "Lake", "km": 5}"""), words("?"))

@@ -53,8 +53,13 @@ sealed interface Ran {
      * @property result for the model. A saved item in it has `_id` and `_version`, however deep it is.
      * @property next tools that only make sense now, such as changing one of the items that were just found.
      * @property words what was saved, in the words of the app and never of the model. Empty for a tool that only reads.
+     * @property finished names of tools that have nothing more to give for this part of the request. A small model
+     *   doesn't know when to stop searching, so it doesn't get them again.
      */
-    data class Done(val result: JsonObject, val next: List<AgentTool> = emptyList(), val words: String = "") : Ran
+    data class Done(
+        val result: JsonObject, val next: List<AgentTool> = emptyList(), val words: String = "",
+        val finished: Set<String> = emptySet(),
+    ) : Ran
     /** Nothing was done. [reason] is one short sentence that the model may see. */
     data class Refused(val reason: String) : Ran
 }
@@ -66,6 +71,16 @@ fun interface ToolRunner {
      * @param situation what the person said, for finding what they may mean when a search has no exact match.
      */
     suspend fun run(requestId: String, call: Call, situation: Situation): Ran
+
+    /**
+     * Something that the model should see before it makes this [call], such as an item that is already saved under the
+     * same name. The call then doesn't run, and the model decides again. Null when there is nothing.
+     */
+    suspend fun lookBefore(call: Call, situation: Situation): Looked? = null
+}
+
+/** What code looked up by itself, as if the model had made this [call]. */
+data class Looked(val call: Call, val found: Ran.Done) {
 }
 
 /** What a check may look at. */
@@ -161,6 +176,7 @@ class Agent(
         var rounds = 0
         // How much had run when it was asked for the rest of the sentence. Null before that.
         var beforeRest: Int? = null
+        val finished = mutableSetOf<String>()
         // Whatever goes wrong later, the person hears about what was saved.
         fun end(ending: Ending, text: String = "") = Outcome(
             if (saved.isEmpty()) ending else Ending.CHANGED,
@@ -170,10 +186,23 @@ class Agent(
 
         while (rounds < maxRounds) {
             rounds++
-            var reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction, think))
+            val open = tools.filter { it.name !in finished }
+            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
+            val looked = reply.calls.filter { call -> open.any { it.name == call.tool } }
+                .firstNotNullOfOrNull { runner.lookBefore(it, Situation(said, talk.toList(), open, saidDates)) }
+            if (looked != null) {
+                val used = Turn.Used(looked.call, looked.found.result)
+                ran += used
+                talk += used
+                next += looked.found.next
+                finished += looked.found.finished
+                tools = (tools + next).distinctBy { it.name }
+                correction = null
+                continue
+            }
             if (thinkBeforeChange && !think && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
                 think = true
-                reply = model.reply(ModelRequest(talk.toList(), tools, facts, correction, think))
+                reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
             }
             correction = null
             if (reply.calls.isEmpty()) {
@@ -188,7 +217,7 @@ class Agent(
                 continue
             }
 
-            val situation = Situation(said, talk.toList(), tools, saidDates)
+            val situation = Situation(said, talk.toList(), open, saidDates)
             val checked = reply.calls.map { check(it, situation) }
             checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let { return end(Ending.WORDS, it.question) }
             val wrong = checked.filterIsInstance<Checked.Wrong>()
@@ -219,6 +248,7 @@ class Agent(
                     ran += used
                     talk += used
                     next += result.next
+                    finished += result.finished
                     if (situation.tool(call).changes) saved += result.words.ifEmpty { "Saved." }
                 }
             }
@@ -233,6 +263,7 @@ class Agent(
             if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) {
                 if (beforeRest != null || !parts.containsMatchIn(said)) return end(Ending.CHANGED)
                 beforeRest = ran.size
+                finished.clear()
                 val last = talk.last() as Turn.Used
                 talk[talk.lastIndex] = last.copy(result = JsonObject(last.result.orEmpty() + ("note" to JsonPrimitive(REST_OF_IT))))
             }

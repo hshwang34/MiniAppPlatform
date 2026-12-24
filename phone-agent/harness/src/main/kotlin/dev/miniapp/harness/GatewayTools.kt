@@ -123,24 +123,55 @@ class GatewayTools(
                 val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
                     as? ToolOutcome.Completed ?: continue
                 val items = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty()
-                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items) }
+                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items, visibleText(find.app.name) + " " + find.tool.name.replace('-', ' ')) }
                 val kind = all.found
                 if (close.isEmpty() || kind == null) continue
                 return Ran.Done(
                     JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(close))),
                     next = offered.of(find, kind.changeTool, kind.deleteTool) + used.add(offered),
+                    finished = setOf(used.agentTool.name, find.agentTool.name),
                 )
             }
             // "found: 0" alone made LFM3 give up, also when the person had told it something new.
             val add = used.add(offered)
             val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
-            return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add)
+            return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add,
+                // The whole app was looked through.
+                finished = finds.map { it.agentTool.name }.toSet())
         }
         val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
         return Ran.Done(
             JsonObject(mapOf("found" to JsonPrimitive(items.size), "items" to JsonArray(items)) + more),
             next = offered.of(used, found.changeTool, found.deleteTool),
+            finished = if (more.isEmpty()) setOf(used.agentTool.name) else emptySet(),
         )
+    }
+
+    /**
+     * "The big jar is finished" sounds like something new to a small model. So before the first add of a request, it
+     * sees what is already saved under such a name.
+     */
+    override suspend fun lookBefore(call: Call, situation: Situation): Looked? {
+        val offered = offered()
+        val used = offered.find { it.agentTool.name == call.tool } ?: return null
+        if (used.tool.provider != ToolProvider.PLATFORM || !used.tool.name.startsWith("add-")) return null
+        val find = offered.find {
+            it.app.appId == used.app.appId && it.tool.name == "find-${used.tool.name.substringAfter('-')}"
+        } ?: return null
+        val sinceSaid = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>()
+        if (sinceSaid.any { it.call.tool == find.agentTool.name }) return null
+        return try {
+            val all = gateway.callTool(used.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: return null
+            val similar = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty().closeTo(call.values, used.tool.inputSchema)
+            if (similar.isEmpty()) return null
+            Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            null
+        }
     }
 
     private fun Offered.add(offered: List<Offered>) = offered.of(this, "add-${tool.name.substringAfter('-')}")
@@ -194,6 +225,7 @@ class GatewayTools(
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."
         const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without " +

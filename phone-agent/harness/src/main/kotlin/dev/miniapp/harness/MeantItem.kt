@@ -35,8 +35,8 @@ internal object MeantItem : Check {
         return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
     }
 
-    internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>): Int {
-        val words = said.words()
+    internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {
+        val words = said.words().filterNot { word -> without.any { it.startsWith(word) || word.startsWith(it) } }
         val numbers = Numbers.inText(said)
         return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
             .flatMap { it.leaves() }.sumOf { value ->
@@ -89,9 +89,12 @@ internal fun List<JsonObject>.closeTo(asked: JsonObject, inputs: JsonObject): Li
     }.filter { (_, hits) -> hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
 }
 
-/** The items that fit best what the person said themselves, whatever the model searched for. */
-internal fun Situation.closest(items: List<JsonObject>): List<JsonObject> {
-    val fits = with(MeantItem) { items.map { it to fit(it, emptyMap()) } }
+/**
+ * The items that fit best what the person said themselves, whatever the model searched for. A word from [about], the name
+ * of the app and of the kind of item, doesn't count: in a list of socks "socks" fits everything.
+ */
+internal fun Situation.closest(items: List<JsonObject>, about: String): List<JsonObject> {
+    val fits = with(MeantItem) { items.map { it to fit(it, emptyMap(), about.words()) } }
     val best = fits.maxOfOrNull { it.second } ?: 0
     return if (best == 0) emptyList() else fits.filter { it.second == best }.take(5).map { it.first }
 }
