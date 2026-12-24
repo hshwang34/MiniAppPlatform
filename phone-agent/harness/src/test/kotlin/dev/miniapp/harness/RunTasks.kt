@@ -65,6 +65,7 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
 
     val answers = mutableListOf<JsonObject>()
     val sizes = mutableListOf<Int>()
+    val prompts = mutableListOf<Prompt>()
     val model = PromptedModel(
         runtime = { prompt ->
             val asked = buildJsonObject {
@@ -75,6 +76,7 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
                 put("think", prompt.think)
             }.toString()
             sizes += asked.length
+            prompts += prompt
             server.outputStream.write("$asked\n".toByteArray())
             server.outputStream.flush()
             answers += Json.parseToJsonElement(server.inputReader().readLine() ?: error("The model stopped.")).jsonObject
@@ -96,6 +98,7 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
                 clock.advance(20_000)
                 answers.clear()
                 sizes.clear()
+                prompts.clear()
                 listed = step.getValue("tools").jsonArray.map { it.jsonPrimitive.content }
                 val outcome = try {
                     conversation.say(step.text("said"))
@@ -117,11 +120,20 @@ private suspend fun run(task: JsonObject, today: LocalDate, think: Boolean, serv
                         for (used in outcome?.ran.orEmpty()) addJsonObject {
                             put("tool", used.call.tool)
                             put("values", used.call.values)
+                            put("result", used.result ?: JsonObject(emptyMap()))
                         }
                     }
                     put("refusals", JsonArray(outcome?.refusals.orEmpty().map(::JsonPrimitive)))
                     put("repairs", JsonArray(outcome?.repairs.orEmpty().map(::JsonPrimitive)))
                     put("answers", JsonArray(answers.toList()))
+                    putJsonArray("asked") {
+                        for (prompt in prompts) addJsonObject {
+                            put("messages", prompt.messages)
+                            put("last", prompt.last)
+                            put("tools", JsonArray(prompt.tools.map { it.jsonObject.getValue("name") }))
+                            put("think", prompt.think)
+                        }
+                    }
                     put("characters", JsonArray(sizes.map { JsonPrimitive(it) }))
                     put("seconds", answers.sumOf { it["seconds"]?.jsonPrimitive?.double ?: 0.0 })
                 }

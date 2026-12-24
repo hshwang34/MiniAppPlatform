@@ -117,9 +117,15 @@ class GatewayTools(
             val all = gateway.callTool(used.app.appId, used.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
             val close = ((all as? ToolOutcome.Completed)?.result?.get("structuredContent") as? JsonObject)?.items().orEmpty()
                 .closeTo(asked, used.tool.inputSchema)
+            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
+            if (close.isEmpty()) {
+                val add = offered.of(used, "add-${used.tool.name.substringAfter('-')}")
+                val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
+                return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add)
+            }
             return Ran.Done(
-                JsonObject(mapOf("found" to JsonPrimitive(0)) + if (close.isEmpty()) emptyMap() else mapOf("closest" to JsonArray(close))),
-                next = if (close.isEmpty()) emptyList() else offered.of(used, found.changeTool, found.deleteTool),
+                JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(close))),
+                next = offered.of(used, found.changeTool, found.deleteTool),
             )
         }
         val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
@@ -178,6 +184,9 @@ class GatewayTools(
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        const val NOTHING = "Nothing saved matches."
+        const val OR_ADD = "If the person told you something new, add it now."
+        const val CLOSE = "Nothing matches exactly. These are the closest. Use one if it is what the person means."
         /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */
         const val FIND_FIRST = "To change or delete one, find it first."
         val UNDO = AgentTool(

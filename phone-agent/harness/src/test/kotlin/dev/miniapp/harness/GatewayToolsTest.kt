@@ -90,7 +90,7 @@ class GatewayToolsTest {
         assertEquals(listOf("walks/find-walk", "walks/add-walk", "assistant/undo_last"), listed.map { it.name })
         assertEquals(listOf("walks/find-walk", "assistant/undo_last"), tools.listed(listOf("walks/add-walk"), 1).map { it.name })
         val nothing = tools.run("another-request-id", Call("walks/find-walk", json("""{"km": 9}"""))) as Ran.Done
-        assertEquals(emptyList<AgentTool>(), nothing.next)
+        assertEquals(listOf("walks/add-walk"), nothing.next.map { it.name })
         val found = tools.run("another-request-id", Call("walks/find-walk", json("{}"))) as Ran.Done
         assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
     }
@@ -100,8 +100,7 @@ class GatewayToolsTest {
         add("Long lake", 5)
         add("Hill", 3)
         val found = tools.run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "lake", "km": 9}"""))) as Ran.Done
-        assertEquals("0", found.result.getValue("found").toString())
-        assertEquals("\"Long lake\"", found.result.getValue("closest").jsonArray.single().jsonObject["place"].toString())
+        assertEquals("\"Long lake\"", found.result.getValue("items").jsonArray.single().jsonObject["place"].toString())
         assertEquals(listOf("walks/change-walk", "walks/delete-walk"), found.next.map { it.name })
     }
 

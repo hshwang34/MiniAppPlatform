@@ -51,6 +51,19 @@ class ConversationTest {
         assertEquals(request, Room(100_000).fit(request))
     }
 
+    @Test fun `unlikely tools go before the conversation, and tools it is about stay`() {
+        val many = (1..8).map { findWalk.copy(name = "app$it/find-thing", description = "z".repeat(500)) } +
+            changeWalk + GatewayTools.UNDO
+        val used = Turn.Used(Call("walks/add-walk", json("""{"km": 6}""")), json("""{"saved": 1}"""))
+        val talk = listOf(Turn.Person("6 km today"), used, Turn.Assistant("Added."), Turn.Person("Sorry, make that nine"))
+        val fitting = Room(5_500).fit(ModelRequest(talk, many, emptyList(), null))
+        assertEquals(talk, fitting.talk)
+        val names = fitting.tools.map { it.name }
+        assertTrue(names.toString(), names.size < many.size)
+        assertEquals(many.take(3).map { it.name }, names.take(3))
+        assertTrue(names.containsAll(listOf("walks/change-walk", "assistant/undo_last")))
+    }
+
     @Test fun `the model sees numbers, and code puts the ids back`() = runTest {
         val prompts = mutableListOf<Prompt>()
         val used = Turn.Used(Call("walks/find-walk", json("{}")), json(

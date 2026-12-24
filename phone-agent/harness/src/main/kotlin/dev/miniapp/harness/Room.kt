@@ -8,17 +8,21 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * Keeps a request small enough for the model, which can read about 4,000 tokens and has to answer inside them too.
  *
- * What is oldest goes first: whole exchanges of the conversation, then the last items of long search results. What the
- * person just said, the tools and the rules always stay.
+ * The least likely tools go first, because without the conversation nobody can understand "make that nine". Then the
+ * oldest exchanges go, and then the last items of long search results. What the person just said, the likeliest tools,
+ * those that belong to something in the conversation, and the rules always stay.
  *
  * @param characters all that a prompt may have. Counting tokens exactly would need the model's own file.
  */
 class Room(private val characters: Int = 9_000) {
     fun fit(request: ModelRequest): ModelRequest {
-        val fixed = Prompts.SYSTEM.length + request.facts.sumOf { it.length } + (request.correction?.length ?: 0) +
-            request.tools.sumOf { it.name.length + it.appName.length + it.description.length + it.inputs.toString().length }
-        fun fits(talk: List<Turn>) = fixed + talk.sumOf { it.size() } <= characters
+        var tools = request.tools
+        // The size of what the model really gets, which is much shorter than the full tools.
+        fun fits(talk: List<Turn>) = Prompts.of(request.copy(talk = talk, tools = tools), "").size() <= characters
         var talk = request.talk
+        val kinds = talk.filterIsInstance<Turn.Used>().map { it.call.tool.kind() }.toSet()
+        val spare = tools.filter { it.appName.isNotEmpty() && it.name.kind() !in kinds }.drop(LIKELIEST).toMutableList()
+        while (!fits(talk) && spare.isNotEmpty()) tools = tools - spare.removeAt(spare.lastIndex)
         while (!fits(talk)) {
             val second = talk.withIndex().drop(1).firstOrNull { it.value is Turn.Person }?.index ?: break
             talk = talk.drop(second)
@@ -32,7 +36,16 @@ class Room(private val characters: Int = 9_000) {
             val shorter = JsonObject(result + (name to JsonArray(items.take(items.size / 2))) + ("more" to JsonPrimitive(true)))
             talk = talk.toMutableList().also { it[longest.index] = used.copy(result = shorter) }
         }
-        return request.copy(talk = talk)
+        return request.copy(talk = talk, tools = tools)
+    }
+
+    /** "walks/find-walk" and "walks/change-walk" are about the same kind of item. */
+    private fun String.kind() = substringBefore('/') + "/" + substringAfter('/').substringAfter('-')
+
+    private fun Prompt.size() = system.length + messages.toString().length + tools.toString().length + last.toString().length
+
+    private companion object {
+        const val LIKELIEST = 3
     }
 
     private fun JsonObject.longestList(): Pair<String, JsonArray>? = entries
