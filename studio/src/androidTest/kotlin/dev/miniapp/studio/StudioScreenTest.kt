@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.miniapp.screens.Place
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
@@ -36,7 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Uses Studio as a person would, with the scripted builder. */
+/** Uses Studio as a person would, with an older builder that starts with a plan and layouts. */
 @RunWith(AndroidJUnit4::class)
 class StudioScreenTest {
     @get:Rule
@@ -67,7 +68,7 @@ class StudioScreenTest {
 
         waitFor("What it would keep on this phone")
         waitFor("What the assistant could do, if you allow it")
-        tap("Approve this draft")
+        tap("Approve this app")
         waitFor("It wasn't made from your words")
         assertEquals(emptyList<Int>(), installer.asked)
         tap("Check and install")
@@ -78,7 +79,7 @@ class StudioScreenTest {
 
         say("Add a note to each day")
         waitFor("turn off the assistant's access")
-        tap("Approve this draft")
+        tap("Approve this app")
         tap("Check and install")
         waitFor("version 2, is on this phone")
         waitFor("The assistant's access was turned off")
@@ -102,7 +103,7 @@ class StudioScreenTest {
     private fun StudioHost.approve() {
         say("My year")
         tap("Use this layout")
-        tap("Approve this draft")
+        tap("Approve this app")
         tap("Check and install")
     }
 
@@ -122,9 +123,9 @@ class StudioScreenTest {
     ) {
         say("My year")
         tap("Use this layout")
-        tap("Approve this draft")
+        tap("Approve this app")
         waitFor("couldn't be signed on the computer")
-        waitFor("Approve this draft")
+        waitFor("Approve this app")
         assertEquals(emptyList<Int>(), installer.asked)
     }
 
@@ -191,8 +192,9 @@ class StudioScreenTest {
         waitFor("Check and install")
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("Demo. Ready to install")
-        compose.onNodeWithContentDescription("Back").performClick()
-        compose.waitUntil(StudioHost.TIMEOUT) { exits == 1 }
+        // The other places are the platform's.
+        compose.onNode(hasText("Home") and hasClickAction()).performClick()
+        compose.waitUntil(StudioHost.TIMEOUT) { places == listOf(Place.HOME) }
     }
 
     @Test
@@ -212,7 +214,7 @@ class StudioScreenTest {
         waitFor("Days are too small to tap.")
         tap("Tap a month, then a day")
         tap("Do it this way")
-        waitFor("Approve this draft")
+        waitFor("Approve this app")
         Unit
     }
 
@@ -240,7 +242,7 @@ class StudioScreenTest {
         say("I am in a tunnel")
         tap("Use this layout")
         waitFor("Can't reach your computer")
-        waitFor("Approve this draft")
+        waitFor("Approve this app")
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Can't reach your computer") }
     }
 
@@ -257,7 +259,7 @@ class StudioScreenTest {
         waitFor("Pick a layout")
         waitFor("My year")
         tap("Use this layout")
-        waitFor("Approve this draft")
+        waitFor("Approve this app")
         Unit
     }
 
@@ -297,7 +299,7 @@ class StudioScreenTest {
         say("My year")
         waitFor("Pick a layout")
         tap("Use this layout")
-        waitFor("Approve this draft")
+        waitFor("Approve this app")
         val picture = hasContentDescription("Picture from the builder: The whole year", substring = true)
         // It is loaded after its card is there.
         compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }

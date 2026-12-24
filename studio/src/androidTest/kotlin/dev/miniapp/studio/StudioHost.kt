@@ -48,6 +48,8 @@ import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 
 /** Stands in for the platform: its checks, its question to the person and its list of apps. */
 class FakeInstaller : AppInstaller {
@@ -186,6 +188,12 @@ class StudioHost(
         }
     }
 
+    /** As the companion app does with what the person typed or picked in the platform. */
+    fun suggest(words: String) = compose.runOnUiThread { session.studio.suggest(words) }
+
+    /** What Studio keeps for all projects. */
+    internal fun projects() = runBlocking { session.studio.store.all.first() }
+
     fun restart() = compose.runOnUiThread {
         session.viewModelStore.clear()
         session = Session()
@@ -240,7 +248,7 @@ class StudioHost(
     fun make(text: String) {
         say(text)
         tap("Use this layout")
-        tap("Approve this draft")
+        tap("Approve this app")
         tap("Check and install")
         waitFor("It's ready")
     }

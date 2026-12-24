@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -63,7 +64,6 @@ class PairingScreenTest {
         back()
         waitFor("Paired with your computer")
         assertFalse(shows("Try the demo"))
-        tap("Make an app")
         say("My year")
         waitFor("Pick a layout")
         assertFalse(shows("not real AI"))
@@ -97,7 +97,6 @@ class PairingScreenTest {
     fun aNewCodeIsAskedForAndNothingIsLost() {
         tokens.kept = known("first-ok")
         with(show()) {
-            tap("Make an app")
             door.code = "second-ok"
             say("My year")
             waitFor("This phone isn't paired with your computer.")
@@ -122,7 +121,7 @@ class PairingScreenTest {
             compose.waitUntil(StudioHost.TIMEOUT) { tokens.kept == null }
             back()
             waitFor("Try the demo")
-            assertFalse(shows("Make an app"))
+            assertTrue("there is nowhere to write", compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isEmpty())
         }
     }
 
