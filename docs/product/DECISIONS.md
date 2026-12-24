@@ -675,10 +675,10 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Context:** The owner wants every app to have a widget: a simpler version of the app that always shows its real state, and opens the app when tapped. Keeping widgets running took about 78 MB each in the emulator. Everything an app saves goes through the gateway, so the platform knows when a picture is out of date.
 
-- **One hidden page draws each widget when its data changes, and the tile shows the picture** (recommended): Looks exactly like the app, needs almost no memory at rest and has room for many apps. It can't be touched or move by itself, and taking the picture has to be proven on a phone
+- **One hidden page draws each widget when its data changes, and the tile shows the picture** (recommended): Looks exactly like the app, needs almost no memory at rest and has room for many apps. It can't be touched or move by itself, so a countdown stands still, and it still has to be proven on a phone
 - The app describes a picture and the platform draws it: Light and safe, but apps can only use shapes the platform knows, and the widget can disagree with the app
 - Keep each widget running (D-039): Can be touched and move, but memory allows about four
 
-**Why:** That every app has a widget and that it is accurate is the owner's decision of 2026-12-24. How it runs is proposed from research and has not been built or measured. The widget is the same drawing the app shows on its own first screen, so the two can't disagree. The details and what to test first are in docs/product/plans/008-widgets.md.
+**Why:** That every app has a widget and that it is accurate is the owner's decision of 2026-12-24. How it runs is proposed. A prototype with 16 demo apps worked in the emulator: about 0.2 seconds for each tile, 1.0 to 1.2 seconds from a single change to its new tile, 160 to 190 MB while drawing and nothing at rest. A stuck widget didn't stop another. It has not been tried on a phone. The widget is the same drawing the app shows on its own first screen, so the two can't disagree. The details and what to test first are in docs/product/plans/008-widgets.md.
 
 **Evidence:** [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), [Chromium: WebView renderer processes](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/renderer/README.md)
