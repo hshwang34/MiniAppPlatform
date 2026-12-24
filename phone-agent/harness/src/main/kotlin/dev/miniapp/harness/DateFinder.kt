@@ -76,6 +76,13 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
                 ?.map { if (back) Days(it.first, now) else Days(now, it.first) }
         },
         Rule("(last|this|next) (week|month|year)") { m, now -> listOf(calendar(m, now)) },
+        // The month belongs to both days, and both to one year.
+        Rule("""(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|and|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?: of)? ($month)(?:,? (\d{4}))?""") { m, now ->
+            fromTo(m.int(1), dayOfMonth(m, 2, 3, 4, now))
+        },
+        Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)? ?(?:to|until|till|through|-|–) ?(?:the )?(\d{1,2})(?:st|nd|rd|th)?(?! ?[ap]\.?m)(?!:\d)(?:,? (\d{4}))?""") { m, now ->
+            fromTo(m.int(2), dayOfMonth(m, 3, 1, 4, now))
+        },
         Rule("""(\d{1,2})(?:st|nd|rd|th|\.)?(?: of| de)? ($month),?(?: (\d{4}))?""") { m, now -> dayOfMonth(m, 1, 2, 3, now) },
         Rule("""($month) (?:the )?(\d{1,2})(?:st|nd|rd|th)?(?:,? (\d{4}))?""") { m, now -> dayOfMonth(m, 2, 1, 3, now) },
         Rule("""(last|this|next)? ?($weekday)""") { m, now ->
@@ -119,6 +126,11 @@ class DateFinder(private val today: () -> LocalDate, locales: List<Locale> = lis
             found += match.range to SaidDate(match.value.trim(), options, now)
         }
         return found.sortedBy { it.first.first }.map { it.second }.distinct()
+    }
+
+    private fun fromTo(first: Int, lasts: List<Days>?) = lasts?.mapNotNull { (last) ->
+        val month = YearMonth.from(last).let { if (first > last.dayOfMonth) it.minusMonths(1) else it }
+        month.dayOrNull(first)?.let { Days(it, last) }
     }
 
     private fun dayOfMonth(m: MatchResult, dayAt: Int, monthAt: Int, yearAt: Int, now: LocalDate): List<Days>? {

@@ -105,6 +105,27 @@ class ChecksTest {
         assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("assistant")) is Checked.Ask)
     }
 
+    @Test fun `a change of something shown is no new item`() {
+        val fields = """{"properties": {"name": {"type": "string"}, "room": {"type": "string"}}}"""
+        val addPlant = AgentTool("plants/add-plant", "Plants", "", json(fields), true)
+        val shown = Turn.Used(Call("plants/find-plant", json("{}")), json("""{"items": [{"_id": "a", "name": "Old fern"}]}"""))
+        fun check(said: String, name: String) = Checks.notTwice.check(Call("plants/add-plant", json("""{"name": "$name"}""")),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(addPlant), emptyList()))
+        assertTrue(check("Change the old fern's room to the hall", "old fern") is Checked.Wrong)
+        assertTrue(check("Got another old fern", "old fern") is Checked.Fine)
+        assertTrue(check("Update my plants, I got a cactus", "cactus") is Checked.Fine)
+    }
+
+    @Test fun `a shift counts from the saved day`() {
+        val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": [{"_id": "a", "_version": 1, "day": "2025-04-01"}]}"""))
+        fun check(said: String, day: String) = Checks.saidDay.check(Call("walks/change-walk", json("""{"_id": "a", "_version": 1, "day": "$day"}""")),
+            Situation(said, listOf(Turn.Person(said), shown), listOf(changeWalk), emptyList()))
+        assertTrue(check("Make it a week later", "2025-04-08") is Checked.Fine)
+        assertEquals("day was 2025-04-01, so now it is 2025-04-08.", (check("Make it a week later", "2025-03-19") as Checked.Wrong).reason)
+        assertTrue(check("Bring it forward by three days", "2025-03-29") is Checked.Fine)
+        assertTrue(check("Bring it forward by three days", "2025-03-09") is Checked.Wrong)
+    }
+
     @Test fun `a day copied from another item is no day that was said`() {
         val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": [{"_id": "a", "day": "2025-03-01"}]}"""))
         fun check(said: String) = Checks.saidDay.check(add("day" to "\"2025-03-01\""),

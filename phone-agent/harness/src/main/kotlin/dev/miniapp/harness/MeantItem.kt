@@ -21,8 +21,11 @@ internal object MeantItem : Check {
 
     override fun check(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
-        val shown = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
-            ?.result?.items().orEmpty()
+        val result = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }?.result
+        val shown = result?.items().orEmpty()
+        val doubtful = (result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
+        if (doubtful && !situation.named(shown.first { it["_id"] == id }, situation.tool(call)))
+            return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         if (shown.size < 2) return Checked.Fine(call)
         val written = call.values.filterKeys { !it.startsWith("_") }
         val fits = shown.associateWith { situation.fit(it, written) }
@@ -37,6 +40,13 @@ internal object MeantItem : Check {
         }
         if (equal.size == 1 || picks.containsMatchIn(situation.said)) return Checked.Fine(call)
         return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+    }
+
+    /** At least half of its title was said, or two other things about it. */
+    private fun Situation.named(item: JsonObject, tool: AgentTool): Boolean {
+        val title = tool.inputs.titleField()?.let { item[it] as? JsonPrimitive }?.content?.words().orEmpty()
+        val words = said.words()
+        return title.isEmpty() || title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2
     }
 
     internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {
@@ -66,6 +76,11 @@ internal object MeantItem : Check {
     }
 }
 
+/** The first field for free text, which is the title of an item. */
+internal fun JsonObject.titleField(): String? = (this["properties"] as? JsonObject).orEmpty().entries.firstOrNull { (name, field) ->
+    field is JsonObject && !name.startsWith("_") && "enum" !in field && "format" !in field && (field["type"] as? JsonPrimitive)?.content == "string"
+}?.key
+
 /** The found or saved items in a result. */
 internal fun JsonObject.items(): List<JsonObject> = values.filterIsInstance<JsonArray>().flatten()
     .filterIsInstance<JsonObject>().filter { "_id" in it }
@@ -87,10 +102,15 @@ internal fun List<JsonObject>.closeTo(asked: JsonObject, inputs: JsonObject): Li
         field != null && "enum" !in field && "format" !in field
     }.values.filterIsInstance<JsonPrimitive>().filter { it.isString }.flatMap { it.content.words() }.toSet()
     if (words.isEmpty()) return emptyList()
+    // The same title is enough. Otherwise a long new value hides the item that it belongs to.
+    val title = inputs.titleField()?.removeSuffix("-contains")
+    val titled = ((asked["$title-contains"] ?: asked[title]) as? JsonPrimitive)?.content?.words().orEmpty()
     return map { item ->
         val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() }.toSet()
-        item to words.count { word -> held.any { it.isLike(word) } }
-    }.filter { (_, hits) -> hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
+        val own = (item[title] as? JsonPrimitive)?.content?.words().orEmpty()
+        val same = titled.isNotEmpty() && titled.all { word -> own.any { it.isLike(word) } }
+        Triple(item, words.count { word -> held.any { it.isLike(word) } }, same)
+    }.filter { (_, hits, same) -> same || hits * 3 >= words.size * 2 }.sortedByDescending { it.second }.take(5).map { it.first }
 }
 
 /**

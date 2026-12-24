@@ -178,6 +178,21 @@ class AgentTest {
         assertTrue(ran.isEmpty())
     }
 
+    @Test fun `a good quick answer counts when thinking ends in half a call or a needless question`() = runTest {
+        for (second in listOf(ModelReply("", listOf(Call("", json("{}")))), ModelReply("Shall I save it?", emptyList()))) {
+            requests.clear()
+            ran.clear()
+            assertEquals(Ending.CHANGED, agent(ModelReply("", listOf(add("km" to "5"))), second, think = true).answer("Walked 5 km").ending)
+            assertEquals(listOf(add("km" to "5")), ran)
+        }
+    }
+
+    @Test fun `a wrong quick answer doesn't come back`() = runTest {
+        val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("How far?", emptyList()), think = true).answer("Went for a walk")
+        assertEquals("How far?", outcome.text)
+        assertTrue(ran.isEmpty())
+    }
+
     @Test fun `it doesn't think for a search or for words`() = runTest {
         agent(ModelReply("", listOf(Call("walks/find-walk", json("{}")))), ModelReply("None.", emptyList()), think = true).answer("My walks?")
         assertEquals(listOf(false, false), requests.map { it.think })

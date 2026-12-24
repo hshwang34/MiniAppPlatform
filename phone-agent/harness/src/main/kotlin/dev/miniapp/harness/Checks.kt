@@ -15,7 +15,8 @@ import kotlinx.serialization.json.doubleOrNull
 object Checks {
     /** The tool is one that the model was given. */
     val knownTool = Check { call, situation ->
-        if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
+        if (call.tool.isEmpty()) Checked.Wrong("The call was not complete. Write one whole call, with each value once.")
+        else if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
         else Checked.Wrong("There is no tool with that name. Use only the listed tools.")
     }
 
@@ -88,6 +89,26 @@ object Checks {
         else Checked.Ask("Which app should I change? Please say its name.")
     }
 
+    /**
+     * "Change the loan of the tent" is no new loan. When the person speaks of a change and an item with the same title
+     * was shown, that item is changed and no second one is added.
+     */
+    val notTwice = Check { call, situation ->
+        val inputs = situation.tool(call).inputs
+        val title = inputs.titleField()
+        val given = title?.let { call.values[it]?.text() }?.words().orEmpty()
+        val adds = situation.tool(call).changes && call.tool.substringAfter('/').startsWith("add-")
+        if (!adds || given.isEmpty() || !changing.containsMatchIn(situation.said)) return@Check Checked.Fine(call)
+        val app = call.tool.substringBefore('/')
+        val shown = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>()
+            .filter { it.call.tool == "$app/find-${call.tool.substringAfter("/add-")}" }.flatMap { it.result?.items().orEmpty() }
+        if (shown.none { it[title]?.text()?.words() == given }) Checked.Fine(call)
+        else Checked.Wrong("That is saved already. Change the saved one.")
+    }
+
+    /** The person speaks of something that is there already. English so far, like the numbers. */
+    internal val changing = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been)\b""", RegexOption.IGNORE_CASE)
+
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
         val id = call.values["_id"] ?: return@Check Checked.Fine(call)
@@ -95,7 +116,7 @@ object Checks {
         val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
         if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
         val same = given.filter { (name, value) -> item[name] == value }.keys
-        if (same.size == given.size) Checked.Wrong("These values are saved already. Give only what is different now: \"${situation.said.take(200)}\"")
+        if (same.size == given.size) Checked.Wrong("These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(200)}\"")
         else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same" })
     }
 
@@ -116,6 +137,11 @@ object Checks {
             if (day.toString() != given) {
                 values[name] = JsonPrimitive(day.toString())
                 repairs += "$name: \"$given\" became $day"
+            }
+            val moved = situation.movedDays(call, name)
+            if (moved.isNotEmpty()) {
+                if (day in moved) continue
+                return@Check Checked.Wrong("$name was ${situation.savedDay(call, name)}, so now it is ${moved.joinToString(" or ")}.")
             }
             if (situation.dates.isEmpty() || situation.dates.any { said -> said.options.any { day in it } }) continue
             // For something new, a day that only another item has was copied from there, if the person named days now.
@@ -144,7 +170,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "onlyNew" to onlyNew, "meantItem" to MeantItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
         "saidDay" to saidDay, "saidNumber" to saidNumber,
     )
     val all = named.map { it.second }
@@ -210,6 +236,31 @@ internal object Numbers {
 
     private val CONVERSIONS = listOf(1.0, 60.0, 1 / 60.0, 1000.0, 1 / 1000.0, 100.0, 1 / 100.0, 7.0, 24.0, 12.0)
 }
+
+private fun Situation.savedDay(call: Call, field: String): LocalDate? {
+    val id = call.values["_id"] ?: return null
+    return talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }?.get(field)?.text()?.toDay()
+}
+
+/** "A week later" counts from the saved day and not from today. Empty if the person said nothing like it. */
+private fun Situation.movedDays(call: Call, field: String): List<LocalDate> {
+    val (steps, unit, way) = (moved.find(said) ?: movedBy.find(said))?.destructured ?: return emptyList()
+    val saved = savedDay(call, field) ?: return emptyList()
+    val count = Numbers.inText(steps).singleOrNull()?.takeIf { it % 1.0 == 0.0 }?.toLong() ?: return emptyList()
+    val step = when (unit.lowercase()) {
+        "day" -> java.time.Period.ofDays(count.toInt())
+        "week" -> java.time.Period.ofWeeks(count.toInt())
+        else -> java.time.Period.ofMonths(count.toInt())
+    }
+    return when (way.lowercase()) {
+        "later" -> listOf(saved.plus(step))
+        "earlier" -> listOf(saved.minus(step))
+        else -> listOf(saved.plus(step), saved.minus(step))
+    }
+}
+
+private val moved = Regex("""\b(\d{1,3}|an?|\p{L}+) (day|week|month)s? (later|earlier)\b""", RegexOption.IGNORE_CASE)
+private val movedBy = Regex("""\bby (\d{1,3}|an?|\p{L}+) (day|week|month)s?\b()""", RegexOption.IGNORE_CASE)
 
 private fun List<SaidDate>.asFacts() = joinToString(" ") { it.asFact() }
 

@@ -32,6 +32,14 @@ class DateFinderTest {
         means("this Sunday", "2025-03-16", "2025-03-09")
     }
 
+    @Test fun `both days of a stretch get the month`() {
+        means("from the 3rd to the 5th of May", "2024-05-03/2024-05-05", "2025-05-03/2025-05-05")
+        means("10-12 March 2025", "2025-03-10/2025-03-12")
+        means("April 28 to 30", "2024-04-28/2024-04-30", "2025-04-28/2025-04-30")
+        means("the 30th of the month, no, 30 to 2 May 2025", "2025-04-30/2025-05-02")
+        means("May 3 to 5 pm", "2024-05-03", "2025-05-03")
+    }
+
     @Test fun `counting`() {
         means("three weeks ago", "2025-02-19")
         means("in 10 days", "2025-03-22")

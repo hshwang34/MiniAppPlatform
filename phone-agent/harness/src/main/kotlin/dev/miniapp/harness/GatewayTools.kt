@@ -126,21 +126,29 @@ class GatewayTools(
                 Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.items().orEmpty())
             }
             // What was searched for, in any list, before what only shares some other word with the sentence.
-            val close = everything.firstNotNullOfOrNull { (find, kind, items) ->
+            val strong = everything.firstNotNullOfOrNull { (find, kind, items) ->
                 items.closeTo(asked, used.tool.inputSchema).ifEmpty { null }?.let { Triple(find, kind, it) }
-            } ?: everything.firstNotNullOfOrNull { (find, kind, items) ->
+            }
+            val shown = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
+            val close = strong ?: everything.firstNotNullOfOrNull { (find, kind, items) ->
                 situation.closest(items, find.about()).ifEmpty { null }?.let { Triple(find, kind, it) }
             }
-            if (close != null) {
+            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
+            val isThere = away.containsMatchIn(situation.said) || Checks.changing.containsMatchIn(situation.said)
+            val add = if (isThere) emptyList() else used.add(offered)
+            // The same doubtful items again would only be another push to use them.
+            if (close != null && (strong != null || !shown.containsAll(close.third))) {
                 val (find, kind, items) = close
+                val sort = find.tool.name.substringAfter('-').replace('_', ' ')
+                val note = if (strong != null) CLOSE else "$MAYBE_NOT Only this $sort shares a word with it. $SAY_SO"
                 return Ran.Done(
-                    JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(items))),
-                    next = offered.of(find, kind.changeTool, kind.deleteTool) + used.add(offered),
-                    finished = setOf(used.agentTool.name, find.agentTool.name),
+                    JsonObject(mapOf("note" to JsonPrimitive(if (add.isEmpty()) note else "$note $OR_ADD"), "items" to JsonArray(items))),
+                    // Something of another kind that only shares a word is hardly what should be deleted.
+                    next = offered.of(find, kind.changeTool, kind.deleteTool.takeIf { strong != null || find == used }) + add,
+                    // With a good match the whole app was looked through.
+                    finished = if (strong != null) finds.map { it.agentTool.name }.toSet() else setOf(used.agentTool.name, find.agentTool.name),
                 )
             }
-            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
-            val add = if (away.containsMatchIn(situation.said)) emptyList() else used.add(offered)
             val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
             return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add,
                 // The whole app was looked through.
@@ -263,8 +271,9 @@ class GatewayTools(
         const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."
-        const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without " +
-            "asking, because everything can be undone. If they told you something new, add it."
+        const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without asking."
+        const val MAYBE_NOT = "This may not be saved."
+        const val SAY_SO = "If it isn't what the person means, say that it isn't saved."
         /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */
         const val FIND_FIRST = "To change or delete one, find it first."
         val UNDO = AgentTool(

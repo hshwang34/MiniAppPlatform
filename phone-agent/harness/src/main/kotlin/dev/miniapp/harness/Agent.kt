@@ -155,8 +155,8 @@ class Agent(
     private val checks: List<Check> = Checks.all,
     /**
      * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
-     * tool that the model picked. The quick answer is then thrown away. Not when it was stuck: then
-     * thinking led LFM3 back to searching.
+     * tool that the model picked. The quick answer stays as the way out if the second one can't be used. Not when it
+     * was stuck: then thinking led LFM3 back to searching.
      */
     private val thinkBeforeChange: Boolean = true,
     private val maxRounds: Int = 6,
@@ -226,7 +226,12 @@ class Agent(
             }
             if (thinkBeforeChange && !think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
                 think = true
+                val quick = reply
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
+                // Thinking can end in half a call or a needless question. Then a quick answer that passes every check counts.
+                val unusable = if (reply.calls.isEmpty()) '?' in reply.text || reply.text.isBlank()
+                    else reply.calls.any { check(it, now) is Checked.Wrong }
+                if (unusable && quick.calls.all { check(it, now) is Checked.Fine }) reply = quick
                 if (reply.calls.any { it.tool in finished }) {
                     stuck = true
                     refusals += AGAIN
