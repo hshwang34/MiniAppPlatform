@@ -122,8 +122,8 @@ class PhoneAssistantTest {
         /** The model answers with these, one for each time it is asked. */
         fun willSay(vararg texts: String) = texts.forEach { text -> model.replies += { text } }
 
-        /** A change is asked for twice: quickly, and after thinking. */
-        fun willAdd(text: String) = add(text).let { willSay(it, it) }
+        /** Without any doubt it is asked for once. */
+        fun willAdd(text: String) = willSay(add(text))
 
         private var asks = 0
         private val all = mutableListOf<List<PhoneEvent>>()
@@ -205,7 +205,7 @@ class PhoneAssistantTest {
         val notes = phone.install()
         phone.willAdd("tea")
         phone.ask("Add a note: tea")
-        phone.willSay(undo, undo)
+        phone.willSay(undo)
         val events = phone.ask("Undo that")
         waitUntil(phone::allAnswered)
         assertEquals(emptyList<String>(), phone.saved(notes))
@@ -269,7 +269,6 @@ class PhoneAssistantTest {
 
     @Test fun `turning access off while the model thinks stops the change`() = phoneTest { phone ->
         val notes = phone.install()
-        phone.model.replies += { add("tea") }
         phone.model.replies += {
             phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true))
             add("tea")
@@ -303,10 +302,9 @@ class PhoneAssistantTest {
     @Test fun `a request that is stopped saves nothing`() = phoneTest { phone ->
         val notes = phone.install()
         val thinking = CompletableDeferred<Unit>()
-        phone.model.replies += { add("tea") }
         phone.model.replies += { thinking.await(); add("tea") }
         val events = phone.ask("Add a note: tea")
-        waitUntil { phone.model.prompts.size == 2 }
+        waitUntil { phone.model.prompts.size == 1 }
         phone.assistant.stop("ask-0")
         thinking.complete(Unit)
         waitUntil(phone::allAnswered)
@@ -321,7 +319,6 @@ class PhoneAssistantTest {
     /** The model's answer can arrive in the same moment, too late for the model to be stopped. */
     @Test fun `a request that is stopped with the call in hand saves nothing`() = phoneTest { phone ->
         val notes = phone.install()
-        phone.model.replies += { add("tea") }
         phone.model.replies += { phone.assistant.stop("ask-0"); add("tea") }
         phone.ask("Add a note: tea")
         waitUntil(phone::allAnswered)
