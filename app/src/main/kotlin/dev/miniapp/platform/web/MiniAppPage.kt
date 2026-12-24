@@ -2,6 +2,7 @@ package dev.miniapp.platform.web
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -22,6 +23,9 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
+import androidx.core.graphics.applyCanvas
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.get
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ProfileStore
 import androidx.webkit.WebMessageCompat
@@ -121,6 +125,24 @@ class MiniAppPage private constructor(
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
         if (!closed) view.loadUrl(origin + INDEX_PATH)
+    }
+
+    /**
+     * What the page shows now, from the top and as high as it is wide. Null if it shows nothing yet.
+     *
+     * It is drawn once more instead of copied from the screen, so nothing that lies over the page can be in it.
+     */
+    fun picture(): Bitmap? {
+        if (closed || view.width == 0 || view.height == 0) return null
+        val scale = minOf(1f, PICTURE_WIDTH / view.width)
+        val side = minOf(view.width, view.height)
+        val picture = createBitmap((view.width * scale).toInt(), (side * scale).toInt())
+        picture.applyCanvas {
+            scale(scale, scale)
+            translate(-view.scrollX.toFloat(), -view.scrollY.toFloat())
+            view.draw(this)
+        }
+        return picture.takeUnless { it.isBlank() }
     }
 
     /** Stops the app's code for good. The page counts as live until its process has ended. */
@@ -244,6 +266,14 @@ class MiniAppPage private constructor(
         const val BRIDGE_NAME = "miniappHost"
         private const val INDEX_PATH = "/index.html"
         private const val MAX_ENDING_MILLIS = 2_000L
+        /** Enough for the widest tile. */
+        private const val PICTURE_WIDTH = 1080f
+
+        /** One color everywhere, as before a page has drawn itself. */
+        private fun Bitmap.isBlank(): Boolean {
+            val first = this[0, 0]
+            return (0 until width step 7).all { x -> (0 until height step 7).all { y -> this[x, y] == first } }
+        }
 
         /** Only used on the main thread. */
         // Every page is closed by its owner, and that clears this, so no view is kept.
