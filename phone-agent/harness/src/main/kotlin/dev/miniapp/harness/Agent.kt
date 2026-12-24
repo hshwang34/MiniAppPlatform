@@ -41,6 +41,8 @@ data class ModelRequest(
     val think: Boolean = false,
     /** Show what was looked up for this sentence as a note, and not as calls. For a model that repeats those calls. */
     val asNotes: Boolean = false,
+    /** The `_id` of the item that the correction is about. Never its text, because saved text can say anything. */
+    val about: JsonElement? = null,
 )
 
 data class ModelReply(val text: String, val calls: List<Call>)
@@ -197,6 +199,7 @@ class Agent(
         var stuck = false
         var hinted = false
         var offered = false
+        var about: JsonElement? = null
         // Every sentence tells something, or at least one does.
         val sentences = said.split(sentenceEnd).filter { it.isNotBlank() }
         val tells = sentences.none { asks.containsMatchIn(it) }
@@ -238,8 +241,13 @@ class Agent(
             rounds++
             val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
                 // The item is found and only the change is missing, so there is nothing else to do.
-                .filter { tool -> !offered || tool.changes && next.any { it.appName == tool.appName } }
-            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck))
+                // This push comes from code, so it leads to a deletion only if the person spoke of one.
+                .filter { tool ->
+                    val verb = tool.name.substringAfter('/').substringBefore('-')
+                    !offered || tool.changes && next.any { it.appName == tool.appName } &&
+                        (verb == "add" || verb == "change" || verb == "delete" && GatewayTools.away.containsMatchIn(said))
+                }
+            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck, about.takeIf { correction != null }))
             // Also when it makes up another search after the whole app was looked through.
             fun again(call: Call) = call.tool in finished || finished.isNotEmpty() && open.none { it.isSearch() || it.name == call.tool } &&
                 call.tool.substringAfter('/').startsWith("find")
@@ -305,7 +313,8 @@ class Agent(
                     think = true
                     val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
                     val meant = found.singleOrNull() ?: now.closest(found, next.map { it.appName }.distinct().joinToString(" ")).singleOrNull()
-                    correction = listOfNotNull(DO_IT, meant?.let { "It is probably ${it.inShort()}." }).joinToString(" ")
+                    about = meant?.get("_id")
+                    correction = DO_IT
                     continue
                 }
                 // The first part is saved, and the model says that the other one didn't work.

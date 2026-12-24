@@ -362,7 +362,7 @@ class GatewayTools(
         /** The app part of the assistant's own tools. No app gets this name. */
         private const val OWN = "assistant"
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
-        private val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
+        internal val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
         const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
         const val NOTHING = "Nothing saved matches."
         const val OR_ADD = "If the person told you something new, add it now."

@@ -36,6 +36,7 @@ internal class ItemNumbers(talk: List<Turn>) {
             if (turn !is Turn.Used) turn
             else Turn.Used(Call(turn.call.tool, numbered(turn.call.values) as JsonObject), turn.result?.let { numbered(it) as JsonObject })
         },
+        correction = request.correction?.let { why -> why + numbers[request.about]?.let { " It is probably $NUMBER $it." }.orEmpty() },
         tools = request.tools.map { it.copy(inputs = it.inputs.numberedInputs()) },
     )
 

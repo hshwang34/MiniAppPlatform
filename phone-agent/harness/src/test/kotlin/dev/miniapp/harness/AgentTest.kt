@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -67,6 +68,9 @@ class AgentTest {
         assertEquals(Ending.CHANGED, finding(search, talks, toSix).answer("It was 6 km in the end").ending)
         // Then there is only the change left to do.
         assertTrue(requests.last().tools.all { it.changes })
+        // The item is named by its id, and its text never gets into what code tells the model.
+        assertEquals(json(found).items().single()["_id"], requests.last().about)
+        assertFalse("5" in requests.last().correction!!)
         requests.clear(); ran.clear()
         assertEquals(talks.text, finding(search, talks).answer("How long was it?").text)
         requests.clear(); ran.clear()
@@ -75,6 +79,27 @@ class AgentTest {
         requests.clear(); ran.clear()
         val offers = ModelReply("It says 5 km. Let me know if I should make it 6.", emptyList())
         assertEquals(Ending.CHANGED, finding(search, offers, toSix).answer("Why is it 5 km? It was 6").ending)
+    }
+
+    @Test fun `the push to change something only offers a deletion when the person spoke of one`() = runTest {
+        val remove = changeWalk.copy(name = "walks/delete-walk")
+        suspend fun offered(said: String): Set<String> {
+            requests.clear()
+            val replies = listOf(search, ModelReply("Your walk is saved.", emptyList()), ModelReply("Which one?", emptyList()))
+            Agent({ requests += it; replies[requests.size - 1] }, { _, _ -> listOf(addWalk, findWalk) },
+                { _, call, _ -> Ran.Done(json(found), next = listOf(changeWalk, remove), finished = setOf(call.tool)) },
+                DateFinder({ LocalDate.of(2025, 3, 12) })).answer(said)
+            return requests.last().tools.map { it.name }.toSet()
+        }
+        assertEquals(setOf("walks/add-walk", "walks/change-walk"), offered("It was 6 km in the end"))
+        assertTrue("walks/delete-walk" in offered("Please delete the walk"))
+    }
+
+    @Test fun `the model gets the number of the item that is probably meant`() {
+        val talk = listOf(Turn.Person("It was 6"), Turn.Used(Call("walks/find-walk", json("{}")), json(found)))
+        val request = ModelRequest(talk, listOf(changeWalk), emptyList(), "Do it.", about = JsonPrimitive("w1"))
+        assertEquals("Do it. It is probably _item 1.", ItemNumbers(talk).forModel(request).correction)
+        assertEquals("Do it.", ItemNumbers(talk).forModel(request.copy(about = JsonPrimitive("other"))).correction)
     }
 
     @Test fun `saved items are looked up before a question that came from thinking`() = runTest {
