@@ -48,8 +48,39 @@ class MeantItemTest {
         assertTrue(check("""{"_id": "a", "_version": 1}""") is Checked.Fine)
     }
 
-    @Test fun `it says nothing when the words don't help, or pick one in another way`() {
-        assertTrue(check("Delete it", "b") is Checked.Fine)
+    @Test fun `when nothing that was said is in any item, the person is asked`() {
+        val ask = check("Set the palm to thirsty", "a", """, "room": "thirsty"""") as Checked.Ask
+        assertTrue(ask.question, ask.question.startsWith("I'm not sure that is saved. Do you mean one of these: Fern, kitchen"))
+        assertTrue(check("Delete it", "b") is Checked.Ask)
+        // They talked about it just before.
+        val said = "Delete it"
+        val talk = listOf(Turn.Person("Where is the fern?"), found, Turn.Person(said), found)
+        val call = Call("plants/change-plant", json("""{"_id": "b", "_version": 1}"""))
+        assertTrue(MeantItem.check(call, Situation(said, talk, emptyList(), emptyList())) is Checked.Fine)
+    }
+
+    @Test fun `more than one of a thing is still that thing, and short numbers count`() {
+        assertTrue(check("The ferns in the kitchen are dry", "a") is Checked.Fine)
+        val sizes = Turn.Used(Call("army/find-brush", json("{}")), json("""{"items": [
+            {"_id": "x", "_version": 1, "size": "2", "tip": "sharp"}, {"_id": "y", "_version": 1, "size": "4", "tip": "sharp"}]}"""))
+        fun brush(said: String, id: String) = MeantItem.check(Call("army/change-brush", json("""{"_id": "$id", "_version": 1, "tip": "frayed"}""")),
+            Situation(said, listOf(Turn.Person(said), sizes), emptyList(), emptyList()))
+        assertTrue(brush("My size 2 is frayed", "x") is Checked.Fine)
+        assertTrue(brush("My size 2 is frayed", "y") is Checked.Wrong)
+        assertTrue(brush("My size 7 is frayed", "y") is Checked.Ask)
+    }
+
+    @Test fun `something of another kind than what was looked for is not deleted without asking`() {
+        val said = "Delete the parcel for Ann Lee"
+        val close = Turn.Used(Call("street/find-parcel", json("{}")), json("""{"note": "${GatewayTools.CLOSE}", "items": [
+            {"_id": "n", "_version": 1, "name": "Ann Lee", "house": "9"}]}"""))
+        fun delete(kind: String) = MeantItem.check(Call("street/delete-$kind", json("""{"_id": "n", "_version": 1}""")),
+            Situation(said, listOf(Turn.Person(said), close), emptyList(), emptyList()))
+        assertEquals("I couldn't find exactly that. Do you mean Ann Lee, 9?", (delete("neighbour") as Checked.Ask).question)
+        assertTrue(delete("parcel") is Checked.Fine)
+    }
+
+    @Test fun `it says nothing when the person picks one in another way`() {
         assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
     }
 

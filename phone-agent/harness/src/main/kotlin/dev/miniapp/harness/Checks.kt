@@ -17,7 +17,12 @@ object Checks {
     val knownTool = Check { call, situation ->
         if (call.tool.isEmpty()) Checked.Wrong("The call was not complete. Write one whole call, with each value once.")
         else if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
-        else Checked.Wrong("There is no tool with that name. Use one of these: ${situation.tools.take(8).joinToString { it.name.asToolWord() }}.")
+        else {
+            // Tools that do the same come first: for a change that doesn't exist, the other changes.
+            val verb = call.tool.substringAfter('/').substringBefore('-')
+            val useful = situation.tools.sortedBy { it.name.substringAfter('/').substringBefore('-') != verb }.take(8)
+            Checked.Wrong("There is no tool with that name. Use one of these: ${useful.joinToString { it.name.asToolWord() }}.")
+        }
     }
 
     /** When the person names an app, only that app's tools may be used. This also stops apps with a similar name. */
@@ -50,7 +55,9 @@ object Checks {
         val values = mutableMapOf<String, JsonElement>()
         for ((name, value) in call.values) {
             val field = fields.getValue(name)
-            if (value is JsonNull || value.text() == "" && name !in inputs.required()) {
+            val blank = value.text()?.let { text -> text.isNotBlank() && text.all { it in " ?._…" } } == true
+            // A question mark is what a small model writes when it doesn't know. For something needed that is "missing".
+            if (value is JsonNull || blank || value.text() == "" && name !in inputs.required()) {
                 repairs += "$name: left out, because it was empty"
                 continue
             }
@@ -109,7 +116,7 @@ object Checks {
     }
 
     /** The person speaks of something that is there already. English so far, like the numbers. */
-    internal val changing = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""", RegexOption.IGNORE_CASE)
+    internal val changing: Regex = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""", RegexOption.IGNORE_CASE)
 
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
@@ -176,11 +183,11 @@ object Checks {
     }
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
-    val named = listOf(
+    val named: List<Pair<String, Check>> = listOf(
         "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
         "saidDay" to saidDay, "saidNumber" to saidNumber,
     )
-    val all = named.map { it.second }
+    val all: List<Check> = named.map { it.second }
 }
 
 /** Numbers in a sentence, in digits and in English words. */
