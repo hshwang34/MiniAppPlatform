@@ -622,11 +622,11 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Why:** Year wall, Side quest, Wardrobe and Sounds passed their checks in the first build. Year wall was then changed once in the same way.
 
-## D-053: Changed search words turn the assistant's access off until the person allows it again
+## D-053: Changed search words or a new name turn the assistant's access off until the person allows it again
 
 **Status:** Proposed · **Date:** 2026-12-24
 
-**Context:** Search words decide which requests reach an app. An update could change them without anyone noticing.
+**Context:** Search words and the name of an app decide which requests reach it. An update could change them without anyone noticing.
 
 - **Treat them like a changed tool** (recommended): An update can't quietly pull in requests meant for another app. But every update that only improves the words makes the person allow the assistant again
 - Leave them out of the comparison: Fewer questions after an update, but what the person tells one app could end up in another
