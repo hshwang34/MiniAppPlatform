@@ -1,6 +1,6 @@
 # 003: The coding agent, proven by making Life in Pixels
 
-**Status:** in progress · **Owner:** PM · **PR:** none · **Updated:** 2026-12-22
+**Status:** works with real Claude, trials with many descriptions not done · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 ## Problem
 The platform can install and run a mini-app safely, but someone still has to write that mini-app by hand. The idea only works if a person can describe what they want and get a working app back.
@@ -32,30 +32,32 @@ If it can't finish, you see which check failed, in plain words, with what it cos
 
 ## Acceptance criteria
 
-None are ticked yet, because no real AI has run. On 2026-12-22 the builder passed 115 tests and the gateway 118. In the Android 17 emulator, a sample app made by hand for testing was installed, saved a day, took assistant changes while closed, and kept its data and access through an update.
+Real Claude has made several apps since this was written, among them Life in Pixels (called Mood Year in its manifest) on 2026-12-22 for $1.45, the four Playground apps for $0.71 to $1.30 each, and one from the phone, which is recorded in [013](013-one-real-app.md). The groceries trial is in [010](010-own-builder-harness.md). Nothing ran on a real phone.
+
+A box is ticked only if a test or a written record shows it, and the line names it. "Tests" here use a stand-in for the AI, with the real sandbox and browser. The preview and confirmation named below no longer exist: since D-036 the assistant's changes save at once, with Undo.
 
 **Making an app**
-- [ ] A one-sentence description produces a signed Life in Pixels that installs through the stage 1 Library.
-- [ ] Life in Pixels shows a full year, saves a mood for a chosen day, lets you change it, and keeps it after a restart.
+- [x] A one-sentence description produces a signed Life in Pixels that installs through the stage 1 Library. *Record: the architecture page's log, 2026-12-22, in the emulator.*
+- [ ] Life in Pixels shows a full year, saves a mood for a chosen day, lets you change it, and keeps it after a restart. *Days and notes were tried by hand in the emulator. The restart isn't in the record.*
 - [ ] A leap year with a mood on all 366 days shows every day.
-- [ ] With Life in Pixels closed, a typed command can read a day's mood and propose a new one, with the usual preview and confirmation.
+- [ ] With Life in Pixels closed, a typed command can read a day's mood and propose a new one, with the usual preview and confirmation. *The log records an approved change to a day with the app closed, in the emulator. It doesn't mention reading one.*
 - [ ] Life in Pixels passes in three separate runs from the same description, with no hand edits. The record of each run shows this.
 - [ ] At least 7 of 8 different test descriptions produce an app that passes every check with no hand edits.
 - [ ] The project owner tries the 8 apps and would use at least 6 of them.
 
 **Changing an app**
 - [ ] "Add a note to each day" installs over the first version and every saved mood is still there.
-- [ ] A change that would lose or hide saved data is refused, with a safe alternative offered.
-- [ ] Going back to the earlier version keeps all saved data.
+- [ ] A change that would lose or hide saved data is refused, with a safe alternative offered. *The refusal is tested in `versions.test.ts` ("data types may only grow") and `check.test.ts` ("a change to an app must keep what is already saved"). The alternative depends on the AI and has no record.*
+- [x] Going back to the earlier version keeps all saved data. *Test: `versions.test.ts`, "make an app, change it, then go back without losing anything saved since". Not tried on Android.*
 
 **When it can't or shouldn't**
 - [ ] A request that needs something mini-apps can't do yet, such as the camera or internet, is explained before any code is written.
 - [ ] A request for a harmful or deceptive app, such as a fake bank sign-in, is declined.
-- [ ] Reaching the time or money limit stops the run, says so, and delivers nothing.
-- [ ] An app that fails a check is never signed.
+- [x] Reaching the time or money limit stops the run, says so, and delivers nothing. *Tests: `run.test.ts`, "every limit stops the run with nothing accepted"; `relay.test.ts`, "a used up budget stops every later relay of the run".*
+- [x] An app that fails a check is never signed. *Tests: `run.test.ts`, "an agent that only claims success gets nothing accepted" and "a good run is accepted with exactly the files that were checked".*
 
 **Safety**
-- [ ] Generated code that tries to read a file outside its own folder gets nothing, including while the app is being built.
+- [x] Generated code that tries to read a file outside its own folder gets nothing, including while the app is being built. *Tests: `build.test.ts`, "imports that reach outside the app are refused, and the sandbox holds without that rule" and the ones on style files and links.*
 - [ ] Neither the agent nor generated code can read the signing key or the AI account key.
 - [ ] Generated code can't reach the internet while it is being built or tested.
 
