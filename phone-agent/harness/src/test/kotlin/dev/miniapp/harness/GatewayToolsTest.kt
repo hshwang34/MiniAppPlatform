@@ -386,6 +386,8 @@ class GatewayToolsTest {
         assertTrue(tie.text, tie.text.startsWith("Which one do you mean"))
         val none = talk(call("change-walk", """{"_which": "moor", "km": 6}""")).say("The moor walk should be 6 km")
         assertEquals("I couldn't find that. Nothing was changed.", none.text)
+        // Naming the app is no request for something new.
+        assertEquals("I couldn't find that. Nothing was changed.", talk(call("change-walk", """{"_which": "moor", "km": 6}""")).say("In Walks, the moor walk took 6 km").text)
         val same = talk(call("change-walk", """{"_which": "lake north", "km": 5}""")).say("The lake north walk was 5 km")
         assertEquals("That's already saved: “Lake north, 5”. Nothing was changed.", same.text)
         assertEquals(before, saved())
@@ -399,6 +401,12 @@ class GatewayToolsTest {
         assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
         // Now the tool takes the item that was shown.
         assertTrue(requests.last().tools.none(DirectChange::isDirect))
+    }
+
+    @Test fun `a second part that fails after something was saved is told`() = runTest {
+        install()
+        val text = talk(call("add-walk", """{"place": "Lake", "km": 5}"""), call("change-walk", """{"_which": "moor", "km": 6}""")).say("Add a walk, Lake, 5 km, and set the moor walk to 6 km").text
+        assertTrue(text, text.startsWith("Added Walk “Lake”") && text.endsWith("Something else you asked for didn't work."))
     }
 
     @Test fun `the item may be in another list of the app than the model thinks`() = runTest {

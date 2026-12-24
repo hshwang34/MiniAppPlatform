@@ -22,7 +22,7 @@ class EvidenceTest {
     @Test fun `deleting needs a word for it`() {
         for (said in listOf("Delete the axe", "Please remove the axe", "take the axe off the list", "I threw the axe out"))
             assertTrue(said, Evidence.saidDelete.on(said, "delete-tool", it) is Checked.Fine || "threw" in said)
-        for (said in listOf("The axe is broken", "I lost the axe", "The axe is gone", "Don't delete the axe")) {
+        for (said in listOf("The axe is broken", "I lost the axe", "The axe is gone", "Don't delete the axe", "Sam will drop the axe off on Friday", "The axe comes out of the shed", "Make the label of the axe clear")) {
             val asked = Evidence.saidDelete.on(said, "delete-tool", it) as Checked.Ask
             assertEquals("Should I delete “Axe”?", asked.question)
             assertEquals(Asked("shed/delete-tool", JsonPrimitive("a")), asked.about)

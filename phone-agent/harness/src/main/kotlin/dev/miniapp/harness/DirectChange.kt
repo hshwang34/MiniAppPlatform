@@ -47,8 +47,12 @@ internal object DirectChange {
             value is JsonArray && (item[name] as? JsonArray).orEmpty().isNotEmpty() &&
                 (partly.containsMatchIn(said) || relative.containsMatchIn(said) || with(LeftOut) { value.texts() }.flatMap { it.words() }.any { word -> words.none { it.isLike(word) } })
         } ||
-            given.any { (name, value) -> value.isNumberOrText() && item[name] != null } && relative.containsMatchIn(said)
+            given.any { (name, value) -> value.isNumberOrText() && item[name] != null } && relative.containsMatchIn(said) ||
+            // "Add that it likes shade to the notes" keeps what the notes say.
+            given.any { (name, value) -> (value as? JsonPrimitive)?.isString == true && !(item[name] as? JsonPrimitive)?.contentOrNull.isNullOrBlank() } && further.containsMatchIn(said)
     }
+
+    private val further = Regex("""\b(add|append|include|extend|remove|delete|without)\b""", RegexOption.IGNORE_CASE)
 
     private val partly = Regex("""\b(add|include|remove|delete|drop|without|swap|replace|instead|(take|leave) .{1,40} (off|out)|not)\b""", RegexOption.IGNORE_CASE)
     private val relative = Regex(

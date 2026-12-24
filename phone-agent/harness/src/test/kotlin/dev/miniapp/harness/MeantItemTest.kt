@@ -259,13 +259,29 @@ class MeantItemTest {
         assertEquals(MeantItem.Choice.Unclear, choose("The taller fern is in the attic", "taller fern"))
     }
 
+    @Test fun `days don't decide when something else was said that no item holds`() {
+        assertEquals(3, ids(choose("Move my last fern from Porto to the attic", "last fern")).size)
+        assertTrue(check("Delete my last fern from Porto", "a") is Checked.Ask)
+        assertTrue(check("Delete my last fern in the bathroom", "a") is Checked.Ask)
+    }
+
+    @Test fun `a thing that isn't there is noticed, whatever the model wrote`() {
+        val tool = AgentTool("lent/change-loan", "Lent Out", "", json("""{"properties": {"what": {"type": "string"}, "to": {"type": "string"}, "returned": {"type": "boolean"}}}"""), true)
+        val drill = listOf(json("""{"_id": "a", "_version": 1, "what": "drill", "to": "Sam", "returned": false}"""))
+        fun choose(said: String, which: String) = MeantItem.choose(Call(tool.name, json("""{"returned": true}""")), which, drill, Situation(said, listOf(Turn.Person(said)), listOf(tool), emptyList()))
+        for (which in listOf("", "it", "Sam")) assertTrue(which, choose("In Lent Out, Sam returned the ladder", which) is MeantItem.Choice.Doubtful)
+        for (said in listOf("In Lent Out, Sam returned the drill", "Lent Out: the drill is returned", "Mark what I lent to Sam as returned"))
+            assertTrue(said, choose(said, "") is MeantItem.Choice.Of)
+    }
+
     @Test fun `code finds the item that was named`() {
         assertEquals(listOf("c"), ids(choose("The cactus is in the attic", "cactus")))
         assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern")))
         assertEquals(listOf("a"), ids(choose("The kitchen fern is in the attic", "kitchen fern")))
         assertEquals(MeantItem.Choice.Nothing, choose("The palm is in the attic", "palm"))
-        // One is there already, so the other is meant.
-        assertEquals(listOf("b"), ids(choose("The fern is in the kitchen", "fern", """{"room": "kitchen"}""")))
+        // One is there already, so the other is meant when something changed. Otherwise they may only repeat it.
+        assertEquals(listOf("b"), ids(choose("Move the fern to the kitchen", "fern", """{"room": "kitchen"}""")))
+        assertEquals(listOf("a", "b"), ids(choose("The fern is in the kitchen", "fern", """{"room": "kitchen"}""")))
         // What the model makes up doesn't decide.
         assertEquals(listOf("a", "b"), ids(choose("The fern is in the attic", "fern in the office")))
     }

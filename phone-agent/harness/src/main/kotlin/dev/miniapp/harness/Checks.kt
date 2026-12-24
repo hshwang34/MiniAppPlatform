@@ -443,7 +443,6 @@ private val undoing = Regex(
 private val keeping = Regex("""\b(don't|do not|never) (undo|revert|take|delete|remove|reverse|roll)\b""", RegexOption.IGNORE_CASE)
 private val agreeing = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please|do it|do that|go ahead)\b(?!.*\b(no|not|don't)\b)""", RegexOption.IGNORE_CASE)
 
-/** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
 /**
  * The model wants to change an item that it was shown, but calls it another kind of thing. After a search only the
  * change tool for that very item is offered. Never for a delete, because there the person is asked.
@@ -455,6 +454,7 @@ private fun Situation.changeOfShown(call: Call): AgentTool? {
     return if (shown && call.tool.startsWith(change)) tools.singleOrNull { it.name.startsWith(change) } else null
 }
 
+/** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
 private fun Situation.words() = talk.joinToString(" ") {
     when (it) {
         is Turn.Person -> it.said

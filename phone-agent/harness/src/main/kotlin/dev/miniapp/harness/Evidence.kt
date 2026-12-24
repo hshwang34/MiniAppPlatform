@@ -15,8 +15,8 @@ import kotlinx.serialization.json.contentOrNull
 internal object Evidence {
     /** Words for taking something out of an app. What happened to the thing itself, such as "it is gone", isn't one. */
     private val removing = Regex(
-        """\b(delet(e|ed|ing)|remov(e|ed|ing)|eras(e|ed|ing)|scrap|discard|cancel|wipe|clear|drop|get rid of|(throw|toss) .{0,60}\b(out|away)|""" +
-            """(take|taken|cross|strike|come|comes) .{0,60}\b(off|out))\b""",
+        """\b(delet(e|ed|ing)|remov(e|ed|ing)|eras(e|ed|ing)|scrap|discard|cancel|wipe|drop .{1,60}\bfrom|get rid of|(throw|toss) .{0,60}\b(out|away)|""" +
+            """(take|taken|cross|strike) .{0,60}\b(off|out))\b""",
         RegexOption.IGNORE_CASE,
     )
     private val keeping = Regex("""\b(don't|do not|never|not) (\w+ )?(delete|remove|erase|scrap|discard|cancel|wipe|clear|drop|get|throw|toss|take|cross|strike)\b""", RegexOption.IGNORE_CASE)
@@ -58,6 +58,11 @@ internal object Evidence {
     private val adding = Regex(
         """\b(add|log|save|note|record|track|remember|write|jot|put|enter|register|store|new|another|list|keep)\b""", RegexOption.IGNORE_CASE,
     )
+    /** The name of an app doesn't count: "Lend List" has no request to list something. */
+    internal fun asksToAdd(said: String, tools: List<AgentTool>) = adding.containsMatchIn(
+        tools.map { it.appName }.filter { it.isNotEmpty() }.distinct().fold(said) { text, name -> text.replace(name, " ", ignoreCase = true) },
+    )
+
     /** They are in the forms of many apps and in most small talk. */
     private val everyday = setOf(
         "day", "days", "date", "time", "name", "note", "notes", "title", "number", "many", "much", "what", "when", "where", "who", "how",

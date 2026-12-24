@@ -13,6 +13,13 @@ class DirectChangeTest {
         assertFalse(needs("Change the guests to Cy and Di", """{"guests": ["Cy", "Di"]}"""))
     }
 
+    @Test fun `more text for a field that has some does`() {
+        val fern = json("""{"_id": "a", "_version": 1, "name": "Fern", "notes": "water weekly"}""")
+        fun needs(said: String) = DirectChange.needsOldValue(Call("plants/change-plant", json("""{"notes": "likes shade"}""")), fern, said)
+        assertTrue(needs("Add 'likes shade' to the notes of the fern"))
+        assertFalse(needs("Set the notes of the fern to 'likes shade'"))
+    }
+
     @Test fun `a part of a value does`() {
         assertTrue(needs("Two more seats at the dinner", """{"seats": 2}"""))
         assertTrue(needs("Add Cy to the guests", """{"guests": ["Cy"]}"""))

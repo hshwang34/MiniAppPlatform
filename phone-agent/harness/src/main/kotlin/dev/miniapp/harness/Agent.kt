@@ -335,8 +335,10 @@ class Agent(
                 val picked = direct.map { runner.pick(it, now) }
                 val one = picked.singleOrNull()?.takeIf { reply.calls.size == 1 }
                 if (one is Picked.Nothing) {
-                    // The person spoke of something that is there. It isn't, so nothing is added in its place.
-                    if (Checks.changing.containsMatchIn(said) || saved.isNotEmpty()) return end(Ending.WORDS, NOT_FOUND)
+                    // The person spoke of something that is there. It isn't, so nothing is added in its place, unless they
+                    // asked for something new and the model took the wrong tool.
+                    if (saved.isNotEmpty()) return end(Ending.GAVE_UP)
+                    if (Checks.changing.containsMatchIn(said) || !Evidence.asksToAdd(said, tools)) return end(Ending.WORDS, NOT_FOUND)
                     tools = tools.filterNot { it.name == direct.single().tool }
                     correction = NOT_THERE
                     refusals += NOT_THERE
@@ -354,7 +356,7 @@ class Agent(
                 lookups.forEach(::use)
                 if (one is Picked.Ask) return outcome(Ending.WORDS, one.question, one.about, after = one.question)
                 if (one !is Picked.Item) {
-                    if (lookups.isEmpty()) return end(Ending.WORDS, NOT_FOUND)
+                    if (lookups.isEmpty()) return if (saved.isEmpty()) end(Ending.WORDS, NOT_FOUND) else end(Ending.GAVE_UP)
                     continue
                 }
                 val item = one.looked.found.result.items().single()
