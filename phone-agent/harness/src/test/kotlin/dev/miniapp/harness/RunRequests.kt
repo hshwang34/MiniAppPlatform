@@ -51,7 +51,7 @@ fun main(args: Array<String>) = runBlocking {
                 finder = { _, _ -> case.tools() },
                 runner = { _, _, _ -> Ran.Done(JsonObject(emptyMap())) },
                 dates = dates,
-                thinkBeforeChange = think.toBoolean(),
+                secondLook = if (think.toBoolean()) SecondLook.ALWAYS else SecondLook.NEVER,
             )
             val outcome = try {
                 agent.answer(case.text("said"), case.before())

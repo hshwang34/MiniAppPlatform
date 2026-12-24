@@ -21,7 +21,7 @@ class AgentTest {
         finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
         runner = { _, call, _ -> ran += call; Ran.Done(json(result)) },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
-        thinkBeforeChange = think,
+        secondLook = if (think) SecondLook.ALWAYS else SecondLook.NEVER,
     )
 
     private val found = """{"items": [{"_id": "w1", "_version": 2, "km": 5}]}"""
@@ -40,6 +40,7 @@ class AgentTest {
             override suspend fun lookBeforeAsking(situation: Situation) = asked
         },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+        secondLook = SecondLook.ALWAYS,
     )
     private val findShoe = findWalk.copy(name = "walks/find-shoe")
 
@@ -196,7 +197,7 @@ class AgentTest {
             model = { requests += it; ModelReply("", listOf(add("km" to "5"), add("km" to "6"))) },
             finder = { _, _ -> listOf(addWalk) },
             runner = { _, call, _ -> ran += call; if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.") },
-            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
         )
         val outcome = agent.answer("Walked 5 km and 6 km")
         assertEquals(Ending.CHANGED, outcome.ending)
@@ -301,7 +302,7 @@ class AgentTest {
         val outcome = Agent(
             model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk) },
             runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
-            checks = listOf(ask), thinkBeforeChange = false,
+            checks = listOf(ask), secondLook = SecondLook.NEVER,
         ).answer("Walked 5 km and delete the old one")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Which one?", outcome.text)
@@ -311,7 +312,7 @@ class AgentTest {
         val outcome = Agent(
             model = { requests += it; if (requests.size == 1) ModelReply("", listOf(add("km" to "5"))) else error("Out of memory") },
             finder = { _, _ -> listOf(addWalk) }, runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) },
-            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
         ).answer("Walked 5 km and yesterday 9")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
@@ -323,7 +324,7 @@ class AgentTest {
     private suspend fun trip(said: String, vararg values: String) = requests.clear().let {
         ran.clear()
         Agent(model = { requests += it; ModelReply("", listOf(Call(trip.name, json(values[requests.size - 1])))) }, finder = { _, _ -> listOf(trip) },
-            runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
         ).answer(said)
         ran.single().values
     }
@@ -388,6 +389,27 @@ class AgentTest {
         val outcome = agent(ModelReply("", listOf(add("km" to "9"))), ModelReply("How far?", emptyList()), think = true).answer("Went for a walk")
         assertEquals("How far?", outcome.text)
         assertTrue(ran.isEmpty())
+    }
+
+    @Test fun `by itself it thinks only when code sees a doubt`() = runTest {
+        val good = ModelReply("", listOf(add("km" to "5")))
+        fun agent(vararg replies: ModelReply, similar: Looked? = null) = Agent(
+            model = { requests += it; replies[requests.size - 1] }, finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
+            runner = object : ToolRunner {
+                override suspend fun run(requestId: String, call: Call, situation: Situation): Ran { ran += call; return Ran.Done(json("{}")) }
+                override suspend fun lookBefore(call: Call, situation: Situation) = similar.takeIf { requests.size == 1 }
+            }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+        )
+        agent(good).answer("Walked 5 km")
+        assertEquals(listOf(false), requests.map { it.think })
+        requests.clear()
+        // Nobody said 9.
+        agent(ModelReply("", listOf(add("km" to "9"))), good).answer("Walked 5 km")
+        assertEquals(listOf(false, true), requests.map { it.think })
+        requests.clear()
+        agent(good, good, good, similar = Looked(search.calls.single(), Ran.Done(json(found)))).answer("Walked 5 km")
+        assertEquals(listOf(false, false, true), requests.map { it.think })
+        assertEquals(List(3) { good.calls.single() }, ran)
     }
 
     @Test fun `it doesn't think for a search or for words`() = runTest {

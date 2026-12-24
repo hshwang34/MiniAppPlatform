@@ -145,6 +145,9 @@ fun interface Check {
     fun check(call: Call, situation: Situation): Checked
 }
 
+/** In doubt: something was refused, or something like a new item is saved already. Code sees both. */
+enum class SecondLook { NEVER, IN_DOUBT, ALWAYS }
+
 enum class Ending {
     /** The model answered in words. */
     WORDS,
@@ -185,14 +188,8 @@ class Agent(
     private val runner: ToolRunner,
     private val dates: DateFinder,
     private val checks: List<Check> = Checks.all,
-    /**
-     * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
-     * tool that the model picked. The quick answer stays as the way out if the second one can't be used. Not when it
-     * was stuck: then thinking led LFM3 back to searching.
-     */
-    private val thinkBeforeChange: Boolean = true,
-    /** The same second look for a change in which code finds the item. */
-    private val thinkBeforeDirect: Boolean = thinkBeforeChange,
+    /** When a change gets a second look with thinking, which takes several times as long as a quick answer. */
+    private val secondLook: SecondLook = SecondLook.IN_DOUBT,
     private val maxRounds: Int = 6,
     private val maxCorrections: Int = 1,
     private val newId: () -> String = { UUID.randomUUID().toString() },
@@ -223,6 +220,8 @@ class Agent(
         var stuck = false
         var hinted = false
         var offered = false
+        // It wanted to add something, and something like it is saved already.
+        var similar = false
         var about: JsonElement? = null
         // Every sentence tells something, or at least one does.
         val sentences = said.split(sentenceEnd).filter { it.isNotBlank() }
@@ -287,12 +286,17 @@ class Agent(
             val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && ('?' in reply.text || tells) }?.lookBeforeAsking(now)
                 else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
             if (looked != null) {
+                similar = similar || reply.calls.isNotEmpty()
                 use(looked)
                 continue
             }
             fun List<Call>.direct() = isNotEmpty() && all { call -> open.any { it.name == call.tool && DirectChange.isDirect(it) } }
-            if ((if (reply.calls.direct()) thinkBeforeDirect else thinkBeforeChange) && !think && !stuck &&
-                reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+            // Code sees when a quick answer is doubtful. A change in which code finds the item is checked when it is found.
+            fun inDoubt() = !reply.calls.direct() && (similar || refusals.isNotEmpty() || reply.calls.any { check(it, now) is Checked.Wrong })
+            // The quick answer stays as the way out if the second one can't be used. Not when it was stuck: then thinking
+            // led LFM3 back to searching.
+            if (!think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } } &&
+                (secondLook == SecondLook.ALWAYS || secondLook == SecondLook.IN_DOUBT && inDoubt())) {
                 think = true
                 val quick = reply
                 reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))

@@ -3,7 +3,7 @@ Runs whole tasks through the harness and the real gateway, with a real model. `t
 
     python run_tasks.py MODEL.litertlm --data LARGE --lists LISTS.jsonl --tasks TASKS.jsonl --out RUN.jsonl
                         [--named] [--think TOKENS] [--cache FILE] [--shown 8]
-                        [--easy] [--way slow|quick|fast]
+                        [--easy] [--way fast|always|slow]
 
 --lists has the search's tools for every step: {"id": "b01/1", "tools": [...]}, best first. They come from the search,
 which gets the conversation as it should have gone, so that all runs have the same lists. A stopped run goes on.
@@ -32,8 +32,8 @@ def main() -> None:
     options.add_argument("--cache")
     options.add_argument("--named", action="store_true", help="the wording that names the app, with the lists for it")
     options.add_argument("--easy", action="store_true", help="only the easy kinds")
-    options.add_argument("--way", default="", choices=("", "slow", "quick", "fast"), help="fast: no second look at all. slow: the model searches before a change. "
-                         "quick: one run for a change in which code finds the item, without a second look")
+    options.add_argument("--way", default="", choices=("", "fast", "always", "slow"), help="when there is a second look with thinking. "
+                         "Normally in doubt. fast: never. always: before every change. slow: always, and the model searches before a change")
     options.add_argument("--only", nargs="*", help="ids of tasks")
     options = options.parse_args()
     sys.path.insert(0, options.data)

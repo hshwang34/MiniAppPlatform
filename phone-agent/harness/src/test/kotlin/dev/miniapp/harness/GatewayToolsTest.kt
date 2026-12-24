@@ -54,7 +54,7 @@ class GatewayToolsTest {
             Agent(
                 model = { requests += it; left.removeAt(0) },
                 finder = { _, _ -> tools.listed(listOf("walks/change-walk", "walks/add-walk")) },
-                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
             ),
             clock::monotonicMillis,
         )
@@ -83,7 +83,7 @@ class GatewayToolsTest {
                 }
             },
             finder = { _, _ -> tools.listed(listOf("walks/change-walk")) },
-            runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), secondLook = SecondLook.NEVER,
         )
         val outcome = agent.answer("The lake walk was 6 km")
         assertEquals(Ending.CHANGED, outcome.ending)
