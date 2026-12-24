@@ -1,5 +1,6 @@
 package dev.miniapp.demo
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,16 @@ class FirstLaunchTest {
     private val first get() = demo.first!!
     private fun tap(text: String) = rule.onNodeWithText(text).performClick()
     private fun waitFor(text: String) = rule.waitUntil(15_000) { rule.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+    /** The keyboard pushes the page up when it opens, and a tap on something that moves can miss it. */
+    private fun tapOnceStill(text: String) {
+        var before: Rect? = null
+        rule.waitUntil(15_000) {
+            Thread.sleep(100)
+            val now = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+            (now == before && !now.isEmpty).also { before = now }
+        }
+        tap(text)
+    }
     private fun back() = rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
 
     @Before fun arrive() { rule.runOnUiThread { demo.empty() }; waitFor("Look around") }
@@ -52,7 +63,7 @@ class FirstLaunchTest {
         tap("Go on"); waitFor("The Playground")
         rule.onNodeWithText("The Playground").performScrollTo().performClick()
         rule.onNodeWithContentDescription("The name others see").performScrollTo().performTextReplacement("Robin")
-        tap("Put it in the Playground")
+        tapOnceStill("Put it in the Playground")
         waitFor("We're checking it now")
         rule.runOnIdle { assertEquals(Reach.CHECKING, demo.made.single().reach); assertTrue(first.pieces().any { it.id == mine && it.mine }) }
         waitFor("It's in the Playground"); tap("Go to my homepage")
