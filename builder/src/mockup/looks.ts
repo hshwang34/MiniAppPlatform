@@ -69,8 +69,9 @@ h1{font-size:34px;font-weight:500;letter-spacing:-.03em}
     name: 'Notebook', feels: 'Personal and unhurried, like ink on ruled paper.', suits: 'diaries, reading, letters, recipes and memories', color: 'blue', corner: 3, font: 'serif', text: 'Newsreader',
     light: { board: [.985, .006], sheet: [.985, .006], ink: [.24, .05], soft: [.45, .05], line: [.87, .045], control: [.56, .07], accent: [.42, .15], onAccent: [.99, 0], six: [.88, .07] },
     dark: { board: [.225, .022], sheet: [.225, .022], ink: [.95, .015], soft: [.77, .03], line: [.36, .035], control: [.62, .05], accent: [.84, .09], onAccent: [.2, .03], six: [.42, .075] },
-    css: `body{min-height:100vh;font-size:19px;padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px)}
-.bar{padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px) var(--board)}.bar::before{left:34px}
+    css: `body{min-height:100vh;font-size:19px;padding-left:44px}
+body::after{position:fixed;z-index:1;inset:0 auto 0 29px;width:1px;background:var(--accent);content:"";pointer-events:none}
+.bar{padding-left:44px}
 h1{font-size:38px;font-weight:400;letter-spacing:-.02em;line-height:1.05}
 :root{--big:46px}.big{font-weight:400;letter-spacing:-.02em}
 .soft{font-size:17px;font-style:italic}

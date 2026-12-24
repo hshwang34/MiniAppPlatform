@@ -36,6 +36,12 @@ export class Inspector {
       .map((v) => `${v.help}: ${v.nodes.slice(0, 2).map((n) => n.slice(0, 120)).join(' and ')}`);
   }
 
+  /** Text that nobody can read: far below what the full check asks, so that only real mistakes count. */
+  async faint(): Promise<string[]> {
+    await this.run(`${axe.source}; undefined`);
+    return this.run("axe.run(document, { runOnly: ['color-contrast'], resultTypes: ['violations'] }).then((r) => r.violations.flatMap((v) => v.nodes).filter((n) => n.any[0]?.data?.contrastRatio < 3).slice(0, 3).map((n) => n.html.slice(0, 120)))");
+  }
+
   /** Width, control sizes, control outlines and anything cut off or covered. */
   measure(): Promise<string[]> {
     return this.run(`(${measure})()`);

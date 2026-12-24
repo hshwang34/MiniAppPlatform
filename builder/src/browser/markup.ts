@@ -25,15 +25,32 @@ export function cleanMarkup(html: string): { content: DocumentFragment; refused:
       if (attributes.has(name) || /^(aria|data)-/.test(name)) continue;
       // Radio buttons need a name. On an image it could replace a function of the page.
       if (name === 'name' && ['input', 'details'].includes(element.localName)) continue;
-      // A drawing that is repeated. Only a symbol, and never one inside another, because those could multiply without end.
-      if (name === 'href' && element.localName === 'use' && /^#[\w-]+$/.test(value) && !element.closest('symbol')
-        && [...template.content.querySelectorAll('[id]')].filter((e) => e.id === value.slice(1)).every((e) => e.localName === 'symbol')) continue;
+      if (name === 'href' && element.localName === 'use') continue; // Looked at below.
       if (name === 'src' && element.localName === 'img' && value.startsWith('data:image/')) continue;
       refused.add(`The attribute ${name}`);
       element.removeAttribute(name);
     }
     const to = element.getAttribute('data-go');
     if (to !== null) links.add(to);
+  }
+  // A drawing that is repeated is copied to where it is wanted, so nothing in the page points anywhere. Only a symbol that
+  // repeats nothing itself, because those could multiply without end.
+  for (const use of [...template.content.querySelectorAll('use')]) {
+    const name = use.getAttribute('href')?.slice(1);
+    const found = [...template.content.querySelectorAll('[id]')].filter((e) => e.getAttribute('id') === name);
+    const symbol = found[0];
+    if (use.getAttribute('href')?.[0] !== '#' || found.length !== 1 || symbol!.localName !== 'symbol' || symbol!.querySelector('use') || use.closest('symbol')) {
+      refused.add('<use> for anything but one <symbol> with its own id on the same screen, or inside another <symbol>,');
+      use.remove();
+      continue;
+    }
+    const copy = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    for (const { name, value } of [...symbol!.attributes, ...use.attributes]) if (name !== 'id' && name !== 'href') copy.setAttribute(name, value);
+    const id = use.getAttribute('id');
+    if (id) copy.setAttribute('id', id);
+    copy.append(...[...symbol!.childNodes].map((n) => n.cloneNode(true)));
+    for (const e of copy.querySelectorAll('[id]')) e.removeAttribute('id');
+    use.replaceWith(copy);
   }
   return { content: template.content, refused: [...refused], links: [...links] };
 }

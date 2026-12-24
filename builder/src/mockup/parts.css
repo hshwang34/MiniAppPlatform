@@ -23,7 +23,8 @@ button{min-height:48px;padding:0 18px;border:1px solid var(--control);border-rad
 .main,.wide{width:100%}
 .main{min-height:56px;border-color:transparent;background:var(--accent);color:var(--on-accent);font-weight:600}
 .quiet,.back{border-color:transparent;background:none;color:var(--link)}
-:is(body,main)>.quiet{margin-left:-18px}
+:is(body,main)>.quiet:not(.wide){margin-left:-18px}
+:is(.main,.wide)+:is(.main,.wide){margin-top:10px}
 .back{margin:0 0 6px -18px}
 .card{display:block;width:100%;margin:0 0 14px;padding:16px;border:1px solid var(--line);border-radius:var(--corner-card);background:var(--sheet);text-align:left;font-weight:400}
 .card>:not(button)+button{margin-top:14px}
@@ -55,6 +56,6 @@ p:is(.c1,.c2,.c3,.c4,.c5,.c6),:is(b,span,small):is(.c1,.c2,.c3,.c4,.c5,.c6){widt
 .picture{display:grid;place-items:center;gap:8px;margin:0 0 14px;color:var(--ink-soft);text-align:center}
 .picture svg{width:100%;height:auto;max-height:280px;color:var(--ink)}
 .hero .picture svg{max-height:46dvh}.hero:has(>.picture){justify-items:center;text-align:center}.hero>.picture{width:100%}
-.bar{position:fixed;bottom:0;left:50%;display:grid;gap:4px;width:100%;max-width:412px;padding:12px 20px 18px;background:var(--board);translate:-50%}
+.bar>*{margin:0!important}.bar{position:fixed;bottom:0;left:50%;display:grid;gap:4px;width:100%;max-width:412px;padding:12px 20px 18px;background:var(--board);translate:-50%}
 /* What scrolls under it fades, so nobody takes it for cut off. */
 .bar::before{position:absolute;right:0;bottom:100%;left:0;height:28px;background:linear-gradient(transparent,var(--board));pointer-events:none;content:""}

@@ -234,6 +234,18 @@ test('going back, or many changes, starts from a clean copy', async () => {
   assert.equal(lengths.filter((n) => n === 2).length, 1, `a clean copy after ${MOCKUP_LIMITS.changesUntilCopy} changes`);
 });
 
+test('the designer sees the screen that someone means', async () => {
+  const pictures: number[] = [];
+  const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { const { content } = context.messages.at(-1)!; pictures.push((content as { type: string }[]).filter((c) => c.type === 'image').length); return step; };
+  const { chat } = start([show(mockup('One')), keep(edit('v1')), keep(edit('v2')), keep(edit('v3'))]);
+  await chat.say({ text: 'x' });
+  await chat.say({ text: 'This one', on: { screen: 'day' } });
+  await chat.say({ text: 'And the first', on: { screen: 'year' } });
+  chat.wear('v3', { theme: 'plain', color: 'gray' });
+  await chat.say({ text: 'And this', on: { screen: 'day' } });
+  assert.deepEqual(pictures, [1, 0, 0], 'not twice, and not in a look it no longer has');
+});
+
 test('a clean copy is sent once, also when the answer was only words', async () => {
   const lengths: number[] = [];
   const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { lengths.push(context.messages.length); return step; };
@@ -320,6 +332,9 @@ test('a draft that looks broken goes back to the AI', async () => {
   const { chat } = start([show({ ...mockup('One', [wide, DAY]), css: '#long{font-size:40px;overflow-wrap:normal}' }), (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return show(mockup('One')); }]);
   assert.equal((await chat.say({ text: 'x' })).outcome, 'shown');
   assert.match(problems[0]!, /wider than the screen/);
+  const night = start([show({ ...mockup('One'), css: ':root{--board:#111}h1{color:#222}' }), (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return show(mockup('One')); }]);
+  assert.equal((await night.chat.say({ text: 'x' })).outcome, 'shown');
+  assert.match(problems[1]!, /By day, this text is hard to read/);
 });
 
 test('a direction without words, or with a name that is taken, goes back to the AI', async () => {
@@ -409,7 +424,7 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
     + `<svg width="200" height="60"><defs><a id="l" href="http://127.0.0.1:${(server.address() as AddressInfo).port}/"><text y="30">Hidden</text></a></defs><use href="#l"/></svg>`;
   page.setDefaultTimeout(3000);
   await page.setContent(await tappable({ ...kept('One'), screens: [{ ...YEAR, html: YEAR.html + shadows }, { ...DAY, html: DAY.html + link + hostile }] }));
-  assert.equal(await page.locator('[href], form, [name]:not(meta)').count(), 0);
+  assert.equal(await page.locator('[href], use, form, [name]:not(meta)').count(), 0);
   assert.equal(await page.locator('h1:visible').innerText(), 'My year');
   await page.getByText('Today').first().click();
   await page.locator('input:visible').check();
@@ -424,6 +439,17 @@ test('a mockup can be tapped through, and nothing in it can run or load', async 
   assert.equal(asked, 0);
 });
 
+test('a repeated drawing is copied, so nothing in the page points anywhere', async (t) => {
+  const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const leaf = (id: string, html: string) => ({ id, title: id, html: `<p>${id}</p><svg hidden><symbol id="leaf" viewBox="0 0 9 9"><circle id="c" r="4"/></symbol></svg>${html}` });
+  await page.setContent(await tappable({ name: 'x', look: LOOK, screens: [leaf('one', '<svg id="two" viewBox="0 0 9 9"><use href="#leaf"/></svg>'), leaf('two', '<svg viewBox="0 0 9 9"><use href="#leaf" width="4"/></svg>')] }));
+  assert.equal(await page.locator('use, [href]').count(), 0);
+  assert.equal(await page.locator('main svg svg circle').count(), 2);
+  assert.equal(await page.locator('main svg svg circle[id]').count(), 0);
+});
+
 test('only known elements and attributes are accepted, whatever tricks surround them', async () => {
   const out = 'https://other.example';
   const refused = [
@@ -435,6 +461,8 @@ test('only known elements and attributes are accepted, whatever tricks surround 
     '<p>x</p><svg><g id="g"><circle r="4"/></g><use href="#g"/></svg>',
     '<p>x</p><svg><symbol id="a"><circle r="4"/></symbol><symbol id="b"><use href="#a"/><use href="#a"/></symbol><use href="#b"/></svg>',
     `<p>x</p><svg><symbol id="a"><circle r="4"/></symbol><use href="${out}/x.svg#a"/></svg>`,
+    '<p>x</p><svg><use href="#nowhere"/></svg>',
+    '<p>x</p><svg><symbol id="a"><circle r="4"/></symbol><g id="a"><circle r="4"/></g><use href="#a"/></svg>',
     `<p>x</p><svg><a><animate attributeName="href" values="${out}"/><text>x</text></a></svg>`,
     `<p>x</p><svg><a xlink:href="${out}"><text>x</text></a></svg>`,
     '<p>x</p><math><mi>x</mi></math>',

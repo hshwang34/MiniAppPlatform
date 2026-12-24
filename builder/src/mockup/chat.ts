@@ -47,6 +47,7 @@ export type Preview = Pick<Mockup, 'name' | 'look' | 'screens' | 'css'> & { id: 
 /** Directions that are whole already, while the others are still being written. */
 export interface Offering { say: string; directions: Direction[] }
 
+const PHOTO = 'image/jpeg';
 const DRAWING: string[] = Object.keys(drawingShape.shape);
 
 interface Talk {
@@ -170,6 +171,7 @@ export class MockupChat {
     const version = this.versions.find((v) => v.id === id);
     if (!version) throw new Error(`There is no ${id}.`);
     version.look = { theme: look.theme, color: look.color };
+    version.repainted = true;
   }
 
   /** The real app was made from this version. What was said while it was being built counts for the next one. */
@@ -208,15 +210,17 @@ export class MockupChat {
     stop.addEventListener('abort', abort, { once: true });
     try {
       if (!stop.aborted) {
-        const kept = again ? before.messages.flatMap((m) => (m.role === 'user' && Array.isArray(m.content) ? m.content.filter((c) => c.type === 'image') : [])) : [];
+        const kept = again ? before.messages.flatMap((m) => (m.role === 'user' && Array.isArray(m.content) ? m.content.filter((c) => c.type === 'image' && c.mimeType === PHOTO) : [])) : [];
         // The first message holds our instructions.
         if (again) this.agent.state.messages = before.messages.filter((m) => m.role === 'system').slice(0, 1);
+        const seen = this.inFront(on?.screen, again);
         await this.agent.prompt({
           role: 'user', timestamp: Date.now(),
           content: [
             ...kept,
-            ...said.flatMap((s) => s.photos).map((p) => ({ type: 'image' as const, data: p.toString('base64'), mimeType: 'image/jpeg' })),
-            { type: 'text', text: `${again ? `${this.soFar()}\n\n` : ''}${this.request(said.map((s) => s.text), on, usingApp)}` },
+            ...said.flatMap((s) => s.photos).map((p) => ({ type: 'image' as const, data: p.toString('base64'), mimeType: PHOTO })),
+            ...(seen ? [{ type: 'image' as const, data: seen.toString('base64'), mimeType: 'image/png' }] : []),
+            { type: 'text', text: `${again ? `${this.soFar()}\n\n` : ''}${this.request(said.map((s) => s.text), on, usingApp, !!seen)}` },
           ],
         });
       }
@@ -276,6 +280,13 @@ export class MockupChat {
 
   private free() {
     if (this.busy) throw new Error('Wait until the current round ends, or stop it.');
+  }
+
+  /** The picture of what they look at, unless the model has it already: it gets the first screen of whatever it draws. */
+  private inFront(screen: string | undefined, again: boolean): Buffer | undefined {
+    const now = this.current;
+    const which = Math.max(0, now?.screens.findIndex((s) => s.id === screen) ?? 0);
+    return !now || now.repainted || (!which && !again) ? undefined : now.pictures[which];
   }
 
   /** An older version, or one that is many changes old, is hard for the model to piece together. */
@@ -349,13 +360,14 @@ export class MockupChat {
     this.onShow?.(preview);
   }
 
-  private request(said: string[], on: Said['on'], usingApp = false): string {
+  private request(said: string[], on: Said['on'], usingApp: boolean | undefined, seen: boolean): string {
     const words = said.length > 1 ? `They said, in this order:\n${said.map((s, i) => `${i + 1}. ${s}`).join('\n')}` : `They said:\n${said[0]}`;
     const now = this.current;
     return `${[
       // The model doesn't know the date, and example dates from another year look wrong.
       `Today is ${new Date().toLocaleDateString('en-GB', { dateStyle: 'full' })}.`,
       now && `The person is looking at ${now.id}, "${now.name}", in the theme "${now.look.theme}" and the color "${now.look.color}"${on ? `, on the screen "${on.screen}"` : ''}.`,
+      seen && 'The last picture is how that screen looks to them before they tap anything. Compare their words with it.',
       on?.part && `They point at the part "${on.part}".`,
       this.built && `The real app exists: version ${this.built.number}, was made from ${this.built.from}.`,
       usingApp && 'Right now they are using the real app.',

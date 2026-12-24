@@ -92,7 +92,14 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
           const problems = [...app.problems, ...(empty ? ['It shows no text.'] : [])];
           const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000 });
           // Sizes and contrast can wait for the real app. What looks broken can't.
-          if (png) problems.push(...(await within(5000, (await Inspector.open(app.page)).measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
+          if (png) {
+            const inspector = await Inspector.open(app.page);
+            problems.push(...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
+            for (const [colorScheme, when] of [['light', 'By day'], ['dark', 'By night']] as const) {
+              await app.page.emulateMedia({ colorScheme });
+              problems.push(...(await within(5000, inspector.faint())).map((what) => `${when}, this text is hard to read on what is behind it: ${what}`));
+            }
+          }
           return { id, links, problems, png };
         });
       } catch (error) {

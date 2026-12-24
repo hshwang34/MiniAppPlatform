@@ -127,8 +127,10 @@ export interface Version extends Mockup {
   /** The version it was made from. */
   from?: string;
   app: App;
-  /** One picture for each screen. */
+  /** One picture for each screen, in the look it was drawn in. */
   pictures: Buffer[];
+  /** The person put on another look since. */
+  repainted?: boolean;
 }
 
 /** Applies a change, or says what is wrong with it. Everything it doesn't name stays exactly as it was. */
