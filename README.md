@@ -4,46 +4,46 @@
 
 An open-source Android platform for small, personal apps: a mood calendar, a sound diary, a list of who borrowed your drill. You say what you want, an AI agent writes it, and it lives on your homepage. You never see any code.
 
-> **Status: an early prototype.** The screens below are designs for the finished app, not screenshots. Much of it works in the Android emulator already, and nothing has been tried on a real phone. See [what works today](#what-works-today).
+> **Status: an early prototype.** The pictures are screenshots from the Android emulator, except the one marked as a design. Nothing has been tried on a real phone. See [what works today](#what-works-today).
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/gallery.png" alt="Design: a text box to describe an app, above a gallery of apps to start from"></td>
-    <td width="25%"><img src="docs/images/try-an-app.png" alt="Design: trying a mood calendar with sample days and asking how many good days there were"></td>
-    <td width="25%"><img src="docs/images/board.png" alt="Design: the homepage, where each app has a live tile"></td>
+    <td width="25%"><img src="docs/images/playground.webp" alt="Screenshot: the Playground with four apps, each with a picture and the sentence it was made from"></td>
+    <td width="25%"><img src="docs/images/making.webp" alt="Screenshot: the making chat with a drawing of a book shelf app, answered by the demo"></td>
+    <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: the homepage with tiles for Year wall and Side quest"></td>
     <td width="25%"><img src="docs/images/undo.png" alt="Design: a notice over a messages app saying that today was set to Good, with an Undo button"></td>
   </tr>
   <tr>
-    <td valign="top"><b>Make</b><br>Describe an app, or start from one in the gallery.</td>
-    <td valign="top"><b>Ask</b><br>Your assistant can answer from the apps you let it use.</td>
-    <td valign="top"><b>See</b><br>Every app has a live tile on your Board.</td>
-    <td valign="top"><b>Undo</b><br>Changes save at once, from any screen, and undo with a tap.</td>
+    <td valign="top"><b>Find</b><br>Try an app in the Playground, or describe your own.</td>
+    <td valign="top"><b>Make</b><br>See a drawing and change it before anything is built. This one is the demo with prepared answers.</td>
+    <td valign="top"><b>Use</b><br>Each tile shows the app as you left it.</td>
+    <td valign="top"><b>Undo</b><br>The assistant's changes save at once, from any screen, and undo with a tap. <i>This picture is a design.</i></td>
   </tr>
 </table>
 
 ## The vision
 
-**Making an app is a conversation.** In Studio you type, dictate or add a photo. It offers two or three layouts, you pick one, and an agent builds and tests the app. Ask for changes until it's right. If you don't know where to start, take an app from the gallery and make it yours.
+**Making an app is a conversation.** In Studio you type, dictate or add a photo. It shows drawings that you can change, and only when you say so does an agent build and test the app. If you don't know where to start, take an app from the Playground and make it yours.
 
 **One assistant for everything you make.** Every app comes with a list of things the assistant can do in it. Open the assistant over any screen and talk or type: "How many good days did I have this month?" or "Set today to good." It works in the background, without opening the app.
 
 **Nothing gets in the way, and nothing is hard to take back.** The assistant's changes save straight away. A small notice says what changed, and one tap undoes the whole request. Activity keeps the history.
 
-**Your homepage is alive.** The Board shows your apps as tiles you can arrange. Each app draws its own tile, which updates when its data does.
+**Your homepage is alive.** Home shows your apps as tiles you can arrange. Each app will draw its own tile, which updates when its data does. For now, a tile shows the last screen.
 
 **Your apps are yours.** They run on your phone, work offline and keep their data there. An app can't reach the internet or another app's data. You choose which apps the assistant may read or change. The plan is an assistant that runs on the phone itself, so that what it reads never leaves it. Making an app uses cloud AI. Today's typed assistant still uses a cloud service, which gets what it reads.
 
 <table>
   <tr>
-    <td width="25%"><img src="docs/images/board-dark.png" alt="Design: the homepage in dark mode, just after the assistant changed an app"></td>
-    <td width="25%"><img src="docs/images/history.png" alt="Design: Activity, a history of changes with an Undo button for each"></td>
+    <td width="25%"><img src="docs/images/year-wall-dark.webp" alt="Screenshot: Year wall in dark mode, a year of small squares with one day filled in"></td>
+    <td width="25%"><img src="docs/images/activity.webp" alt="Screenshot: Activity, a history of changes with an Undo button for each"></td>
     <td valign="top">
-      <b>Apps we are designing for</b><br><br>
-      <b>Life in Pixels</b>: color one square a day by how it felt.<br><br>
-      <b>Sound Diary</b>: keep a short recording from each day.<br><br>
-      <b>Closet Agent</b>: photograph your clothes and ask what to wear.<br><br>
-      <b>Side Quest</b>: a small adventure each day, drawing on your other apps.<br><br>
-      These are made <i>through</i> the platform, never built by hand. Life in Pixels is the first.
+      <b>The first four apps</b><br><br>
+      <b>Year wall</b>: one square a day, by how it felt.<br><br>
+      <b>Sounds</b>: a written diary of sounds you notice.<br><br>
+      <b>Wardrobe</b>: your clothes, and how long each has waited.<br><br>
+      <b>Side quest</b>: a small adventure to break your routine.<br><br>
+      The platform's own AI designed and built each one from a description, on a computer, for $0.71 to $1.30. None was written by hand.
     </td>
   </tr>
 </table>
@@ -64,7 +64,7 @@ flowchart LR
 
     subgraph platform["Platform app, never online"]
         gateway{{"<b>Gateway</b><br/>access, limits,<br/>history, undo"}}
-        sandbox["<b>Board and mini-apps</b><br/>each app in a sandbox"]
+        sandbox["<b>Home and mini-apps</b><br/>each app in a sandbox"]
         data[("<b>Your data</b>")]
     end
 
@@ -114,14 +114,15 @@ All of this has been tried in the Android emulator only.
 | | Status |
 | --- | --- |
 | Mini-apps in a sandbox, saving through the gateway | Works |
-| Claude building an app from a description | Works from a computer. It made a first version of Life in Pixels for $1.45 |
-| Studio on the phone, with secure pairing | Works with prepared answers. Not tried with real Claude yet |
+| AI building an app from a description | Works from a computer, with real Claude. It made the four apps above, and all passed their checks in the first build |
+| Making an app on the phone, with secure pairing | The whole way works with prepared answers, from a sentence to an app on Home. Not tried with real Claude yet |
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
 | Assistant changes that save at once, with Undo | Works by typing, with real Claude |
-| The Board | First version. Tiles can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
+| Home | Tiles show each app's last screen, and can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
 | The assistant on a small model | Measured on a laptop, with 100 made-up apps. Not reliable enough yet: 17 of 27 easy requests right that we hadn't looked at. Built into the Android app, but not tried there with the real model. The model file has to be copied by hand |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
-| Gallery | Designed, not built |
+| Playground | You can try the four apps, add them and update them. They aren't in this repository, because every developer signs with their own key. Sharing an app with other people isn't built |
+| First launch, Activity and access for each app | Works |
 | Photos and sound inside mini-apps | Not started |
 | Building in the cloud, without your own computer | Not started |
 
