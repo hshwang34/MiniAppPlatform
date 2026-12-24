@@ -543,3 +543,81 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - On-device AI for both: Private and offline, but small models are unlikely to design, write and repair whole apps
 
 **Why:** The owner chose this on 2026-12-23. It settles the first half of D-013. The assistant stays on the device, as in D-044.
+
+## D-046: The assistant remembers one conversation, and no lasting facts about people yet
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** A small model can follow "make that two instead" only if it still has what was said and found before.
+
+- **Only the current conversation** (chosen): Follow-up requests work, and nothing about the person is kept. It can't learn preferences
+- Lasting facts too: More personal, but wrong facts stay, and people need a place to see and delete them
+
+**Why:** The owner said not yet to lasting facts on 2026-12-23. The conversation is also forgotten when an app's data may no longer be read.
+
+## D-047: Find tools by words and meaning together, with search words in each app
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A phone with many apps can have 2,000 tools, and the model can only look at a few.
+
+- **Words and a small embedding model together, eight tools shown, and search words written with each app** (recommended): The search runs on the phone. Each app has to bring its search words, and the platform has to limit them
+- Pick the app first, then its tools: Fewer steps to compare, but a wrong app can't be repaired
+- Words only: No second model to load, but it misses requests that use other words
+
+**Why:** It put the right tools forward more often in our tests of 100 apps. Without the embedding model it still works, by words only. Two of the eight places stay free for other apps, so that one app can't take them all.
+
+## D-048: The assistant on the phone runs in the platform app, which has no internet
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The assistant reads what people saved. The panel it is opened from belongs to the online companion app.
+
+- **Model and harness in the platform app** (recommended): Saved items never pass through an online app. The companion gets the answer and the Undo notice only. The platform app gets about 19 MB larger for each processor type
+- In the companion app: Next to the panel, but everything the model reads would sit in an app with internet access
+
+**Why:** Android itself keeps the platform app offline. People choose in the set-up who answers: this phone or their computer.
+
+## D-049: Judge the assistant by whole tasks that name the app, and keep some that nobody reads
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Good scores on requests that we studied say little about new ones: once it was 26 of 27 against 17 of 27.
+
+- **Whole tasks, scored by what is saved at the end, with a group that only gives a number** (recommended): Shows whether it really works, but a miss in the unread group can't be looked at
+- Score each tool call: Easier to look into, but a right call can still end in a wrong result
+
+**Why:** Fixes have to come from the practice group and be general rules. The owner wants most requests to name the app, as people do when apps overlap.
+
+## D-050: Design an app in a conversation with pictures, and build only after Build it
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Studio wrote a text plan and built at once, so people first saw their app after the expensive part.
+
+- **Three ideas, then drafts that can be changed, then a check, then the build** (recommended): People see and correct the app for a few cents before the build. More steps before the first real app
+- Plan and build at once: Quicker, but a misunderstanding costs a whole build
+
+**Why:** Four apps were made this way on 2026-12-24. The design took 9 to 38 cents each, the build 62 to 92 cents. Drafts reach the phone as pictures and plain words, never as code.
+
+## D-051: One hard cost limit for each app
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Designing, building and later changes all cost money, and a repair can go on for long.
+
+- **One limit for the whole app, with all its versions** (recommended): Nobody pays more than they agreed to, but a build can stop shortly before it is done
+- A limit for each build: A build is less likely to stop, but changes add up without anyone noticing
+
+**Why:** The limit is $3 unless the person says otherwise. The first four apps cost $0.71 to $1.30.
+
+## D-052: The first apps in the gallery are made through the platform itself
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The gallery needs apps that really work, and nothing in it may be pretended.
+
+- **Four apps designed and built by the platform from one description each** (recommended): Shows what people can expect. They have the same limits as everybody's apps
+- Apps made by hand: More polished, but it would promise more than the platform can do
+
+**Why:** Year wall, Side quest, Wardrobe and Sounds passed their checks in the first build. Year wall was then changed once in the same way.
