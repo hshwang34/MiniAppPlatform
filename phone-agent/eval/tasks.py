@@ -106,7 +106,9 @@ def _told(text: str, reply: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(_plain(text))}(?!\w)", reply) is not None
 
 
-def problems(task: dict[str, Any], types: dict[str, dict[str, Any]], offered: set[str]) -> list[str]:
+def problems(task: dict[str, Any], types: dict[str, dict[str, Any]], offered: set[str],
+             names: dict[str, str] | None = None) -> list[str]:
+    """What is wrong with a task. [names] has the name of each app by its id, to check `named`."""
     found = []
     if task.get("kind") not in KINDS:
         found.append(f"kind must be one of {', '.join(KINDS)}")
@@ -118,9 +120,16 @@ def problems(task: dict[str, Any], types: dict[str, dict[str, Any]], offered: se
         found += [f"{item['key']}: {p}" for p in _fits(item["data"], types.get(item["in"]))]
     history: list[list[Item]] = []
     for number, step in enumerate(task["steps"], 1):
-        unknown = step.keys() - {"said", "does", "or", "tells", "asks"}
+        unknown = step.keys() - {"said", "named", "does", "or", "tells", "asks"}
         if unknown:
             found.append(f"step {number}: unknown {', '.join(sorted(unknown))}")
+        if "named" in step:
+            places = {item["key"]: item["in"] for item in items}
+            touched = {act.get("add") or places.get(act.get("change") or act.get("delete")) for act in step.get("does", [])}
+            for app in sorted({place.partition("/")[0] for place in touched if place}):
+                name = (names or {}).get(app, app)
+                if name.casefold() not in step["named"].casefold():
+                    found.append(f"step {number}: named doesn't have the app's name, {name}")
         if step.get("does") and (step.get("tells") or step.get("asks")):
             found.append(f"step {number}: tells and asks are only for steps that change nothing")
         for does in (step.get("does", []), *step.get("or", [])):
@@ -184,12 +193,13 @@ def main() -> None:
 
     if options.action == "check":
         types = {f"{app.id}/{name}": kind["schema"] for app in dataset.apps().values() for name, kind in app.types.items()}
+        names = {app.id: app.name for app in dataset.apps().values()}
         bad = 0
         for path in options.files or sorted((HERE / "tasks").glob("*.jsonl")):
             tasks = load(path)
             ids = Counter(task["id"] for task in tasks)
             for task in tasks:
-                found = problems(task, types, set(dataset.tools())) + (["id is used twice"] if ids[task["id"]] > 1 else [])
+                found = problems(task, types, set(dataset.tools()), names) + (["id is used twice"] if ids[task["id"]] > 1 else [])
                 bad += bool(found)
                 for problem in dict.fromkeys(found):
                     print(f"{path.name} {task['id']}: {problem}")

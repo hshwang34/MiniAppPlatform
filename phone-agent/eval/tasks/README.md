@@ -15,6 +15,7 @@ One JSON object per line:
 |---|---|
 | `saved` | Items from before. `key` names one in this task. `in` is the app and the data type. Oldest first. |
 | `said` | What the person says. Today is Wednesday, 16 December 2026, 20:45. |
+| `named` | Optional: the same request with the exact name of the app in it (capitals don't matter). The right result is the same as for `said`. On the first step, except for kind `nothing`, and on later steps that move to another app. |
 | `does` | All that this step must change: `{"add": "app/type", "as": "n1", "data": {...}}`, `{"change": "key", "to": {...}}`, `{"delete": "key"}` or `{"undo": true}`, which takes back the last step that changed something. Empty or absent: nothing may change. |
 | `loose` | On an add or a change: optional fields whose value isn't graded, because people could word it differently. |
 | `or` | Other lists like `does` that are just as right. |

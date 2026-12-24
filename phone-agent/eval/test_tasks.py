@@ -76,6 +76,14 @@ class Grading(unittest.TestCase):
             self.assertTrue(problems(task(step), types, TOOLS), step)
         self.assertTrue(problems(task(CHANGE), types, TOOLS - {"sip/change-drink"}))
 
+    def test_named_has_the_name_of_every_app_it_touches(self) -> None:
+        types, names = {"sip/drink": DRINK}, {"sip": "Sip Count"}
+        add = {"said": "One milk", "does": [{"add": "sip/drink", "as": "n1", "data": {"what": "milk", "glasses": 1}}]}
+        delete = {"said": "Delete it", "does": [{"delete": "s1"}]}
+        for step in (CHANGE, add, delete):
+            self.assertEqual([], problems(task(step | {"named": "In my sip count, please"}), types, TOOLS, names))
+            self.assertTrue(problems(task(step | {"named": "In my drinks app"}), types, TOOLS, names))
+
     def test_grading_changes_nothing(self) -> None:
         one = task(CHANGE)
         before = copy.deepcopy(one)

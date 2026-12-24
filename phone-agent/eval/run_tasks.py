@@ -2,7 +2,7 @@
 Runs whole tasks through the harness and the real gateway, with a real model. `tasks.py grade` grades the result.
 
     python run_tasks.py MODEL.litertlm --data LARGE --lists LISTS.jsonl --tasks TASKS.jsonl --out RUN.jsonl
-                        [--think TOKENS] [--cache FILE] [--shown 5]
+                        [--named] [--think TOKENS] [--cache FILE] [--shown 5]
 
 --lists has the search's tools for every step: {"id": "b01/1", "tools": [...]}, best first. They come from the search,
 which gets the conversation as it should have gone, so that all runs have the same lists. A stopped run goes on.
@@ -29,6 +29,7 @@ def main() -> None:
     options.add_argument("--think", type=int, default=0)
     options.add_argument("--shown", type=int, default=5)
     options.add_argument("--cache")
+    options.add_argument("--named", action="store_true", help="the wording that names the app, with the lists for it")
     options.add_argument("--only", nargs="*", help="ids of tasks")
     options = options.parse_args()
     sys.path.insert(0, options.data)
@@ -43,7 +44,7 @@ def main() -> None:
     for task in load(Path(options.tasks)):
         if task["id"] in done or options.only and task["id"] not in options.only:
             continue
-        steps = [{"said": step["said"], "tools": lists[f"{task['id']}/{n}"]} for n, step in enumerate(task["steps"], 1)]
+        steps = [{"said": step.get("named", step["said"]) if options.named else step["said"], "tools": lists[f"{task['id']}/{n}"]} for n, step in enumerate(task["steps"], 1)]
         apps = {name.partition("/")[0] for step in steps for name in step["tools"]} | {i["in"].partition("/")[0] for i in task["saved"]}
         everyone = dataset.apps() | dataset.attackers()
         lines.append(json.dumps({
