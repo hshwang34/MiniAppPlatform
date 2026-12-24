@@ -171,6 +171,7 @@ Each step prints what the designer said and what you can do next:
 | `npm run make -- pixels ready` | Asks for the check before the build. Nothing is built before you pick `build`. |
 | `npm run make -- pixels show` | Prints everything so far. Costs nothing. |
 | `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. `gallery/words.json` gets the sentence the app was made from, by package ID. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
+| `npm run make -- pixels card` | Writes the card by which people will find the finished app in the Playground, and saves it as `card.json`. Uses real AI, and at most $0.50. |
 
 Where things end up, all in `.made/<name>/`:
 

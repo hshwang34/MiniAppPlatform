@@ -8,6 +8,7 @@
  *   npm run make -- <name> ready [v2]           asks for the check before the build
  *   npm run make -- <name> show                 everything so far
  *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/
+ *   npm run make -- <name> card                 writes the card by which people will find the finished app in the Playground
  */
 import { existsSync } from 'node:fs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
@@ -17,10 +18,13 @@ import { demoAgent } from './agent/demo.ts';
 import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
+import { Budget } from './budget.ts';
 import { packageVersion } from './deliver.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
+import { writeCard } from './playground/card.ts';
+import { factsOf } from './playground/submit.ts';
 import { closeSandbox } from './sandbox.ts';
 import type { EventBody } from './service/contract.ts';
 import { Store } from './service/store.ts';
@@ -28,6 +32,8 @@ import { Studio } from './service/studio.ts';
 import { collect } from './source.ts';
 import { Versions } from './versions.ts';
 
+/** One short answer, with two more tries. */
+const CARD_USD = 0.5;
 const DRAFT_MODEL = 'anthropic/claude-sonnet-5-6';
 /** Real AI is never started without a limit for the whole app. */
 const MOST_USD = 3;
@@ -42,7 +48,7 @@ const { values, positionals: [name, action, ...rest] } = parseArgs({
   options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' } },
 });
 if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
-if (!['start', 'pick', 'say', 'ready', 'show', 'gallery'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show or gallery.');
+if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'card'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery or card.');
 
 const builder = join(import.meta.dirname, '..');
 const home = join(builder, '.made', name!);
@@ -65,15 +71,16 @@ if (action === 'start') {
 
 let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
+let ai: Ai | undefined;
 // Looking at what there is and signing it again cost nothing, so they need no key.
 if (settings.agent === 'pi' && action !== 'show' && action !== 'gallery') {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
-  const ai = Ai.fromEnvironment();
-  for (const model of [settings.model, settings.draws]) ai.model(model);
-  agent = new PiAgent(ai);
+  const own = ai = Ai.fromEnvironment();
+  for (const model of [settings.model, settings.draws]) own.model(model);
+  agent = new PiAgent(own);
   const instructions = await designerRules();
   designers = async (saved) => {
-    const chat = new MockupChat({ ai, model: settings.draws, instructions, ...(saved ? { saved } : {}) });
+    const chat = new MockupChat({ ai: own, model: settings.draws, instructions, ...(saved ? { saved } : {}) });
     if (saved) chat.use(settings.draws);
     return chat;
   };
@@ -139,6 +146,16 @@ try {
       console.log(picture ? `    ${description}: gallery/${file}` : `    No picture "${description}" of version ${number} was kept, so gallery/${file} is left out.`);
     }
   }
+  if (action === 'card') {
+    const { appId, version: number } = entry.project;
+    if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
+    if (!ai) fail('A card is written by real AI, and this app was made without it.');
+    const { manifest } = await versions.read(appId!, number!);
+    const budget = new Budget(CARD_USD, 3);
+    const card = await writeCard({ ai: ai!, budget, model: settings.draws, facts: factsOf(manifest, entry.events) });
+    await writeFile(join(home, 'card.json'), JSON.stringify(card, null, 2) + '\n');
+    console.log(`The card, for $${budget.spentUsd.toFixed(3)}. Read it, and change what is wrong in .made/${name}/card.json:\n${JSON.stringify(card, null, 2)}`);
+  }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
     return join('.made', name!, file);
@@ -163,7 +180,7 @@ try {
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
   };
-  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
+  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' || action === 'card' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
 
   const spent = entry.work.totalUsd ?? 0;
   await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');

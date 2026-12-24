@@ -668,3 +668,65 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only show the values, with Undo: Nothing is lost, but every mistake has to be noticed
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
+
+## D-061: Keep the Playground's apps in a server database, and search them by meaning and by words
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** The Playground was a folder inside the app. Nobody could add to it, and its search compared words only.
+
+- **Postgres on Supabase, with embeddings and a word search together** (chosen): One service for apps, vectors, files and later accounts, and plain Postgres can be moved. It needs a server, and the free plan pauses after a quiet week
+- A separate vector database: Made for millions of vectors, but a second database for a size we are far from
+- The assistant's search on the phone: Works offline, but each phone would need every app of the store
+
+**Why:** The owner chose this on 2026-12-24. The Playground is how people discover apps, so it belongs on the server. The model on the phone has no part in it.
+
+**Evidence:** [Brief 014](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/014-playground-search-and-remix.md)
+
+## D-062: Describe every app and every wish in one short form, and embed only that
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** People write "plants", and authors write slogans. Embedding a whole card also blurs what is compared.
+
+- **Three lines (purpose, action, what it keeps), with search words for the word search only** (chosen): Like is compared with like. In a small test the right app came first for 24 of 24 requests. Each wish has to be rewritten first, which the designer does
+- The whole card: Nothing to leave out, but the right app led by less
+- The author's own sentence: No extra work, but it found 7 to 9 of 24
+
+**Why:** The owner asked for one standard and for embedding only a part, and approved the form on 2026-12-24.
+
+## D-063: Look for similar apps before drawing, and offer to remix them
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Someone can pay for a new app that exists already.
+
+- **The designer checks first and offers at most two: use it, remix it or start fresh** (chosen): Saves a build and never blocks a new idea. A wrong suggestion costs a moment
+- Search only in the Playground: Nothing to build, but people who start with a wish never look there
+- Refuse copies: A tidy store, but it stops people from making their own
+
+**Why:** The owner chose this on 2026-12-24. An app's creator decides whether it may be remixed, and that is on by default.
+
+## D-064: Only we add apps to the Playground at first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Apps from everybody need accounts, a review, reports and a way to take an app down.
+
+- **Only us, with a command** (chosen): Safe to start with, but the store grows slowly
+- Everybody: More apps, but strangers' apps would reach people without a review
+
+**Why:** The owner chose this on 2026-12-24.
+
+## D-065: Try the embedding model built into Supabase first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A person's wish, rewritten in the form of a card, is sent to the embedding model.
+
+- **Supabase's own gte-small, and Voyage only if it falls short** (chosen): No further company sees the wish. It is made for English, and so are the cards
+- Voyage from the start: Probably better, but one more company and key
+
+**Why:** The owner chose this on 2026-12-24. The choice between them depends on a test with 150 made-up apps.
+
+**Evidence:** [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search)
