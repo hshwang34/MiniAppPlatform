@@ -60,8 +60,10 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
         }
         if (state.ready.isNotEmpty()) {
             if (looking) Section("Ready to try")
-            state.ready.forEachIndexed { i, app ->
-                PictureCard(app.name, if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = if (i == 0 && !looking) 260.dp else 180.dp) { art(app.id) }
+            // Room for a sentence, also when the text is large.
+            val tall = 148.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
+            for (app in state.ready) {
+                PictureCard(app.name, if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = tall) { art(app.id) }
             }
         }
         if (state.ideas.isNotEmpty()) {

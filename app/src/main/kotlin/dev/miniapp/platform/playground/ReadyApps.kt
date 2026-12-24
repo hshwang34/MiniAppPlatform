@@ -50,7 +50,7 @@ class ReadyApps(private val reader: PackageReader, private val files: Files) {
             } catch (_: IOException) {
                 null
             }
-        }.distinctBy { it.pkg.manifest.id }
+        }.distinctBy { it.pkg.manifest.id }.sortedBy { it.words == null } // A card says more with its sentence.
     }
 
     /** The folder that the build puts into the app. */

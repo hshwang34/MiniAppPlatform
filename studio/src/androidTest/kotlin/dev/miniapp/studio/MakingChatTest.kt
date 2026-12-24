@@ -154,7 +154,9 @@ class MakingChatTest {
     @Test
     fun largeTextKeepsTheTalkAndEveryAction() = with(chat(fontScale = 2f)) {
         toTheDrawing()
+        type("Larger squares")
         compose.onNodeWithContentDescription("Send").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).performTextReplacement("")
         tap("Finish")
         tap("Build it")
         tap("Approve this app")

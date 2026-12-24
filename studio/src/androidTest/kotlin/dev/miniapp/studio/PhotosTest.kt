@@ -137,7 +137,7 @@ class PhotosTest {
         host.add(photo(), photo())
         host.waitFor("Photos go to your computer, and from there to the AI service it uses.")
         compose.waitUntil(StudioHost.TIMEOUT) { shown("Remove photo 2") }
-        compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
+        assertFalse("there is nothing to send without words", shown("Send"))
         host.type("Like this diary")
         compose.onNodeWithContentDescription("Remove photo 2").performClick()
         compose.waitUntil(StudioHost.TIMEOUT) { !shown("Remove photo 2") }

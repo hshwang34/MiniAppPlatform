@@ -74,7 +74,8 @@ class PlaygroundTest {
         click("Playground")
         click(name)
         waitFor("Nothing you do here is kept.")
-        withTimeout(TIMEOUT) { while (pageText().isBlank()) delay(100) }
+        // Waiting this way also moves the clock of the screen, which shows the page only once it has loaded.
+        compose.waitUntil(TIMEOUT) { runBlocking { pageText() }.isNotBlank() }
         assertEquals("trying installs nothing", 0, gateway.apps().size)
 
         click("Add to my homepage")

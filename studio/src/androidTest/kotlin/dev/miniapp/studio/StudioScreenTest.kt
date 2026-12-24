@@ -266,9 +266,9 @@ class StudioScreenTest {
     @Test
     fun nothingCanBeSentWithoutWords() = with(show()) {
         waitFor("What do you want to make?")
-        compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Send").assertDoesNotExist()
         type("   ")
-        compose.onNodeWithContentDescription("Send").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Send").assertDoesNotExist()
         type("My year")
         compose.onNodeWithContentDescription("Send").assertIsEnabled()
         Unit
@@ -310,6 +310,7 @@ class StudioScreenTest {
     @Test
     fun largeTextKeepsEveryAction() = with(show(StudioHost(compose, fontScale = 2f))) {
         make("My year")
+        type("Larger squares")
         compose.onNodeWithContentDescription("Send").assertIsDisplayed()
         compose.onNodeWithContentDescription("Back").assertIsDisplayed()
         assertEquals(listOf(1), installer.asked)

@@ -52,12 +52,15 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         if (idea != null && all.none { it.key == idea && !it.isUnsent }) return@LaunchedEffect
         idea = all.firstOrNull { it.isUnsent && !ProjectStore.isDemo(it.key) }?.key ?: ProjectStore.newKey()
     }
+    // Someone who comes back from a chat still has its key here until the effect has run. Words that were handed over
+    // must not end up in that chat.
+    val box = idea?.takeIf { key -> projects?.none { it.key == key && !it.isUnsent } == true }
     val canStart = pairing?.isUsable == true
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Frame("", bar = true) {
             Scrolling {
                 Heading("What do you want to make?", Modifier.padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
-                if (canStart) idea?.let { IdeaBox(studio, it, onPair, onOpen) }
+                if (canStart) box?.let { IdeaBox(studio, it, onPair, onOpen) }
                 else if (studio.pairing == null || pairing != null) NotConnected(studio, pairing, onPair, onOpen)
                 val others = projects.orEmpty().filter { it.key != idea || !canStart }
                 Started("Not finished yet", others.filterNot { it.isFinished }, studio, onOpen)

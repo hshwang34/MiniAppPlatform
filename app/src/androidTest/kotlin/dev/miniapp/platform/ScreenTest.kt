@@ -332,6 +332,8 @@ class ScreenTest {
         assertEquals(listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL), tiles())
         assertTrue(tile("Sound Diary").bottom < tile(BOARD[0]).top)
 
+        // With two wide tiles above it, it is under the panel until the person scrolls.
+        compose.onNode(hasText(BOARD[2]) and hasClickAction()).performScrollTo()
         click(BOARD[2])
         waitFor("${BOARD[2]}, 3 of 3, small")
         compose.onNodeWithText("Later").assertIsNotEnabled()
