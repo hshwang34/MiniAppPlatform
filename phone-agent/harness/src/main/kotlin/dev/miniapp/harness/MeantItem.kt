@@ -1,5 +1,6 @@
 package dev.miniapp.harness
 
+import dev.miniapp.core.visibleText
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlinx.serialization.json.JsonArray
@@ -17,42 +18,96 @@ import kotlinx.serialization.json.doubleOrNull
  */
 internal object MeantItem : Check {
     /** With such a word the person says which one, in a way that this check doesn't understand. */
-    private val picks = Regex("""\b(last|latest|first|next|previous|before|other|big|small|old|new|\p{L}{2,}(est|er) one|\p{L}{3,}est)\b""", RegexOption.IGNORE_CASE)
+    private val picks = Regex(
+        """\b(last|latest|first|next|previous|before|other|big|small|old|new|most|least|best|worst|""" +
+            """(?:bigg|larg|small|tall|old|new|earli|long|short|high|low|cheap|fast|slow|near|clos|heavi|light|young|strong|weak|bright|dark)(?:est|er))\b""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Words that say what to do and not to which item. */
+    private val commands = setOf(
+        "delete", "remove", "erase", "scrap", "cancel", "throw", "take", "get", "rid", "change", "update", "correct", "fix", "rename",
+        "move", "moved", "set", "make", "mark", "please", "thanks", "just", "actually", "now", "then", "again", "all", "entry", "item", "record", "thing",
+        "would", "could", "want", "need", "like", "there", "them", "those", "these", "what", "which", "when", "where", "about", "anymore", "more", "also",
+    )
+    /** It means what was talked about just before. */
+    private val back = Regex("""\b(it|that|this|them|those|these|again)\b""", RegexOption.IGNORE_CASE)
+    private val yes = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please do|do it|go ahead|that one|that's (it|right|the one))\b""", RegexOption.IGNORE_CASE)
+    private val no = Regex("""\b(no|not|don't|but|other|instead|wait)\b""", RegexOption.IGNORE_CASE)
 
     private val target = Regex("""\b(?:mov|chang|switch|set|renam|swap|updat|correct)\p{L}*\b[^.!?;]{0,60}?\b(?:in)?to (?:the |an? |my )?(\p{L}+)""", RegexOption.IGNORE_CASE)
 
     override fun check(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
-        val result = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }?.result
-        val shown = result?.items().orEmpty()
-        val doubtful = (result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
-        if (doubtful && !situation.named(shown.first { it["_id"] == id }, call))
-            return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
-        val looked = situation.talk.filterIsInstance<Turn.Used>().last { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+        if (situation.agreedTo(id)) return Checked.Fine(call)
+        // Only the platform's own lists say what else could be meant. An app's own tool can hide an item anywhere.
+        val looked = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
+            ?: return Checked.Wrong("That item hasn't been looked up. Use a find tool first.")
+        val shown = looked.result?.items().orEmpty()
+        val item = shown.first { it["_id"] == id }
+        val doubtful = (looked.result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
+        if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
         val otherKind = call.tool.isDelete() && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
-        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${shown.first { it["_id"] == id }.inShort()}?")
-        if (shown.size < 2) return Checked.Fine(call)
+        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", id)
+
         val written = call.values.filterKeys { !it.startsWith("_") }
-        val fits = shown.associateWith { situation.fit(it, written) }
-        val mine = fits.entries.first { it.key["_id"] == id }.value
-        val best = fits.values.max()
-        if (best == 0) {
+        val about = situation.about(call)
+        // The name of the app and the kind of item fit everything. They count only if nothing else was said.
+        val fits = listOf(about, emptySet()).firstNotNullOfOrNull { without ->
+            shown.associateWith { situation.score(it, written, without) }.takeIf { all -> all.values.any { it > 0 } }
+        }
+        val before = situation.talk.take(situation.talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0))
+        val known = back.containsMatchIn(situation.said) &&
+            before.any { turn -> turn is Turn.Used && turn.result?.items().orEmpty().any { it["_id"] == id } }
+        val picked = situation.picksOne(shown)
+        if (shown.size < 2) {
+            // It is the only one, but "the Oslo walk" isn't the one in Porto.
+            val somethingElse = call.tool.isDelete() && fits == null && !known && !picked && situation.saysWhich(about)
+            return if (somethingElse) Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", id) else Checked.Fine(call)
+        }
+        if (fits == null) {
             // Nothing that was said is in any of them. Then a small model takes the first one. It is fine if they talked
             // about this item before, or if the person picks one in a way that code doesn't understand.
-            val before = situation.talk.take(situation.talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0))
-            val known = before.any { turn -> turn is Turn.Used && turn.result?.items().orEmpty().any { it["_id"] == id } }
-            return if (known || picks.containsMatchIn(situation.said)) Checked.Fine(call)
+            return if (known || picked) Checked.Fine(call)
             else Checked.Ask("I'm not sure that is saved. Do you mean one of these: ${shown.take(4).describe()}?")
         }
+        val best = fits.values.max()
         val equal = fits.filterValues { it == best }.keys
-        if (mine < best) {
-            return if (equal.size == 1 || picks.containsMatchIn(situation.said))
-                Checked.Wrong("Another item fits better what the person said. Compare the items again.")
+        if (fits.getValue(item) < best) {
+            return if (equal.size == 1 || picked) Checked.Wrong("Another item fits better what the person said. Compare the items again.")
             else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
         }
-        if (equal.size == 1 || picks.containsMatchIn(situation.said)) return Checked.Fine(call)
-        return Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+        return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
+    }
+
+    /** The person says yes to the question whether this item is meant. */
+    private fun Situation.agreedTo(id: JsonElement): Boolean {
+        val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
+        return asked?.about == id && yes.containsMatchIn(said) && !no.containsMatchIn(said) && said.length <= 60
+    }
+
+    /** "The oldest" picks one. "The old town walk" doesn't when the words "old town" are in the items themselves. */
+    private fun Situation.picksOne(items: List<JsonObject>): Boolean {
+        val held = items.flatMap { item -> item.filterKeys { !it.startsWith("_") }.values }.flatMap { it.leaves() }
+            .flatMap { value -> WORD.findAll(value.content.lowercase()).map { it.value } }.toSet()
+        return picks.findAll(said).any { it.value.lowercase() !in held }
+    }
+
+    /** Whether the sentence has any word, number or day that tells one item from another. */
+    fun saysWhich(situation: Situation) = !picks.containsMatchIn(situation.said) &&
+        situation.saysWhich(situation.tools.flatMap { (it.appName + " " + it.name.kind()).words() }.toSet())
+
+    private fun Situation.saysWhich(about: Set<String>) =
+        (said.words() - commands).any { word -> about.none { it.startsWith(word) || word.startsWith(it) } } || saysDays()
+
+    private fun Situation.about(call: Call) =
+        (tools.find { it.name == call.tool }?.appName.orEmpty() + " " + call.tool.kind().replace('_', ' ')).words()
+
+    /** What was said now comes first. A day from earlier in the conversation only decides between items that are equal. */
+    private fun Situation.score(item: JsonObject, written: Map<String, JsonElement>, without: Set<String>): Int {
+        val (now, earlier) = dates.partition { it.words in said }
+        return fit(item, written, without, now) * 100 + minOf(copy(said = "").fit(item, written, without, earlier), 99)
     }
 
     /** At least half of its title was said, or two other things about it. */
@@ -67,23 +122,33 @@ internal object MeantItem : Check {
         return title.isNotEmpty() && title.count { part -> words.any { it.isLike(part) } } * 2 >= title.size || fit(item, emptyMap()) >= 2
     }
 
-    internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {
+    /**
+     * How many of the words, numbers and days that were said the item holds. Each counts once, so that an item with a
+     * long text can't win by repeating them.
+     */
+    internal fun Situation.fit(
+        item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet(), days: List<SaidDate> = dates,
+    ): Int {
         // "Moved to the bedroom" says where it is now, and not which one.
         val targets = targets()
-        val words = said.words().filterNot { word -> word in targets || without.any { it.startsWith(word) || word.startsWith(it) } }
-        val numbers = Numbers.inText(said)
-        return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
-            .flatMap { it.leaves() }.sumOf { value ->
+        val words = said.words().filterNot { word -> word in targets || word in commands || without.any { it.startsWith(word) || word.startsWith(it) } }
+        val numbers = Numbers.inText(said.replace(uncounted, " "))
+        val held = mutableSetOf<Any>()
+        item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
+            .flatMap { it.leaves() }.forEach { value ->
                 val number = value.takeIf { !it.isString }?.doubleOrNull
                 val day = value.takeIf { it.isString }?.content?.toDay()
                 when {
-                    number != null -> if (number in numbers) 1 else 0
-                    day != null -> if (dates.any { date -> date.options.any { day in it } }) 1 else 0
-                    value.isString -> value.content.words().count { word -> words.any { it.isLike(word) } }
-                    else -> 0
+                    number != null -> if (number in numbers) held += number
+                    day != null -> days.filter { date -> date.options.any { day in it } }.forEach { held += it.words }
+                    value.isString -> value.content.words().let { own -> held.addAll(words.filter { word -> own.any { it.isLike(word) } }) }
                 }
             }
+        return held.size
     }
+
+    /** "A tent" and "the first one" don't name an item with the number 1. */
+    private val uncounted = Regex("""\b(an?|no|none|first|second|third|fourth|fifth|once|both|(?<!ty[ -])one(?! (hundred|thousand|million)))\b""", RegexOption.IGNORE_CASE)
 
     /** Where something goes, in "moved to the bedroom". */
     internal fun Situation.targets(): Set<String> = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
@@ -97,7 +162,7 @@ internal object MeantItem : Check {
         val different = fields.filter { name -> map { it[name] }.distinct().size > 1 }
         val name = fields.firstOrNull { field -> all { (it[field] as? JsonPrimitive)?.isString == true } }
         val shown = (listOfNotNull(name) + different).distinct().take(3)
-        val texts = map { item -> shown.mapNotNull { item[it] }.flatMap { it.leaves() }.joinToString(", ") { it.content.take(60) } }
+        val texts = map { item -> shown.mapNotNull { item[it] }.flatMap { it.leaves() }.quoted() }
         return texts.dropLast(1).joinToString("; ") + " or " + texts.last()
     }
 }
@@ -111,9 +176,20 @@ internal fun JsonObject.titleField(): String? = (this["properties"] as? JsonObje
 internal fun JsonObject.items(): List<JsonObject> = values.filterIsInstance<JsonArray>().flatten()
     .filterIsInstance<JsonObject>().filter { "_id" in it }
 
-/** Numbers, and words of three letters or more, without the most common ones, which fit everything. */
-internal fun String.words(): Set<String> = WORD.findAll(lowercase()).map { it.value }.filter { (it.length > 2 || it[0].isDigit()) && it !in COMMON }.toSet()
+/**
+ * Numbers, and words of three letters or more, without the most common ones, which fit everything. Chinese, Japanese and
+ * Thai are written without spaces, so there every two letters in a row are a word.
+ */
+internal fun String.words(): Set<String> = WORD.findAll(lowercase()).flatMap { match ->
+    val word = match.value
+    when {
+        UNSPACED.containsMatchIn(word) -> word.windowed(2, partialWindows = word.length == 1)
+        word.length > 2 || word[0].isDigit() || word[0] > '\u024F' && word.length == 2 -> listOf(word)
+        else -> emptyList()
+    }
+}.filter { it !in COMMON }.toSet()
 
+private val UNSPACED = Regex("""[\p{IsHan}\p{IsHiragana}\p{IsKatakana}\p{IsThai}]""")
 private val WORD = Regex("""[\p{L}\p{M}]+|\d+""")
 private val COMMON = setOf("the", "and", "for", "with", "from", "that", "this", "was", "were", "are", "not", "has", "had", "have", "you", "can", "one", "its", "but", "out", "off")
 
@@ -150,8 +226,15 @@ internal fun Situation.closest(items: List<JsonObject>, about: String): List<Jso
 }
 
 /** An item in a few words of its own: its first two texts or numbers. */
-internal fun JsonObject.inShort(): String =
-    filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.take(2).joinToString(", ") { it.content.take(60) }
+internal fun JsonObject.inShort(): String = filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.take(2).quoted()
+
+/** Saved text can say anything, so in a sentence of the assistant it is always short, on one line and in quotes. */
+private fun List<JsonPrimitive>.quoted() = joinToString(", ", "\u201C", "\u201D") {
+    visibleText(it.content.replace(Regex("""[\s\u201C\u201D]+"""), " ").trim()).take(60)
+}
+
+/** Without what [quoted] put in: nobody said those numbers and days. */
+internal fun String.unquoted() = replace(Regex("\u201C[^\u201D]*\u201D"), " ")
 
 /** The same word, also with an s at the end, or one letter apart in a long one, because speech and typing go wrong. */
 private fun String.isLike(other: String): Boolean {
