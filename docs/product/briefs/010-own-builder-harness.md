@@ -25,12 +25,13 @@ People find out what they want by reacting to something. Today Studio lets them 
 ```mermaid
 flowchart LR
   idea[Idea] --> known{Is the idea clear?}
-  known -->|no| ask[One question,<br/>or looks to choose from]
+  known -->|no| ask[One question]
   ask --> known
-  known -->|yes| show[2 drafts<br/>to tap through]
+  known -->|yes| offer[3 ideas<br/>as small pictures]
+  offer -->|pick or mix| show[Draft<br/>to tap through]
   show --> react{Reaction}
   react -->|change this| edit[New version]
-  react -->|something else| show
+  react -->|something else| offer
   react -->|go back| older[Older version]
   edit --> react
   older --> react
@@ -43,10 +44,10 @@ flowchart LR
 
 | Step | What the person does | What they get |
 |---|---|---|
-| **Idea** | Writes or dictates a wish, with photos if they like | At most three questions, one at a time, with answers to tap. None if the idea is clear |
-| **Feeling** | Picks one of three looks, or says it in words | The looks are shown on a few words of their own app |
-| **First drafts** | Compares two drafts | They differ in what comes first, not only in color |
-| **React** | Taps through the screens and says what to change | A new version of the one they are looking at. Everything else stays |
+| **Idea** | Writes or dictates a wish, with photos from the phone or the camera if they like | At most three questions, one at a time, with answers to tap. None if the idea is clear |
+| **Directions** *(Proposed)* | Picks one of three small pictures, mixes them, or asks for a surprise | Three ideas that solve the wish in different ways, each in its own look. Someone who sends a drawing of their own app skips this |
+| **First draft** | Taps through it | The idea they picked, finished enough to judge |
+| **React** | Taps a suggested next step, says what to change, or points at it | A new version of the one they are looking at. Everything else stays |
 | **Go back** | Picks any older version | It is exactly as it was. Later versions stay too |
 | **Agree** | Reads what the app will do and what the designer guessed, and presses Build it | Only now is the app built, from that version |
 | **Later** | Says what should be different in the real app | A draft in seconds first. The app changes when they agree |
@@ -99,9 +100,9 @@ The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builde
 | Tool | What the person sees |
 |---|---|
 | `ask` | One question with two to four answers to tap |
-| `offer_looks` | Two to four themes, on a few words of their own app. Our code draws them, so they cost almost nothing |
-| `show_mockups` | One to three new drafts, sometimes with the next question |
-| `change_mockup` | A new version of an older one |
+| `offer_directions` | Two to four small pictures of different ideas, each in its own theme and color |
+| `show_mockups` | One to three new drafts, with two or three next steps to tap |
+| `change_mockup` | A new version of an older one, with next steps to tap |
 | `propose_build` | "Good to go?", with everything the app will do and all guesses |
 | `read_version` | Nothing. The AI reads an older version in full |
 
@@ -198,6 +199,27 @@ The draft was then built on Pi with Claude Opus 5.6: it passed every check after
 
 A question took 2 to 6 seconds. The first draft could be seen after 4 to 7 seconds, and both were done after 15 to 22. In the chats we timed, changes could be seen after 1.5 to 6 seconds and were done after 4 to 10.
 
+**Made-up people, tried on 2026-12-23.** Seven people played by Claude Haiku 5.5 made apps in the real page, at the size of a phone. Claude Opus 5.6 judged each chat and its screenshots with 13 yes-or-no checks. After each round we read the chats, looked at the screenshots and changed the designer. All of it together cost $7.56.
+
+| | First version | Now | Three people held back until the end |
+|---|---|---|---|
+| Agreed to a draft | 6 of 7 | 6 of 7 | 3 of 3 |
+| Messages each | 6.7 | 4.0 | 6.0 |
+| First reaction *(middle value)* | 4.9 s | 3.3 s | 3.1 s |
+| First draft can be seen *(middle value)* | 5.7 s | 4.9 s | 3.9 s |
+| A change can be seen *(middle value)* | 5.3 s | 5.9 s | 4.2 s |
+| Drafts, per person | $0.11 | $0.07 | $0.07 |
+| Checks passed | 59% | 68% | 59% |
+| Rating by the person, of 5 | 2.9 | 2.9 | 3.7 |
+
+**It got quicker to a first draft, shorter and cheaper. That people like it more isn't shown.** The ratings didn't move, and the checks went up and down between 58% and 75% from round to round. Two of the seven in the middle column ran a slightly later version. What we learned:
+
+- **Half of what the designer wrote was thinking that nobody sees.** More rules made it think longer. Telling it to draw at once cut the wait for its first words from about 3.8 to 1.6 seconds for new drafts, in a small test with two ideas.
+- **A cheaper model isn't good enough yet.** Haiku 5.5 showed drafts in 2 to 3 seconds for about a fifteenth of the cost, but drew 7 plants instead of 11 and said it had changed things that it hadn't.
+- **Many faults were ours.** A blank band above some drafts and cramped list buttons came from our ready-made parts and rules.
+- **Still weak:** the judge found something careless in every chat, such as empty lower halves or uneven rows. Few drafts feel like they could only belong to that person.
+- **The players make mistakes too.** One complained that it never got a plain answer about reminders, after three answers that began with "No". Made-up people show where to look. They don't replace real ones.
+
 **From the draft to the real app.** The plant draft was built on Pi with Claude Opus 5.6. It passed every check after 165 seconds, for $0.49, and looks almost the same as the draft. Claude first saw the wrong colors and had to work around them. The cause was ours: the design file was read before the kit's defaults and lost to them. After the fix, the same app passes every check without the workaround. "Show me how many days in a row nothing was thirsty" was then drawn in 5.7 seconds, agreed, and built into the same app in 233 seconds, for $0.65. That is slow for one line: three of the rounds fixed mistakes in the code.
 
 ## 5. The full build
@@ -233,6 +255,7 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
 | 2b | Small changes on top of each version, blue drafts and looks, early drafts, clean copies | **Done**, and tried in one real chat |
 | 2d | A designer that asks, offers looks and checks before a build. Eight themes, and the design handed over as a file | **Done**, and tried in nine real chats |
+| 2e | Directions, next steps to tap, photos from the phone or camera, and made-up people who test it all *(Proposed)* | **Done**. Real people come next |
 | 2c | A page in the browser with the whole experience, so the owner can judge it before the phone app changes | **Done**. The owner's criticism comes next |
 | 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude**. OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
@@ -302,7 +325,8 @@ For teaching the assistant (part 7):
 
 ## Out of scope
 - The assistant's own agent and its search. The words it searches are in part 7.
-- Models on the phone or on the person's own computer. Pi can use them through tools such as Ollama, but they need their own trial.
+- Models on the phone. The owner decided that designing and building apps always uses cloud AI. On-device AI is only for the assistant that uses the finished apps.
+- Models on the person's own computer. Pi can use them through tools such as Ollama, but they need their own trial.
 - Several agents working together, a shell, or web access.
 
 ## Choices for the owner
@@ -440,7 +464,7 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - **Private words in a package.** A search word could repeat a name from the person's request, and packages can be shared. The instructions forbid it, but our code can't recognize every name.
 
 ## Not checked yet
-- OpenAI and Google with real requests, photos with real AI, and conversations longer than three rounds.
+- OpenAI and Google with real requests, and photos taken with a real phone's camera. Photos were tried with two made-up pictures and a pretend camera.
 - More than one kind of app built on Pi, and a change to an existing app, with real AI.
 - How a mockup feels on a phone. It has been drawn and tapped only in Chrome on a computer.
 - Whether the builder's keyword search predicts what the assistant will find. The trial in part 7 used one made-up app.
