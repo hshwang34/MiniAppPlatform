@@ -30,7 +30,7 @@ At rest nothing runs, so the number of apps on the homepage hardly matters. iPho
 | **Touch and movement** | No, a tap opens the app | Declared buttons only | Yes |
 | | **Recommended** | | Later, for the one or two widgets that need it |
 
-While it draws, the hidden page needed 160 to 190 MB while drawing 100 tiles, and about 0.2 seconds for each tile. A single change with nothing running took 1.0 to 1.2 seconds to show, mostly for starting up. All measured in the emulator.
+While it draws, the hidden page needed 160 to 190 MB while drawing 100 tiles, and about 0.2 seconds for each tile. A single change with nothing running took 0.9 to 1.2 seconds to show, mostly for starting up. All measured in the emulator.
 
 ## What an app has to provide
 - One drawing of its state, `Widget({ items, now })`, worked out only from what is saved and the time. It has no buttons and saves nothing.
@@ -46,6 +46,7 @@ While it draws, the hidden page needed 160 to 190 MB while drawing 100 tiles, an
 - **Read only.** The platform refuses every write from a widget. This needs automated tests.
 - A widget that is stuck is stopped after a few seconds and tried once more. Then its tile is plain until the app is updated. It delays the others by those seconds and doesn't change them.
 - While a mini-app or an assistant's tool is running, drawing waits.
+- What a widget says about itself is cut to a short length, and every drawing gets an answer, so no widget can hold up the others. This needs automated tests.
 - The name and the access button always come from the platform, outside the picture.
 
 ## What the prototype showed

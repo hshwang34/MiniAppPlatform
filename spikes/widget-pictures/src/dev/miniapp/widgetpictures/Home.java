@@ -208,7 +208,13 @@ public class Home extends Activity {
             @Override public void onServiceConnected(ComponentName name, IBinder binder) { painter = new Messenger(binder); next(); }
             @Override public void onServiceDisconnected(ComponentName name) {
                 painter = null;
-                if (current != null) { waiting.addFirst(current); current = null; }
+                Bundle lost = current;
+                current = null;
+                // Android may end the painter at any time, so the tile is tried once more. Twice means it is the widget.
+                if (lost != null && !lost.getBoolean("again")) { lost.putBoolean("again", true); waiting.addFirst(lost); }
+                else if (lost != null) Log.i(TAG, "gave up " + lost.getString("app"));
+                rest.run();
+                next();
             }
         };
         bindService(new Intent(this, Painter.class), connection, BIND_AUTO_CREATE);
@@ -234,6 +240,7 @@ public class Home extends Activity {
         if (act.equals("many")) for (int i = 0; i < n; i++) { Bundle in = new Bundle(); in.putInt("copy", 1 + i); in.putBoolean("reuse", reuse); ask(tiles.get(i % tiles.size()), in); }
         if (act.equals("save")) for (Tile tile : tiles) { Bundle in = new Bundle(); in.putInt("copy", 0); in.putString("save", tile.app + (dark ? "-dark" : "")); ask(tile, in); }
         if (act.equals("stuck")) for (int i = 0; i < 4; i++) { Bundle in = new Bundle(); in.putInt("copy", 500 + i); in.putBoolean("stuck", i == 1); in.putBoolean("reuse", reuse); ask(tiles.get(i), in); }
+        if (act.equals("hostile")) for (int i = 0; i < 4; i++) { Bundle in = new Bundle(); in.putInt("copy", 600 + i); in.putBoolean("long", i == 0); in.putBoolean("die", i == 2); ask(tiles.get(i), in); }
         if (act.equals("change")) tiles.get(n).change();
         if (act.equals("pair")) { waiting.clear(); if (painter == null) { connect(); main.postDelayed(() -> act(intent), 1000); return; } Bundle in = new Bundle(); in.putString("pair", reuse ? "one" : "own"); send(in, null); main.removeCallbacks(rest); }
     }

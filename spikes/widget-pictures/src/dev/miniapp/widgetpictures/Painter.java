@@ -44,7 +44,7 @@ public class Painter extends Service {
     static final String TAG = "LiveTiles";
     /** The width the widget has inside its app. Smaller tiles get the same picture with fewer pixels. */
     private static final float CSS_WIDTH = 380;
-    private static final int STRIP = 16, TIME_LIMIT = 4000;
+    private static final int STRIP = 16, TIME_LIMIT = 4000, LONGEST_LABEL = 200;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private int width, height;
@@ -132,7 +132,9 @@ public class Painter extends Service {
         view.getSettings().setBlockNetworkLoads(true);
         view.setVerticalScrollBarEnabled(false);
         view.addJavascriptInterface(new Object() {
-            @JavascriptInterface public void ready(String label) {
+            @JavascriptInterface public void ready(String said) {
+                // The page may say anything. A very long text would make the reply too large to send.
+                String label = said == null ? "" : said.substring(0, Math.min(said.length(), LONGEST_LABEL));
                 main.post(() -> { if (job != null && job.view == view) { job.label = label; job.ready = SystemClock.elapsedRealtime(); finish(); } });
             }
         }, "host");
@@ -161,6 +163,8 @@ public class Painter extends Service {
                 var mark = String.format("#%06X", now.mark & 0xFFFFFF);
                 body = text("{\"mark\":\"" + mark + "\",\"items\":" + now.in.getString("items") + "}");
             } else if (now.in.getBoolean("stuck") && path.equals("/index.html")) body = text("<script>for(;;){}</script>");
+            else if (now.in.getBoolean("long") && path.equals("/index.html")) body = text("<body style='background:" + String.format("#%06X", now.mark & 0xFFFFFF) + "'><script>host.ready('x'.repeat(5000000))</script>");
+            else if (now.in.getBoolean("die") && path.equals("/index.html")) { Process.killProcess(Process.myPid()); return null; }
             else body = getAssets().open("web/" + now.app + path);
             return new WebResourceResponse(type, "utf-8", body);
         } catch (IOException e) {
@@ -219,9 +223,17 @@ public class Painter extends Service {
             if (done.in.getBoolean("end", true)) done.view.getWebViewRenderProcess().terminate();
             drop(done.view);
         }
+        if (answer(done, out)) return;
+        // The homepage waits for every answer, so it always gets one.
+        Bundle failed = new Bundle();
+        failed.putString("failed", "no answer");
+        if (!answer(done, failed)) Process.killProcess(Process.myPid());
+    }
+
+    private static boolean answer(Job done, Bundle out) {
         Message reply = Message.obtain();
         reply.setData(out);
-        try { done.replyTo.send(reply); } catch (RemoteException e) { stopSelf(); }
+        try { done.replyTo.send(reply); return true; } catch (RemoteException e) { return false; }
     }
 
     private void drop(WebView view) {

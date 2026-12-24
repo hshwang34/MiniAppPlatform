@@ -18,7 +18,7 @@ Android 17 emulator, arm64, on a Mac. A phone may be slower.
 
 | | Measured |
 |---|---|
-| Change until the new tile shows, nothing running before | 1.0 to 1.2 s (3 to 5 tries) |
+| Change until the new tile shows, nothing running before | 0.9 to 1.2 s |
 | The same while the painter is still there | 0.25 s in the middle of 10 |
 | The same while 40 other tiles wait | 0.45 s (one try), because the newest change goes first |
 | First 16 tiles | About 5 s |
@@ -29,6 +29,7 @@ Android 17 emulator, arm64, on a Mac. A phone may be slower.
 
 - **The pictures are right.** All 16 were compared with the simple way of copying a page (`View.draw`): under 1% of pixels differ clearly. Fonts, SVG, dark mode and text at 200% were looked at. The simple way worked here too, but Chromium calls it deprecated.
 - **A stuck widget stops only itself.** One with an endless loop was ended after 4 s, and the next tiles were drawn as usual.
+- **A hostile widget doesn't hold up the others.** A 5 MB label is cut to 200 characters. If the painter dies on a widget, that one is tried once more and then left out.
 - **Profiles keep apps apart.** With a profile each, one page looped and the other kept counting (40 steps in 2 s). With one shared profile, both stopped (0 and 0).
 
 ## What we learned

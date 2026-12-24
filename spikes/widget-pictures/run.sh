@@ -1,5 +1,5 @@
 #!/bin/bash
-# Measures on one emulator or phone: run.sh <adb name> <folder for results> <part>. Parts: change, many, reuse, stuck, pair, restart, save, dark, large, busy, film
+# Measures on one emulator or phone: run.sh <adb name> <folder for results> <part>. Parts: change, many, reuse, stuck, hostile, pair, restart, save, dark, large, busy, film
 set -u
 cd "$(dirname "$0")"
 DEVICE=$1; OUT=$2; P=dev.miniapp.widgetpictures; mkdir -p "$OUT"
@@ -21,6 +21,7 @@ case $3 in
     for t in 1 2 3; do sleep 4; echo "while drawing, sample $t:"; memory; done
     until_log "all drawn" 80; log | grep "all drawn"; log | sed 's/painted [a-z0-9]*/painted/' | numbers painted; quiet; echo "at rest again:"; memory;;
   stuck) act stuck; until_log "all drawn" 30; log; quiet;;
+  hostile) act hostile; until_log "all drawn" 30; log; quiet;;
   pair) act pair 1 false; until_log "pair done" 20; log | grep pair; adb logcat -c; act pair 1 true; until_log "pair done" 20; log | grep pair;;
   restart) adb shell am force-stop $P; adb logcat -c; adb shell am start -W -n $P/.Home | grep TotalTime; sleep 1; adb exec-out screencap -p > "$OUT/restart.png"; echo "painted: $(log | grep -c painted)"; memory;;
   save) act save; until_log "all drawn" 40; adb pull /sdcard/Android/data/$P/files "$OUT/pictures" >/dev/null; log | grep "simple way" | sort | uniq -c | sort -rn | head -3; ls "$OUT/pictures" | wc -l; quiet;;
