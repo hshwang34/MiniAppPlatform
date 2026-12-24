@@ -80,7 +80,7 @@ internal object MeantItem : Check {
         val best = fits.values.max()
         val equal = situation.narrowed(fits.filterValues { it == best }.keys, call)
         if (item !in equal) {
-            return if (equal.size == 1 || picked) Checked.Wrong("Another item fits better what the person said. Compare the items again.")
+            return if (equal.size == 1 || picked) Checked.Wrong("Another item fits better what the person said. Compare the items again.", equal.singleOrNull()?.get("_id"))
             else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
         }
         return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")

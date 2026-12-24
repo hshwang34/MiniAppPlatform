@@ -113,7 +113,7 @@ sealed interface Checked {
     /** [repairs] says in words what code changed. It is always reported, so a repair never hides a mistake. */
     data class Fine(val call: Call, val repairs: List<String> = emptyList()) : Checked
     /** [reason] is for the model: one short sentence about what is wrong, without the wrong call. */
-    data class Wrong(val reason: String) : Checked
+    data class Wrong(val reason: String, /** The `_id` of the item that code thinks is meant. */ val about: JsonElement? = null) : Checked
     /** Only the person can decide. Nothing runs, and they get this [question] at once, without the model. */
     data class Ask(val question: String, val about: Asked? = null) : Checked
 }
@@ -331,7 +331,7 @@ class Agent(
             }
 
             val situation = Situation(said, talk.toList(), open, saidDates)
-            val checked = reply.calls.map { check(it, situation) }
+            val checked = reply.calls.map { call -> (if (offered) copyOfShown(call, situation) else null) ?: check(call, situation) }
             checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let {
                 return outcome(Ending.WORDS, it.question, it.about, after = it.question)
             }
@@ -339,6 +339,7 @@ class Agent(
             if (wrong.isNotEmpty()) {
                 // One wrong call stops all calls of this answer, so that a retry can't save the good ones twice.
                 correction = wrong.map { it.reason }.distinct().joinToString(" ")
+                about = wrong.mapNotNull { it.about }.distinct().singleOrNull()
                 refusals += listOfNotNull(correction)
                 if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.GAVE_UP)
                 continue
@@ -435,6 +436,15 @@ class Agent(
         const val AGAIN = "You already did that. Use the result you have."
         const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
         const val REST = "Something else you asked for didn't work."
+    }
+
+    /** Asked to change what it had found, the model adds the very same thing again. */
+    private fun copyOfShown(call: Call, situation: Situation): Checked.Wrong? {
+        if (!call.tool.substringAfter('/').startsWith("add-") || call.values.isEmpty()) return null
+        val kind = call.tool.replaceFirst("/add-", "/find-")
+        val same = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().filter { it.call.tool == kind }
+            .flatMap { it.result?.items().orEmpty() }.find { item -> call.values.all { (name, value) -> item[name] == value } } ?: return null
+        return Checked.Wrong("That is saved already. Change the saved one: what is different now?", same["_id"])
     }
 
     private fun check(call: Call, situation: Situation): Checked {

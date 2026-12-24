@@ -95,6 +95,15 @@ class AgentTest {
         assertTrue("walks/delete-walk" in offered("Please delete the walk"))
     }
 
+    @Test fun `pushed to change something, adding the same thing again is no change`() = runTest {
+        val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
+        val again = ModelReply("", listOf(add("km" to "5")))
+        val outcome = finding(search, talks, again, toSix).answer("It was 6 km in the end, not 5")
+        assertEquals(toSix.calls.single(), ran.last())
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(JsonPrimitive("w1"), requests.last().about)
+    }
+
     @Test fun `the model gets the number of the item that is probably meant`() {
         val talk = listOf(Turn.Person("It was 6"), Turn.Used(Call("walks/find-walk", json("{}")), json(found)))
         val request = ModelRequest(talk, listOf(changeWalk), emptyList(), "Do it.", about = JsonPrimitive("w1"))

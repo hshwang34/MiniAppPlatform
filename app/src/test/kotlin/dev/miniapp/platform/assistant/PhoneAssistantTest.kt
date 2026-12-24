@@ -369,6 +369,8 @@ class PhoneAssistantTest {
             phone.gateway.setAssistantAccess(notes.appId, afterwards)
             "You noted the secret garden."
         }
+        // Something was told, so it is asked once more whether there is something to change.
+        phone.willSay("You noted the secret garden.")
         val events = phone.ask("Note: the secret garden is lovely")
         waitUntil(phone::allAnswered)
         assertTrue("the model saw it", "\"text\":\"the secret garden\"" in phone.model.prompts.last().toString())

@@ -2,6 +2,7 @@ package dev.miniapp.harness
 
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -25,7 +26,7 @@ class MeantItemTest {
     }
 
     @Test fun `another item fits better`() {
-        assertTrue(check("Delete the cactus", "a") is Checked.Wrong)
+        assertEquals("c", ((check("Delete the cactus", "a") as Checked.Wrong).about as JsonPrimitive).content)
         assertTrue(check("Delete Sunday's fern", "b") is Checked.Wrong)
     }
 

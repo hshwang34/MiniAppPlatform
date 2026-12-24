@@ -453,7 +453,7 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - **Claude writes words only for tools that are new or changed**, and for those that now miss. The rest stay.
 - **Old requests stay**, because they are saved with the version. If a tool is removed on purpose, its requests go with it or move to the tool that replaces it.
 - **An app made before this gets words for everything** the next time it is changed. Until then it is found by its names and descriptions.
-- **New words alone shouldn't turn the assistant's access off.** Today any difference in a data type or tool does that, on the phone and in the builder. Search words give no new rights, so both sides should leave them out of that comparison. Changed tools and descriptions still turn it off, as today.
+- **New words turn the assistant's access off, like a changed description** (D-053, Proposed). This brief first said the opposite. But words decide which requests reach an app, so an update could quietly pull in requests that are meant for another one.
 
 ### What it doesn't prove
 - The assistant may use a different search. T3 compares the two with the same cases.

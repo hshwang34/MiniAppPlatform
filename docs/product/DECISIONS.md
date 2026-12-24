@@ -621,3 +621,14 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Apps made by hand: More polished, but it would promise more than the platform can do
 
 **Why:** Year wall, Side quest, Wardrobe and Sounds passed their checks in the first build. Year wall was then changed once in the same way.
+
+## D-053: Changed search words turn the assistant's access off until the person allows it again
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Search words decide which requests reach an app. An update could change them without anyone noticing.
+
+- **Treat them like a changed tool** (recommended): An update can't quietly pull in requests meant for another app. But every update that only improves the words makes the person allow the assistant again
+- Leave them out of the comparison: Fewer questions after an update, but what the person tells one app could end up in another
+
+**Why:** A security check of the code found it. Nothing could leave the phone, because apps have no internet, but it could land in the wrong app.

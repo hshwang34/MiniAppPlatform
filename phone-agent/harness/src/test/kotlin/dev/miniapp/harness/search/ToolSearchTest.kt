@@ -133,8 +133,10 @@ class ToolSearchTest {
         assertTrue(model.asked.size == 5 && model.asked.all { "Tea" in it || "Cups" in it })
         model.asked.clear()
 
-        // Better words leave the access on, and only they are new.
+        // Changed words turn the access off. Allowed again, only they are new.
         install("steps", "Walk", """"search": {"add": {"when": "For when you were out.", "asks": ["been out"]}},""", code = 2, access = null)
+        assertEquals(AssistantAccess(), gateway.assistantAccess(walks.appId))
+        gateway.setAssistantAccess(walks.appId, AssistantAccess(read = true, change = true))
         assertTrue(search.learn())
         assertEquals(setOf("For when you were out.", "been out"), model.asked.toSet())
         model.asked.clear()
