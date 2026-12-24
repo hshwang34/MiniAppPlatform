@@ -668,3 +668,27 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only show the values, with Undo: Nothing is lost, but every mistake has to be noticed
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
+
+## D-057: One model run for a simple change, and code does the rest
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A change takes about four model runs and 58 seconds on a laptop: find the item, propose the change, think again.
+
+- **The model fills in one form with the item in the person's words, and code finds it, checks and saves** (chosen): Fewer runs and fewer chances for mistakes, but the model no longer sees the item first. The slower way stays for deletions, an app's own tools and values that depend on the old one
+- Keep the steps and only shorten them: Less to build, but a run takes about 16 seconds however short its answer is
+- A larger model: Qwen3 4B was not more often right, and four times slower
+
+**Why:** The owner approved it with brief 014. It stays only if no more wrong things are saved than before.
+
+## D-058: Ask before an unclear deletion, and before saving a remark that names no app
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Changes are saved at once (D-036). But the model can pick a deletion that nobody asked for, or save small talk.
+
+- **Ask only when no word for deleting was said, or when nothing points to an app** (chosen): Clear requests are still saved at once. Some real requests in unusual words get a question
+- Save at once, with Undo: Never interrupts, but the person has to notice every mistake
+- Ask before every deletion and addition: Safest, but goes against saving at once
+
+**Why:** The owner approved it with brief 014. It is a small exception to D-036 for requests that are not clear.
