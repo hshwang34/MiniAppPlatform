@@ -45,3 +45,11 @@ tasks.register<JavaExec>("runTasks") {
     args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("true"))
     standardInput = System.`in`
 }
+
+// This search beside the one in Python, on all development requests. See PythonSearch.kt.
+tasks.register<JavaExec>("compareSearch") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.miniapp.harness.search.PythonSearchKt"
+    maxHeapSize = "3g"
+    args(providers.gradleProperty("golden").getOrElse(""))
+}

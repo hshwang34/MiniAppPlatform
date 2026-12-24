@@ -12,6 +12,7 @@ import dev.miniapp.core.Tool
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
+import dev.miniapp.harness.search.Card
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -39,10 +40,13 @@ class GatewayTools(
     private val names = LinkedHashMap<String, String>()
     private val naming = Mutex()
 
-    private class Offered(val app: InstalledApp, val name: String, val tool: Tool, val agentTool: AgentTool)
+    private class Offered(val app: InstalledApp, val manifest: Manifest, val name: String, val tool: Tool, val agentTool: AgentTool)
 
     /** All that the assistant may use now, for the search. */
     suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
+
+    /** What the search may read about the tools that the assistant may use now. */
+    internal suspend fun cards(): List<Card> = offered().map { Card.of(it.name, it.manifest, it.tool) }
 
     /**
      * The first tools of a search result, best first. Changing and deleting need a saved item, so until one was shown
@@ -73,13 +77,14 @@ class GatewayTools(
         return apps.flatMap { app ->
             val name = named.getValue(app.appId)
             val access = gateway.assistantAccess(app.appId)
-            Manifest.parse(app.manifestText).offeredTools.filter { tool ->
+            val manifest = Manifest.parse(app.manifestText)
+            manifest.offeredTools.filter { tool ->
                 when {
                     tool.readOnly -> access.read
                     tool.needsItem -> access.read && access.change
                     else -> access.change
                 }
-            }.map { Offered(app, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
+            }.map { Offered(app, manifest, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
         }
     }
 

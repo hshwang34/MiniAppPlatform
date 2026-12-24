@@ -57,7 +57,7 @@ data class FoundItems(
  *
  * It works through the same [AppSession] as the app's own tools, so it has the same rights and limits.
  */
-internal class BasicTool private constructor(private val type: DataType, private val action: BasicAction) {
+internal class BasicTool private constructor(val type: DataType, val action: BasicAction) {
     val tool = Tool(
         name = name(type, action),
         title = when (action) {

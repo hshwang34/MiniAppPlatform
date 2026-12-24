@@ -13,6 +13,7 @@ run on a phone and on a laptop. A model file runs behind
 | `GatewayTools.kt` | Runs the calls through the gateway. Looks for close items when a search finds nothing, and before something is added. |
 | `Conversation.kt`, `Room.kt` | Remember this conversation, and make it fit into the model's 4,096 tokens. Nothing is kept for later conversations. |
 | `DateFinder.kt` | Finds "last Friday" in a sentence and works out the days it can mean. |
+| `search/` | Finds the tools for a request, by words and by meaning. The same search as in `phone-agent/search`, written again. |
 | `PromptedModel.kt` | Writes the prompt and reads the model's raw text back into calls. |
 
 - A wrong call never runs. The model hears one sentence about what was wrong and doesn't see the wrong call again.
@@ -22,6 +23,25 @@ run on a phone and on a laptop. A model file runs behind
 - Saved text is data. After something from one app was shown, another app is changed only if the person names it.
 - After a change the request ends, unless the sentence asks for a second thing. What was saved is shown from the app's own record, with Undo, never from the model's words.
 - Corrections made by code are always reported.
+
+## The search
+
+`ToolSearch` is the harness's `ToolFinder`. It reads the installed apps, their search words and their access on every
+request, so a tool that the assistant may not use is never ranked. Without the embedding model it works with words alone.
+
+    val search = ToolSearch(tools, embedder = { loadedModel }, vectors = FileVectors(File(folder, "vectors")))
+    search.learn()   // in the background: when the model is loaded, and after an install, an update or a change of access
+
+It has to rank like the search in Python, where changes are tried first. `search-golden.json` holds Python's answers for
+made-up apps, and the tests compare them. After a change there, run `make_golden.py` again. On 2026-12-23 the first 30 tools
+were the same, in the same order, for all 1,490 development requests (745 in two wordings, 3,254 tools), and the whole list for 1,402.
+The rest is rounding: when Python counts with 64 bits instead of 32, all whole lists are the same. For 693 texts without a saved vector, both sides
+got the vector of another request.
+
+    cd phone-agent/search && .venv/bin/python make_golden.py --dev OUT
+    ./gradlew :phone-agent:harness:compareSearch -Pgolden=OUT
+
+The search by meaning hasn't run with a real model here, and nothing of it has run on a phone.
 
 ## What was taken from ADK
 

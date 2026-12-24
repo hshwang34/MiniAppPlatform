@@ -2,7 +2,7 @@
 
 With 100 apps there may be 2,000 tools. A small model can't read them all, so a search picks a few for each
 request, and the model chooses among those. This folder compares ways to search, in Python because that is quick to
-change. The one that wins will be written again in Kotlin for the phone.
+change. The settled one, `best.py`, is written again in Kotlin for the phone, in `../harness`.
 
 | File | What it is |
 |---|---|
@@ -13,6 +13,8 @@ change. The one that wins will be written again in Kotlin for the phone.
 | `combine.py` | Joins several searches into one ranking |
 | `records.py` | Meaning search over one record per app, data type, own tool and example request |
 | `compare.py` | Measures them all on the test set in `../eval/large` |
+| `make_golden.py` | Writes what `best.py` answers, to compare the search in Kotlin with it |
+| `make_average.py` | Writes the average vector of the general requests for the phone |
 | `compare_records.py` | Measures the record design against the others, one model at a time |
 
 ```
