@@ -3,4 +3,5 @@ node_modules/
 .apps/
 .studio/
 .mockups/
+.evals/
 .env
