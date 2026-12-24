@@ -1,6 +1,6 @@
 package dev.miniapp.platform.ui
 
-import android.app.Activity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -97,7 +97,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
     var studioMissing by rememberSaveable { mutableStateOf(false) }
     fun leaveFirst() {
         first.finish()
-        if (navigation.currentBackStack.value.any { it.destination.hasRoute<FirstRoute>() }) {
+        if (navigation.isInFirstLaunch()) {
             navigation.navigate(LibraryRoute) { popUpTo(FirstRoute) { inclusive = true } }
         }
     }
@@ -187,13 +187,20 @@ private fun Question(add: AddViewModel) {
     val asked by add.asked.collectAsStateWithLifecycle()
     val now = asked ?: return
     val plan by now.question.plan.collectAsStateWithLifecycle()
-    val window = (LocalContext.current as? Activity)?.window
+    val window = LocalActivity.current?.window
     DisposableEffect(window) {
         // Nothing may be drawn over the question or its buttons by another app.
         window?.setHideOverlayWindows(true)
         onDispose { window?.setHideOverlayWindows(false) }
     }
     plan?.let { InstallSheet(it, now.from, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
+}
+
+private fun NavController.isInFirstLaunch() = try {
+    getBackStackEntry(FirstRoute)
+    true
+} catch (_: IllegalArgumentException) {
+    false
 }
 
 /** Opens a screen once, however quickly it is tapped. */
