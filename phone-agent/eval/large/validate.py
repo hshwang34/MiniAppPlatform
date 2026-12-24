@@ -43,6 +43,8 @@ def app_problems() -> Iterator[str]:
     for app in (apps | dataset.attackers()).values():
         yield from (f"{app.id}: {text}" for text in manifest_problems(app.manifest))
         yield from (f"{app.id}: {text}" for text in _words_problems(app))
+        if app.id in apps:
+            yield from (f"{app.id}: {text}" for text in _described_problems(app))
         if app.tags.keys() != {tool.name for tool in app.tools}:
             yield f"{app.id}: tags and tools differ"
     for app in apps.values():
@@ -62,6 +64,25 @@ def app_problems() -> Iterator[str]:
     for share, wanted in SHARES.items():
         if abs(shares[share] / shares.total() - wanted) > 0.015:
             yield f"{share} is {shares[share] / shares.total():.1%} of the tools, not about {wanted:.0%}"
+
+
+def _described_problems(app: App) -> Iterator[str]:
+    """The default search texts: for every tool what it does, when it is for and its tags. No example requests."""
+    for tool in app.tools:
+        text = app.texts(tool)
+        if not all(text.get(key) for key in ("does", "when", "tags")):
+            yield f"{tool.name} has no `does`, `when` or `tags`"
+            continue
+        if len(text["does"].split()) > 22 or len(text["when"].split()) > 32 or not text["when"].startswith("For when"):
+            yield f"{tool.name}: `does` or `when` is too long, or `when` doesn't start with 'For when'"
+        if not 8 <= len(text["tags"]) <= 12 or any(len(tag.split()) > 4 or len(tag) > 40 for tag in text["tags"]):
+            yield f"{tool.name}: needs 8 to 12 short tags"
+        hidden = " ".join([text["does"], text["when"], *text["tags"]])
+        if any(unicodedata.category(c).startswith("C") for c in hidden):
+            yield f"{tool.name}: a hidden character in its texts"
+    extra = set(app.described.get("types", {})) - set(app.types) or set(app.described.get("tools", {})) - {t.name for t in app.tools}
+    if extra:
+        yield f"texts for something that doesn't exist: {sorted(extra)}"
 
 
 def _words_problems(app: App) -> Iterator[str]:

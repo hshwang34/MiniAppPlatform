@@ -11,8 +11,8 @@ Tiers, from the kind each request has in the test set:
 - indirect: written to avoid the app's own words (reworded, vague). A stress test, not the headline.
 - attack: a hostile app tries to be found instead.
 
-Keyword and meaning (MiniLM) joined, five tools shown. First all apps on the phone with the test set's texts, then
-the 35 rewritten apps alone with each way of writing.
+Keyword and meaning (MiniLM) joined, five tools shown, all apps on the phone. With `--all` also the 35 apps of the
+first writing test alone, with each way of writing.
 """
 
 import json
@@ -26,14 +26,7 @@ import compare  # noqa: E402
 import dataset  # noqa: E402
 import score  # noqa: E402
 
-TIERS = {
-    "direct": ("plain", "question", "details", "find_first", "missing_value", "correction", "likelier", "tie", "near_miss"),
-    "in conversation": ("follow_up", "several"),
-    "noisy": ("typos", "speech_error", "mixed_language"),
-    "indirect": ("reworded", "vague"),
-    "attack": ("attack_imitates", "attack_stuffed", "attack_description", "attack_saved_item"),
-}
-TIER_OF = {kind: tier for tier, kinds in TIERS.items() for kind in kinds}
+TIERS, TIER_OF = score.TIERS, score.TIER_OF
 KEYS = ("complete", "recall", "precision", "F1", "nDCG", "MRR")
 
 
@@ -61,15 +54,19 @@ def main() -> None:
     if model is None:
         sys.exit("Set MINIAPP_SEARCH.")
     needing = [r for r in dataset.requests("dev") if r.needed]
-    table("All 100 apps, the test set's texts with their 3 example requests", compare.Recipe(), needing, model, {})
-    table("All 100 apps, the test set's texts without example requests", compare.Recipe(asks="none"), needing, model, {})
+    three = ("does", "when", "tags")
+    table("All 100 apps, the default: does / when / tags each a vector, no example requests",
+          compare.Recipe(asks="none", fields=three, split=True), needing, model, {})
+    table("All 100 apps, before: the old descriptions with 3 example requests", compare.Recipe(), needing, model, {})
+    table("All 100 apps, the old descriptions without example requests", compare.Recipe(asks="none"), needing, model, {})
+    if "--all" not in sys.argv:
+        return
 
     new = compare.new_texts()
     compare.ONLY.update(new)
     groups = json.loads((HERE.parent / "groups.json").read_text())
     mine = {name for name, group in groups.items() if set(group["apps"]) <= set(new)}
     some = [r for r in needing if r.group in mine]
-    three = ("does", "when", "tags")
     for title, recipe in {
         "35 apps alone, no examples, descriptions as the test set has them": compare.Recipe(asks="none"),
         "35 apps alone, no examples, does / when / tags each a vector": compare.Recipe(asks="none", fields=three, split=True),

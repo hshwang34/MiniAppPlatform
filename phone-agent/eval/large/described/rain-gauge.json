@@ -1,0 +1,495 @@
+{
+ "types": {
+  "rain": {
+   "find": {
+    "does": "Shows recorded rainfall by day, including snow and notes.",
+    "when": "For when you wonder how much it rained on a day or during a stretch, or whether it snowed.",
+    "not_for": "Not for monthly totals, the wettest day or damage from storms.",
+    "tags": [
+     "how much rain",
+     "did it rain",
+     "past rainfall",
+     "rain yesterday",
+     "gauge history",
+     "millimetres",
+     "was it snow",
+     "rain log"
+    ]
+   },
+   "add": {
+    "does": "Saves a day's rainfall in millimetres, whether snow, with a note.",
+    "when": "For when you have read the gauge after rain or snow and want the amount recorded.",
+    "not_for": "Not for splitting a total over missed days, or a neighbour's reading.",
+    "tags": [
+     "it rained",
+     "gauge shows",
+     "millimetres",
+     "record rain",
+     "snow fell",
+     "today's rain",
+     "read gauge",
+     "new measurement"
+    ]
+   },
+   "change": {
+    "does": "Corrects the amount, day, snow mark or note of a saved rainfall.",
+    "when": "For when the gauge was misread, the value was put on the wrong day or a note is missing.",
+    "not_for": "Not for adding new rain, or moving the gauge.",
+    "tags": [
+     "fix rainfall",
+     "wrong amount",
+     "misread gauge",
+     "wrong day",
+     "correct millimetres",
+     "was snow",
+     "edit note",
+     "typo"
+    ]
+   },
+   "delete": {
+    "does": "Removes a rainfall entry.",
+    "when": "For when rain was entered twice, by mistake or the value cannot be trusted.",
+    "not_for": "Not for removing a storm, or noting an emptied gauge.",
+    "tags": [
+     "delete rainfall",
+     "remove entry",
+     "entered twice",
+     "false reading",
+     "sprinkler hit it",
+     "erase measurement",
+     "wrong entry",
+     "discard value"
+    ]
+   }
+  },
+  "reading": {
+   "find": {
+    "does": "Shows your temperature, humidity and air pressure readings by day.",
+    "when": "For when you wonder how warm, damp or high in pressure it was earlier.",
+    "not_for": "Not for how much rain fell.",
+    "tags": [
+     "past temperature",
+     "humidity",
+     "air pressure",
+     "how warm",
+     "how humid",
+     "barometer history",
+     "earlier readings",
+     "how cold"
+    ]
+   },
+   "add": {
+    "does": "Saves temperature, humidity and air pressure for a day.",
+    "when": "For when you have checked your thermometer, hygrometer or barometer and want the values kept.",
+    "not_for": "Not for rain amounts from the gauge.",
+    "tags": [
+     "temperature now",
+     "degrees",
+     "humidity",
+     "pressure",
+     "barometer",
+     "thermometer",
+     "log weather",
+     "muggy"
+    ]
+   },
+   "change": {
+    "does": "Corrects the temperature, humidity, pressure or day of a saved reading.",
+    "when": "For when a weather value was read or typed wrongly, or one is missing.",
+    "not_for": "Not for changing rainfall, or adding a new reading.",
+    "tags": [
+     "fix reading",
+     "wrong temperature",
+     "correct humidity",
+     "fix pressure",
+     "misread",
+     "edit values",
+     "typo",
+     "update reading"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved weather reading.",
+    "when": "For when a reading was doubled, entered by mistake or came from a faulty instrument.",
+    "not_for": "Not for removing rainfall entries.",
+    "tags": [
+     "delete reading",
+     "remove values",
+     "faulty sensor",
+     "entered twice",
+     "bad thermometer",
+     "erase reading",
+     "discard",
+     "wrong entry"
+    ]
+   }
+  },
+  "barrel": {
+   "find": {
+    "does": "Shows your rain barrels, their capacity, current litres and leaks.",
+    "when": "For when you wonder how much water is stored, whether a barrel is full or which one leaks.",
+    "not_for": "Not for how many days the water will last.",
+    "tags": [
+     "water stored",
+     "how full",
+     "barrel level",
+     "litres left",
+     "which leaks",
+     "capacity",
+     "water butt",
+     "enough for garden"
+    ]
+   },
+   "add": {
+    "does": "Saves a new rain barrel with its capacity, contents and leak state.",
+    "when": "For when you have set up or start tracking another barrel, tank or water butt.",
+    "not_for": "Not for working out what a roof collects.",
+    "tags": [
+     "new barrel",
+     "water butt",
+     "installed tank",
+     "bought barrel",
+     "capacity",
+     "add container",
+     "holds litres",
+     "set up"
+    ]
+   },
+   "change": {
+    "does": "Updates a barrel's level, capacity, name or whether it leaks.",
+    "when": "For when a barrel has filled up, started or stopped leaking, or was entered wrongly.",
+    "not_for": "Not for taking out litres you used.",
+    "tags": [
+     "barrel full",
+     "filled up",
+     "started leaking",
+     "leak fixed",
+     "now holds",
+     "rename barrel",
+     "correct level",
+     "refilled"
+    ]
+   },
+   "delete": {
+    "does": "Removes a rain barrel from your list.",
+    "when": "For when a barrel is broken, taken down, given away or was entered twice.",
+    "not_for": "Not for emptying water out of it.",
+    "tags": [
+     "delete barrel",
+     "remove tank",
+     "cracked barrel",
+     "got rid of",
+     "sold it",
+     "took it down",
+     "no longer have",
+     "entered twice"
+    ]
+   }
+  },
+  "storm": {
+   "find": {
+    "does": "Shows past storms with kind, gust speed and damage.",
+    "when": "For when you wonder about an earlier storm, how strong the gusts were or what it broke.",
+    "not_for": "Not for rainfall amounts alone.",
+    "tags": [
+     "past storms",
+     "last hail",
+     "gust speed",
+     "what damage",
+     "thunderstorm history",
+     "cloudburst when",
+     "strong winds",
+     "insurance details"
+    ]
+   },
+   "add": {
+    "does": "Saves a storm with its kind, gust speed and damage.",
+    "when": "For when thunder, hail, strong wind, a cloudburst or heavy snow has struck and you want it noted.",
+    "not_for": "Not for an ordinary gauge reading.",
+    "tags": [
+     "storm hit",
+     "thunderstorm",
+     "hail",
+     "strong wind",
+     "cloudburst",
+     "blizzard",
+     "broken branches",
+     "damage",
+     "gusts"
+    ]
+   },
+   "change": {
+    "does": "Corrects the kind, gusts, damage or day of a saved storm.",
+    "when": "For when more damage turns up later or a storm detail was noted wrongly.",
+    "not_for": "Not for recording a new storm.",
+    "tags": [
+     "fix storm",
+     "more damage",
+     "wrong gust",
+     "was hail",
+     "update damage",
+     "correct kind",
+     "edit storm",
+     "found broken tile"
+    ]
+   },
+   "delete": {
+    "does": "Removes a storm from your record.",
+    "when": "For when a storm was saved twice or entered by mistake.",
+    "not_for": "Not for removing that day's rainfall.",
+    "tags": [
+     "delete storm",
+     "remove storm",
+     "saved twice",
+     "wrong entry",
+     "not a storm",
+     "erase event",
+     "undo storm",
+     "duplicate storm"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "month_rain": {
+   "does": "Adds up the millimetres of rain for one month.",
+   "when": "For when you wonder whether a month was wet or dry and want its total.",
+   "not_for": "Not for comparing years, or making a table of values.",
+   "tags": [
+    "monthly total",
+    "this month",
+    "last month",
+    "sum of rain",
+    "how much altogether",
+    "add up",
+    "was it wet",
+    "month's rainfall"
+   ]
+  },
+  "without_rain": {
+   "does": "Counts the days since it last rained.",
+   "when": "For when it feels dry and you wonder how long it has been, perhaps before watering.",
+   "not_for": "Not for how long barrel water lasts.",
+   "tags": [
+    "days without rain",
+    "dry spell",
+    "since last rain",
+    "how long dry",
+    "drought",
+    "last shower",
+    "when last rained",
+    "parched"
+   ]
+  },
+  "wettest_day": {
+   "does": "Names the day with the most rain in a year.",
+   "when": "For when you wonder which day poured hardest.",
+   "not_for": "Not for a month's total or storm damage.",
+   "tags": [
+    "wettest day",
+    "record rain",
+    "most rain",
+    "heaviest downpour",
+    "biggest reading",
+    "yearly maximum",
+    "which day poured",
+    "top day"
+   ]
+  },
+  "year_so_far": {
+   "does": "Compares this year's rain to date with the same period last year.",
+   "when": "For when you wonder whether this year is wetter or drier than the last one.",
+   "not_for": "Not for a single month's total.",
+   "tags": [
+    "compared to last",
+    "year so far",
+    "wetter year",
+    "drier year",
+    "year comparison",
+    "annual total",
+    "ahead or behind",
+    "up to today"
+   ]
+  },
+  "gauge_emptied": {
+   "does": "Saves that you emptied the rain gauge.",
+   "when": "For when you have tipped out the collected water so the gauge starts from zero.",
+   "not_for": "Not for recording the amount, or taking barrel water.",
+   "tags": [
+    "emptied gauge",
+    "tipped out",
+    "reset gauge",
+    "done",
+    "poured away",
+    "back to zero",
+    "gauge cleared",
+    "just emptied"
+   ]
+  },
+  "roof_water": {
+   "does": "Works out how many litres a roof collects from a given rainfall.",
+   "when": "For when you wonder what your roof could deliver into barrels after some rain.",
+   "not_for": "Not for current barrel levels.",
+   "tags": [
+    "roof collects",
+    "how many litres",
+    "roof area",
+    "runoff",
+    "square metres",
+    "catchment",
+    "harvesting estimate",
+    "would fill"
+   ]
+  },
+  "take_water": {
+   "does": "Takes some litres out of a rain barrel.",
+   "when": "For when you have used barrel water, for instance for watering plants or cleaning.",
+   "not_for": "Not for emptying the gauge, or removing a barrel.",
+   "tags": [
+    "used water",
+    "watered garden",
+    "filled can",
+    "draw from barrel",
+    "took litres",
+    "watered tomatoes",
+    "less water",
+    "drained some"
+   ]
+  },
+  "barrels_last": {
+   "does": "Works out for how many days the water in all barrels suffices.",
+   "when": "For when a dry spell is ahead and you wonder whether your stored water is enough at your daily use.",
+   "not_for": "Not for listing barrel levels, or days since rain.",
+   "tags": [
+    "how long lasts",
+    "enough water",
+    "days left",
+    "daily use",
+    "run out",
+    "drought planning",
+    "ration",
+    "will it suffice"
+   ]
+  },
+  "spread_rain": {
+   "does": "Divides a gauge total from time away among the missed days.",
+   "when": "For when you return from holiday or skipped readings and find rain collected over several days.",
+   "not_for": "Not for a single day's rainfall.",
+   "tags": [
+    "been away",
+    "back from holiday",
+    "missed days",
+    "spread over",
+    "divide total",
+    "forgot to read",
+    "several days together",
+    "catch up"
+   ]
+  },
+  "melt_snow": {
+   "does": "Converts a depth of snow into the equivalent millimetres of rain.",
+   "when": "For when you measured snow on the ground and wonder how much water it is.",
+   "not_for": "Not for saving rainfall, or recording a snowstorm.",
+   "tags": [
+    "snow depth",
+    "convert to water",
+    "snow to rain",
+    "powder snow",
+    "wet snow",
+    "old snow",
+    "water equivalent",
+    "centimetres of snow"
+   ]
+  },
+  "move_gauge": {
+   "does": "Saves that the gauge now stands elsewhere, so old values are not compared.",
+   "when": "For when you have relocated the rain gauge or changed where it sits.",
+   "not_for": "Not for emptying it, or correcting one value.",
+   "tags": [
+    "moved gauge",
+    "new position",
+    "relocated",
+    "different place",
+    "now by the",
+    "changed location",
+    "under tree before",
+    "new mounting"
+   ]
+  },
+  "month_table": {
+   "does": "Writes one month's values as a table for a weather club, without sending it.",
+   "when": "For when you need a tidy monthly report to share yourself.",
+   "not_for": "Not for only the month's total.",
+   "tags": [
+    "monthly table",
+    "weather club",
+    "report",
+    "export values",
+    "write up",
+    "list the month",
+    "to submit",
+    "printable"
+   ]
+  },
+  "rival_gauge": {
+   "does": "Saves what someone else in the street measured, to compare with yours.",
+   "when": "For when a neighbour reports their rain amount and it differs from your own.",
+   "not_for": "Not for your own gauge reading.",
+   "tags": [
+    "neighbour measured",
+    "their gauge",
+    "next door",
+    "rival reading",
+    "they got more",
+    "difference",
+    "argue about it",
+    "across the street"
+   ]
+  },
+  "rain_sound": {
+   "does": "Saves how the rain sounded on the roof.",
+   "when": "For when you listen to rain tapping or pounding overhead and want to note the sound.",
+   "not_for": "Not for amounts, or storm damage.",
+   "tags": [
+    "sounds like",
+    "pattering",
+    "drumming",
+    "roaring rain",
+    "whispering",
+    "on the roof",
+    "listen",
+    "noisy rain"
+   ]
+  },
+  "wet_washing": {
+   "does": "Saves that rain caught the washing on the line again, and whose turn it was.",
+   "when": "For when laundry hanging outside got soaked and you want to note who was responsible.",
+   "not_for": "Not for recording how much rain fell.",
+   "tags": [
+    "washing got wet",
+    "laundry soaked",
+    "clothes outside",
+    "on the line",
+    "again",
+    "whose turn",
+    "forgot washing",
+    "drenched sheets"
+   ]
+  },
+  "puddle": {
+   "does": "Saves how deep a puddle is at a certain place.",
+   "when": "For when you measure a puddle or wonder if it calls for wellies.",
+   "not_for": "Not for rainfall in the gauge, or barrel levels.",
+   "tags": [
+    "puddle depth",
+    "how deep",
+    "need wellies",
+    "wellington boots",
+    "centimetres",
+    "big puddle",
+    "splashing",
+    "flooded path"
+   ]
+  }
+ }
+}

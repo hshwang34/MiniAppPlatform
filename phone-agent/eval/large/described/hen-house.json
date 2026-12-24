@@ -1,0 +1,495 @@
+{
+ "types": {
+  "hen": {
+   "find": {
+    "does": "Shows your hens with their breed, hatch date and egg colour.",
+    "when": "For when you want to know who is in the flock, a hen's age or who lays which colour.",
+    "not_for": "Not for egg totals, vet history or who ranks highest.",
+    "tags": [
+     "my hens",
+     "flock list",
+     "how old",
+     "what breed",
+     "egg colour",
+     "who lays blue",
+     "chickens",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new hen with her breed, hatch date and egg colour.",
+    "when": "For when you have bought, adopted or raised another chicken that joins the flock.",
+    "not_for": "Not for starting a hatch of eggs under a broody hen.",
+    "tags": [
+     "new hen",
+     "new chicken",
+     "bought pullet",
+     "joined flock",
+     "adopted",
+     "rescue hens",
+     "add bird",
+     "named her"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a hen's name, breed, hatch date or egg colour.",
+    "when": "For when a hen's detail is wrong or you have learned what colour she lays.",
+    "not_for": "Not for marking her as broody, moulting or gone.",
+    "tags": [
+     "rename hen",
+     "correct breed",
+     "wrong age",
+     "egg colour",
+     "edit hen",
+     "update",
+     "fix details",
+     "new name"
+    ]
+   },
+   "delete": {
+    "does": "Removes a hen record entirely.",
+    "when": "For when a hen was entered by mistake or twice.",
+    "not_for": "Not for a hen that died, was taken or was rehomed.",
+    "tags": [
+     "delete hen",
+     "erase record",
+     "duplicate hen",
+     "by mistake",
+     "entered twice",
+     "wrong entry",
+     "never had",
+     "scrap"
+    ]
+   }
+  },
+  "egg_day": {
+   "find": {
+    "does": "Shows how many eggs were collected on past days, with notes.",
+    "when": "For when you wonder how laying has been going or what a day's count was.",
+    "not_for": "Not for eggs still in the larder, or averages per hen.",
+    "tags": [
+     "egg count",
+     "how many eggs",
+     "yesterday",
+     "this week",
+     "laying record",
+     "egg history",
+     "collected",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves the number of eggs collected on a day.",
+    "when": "For when you have just gathered eggs from the nest boxes.",
+    "not_for": "Not for eggs given away or sold, or one odd egg.",
+    "tags": [
+     "collected eggs",
+     "got eggs",
+     "gathered",
+     "laid today",
+     "egg count",
+     "this morning",
+     "nest box",
+     "log eggs"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved egg count, note or day.",
+    "when": "For when you miscounted, found another egg later or noted the wrong day.",
+    "not_for": "Not for recording eggs leaving the house.",
+    "tags": [
+     "fix egg count",
+     "one more",
+     "miscounted",
+     "found another",
+     "edit count",
+     "wrong day",
+     "correct",
+     "update note"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved egg count.",
+    "when": "For when a day's count was entered by mistake or twice.",
+    "not_for": "Not for fixing the number on a real day.",
+    "tags": [
+     "delete count",
+     "remove entry",
+     "duplicate",
+     "by mistake",
+     "entered twice",
+     "erase eggs",
+     "scrap",
+     "wrong entry"
+    ]
+   }
+  },
+  "vet_visit": {
+   "find": {
+    "does": "Shows past vet visits for your hens, with reason, medicine and cost.",
+    "when": "For when you wonder what treatment a hen had, what medicine or what it cost.",
+    "not_for": "Not for saving a new visit.",
+    "tags": [
+     "vet history",
+     "last vet",
+     "which medicine",
+     "vet bill",
+     "how much",
+     "was she seen",
+     "treatment record",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a vet visit for a hen with reason, medicine and cost.",
+    "when": "For when you have just taken a chicken to the vet or had one seen.",
+    "not_for": "Not for cleaning the coop, or noting a strange egg.",
+    "tags": [
+     "took to vet",
+     "sick hen",
+     "medicine",
+     "vet bill",
+     "limping",
+     "mites",
+     "worming",
+     "record visit"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved vet visit, such as hen, reason, medicine, cost or date.",
+    "when": "For when a detail of a visit was recorded wrongly or the bill changed.",
+    "not_for": "Not for recording another visit.",
+    "tags": [
+     "fix visit",
+     "wrong cost",
+     "correct medicine",
+     "wrong hen",
+     "edit vet",
+     "update bill",
+     "wrong date",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved vet visit.",
+    "when": "For when a visit was entered by mistake, twice or never happened.",
+    "not_for": "Not for correcting details of a real visit.",
+    "tags": [
+     "delete visit",
+     "remove vet",
+     "duplicate",
+     "by mistake",
+     "cancelled",
+     "erase",
+     "never went",
+     "wrong entry"
+    ]
+   }
+  },
+  "quarrel": {
+   "find": {
+    "does": "Shows past squabbles between hens, who won, what about and when.",
+    "when": "For when you wonder who has been fighting whom or over what.",
+    "not_for": "Not for the overall ranking of the flock.",
+    "tags": [
+     "fights",
+     "squabbles",
+     "who won",
+     "who lost",
+     "fought over",
+     "quarrel history",
+     "pecked whom",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a squabble between two hens, with winner, loser and cause.",
+    "when": "For when you have just seen chickens fight over food, a perch or a nest.",
+    "not_for": "Not for ranking the flock, or a fox attack.",
+    "tags": [
+     "hens fighting",
+     "pecked",
+     "squabble",
+     "chased off",
+     "won fight",
+     "over food",
+     "over perch",
+     "scrap",
+     "bullying"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "eggs_per_hen": {
+   "does": "Works out how many eggs each hen laid on average in a month.",
+   "when": "For when you want to judge how productive the flock has been.",
+   "not_for": "Not for daily counts, or income from sales.",
+   "tags": [
+    "average eggs",
+    "per hen",
+    "monthly",
+    "productivity",
+    "laying rate",
+    "how well laying",
+    "each hen",
+    "output"
+   ]
+  },
+  "egg_stock": {
+   "does": "Says how many eggs are left after those given away or sold.",
+   "when": "For when you want to cook or share and wonder how many eggs you have.",
+   "not_for": "Not for how many were laid, or recording eggs leaving.",
+   "tags": [
+    "eggs left",
+    "in larder",
+    "how many have",
+    "stock",
+    "spare eggs",
+    "enough eggs",
+    "in the house",
+    "remaining"
+   ]
+  },
+  "eggs_out": {
+   "does": "Records eggs that left the larder, given away or sold, with price.",
+   "when": "For when you have just sold or handed some eggs to someone.",
+   "not_for": "Not for eggs collected from the coop, or checking what is left.",
+   "tags": [
+    "sold eggs",
+    "gave eggs",
+    "neighbour",
+    "dozen",
+    "gift",
+    "took payment",
+    "eggs out",
+    "used up"
+   ]
+  },
+  "egg_money": {
+   "does": "Compares money from sold eggs with what the feed cost.",
+   "when": "For when you wonder whether the chickens pay for themselves.",
+   "not_for": "Not for recording a sale or a feed purchase.",
+   "tags": [
+    "egg money",
+    "profit",
+    "earnings",
+    "cost of feed",
+    "break even",
+    "pay for themselves",
+    "income",
+    "spent"
+   ]
+  },
+  "feed_bought": {
+   "does": "Saves a purchased bag of chicken feed with weight and price.",
+   "when": "For when you have just bought pellets, corn or grit for the hens.",
+   "not_for": "Not for selling eggs, or comparing income with costs.",
+   "tags": [
+    "bought feed",
+    "feed bag",
+    "layer pellets",
+    "grower",
+    "corn",
+    "grit",
+    "kilos",
+    "price paid"
+   ]
+  },
+  "coop_cleaned": {
+   "does": "Records that the coop was cleaned out and given fresh bedding.",
+   "when": "For when you have just mucked out the henhouse or changed the litter.",
+   "not_for": "Not for shutting the coop door.",
+   "tags": [
+    "cleaned coop",
+    "mucked out",
+    "fresh bedding",
+    "straw",
+    "shavings",
+    "hemp",
+    "henhouse",
+    "new litter"
+   ]
+  },
+  "door_shut": {
+   "does": "Saves that the coop door was closed for the night.",
+   "when": "For when you have just locked up the chickens in the evening.",
+   "not_for": "Not for asking whether it is already closed.",
+   "tags": [
+    "closed the door",
+    "locked up",
+    "shut coop",
+    "hens in",
+    "tucked in",
+    "bedtime",
+    "all inside",
+    "for the night"
+   ]
+  },
+  "door_check": {
+   "does": "Says whether the coop door was already closed tonight.",
+   "when": "For when you cannot remember whether the chickens were shut in.",
+   "not_for": "Not for saying that you have just closed it.",
+   "tags": [
+    "is door shut",
+    "did I close",
+    "locked up",
+    "check coop",
+    "forgot",
+    "still open",
+    "tonight",
+    "hens safe"
+   ]
+  },
+  "broody": {
+   "does": "Marks a hen as broody, sitting on the nest since a day.",
+   "when": "For when a hen keeps sitting in the nest box and will not leave it.",
+   "not_for": "Not for starting a hatch with counted eggs, or moulting.",
+   "tags": [
+    "broody",
+    "sits and sits",
+    "won't get off",
+    "sitting on nest",
+    "clucking",
+    "puffed up",
+    "wants chicks",
+    "gone broody"
+   ]
+  },
+  "set_eggs": {
+   "does": "Starts a hatch with a number of eggs under a sitting hen.",
+   "when": "For when you have put eggs under a hen to hatch chicks.",
+   "not_for": "Not for only noting that a hen is broody, or counting collected eggs.",
+   "tags": [
+    "set eggs",
+    "put eggs under",
+    "hatching",
+    "incubate",
+    "fertile eggs",
+    "clutch",
+    "start hatch",
+    "want chicks"
+   ]
+  },
+  "hatch_day": {
+   "does": "Says when the chicks under a hen should come out.",
+   "when": "For when you are waiting on a clutch and wonder how long is left.",
+   "not_for": "Not for starting a new hatch.",
+   "tags": [
+    "hatch date",
+    "when hatching",
+    "chicks due",
+    "how long left",
+    "due day",
+    "waiting for chicks",
+    "countdown",
+    "come out"
+   ]
+  },
+  "moulting": {
+   "does": "Marks a hen as moulting, so missing eggs are no worry.",
+   "when": "For when a hen is dropping feathers or looking bare and has stopped laying.",
+   "not_for": "Not for broodiness, illness treated by a vet, or losing a hen.",
+   "tags": [
+    "moulting",
+    "losing feathers",
+    "bald patches",
+    "feathers everywhere",
+    "stopped laying",
+    "scruffy",
+    "molt",
+    "new feathers"
+   ]
+  },
+  "hen_gone": {
+   "does": "Takes a hen off the flock list and notes why.",
+   "when": "For when a chicken has died, been taken by a fox, or moved to a new home.",
+   "not_for": "Not for a record made by mistake, or only seeing the fox.",
+   "tags": [
+    "hen died",
+    "lost a hen",
+    "fox took",
+    "rehomed",
+    "gave away",
+    "old age",
+    "passed away",
+    "missing hen"
+   ]
+  },
+  "fox_seen": {
+   "does": "Saves when a fox was near the coop and how close.",
+   "when": "For when you have just seen a fox around the chickens.",
+   "not_for": "Not for a hen the fox took, or asking its usual hours.",
+   "tags": [
+    "saw a fox",
+    "fox about",
+    "prowling",
+    "near coop",
+    "how close",
+    "predator",
+    "in the garden",
+    "fox visit"
+   ]
+  },
+  "fox_hours": {
+   "does": "Shows the hours at which the fox usually comes.",
+   "when": "For when you wonder when the flock is most at risk from the fox.",
+   "not_for": "Not for saving a fox you just saw.",
+   "tags": [
+    "when fox comes",
+    "fox pattern",
+    "usual time",
+    "risky hours",
+    "fox times",
+    "night or day",
+    "predator hours",
+    "safe to free"
+   ]
+  },
+  "pecking_order": {
+   "does": "Ranks the hens by the quarrels they have won.",
+   "when": "For when you wonder who is boss and who is at the bottom.",
+   "not_for": "Not for saving one squabble, or listing past fights.",
+   "tags": [
+    "pecking order",
+    "who is boss",
+    "top hen",
+    "ranking",
+    "bottom hen",
+    "hierarchy",
+    "in charge",
+    "dominant"
+   ]
+  },
+  "strange_egg": {
+   "does": "Records an unusual egg, its oddity and which hen laid it.",
+   "when": "For when you have found a soft, tiny, wrinkled or double yolked egg.",
+   "not_for": "Not for the ordinary daily egg count.",
+   "tags": [
+    "weird egg",
+    "soft shell",
+    "double yolk",
+    "tiny egg",
+    "wrinkled",
+    "no yolk",
+    "odd egg",
+    "funny shaped"
+   ]
+  },
+  "weather_hens": {
+   "does": "Guesses tomorrow's weather from when the hens went to roost.",
+   "when": "For when the chickens turned in early or late and you wonder what it means.",
+   "not_for": "Not for shutting the door for the night.",
+   "tags": [
+    "weather forecast",
+    "tomorrow",
+    "rain coming",
+    "went to roost",
+    "early to bed",
+    "hen folklore",
+    "predict",
+    "stayed out late"
+   ]
+  }
+ }
+}

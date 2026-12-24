@@ -1,0 +1,506 @@
+{
+  "types": {
+    "film": {
+      "find": {
+        "does": "Looks up films you have watched, with the day, stars, company and place.",
+        "when": "For when you wonder whether you have seen something, when, with whom, or what you thought of it.",
+        "not_for": "Not for films still waiting to be watched, or for cinema ticket details.",
+        "tags": [
+          "have I seen",
+          "watched films",
+          "film diary",
+          "what rating",
+          "who with",
+          "last watched",
+          "movie history",
+          "look up",
+          "did I like"
+        ]
+      },
+      "add": {
+        "does": "Saves a film you have watched, with stars, who joined you and where you saw it.",
+        "when": "For when you have just finished a film at home, at the cinema, outdoors or on a flight.",
+        "not_for": "Not for films you still want to see, series progress or saving the ticket.",
+        "tags": [
+          "just watched",
+          "saw a movie",
+          "finished film",
+          "log film",
+          "rate it",
+          "stars",
+          "movie night",
+          "on the plane",
+          "at the cinema",
+          "rewatched"
+        ]
+      },
+      "change": {
+        "does": "Updates a watched film entry, such as its stars, day, company or place.",
+        "when": "For when you want to rerate a film or an entry has something wrong or missing.",
+        "not_for": "Not for logging a new viewing, or editing the watch list.",
+        "tags": [
+          "change rating",
+          "rerate",
+          "fix entry",
+          "wrong date",
+          "add who came",
+          "edit film",
+          "correct",
+          "more stars",
+          "fewer stars"
+        ]
+      },
+      "delete": {
+        "does": "Removes an entry from the films you have watched.",
+        "when": "For when a viewing was logged by mistake or twice.",
+        "not_for": "Not for taking something off the watch list, or deleting a ticket.",
+        "tags": [
+          "delete film",
+          "remove viewing",
+          "logged twice",
+          "by mistake",
+          "erase from diary",
+          "never saw it",
+          "undo entry",
+          "wrong film"
+        ]
+      }
+    },
+    "ticket": {
+      "find": {
+        "does": "Looks up your cinema tickets, with day, seat, price, cinema and whether it was in three dimensions.",
+        "when": "For when you need your seat, or wonder what you paid or which cinema you booked or visited.",
+        "not_for": "Not for your opinion of the film, or theatre and stage tickets.",
+        "tags": [
+          "cinema ticket",
+          "my seat",
+          "seat number",
+          "ticket price",
+          "what I paid",
+          "which cinema",
+          "booking",
+          "screening",
+          "three d",
+          "stub"
+        ]
+      },
+      "add": {
+        "does": "Saves a cinema ticket with the film, day, seat, price and cinema.",
+        "when": "For when you have just booked or bought a ticket for a film screening.",
+        "not_for": "Not for logging what you thought of a film, or tickets for stage shows.",
+        "tags": [
+          "bought ticket",
+          "booked seats",
+          "cinema ticket",
+          "movie booking",
+          "seat number",
+          "paid for",
+          "screening",
+          "keep stub",
+          "going to see"
+        ]
+      },
+      "change": {
+        "does": "Corrects or updates a saved cinema ticket, such as the seat, day, price or cinema.",
+        "when": "For when a booking moved to another screening or seat, or was saved wrong.",
+        "not_for": "Not for changing a film's rating or watch date in your diary.",
+        "tags": [
+          "change seat",
+          "new showtime",
+          "rebooked",
+          "wrong price",
+          "fix ticket",
+          "edit booking",
+          "different cinema",
+          "moved date"
+        ]
+      },
+      "delete": {
+        "does": "Removes a saved cinema ticket.",
+        "when": "For when a booking was cancelled or refunded, or the ticket was saved by mistake.",
+        "not_for": "Not for deleting a watched film entry.",
+        "tags": [
+          "delete ticket",
+          "cancelled booking",
+          "refunded",
+          "remove stub",
+          "not going",
+          "duplicate ticket",
+          "entered wrong",
+          "throw away"
+        ]
+      }
+    },
+    "to_watch": {
+      "find": {
+        "does": "Shows the films, series, documentaries and shorts you still want to see.",
+        "when": "For when you wonder what is on your list, who recommended something, where it streams or how long it lasts.",
+        "not_for": "Not for having one title chosen for tonight, or things already watched.",
+        "tags": [
+          "watch list",
+          "want to see",
+          "saved to watch",
+          "who recommended",
+          "streaming on",
+          "which service",
+          "how long",
+          "queued films",
+          "documentaries"
+        ]
+      },
+      "add": {
+        "does": "Puts a film, series, documentary or short on your list to see, with who recommended it.",
+        "when": "For when someone recommends something or you spot a trailer and do not want to forget it.",
+        "not_for": "Not for logging something already watched.",
+        "tags": [
+          "add to watchlist",
+          "want to watch",
+          "recommended to me",
+          "saw a trailer",
+          "remember this film",
+          "new series",
+          "watch later",
+          "documentary"
+        ]
+      },
+      "change": {
+        "does": "Updates a watch list entry, such as its streaming service, length, kind or recommender.",
+        "when": "For when a title moved to another streaming service or its saved details are wrong or incomplete.",
+        "not_for": "Not for saving the day it leaves streaming, or logging a viewing.",
+        "tags": [
+          "edit watchlist",
+          "now streaming on",
+          "change service",
+          "fix details",
+          "wrong length",
+          "update entry",
+          "who suggested it",
+          "correct kind"
+        ]
+      },
+      "delete": {
+        "does": "Takes a title off your list of things to see.",
+        "when": "For when you have lost interest, have now seen it, or added it by mistake.",
+        "not_for": "Not for removing a watched film from your diary.",
+        "tags": [
+          "remove from watchlist",
+          "not interested",
+          "drop it",
+          "delete from list",
+          "won't watch",
+          "take off",
+          "added twice",
+          "already seen"
+        ]
+      }
+    },
+    "film_person": {
+      "find": {
+        "does": "Looks up actors, directors, composers and writers you noted and what you think of them.",
+        "when": "For when you wonder what your opinion of a filmmaker or performer was, or which ones you have noted.",
+        "not_for": "Not for stage performers, or saving who appears in one film.",
+        "tags": [
+          "actor",
+          "director",
+          "composer",
+          "screenwriter",
+          "my opinion",
+          "do I like",
+          "filmmaker",
+          "what I thought",
+          "noted people"
+        ]
+      },
+      "add": {
+        "does": "Saves an actor, director, composer or writer and your opinion of them.",
+        "when": "For when someone's acting, directing, music or writing on screen has impressed or annoyed you.",
+        "not_for": "Not for listing the cast of one film, or stage performers.",
+        "tags": [
+          "great actor",
+          "favourite director",
+          "note this person",
+          "loved the score",
+          "can't stand them",
+          "composer",
+          "writer",
+          "opinion",
+          "performance"
+        ]
+      },
+      "change": {
+        "does": "Updates your opinion or the role saved for an actor, director, composer or writer.",
+        "when": "For when you have changed your mind about someone or their entry is wrong.",
+        "not_for": "Not for rating a film, or adding someone new.",
+        "tags": [
+          "changed my mind",
+          "update opinion",
+          "like them now",
+          "gone off them",
+          "fix role",
+          "edit person",
+          "correct name",
+          "revise view"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "watched_episode": {
+      "does": "Saves the season and episode you have reached in a series.",
+      "when": "For when you have just watched an episode or want your progress in a show remembered.",
+      "not_for": "Not for logging a film, or asking which episode is next.",
+      "tags": [
+        "watched episode",
+        "series progress",
+        "season",
+        "got up to",
+        "finished episode",
+        "binged",
+        "mark episode",
+        "show progress"
+      ]
+    },
+    "next_episode": {
+      "does": "Tells which episode of a series comes next for you.",
+      "when": "For when you sit down to carry on a show and cannot remember where you were.",
+      "not_for": "Not for saving an episode you just watched, or podcast episodes.",
+      "tags": [
+        "next episode",
+        "where was I",
+        "which episode",
+        "continue series",
+        "resume show",
+        "what's next",
+        "how far",
+        "carry on watching"
+      ]
+    },
+    "pick_tonight": {
+      "does": "Picks something from your watch list to fit your free time and company.",
+      "when": "For when you want to watch something tonight and cannot decide, with limited time or particular people around.",
+      "not_for": "Not for pairing two titles, or counting film night votes.",
+      "tags": [
+        "what to watch",
+        "tonight",
+        "pick a film",
+        "choose for us",
+        "something short",
+        "suggest movie",
+        "can't decide",
+        "evening",
+        "with company"
+      ]
+    },
+    "dozed_off": {
+      "does": "Saves the minute at which you fell asleep or stopped during a film.",
+      "when": "For when you nodded off or had to switch off before the end and want to resume later.",
+      "not_for": "Not for series episode progress, or logging a finished film.",
+      "tags": [
+        "fell asleep",
+        "dozed off",
+        "nodded off",
+        "stopped at minute",
+        "paused halfway",
+        "didn't finish",
+        "too tired",
+        "resume later"
+      ]
+    },
+    "unfinished_films": {
+      "does": "Lists films you slept through or stopped, with the minute to resume from.",
+      "when": "For when you want to finish something you abandoned or find where you left off in a film.",
+      "not_for": "Not for series episodes, or saving a new stopping point.",
+      "tags": [
+        "unfinished",
+        "half watched",
+        "fell asleep during",
+        "resume film",
+        "where I stopped",
+        "to finish",
+        "which minute",
+        "left halfway"
+      ]
+    },
+    "double_bill": {
+      "does": "Pairs two titles from your watch list that suit one evening together.",
+      "when": "For when you have a long evening or marathon in mind and want two things that go well together.",
+      "not_for": "Not for choosing just one thing for tonight.",
+      "tags": [
+        "double bill",
+        "double feature",
+        "two films",
+        "pair up",
+        "movie marathon",
+        "goes well together",
+        "themed night",
+        "back to back"
+      ]
+    },
+    "vote_film": {
+      "does": "Saves one person's vote for the film at the next film night.",
+      "when": "For when someone in your group says which film they want for the coming film night.",
+      "not_for": "Not for counting the votes, or rating a watched film.",
+      "tags": [
+        "vote",
+        "film night",
+        "wants to see",
+        "cast vote",
+        "their choice",
+        "movie night poll",
+        "pick for group",
+        "ballot"
+      ]
+    },
+    "vote_result": {
+      "does": "Counts the film night votes and names the winning film.",
+      "when": "For when everyone has had a say and you want to know what the group will watch.",
+      "not_for": "Not for adding a vote, or picking by your free time.",
+      "tags": [
+        "who won",
+        "vote result",
+        "count votes",
+        "winner",
+        "which film won",
+        "tally",
+        "film night decision",
+        "final choice"
+      ]
+    },
+    "clear_votes": {
+      "does": "Wipes all film night votes so voting can start afresh.",
+      "when": "For when a film night is over, the poll went wrong, or a new round of voting begins.",
+      "not_for": "Not for counting the votes, or removing titles from the watch list.",
+      "tags": [
+        "clear votes",
+        "reset poll",
+        "start over",
+        "wipe votes",
+        "new round",
+        "new vote",
+        "empty ballot",
+        "scrap votes"
+      ]
+    },
+    "comfort_films": {
+      "does": "Lists the films you have watched again and again.",
+      "when": "For when you want something familiar and cosy, or wonder which films you rewatch most.",
+      "not_for": "Not for unseen suggestions from your watch list.",
+      "tags": [
+        "comfort films",
+        "rewatch",
+        "seen many times",
+        "old favourites",
+        "familiar",
+        "cosy night",
+        "feel good",
+        "repeat viewings"
+      ]
+    },
+    "cast_note": {
+      "does": "Saves which actors are in a film or series.",
+      "when": "For when you have found out or recognised who plays in something and want it remembered.",
+      "not_for": "Not for your opinion of one actor or director.",
+      "tags": [
+        "cast",
+        "who's in it",
+        "actors in it",
+        "starring",
+        "plays in",
+        "note the cast",
+        "appears in",
+        "featuring"
+      ]
+    },
+    "guess_twist": {
+      "does": "Saves your prediction of how a film or series will end.",
+      "when": "For when you are partway through and have a hunch about the twist or ending.",
+      "not_for": "Not for settling the guess afterwards, or podcast crime theories.",
+      "tags": [
+        "guess the ending",
+        "predict",
+        "I bet",
+        "twist",
+        "how it ends",
+        "my theory",
+        "hunch",
+        "calling it now"
+      ]
+    },
+    "twist_was_right": {
+      "does": "Marks your earlier guess about an ending as right or wrong.",
+      "when": "For when you have now seen the ending and know whether your prediction came true.",
+      "not_for": "Not for making a new prediction.",
+      "tags": [
+        "was I right",
+        "guessed correctly",
+        "got it wrong",
+        "called it",
+        "twist revealed",
+        "ending seen",
+        "settle guess",
+        "didn't see coming"
+      ]
+    },
+    "goof": {
+      "does": "Saves a mistake you spotted on screen and the minute it happened.",
+      "when": "For when you notice a continuity error, visible equipment or something impossible in a film.",
+      "not_for": "Not for listing past mistakes, or mishaps on a live stage.",
+      "tags": [
+        "goof",
+        "blooper",
+        "continuity error",
+        "mistake on screen",
+        "spotted mistake",
+        "visible crew",
+        "film error",
+        "look at that"
+      ]
+    },
+    "goof_list": {
+      "does": "Lists the mistakes you have spotted in films.",
+      "when": "For when you want to recall or share the bloopers noticed in one film or all of them.",
+      "not_for": "Not for recording a new mistake, or stage mishaps.",
+      "tags": [
+        "list goofs",
+        "bloopers spotted",
+        "film mistakes",
+        "continuity errors",
+        "what I spotted",
+        "show mistakes",
+        "errors found",
+        "on screen"
+      ]
+    },
+    "rate_snack": {
+      "does": "Rates the snack you had with a film.",
+      "when": "For when you have tried popcorn, sweets or another nibble during a film and have a verdict.",
+      "not_for": "Not for rating the film itself.",
+      "tags": [
+        "snack",
+        "popcorn",
+        "sweets",
+        "nachos",
+        "ice cream",
+        "tasty",
+        "snack rating",
+        "what I ate",
+        "treat verdict"
+      ]
+    },
+    "leaves_streaming": {
+      "does": "Saves the day a watch list title disappears from its streaming service.",
+      "when": "For when you hear or see that something you want to watch is being removed soon.",
+      "not_for": "Not for changing which service has it, or adding a new title.",
+      "tags": [
+        "leaving streaming",
+        "expires",
+        "last day",
+        "being removed",
+        "leaving soon",
+        "watch before",
+        "going away",
+        "deadline"
+      ]
+    }
+  }
+}

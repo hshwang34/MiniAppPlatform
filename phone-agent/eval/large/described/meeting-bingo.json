@@ -1,0 +1,494 @@
+{
+ "types": {
+  "meeting": {
+   "find": {
+    "does": "Looks up meetings with day, length, headcount and whether they were worthwhile.",
+    "when": "For when you wonder when you met, how long it took, or how many meetings were pointless.",
+    "not_for": "Not for the points to be discussed, or what was decided.",
+    "tags": [
+     "past meetings",
+     "find meeting",
+     "how long",
+     "how many people",
+     "worth it",
+     "meeting history",
+     "this week",
+     "time in meetings"
+    ]
+   },
+   "add": {
+    "does": "Records a meeting with its day, length, headcount and verdict.",
+    "when": "For when you have a meeting to keep track of or have just come out of one.",
+    "not_for": "Not for adding a point to its agenda, or making a bingo card.",
+    "tags": [
+     "new meeting",
+     "add meeting",
+     "log meeting",
+     "just had one",
+     "scheduled",
+     "call",
+     "sync",
+     "could be email"
+    ]
+   },
+   "change": {
+    "does": "Updates a meeting's name, day, length, headcount or verdict.",
+    "when": "For when a meeting moved, ran longer, or you now want to judge its value.",
+    "not_for": "Not for recording a late start, or noting you will skip it.",
+    "tags": [
+     "reschedule",
+     "moved meeting",
+     "ran over",
+     "not worth it",
+     "rate meeting",
+     "edit meeting",
+     "fix length",
+     "rename"
+    ]
+   },
+   "delete": {
+    "does": "Removes a meeting from your records.",
+    "when": "For when a meeting was cancelled or entered twice or by mistake.",
+    "not_for": "Not for marking that only you will not attend.",
+    "tags": [
+     "delete meeting",
+     "remove meeting",
+     "cancelled",
+     "called off",
+     "duplicate",
+     "wrong entry",
+     "erase",
+     "never happened"
+    ]
+   }
+  },
+  "phrase": {
+   "find": {
+    "does": "Looks up your bingo phrases, their points and who usually says them.",
+    "when": "For when you wonder which jargon you track or who is known for a saying.",
+    "not_for": "Not for what a saying means, or checking for bingo.",
+    "tags": [
+     "bingo phrases",
+     "my list",
+     "buzzwords",
+     "who says it",
+     "points",
+     "show jargon",
+     "saved sayings",
+     "which words"
+    ]
+   },
+   "add": {
+    "does": "Adds a new office saying to your bingo collection with points.",
+    "when": "For when you have noticed jargon that keeps coming up and want it on future cards.",
+    "not_for": "Not for ticking a phrase just heard on the running card.",
+    "tags": [
+     "new phrase",
+     "add buzzword",
+     "new jargon",
+     "collect saying",
+     "add to list",
+     "worth points",
+     "keeps saying",
+     "catchphrase"
+    ]
+   },
+   "change": {
+    "does": "Changes a bingo phrase's wording, points or usual speaker.",
+    "when": "For when a saying is worded wrongly, deserves another score, or has a new champion.",
+    "not_for": "Not for adding another phrase, or marking it heard.",
+    "tags": [
+     "edit phrase",
+     "change points",
+     "worth more",
+     "fix wording",
+     "usual speaker",
+     "update buzzword",
+     "rescore",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a phrase from your bingo collection.",
+    "when": "For when a saying has died out or you no longer want it on cards.",
+    "not_for": "Not for unrelated cleanup such as removing action items.",
+    "tags": [
+     "delete phrase",
+     "remove buzzword",
+     "drop saying",
+     "nobody says",
+     "retire",
+     "too common",
+     "off the list",
+     "erase"
+    ]
+   }
+  },
+  "action_item": {
+   "find": {
+    "does": "Looks up action items by owner, meeting, due date and completion.",
+    "when": "For when you wonder what you or others agreed to do and what is still open.",
+    "not_for": "Not for only the late ones, or decisions made.",
+    "tags": [
+     "action items",
+     "my tasks",
+     "to dos",
+     "who does what",
+     "open items",
+     "follow ups",
+     "assigned",
+     "from meeting"
+    ]
+   },
+   "add": {
+    "does": "Records a task someone took on, with owner and due date.",
+    "when": "For when a meeting has ended with somebody, maybe you, promising to do something.",
+    "not_for": "Not for choices the group settled, or points to raise.",
+    "tags": [
+     "new action item",
+     "task",
+     "follow up",
+     "will do",
+     "assign",
+     "promised",
+     "due by",
+     "my to do"
+    ]
+   },
+   "change": {
+    "does": "Updates an action item's task, owner, date or completion.",
+    "when": "For when a task got finished, passed to someone else or given more time.",
+    "not_for": "Not for recording a new task.",
+    "tags": [
+     "mark done",
+     "finished task",
+     "reassign",
+     "new owner",
+     "extend date",
+     "edit action",
+     "completed",
+     "push back"
+    ]
+   },
+   "delete": {
+    "does": "Removes an action item.",
+    "when": "For when a task was dropped, is no longer needed or was entered by mistake.",
+    "not_for": "Not for ticking off finished work.",
+    "tags": [
+     "delete action item",
+     "remove task",
+     "dropped",
+     "not needed",
+     "cancelled task",
+     "duplicate",
+     "by mistake",
+     "scrap"
+    ]
+   }
+  },
+  "decision": {
+   "find": {
+    "does": "Looks up decisions made, by meeting and day.",
+    "when": "For when you wonder what was agreed, when, or in which meeting it was settled.",
+    "not_for": "Not for tasks people took on, or a written summary.",
+    "tags": [
+     "decisions",
+     "what was decided",
+     "what we agreed",
+     "outcome",
+     "when decided",
+     "verdict",
+     "look up",
+     "settled"
+    ]
+   },
+   "add": {
+    "does": "Records a decision made in a meeting.",
+    "when": "For when the group has just settled a question or approved something.",
+    "not_for": "Not for a task with an owner.",
+    "tags": [
+     "record decision",
+     "we decided",
+     "agreed on",
+     "approved",
+     "settled",
+     "final call",
+     "note outcome",
+     "going with"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "new_card": {
+   "does": "Makes a bingo card from your phrases for a meeting.",
+   "when": "For when a meeting is about to start and you want to play along.",
+   "not_for": "Not for adding phrases to your collection.",
+   "tags": [
+    "new card",
+    "bingo card",
+    "play bingo",
+    "start game",
+    "deal card",
+    "grid",
+    "for this meeting",
+    "lets play"
+   ]
+  },
+  "heard_it": {
+   "does": "Marks a phrase on your bingo card as heard.",
+   "when": "For when someone has just said one of your buzzwords during a meeting.",
+   "not_for": "Not for saving a new phrase, or explaining its meaning.",
+   "tags": [
+    "heard it",
+    "they said",
+    "tick off",
+    "cross square",
+    "mark phrase",
+    "just said",
+    "there it is",
+    "got one"
+   ]
+  },
+  "is_it_bingo": {
+   "does": "Checks whether a row on the running card is full.",
+   "when": "For when you have marked several squares and wonder if you won.",
+   "not_for": "Not for marking a phrase, or making a card.",
+   "tags": [
+    "bingo",
+    "did I win",
+    "check card",
+    "full row",
+    "line complete",
+    "how close",
+    "check squares",
+    "winner"
+   ]
+  },
+  "in_plain_words": {
+   "does": "Explains what a piece of office talk really means.",
+   "when": "For when someone used jargon or polite corporate wording and you want it decoded.",
+   "not_for": "Not for saving the saying for bingo.",
+   "tags": [
+    "what it means",
+    "translate",
+    "plain words",
+    "decode jargon",
+    "corporate speak",
+    "buzzword meaning",
+    "explain phrase",
+    "really saying"
+   ]
+  },
+  "meeting_cost": {
+   "does": "Calculates what a meeting costs from people, length and pay.",
+   "when": "For when you wonder how much money a gathering burns.",
+   "not_for": "Not for how long meetings were, or drafting an email replacement.",
+   "tags": [
+    "meeting cost",
+    "how expensive",
+    "money wasted",
+    "salary cost",
+    "price",
+    "calculate",
+    "hourly pay",
+    "burning cash"
+   ]
+  },
+  "agenda_point": {
+   "does": "Adds a point with its minutes to a meeting's agenda.",
+   "when": "For when you are preparing a meeting and something needs its own slot.",
+   "not_for": "Not for a private note of what you want to say.",
+   "tags": [
+    "add agenda item",
+    "agenda point",
+    "put on agenda",
+    "topic slot",
+    "minutes for",
+    "plan meeting",
+    "discuss item",
+    "schedule topic"
+   ]
+  },
+  "show_agenda": {
+   "does": "Shows a meeting's agenda points in order with their minutes.",
+   "when": "For when you prepare or sit in a meeting and wonder what comes next.",
+   "not_for": "Not for adding a point, or your private talking notes.",
+   "tags": [
+    "show agenda",
+    "the plan",
+    "what is next",
+    "order of topics",
+    "meeting points",
+    "how long each",
+    "read agenda",
+    "on the list"
+   ]
+  },
+  "talk_time": {
+   "does": "Records how many minutes a person talked in a meeting.",
+   "when": "For when somebody has held the floor and you want it counted.",
+   "not_for": "Not for the meeting's total length, or muted speakers.",
+   "tags": [
+    "talk time",
+    "talked for",
+    "monologue",
+    "hogged floor",
+    "rambled",
+    "speaking minutes",
+    "who spoke",
+    "went on"
+   ]
+  },
+  "want_to_say": {
+   "does": "Saves something you want to bring up in a meeting.",
+   "when": "For when a question or point occurs to you that must not be forgotten when you meet.",
+   "not_for": "Not for the shared agenda, or reading your notes back.",
+   "tags": [
+    "want to say",
+    "bring up",
+    "remember to mention",
+    "my point",
+    "ask them",
+    "talking point",
+    "raise it",
+    "note for meeting"
+   ]
+  },
+  "what_to_say": {
+   "does": "Lists what you wanted to bring up in a meeting.",
+   "when": "For when you are in or entering a meeting and cannot recall your points.",
+   "not_for": "Not for saving a new point, or the shared agenda.",
+   "tags": [
+    "what to say",
+    "my points",
+    "talking points",
+    "what to raise",
+    "my questions",
+    "remind me",
+    "show notes",
+    "forgot"
+   ]
+  },
+  "overdue_actions": {
+   "does": "Lists action items whose due date has passed.",
+   "when": "For when you are chasing people or wonder what has slipped.",
+   "not_for": "Not for all open tasks regardless of date.",
+   "tags": [
+    "overdue",
+    "late tasks",
+    "missed deadline",
+    "past due",
+    "chase up",
+    "slipped",
+    "not done yet",
+    "behind"
+   ]
+  },
+  "recap": {
+   "does": "Writes a summary of a meeting's decisions and actions, without sending it.",
+   "when": "For when a meeting is over and others should get the outcome in writing.",
+   "not_for": "Not for an email that replaces a meeting, or recording a decision.",
+   "tags": [
+    "recap",
+    "summary",
+    "meeting notes",
+    "follow up message",
+    "write up",
+    "minutes",
+    "send round",
+    "what happened"
+   ]
+  },
+  "email_instead": {
+   "does": "Drafts the email that could replace a meeting, without sending it.",
+   "when": "For when a gathering seems unnecessary because the matter fits in writing.",
+   "not_for": "Not for summarising a meeting already held.",
+   "tags": [
+    "email instead",
+    "replace meeting",
+    "avoid meeting",
+    "draft email",
+    "write it up",
+    "no call needed",
+    "async",
+    "cancel with email"
+   ]
+  },
+  "way_out": {
+   "does": "Suggests a polite sentence for leaving a meeting early.",
+   "when": "For when you need to escape a meeting that drags on or clashes.",
+   "not_for": "Not for skipping the whole meeting beforehand.",
+   "tags": [
+    "leave early",
+    "way out",
+    "excuse",
+    "escape",
+    "polite exit",
+    "drop off",
+    "slip away",
+    "have to go"
+   ]
+  },
+  "started_late": {
+   "does": "Records how many minutes late a meeting started.",
+   "when": "For when you sit waiting because people have not shown up or setup drags.",
+   "not_for": "Not for the meeting's total length, or talking time.",
+   "tags": [
+    "started late",
+    "late start",
+    "delay",
+    "still waiting",
+    "began late",
+    "minutes late",
+    "nobody showed",
+    "kept waiting"
+   ]
+  },
+  "skip_meeting": {
+   "does": "Marks that you will not attend a meeting and why, telling nobody.",
+   "when": "For when you have decided to sit one out.",
+   "not_for": "Not for deleting a cancelled meeting, or leaving early.",
+   "tags": [
+    "skip meeting",
+    "not going",
+    "will not attend",
+    "miss it",
+    "decline",
+    "sit out",
+    "too busy",
+    "mark absence"
+   ]
+  },
+  "doodle": {
+   "does": "Saves the title of a drawing you made during a meeting.",
+   "when": "For when you sketched while others talked and want to remember your work.",
+   "not_for": "Not for notes, decisions or talking points.",
+   "tags": [
+    "doodle",
+    "drawing",
+    "sketch",
+    "drew something",
+    "masterpiece",
+    "scribble",
+    "name my art",
+    "while bored"
+   ]
+  },
+  "on_mute": {
+   "does": "Counts one more time somebody spoke while muted.",
+   "when": "For when a person on a call has talked without any sound.",
+   "not_for": "Not for how long somebody talked.",
+   "tags": [
+    "on mute",
+    "muted",
+    "no sound",
+    "cannot hear",
+    "forgot to unmute",
+    "silent talking",
+    "count it",
+    "mute tally"
+   ]
+  }
+ }
+}

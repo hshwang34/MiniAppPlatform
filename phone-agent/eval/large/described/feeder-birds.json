@@ -1,0 +1,500 @@
+{
+ "types": {
+  "sighting": {
+   "find": {
+    "does": "Looks up birds you have seen, with day, number, place and what they did.",
+    "when": "For when you wonder when you last saw a kind of bird, how many came or where.",
+    "not_for": "Not for listing every species ever seen, or identifying an unknown bird.",
+    "tags": [
+     "have I seen",
+     "last seen",
+     "when did",
+     "how many",
+     "sighting history",
+     "where was",
+     "visitors",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a bird you saw, with number, place and what it was doing.",
+    "when": "For when you have just spotted a bird in the garden or nearby.",
+    "not_for": "Not for a whole hour of counting, a window strike or the first song.",
+    "tags": [
+     "saw a",
+     "spotted",
+     "just seen",
+     "on the lawn",
+     "visited",
+     "log bird",
+     "robin",
+     "perched",
+     "eating"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved sighting, such as the bird, count, place or behaviour.",
+    "when": "For when you identified a bird wrongly or noted a detail incorrectly.",
+    "not_for": "Not for recording another bird you have just seen.",
+    "tags": [
+     "fix sighting",
+     "wrong bird",
+     "was actually",
+     "correct count",
+     "edit",
+     "wrong place",
+     "update",
+     "misidentified"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved bird sighting.",
+    "when": "For when a sighting was a mistake, a duplicate or not a bird after all.",
+    "not_for": "Not for correcting which species or how many you saw.",
+    "tags": [
+     "delete sighting",
+     "remove",
+     "never saw",
+     "duplicate",
+     "by mistake",
+     "erase",
+     "false alarm",
+     "wrong entry"
+    ]
+   }
+  },
+  "feeding": {
+   "find": {
+    "does": "Shows what bird food you put out, when, in which feeder and how much.",
+    "when": "For when you wonder when you last filled a feeder or what was in it.",
+    "not_for": "Not for details about the feeder itself, or food lost to squirrels.",
+    "tags": [
+     "last filled",
+     "did I feed",
+     "what food",
+     "how much seed",
+     "feeding history",
+     "when topped up",
+     "grams",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves food you put out for the birds, with feeder and grams.",
+    "when": "For when you have just filled or topped up a feeder or scattered food.",
+    "not_for": "Not for hanging up a new feeder, or washing one.",
+    "tags": [
+     "filled feeder",
+     "topped up",
+     "put out",
+     "seeds",
+     "peanuts",
+     "suet",
+     "mealworms",
+     "fed birds",
+     "bird food"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved bird feeding, such as food, feeder, grams or day.",
+    "when": "For when a refill was noted with a wrong detail.",
+    "not_for": "Not for recording another refill.",
+    "tags": [
+     "fix feeding",
+     "wrong seed",
+     "correct grams",
+     "wrong feeder",
+     "edit refill",
+     "update",
+     "wrong day",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved bird feeding.",
+    "when": "For when a refill was logged by mistake or twice.",
+    "not_for": "Not for correcting the food or amount of a real refill.",
+    "tags": [
+     "delete feeding",
+     "remove refill",
+     "logged twice",
+     "by mistake",
+     "erase",
+     "duplicate",
+     "did not fill",
+     "wrong entry"
+    ]
+   }
+  },
+  "feeder": {
+   "find": {
+    "does": "Shows your bird feeders with their kind, where they hang and when bought.",
+    "when": "For when you want to know which feeders you have, where one is or how old.",
+    "not_for": "Not for what food went into them, or nest boxes.",
+    "tags": [
+     "my feeders",
+     "which feeder",
+     "where hangs",
+     "tube",
+     "bird table",
+     "when bought",
+     "list feeders",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new bird feeder with its kind, place and purchase date.",
+    "when": "For when you have bought, made or hung up another feeder.",
+    "not_for": "Not for filling an existing feeder with food.",
+    "tags": [
+     "new feeder",
+     "bought feeder",
+     "hung up",
+     "bird table",
+     "fat ball holder",
+     "window feeder",
+     "tube",
+     "set up"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved feeder's name, kind, hanging place or purchase date.",
+    "when": "For when you have moved or renamed a feeder, or a detail is wrong.",
+    "not_for": "Not for noting that it was washed or refilled.",
+    "tags": [
+     "moved feeder",
+     "new spot",
+     "rename",
+     "rehung",
+     "edit feeder",
+     "correct kind",
+     "update",
+     "wrong date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a feeder from your list.",
+    "when": "For when a feeder broke, was thrown out, given away or added by mistake.",
+    "not_for": "Not for removing a single refill, or recording a squirrel raid.",
+    "tags": [
+     "delete feeder",
+     "remove",
+     "broken feeder",
+     "threw away",
+     "took down",
+     "gave away",
+     "by mistake",
+     "retired"
+    ]
+   }
+  },
+  "nest_box": {
+   "find": {
+    "does": "Shows your nest boxes with direction, hole size and which bird lives there.",
+    "when": "For when you wonder who is nesting where or what a box is like.",
+    "not_for": "Not for saving eggs or chicks leaving.",
+    "tags": [
+     "nest boxes",
+     "who lives",
+     "tenant",
+     "which box",
+     "hole size",
+     "facing",
+     "occupied",
+     "empty box",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new nest box with its direction, hole size and tenant.",
+    "when": "For when you have put up a birdhouse or start keeping track of one.",
+    "not_for": "Not for hanging a feeder, or counting eggs.",
+    "tags": [
+     "new nest box",
+     "birdhouse",
+     "put up",
+     "nailed up",
+     "bird box",
+     "hole size",
+     "facing north",
+     "mounted"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved nest box, such as its tenant, direction or hole size.",
+    "when": "For when a bird has moved into or out of a box, or you turned it.",
+    "not_for": "Not for recording how many eggs it holds or that chicks left.",
+    "tags": [
+     "moved in",
+     "new tenant",
+     "tits nesting",
+     "now empty",
+     "turned box",
+     "edit box",
+     "update",
+     "renamed"
+    ]
+   },
+   "delete": {
+    "does": "Removes a nest box from your list.",
+    "when": "For when a box has rotted, fallen, been taken down or was added by mistake.",
+    "not_for": "Not for a box that is merely empty or whose chicks have left.",
+    "tags": [
+     "delete box",
+     "remove nest box",
+     "rotten",
+     "fell down",
+     "took down",
+     "by mistake",
+     "gave away",
+     "broken birdhouse"
+    ]
+   }
+  },
+  "regular": {
+   "find": {
+    "does": "Looks up individual birds you know, how you recognise them and since when.",
+    "when": "For when you see a familiar visitor and want its nickname or distinguishing mark.",
+    "not_for": "Not for general sightings of a species.",
+    "tags": [
+     "regulars",
+     "nickname",
+     "who is that",
+     "familiar bird",
+     "known by",
+     "since when",
+     "usual visitor",
+     "my birds"
+    ]
+   },
+   "add": {
+    "does": "Saves a particular bird that keeps returning, with nickname and how you know it.",
+    "when": "For when you recognise the same individual bird again and want to name it.",
+    "not_for": "Not for a one-off sighting of some bird.",
+    "tags": [
+     "regular visitor",
+     "named him",
+     "same bird again",
+     "keeps coming",
+     "one leg",
+     "white feather",
+     "nickname",
+     "friend"
+    ]
+   },
+   "change": {
+    "does": "Updates a regular guest's nickname, species, recognition mark or first visit date.",
+    "when": "For when a familiar bird looks different, needs a new name or a detail is wrong.",
+    "not_for": "Not for saving today's visit, or adding another individual.",
+    "tags": [
+     "rename bird",
+     "new nickname",
+     "new mark",
+     "correct species",
+     "edit regular",
+     "update",
+     "lost feather",
+     "wrong date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a bird from your list of regular guests.",
+    "when": "For when a familiar bird has stopped coming, died or was added by mistake.",
+    "not_for": "Not for deleting one sighting.",
+    "tags": [
+     "delete regular",
+     "remove bird",
+     "stopped coming",
+     "gone",
+     "died",
+     "by mistake",
+     "duplicate",
+     "forget him"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "first_of_year": {
+   "does": "Says when a species was first seen in each year.",
+   "when": "For when you wonder when a bird arrived this year compared with earlier years.",
+   "not_for": "Not for recent sightings in general, or the morning song order.",
+   "tags": [
+    "first of year",
+    "first arrival",
+    "returned",
+    "when arrived",
+    "spring arrival",
+    "each year",
+    "earliest",
+    "compare years"
+   ]
+  },
+  "life_list": {
+   "does": "Lists all the bird species you have ever seen.",
+   "when": "For when you wonder how many different birds you have recorded altogether.",
+   "not_for": "Not for individual visits, or familiar birds with nicknames.",
+   "tags": [
+    "life list",
+    "all species",
+    "how many kinds",
+    "ever seen",
+    "total birds",
+    "my list",
+    "different birds",
+    "collection"
+   ]
+  },
+  "who_is_it": {
+   "does": "Suggests which bird it could be from size, colours and behaviour.",
+   "when": "For when you saw a bird you do not recognise and want to identify it.",
+   "not_for": "Not for saving a bird you already know.",
+   "tags": [
+    "what bird",
+    "identify",
+    "which bird",
+    "unknown bird",
+    "red breast",
+    "small brown",
+    "size of sparrow",
+    "mystery"
+   ]
+  },
+  "garden_hour": {
+   "does": "Saves all the birds that came during one hour of counting.",
+   "when": "For when you have just finished a timed garden bird count.",
+   "not_for": "Not for a single bird noticed in passing.",
+   "tags": [
+    "garden count",
+    "hour count",
+    "bird survey",
+    "birdwatch",
+    "counted all",
+    "tally",
+    "one hour",
+    "big count"
+   ]
+  },
+  "eggs_in_box": {
+   "does": "Records how many eggs are in a nest box.",
+   "when": "For when you have peeked into a birdhouse and counted eggs.",
+   "not_for": "Not for chicks leaving the box, or changing its tenant.",
+   "tags": [
+    "eggs in box",
+    "laid eggs",
+    "counted eggs",
+    "clutch",
+    "nest check",
+    "how many eggs",
+    "peeked inside",
+    "nest box"
+   ]
+  },
+  "fledged": {
+   "does": "Saves that young birds left a nest box, and how many.",
+   "when": "For when the chicks have flown from a birdhouse.",
+   "not_for": "Not for counting eggs still in a box.",
+   "tags": [
+    "fledged",
+    "chicks left",
+    "flew the nest",
+    "babies gone",
+    "young birds",
+    "first flight",
+    "box empty",
+    "left home"
+   ]
+  },
+  "clean_feeder": {
+   "does": "Saves that a feeder was washed with hot water to keep birds healthy.",
+   "when": "For when you have just scrubbed or disinfected a feeder.",
+   "not_for": "Not for filling a feeder with food.",
+   "tags": [
+    "washed feeder",
+    "scrubbed",
+    "cleaned",
+    "disinfected",
+    "hot water",
+    "mouldy",
+    "hygiene",
+    "sick birds"
+   ]
+  },
+  "squirrel_raid": {
+   "does": "Records a squirrel raid on a feeder and how much food was lost.",
+   "when": "For when a squirrel has just robbed or emptied your bird food.",
+   "not_for": "Not for comparing raids over time, or refilling.",
+   "tags": [
+    "squirrel",
+    "raid",
+    "stole seed",
+    "thief",
+    "emptied feeder",
+    "got in",
+    "food lost",
+    "robbed",
+    "again"
+   ]
+  },
+  "squirrel_score": {
+   "does": "Compares squirrel raids with the days on which the feeders held out.",
+   "when": "For when you wonder whether you or the squirrels are winning.",
+   "not_for": "Not for saving a raid that just happened.",
+   "tags": [
+    "squirrel score",
+    "who is winning",
+    "how many raids",
+    "squirrel versus me",
+    "held out",
+    "defences working",
+    "raid record",
+    "stats"
+   ]
+  },
+  "window_hit": {
+   "does": "Saves that a bird flew into a window, and whether it flew off.",
+   "when": "For when you have heard or seen a bird hit the glass.",
+   "not_for": "Not for an ordinary sighting.",
+   "tags": [
+    "hit window",
+    "flew into glass",
+    "thud",
+    "window strike",
+    "stunned bird",
+    "crashed",
+    "flew off",
+    "collision"
+   ]
+  },
+  "first_singer": {
+   "does": "Saves which bird sang first in the morning, and when.",
+   "when": "For when you were up early and heard the first bird start singing.",
+   "not_for": "Not for asking the usual singing order, or a bird merely seen.",
+   "tags": [
+    "first singer",
+    "sang first",
+    "dawn chorus",
+    "woke me",
+    "early song",
+    "heard at dawn",
+    "morning",
+    "singing now"
+   ]
+  },
+  "dawn_order": {
+   "does": "Lists birds in the order they start singing in the morning.",
+   "when": "For when you wonder who usually begins the dawn chorus and who follows.",
+   "not_for": "Not for saving who sang first today.",
+   "tags": [
+    "dawn order",
+    "dawn chorus",
+    "who sings first",
+    "singing order",
+    "morning sequence",
+    "who follows",
+    "usually starts",
+    "wake up song"
+   ]
+  }
+ }
+}

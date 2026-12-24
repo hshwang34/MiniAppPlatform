@@ -1,0 +1,495 @@
+{
+ "types": {
+  "hive": {
+   "find": {
+    "does": "Shows your beehives with their place, queen year and number of boxes.",
+    "when": "For when you want to know which colonies you have, where they stand, how old a queen is or their boxes.",
+    "not_for": "Not for what was seen inside at an inspection, or how much honey was taken.",
+    "tags": [
+     "my hives",
+     "which colonies",
+     "where is",
+     "queen age",
+     "how many boxes",
+     "apiary",
+     "list hives",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new beehive with its name, place, queen year and boxes.",
+    "when": "For when you have set up or acquired a colony, or start tracking one you already keep.",
+    "not_for": "Not for splitting a strong colony or housing a caught swarm.",
+    "tags": [
+     "new hive",
+     "new colony",
+     "bought bees",
+     "got a nuc",
+     "set up",
+     "register hive",
+     "add colony",
+     "apiary"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved hive's details, such as name, place, queen year or box count.",
+    "when": "For when you moved or renamed a colony, it has a new queen, or a detail was wrong.",
+    "not_for": "Not for putting one box on or taking one off, or marking the queen.",
+    "tags": [
+     "moved hive",
+     "rename",
+     "new queen",
+     "requeened",
+     "fix hive",
+     "correct details",
+     "wrong place",
+     "update"
+    ]
+   },
+   "delete": {
+    "does": "Removes a hive from your records.",
+    "when": "For when a colony has died, been sold or given away, or was entered by mistake.",
+    "not_for": "Not for merging a weak colony into a strong one.",
+    "tags": [
+     "delete hive",
+     "remove colony",
+     "colony died",
+     "lost hive",
+     "sold bees",
+     "gave away",
+     "by mistake",
+     "erase"
+    ]
+   }
+  },
+  "inspection": {
+   "find": {
+    "does": "Shows past hive inspections with mood, brood, food stores and whether the queen was seen.",
+    "when": "For when you want to know how a colony looked last time or when it was last opened.",
+    "not_for": "Not for listing hives overdue for a check, or saving what you just saw.",
+    "tags": [
+     "last inspection",
+     "how were they",
+     "queen seen",
+     "brood pattern",
+     "food stores",
+     "temper",
+     "when last opened",
+     "history"
+    ]
+   },
+   "add": {
+    "does": "Saves a hive inspection with the bees' mood, brood, food stores and queen sighting.",
+    "when": "For when you have just opened a colony and looked inside.",
+    "not_for": "Not for counting mites on the board, or editing an earlier inspection.",
+    "tags": [
+     "checked the hive",
+     "opened up",
+     "looked inside",
+     "saw queen",
+     "brood",
+     "calm",
+     "angry bees",
+     "low stores",
+     "log inspection"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved hive inspection, such as mood, brood, stores, queen or date.",
+    "when": "For when an inspection note was recorded wrongly or something is missing from it.",
+    "not_for": "Not for recording a fresh look inside a hive.",
+    "tags": [
+     "fix inspection",
+     "correct",
+     "edit notes",
+     "wrong mood",
+     "wrong hive",
+     "did see queen",
+     "update check",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved hive inspection.",
+    "when": "For when an inspection was entered by mistake, twice, or against a visit that never happened.",
+    "not_for": "Not for correcting details of an inspection that did happen.",
+    "tags": [
+     "delete inspection",
+     "remove check",
+     "duplicate",
+     "by mistake",
+     "erase notes",
+     "scrap entry",
+     "logged twice",
+     "never happened"
+    ]
+   }
+  },
+  "harvest": {
+   "find": {
+    "does": "Shows past honey harvests with the hive, weight, colour and date.",
+    "when": "For when you wonder how much honey you have taken, from which colony, or what colour it was.",
+    "not_for": "Not for writing jar labels, or saving a new harvest.",
+    "tags": [
+     "honey total",
+     "how much honey",
+     "harvest history",
+     "best hive",
+     "yield",
+     "honey colour",
+     "last extraction",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a honey harvest with the hive, weight in kilos and colour.",
+    "when": "For when you have just taken or extracted honey from a colony.",
+    "not_for": "Not for simply taking a box off, or writing labels for jars.",
+    "tags": [
+     "harvested honey",
+     "extracted",
+     "took honey",
+     "spun frames",
+     "kilos",
+     "amber",
+     "golden",
+     "record yield",
+     "crop"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved honey harvest, such as its weight, colour, hive or date.",
+    "when": "For when a harvest was recorded wrongly or you have now weighed it more exactly.",
+    "not_for": "Not for recording another harvest.",
+    "tags": [
+     "fix harvest",
+     "wrong weight",
+     "correct kilos",
+     "edit yield",
+     "wrong colour",
+     "wrong hive",
+     "update honey",
+     "reweighed"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved honey harvest from the records.",
+    "when": "For when a harvest was entered by mistake or twice.",
+    "not_for": "Not for fixing the weight or colour of a real harvest.",
+    "tags": [
+     "delete harvest",
+     "remove",
+     "duplicate honey",
+     "by mistake",
+     "erase yield",
+     "entered twice",
+     "scrap entry",
+     "wrong entry"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "hives_to_open": {
+   "does": "Lists the hives that nobody has looked into for ten days or more.",
+   "when": "For when you are planning a round of checks and wonder which colonies are overdue.",
+   "not_for": "Not for showing what an earlier inspection found.",
+   "tags": [
+    "which to check",
+    "overdue",
+    "need inspecting",
+    "not opened lately",
+    "due a look",
+    "next round",
+    "neglected hives",
+    "to do"
+   ]
+  },
+  "mark_queen": {
+   "does": "Records the colour of the paint dot put on a hive's queen.",
+   "when": "For when you have just marked a queen bee with a spot of paint.",
+   "not_for": "Not for asking which colour belongs to a year, or noting you saw her.",
+   "tags": [
+    "marked queen",
+    "paint dot",
+    "painted her",
+    "queen colour",
+    "blue dot",
+    "red dot",
+    "tagged queen",
+    "spotted and marked"
+   ]
+  },
+  "year_colour": {
+   "does": "Says which colour beekeepers use to mark queens born in a given year.",
+   "when": "For when you need to know the marking colour for a queen of a certain year.",
+   "not_for": "Not for recording that you have painted a queen.",
+   "tags": [
+    "which colour",
+    "queen marking code",
+    "colour this year",
+    "what paint",
+    "born in",
+    "year colour",
+    "marking system",
+    "queen dot colour"
+   ]
+  },
+  "mite_count": {
+   "does": "Saves how many mites fell onto the board under a hive over some days.",
+   "when": "For when you have just pulled out the bottom board and counted mites.",
+   "not_for": "Not for asking if the number is dangerous, or recording a treatment.",
+   "tags": [
+    "counted mites",
+    "mite drop",
+    "bottom board",
+    "sticky board",
+    "varroa count",
+    "fell",
+    "log mites",
+    "monitoring"
+   ]
+  },
+  "mite_danger": {
+   "does": "Says whether a hive has too many mites for the time of year.",
+   "when": "For when you wonder whether a colony's mite load is worrying or needs treating.",
+   "not_for": "Not for saving a new mite count.",
+   "tags": [
+    "too many mites",
+    "is it bad",
+    "need to treat",
+    "varroa risk",
+    "infestation level",
+    "mite threshold",
+    "worried",
+    "safe level"
+   ]
+  },
+  "treat_hive": {
+   "does": "Saves a varroa mite treatment given to a hive, with the method and day.",
+   "when": "For when you have just treated a colony against mites.",
+   "not_for": "Not for counting fallen mites, or feeding syrup.",
+   "tags": [
+    "treated for varroa",
+    "oxalic acid",
+    "formic acid",
+    "thymol",
+    "heat treatment",
+    "mite treatment",
+    "applied",
+    "dribbled",
+    "vaporised"
+   ]
+  },
+  "syrup_recipe": {
+   "does": "Works out the sugar and water needed for a given amount of spring or autumn syrup.",
+   "when": "For when you are about to mix feed for the bees and need the proportions.",
+   "not_for": "Not for recording syrup already given to a colony.",
+   "tags": [
+    "syrup recipe",
+    "how much sugar",
+    "mix syrup",
+    "sugar water",
+    "ratio",
+    "spring feed",
+    "autumn feed",
+    "make litres"
+   ]
+  },
+  "gave_syrup": {
+   "does": "Saves how much sugar syrup a hive was given.",
+   "when": "For when you have just fed a colony.",
+   "not_for": "Not for working out how to mix the syrup.",
+   "tags": [
+    "fed the bees",
+    "gave syrup",
+    "topped feeder",
+    "sugar water",
+    "litres",
+    "feeding",
+    "log feed",
+    "fed hive"
+   ]
+  },
+  "add_box": {
+   "does": "Puts one more brood or honey box on a hive.",
+   "when": "For when a colony needs more room and you have just added a box.",
+   "not_for": "Not for taking a box off, or editing other hive details.",
+   "tags": [
+    "added a box",
+    "another super",
+    "more space",
+    "honey super",
+    "brood box",
+    "box on",
+    "expanded",
+    "extra storey"
+   ]
+  },
+  "take_box": {
+   "does": "Takes one brood or honey box off a hive.",
+   "when": "For when you have removed a box, for instance after the flow or before winter.",
+   "not_for": "Not for recording the weight of honey harvested, or adding a box.",
+   "tags": [
+    "removed a box",
+    "took off super",
+    "box off",
+    "one less",
+    "shrink hive",
+    "winter down",
+    "reduce space",
+    "honey super"
+   ]
+  },
+  "split_hive": {
+   "does": "Makes a second hive out of part of a strong one, with a new name.",
+   "when": "For when you have divided a strong colony, perhaps to prevent swarming.",
+   "not_for": "Not for catching a swarm, or merging two colonies.",
+   "tags": [
+    "split",
+    "divided colony",
+    "made a nuc",
+    "artificial swarm",
+    "second hive",
+    "took frames",
+    "increase colonies",
+    "new from old"
+   ]
+  },
+  "join_hives": {
+   "does": "Moves a weak colony into a strong one and closes the weak hive.",
+   "when": "For when a colony is too small or queenless and you have combined it with another.",
+   "not_for": "Not for splitting a colony, or deleting a dead hive.",
+   "tags": [
+    "merge",
+    "combine colonies",
+    "unite",
+    "weak into strong",
+    "newspaper method",
+    "queenless",
+    "put together",
+    "close hive"
+   ]
+  },
+  "swarm_risk": {
+   "does": "Estimates how likely a hive is to swarm soon, from its last inspection and boxes.",
+   "when": "For when you are worried a crowded colony may be about to leave.",
+   "not_for": "Not for reporting a swarm already hanging somewhere.",
+   "tags": [
+    "about to swarm",
+    "swarm risk",
+    "will they leave",
+    "overcrowded",
+    "getting crowded",
+    "likelihood",
+    "swarming soon",
+    "worried"
+   ]
+  },
+  "swarm_seen": {
+   "does": "Saves where a swarm is hanging, how high up and which hive it left.",
+   "when": "For when you have spotted a cluster of bees hanging somewhere that is not caught yet.",
+   "not_for": "Not for a swarm you have already boxed, or guessing swarm likelihood.",
+   "tags": [
+    "saw a swarm",
+    "swarm hanging",
+    "cluster",
+    "in a tree",
+    "how high",
+    "bees left",
+    "swarmed",
+    "on the fence"
+   ]
+  },
+  "catch_swarm": {
+   "does": "Turns a swarm that was seen into a new hive of your own.",
+   "when": "For when you have caught a swarm and put it in a box.",
+   "not_for": "Not for reporting a swarm still hanging, or splitting a hive.",
+   "tags": [
+    "caught swarm",
+    "boxed them",
+    "collected swarm",
+    "shook into box",
+    "rehomed",
+    "got them",
+    "new colony",
+    "hived"
+   ]
+  },
+  "stung": {
+   "does": "Saves that you were stung, on which body part and how many times.",
+   "when": "For when a bee has just stung you.",
+   "not_for": "Not for seeing your sting totals for the year.",
+   "tags": [
+    "got stung",
+    "sting",
+    "ouch",
+    "stung me",
+    "on hand",
+    "on face",
+    "bee stung",
+    "record sting"
+   ]
+  },
+  "sting_count": {
+   "does": "Counts how often you were stung this year, by body part.",
+   "when": "For when you wonder how many stings you have had and where they tend to land.",
+   "not_for": "Not for recording a sting that just happened.",
+   "tags": [
+    "how many stings",
+    "sting total",
+    "this year",
+    "times stung",
+    "most stung",
+    "by body part",
+    "tally",
+    "statistics"
+   ]
+  },
+  "tell_the_bees": {
+   "does": "Saves family news that you told a hive, following the old custom.",
+   "when": "For when you have shared a birth, death, wedding or other family news with the bees.",
+   "not_for": "Not for looking back at news already told, or notes about inspections.",
+   "tags": [
+    "told the bees",
+    "family news",
+    "birth",
+    "death",
+    "wedding",
+    "old custom",
+    "shared news",
+    "whispered to hive"
+   ]
+  },
+  "bees_know": {
+   "does": "Lists the family news that the hives have been told.",
+   "when": "For when you wonder which family news the bees have already heard.",
+   "not_for": "Not for telling the bees something new.",
+   "tags": [
+    "what bees know",
+    "news told",
+    "did I tell",
+    "heard already",
+    "family news list",
+    "past news",
+    "look back",
+    "told the hives"
+   ]
+  },
+  "jar_label": {
+   "does": "Writes the label text for honey jars from one hive.",
+   "when": "For when you are filling jars to keep, sell or give away and need wording for them.",
+   "not_for": "Not for recording how much honey was harvested.",
+   "tags": [
+    "jar label",
+    "honey label",
+    "jarring",
+    "sticker text",
+    "gift jars",
+    "selling honey",
+    "label wording",
+    "bottling"
+   ]
+  }
+ }
+}

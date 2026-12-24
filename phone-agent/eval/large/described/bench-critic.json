@@ -1,0 +1,495 @@
+{
+  "types": {
+    "bench": {
+      "find": {
+        "does": "Shows saved benches, where they are, material, backrest and what they face.",
+        "when": "For when you wonder which benches you know in an area, or what one is like.",
+        "not_for": "Not for reading reviews or picking the best one.",
+        "tags": [
+          "benches",
+          "find bench",
+          "list",
+          "somewhere to sit",
+          "wooden bench",
+          "with backrest",
+          "facing what",
+          "which benches"
+        ]
+      },
+      "add": {
+        "does": "Saves a new bench with its location, material, backrest and view direction.",
+        "when": "For when you come across a bench you haven't noted and want to remember it.",
+        "not_for": "Not for rating it, or noting that you sat there.",
+        "tags": [
+          "new bench",
+          "discovered bench",
+          "add",
+          "save spot",
+          "remember this",
+          "found a seat",
+          "note location",
+          "another bench"
+        ]
+      },
+      "change": {
+        "does": "Corrects a bench's name, place, material, backrest or facing.",
+        "when": "For when a bench was described wrongly, got a backrest or new material, or deserves another name.",
+        "not_for": "Not for marking damage fixed or the bench removed.",
+        "tags": [
+          "edit bench",
+          "rename",
+          "wrong location",
+          "update details",
+          "correct",
+          "new material",
+          "faces the other",
+          "fix entry"
+        ]
+      },
+      "delete": {
+        "does": "Deletes a bench from the list.",
+        "when": "For when a bench was added by mistake or twice, or you want no trace of it.",
+        "not_for": "Not for a bench taken away whose reviews you want kept.",
+        "tags": [
+          "delete bench",
+          "remove entry",
+          "added by mistake",
+          "duplicate",
+          "erase",
+          "wrong bench",
+          "clear",
+          "take off list"
+        ]
+      }
+    },
+    "review": {
+      "find": {
+        "does": "Shows bench reviews with stars, comfort, view and remarks.",
+        "when": "For when you wonder what you thought of a bench, or how you rated it before.",
+        "not_for": "Not for reviews of other places, or a side-by-side comparison.",
+        "tags": [
+          "reviews",
+          "past rating",
+          "what I thought",
+          "stars",
+          "comfort score",
+          "view score",
+          "read remarks",
+          "look up"
+        ]
+      },
+      "add": {
+        "does": "Saves a review of a bench with stars, comfort, view and a remark.",
+        "when": "For when you have tried a bench and want to judge its comfort or view.",
+        "not_for": "Not for only noting time spent sitting, or rating a place that isn't a bench.",
+        "tags": [
+          "rate bench",
+          "review",
+          "give stars",
+          "comfy seat",
+          "great view",
+          "hard seat",
+          "verdict",
+          "write remark"
+        ]
+      },
+      "change": {
+        "does": "Edits a bench review's stars, scores or remark.",
+        "when": "For when your opinion of a bench shifts or you scored it wrongly.",
+        "not_for": "Not for writing a review of a new visit.",
+        "tags": [
+          "change rating",
+          "edit review",
+          "more stars",
+          "fewer stars",
+          "fix remark",
+          "update score",
+          "reconsidered",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes a bench review.",
+        "when": "For when a review was saved by mistake or twice, or you take your verdict back.",
+        "not_for": "Not for removing the bench itself.",
+        "tags": [
+          "delete review",
+          "remove rating",
+          "erase remark",
+          "withdraw verdict",
+          "duplicate",
+          "wrong review",
+          "scrap it",
+          "undo"
+        ]
+      }
+    },
+    "rated_place": {
+      "find": {
+        "does": "Shows other places you rated, with stars, view and noise.",
+        "when": "For when you wonder which spots were nice, quiet or had a good view.",
+        "not_for": "Not for reviews of benches.",
+        "tags": [
+          "rated places",
+          "spots",
+          "viewpoints",
+          "quiet places",
+          "noisy",
+          "stars",
+          "where was nice",
+          "look up place"
+        ]
+      },
+      "add": {
+        "does": "Saves a rating of a place with stars, its view and noise.",
+        "when": "For when you visit a park, lookout or square and want to judge it.",
+        "not_for": "Not for reviewing a particular bench.",
+        "tags": [
+          "rate place",
+          "review spot",
+          "give stars",
+          "lovely view",
+          "noisy here",
+          "quiet spot",
+          "viewpoint",
+          "park",
+          "cafe terrace"
+        ]
+      },
+      "change": {
+        "does": "Corrects a place rating's stars, view, noise or day.",
+        "when": "For when a place seems better, worse or louder than you noted.",
+        "not_for": "Not for changing a bench review.",
+        "tags": [
+          "change place rating",
+          "edit",
+          "more stars",
+          "fewer stars",
+          "noisier",
+          "quieter",
+          "update",
+          "correct spot"
+        ]
+      },
+      "delete": {
+        "does": "Removes a rated place.",
+        "when": "For when a place rating was saved by mistake or twice, or no longer matters.",
+        "not_for": "Not for deleting a bench or its review.",
+        "tags": [
+          "delete place",
+          "remove rating",
+          "erase spot",
+          "duplicate",
+          "mistake",
+          "take off",
+          "clear place",
+          "drop it"
+        ]
+      }
+    },
+    "plaque": {
+      "find": {
+        "does": "Shows what bench plaques say and whom they commemorate.",
+        "when": "For when you wonder what a plaque read or which bench honours someone.",
+        "not_for": "Not for words scratched into the wood.",
+        "tags": [
+          "plaque",
+          "inscription",
+          "dedication",
+          "in memory of",
+          "brass sign",
+          "who is remembered",
+          "memorial bench",
+          "what it said"
+        ]
+      },
+      "add": {
+        "does": "Saves the words on a bench plaque and who it remembers.",
+        "when": "For when you notice a dedication on a bench and want to keep it.",
+        "not_for": "Not for graffiti or carvings scratched into a bench.",
+        "tags": [
+          "new plaque",
+          "inscription",
+          "dedication",
+          "memorial",
+          "in loving memory",
+          "brass plate",
+          "note words",
+          "save plaque"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "best_bench": {
+      "does": "Names the best-reviewed bench, overall or near a place.",
+      "when": "For when you want the finest seat around, or wonder which bench wins your reviews.",
+      "not_for": "Not for comparing two, or giving an annual award.",
+      "tags": [
+        "best bench",
+        "top rated",
+        "favourite",
+        "where to sit",
+        "highest stars",
+        "nearby",
+        "recommend",
+        "number one"
+      ]
+    },
+    "sun_or_shade": {
+      "does": "Tells whether a bench is in sun or shade at a given hour.",
+      "when": "For when you want to warm up or keep cool and wonder how a bench will be then.",
+      "not_for": "Not for finding which bench dries after rain.",
+      "tags": [
+        "sun or shade",
+        "sunny",
+        "shady",
+        "too hot",
+        "warm seat",
+        "what time",
+        "sunlight",
+        "cool spot"
+      ]
+    },
+    "sit_down": {
+      "does": "Saves that you sat on a bench, for how long and with whom.",
+      "when": "For when you have just rested somewhere and want to log it without judging the bench.",
+      "not_for": "Not for reviews, or conversations with strangers.",
+      "tags": [
+        "sat down",
+        "sitting here",
+        "had a rest",
+        "visit log",
+        "spent minutes",
+        "break",
+        "sat with",
+        "check in"
+      ]
+    },
+    "damage_letter": {
+      "does": "Drafts a letter to the council about a broken bench, without sending it.",
+      "when": "For when a bench is damaged or vandalised and you want it reported.",
+      "not_for": "Not for marking it fixed.",
+      "tags": [
+        "broken bench",
+        "complain",
+        "council letter",
+        "report damage",
+        "missing slat",
+        "vandalised",
+        "request repair",
+        "write letter"
+      ]
+    },
+    "repaired": {
+      "does": "Marks a damaged bench as fine again.",
+      "when": "For when a broken bench has been mended or replaced parts make it usable.",
+      "not_for": "Not for reporting new damage.",
+      "tags": [
+        "repaired",
+        "fixed",
+        "mended",
+        "good again",
+        "council fixed it",
+        "new slat",
+        "restored",
+        "working now"
+      ]
+    },
+    "bench_gone": {
+      "does": "Marks a bench as taken away but keeps its reviews.",
+      "when": "For when you arrive and a bench has vanished or been removed.",
+      "not_for": "Not for deleting a mistaken entry along with it.",
+      "tags": [
+        "bench gone",
+        "removed",
+        "taken away",
+        "disappeared",
+        "not there",
+        "empty spot",
+        "dismantled",
+        "farewell bench"
+      ]
+    },
+    "comfort_formula": {
+      "does": "Calculates expected comfort from seat height, depth and backrest.",
+      "when": "For when you have measured a seat and wonder whether it should be comfortable.",
+      "not_for": "Not for saving your own comfort rating.",
+      "tags": [
+        "comfort formula",
+        "seat height",
+        "seat depth",
+        "measurements",
+        "ergonomics",
+        "calculate",
+        "should be comfy",
+        "measured it"
+      ]
+    },
+    "dries_first": {
+      "does": "Says which bench dries soonest after rain.",
+      "when": "For when it has just rained and you want a dry place to sit.",
+      "not_for": "Not for checking sun or shade at a certain hour.",
+      "tags": [
+        "after rain",
+        "dry bench",
+        "wet seats",
+        "dries quickly",
+        "soggy",
+        "dry spot",
+        "where to sit",
+        "stopped raining"
+      ]
+    },
+    "lunch_bench": {
+      "does": "Finds a bench with a table or bin where people can eat.",
+      "when": "For when you are hungry and want somewhere to picnic or eat together.",
+      "not_for": "Not for simply finding the highest rated bench.",
+      "tags": [
+        "lunch bench",
+        "eat outside",
+        "picnic",
+        "sandwich spot",
+        "table",
+        "bin nearby",
+        "seats for us",
+        "snack"
+      ]
+    },
+    "bench_to_bench": {
+      "does": "Plans a slow walk with regular benches for resting.",
+      "when": "For when you want a gentle stroll but need to sit often, or someone tires easily.",
+      "not_for": "Not for finding one single bench.",
+      "tags": [
+        "slow walk",
+        "rest stops",
+        "stroll route",
+        "sit often",
+        "tired legs",
+        "plan walk",
+        "with grandparent",
+        "gentle route"
+      ]
+    },
+    "compare_two": {
+      "does": "Compares the reviews of two benches side by side.",
+      "when": "For when you are torn between two benches or wonder which is better.",
+      "not_for": "Not for ranking all benches.",
+      "tags": [
+        "compare",
+        "versus",
+        "which better",
+        "between two",
+        "side by side",
+        "difference",
+        "choose one",
+        "head to head"
+      ]
+    },
+    "carving": {
+      "does": "Saves writing or drawings scratched into a bench.",
+      "when": "For when you spot initials, a heart or a message cut into the wood.",
+      "not_for": "Not for an official memorial plate.",
+      "tags": [
+        "carving",
+        "scratched in",
+        "initials",
+        "carved heart",
+        "graffiti",
+        "etched message",
+        "scribble",
+        "knife marks"
+      ]
+    },
+    "how_many_fit": {
+      "does": "Saves how many people fit on a bench.",
+      "when": "For when you squeeze onto a bench with others and learn its capacity.",
+      "not_for": "Not for searching for a lunch spot for a group.",
+      "tags": [
+        "how many fit",
+        "capacity",
+        "seats three",
+        "squeeze in",
+        "room for",
+        "bums",
+        "size",
+        "fits us"
+      ]
+    },
+    "my_bench": {
+      "does": "Declares a bench yours and records who dared to sit there.",
+      "when": "For when you claim a favourite seat, or find someone else occupying it.",
+      "not_for": "Not for chats with whoever sits beside you.",
+      "tags": [
+        "my bench",
+        "claim it",
+        "my spot",
+        "someone took it",
+        "intruder",
+        "stole my seat",
+        "reserved",
+        "territory"
+      ]
+    },
+    "pigeon_level": {
+      "does": "Saves how much the pigeons bother you at a bench.",
+      "when": "For when birds crowd your feet, beg for crumbs or make a mess.",
+      "not_for": "Not for general star reviews.",
+      "tags": [
+        "pigeons",
+        "birds",
+        "annoying",
+        "pecking",
+        "droppings",
+        "begging",
+        "pigeon rating",
+        "flock"
+      ]
+    },
+    "stranger_talk": {
+      "does": "Saves a conversation with someone who sat down beside you.",
+      "when": "For when a stranger joins you on a bench and you chat.",
+      "not_for": "Not for logging sitting with someone you came with.",
+      "tags": [
+        "stranger",
+        "chatted",
+        "conversation",
+        "sat next to",
+        "old man",
+        "told me",
+        "talked about",
+        "met someone"
+      ]
+    },
+    "golden_bench": {
+      "does": "Gives a bench the yearly award, with a short speech.",
+      "when": "For when you want to honour the finest bench of the year with ceremony.",
+      "not_for": "Not for just asking which bench is best.",
+      "tags": [
+        "golden bench",
+        "award",
+        "bench of year",
+        "winner",
+        "prize",
+        "speech",
+        "honour",
+        "trophy"
+      ]
+    },
+    "not_reviewed": {
+      "does": "Lists saved benches that have no review yet.",
+      "when": "For when you wonder which benches still need judging, or where to sit next for a fresh verdict.",
+      "not_for": "Not for reading reviews already written.",
+      "tags": [
+        "not reviewed",
+        "unrated",
+        "still to rate",
+        "missing review",
+        "to try",
+        "haven't judged",
+        "pending",
+        "new ones"
+      ]
+    }
+  }
+}

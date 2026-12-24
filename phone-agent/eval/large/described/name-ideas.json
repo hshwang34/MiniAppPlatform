@@ -1,0 +1,494 @@
+{
+ "types": {
+  "name": {
+   "find": {
+    "does": "Looks up saved name ideas with their purpose, origin and stars.",
+    "when": "For when you want to see your candidates for a baby, pet, character or place, or recall one.",
+    "not_for": "Not for names already taken, ranking by votes, or finding sound-alikes.",
+    "tags": [
+     "candidate names",
+     "my names",
+     "show candidates",
+     "baby names",
+     "pet names",
+     "look up",
+     "favorites",
+     "saved list",
+     "by origin"
+    ]
+   },
+   "add": {
+    "does": "Saves a new name idea with what it is for, its origin and stars.",
+    "when": "For when you have just heard or thought of a name you might want to use.",
+    "not_for": "Not for ancestors' names with stories, or recording a thing's actual name.",
+    "tags": [
+     "new name idea",
+     "save name",
+     "like this name",
+     "add candidate",
+     "baby name",
+     "pet name",
+     "character name",
+     "heard a name"
+    ]
+   },
+   "change": {
+    "does": "Edits a name idea's spelling, purpose, origin or stars.",
+    "when": "For when you like a candidate more or less than before, or its details are wrong.",
+    "not_for": "Not for voting, vetoing or saving what a name means.",
+    "tags": [
+     "edit name",
+     "change stars",
+     "rerate",
+     "fix spelling",
+     "update origin",
+     "like it more",
+     "move to pet",
+     "correct idea"
+    ]
+   },
+   "delete": {
+    "does": "Removes one name idea.",
+    "when": "For when a candidate no longer appeals or was saved by mistake.",
+    "not_for": "Not for clearing all vetoed names, or recording an objection.",
+    "tags": [
+     "delete name",
+     "remove idea",
+     "cross off",
+     "erase candidate",
+     "get rid of",
+     "saved by mistake",
+     "drop name",
+     "not anymore"
+    ]
+   }
+  },
+  "project": {
+   "find": {
+    "does": "Shows naming projects with their purpose, deadline and wishes.",
+    "when": "For when you wonder what still needs a name, when to decide, or what was wished for.",
+    "not_for": "Not for listing the individual name ideas or vote results.",
+    "tags": [
+     "naming projects",
+     "deadline",
+     "decide by",
+     "what needs naming",
+     "wishes",
+     "criteria",
+     "show project",
+     "time left"
+    ]
+   },
+   "add": {
+    "does": "Starts a naming project with a purpose, deadline and wishes.",
+    "when": "For when something new needs a name, such as an expected baby, a new pet or a story character.",
+    "not_for": "Not for saving a single candidate name.",
+    "tags": [
+     "new project",
+     "need a name",
+     "start naming",
+     "expecting baby",
+     "new puppy",
+     "deadline",
+     "wishes",
+     "naming search"
+    ]
+   },
+   "change": {
+    "does": "Edits a naming project's title, purpose, deadline or wishes.",
+    "when": "For when the decision date moves or you change what you want from the name.",
+    "not_for": "Not for ending the project with the winning name.",
+    "tags": [
+     "move deadline",
+     "edit project",
+     "update wishes",
+     "change criteria",
+     "new date",
+     "rename project",
+     "more time",
+     "adjust requirements"
+    ]
+   },
+   "delete": {
+    "does": "Removes a naming project.",
+    "when": "For when the search is called off or the project was made by mistake.",
+    "not_for": "Not for finishing a project by choosing its name.",
+    "tags": [
+     "delete project",
+     "cancel search",
+     "call off",
+     "remove project",
+     "abandon naming",
+     "no longer needed",
+     "made by mistake",
+     "scrap it"
+    ]
+   }
+  },
+  "taken": {
+   "find": {
+    "does": "Looks up names already in use and who has them.",
+    "when": "For when you wonder whether someone you know already uses a name you like.",
+    "not_for": "Not for finding your own candidates.",
+    "tags": [
+     "already taken",
+     "who has it",
+     "is it used",
+     "taken names",
+     "friend used",
+     "off limits",
+     "check name",
+     "in use"
+    ]
+   },
+   "add": {
+    "does": "Saves that a name is already taken and by whom.",
+    "when": "For when you learn a friend, relative or neighbor has used a name.",
+    "not_for": "Not for vetoing a name out of dislike.",
+    "tags": [
+     "name taken",
+     "they named theirs",
+     "already used",
+     "friend's baby",
+     "claimed",
+     "off limits",
+     "mark taken",
+     "stole our name"
+    ]
+   },
+   "change": {
+    "does": "Edits a taken name or who has it.",
+    "when": "For when you noted the wrong person or spelling for a name in use.",
+    "not_for": "Not for editing your own name ideas.",
+    "tags": [
+     "edit taken",
+     "wrong person",
+     "fix owner",
+     "update taken name",
+     "correct spelling",
+     "actually theirs",
+     "change holder",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Takes a name off the taken list.",
+    "when": "For when a name turns out to be free after all or was listed by mistake.",
+    "not_for": "Not for deleting a name idea.",
+    "tags": [
+     "free again",
+     "not taken",
+     "remove from taken",
+     "available now",
+     "unclaim",
+     "delete entry",
+     "listed by mistake",
+     "clear taken"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "shortlist": {
+   "does": "Shows the top five names of a naming project.",
+   "when": "For when you want to narrow things down and see the front runners.",
+   "not_for": "Not for the points ranking from votes, or every saved idea.",
+   "tags": [
+    "shortlist",
+    "top five",
+    "best names",
+    "front runners",
+    "finalists",
+    "narrow down",
+    "leading candidates",
+    "strongest"
+   ]
+  },
+  "veto": {
+   "does": "Records that somebody rules out a name, and why.",
+   "when": "For when a partner, family member or you say absolutely not to a name.",
+   "not_for": "Not for giving low points, or deleting vetoed names.",
+   "tags": [
+    "veto",
+    "no way",
+    "hates it",
+    "rule out",
+    "reject",
+    "absolutely not",
+    "refuses",
+    "objection"
+   ]
+  },
+  "vote": {
+   "does": "Saves how many points somebody gives a name.",
+   "when": "For when someone scores a candidate while you are deciding together.",
+   "not_for": "Not for vetoing outright or viewing the results.",
+   "tags": [
+    "vote",
+    "give points",
+    "score name",
+    "rate it",
+    "my vote",
+    "partner likes",
+    "cast vote",
+    "points"
+   ]
+  },
+  "vote_result": {
+   "does": "Ranks names by the points they received.",
+   "when": "For when voting is done or under way and you wonder which name is winning.",
+   "not_for": "Not for casting a vote or closing the project.",
+   "tags": [
+    "vote results",
+    "who's winning",
+    "tally",
+    "ranking",
+    "most points",
+    "standings",
+    "count votes",
+    "leader"
+   ]
+  },
+  "meaning": {
+   "does": "Saves what a name means.",
+   "when": "For when you have found out the meaning of a name and want it noted.",
+   "not_for": "Not for editing its origin or stars.",
+   "tags": [
+    "name means",
+    "meaning",
+    "stands for",
+    "translates to",
+    "signifies",
+    "note meaning",
+    "learned meaning",
+    "definition"
+   ]
+  },
+  "with_surname": {
+   "does": "Shows name ideas together with a surname to hear how they sound.",
+   "when": "For when you want to try candidates with the family name.",
+   "not_for": "Not for checking initials or matching siblings' names.",
+   "tags": [
+    "with surname",
+    "last name",
+    "family name",
+    "full name",
+    "sounds together",
+    "say it whole",
+    "combine",
+    "flow"
+   ]
+  },
+  "initials_check": {
+   "does": "Warns if the initials of a full name spell something silly.",
+   "when": "For when you are serious about a name and want to avoid embarrassing letters.",
+   "not_for": "Not for hearing names with a surname, or guessing nicknames.",
+   "tags": [
+    "initials",
+    "monogram",
+    "spell something",
+    "letters spell",
+    "silly initials",
+    "embarrassing",
+    "middle name",
+    "check initials"
+   ]
+  },
+  "nicknames": {
+   "does": "Lists short forms and teasing forms a name invites.",
+   "when": "For when you wonder what a child will be called for short or teased with.",
+   "not_for": "Not for silly initials or spelling problems.",
+   "tags": [
+    "nicknames",
+    "short form",
+    "pet form",
+    "teasing",
+    "bullied",
+    "rhyme mockery",
+    "called for short",
+    "diminutive"
+   ]
+  },
+  "invent_name": {
+   "does": "Makes up a new name from a style and first letter.",
+   "when": "For when you are out of ideas and want something fresh or invented.",
+   "not_for": "Not for searching your saved ideas.",
+   "tags": [
+    "invent name",
+    "make up",
+    "generate",
+    "suggest new",
+    "fresh ideas",
+    "starts with",
+    "style",
+    "fantasy name",
+    "out of ideas"
+   ]
+  },
+  "similar_names": {
+   "does": "Finds saved ideas that sound like a given name.",
+   "when": "For when you like how a name sounds and want close ones, or check for near duplicates.",
+   "not_for": "Not for matching names to siblings.",
+   "tags": [
+    "similar names",
+    "sounds like",
+    "alike",
+    "close to",
+    "variants",
+    "something like",
+    "near match",
+    "same sound"
+   ]
+  },
+  "siblings_check": {
+   "does": "Says how a name goes with the names of brothers and sisters.",
+   "when": "For when another child or pet is joining and the names should fit as a set.",
+   "not_for": "Not for trying a name with the surname.",
+   "tags": [
+    "siblings",
+    "brother's name",
+    "sister's name",
+    "goes with",
+    "matching set",
+    "fits family",
+    "next to",
+    "sound together"
+   ]
+  },
+  "spelling_trouble": {
+   "does": "Guesses how often people will misspell a name.",
+   "when": "For when you worry a name will need spelling out to everyone.",
+   "not_for": "Not for nicknames or how it sounds shouted.",
+   "tags": [
+    "spelling trouble",
+    "misspell",
+    "written wrong",
+    "hard to spell",
+    "spell it out",
+    "unusual spelling",
+    "typos",
+    "confusing letters"
+   ]
+  },
+  "from_family_tree": {
+   "does": "Saves an ancestor's name as an idea, with its story.",
+   "when": "For when you want to honor a grandparent or older relative whose name you came across.",
+   "not_for": "Not for ordinary new ideas without a family story.",
+   "tags": [
+    "family tree",
+    "ancestor",
+    "grandmother's name",
+    "grandfather's name",
+    "honor relative",
+    "heirloom name",
+    "family story",
+    "named after"
+   ]
+  },
+  "final_name": {
+   "does": "Closes a naming project with the winning name.",
+   "when": "For when the decision is made and the baby, pet or thing is officially named.",
+   "not_for": "Not for shortlisting, voting or deleting the project.",
+   "tags": [
+    "final name",
+    "decided",
+    "we chose",
+    "winner",
+    "officially named",
+    "settled on",
+    "close project",
+    "it's official"
+   ]
+  },
+  "clear_vetoed": {
+   "does": "Deletes all vetoed names of a project at once.",
+   "when": "For when you want to tidy the candidates by removing everything someone rejected.",
+   "not_for": "Not for vetoing a name or deleting just one idea.",
+   "tags": [
+    "clear vetoed",
+    "remove rejected",
+    "purge",
+    "clean up list",
+    "throw out",
+    "delete all vetoed",
+    "prune",
+    "tidy"
+   ]
+  },
+  "shout_test": {
+   "does": "Saves how a name sounds when shouted across a park.",
+   "when": "For when you have tried yelling a name outdoors and judged it great, okay or embarrassing.",
+   "not_for": "Not for trying it with the surname.",
+   "tags": [
+    "shout test",
+    "yell it",
+    "calling out",
+    "across park",
+    "sounds embarrassing",
+    "call the dog",
+    "loud test",
+    "holler"
+   ]
+  },
+  "villain_test": {
+   "does": "Says whether a name sounds more like a hero or villain.",
+   "when": "For when you are naming a story character and wonder what impression it gives.",
+   "not_for": "Not for how a name ages or goes with siblings.",
+   "tags": [
+    "hero or villain",
+    "sounds evil",
+    "heroic",
+    "bad guy",
+    "character vibe",
+    "impression",
+    "menacing",
+    "good guy"
+   ]
+  },
+  "at_eighty": {
+   "does": "Imagines a name on a toddler, a boss and an old person.",
+   "when": "For when you wonder whether a name will suit someone at every age.",
+   "not_for": "Not for the hero or villain impression.",
+   "tags": [
+    "grows up well",
+    "at eighty",
+    "old age",
+    "as adult",
+    "boss name",
+    "toddler",
+    "age well",
+    "whole life"
+   ]
+  },
+  "named_thing": {
+   "does": "Saves the name given to a car, robot or other household thing.",
+   "when": "For when something at home has just been christened.",
+   "not_for": "Not for name candidates, or listing named things.",
+   "tags": [
+    "named our car",
+    "robot name",
+    "christened",
+    "we call it",
+    "gave a name",
+    "vacuum",
+    "household thing",
+    "plant name"
+   ]
+  },
+  "all_named_things": {
+   "does": "Lists the things at home that have their own name.",
+   "when": "For when you wonder what your car or gadgets are called, or who has names.",
+   "not_for": "Not for giving something a new name.",
+   "tags": [
+    "named things",
+    "what's it called",
+    "car's name",
+    "list household names",
+    "our gadgets",
+    "home names",
+    "which things",
+    "show named"
+   ]
+  }
+ }
+}

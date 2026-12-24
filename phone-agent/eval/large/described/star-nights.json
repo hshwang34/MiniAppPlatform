@@ -1,0 +1,522 @@
+{
+ "types": {
+  "night": {
+   "find": {
+    "does": "Shows your saved stargazing nights with place, sky clearness, moon and who came along.",
+    "when": "For when you wonder about an earlier evening under the stars, where you went, how clear it was or who joined you.",
+    "not_for": "Not for listing single objects you saw, or ranking nights by the clearest sky.",
+    "tags": [
+     "past nights",
+     "stargazing evenings",
+     "look up",
+     "when we went",
+     "where we watched",
+     "who came along",
+     "observing log",
+     "earlier outing",
+     "night history"
+    ]
+   },
+   "add": {
+    "does": "Saves a new stargazing night with its day, place, clearness, moon and company.",
+    "when": "For when you have been out watching the sky, or are out now and want the evening kept in your log.",
+    "not_for": "Not for noting one planet or galaxy you spotted during the evening.",
+    "tags": [
+     "log tonight",
+     "went stargazing",
+     "new night",
+     "under the stars",
+     "record evening",
+     "been observing",
+     "save outing",
+     "clear sky",
+     "watched with friends"
+    ]
+   },
+   "change": {
+    "does": "Corrects the day, place, clearness, moon or company of a stargazing night already saved.",
+    "when": "For when a saved evening has a wrong or missing detail, such as who was there or how clear the sky got.",
+    "not_for": "Not for saving a new evening, or for editing an object you saw.",
+    "tags": [
+     "fix night",
+     "correct evening",
+     "update outing",
+     "wrong place",
+     "add companion",
+     "clearness wrong",
+     "edit log",
+     "moon was different",
+     "wrong date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved stargazing night from your log.",
+    "when": "For when an evening was entered twice, saved by mistake or should no longer be kept.",
+    "not_for": "Not for removing one sighted object or a dark place from your list.",
+    "tags": [
+     "delete night",
+     "remove evening",
+     "entered twice",
+     "duplicate outing",
+     "wrong entry",
+     "erase session",
+     "drop from log",
+     "never happened",
+     "logged by mistake"
+    ]
+   }
+  },
+  "seen": {
+   "find": {
+    "does": "Shows what you have seen in the sky, with date, instrument and your notes.",
+    "when": "For when you wonder whether or when you have seen a planet or other object, or what you observed before.",
+    "not_for": "Not for suggesting what is up tonight, or listing what you still want to find.",
+    "tags": [
+     "have I seen",
+     "when did I",
+     "spotted before",
+     "my sightings",
+     "observed objects",
+     "seen planets",
+     "galaxies seen",
+     "through the telescope",
+     "comet sighting",
+     "sky notes"
+    ]
+   },
+   "add": {
+    "does": "Saves an object you saw in the sky, such as a planet, nebula, comet or satellite.",
+    "when": "For when you have just spotted something up there, by eye or through binoculars or a telescope, and want it recorded.",
+    "not_for": "Not for counting shooting stars, or for something you only hope to see.",
+    "tags": [
+     "I saw",
+     "just spotted",
+     "found it",
+     "first sighting",
+     "planet",
+     "nebula",
+     "galaxy",
+     "star cluster",
+     "satellite passing",
+     "through binoculars",
+     "log object"
+    ]
+   },
+   "change": {
+    "does": "Corrects the name, kind, date, instrument or note of a sky sighting already saved.",
+    "when": "For when a sighting was noted wrongly, you identified the object since, or you want to add to its note.",
+    "not_for": "Not for recording a fresh sighting, or changing details of a whole evening.",
+    "tags": [
+     "fix sighting",
+     "was actually",
+     "wrong object",
+     "add note",
+     "correct planet",
+     "wrong instrument",
+     "update observation",
+     "misidentified",
+     "edit what saw"
+    ]
+   },
+   "delete": {
+    "does": "Removes a sighting from the record of things you have seen in the sky.",
+    "when": "For when you were mistaken about what you saw, or the same object got entered twice.",
+    "not_for": "Not for removing a whole stargazing evening from the log.",
+    "tags": [
+     "delete sighting",
+     "remove object",
+     "did not see",
+     "false sighting",
+     "was a plane",
+     "duplicate sighting",
+     "erase observation",
+     "take off seen",
+     "mistaken spot"
+    ]
+   }
+  },
+  "dark_spot": {
+   "find": {
+    "does": "Shows your dark places for watching the sky, with darkness, drive time and hazards.",
+    "when": "For when you want somewhere away from the lights to go, or wonder how far or risky a known place is.",
+    "not_for": "Not for reporting a nearby lamp, or finding hours when the sky is dark.",
+    "tags": [
+     "where to go",
+     "dark place",
+     "away from lights",
+     "observing site",
+     "drive time",
+     "how dark",
+     "hazards there",
+     "nearby spot",
+     "best location"
+    ]
+   },
+   "add": {
+    "does": "Saves a new dark place for watching the sky, with its darkness, drive time and hazards.",
+    "when": "For when you have found or heard of a place far from lights that you want to remember for later.",
+    "not_for": "Not for logging an evening you spent there, or a lamp that spoils the view.",
+    "tags": [
+     "new dark place",
+     "found a spot",
+     "great dark sky",
+     "observing site",
+     "remember location",
+     "save place",
+     "little light pollution",
+     "short drive",
+     "good field"
+    ]
+   },
+   "change": {
+    "does": "Updates the darkness, drive time, hazards or name of a saved dark place.",
+    "when": "For when a known place has become brighter, harder to reach or risky, or its details were wrong.",
+    "not_for": "Not for adding a new place, or saving a single annoying lamp.",
+    "tags": [
+     "update place",
+     "new hazard",
+     "got brighter",
+     "drive is longer",
+     "correct darkness",
+     "rename spot",
+     "watch for cows",
+     "muddy track",
+     "edit site"
+    ]
+   },
+   "delete": {
+    "does": "Removes a dark place from your saved observing places.",
+    "when": "For when a place is no longer dark, no longer reachable or you do not intend to go back.",
+    "not_for": "Not for deleting a night you once spent there.",
+    "tags": [
+     "remove place",
+     "delete spot",
+     "too bright now",
+     "fenced off",
+     "cannot go there",
+     "forget location",
+     "drop site",
+     "no longer dark"
+    ]
+   }
+  },
+  "eyepiece": {
+   "find": {
+    "does": "Shows your eyepieces with their focal length and whether they are wide angle.",
+    "when": "For when you wonder which eyepieces you own, or which one to take or put into the telescope.",
+    "not_for": "Not for working out how much an eyepiece enlarges.",
+    "tags": [
+     "my eyepieces",
+     "which lens",
+     "focal length",
+     "wide angle",
+     "what I own",
+     "telescope gear",
+     "which to use",
+     "lens collection"
+    ]
+   },
+   "add": {
+    "does": "Saves a new eyepiece with its focal length and whether it gives a wide view.",
+    "when": "For when you have bought, borrowed or been given an eyepiece, or want to list one you already own.",
+    "not_for": "Not for calculating magnification, or recording what you saw through it.",
+    "tags": [
+     "new eyepiece",
+     "bought a lens",
+     "got as gift",
+     "telescope accessory",
+     "add gear",
+     "focal length",
+     "wide angle",
+     "save equipment"
+    ]
+   },
+   "change": {
+    "does": "Corrects the name, focal length or wide angle setting of a saved eyepiece.",
+    "when": "For when an eyepiece was entered with wrong details or you want to call it something else.",
+    "not_for": "Not for adding another eyepiece, or working out magnification.",
+    "tags": [
+     "fix eyepiece",
+     "wrong focal length",
+     "rename lens",
+     "correct millimetres",
+     "edit gear",
+     "is wide angle",
+     "update equipment",
+     "typo in lens"
+    ]
+   },
+   "delete": {
+    "does": "Removes an eyepiece from your list of gear.",
+    "when": "For when you have sold, lost, broken or given away an eyepiece, or listed it by mistake.",
+    "not_for": "Not for removing an object you saw through it.",
+    "tags": [
+     "delete eyepiece",
+     "sold the lens",
+     "lost eyepiece",
+     "broken lens",
+     "gave it away",
+     "remove gear",
+     "no longer own",
+     "drop equipment"
+    ]
+   }
+  },
+  "own_constellation": {
+   "find": {
+    "does": "Shows the constellations you made up, their stars, likeness and inventor.",
+    "when": "For when you want to remember an invented star picture, what it looks like, which stars make it or who thought it up.",
+    "not_for": "Not for looking up real objects you have observed.",
+    "tags": [
+     "made up constellations",
+     "our star pictures",
+     "invented shapes",
+     "what we named",
+     "who invented it",
+     "which stars",
+     "looks like a",
+     "family constellations"
+    ]
+   },
+   "add": {
+    "does": "Saves a constellation you invented, with its stars, what it looks like and who made it.",
+    "when": "For when someone has joined stars into a new picture of their own and you want to keep it.",
+    "not_for": "Not for logging a real object you observed, or making a wish.",
+    "tags": [
+     "invented constellation",
+     "new star picture",
+     "join the stars",
+     "looks like a",
+     "name a shape",
+     "made one up",
+     "kids constellation",
+     "draw in sky"
+    ]
+   },
+   "change": {
+    "does": "Changes the name, likeness, stars or inventor of a constellation you made up.",
+    "when": "For when an invented star picture gets a new name, gains or loses stars, or was noted wrongly.",
+    "not_for": "Not for inventing a new one, or correcting a real sighting.",
+    "tags": [
+     "rename constellation",
+     "add a star",
+     "different shape",
+     "fix invention",
+     "now looks like",
+     "change stars",
+     "who made it",
+     "edit star picture"
+    ]
+   },
+   "delete": {
+    "does": "Removes a made up constellation from your collection.",
+    "when": "For when you no longer want to keep an invented star picture, or it was saved twice.",
+    "not_for": "Not for removing a real object from your sightings.",
+    "tags": [
+     "delete constellation",
+     "remove invention",
+     "forget that shape",
+     "scrap star picture",
+     "saved twice",
+     "drop made up",
+     "erase drawing",
+     "no longer wanted"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "tonight_sky": {
+   "does": "Lists what is worth looking at in the sky this evening, by eye, binoculars or telescope.",
+   "when": "For when you are heading out and wonder what to look for, or which planets and objects are visible now.",
+   "not_for": "Not for your own past sightings, or the hours of full darkness.",
+   "tags": [
+    "what is up",
+    "tonight",
+    "visible now",
+    "look for",
+    "planets tonight",
+    "worth seeing",
+    "suggestions",
+    "point the telescope",
+    "this evening"
+   ]
+  },
+  "still_to_find": {
+   "does": "Lists sky objects you still have not found, optionally of one kind.",
+   "when": "For when you wonder what remains on your wish list, or want a new target you have never seen.",
+   "not_for": "Not for adding a wish, or listing what you have already observed.",
+   "tags": [
+    "still missing",
+    "not yet seen",
+    "remaining targets",
+    "my wishlist",
+    "left to find",
+    "never spotted",
+    "next challenge",
+    "unseen galaxies",
+    "what remains"
+   ]
+  },
+  "want_to_see": {
+   "does": "Puts a sky object on the list of things you hope to see one day.",
+   "when": "For when you have heard or read about something up there and want to catch it later, perhaps in its best month.",
+   "not_for": "Not for something you have already seen, or a wish upon a star.",
+   "tags": [
+    "want to see",
+    "someday",
+    "bucket list",
+    "add target",
+    "hope to spot",
+    "remember to look",
+    "sounds interesting",
+    "best month",
+    "put on list"
+   ]
+  },
+  "count_meteors": {
+   "does": "Saves how many shooting stars you counted within a number of minutes.",
+   "when": "For when you have been watching meteors streak past, during a shower or a quiet night, and want the count kept.",
+   "not_for": "Not for logging planets or comets, or making a wish on one.",
+   "tags": [
+    "shooting stars",
+    "meteors",
+    "counted them",
+    "meteor shower",
+    "falling stars",
+    "in minutes",
+    "streaks",
+    "saw several",
+    "tally"
+   ]
+  },
+  "magnification": {
+   "does": "Works out how much an eyepiece enlarges the view on your telescope.",
+   "when": "For when you want to know the power you get with an eyepiece, or compare which one brings things closer.",
+   "not_for": "Not for listing or saving the eyepieces you own.",
+   "tags": [
+    "magnification",
+    "how many times",
+    "enlarge",
+    "power",
+    "zoom",
+    "how close",
+    "this eyepiece",
+    "telescope maths",
+    "calculate"
+   ]
+  },
+  "dark_from": {
+   "does": "Says from when until when the sky is completely dark on a given day.",
+   "when": "For when you are planning an evening and wonder when it gets truly dark or when dawn starts to spoil it.",
+   "not_for": "Not for finding moonless dates, or listing dark places to drive to.",
+   "tags": [
+    "when dark",
+    "fully dark",
+    "twilight ends",
+    "what time",
+    "dawn begins",
+    "start observing",
+    "astronomical darkness",
+    "how late",
+    "sun gone"
+   ]
+  },
+  "moonless_night": {
+   "does": "Finds the next night on which moonlight does not disturb, optionally only at weekends.",
+   "when": "For when you want to plan an outing for faint objects, or the moon has been too bright lately.",
+   "not_for": "Not for the hours of darkness on one particular day.",
+   "tags": [
+    "no moon",
+    "new moon",
+    "next dark night",
+    "plan outing",
+    "moon too bright",
+    "this weekend",
+    "faint objects",
+    "when to go",
+    "moonlight"
+   ]
+  },
+  "clearest_nights": {
+   "does": "Lists your own past nights with the clearest sky, best first.",
+   "when": "For when you want to remember your best evenings out, or which place gave you the clearest view.",
+   "not_for": "Not for forecasting the sky, or showing every night in order.",
+   "tags": [
+    "best nights",
+    "clearest sky",
+    "top evenings",
+    "ranking",
+    "crystal clear",
+    "best conditions",
+    "where clearest",
+    "finest views",
+    "my records"
+   ]
+  },
+  "eyes_adapt": {
+   "does": "Starts or restarts the twenty minute wait for your eyes to adjust to darkness.",
+   "when": "For when you have just stepped into the dark, or a bright light or phone screen has ruined your night vision.",
+   "not_for": "Not for finding when the sky gets dark, or reporting a lamp.",
+   "tags": [
+    "night vision",
+    "eyes adjusting",
+    "dark adaptation",
+    "start timer",
+    "twenty minutes",
+    "blinded me",
+    "bright light",
+    "start again",
+    "just came outside"
+   ]
+  },
+  "star_wish": {
+   "does": "Saves a wish you made on a star, with the day.",
+   "when": "For when you or someone with you wishes upon a star and wants it quietly kept.",
+   "not_for": "Not for targets you hope to observe, or counting shooting stars.",
+   "tags": [
+    "make a wish",
+    "wish upon",
+    "secret wish",
+    "I wish",
+    "hope for",
+    "falling star wish",
+    "keep it safe",
+    "quietly",
+    "my dream"
+   ]
+  },
+  "stray_light": {
+   "does": "Saves a lamp that spoils your view of the sky, and when it goes off.",
+   "when": "For when a street lamp, porch light or window glare bothers your watching, or you learn when it switches off.",
+   "not_for": "Not for saving a dark place, or restarting your night vision wait.",
+   "tags": [
+    "annoying lamp",
+    "street light",
+    "light pollution",
+    "neighbour's light",
+    "glare",
+    "switches off",
+    "spoils view",
+    "too bright",
+    "floodlight"
+   ]
+  },
+  "light_age": {
+   "does": "Says what happened on earth when the light you see left a star.",
+   "when": "For when you look at a star and wonder how old its light is or what the world was like then.",
+   "not_for": "Not for listing what is visible, or what you have seen.",
+   "tags": [
+    "how old",
+    "light years",
+    "starlight age",
+    "when light left",
+    "history then",
+    "how long ago",
+    "how far back",
+    "fun fact",
+    "time travel"
+   ]
+  }
+ }
+}

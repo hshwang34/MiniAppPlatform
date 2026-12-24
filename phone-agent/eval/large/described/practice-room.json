@@ -1,0 +1,503 @@
+{
+ "types": {
+  "session": {
+   "find": {
+    "does": "Shows past times you practised, with minutes, what you worked on and how it went.",
+    "when": "For when you wonder how much you have been practising lately, or what you did the last time you sat down with your instrument.",
+    "not_for": "Not for the speeds reached in one piece, or for planning the practice still ahead.",
+    "tags": [
+     "practice history",
+     "how long",
+     "last practised",
+     "minutes played",
+     "past sessions",
+     "how often",
+     "this week",
+     "look back",
+     "practice log"
+    ]
+   },
+   "add": {
+    "does": "Saves a practice session with its minutes, what you worked on and how it went.",
+    "when": "For when you have just finished practising your instrument and want it written down, whether it went well or badly.",
+    "not_for": "Not for recording a single scale played, one hand work or a lesson with the teacher.",
+    "tags": [
+     "just practised",
+     "log practice",
+     "played today",
+     "practice time",
+     "finished practising",
+     "worked on",
+     "went well",
+     "went badly",
+     "add session",
+     "minutes"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved practice session, such as its minutes, day or how it went.",
+    "when": "For when a practice you already logged has the wrong length, day, instrument or notes, or you want to add to it.",
+    "not_for": "Not for logging a new session or removing one altogether.",
+    "tags": [
+     "fix practice",
+     "wrong minutes",
+     "edit session",
+     "correct log",
+     "wrong day",
+     "update session",
+     "change entry",
+     "practised longer"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved practice session from your history.",
+    "when": "For when a session was logged twice or by mistake, or did not really happen.",
+    "not_for": "Not for correcting details of a session that should stay.",
+    "tags": [
+     "delete session",
+     "remove practice",
+     "logged twice",
+     "by mistake",
+     "wrong entry",
+     "erase log",
+     "undo practice",
+     "never practised"
+    ]
+   }
+  },
+  "piece": {
+   "find": {
+    "does": "Shows the pieces you play, with composer, stage, difficulty and target speed.",
+    "when": "For when you want to know which music you are learning or have ready, or check the details of one piece.",
+    "not_for": "Not for finished pieces left unplayed too long, or the speeds reached so far.",
+    "tags": [
+     "my pieces",
+     "repertoire",
+     "what am learning",
+     "ready pieces",
+     "composer",
+     "piece stage",
+     "target speed",
+     "difficulty",
+     "music list",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new piece of music to the ones you are working on.",
+    "when": "For when you start learning new music, your teacher gives you a new work, or you want to keep track of one.",
+    "not_for": "Not for setting homework tasks, or logging time spent playing a piece.",
+    "tags": [
+     "new piece",
+     "start learning",
+     "new music",
+     "add repertoire",
+     "composer",
+     "began studying",
+     "new song",
+     "sheet to learn"
+    ]
+   },
+   "change": {
+    "does": "Updates a piece, such as its stage, difficulty or target speed.",
+    "when": "For when a piece has moved forward, is ready, proves harder than expected, or its details are wrong.",
+    "not_for": "Not for noting the speed you reached today, or setting a piece aside until a day.",
+    "tags": [
+     "piece is ready",
+     "now polishing",
+     "change stage",
+     "target tempo",
+     "harder than thought",
+     "update piece",
+     "fix composer",
+     "progressed"
+    ]
+   },
+   "delete": {
+    "does": "Removes a piece from your repertoire.",
+    "when": "For when you have given up on a piece for good or added it by mistake.",
+    "not_for": "Not for putting a piece aside for a while to take up again later.",
+    "tags": [
+     "delete piece",
+     "remove piece",
+     "drop for good",
+     "give up",
+     "added by mistake",
+     "not playing anymore",
+     "erase",
+     "quit this piece"
+    ]
+   }
+  },
+  "trouble_spot": {
+   "find": {
+    "does": "Shows the hard passages in your pieces, their bars and whether they are solved.",
+    "when": "For when you want to remember which bars give you trouble or what is still unsolved in a piece.",
+    "not_for": "Not for dividing practice time, or listing questions for the teacher.",
+    "tags": [
+     "trouble spots",
+     "hard bars",
+     "problem passages",
+     "still unsolved",
+     "what goes wrong",
+     "difficult parts",
+     "which bars",
+     "tricky passage"
+    ]
+   },
+   "add": {
+    "does": "Saves a hard passage in a piece, with its bars and what goes wrong.",
+    "when": "For when you keep stumbling at the same place, or notice bars that need extra work.",
+    "not_for": "Not for a question for the teacher, or sore hands and fingers.",
+    "tags": [
+     "keep stumbling",
+     "hard passage",
+     "problem bars",
+     "mistake spot",
+     "always miss",
+     "stuck on",
+     "mark trouble",
+     "needs work",
+     "fingering problem"
+    ]
+   },
+   "change": {
+    "does": "Updates a trouble spot, including marking it solved.",
+    "when": "For when a difficult passage finally works, has come back, or its bars or description need correcting.",
+    "not_for": "Not for ticking off homework, or changing the stage of a whole piece.",
+    "tags": [
+     "finally solved",
+     "got it now",
+     "fixed passage",
+     "mark solved",
+     "still a problem",
+     "wrong bars",
+     "update spot",
+     "mastered bars"
+    ]
+   },
+   "delete": {
+    "does": "Removes a trouble spot from the list.",
+    "when": "For when a passage was noted by mistake or you no longer want it kept at all.",
+    "not_for": "Not for marking a passage solved while keeping its record.",
+    "tags": [
+     "delete spot",
+     "remove trouble spot",
+     "added by mistake",
+     "wrong passage",
+     "erase problem",
+     "clear entry",
+     "not needed",
+     "take off"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "tempo": {
+   "does": "Saves the metronome speed you reached in a piece.",
+   "when": "For when you have just managed a piece at a certain speed, faster or slower than before.",
+   "not_for": "Not for setting a target speed, or seeing past speeds and distance to the target.",
+   "tags": [
+    "reached bpm",
+    "metronome speed",
+    "played at",
+    "new speed",
+    "faster today",
+    "record tempo",
+    "beats per minute",
+    "clean at speed"
+   ]
+  },
+  "tempo_progress": {
+   "does": "Lists the speeds you reached in a piece and how far the target is.",
+   "when": "For when you wonder whether you are getting faster, or how close a piece is to full speed.",
+   "not_for": "Not for saving a new speed, or building metronome steps to practise with.",
+   "tags": [
+    "tempo progress",
+    "getting faster",
+    "how close",
+    "speed history",
+    "target tempo",
+    "bpm so far",
+    "how far off",
+    "improvement"
+   ]
+  },
+  "plan_practice": {
+   "does": "Divides your available minutes among scales, trouble spots and pieces.",
+   "when": "For when you have some time to practise and do not know how to spend it.",
+   "not_for": "Not for logging practice already done, or picking only a scale.",
+   "tags": [
+    "plan practice",
+    "what to practise",
+    "have some time",
+    "practice schedule",
+    "divide minutes",
+    "where to start",
+    "routine",
+    "today's plan"
+   ]
+  },
+  "scale_of_day": {
+   "does": "Picks the scale you have not played for the longest time.",
+   "when": "For when you want a scale to warm up with and do not care to choose it yourself.",
+   "not_for": "Not for recording a scale you played, or planning a whole practice.",
+   "tags": [
+    "which scale",
+    "warm up scale",
+    "pick a scale",
+    "suggest scale",
+    "neglected scale",
+    "scale today",
+    "choose for me",
+    "longest unplayed"
+   ]
+  },
+  "played_scale": {
+   "does": "Records that you played a scale up and down, and whether it was clean.",
+   "when": "For when you have just run through a scale, cleanly or with mistakes.",
+   "not_for": "Not for asking which scale to play next, or logging a whole session.",
+   "tags": [
+    "played scale",
+    "up and down",
+    "did my scale",
+    "clean run",
+    "messy scale",
+    "major",
+    "minor",
+    "scale done",
+    "warm up done"
+   ]
+  },
+  "new_strings": {
+   "does": "Saves that an instrument got new strings or a new reed.",
+   "when": "For when you have just restrung your instrument or swapped the reed, maybe with a particular brand.",
+   "not_for": "Not for logging practice, or noting sore fingers from playing.",
+   "tags": [
+    "new strings",
+    "restrung",
+    "changed strings",
+    "new reed",
+    "swapped reed",
+    "string brand",
+    "broken string",
+    "replaced",
+    "maintenance"
+   ]
+  },
+  "ask_teacher": {
+   "does": "Puts a question on the list for your next lesson.",
+   "when": "For when something puzzles you while practising and you want to remember to ask your teacher.",
+   "not_for": "Not for reading the saved questions, or saving tasks the teacher gave you.",
+   "tags": [
+    "ask teacher",
+    "next lesson",
+    "new question",
+    "remember to ask",
+    "don't understand",
+    "note question",
+    "lesson question",
+    "how should I"
+   ]
+  },
+  "lesson_questions": {
+   "does": "Lists the things you want to ask in your next lesson.",
+   "when": "For when a lesson is coming up or starting and you want to recall your questions.",
+   "not_for": "Not for adding a new question, or seeing the homework.",
+   "tags": [
+    "my questions",
+    "what to ask",
+    "lesson preparation",
+    "before the lesson",
+    "teacher questions",
+    "question list",
+    "read back",
+    "going to lesson"
+   ]
+  },
+  "homework": {
+   "does": "Saves the tasks your teacher gave you and when they are due.",
+   "when": "For when a lesson has just ended and the teacher told you what to work on before the next one.",
+   "not_for": "Not for ticking off a finished task, or your own questions for the teacher.",
+   "tags": [
+    "homework",
+    "teacher assigned",
+    "lesson tasks",
+    "due date",
+    "work on this",
+    "assignment",
+    "teacher wants",
+    "after the lesson",
+    "to practise"
+   ]
+  },
+  "homework_done": {
+   "does": "Ticks off one task that the teacher gave you.",
+   "when": "For when you have finished something your teacher asked you to do.",
+   "not_for": "Not for saving new homework, or marking a trouble spot solved.",
+   "tags": [
+    "homework done",
+    "tick off",
+    "finished task",
+    "completed assignment",
+    "check off",
+    "task complete",
+    "did what asked",
+    "teacher's task"
+   ]
+  },
+  "lessons_left": {
+   "does": "Says how many paid lessons are left on your card of ten.",
+   "when": "For when you wonder whether you need to buy more lessons or how many remain.",
+   "not_for": "Not for taking a lesson off the card after attending one.",
+   "tags": [
+    "lessons left",
+    "remaining lessons",
+    "lesson card",
+    "how many left",
+    "paid lessons",
+    "buy new card",
+    "card of ten",
+    "running out"
+   ]
+  },
+  "use_lesson": {
+   "does": "Takes one lesson off your card of ten.",
+   "when": "For when you have just had a paid lesson with your teacher.",
+   "not_for": "Not for checking the remaining count, or saving the homework from that lesson.",
+   "tags": [
+    "had a lesson",
+    "lesson taken",
+    "use lesson",
+    "punch card",
+    "one off",
+    "count the lesson",
+    "went to teacher",
+    "deduct"
+   ]
+  },
+  "quiet_hours": {
+   "does": "Saves the times when you cannot play because of the neighbours.",
+   "when": "For when neighbours have complained, or you agree on hours and days when the instrument must stay silent.",
+   "not_for": "Not for checking whether you can play right now.",
+   "tags": [
+    "quiet hours",
+    "neighbours complained",
+    "no playing between",
+    "noise rules",
+    "silent times",
+    "set hours",
+    "next door",
+    "not allowed"
+   ]
+  },
+  "may_i_play": {
+   "does": "Says whether you are currently outside the quiet hours and may play.",
+   "when": "For when you want to pick up your instrument now and wonder whether it would disturb the neighbours.",
+   "not_for": "Not for setting or changing the quiet hours.",
+   "tags": [
+    "can I play",
+    "right now",
+    "too late",
+    "too early",
+    "allowed to play",
+    "disturb neighbours",
+    "noise check",
+    "okay to practise"
+   ]
+  },
+  "one_hand": {
+   "does": "Saves that you practised a piece with only your left or right hand.",
+   "when": "For when you have just worked through a piece or some bars with hands separately.",
+   "not_for": "Not for logging an ordinary practice session, or reporting a sore hand.",
+   "tags": [
+    "one hand",
+    "left hand",
+    "right hand",
+    "hands separately",
+    "hands alone",
+    "single hand",
+    "worked on bars",
+    "separate practice"
+   ]
+  },
+  "speed_ladder": {
+   "does": "Builds a series of metronome speeds climbing from slow to fast.",
+   "when": "For when you want to work a passage up gradually and need the speeds to step through.",
+   "not_for": "Not for saving a speed you reached, or reviewing past speeds.",
+   "tags": [
+    "speed ladder",
+    "metronome steps",
+    "slow to fast",
+    "build up speed",
+    "gradual tempo",
+    "bpm steps",
+    "work up",
+    "increase slowly"
+   ]
+  },
+  "sore_fingers": {
+   "does": "Saves where your fingers or hands hurt and how badly.",
+   "when": "For when playing has left your fingertips, hand or wrist sore, aching or blistered.",
+   "not_for": "Not for noting a passage that is hard to play, or nerves before performing.",
+   "tags": [
+    "sore fingers",
+    "hurts",
+    "ouch",
+    "blisters",
+    "wrist pain",
+    "hand ache",
+    "fingertips sore",
+    "painful",
+    "played too much"
+   ]
+  },
+  "stage_nerves": {
+   "does": "Saves how nervous you were before playing for others and what calmed you.",
+   "when": "For when you have played at a recital, exam or for friends and want to remember the nerves and what helped.",
+   "not_for": "Not for logging ordinary practice alone, or physical pain from playing.",
+   "tags": [
+    "stage nerves",
+    "nervous",
+    "performance anxiety",
+    "recital",
+    "played for others",
+    "shaking hands",
+    "what calmed me",
+    "exam jitters",
+    "stage fright"
+   ]
+  },
+  "rest_piece": {
+   "does": "Puts a piece aside until a day when you want to resume it.",
+   "when": "For when you are tired of a piece or stuck, and want a break from it for a while.",
+   "not_for": "Not for removing a piece for good, or listing pieces getting rusty.",
+   "tags": [
+    "rest a piece",
+    "take a break",
+    "put aside",
+    "pause piece",
+    "come back later",
+    "shelve",
+    "sick of it",
+    "until later"
+   ]
+  },
+  "rusty": {
+   "does": "Lists finished pieces that you have not played for some weeks.",
+   "when": "For when you want to keep old repertoire alive, or wonder which learned music you might be forgetting.",
+   "not_for": "Not for pieces you are still learning, or setting a piece aside.",
+   "tags": [
+    "getting rusty",
+    "not played lately",
+    "forgetting pieces",
+    "old repertoire",
+    "refresh",
+    "neglected pieces",
+    "keep it up",
+    "revisit"
+   ]
+  }
+ }
+}

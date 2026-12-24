@@ -1,0 +1,517 @@
+{
+ "types": {
+  "word": {
+   "find": {
+    "does": "Looks up saved vocabulary words with their meaning, language, example and where you picked them up.",
+    "when": "For when you half remember a word you collected, wonder what it meant, or want to see what you have gathered in a language.",
+    "not_for": "Not for being tested on words, or for looking up where a word historically comes from.",
+    "tags": [
+     "find word",
+     "look up",
+     "what meant",
+     "vocabulary",
+     "my words",
+     "saved words",
+     "definition",
+     "show list",
+     "search",
+     "word meaning"
+    ]
+   },
+   "add": {
+    "does": "Saves a new word with its meaning, language, an example and where you came across it.",
+    "when": "For when you have just heard or read an unfamiliar word, in any language, and want to keep it and remember it.",
+    "not_for": "Not for words you invented yourself, or for noting that you used an already saved word.",
+    "tags": [
+     "new word",
+     "save word",
+     "learned a word",
+     "vocabulary",
+     "heard a word",
+     "read it",
+     "add",
+     "remember this",
+     "meaning",
+     "foreign word"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved word, such as its spelling, meaning, language or example sentence.",
+    "when": "For when a saved word has a wrong or incomplete meaning, a typo, or you found a better example for it.",
+    "not_for": "Not for marking a word as known for good, or for saving how it is pronounced.",
+    "tags": [
+     "edit word",
+     "fix meaning",
+     "correct spelling",
+     "typo",
+     "update",
+     "better example",
+     "change definition",
+     "wrong language",
+     "add example"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved word from your collection for good.",
+    "when": "For when you saved a word by mistake, saved it twice, or no longer want to keep it at all.",
+    "not_for": "Not for keeping a word but leaving it out of quizzes because you already know it.",
+    "tags": [
+     "delete word",
+     "remove word",
+     "erase",
+     "get rid of",
+     "duplicate",
+     "saved by mistake",
+     "drop word",
+     "forget entirely"
+    ]
+   }
+  },
+  "mix_up": {
+   "find": {
+    "does": "Shows pairs of words you tend to confuse, with the trick for telling them apart.",
+    "when": "For when you cannot remember which of two similar words is which, or want to review your usual confusions.",
+    "not_for": "Not for finding rhymes or words that mean nearly the same thing.",
+    "tags": [
+     "which is which",
+     "confuse",
+     "mixed up",
+     "difference between",
+     "tell apart",
+     "similar words",
+     "memory trick",
+     "confusing pairs"
+    ]
+   },
+   "add": {
+    "does": "Saves two words that you keep confusing, with a trick for telling them apart.",
+    "when": "For when you have just swapped one word for another, or found a way to remember which is which.",
+    "not_for": "Not for saving a single new word, or two words that merely rhyme.",
+    "tags": [
+     "keep confusing",
+     "mixed up",
+     "swap words",
+     "two words",
+     "which is which",
+     "tell apart",
+     "memory trick",
+     "save pair",
+     "always confuse"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved pair of confused words or the trick for telling them apart.",
+    "when": "For when the old trick does not work, you found a better one, or one word of the pair is wrong.",
+    "not_for": "Not for editing the meaning of a single saved word.",
+    "tags": [
+     "better trick",
+     "new mnemonic",
+     "fix pair",
+     "update trick",
+     "change pair",
+     "edit confusion",
+     "improve reminder",
+     "wrong word"
+    ]
+   },
+   "delete": {
+    "does": "Removes a pair of confused words from the list.",
+    "when": "For when you no longer mix up the two words, or the pair was saved by mistake.",
+    "not_for": "Not for deleting either word from your vocabulary.",
+    "tags": [
+     "remove pair",
+     "delete pair",
+     "no longer confuse",
+     "sorted out",
+     "got it now",
+     "erase trick",
+     "drop mix-up",
+     "saved by mistake"
+    ]
+   }
+  },
+  "origin": {
+   "find": {
+    "does": "Shows where a saved word comes from and the story behind it.",
+    "when": "For when you wonder about the history or roots of a word, or want to retell a story you once saved about it.",
+    "not_for": "Not for looking up what a word means today.",
+    "tags": [
+     "etymology",
+     "word origin",
+     "comes from",
+     "history of word",
+     "roots",
+     "backstory",
+     "story behind",
+     "derived from",
+     "originally meant"
+    ]
+   },
+   "add": {
+    "does": "Saves where a word comes from, with the story of how it got that way.",
+    "when": "For when you have just learned the history, roots or surprising backstory of a word and want to keep it.",
+    "not_for": "Not for saving a new word with its present meaning.",
+    "tags": [
+     "etymology",
+     "origin story",
+     "comes from",
+     "roots",
+     "word history",
+     "derived from",
+     "learned why",
+     "save origin",
+     "backstory"
+    ]
+   },
+   "change": {
+    "does": "Edits the saved origin or story of a word.",
+    "when": "For when you learned that a word's history is different, or want to add detail to the story.",
+    "not_for": "Not for correcting a word's current meaning or example.",
+    "tags": [
+     "fix origin",
+     "correct etymology",
+     "update story",
+     "actually comes from",
+     "edit history",
+     "more detail",
+     "wrong roots",
+     "revise backstory"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved origin story of a word.",
+    "when": "For when a word history turned out to be a myth, or you no longer want to keep it.",
+    "not_for": "Not for removing the word itself from your vocabulary.",
+    "tags": [
+     "delete origin",
+     "remove story",
+     "false etymology",
+     "myth",
+     "erase history",
+     "wrong story",
+     "drop backstory",
+     "get rid of"
+    ]
+   }
+  },
+  "banned": {
+   "find": {
+    "does": "Shows the words you have banned yourself from saying, why, and what to say instead.",
+    "when": "For when you want to check which words you are trying to avoid, or need the replacement for one.",
+    "not_for": "Not for finding synonyms among your saved vocabulary.",
+    "tags": [
+     "banned words",
+     "avoid saying",
+     "stop using",
+     "say instead",
+     "overused words",
+     "filler words",
+     "my bans",
+     "replacement",
+     "not allowed"
+    ]
+   },
+   "add": {
+    "does": "Puts a word on your banned list, with the reason and a replacement.",
+    "when": "For when you catch yourself overusing a word, dislike how it sounds, or decide to stop saying it.",
+    "not_for": "Not for saving a word you want to learn and use more.",
+    "tags": [
+     "ban word",
+     "stop saying",
+     "quit using",
+     "overuse",
+     "filler word",
+     "bad habit",
+     "hate that word",
+     "avoid",
+     "say instead"
+    ]
+   },
+   "change": {
+    "does": "Edits a banned word's reason or the word to say instead.",
+    "when": "For when you found a better replacement, or your reason for avoiding the word has changed.",
+    "not_for": "Not for editing the meaning of a vocabulary word.",
+    "tags": [
+     "better replacement",
+     "change substitute",
+     "update ban",
+     "edit reason",
+     "say instead",
+     "new alternative",
+     "fix banned word",
+     "revise"
+    ]
+   },
+   "delete": {
+    "does": "Takes a word off your banned list.",
+    "when": "For when you allow yourself to say the word again, or banned it by mistake.",
+    "not_for": "Not for deleting a word from your vocabulary.",
+    "tags": [
+     "unban",
+     "lift ban",
+     "allow again",
+     "can say it",
+     "remove ban",
+     "forgive word",
+     "off the list",
+     "delete banned"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "quiz_me": {
+   "does": "Asks you the meaning of saved words that you have not known lately.",
+   "when": "For when you want to practice or test your memory of your vocabulary, perhaps in a particular language.",
+   "not_for": "Not for saying whether you knew an answer, or only listing your hardest words.",
+   "tags": [
+    "quiz me",
+    "test me",
+    "practice",
+    "flashcards",
+    "drill",
+    "review words",
+    "study",
+    "check my memory",
+    "ask me",
+    "revise"
+   ]
+  },
+  "quiz_answer": {
+   "does": "Records whether you knew a word that the quiz asked about.",
+   "when": "For when you have just answered a quiz question, got it right or wrong, or had no idea.",
+   "not_for": "Not for starting a quiz, or for retiring a word from quizzes for good.",
+   "tags": [
+    "knew it",
+    "got it right",
+    "got it wrong",
+    "no idea",
+    "missed that one",
+    "my answer",
+    "yes",
+    "no",
+    "score answer",
+    "blanked"
+   ]
+  },
+  "weak_words": {
+   "does": "Lists the words you have gotten wrong most often.",
+   "when": "For when you wonder which words refuse to stick, or want to know what to study hardest.",
+   "not_for": "Not for running a quiz, or for words you have never spoken aloud to anyone.",
+   "tags": [
+    "weak words",
+    "hardest words",
+    "often wrong",
+    "struggle with",
+    "trouble words",
+    "keep missing",
+    "worst ones",
+    "not sticking",
+    "need practice"
+   ]
+  },
+  "word_for_today": {
+   "does": "Picks a saved word for you to use in a conversation today.",
+   "when": "For when you want a small daily challenge, or a word to work into your talking.",
+   "not_for": "Not for quizzing meanings, or for recording that you already used a word.",
+   "tags": [
+    "word of day",
+    "today's word",
+    "daily challenge",
+    "give me one",
+    "use today",
+    "pick a word",
+    "suggest word",
+    "conversation challenge"
+   ]
+  },
+  "used_it": {
+   "does": "Records that you actually used a saved word, and where.",
+   "when": "For when you have just said or written one of your words with real people and want credit for it.",
+   "not_for": "Not for saving a new word, or for answering a quiz question.",
+   "tags": [
+    "used it",
+    "said it",
+    "worked it in",
+    "in conversation",
+    "in the wild",
+    "dropped the word",
+    "wrote it",
+    "managed to use",
+    "log use"
+   ]
+  },
+  "never_used": {
+   "does": "Lists saved words that you have never said to anybody.",
+   "when": "For when you want to find neglected words that you collected but never tried out in real speech.",
+   "not_for": "Not for words you often get wrong in quizzes.",
+   "tags": [
+    "never used",
+    "never said",
+    "unused words",
+    "neglected",
+    "not tried",
+    "gathering dust",
+    "collected only",
+    "haven't spoken",
+    "waiting words"
+   ]
+  },
+  "rhymes": {
+   "does": "Finds saved words that rhyme with a given word.",
+   "when": "For when you are writing a poem, lyrics or a verse and want one of your own words that rhymes.",
+   "not_for": "Not for finding words with a similar meaning, or for saving pronunciation.",
+   "tags": [
+    "rhyme",
+    "rhymes with",
+    "sounds the same",
+    "poem",
+    "lyrics",
+    "verse",
+    "rhyming word",
+    "matching ending",
+    "songwriting"
+   ]
+  },
+  "sounds_like": {
+   "does": "Saves how a word is pronounced, written in your own spelling.",
+   "when": "For when you have learned how a word is said and want a note so you do not mispronounce it.",
+   "not_for": "Not for rating how pleasant a word feels to say, or finding rhymes.",
+   "tags": [
+    "pronunciation",
+    "pronounce",
+    "how to say",
+    "said like",
+    "sounds like",
+    "phonetic",
+    "stress",
+    "mispronounced",
+    "save pronunciation"
+   ]
+  },
+  "known_now": {
+   "does": "Takes a word out of the quizzes because you know it for good.",
+   "when": "For when a word has fully stuck, feels easy, and you do not want to be asked about it again.",
+   "not_for": "Not for deleting the word, or for marking one quiz answer as correct.",
+   "tags": [
+    "know it now",
+    "mastered",
+    "learned for good",
+    "stop asking",
+    "too easy",
+    "retire word",
+    "no more quizzes",
+    "nailed it",
+    "graduated"
+   ]
+  },
+  "forgot_again": {
+   "does": "Puts a retired word back into the quizzes.",
+   "when": "For when you realize you have forgotten a word you thought you knew for good.",
+   "not_for": "Not for recording a wrong answer to a quiz question in progress.",
+   "tags": [
+    "forgot again",
+    "back in",
+    "relearn",
+    "quiz it again",
+    "slipped my mind",
+    "thought I knew",
+    "lost it",
+    "bring back",
+    "unretire"
+   ]
+  },
+  "instead_of": {
+   "does": "Lists saved words that mean nearly the same as a given word.",
+   "when": "For when you want a fresher or more precise alternative to a plain word, using your own vocabulary.",
+   "not_for": "Not for checking or editing your banned words and their set replacements.",
+   "tags": [
+    "synonym",
+    "another word for",
+    "instead of",
+    "similar meaning",
+    "alternative",
+    "fancier word",
+    "rather than",
+    "same meaning",
+    "rephrase"
+   ]
+  },
+  "tiny_story": {
+   "does": "Makes a very short story using some of your saved words.",
+   "when": "For when you want to see your vocabulary in context, or practice words through something fun to read.",
+   "not_for": "Not for quizzing you, or for retelling where a word comes from.",
+   "tags": [
+    "tiny story",
+    "short story",
+    "make a story",
+    "use my words",
+    "in context",
+    "read something",
+    "fun practice",
+    "little tale"
+   ]
+  },
+  "mouthfeel": {
+   "does": "Saves a rating of how nice a word is to say out loud.",
+   "when": "For when a word is delightful or clumsy on the tongue and you want to give it stars.",
+   "not_for": "Not for noting how to pronounce a word, or listing the best rated ones.",
+   "tags": [
+    "mouthfeel",
+    "nice to say",
+    "fun to say",
+    "on the tongue",
+    "rate word",
+    "stars",
+    "delicious word",
+    "ugly word",
+    "feels like"
+   ]
+  },
+  "tastiest": {
+   "does": "Lists the words that are nicest to say out loud.",
+   "when": "For when you want to savor your favorite sounding words, or see which ones you rated highest.",
+   "not_for": "Not for giving a word a new rating.",
+   "tags": [
+    "tastiest words",
+    "favorite sounding",
+    "nicest to say",
+    "best mouthfeel",
+    "top rated",
+    "beautiful words",
+    "delicious words",
+    "most fun"
+   ]
+  },
+  "made_up": {
+   "does": "Saves a word you invented for something that has no name.",
+   "when": "For when you have coined your own word, or your household has started using an invented one.",
+   "not_for": "Not for real words you learned, or for things still lacking a word.",
+   "tags": [
+    "made up word",
+    "invented",
+    "coined",
+    "new coinage",
+    "my own word",
+    "neologism",
+    "we call it",
+    "named it"
+   ]
+  },
+  "no_word_for": {
+   "does": "Saves a feeling or thing that you still have no word for.",
+   "when": "For when you experience something you cannot name and want to keep it until a word turns up.",
+   "not_for": "Not for saving a word you already invented or learned for it.",
+   "tags": [
+    "no word for",
+    "can't describe",
+    "nameless feeling",
+    "need a word",
+    "missing word",
+    "what's it called",
+    "that feeling when",
+    "unnamed thing"
+   ]
+  }
+ }
+}

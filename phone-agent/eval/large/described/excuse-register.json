@@ -1,0 +1,496 @@
+{
+  "types": {
+    "used": {
+      "find": {
+        "does": "Shows excuses you have told, to whom, when and whether they were believed.",
+        "when": "For when you wonder which excuses you used lately, what one was for, or how it went down.",
+        "not_for": "Not for excuses saved but not yet told, or everything told to one person.",
+        "tags": [
+          "excuses told",
+          "history",
+          "past excuses",
+          "what did I",
+          "used excuse",
+          "last time",
+          "show list",
+          "look up"
+        ]
+      },
+      "add": {
+        "does": "Saves an excuse you have just told, with who heard it and what it covered.",
+        "when": "For when you have just explained away being late, not coming, forgetting or not doing something.",
+        "not_for": "Not for saving an unused excuse for later.",
+        "tags": [
+          "told them",
+          "just said",
+          "I claimed",
+          "used an excuse",
+          "log excuse",
+          "fibbed",
+          "white lie",
+          "got out of",
+          "save"
+        ]
+      },
+      "change": {
+        "does": "Corrects a told excuse's wording, listener, day or reason.",
+        "when": "For when a logged excuse was noted wrongly, you told it slightly differently, or it was someone else.",
+        "not_for": "Not for only marking whether it was believed, or adding an invented detail.",
+        "tags": [
+          "edit excuse",
+          "correct entry",
+          "wrong person",
+          "wrong day",
+          "fix wording",
+          "update log",
+          "actually told",
+          "amend"
+        ]
+      },
+      "delete": {
+        "does": "Removes a told excuse from the history.",
+        "when": "For when an excuse was logged by mistake or twice, or you want no record of it.",
+        "not_for": "Not for temporarily blocking an overused excuse.",
+        "tags": [
+          "delete excuse",
+          "erase history",
+          "remove record",
+          "no evidence",
+          "logged by mistake",
+          "duplicate",
+          "wipe entry",
+          "destroy trace"
+        ]
+      }
+    },
+    "stock": {
+      "find": {
+        "does": "Shows excuses kept ready for later, with what they suit, season and risk.",
+        "when": "For when you wonder what you have up your sleeve for a kind of situation.",
+        "not_for": "Not for a new suggestion fitted to one person, or excuses already told.",
+        "tags": [
+          "spare excuses",
+          "in stock",
+          "ready excuses",
+          "reserve",
+          "what have I",
+          "saved excuses",
+          "up my sleeve",
+          "show stock"
+        ]
+      },
+      "add": {
+        "does": "Saves an excuse for future use, with its purpose, season and risk.",
+        "when": "For when you think of a good excuse but don't need it yet.",
+        "not_for": "Not for one already told, or one somebody else told you.",
+        "tags": [
+          "new idea",
+          "save for later",
+          "keep excuse",
+          "stockpile",
+          "add to stock",
+          "good one",
+          "future use",
+          "spare excuse"
+        ]
+      },
+      "change": {
+        "does": "Updates a stored excuse's wording, purpose, season or risk.",
+        "when": "For when a ready excuse needs polishing, fits another situation or now seems riskier.",
+        "not_for": "Not for resting an overused excuse until later.",
+        "tags": [
+          "edit stock",
+          "reword",
+          "improve excuse",
+          "change risk",
+          "change season",
+          "update spare",
+          "riskier now",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes an excuse from the ready stock.",
+        "when": "For when a stored excuse is stale, useless or too dangerous to ever use.",
+        "not_for": "Not for erasing a record of one already told.",
+        "tags": [
+          "discard excuse",
+          "delete spare",
+          "remove from stock",
+          "outdated",
+          "never use",
+          "throw away",
+          "too risky",
+          "clear"
+        ]
+      }
+    },
+    "listener": {
+      "find": {
+        "does": "Shows people you make excuses to, how gullible they are and what they know.",
+        "when": "For when you wonder how easily someone believes you or what they already know about your life.",
+        "not_for": "Not for listing the excuses you told them.",
+        "tags": [
+          "who believes",
+          "gullible",
+          "listener",
+          "what they know",
+          "person profile",
+          "how trusting",
+          "look up person",
+          "skeptic"
+        ]
+      },
+      "add": {
+        "does": "Saves a person you give excuses to, with how much they believe.",
+        "when": "For when there is a new boss, teacher or friend you may need to explain yourself to.",
+        "not_for": "Not for adding someone who backs up your stories.",
+        "tags": [
+          "new person",
+          "add listener",
+          "new boss",
+          "new teacher",
+          "believes everything",
+          "believes nothing",
+          "save person",
+          "who I tell"
+        ]
+      },
+      "change": {
+        "does": "Updates how much a person believes or what they know.",
+        "when": "For when someone grows suspicious, trusts you more, or learns something that could expose a story.",
+        "not_for": "Not for noting that one particular excuse was found out.",
+        "tags": [
+          "more suspicious",
+          "trusts me",
+          "now knows",
+          "found out about",
+          "update person",
+          "believes less",
+          "follows me online",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes a person from your list of listeners.",
+        "when": "For when you no longer need excuses for somebody, or added them by mistake.",
+        "not_for": "Not for deleting the excuses once told to them.",
+        "tags": [
+          "remove person",
+          "delete listener",
+          "left the job",
+          "no longer needed",
+          "mistake",
+          "erase person",
+          "duplicate",
+          "take off"
+        ]
+      }
+    },
+    "alibi": {
+      "find": {
+        "does": "Shows friends who can back you up, whom they cover, their price and reliability.",
+        "when": "For when you need someone to confirm a story and wonder who is dependable or affordable.",
+        "not_for": "Not for people you tell excuses to.",
+        "tags": [
+          "alibi",
+          "who covers",
+          "back me up",
+          "vouch for",
+          "reliable friend",
+          "their price",
+          "accomplice",
+          "partner in crime"
+        ]
+      },
+      "add": {
+        "does": "Saves someone willing to back up your stories, with price and reliability.",
+        "when": "For when a friend agrees to cover for you or confirm what you said.",
+        "not_for": "Not for adding a person you make excuses to.",
+        "tags": [
+          "new alibi",
+          "will cover",
+          "vouches for me",
+          "add helper",
+          "backup witness",
+          "agreed to lie",
+          "favour owed",
+          "accomplice"
+        ]
+      },
+      "change": {
+        "does": "Updates an alibi helper's price, reliability or whom they cover.",
+        "when": "For when your backup lets you down, proves solid, or asks more for covering.",
+        "not_for": "Not for adding a new helper.",
+        "tags": [
+          "raised price",
+          "wants more",
+          "unreliable",
+          "let me down",
+          "very solid",
+          "update alibi",
+          "change rating",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes an alibi helper.",
+        "when": "For when someone stops covering for you, gave you away, or was added by mistake.",
+        "not_for": "Not for only lowering how reliable they are.",
+        "tags": [
+          "remove alibi",
+          "delete helper",
+          "stopped covering",
+          "traitor",
+          "drop them",
+          "no longer helps",
+          "mistake",
+          "erase"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "suggest": {
+      "does": "Suggests an excuse for a situation that this person hasn't heard from you.",
+      "when": "For when you are running late, want to skip something or forgot it, and need something to say.",
+      "not_for": "Not for checking whether an excuse you already have was heard.",
+      "tags": [
+        "need an excuse",
+        "what to say",
+        "get me out",
+        "invent one",
+        "can't make it",
+        "running late",
+        "forgot",
+        "help me",
+        "think of something"
+      ]
+    },
+    "heard_before": {
+      "does": "Checks whether a person has already heard a certain excuse from you.",
+      "when": "For when you are about to use an excuse and fear repeating yourself to the same person.",
+      "not_for": "Not for replaying everything you have told them.",
+      "tags": [
+        "heard before",
+        "used already",
+        "told them this",
+        "repeat",
+        "safe to use",
+        "same excuse twice",
+        "did I say",
+        "check first"
+      ]
+    },
+    "believed": {
+      "does": "Marks whether an excuse you told was believed.",
+      "when": "For when you see the reaction and they bought it, or clearly doubted you.",
+      "not_for": "Not for someone proving the lie, or admitting the truth yourself.",
+      "tags": [
+        "believed me",
+        "bought it",
+        "worked",
+        "didn't believe",
+        "swallowed it",
+        "doubtful",
+        "fell for it",
+        "raised eyebrow"
+      ]
+    },
+    "story_detail": {
+      "does": "Adds a made-up detail to an excuse, so you repeat it the same way.",
+      "when": "For when you embellished on the spot and must remember the particulars for follow-up questions.",
+      "not_for": "Not for logging a whole new excuse.",
+      "tags": [
+        "added detail",
+        "made up",
+        "embellished",
+        "remember this",
+        "keep story straight",
+        "I also said",
+        "extra bit",
+        "consistency"
+      ]
+    },
+    "what_i_told": {
+      "does": "Recounts everything you have told one person, oldest first.",
+      "when": "For when you are about to meet someone and need your stories straight.",
+      "not_for": "Not for checking one particular excuse against them.",
+      "tags": [
+        "what did I",
+        "told this person",
+        "full story",
+        "before meeting",
+        "recap",
+        "timeline",
+        "keep straight",
+        "all excuses"
+      ]
+    },
+    "let_it_rest": {
+      "does": "Blocks an overused excuse until a chosen day.",
+      "when": "For when you have leaned on the same excuse too often and should give it a break.",
+      "not_for": "Not for deleting it permanently.",
+      "tags": [
+        "let it rest",
+        "overused",
+        "take a break",
+        "pause excuse",
+        "block",
+        "not again soon",
+        "retire temporarily",
+        "cool off"
+      ]
+    },
+    "busted": {
+      "does": "Records that an excuse was found out and by whom.",
+      "when": "For when someone catches you lying, sees evidence or confronts you about your story.",
+      "not_for": "Not for confessing voluntarily, or only noting mild doubt.",
+      "tags": [
+        "busted",
+        "caught out",
+        "they know",
+        "found out",
+        "rumbled",
+        "exposed",
+        "saw through it",
+        "cover blown"
+      ]
+    },
+    "fits_season": {
+      "does": "Checks whether an excuse is plausible for the time of year.",
+      "when": "For when an excuse involves weather, holidays or seasonal illness and you wonder if it makes sense now.",
+      "not_for": "Not for judging how easily a particular person finds it out.",
+      "tags": [
+        "fits season",
+        "plausible now",
+        "time of year",
+        "weather excuse",
+        "snow in summer",
+        "makes sense",
+        "hay fever",
+        "believable today"
+      ]
+    },
+    "how_risky": {
+      "does": "Rates how easily an excuse could be discovered.",
+      "when": "For when you hesitate over a story and wonder whether it will get you caught.",
+      "not_for": "Not for checking repeats or seasonal fit.",
+      "tags": [
+        "how risky",
+        "safe excuse",
+        "get caught",
+        "easy to check",
+        "dangerous",
+        "will they know",
+        "odds",
+        "rate it"
+      ]
+    },
+    "best_ones": {
+      "does": "Ranks your excuses by how often they were believed.",
+      "when": "For when you wonder which excuses work best or want a proven one.",
+      "not_for": "Not for a fresh suggestion for one situation.",
+      "tags": [
+        "best excuses",
+        "most believed",
+        "success rate",
+        "what works",
+        "ranking",
+        "top ones",
+        "reliable excuse",
+        "always works"
+      ]
+    },
+    "honest_days": {
+      "does": "Counts the days since your last excuse.",
+      "when": "For when you wonder how long you have managed without making anything up.",
+      "not_for": "Not for listing past excuses.",
+      "tags": [
+        "honest streak",
+        "days without",
+        "since last excuse",
+        "how honest",
+        "clean record",
+        "no lies",
+        "truthful days",
+        "counter"
+      ]
+    },
+    "grandmothers": {
+      "does": "Counts how many grandmothers your excuses have involved so far.",
+      "when": "For when you want to blame a grandmother again and wonder whether the number is still believable.",
+      "not_for": "Not for general history of excuses.",
+      "tags": [
+        "grandmothers",
+        "granny count",
+        "grandma excuse",
+        "how many",
+        "grandma died",
+        "funeral excuses",
+        "visiting gran",
+        "too many grannies"
+      ]
+    },
+    "make_it_true": {
+      "does": "Suggests a small action that would turn an excuse into the truth.",
+      "when": "For when you feel guilty about a story or fear being checked, and could actually make it happen.",
+      "not_for": "Not for rewording it as an honest sentence.",
+      "tags": [
+        "make it true",
+        "stop lying",
+        "cover myself",
+        "do it really",
+        "guilty conscience",
+        "small action",
+        "turn real",
+        "retroactive truth"
+      ]
+    },
+    "honest_version": {
+      "does": "Rewrites an excuse as a kind, truthful sentence, without sending it.",
+      "when": "For when you would rather be honest but want to say it gently.",
+      "not_for": "Not for recording that you already confessed.",
+      "tags": [
+        "honest version",
+        "truthful",
+        "kind wording",
+        "say it nicely",
+        "tell the truth",
+        "how to admit",
+        "without lying",
+        "rephrase"
+      ]
+    },
+    "come_clean": {
+      "does": "Saves that you told someone the truth about an excuse and their reaction.",
+      "when": "For when you have confessed to a lie and they forgave, laughed or got upset.",
+      "not_for": "Not for being caught out, or drafting what to say.",
+      "tags": [
+        "came clean",
+        "confessed",
+        "admitted",
+        "told the truth",
+        "owned up",
+        "apologised",
+        "their reaction",
+        "fessed up"
+      ]
+    },
+    "borrowed": {
+      "does": "Saves a good excuse you heard from somebody else.",
+      "when": "For when a colleague or friend uses a clever excuse you want to keep.",
+      "not_for": "Not for your own ideas, or one you told.",
+      "tags": [
+        "borrowed",
+        "heard a good",
+        "steal excuse",
+        "someone else's",
+        "they told me",
+        "clever one",
+        "copy it",
+        "note for later"
+      ]
+    }
+  }
+}

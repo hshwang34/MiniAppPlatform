@@ -1,0 +1,503 @@
+{
+ "types": {
+  "exam": {
+   "find": {
+    "does": "Looks up exams with date, room, start time, weight and grade.",
+    "when": "For when you wonder when or where an exam is, how much it counts, or how you did.",
+    "not_for": "Not for hand-in dates, or working out the grade you still need.",
+    "tags": [
+     "exam date",
+     "when is exam",
+     "which room",
+     "start time",
+     "my grade",
+     "results",
+     "how much counts",
+     "upcoming exams",
+     "test"
+    ]
+   },
+   "add": {
+    "does": "Saves a new exam with its date, room, time and weight.",
+    "when": "For when an exam has been announced or you have signed up for one.",
+    "not_for": "Not for assignment due dates, or practice exam scores.",
+    "tags": [
+     "new exam",
+     "add test",
+     "signed up",
+     "registered",
+     "exam announced",
+     "final",
+     "midterm",
+     "save date",
+     "room number"
+    ]
+   },
+   "change": {
+    "does": "Updates an exam's date, room, time, weight or grade.",
+    "when": "For when an exam has moved, details were wrong, or the real result has come out.",
+    "not_for": "Not for practice scores, or adding an exam not saved.",
+    "tags": [
+     "got my grade",
+     "result out",
+     "room changed",
+     "exam moved",
+     "new time",
+     "fix exam",
+     "update",
+     "enter mark",
+     "passed"
+    ]
+   },
+   "delete": {
+    "does": "Removes an exam from your list.",
+    "when": "For when you have withdrawn from an exam, it was cancelled, or it was saved twice.",
+    "not_for": "Not for removing a deadline or a topic.",
+    "tags": [
+     "delete exam",
+     "remove test",
+     "cancelled",
+     "withdrew",
+     "dropped course",
+     "deregistered",
+     "duplicate",
+     "erase exam"
+    ]
+   }
+  },
+  "session": {
+   "find": {
+    "does": "Looks up past study time by subject, topic, day and method.",
+    "when": "For when you wonder how much you have revised, what you covered, or how you studied it.",
+    "not_for": "Not for how well you know topics, or the plan ahead.",
+    "tags": [
+     "study time",
+     "how long studied",
+     "revision history",
+     "past sessions",
+     "hours spent",
+     "what covered",
+     "method used",
+     "show studying"
+    ]
+   },
+   "add": {
+    "does": "Records study time you did, with subject, topic and method.",
+    "when": "For when you have just been reading, doing exercises, using cards or working through old exams.",
+    "not_for": "Not for a practice exam score, or explaining a topic aloud.",
+    "tags": [
+     "studied",
+     "revised",
+     "log session",
+     "read chapter",
+     "did exercises",
+     "old exams",
+     "minutes",
+     "add study time",
+     "practised"
+    ]
+   },
+   "change": {
+    "does": "Corrects the subject, topic, minutes, day or method of study time.",
+    "when": "For when a logged revision sitting has wrong details or missing information.",
+    "not_for": "Not for logging new study time, or moving a topic's rung.",
+    "tags": [
+     "fix session",
+     "wrong minutes",
+     "wrong subject",
+     "edit study time",
+     "correct method",
+     "change day",
+     "update log",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a logged study session.",
+    "when": "For when study time was entered by mistake or counted twice.",
+    "not_for": "Not for removing a topic or an exam.",
+    "tags": [
+     "delete session",
+     "remove study time",
+     "logged twice",
+     "by mistake",
+     "erase log",
+     "undo entry",
+     "did not happen",
+     "wrong entry"
+    ]
+   }
+  },
+  "deadline": {
+   "find": {
+    "does": "Looks up study deadlines and whether they are done.",
+    "when": "For when you wonder what is due soon or which tasks for a subject remain open.",
+    "not_for": "Not for exam dates and rooms.",
+    "tags": [
+     "due dates",
+     "what is due",
+     "deadlines",
+     "assignment",
+     "homework",
+     "hand in",
+     "still open",
+     "upcoming",
+     "by subject"
+    ]
+   },
+   "add": {
+    "does": "Saves a new deadline for a task in a subject.",
+    "when": "For when you have been set an assignment, registration or hand-in with a due date.",
+    "not_for": "Not for saving an exam date.",
+    "tags": [
+     "new deadline",
+     "assignment due",
+     "homework",
+     "essay due",
+     "registration closes",
+     "project",
+     "remember date",
+     "add task"
+    ]
+   },
+   "change": {
+    "does": "Updates a deadline's date or details, or marks it done.",
+    "when": "For when you have handed something in, got an extension, or a detail was wrong.",
+    "not_for": "Not for adding a new task, or changing an exam date.",
+    "tags": [
+     "handed in",
+     "submitted",
+     "mark done",
+     "extension",
+     "postponed",
+     "change due date",
+     "fix deadline",
+     "finished assignment"
+    ]
+   },
+   "delete": {
+    "does": "Removes a study deadline.",
+    "when": "For when a task was cancelled, saved twice or no longer applies to you.",
+    "not_for": "Not for marking finished work as done, or removing an exam.",
+    "tags": [
+     "delete deadline",
+     "remove task",
+     "cancelled assignment",
+     "not required",
+     "duplicate",
+     "drop homework",
+     "erase",
+     "scrapped"
+    ]
+   }
+  },
+  "topic": {
+   "find": {
+    "does": "Looks up topics of a subject and the rung each one is on.",
+    "when": "For when you want the list of what to learn or how well you know a particular topic.",
+    "not_for": "Not for only the weakest topics, or past study time.",
+    "tags": [
+     "topics",
+     "what to learn",
+     "syllabus",
+     "how well known",
+     "rung",
+     "my ladder",
+     "subject overview",
+     "level",
+     "show topic"
+    ]
+   },
+   "add": {
+    "does": "Adds a new topic to a subject with its starting rung.",
+    "when": "For when the syllabus or a lecture has brought up something new you must learn.",
+    "not_for": "Not for making a question and answer card.",
+    "tags": [
+     "new topic",
+     "add topic",
+     "on syllabus",
+     "covered in lecture",
+     "must learn",
+     "chapter to revise",
+     "list it",
+     "starting rung"
+    ]
+   },
+   "change": {
+    "does": "Changes a topic's name, subject or rung directly.",
+    "when": "For when a topic is named wrongly, filed under another subject, or needs a specific level.",
+    "not_for": "Not for moving a single step because you learned or forgot it.",
+    "tags": [
+     "rename topic",
+     "set rung",
+     "move subject",
+     "edit topic",
+     "fix name",
+     "set level",
+     "correct topic",
+     "update"
+    ]
+   },
+   "delete": {
+    "does": "Removes a topic from the ladder.",
+    "when": "For when a topic is not on the exam after all, or was added twice.",
+    "not_for": "Not for moving a topic down because you forgot it.",
+    "tags": [
+     "delete topic",
+     "remove topic",
+     "not examined",
+     "dropped from syllabus",
+     "duplicate",
+     "erase",
+     "skip entirely",
+     "take off"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "rung_up": {
+   "does": "Moves a topic one step higher because you know it better.",
+   "when": "For when something has finally clicked or you answered it well.",
+   "not_for": "Not for a single learning card you knew.",
+   "tags": [
+    "one rung up",
+    "understand now",
+    "got it",
+    "improved",
+    "clicked",
+    "know better",
+    "move up",
+    "mastered more",
+    "level up"
+   ]
+  },
+  "rung_down": {
+   "does": "Moves a topic one step lower because you forgot part of it.",
+   "when": "For when you blanked, got muddled or found you understand less than you thought.",
+   "not_for": "Not for a single learning card you missed.",
+   "tags": [
+    "one rung down",
+    "forgot",
+    "shaky",
+    "confused again",
+    "move down",
+    "lost it",
+    "blanked",
+    "worse now",
+    "level down"
+   ]
+  },
+  "weakest_topics": {
+   "does": "Lists the topics you know least, on the lowest rungs.",
+   "when": "For when you wonder where your gaps are or what to revise first.",
+   "not_for": "Not for a day by day plan, or cards due.",
+   "tags": [
+    "weakest topics",
+    "gaps",
+    "what to revise",
+    "worst at",
+    "lowest rungs",
+    "need work",
+    "struggling",
+    "priority"
+   ]
+  },
+  "plan_until_exam": {
+   "does": "Spreads a subject's topics over the days left before its exam.",
+   "when": "For when you want a revision schedule that fits the remaining time and your daily hours.",
+   "not_for": "Not for looking up the exam date, or listing weak topics.",
+   "tags": [
+    "study plan",
+    "revision schedule",
+    "timetable",
+    "days left",
+    "hours a day",
+    "spread topics",
+    "what each day",
+    "prepare"
+   ]
+  },
+  "quiz": {
+   "does": "Asks you questions and answers on a topic to test yourself.",
+   "when": "For when you want to be tested to see what sticks before an exam.",
+   "not_for": "Not for cards due today, or recording a practice exam score.",
+   "tags": [
+    "quiz me",
+    "test me",
+    "ask questions",
+    "practice questions",
+    "check knowledge",
+    "question and answer",
+    "drill",
+    "examine me"
+   ]
+  },
+  "card": {
+   "does": "Creates a new learning card with a front and a back.",
+   "when": "For when you meet a definition, formula or word you want to memorise by repetition.",
+   "not_for": "Not for reviewing due cards, or silly memory sentences.",
+   "tags": [
+    "new card",
+    "make flashcard",
+    "front and back",
+    "memorise",
+    "definition",
+    "formula",
+    "vocabulary",
+    "add card"
+   ]
+  },
+  "cards_today": {
+   "does": "Lists the learning cards due for review today.",
+   "when": "For when you want to do your daily repetition or wonder how many cards wait.",
+   "not_for": "Not for making a new card, or a quiz on a topic.",
+   "tags": [
+    "cards due",
+    "flashcards today",
+    "review cards",
+    "repetition",
+    "daily cards",
+    "what is due",
+    "practise cards",
+    "my deck"
+   ]
+  },
+  "card_answered": {
+   "does": "Saves whether you knew a card, so missed ones return sooner.",
+   "when": "For when you have just answered a learning card, rightly or wrongly.",
+   "not_for": "Not for moving a whole topic up or down.",
+   "tags": [
+    "knew it",
+    "did not know",
+    "got card right",
+    "got card wrong",
+    "missed it",
+    "card answer",
+    "show again",
+    "correct"
+   ]
+  },
+  "grade_needed": {
+   "does": "Calculates the exam grade you need to reach your wanted final mark.",
+   "when": "For when you aim for a certain result and wonder what you must score, or can afford.",
+   "not_for": "Not for recording a grade received, or practice results.",
+   "tags": [
+    "grade needed",
+    "need to score",
+    "to pass",
+    "final mark",
+    "what grade",
+    "calculate",
+    "target grade",
+    "can I still"
+   ]
+  },
+  "mock": {
+   "does": "Records the points you got on a practice exam.",
+   "when": "For when you have just marked a trial paper and want to keep the score.",
+   "not_for": "Not for the real exam grade, or logging study minutes.",
+   "tags": [
+    "mock exam",
+    "practice score",
+    "trial paper",
+    "points",
+    "out of",
+    "sample exam",
+    "test run",
+    "how I scored"
+   ]
+  },
+  "exam_bag": {
+   "does": "Lists what to pack in your bag for an exam.",
+   "when": "For when you are packing the night before or wonder what you may need to bring.",
+   "not_for": "Not for the exam room and time.",
+   "tags": [
+    "exam bag",
+    "what to bring",
+    "pack",
+    "calculator",
+    "ID card",
+    "pens",
+    "allowed items",
+    "exam day"
+   ]
+  },
+  "memory_hook": {
+   "does": "Saves a silly sentence that helps you remember a fact.",
+   "when": "For when you have made up a funny phrase or rhyme to make something stick.",
+   "not_for": "Not for a question and answer card, or recalling a saved one.",
+   "tags": [
+    "memory hook",
+    "mnemonic",
+    "silly sentence",
+    "remember this",
+    "rhyme",
+    "trick",
+    "funny phrase",
+    "save hook"
+   ]
+  },
+  "recall_hook": {
+   "does": "Shows the silly sentence you invented for a fact.",
+   "when": "For when the fact escapes you and you want your old trick back.",
+   "not_for": "Not for inventing a new one.",
+   "tags": [
+    "recall mnemonic",
+    "what was trick",
+    "silly sentence",
+    "memory aid",
+    "how to remember",
+    "that rhyme",
+    "show hook",
+    "forgot phrase"
+   ]
+  },
+  "lucky_thing": {
+   "does": "Saves your lucky item for exams.",
+   "when": "For when you have picked a charm or ritual object to take along for luck.",
+   "not_for": "Not for the list of things required in the exam.",
+   "tags": [
+    "lucky charm",
+    "lucky item",
+    "good luck",
+    "mascot",
+    "lucky pen",
+    "lucky socks",
+    "superstition",
+    "talisman"
+   ]
+  },
+  "told_teddy": {
+   "does": "Records explaining a topic aloud to a toy or pet, and where you stuck.",
+   "when": "For when you practised teaching something to a silent listener and found a weak spot.",
+   "not_for": "Not for logging ordinary study time, or lowering a rung.",
+   "tags": [
+    "told teddy",
+    "explained aloud",
+    "taught my pet",
+    "rubber duck",
+    "got stuck at",
+    "talk it through",
+    "teach back",
+    "out loud"
+   ]
+  },
+  "panic_level": {
+   "does": "Saves how panicked you feel about an exam right now.",
+   "when": "For when nerves, dread or calm about an exam are on your mind.",
+   "not_for": "Not for how well you know a topic.",
+   "tags": [
+    "panic level",
+    "stressed",
+    "anxious",
+    "nervous",
+    "freaking out",
+    "worried",
+    "calm now",
+    "exam nerves",
+    "how scared"
+   ]
+  }
+ }
+}

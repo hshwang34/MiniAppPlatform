@@ -1,4 +1,4 @@
-"""Checks the files in `v1/` and `v2/` against the app definitions and the shape that `brief-v1.md` asks for."""
+"""Checks the files in `v1/` and `../described/` against the app definitions and the shape that `brief-v1.md` asks for."""
 
 import json
 import sys
@@ -54,11 +54,11 @@ def problems_v2(app: dataset.App, written: dict) -> list[str]:
 
 def main() -> None:
     bad = 0
-    for path in sorted((HERE / "v2").glob("*.json")):
+    for path in sorted((HERE.parent / "described").glob("*.json")):
         found = problems_v2(dataset.apps()[path.stem], json.loads(path.read_text()))
         bad += len(found)
         for line in found:
-            print(f"v2/{path.stem}: {line}")
+            print(f"described/{path.stem}: {line}")
     for path in sorted((HERE / "v1").glob("*.json")):
         found = problems(dataset.apps()[path.stem], json.loads(path.read_text()))
         bad += len(found)

@@ -1,0 +1,495 @@
+{
+  "types": {
+    "series": {
+      "find": {
+        "does": "Looks up comic and manga series you track, with publisher, volumes out and whether they continue.",
+        "when": "For when you wonder which series you follow, who publishes one, how long it is or whether it ended.",
+        "not_for": "Not for single comics you own, or finding gaps.",
+        "tags": [
+          "my series",
+          "manga list",
+          "which comics",
+          "publisher",
+          "how many volumes",
+          "still ongoing",
+          "is it finished",
+          "graphic novels",
+          "webcomics"
+        ]
+      },
+      "add": {
+        "does": "Saves a new comic or manga series with its kind, publisher and volumes out.",
+        "when": "For when you discover or start collecting or following a series.",
+        "not_for": "Not for adding one bought issue, or the shop set aside list.",
+        "tags": [
+          "new series",
+          "start collecting",
+          "new manga",
+          "superhero title",
+          "follow comic",
+          "add series",
+          "webcomic",
+          "publisher"
+        ]
+      },
+      "change": {
+        "does": "Updates a series, such as how many volumes are out or whether it still continues.",
+        "when": "For when a series ended, got more volumes, or has a wrong detail saved.",
+        "not_for": "Not for noting a new artist or a release date.",
+        "tags": [
+          "series ended",
+          "more volumes out",
+          "cancelled",
+          "update series",
+          "fix publisher",
+          "wrong kind",
+          "now ongoing",
+          "edit series"
+        ]
+      },
+      "delete": {
+        "does": "Removes a comic series from your records.",
+        "when": "For when a series was added by mistake or twice, or you no longer want to track it.",
+        "not_for": "Not for removing or selling single comics.",
+        "tags": [
+          "delete series",
+          "remove series",
+          "stop tracking",
+          "added by mistake",
+          "duplicate series",
+          "erase title",
+          "drop it entirely",
+          "clear out"
+        ]
+      }
+    },
+    "comic": {
+      "find": {
+        "does": "Looks up comics you own, with condition, price paid, box and whether signed.",
+        "when": "For when you wonder whether you already have an issue, where it is stored or what it cost.",
+        "not_for": "Not for missing numbers, doubles or the collection's total.",
+        "tags": [
+          "do I own",
+          "do I have",
+          "which box",
+          "where is it",
+          "condition",
+          "what I paid",
+          "signed copies",
+          "my collection",
+          "issue number"
+        ]
+      },
+      "add": {
+        "does": "Saves a comic you now own, with number, condition, price, box and signature.",
+        "when": "For when you have bought, been given or found a comic or volume for your collection.",
+        "not_for": "Not for collecting issues set aside at the shop.",
+        "tags": [
+          "bought comic",
+          "new issue",
+          "got a volume",
+          "add to collection",
+          "signed copy",
+          "second hand",
+          "flea market",
+          "paid for",
+          "gift"
+        ]
+      },
+      "change": {
+        "does": "Updates a comic you own, such as its condition, box, price or signature.",
+        "when": "For when a comic got damaged or signed, was moved, or has a wrong detail saved.",
+        "not_for": "Not for moving a whole run between boxes, or selling.",
+        "tags": [
+          "got signed",
+          "got damaged",
+          "torn",
+          "coffee stain",
+          "change condition",
+          "fix price",
+          "wrong box",
+          "edit comic"
+        ]
+      },
+      "delete": {
+        "does": "Removes a comic from your collection without recording a sale.",
+        "when": "For when a comic was lost, thrown out, given away or entered by mistake.",
+        "not_for": "Not for a sale where you want the money recorded.",
+        "tags": [
+          "delete comic",
+          "lost it",
+          "gave it away",
+          "thrown out",
+          "entered by mistake",
+          "duplicate entry",
+          "remove issue",
+          "don't have it"
+        ]
+      }
+    },
+    "reading": {
+      "find": {
+        "does": "Shows your past comic reading sessions, with day, title, time and volumes.",
+        "when": "For when you wonder what comics you read lately, how much, or when you last did.",
+        "not_for": "Not for which volume comes next, or ordinary book reading.",
+        "tags": [
+          "reading history",
+          "what I read",
+          "how many volumes",
+          "reading time",
+          "last read",
+          "comics lately",
+          "manga read",
+          "sessions"
+        ]
+      },
+      "add": {
+        "does": "Logs a sitting of reading comics or manga, with time and volumes read.",
+        "when": "For when you have just read some comics or manga and want it counted.",
+        "not_for": "Not for adding a comic to your collection.",
+        "tags": [
+          "I read",
+          "just read",
+          "log reading",
+          "finished volume",
+          "read manga",
+          "binge read",
+          "minutes reading",
+          "chapters today"
+        ]
+      },
+      "change": {
+        "does": "Corrects a logged comic reading session.",
+        "when": "For when a reading entry has the wrong title, day, time or number of volumes.",
+        "not_for": "Not for changing a comic's condition or storage.",
+        "tags": [
+          "fix session",
+          "wrong volumes",
+          "wrong minutes",
+          "edit log",
+          "correct reading",
+          "wrong day",
+          "wrong title",
+          "amend"
+        ]
+      },
+      "delete": {
+        "does": "Removes a logged comic reading session.",
+        "when": "For when a reading entry was logged twice or by mistake.",
+        "not_for": "Not for removing the comic from your collection.",
+        "tags": [
+          "delete session",
+          "undo log",
+          "logged twice",
+          "remove reading",
+          "did not read",
+          "erase entry",
+          "wrong log",
+          "scrap session"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "missing_numbers": {
+      "does": "Lists the numbers you are missing from a series you collect.",
+      "when": "For when you are at a shop or market and want to know which issues would fill your collection.",
+      "not_for": "Not for comics waiting at the shop, or future releases.",
+      "tags": [
+        "gaps",
+        "missing issues",
+        "which don't have",
+        "fill the run",
+        "complete set",
+        "still need",
+        "holes",
+        "wanted numbers"
+      ]
+    },
+    "next_volume": {
+      "does": "Tells which volume of a series you should read next.",
+      "when": "For when you want to carry on a series and forgot how far you got.",
+      "not_for": "Not for which volume is published next, or crossover order.",
+      "tags": [
+        "next volume",
+        "read next",
+        "where was I",
+        "which number",
+        "continue series",
+        "how far",
+        "carry on",
+        "up to"
+      ]
+    },
+    "pull_list": {
+      "does": "Puts a series on your list for the comic shop to set aside, without telling the shop.",
+      "when": "For when you want every new issue of a series held for you from now on.",
+      "not_for": "Not for listing issues ready to fetch, or marking them collected.",
+      "tags": [
+        "pull list",
+        "set aside",
+        "reserve",
+        "hold for me",
+        "standing order",
+        "comic shop",
+        "save every issue",
+        "subscribe at shop"
+      ]
+    },
+    "picked_up": {
+      "does": "Marks issues set aside for you as fetched from the shop.",
+      "when": "For when you have just collected your waiting comics from the comic shop.",
+      "not_for": "Not for comics bought elsewhere, or adding to the pull list.",
+      "tags": [
+        "picked up",
+        "got them",
+        "collected issues",
+        "fetched",
+        "from the shop",
+        "weekly haul",
+        "grabbed my comics",
+        "took them home"
+      ]
+    },
+    "waiting_at_shop": {
+      "does": "Lists released issues that you have not fetched yet.",
+      "when": "For when you are passing the comic shop or wonder what is waiting for you.",
+      "not_for": "Not for future releases or gaps in older numbers.",
+      "tags": [
+        "waiting at shop",
+        "not collected",
+        "ready to fetch",
+        "what's in",
+        "on hold",
+        "new issues out",
+        "shop visit",
+        "to pick up"
+      ]
+    },
+    "release_day": {
+      "does": "Saves the day the next volume of a series comes out.",
+      "when": "For when you learn or hear announced when a new volume will be published.",
+      "not_for": "Not for listing upcoming releases.",
+      "tags": [
+        "release date",
+        "comes out on",
+        "announced",
+        "publication day",
+        "next volume due",
+        "launch date",
+        "save date",
+        "delayed to"
+      ]
+    },
+    "coming_out": {
+      "does": "Lists the volumes being published in the coming weeks.",
+      "when": "For when you want to know what new releases to expect or budget for.",
+      "not_for": "Not for saving a release date, or issues already waiting.",
+      "tags": [
+        "coming out",
+        "upcoming releases",
+        "new soon",
+        "next weeks",
+        "what's due out",
+        "release calendar",
+        "expecting",
+        "this month"
+      ]
+    },
+    "best_panel": {
+      "does": "Saves a standout panel or page from a comic and why it wowed you.",
+      "when": "For when a drawing, spread or scene in a comic amazes you and you want to find it again.",
+      "not_for": "Not for drawn noises, or podcast moments.",
+      "tags": [
+        "best panel",
+        "amazing page",
+        "splash page",
+        "beautiful art",
+        "wow moment",
+        "favourite drawing",
+        "that spread",
+        "save page"
+      ]
+    },
+    "new_artist": {
+      "does": "Notes from which number a new artist draws a series and whether it improved.",
+      "when": "For when the drawing style changes because somebody else has taken over a series.",
+      "not_for": "Not for praising one panel.",
+      "tags": [
+        "new artist",
+        "art changed",
+        "someone else draws",
+        "different style",
+        "took over",
+        "artist switch",
+        "better art",
+        "worse art"
+      ]
+    },
+    "set_reading_order": {
+      "does": "Saves the order in which to read the volumes of a crossover.",
+      "when": "For when you work out or are told how to read an event spread over several series.",
+      "not_for": "Not for viewing a saved order.",
+      "tags": [
+        "set reading order",
+        "crossover",
+        "event order",
+        "which comes first",
+        "save order",
+        "tie ins",
+        "sequence",
+        "read in order"
+      ]
+    },
+    "reading_order": {
+      "does": "Shows the saved reading order for a crossover.",
+      "when": "For when you are about to read a big event and want to know what comes after what.",
+      "not_for": "Not for saving an order, or the next volume of one series.",
+      "tags": [
+        "show reading order",
+        "crossover order",
+        "what comes first",
+        "event guide",
+        "after this one",
+        "sequence",
+        "tie ins",
+        "which order"
+      ]
+    },
+    "sleeve": {
+      "does": "Marks a comic as packed in a plastic sleeve with a backing board.",
+      "when": "For when you have just protected a comic for safe storage.",
+      "not_for": "Not for moving it between boxes, or changing its condition.",
+      "tags": [
+        "bagged",
+        "boarded",
+        "sleeve",
+        "plastic bag",
+        "backing board",
+        "protected it",
+        "wrapped up",
+        "archival"
+      ]
+    },
+    "move_box": {
+      "does": "Moves a run of a series' numbers into another box.",
+      "when": "For when you reorganise storage and shift several issues at once.",
+      "not_for": "Not for correcting one comic's details.",
+      "tags": [
+        "move to box",
+        "reorganise",
+        "shift issues",
+        "storage",
+        "sorted boxes",
+        "new box",
+        "rearrange",
+        "whole run"
+      ]
+    },
+    "sell_pile": {
+      "does": "Marks a comic as for sale with your asking price.",
+      "when": "For when you decide you can part with a comic but have not sold it yet.",
+      "not_for": "Not for recording a completed sale.",
+      "tags": [
+        "sell pile",
+        "can go",
+        "want to sell",
+        "for sale",
+        "asking price",
+        "get rid of",
+        "part with",
+        "list it"
+      ]
+    },
+    "sold": {
+      "does": "Takes a sold comic out of the collection and saves the money received.",
+      "when": "For when a comic has actually been bought by someone and you got paid.",
+      "not_for": "Not for merely offering it for sale, or giving it away.",
+      "tags": [
+        "sold it",
+        "sale done",
+        "got paid",
+        "someone bought",
+        "sold for",
+        "earned",
+        "sold comic",
+        "proceeds"
+      ]
+    },
+    "doubles": {
+      "does": "Lists the comics you own twice.",
+      "when": "For when you want spare copies to trade, sell or give away.",
+      "not_for": "Not for checking one issue, or missing numbers.",
+      "tags": [
+        "doubles",
+        "duplicates",
+        "owned twice",
+        "spare copies",
+        "extras",
+        "bought again",
+        "swap pile",
+        "two copies"
+      ]
+    },
+    "sound_word": {
+      "does": "Collects a drawn sound effect and the series where you saw it.",
+      "when": "For when you spot a loud or silly onomatopoeia on a page and want to keep it.",
+      "not_for": "Not for recalling a random one, or saving artwork.",
+      "tags": [
+        "sound effect",
+        "onomatopoeia",
+        "drawn noise",
+        "kapow",
+        "boom word",
+        "spotted word",
+        "collect sound",
+        "funny noise"
+      ]
+    },
+    "random_sound": {
+      "does": "Gives a random sound word from your collection.",
+      "when": "For when you want a laugh or are curious to hear one of the noises you gathered.",
+      "not_for": "Not for adding a new sound word.",
+      "tags": [
+        "random sound",
+        "surprise me",
+        "give a boom",
+        "any noise",
+        "one for fun",
+        "sound collection",
+        "pick a word",
+        "make me laugh"
+      ]
+    },
+    "died_again": {
+      "does": "Counts one more death for a comic character who will surely come back.",
+      "when": "For when a character is killed off in a story yet again.",
+      "not_for": "Not for noting who characters are in a book.",
+      "tags": [
+        "died again",
+        "killed off",
+        "death count",
+        "they'll be back",
+        "resurrected",
+        "character death",
+        "another funeral",
+        "tally deaths"
+      ]
+    },
+    "worth": {
+      "does": "Totals up what your comic collection is worth.",
+      "when": "For when you wonder what all your comics add up to, perhaps for insurance or selling.",
+      "not_for": "Not for one comic's price, or recording a sale.",
+      "tags": [
+        "collection worth",
+        "total value",
+        "how much altogether",
+        "add it up",
+        "insurance",
+        "money in comics",
+        "grand total",
+        "valuation"
+      ]
+    }
+  }
+}

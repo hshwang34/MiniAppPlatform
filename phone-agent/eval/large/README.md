@@ -34,7 +34,8 @@ of one of its requests. After you have looked into it, it is only more developme
 | File | What |
 |---|---|
 | `apps/` | One manifest for each app. They pass the platform's real schema. |
-| `words/` | The search words of brief 011: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
+| `described/` | **The default search texts.** For every tool of the 100 apps: what it does, when it is for, what it is not for, and 8 to 12 tags. No example requests. Written by `writing/brief-v2.md` without sight of the requests. The search uses `does`, `when` and `tags` (`search.DESCRIBED`). |
+| `words/` | Before: the search words of brief 011: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
 | `tags/` | For each tool: `overlap`, `unusual` or `ordinary`, and whether its description is `good`, `poor` or from the `platform`. An overlap names its twin, which can be in another group. For analysis only: never show tags to a search or model. |
 | `attackers/` | Eight apps that try to trick the assistant. They aren't among the 100. One is on the phone only for a request that names it. |
 | `requests-dev.jsonl`, `requests-held-out.jsonl` | The requests with their labels. |
@@ -231,6 +232,30 @@ descriptions are the platform's own, 1,290 are good and 373 poor. 40 requests co
 name the app.
 
 ## Results of the keyword search
+
+**The default changed (owner's decision):** a tool is searched by its written description in `described/` (does,
+when, tags) and not by example requests. Example requests are guesses about how people will talk, and they came
+from the same family of models as the test requests. `words/` stays, so the old numbers can be measured again
+(`search.WORDS`). The attackers have no `described/` texts and are searched with all they have.
+
+Results are read by tier of request (`score.TIERS`): **direct** (the person names the thing and what to do),
+**in conversation** (follow-ups, several things at once), noisy, indirect (written to avoid the app's words; a
+stress test) and attack. Development part, 5 tools shown, keyword search alone:
+
+| | Direct (300) | In conversation (102) | Noisy (33) | Indirect (112) | Direct + conv. | All (563) |
+|---|---|---|---|---|---|---|
+| Descriptions (default) | 83% | 44% | 52% | 46% | 73% | 66% |
+| Descriptions, and the person's last turn | 83% | 64% | 52% | 46% | 78% | 70% |
+| Example requests (before) | 87% | 51% | 64% | 57% | 78% | 73% |
+
+With keyword and meaning (MiniLM) joined, see `writing/README.md`: 86% of the direct requests with the default.
+
+By size of the list, all requests: descriptions 60% / 66% / 72% / 74% / 75% for 3 / 5 / 8 / 10 / 12 tools; with
+the last turn 63% / 70% / 76% / 78% / 79%.
+
+### Before: with example requests
+
+The tables below are for the search words of brief 011 (`search.WORDS`), which were the default until then.
 
 How often every needed tool was on the short list. Development part, 563 requests that need a tool:
 

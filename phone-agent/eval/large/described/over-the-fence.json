@@ -1,0 +1,497 @@
+{
+ "types": {
+  "neighbour": {
+   "find": {
+    "does": "Looks up a neighbour's house, pets and how long you have been neighbours.",
+    "when": "For when you wonder who lives in a house, what a neighbour's pet is, or when they moved in.",
+    "not_for": "Not for favours owed, visits or parcels held for them.",
+    "tags": [
+     "who lives there",
+     "look up neighbour",
+     "their house",
+     "house number",
+     "their pet",
+     "next door",
+     "moved in when",
+     "neighbour details"
+    ]
+   },
+   "add": {
+    "does": "Adds a new neighbour with their house, pets and since when.",
+    "when": "For when someone has moved in nearby or you have just learned who a neighbour is.",
+    "not_for": "Not for recording a visit from them, or their spare key.",
+    "tags": [
+     "new neighbour",
+     "moved in",
+     "add neighbour",
+     "next door now",
+     "met the neighbours",
+     "upstairs",
+     "across the road",
+     "save neighbour"
+    ]
+   },
+   "change": {
+    "does": "Updates a neighbour's name, house, pets or the date they moved in.",
+    "when": "For when a neighbour gets a pet, changes flat, or a saved detail is wrong.",
+    "not_for": "Not for noting that they are away for a while.",
+    "tags": [
+     "update neighbour",
+     "edit details",
+     "got a dog",
+     "new cat",
+     "changed flat",
+     "wrong house",
+     "fix name",
+     "correct date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a neighbour from your list.",
+    "when": "For when a neighbour has moved away for good or was added by mistake.",
+    "not_for": "Not for a neighbour who is only away temporarily.",
+    "tags": [
+     "remove neighbour",
+     "delete neighbour",
+     "moved away",
+     "moved out",
+     "no longer neighbours",
+     "added by mistake",
+     "duplicate",
+     "erase them"
+    ]
+   }
+  },
+  "favour": {
+   "find": {
+    "does": "Shows past favours between you and neighbours, both given and received.",
+    "when": "For when you wonder who helped with what, or look back at favours with someone.",
+    "not_for": "Not for just the overall verdict of who owes whom.",
+    "tags": [
+     "past favours",
+     "favour history",
+     "who helped",
+     "what did they",
+     "what I did",
+     "list favours",
+     "helped me before",
+     "look back"
+    ]
+   },
+   "add": {
+    "does": "Records a favour, whether you helped a neighbour or they helped you.",
+    "when": "For when you have just lent a hand to a neighbour, or one has helped you out.",
+    "not_for": "Not for food passed over the fence, parcels taken in, or house sitting.",
+    "tags": [
+     "did a favour",
+     "helped them",
+     "they helped me",
+     "gave a hand",
+     "lent ladder",
+     "carried furniture",
+     "fixed something",
+     "log favour"
+    ]
+   },
+   "change": {
+    "does": "Corrects a recorded favour, such as who, what, when or who helped whom.",
+    "when": "For when a favour was noted wrongly or the direction is the wrong way round.",
+    "not_for": "Not for recording another favour, or asking who is in debt.",
+    "tags": [
+     "edit favour",
+     "fix favour",
+     "wrong way round",
+     "wrong person",
+     "wrong day",
+     "correct entry",
+     "update favour",
+     "other direction"
+    ]
+   },
+   "delete": {
+    "does": "Removes a recorded favour.",
+    "when": "For when a favour was logged by mistake, logged twice, or never happened.",
+    "not_for": "Not for repaying a favour, which is recorded as a new one.",
+    "tags": [
+     "delete favour",
+     "remove favour",
+     "logged by mistake",
+     "duplicate favour",
+     "never happened",
+     "undo entry",
+     "erase favour",
+     "strike it off"
+    ]
+   }
+  },
+  "visit": {
+   "find": {
+    "does": "Shows past visits from neighbours, with the reason and what they brought.",
+    "when": "For when you wonder when a neighbour last came round, why, or what they brought.",
+    "not_for": "Not for parcel collections still pending, or favour history.",
+    "tags": [
+     "who came round",
+     "past visits",
+     "when did they",
+     "last visit",
+     "why they came",
+     "what they brought",
+     "visit history",
+     "dropped by"
+    ]
+   },
+   "add": {
+    "does": "Records a neighbour's visit, with the day, reason and anything they brought.",
+    "when": "For when a neighbour has rung your bell, dropped in or come over.",
+    "not_for": "Not for a parcel you took in, or a noise complaint without a visit.",
+    "tags": [
+     "came over",
+     "dropped by",
+     "rang the bell",
+     "knocked",
+     "popped in",
+     "brought something",
+     "had a visitor",
+     "log visit"
+    ]
+   },
+   "change": {
+    "does": "Corrects a recorded visit, such as its day, reason or what was brought.",
+    "when": "For when a visit was noted wrongly or you want to add a missing detail.",
+    "not_for": "Not for recording a new visit.",
+    "tags": [
+     "edit visit",
+     "fix visit",
+     "wrong day",
+     "change reason",
+     "also brought",
+     "correct visitor",
+     "update entry",
+     "add detail"
+    ]
+   },
+   "delete": {
+    "does": "Removes a recorded visit.",
+    "when": "For when a visit was logged by mistake, logged twice, or did not happen.",
+    "not_for": "Not for removing the neighbour from your list.",
+    "tags": [
+     "delete visit",
+     "remove visit",
+     "logged by mistake",
+     "duplicate visit",
+     "never came",
+     "undo visit",
+     "erase entry",
+     "scrap visit"
+    ]
+   }
+  },
+  "parcel": {
+   "find": {
+    "does": "Looks up a parcel taken in, showing whom it is for, sender, size and day.",
+    "when": "For when you wonder whether a certain delivery is with you, how big it was or when it arrived.",
+    "not_for": "Not for listing everything still waiting to be collected.",
+    "tags": [
+     "find parcel",
+     "their package",
+     "who sent it",
+     "when delivered",
+     "parcel size",
+     "delivery details",
+     "did I take",
+     "check parcel"
+    ]
+   },
+   "add": {
+    "does": "Records a parcel you took in for a neighbour, with sender, size and day.",
+    "when": "For when a courier has left a package with you for someone nearby.",
+    "not_for": "Not for marking a parcel as collected.",
+    "tags": [
+     "took in parcel",
+     "accepted delivery",
+     "package arrived",
+     "courier left",
+     "signed for",
+     "holding parcel",
+     "for next door",
+     "new parcel"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved parcel's recipient, sender, size or day.",
+    "when": "For when the details of a parcel you hold were entered wrongly.",
+    "not_for": "Not for handing the parcel over to its owner.",
+    "tags": [
+     "edit parcel",
+     "fix parcel",
+     "wrong recipient",
+     "wrong size",
+     "wrong sender",
+     "correct delivery",
+     "update parcel",
+     "actually for"
+    ]
+   },
+   "delete": {
+    "does": "Removes a parcel record altogether.",
+    "when": "For when a parcel was logged by mistake or entered twice.",
+    "not_for": "Not for a parcel that has been collected and should be marked handed over.",
+    "tags": [
+     "delete parcel",
+     "remove record",
+     "logged by mistake",
+     "duplicate parcel",
+     "never arrived",
+     "undo parcel",
+     "erase entry",
+     "wrong log"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "favour_balance": {
+   "does": "Says whether you owe a neighbour a favour or they owe you one.",
+   "when": "For when you hesitate to ask a neighbour for help, or wonder whose turn it is.",
+   "not_for": "Not for listing each favour, or recording a new one.",
+   "tags": [
+    "who owes whom",
+    "favour balance",
+    "do I owe",
+    "they owe me",
+    "are we even",
+    "whose turn",
+    "in their debt",
+    "can I ask"
+   ]
+  },
+  "parcel_gone": {
+   "does": "Marks a neighbour's parcel as handed over.",
+   "when": "For when a neighbour has collected their package or you have delivered it to them.",
+   "not_for": "Not for taking in a new parcel, or deleting a wrong entry.",
+   "tags": [
+    "parcel collected",
+    "picked up",
+    "handed over",
+    "gave them package",
+    "delivered it",
+    "they fetched it",
+    "parcel gone",
+    "dropped it round"
+   ]
+  },
+  "parcels_here": {
+   "does": "Lists the parcels neighbours still have to collect from you.",
+   "when": "For when you wonder what packages are piling up at your place or whom to tell.",
+   "not_for": "Not for details of one parcel, or recording a handover.",
+   "tags": [
+    "waiting parcels",
+    "still here",
+    "uncollected",
+    "packages at mine",
+    "who hasn't collected",
+    "pending parcels",
+    "any parcels",
+    "hallway pile"
+   ]
+  },
+  "their_key": {
+   "does": "Saves that you keep a neighbour's key and which hook it hangs on.",
+   "when": "For when a neighbour gives you their spare key, or you move it to another hook.",
+   "not_for": "Not for who holds your own spare keys, or house sitting dates.",
+   "tags": [
+    "their key",
+    "got a key",
+    "keeping their key",
+    "which hook",
+    "key holder",
+    "spare from neighbour",
+    "hung up key",
+    "save key"
+   ]
+  },
+  "my_keys": {
+   "does": "Shows who has your spare keys.",
+   "when": "For when you are locked out or wonder which neighbour has a key to your home.",
+   "not_for": "Not for the neighbours' keys that you keep.",
+   "tags": [
+    "my spare key",
+    "who has key",
+    "locked out",
+    "my keys",
+    "key to mine",
+    "gave key to",
+    "can let me",
+    "lost my keys"
+   ]
+  },
+  "house_watch": {
+   "does": "Saves that a neighbour is away, for how long, and what you look after.",
+   "when": "For when a neighbour asks you to mind their post, plants or pets while they travel.",
+   "not_for": "Not for seeing today's chores next door, or keeping their key.",
+   "tags": [
+    "going on holiday",
+    "they're away",
+    "watch their house",
+    "water plants",
+    "feed the cat",
+    "collect post",
+    "house sitting",
+    "look after"
+   ]
+  },
+  "next_door_today": {
+   "does": "Lists today's chores for neighbours who are away.",
+   "when": "For when you wonder whether you need to feed, water or collect anything next door today.",
+   "not_for": "Not for setting up a new house watch.",
+   "tags": [
+    "chores today",
+    "next door today",
+    "feed cat today",
+    "water plants today",
+    "what to do",
+    "today's tasks",
+    "their post today",
+    "forgot anything"
+   ]
+  },
+  "noise": {
+   "does": "Records noise from a neighbour, such as music, drilling, barking, a party or footsteps, with the time.",
+   "when": "For when a neighbour is being loud right now or was, and you want it on record.",
+   "not_for": "Not for writing the report to the landlord, or setting quiet hours.",
+   "tags": [
+    "so loud",
+    "loud music",
+    "drilling",
+    "dog barking",
+    "stomping",
+    "party noise",
+    "can't sleep",
+    "log noise",
+    "at it again"
+   ]
+  },
+  "noise_report": {
+   "does": "Writes a dated list of one neighbour's noise for the landlord, without sending it.",
+   "when": "For when the disturbance keeps happening and you want evidence to complain with.",
+   "not_for": "Not for logging a single new noise, or sending the complaint.",
+   "tags": [
+    "noise report",
+    "complain to landlord",
+    "evidence",
+    "noise log",
+    "list of incidents",
+    "write complaint",
+    "keeps being loud",
+    "summary for landlord"
+   ]
+  },
+  "quiet_hours": {
+   "does": "Saves the hours when the building must be quiet.",
+   "when": "For when you learn or need to correct the house rule about quiet times.",
+   "not_for": "Not for logging a particular noise.",
+   "tags": [
+    "quiet hours",
+    "house rules",
+    "quiet time",
+    "night rest",
+    "silence from",
+    "no noise after",
+    "building rule",
+    "set hours"
+   ]
+  },
+  "street_party": {
+   "does": "Saves who brings what to the street party.",
+   "when": "For when a neighbour offers food, drinks or equipment for the shared street party.",
+   "not_for": "Not for food handed over the fence on an ordinary day.",
+   "tags": [
+    "street party",
+    "block party",
+    "who brings what",
+    "bringing salad",
+    "bringing drinks",
+    "sign up",
+    "potluck",
+    "party list"
+   ]
+  },
+  "treaty": {
+   "does": "Saves an agreement with a neighbour about a hedge, fence or tree.",
+   "when": "For when you have just settled who trims, pays, builds or cuts something along the boundary.",
+   "not_for": "Not for looking up earlier agreements, or recording ordinary favours.",
+   "tags": [
+    "we agreed",
+    "hedge deal",
+    "fence agreement",
+    "tree branches",
+    "boundary",
+    "who trims",
+    "share the cost",
+    "new agreement",
+    "settled it"
+   ]
+  },
+  "treaties": {
+   "does": "Lists the agreements made about hedges, fences and trees.",
+   "when": "For when you wonder what was agreed about the boundary, or a dispute comes up again.",
+   "not_for": "Not for recording a new agreement.",
+   "tags": [
+    "what we agreed",
+    "past agreements",
+    "hedge rules",
+    "fence deal",
+    "tree agreement",
+    "check the deal",
+    "boundary history",
+    "all treaties"
+   ]
+  },
+  "passed_over": {
+   "does": "Records food given to or received from a neighbour, and in which dish.",
+   "when": "For when you have handed a neighbour something to eat, or they have given you some.",
+   "not_for": "Not for returning the dish afterwards, or street party contributions.",
+   "tags": [
+    "gave them food",
+    "they brought food",
+    "cake next door",
+    "soup",
+    "leftovers",
+    "over the fence",
+    "shared vegetables",
+    "in their dish"
+   ]
+  },
+  "dish_back": {
+   "does": "Marks a borrowed dish as returned, and what it was filled with.",
+   "when": "For when a dish or container goes back to whoever it belongs to, between you and a neighbour.",
+   "not_for": "Not for recording food first arriving or leaving.",
+   "tags": [
+    "returned dish",
+    "gave back bowl",
+    "plate back",
+    "container returned",
+    "filled with",
+    "not empty",
+    "dish returned",
+    "box back"
+   ]
+  },
+  "curtain_news": {
+   "does": "Saves a piece of street gossip and whether it was seen, heard or invented.",
+   "when": "For when you have noticed or heard something juicy about goings-on in the street.",
+   "not_for": "Not for recording noise complaints or visits to you.",
+   "tags": [
+    "gossip",
+    "rumour",
+    "did you hear",
+    "saw through window",
+    "apparently",
+    "street news",
+    "nosy",
+    "hearsay",
+    "curtain twitching"
+   ]
+  }
+ }
+}

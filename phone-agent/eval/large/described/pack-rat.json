@@ -1,0 +1,511 @@
+{
+ "types": {
+  "item": {
+   "find": {
+    "does": "Looks up the things on a trip's packing list, with how many, which bag and whether packed.",
+    "when": "For when you wonder whether something is on the list, how many you are taking, or which bag holds it.",
+    "not_for": "Not for listing only what is still unpacked, or for places you hid valuables.",
+    "tags": [
+     "packing list",
+     "find item",
+     "which bag",
+     "how many",
+     "taking it",
+     "check list",
+     "is it packed",
+     "look up",
+     "belongings"
+    ]
+   },
+   "add": {
+    "does": "Puts a new thing on a trip's packing list, with how many and which bag.",
+    "when": "For when you remember something you must take on a trip, or want one more thing on the list.",
+    "not_for": "Not for ticking off a listed thing, or saving something you already left at home.",
+    "tags": [
+     "add item",
+     "packing list",
+     "remember to take",
+     "need to bring",
+     "put on list",
+     "take along",
+     "new item",
+     "last minute"
+    ]
+   },
+   "change": {
+    "does": "Edits a listed packing item, such as its number, its bag or the last minute mark.",
+    "when": "For when plans shift and you want more or fewer of something, another bag for it, or to correct it.",
+    "not_for": "Not for simply ticking something as packed, or marking it as worn on you.",
+    "tags": [
+     "change item",
+     "move bag",
+     "different bag",
+     "how many",
+     "take more",
+     "take fewer",
+     "rename item",
+     "edit list",
+     "unpack it",
+     "last minute"
+    ]
+   },
+   "delete": {
+    "does": "Removes a thing from a trip's packing list.",
+    "when": "For when you decide not to take something after all, or it was listed twice or by mistake.",
+    "not_for": "Not for noting that something went along unused, or removing a whole bag or template.",
+    "tags": [
+     "remove item",
+     "delete item",
+     "not taking it",
+     "cross off",
+     "drop it",
+     "take off list",
+     "duplicate item",
+     "scrap item"
+    ]
+   }
+  },
+  "bag": {
+   "find": {
+    "does": "Looks up your saved bags with their size, empty weight, colour and whether cabin size.",
+    "when": "For when you wonder which bags you own, how big one is, or whether it may go in the cabin.",
+    "not_for": "Not for finding things inside a bag, or writing a lost luggage description.",
+    "tags": [
+     "my bags",
+     "suitcase",
+     "backpack",
+     "how big",
+     "litres",
+     "cabin size",
+     "hand luggage",
+     "empty weight",
+     "bag colour",
+     "which bag"
+    ]
+   },
+   "add": {
+    "does": "Saves a new bag with its size, empty weight, colour and cabin fit.",
+    "when": "For when you have bought or borrowed a suitcase or backpack, or want to start keeping track of one.",
+    "not_for": "Not for putting things on the packing list, or saving what a packed bag weighs.",
+    "tags": [
+     "new bag",
+     "new suitcase",
+     "new backpack",
+     "bought luggage",
+     "add bag",
+     "save bag",
+     "litres",
+     "cabin bag",
+     "holdall"
+    ]
+   },
+   "change": {
+    "does": "Corrects the saved details of a bag, such as size, empty weight, colour or name.",
+    "when": "For when a bag's details are wrong or out of date, or you want to call it something else.",
+    "not_for": "Not for saving a packed weight, or keeping room free for souvenirs.",
+    "tags": [
+     "edit bag",
+     "rename bag",
+     "correct size",
+     "empty weight",
+     "bag colour",
+     "cabin size",
+     "update suitcase",
+     "fix bag"
+    ]
+   },
+   "delete": {
+    "does": "Removes a bag from your saved bags.",
+    "when": "For when a suitcase or backpack is broken, lost for good, given away or saved by mistake.",
+    "not_for": "Not for taking a thing off the packing list, or describing a bag lost at the airport.",
+    "tags": [
+     "delete bag",
+     "remove suitcase",
+     "broken suitcase",
+     "threw out bag",
+     "gave away backpack",
+     "sold luggage",
+     "old bag",
+     "get rid of"
+    ]
+   }
+  },
+  "template": {
+   "find": {
+    "does": "Looks up your saved packing list templates, their items and how many nights they suit.",
+    "when": "For when you wonder which ready-made lists you have, or what one of them contains.",
+    "not_for": "Not for making a trip's list from a template, or working out clothes for some nights.",
+    "tags": [
+     "list templates",
+     "saved lists",
+     "standard list",
+     "usual list",
+     "show template",
+     "which templates",
+     "ready made list",
+     "what is included"
+    ]
+   },
+   "add": {
+    "does": "Saves a reusable packing list template with its items and number of nights.",
+    "when": "For when you want to keep a list that works well, to use again for a similar kind of trip.",
+    "not_for": "Not for making the list of a particular trip, or adding one thing to a trip.",
+    "tags": [
+     "new template",
+     "save list",
+     "reusable list",
+     "standard list",
+     "create template",
+     "usual things",
+     "keep for later",
+     "master list"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved template's items, name or number of nights.",
+    "when": "For when your usual list is missing something, holds things you never need, or suits a different trip length.",
+    "not_for": "Not for changing the list of one particular trip.",
+    "tags": [
+     "edit template",
+     "update standard list",
+     "change usual list",
+     "add to template",
+     "remove from template",
+     "rename template",
+     "improve list",
+     "nights"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved packing list template.",
+    "when": "For when you no longer use one of your ready-made lists, or made it by mistake.",
+    "not_for": "Not for removing things from a trip's list, or closing a list after coming home.",
+    "tags": [
+     "delete template",
+     "remove template",
+     "old template",
+     "unused list",
+     "get rid of",
+     "discard list",
+     "standard list",
+     "saved list"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "start_list": {
+   "does": "Creates a trip's packing list by copying one of your saved templates.",
+   "when": "For when a trip is coming up and you want to begin packing from a list you made before.",
+   "not_for": "Not for creating a new template, or adding single things to an existing list.",
+   "tags": [
+    "start packing",
+    "new trip list",
+    "use template",
+    "make packing list",
+    "upcoming trip",
+    "usual list",
+    "copy list",
+    "begin packing"
+   ]
+  },
+  "tick": {
+   "does": "Marks a thing on a trip's list as packed in the bag.",
+   "when": "For when you have just put something into the suitcase or backpack and want it checked off.",
+   "not_for": "Not for adding new things to the list, or things you are wearing instead.",
+   "tags": [
+    "packed it",
+    "tick off",
+    "check off",
+    "in the bag",
+    "put in suitcase",
+    "done",
+    "got it",
+    "mark packed",
+    "in my backpack"
+   ]
+  },
+  "still_to_pack": {
+   "does": "Lists the things of a trip that are not in the bags yet.",
+   "when": "For when you are in the middle of packing and wonder what is left or whether you are finished.",
+   "not_for": "Not for only the things that must wait until the last morning.",
+   "tags": [
+    "still to pack",
+    "what is left",
+    "not packed",
+    "missing things",
+    "remaining items",
+    "am I done",
+    "unpacked things",
+    "packing progress"
+   ]
+  },
+  "clothes_for": {
+   "does": "Works out how many shirts, socks and underwear to take for a number of nights.",
+   "when": "For when you are unsure how much clothing a trip needs, given its length, washing chances and cold weather.",
+   "not_for": "Not for the hurried shortest list, or saving clothes onto the list.",
+   "tags": [
+    "how many shirts",
+    "how many socks",
+    "underwear",
+    "clothes to take",
+    "nights away",
+    "laundry",
+    "washing",
+    "cold weather",
+    "outfits",
+    "enough clothes"
+   ]
+  },
+  "weigh_bag": {
+   "does": "Saves what a packed bag weighs.",
+   "when": "For when you have just put a full suitcase or backpack on the scales and want the weight remembered.",
+   "not_for": "Not for checking against an airline limit, or changing a bag's empty weight.",
+   "tags": [
+    "weigh bag",
+    "scales",
+    "suitcase weight",
+    "kilos",
+    "bag weighs",
+    "save weight",
+    "luggage weight",
+    "weighed it",
+    "heavy"
+   ]
+  },
+  "too_heavy": {
+   "does": "Says by how much the packed bags exceed a weight limit.",
+   "when": "For when an airline or carrier has a luggage allowance and you wonder whether you are over it.",
+   "not_for": "Not for saving a fresh weight from the scales, or checking liquid bottle sizes.",
+   "tags": [
+    "too heavy",
+    "overweight",
+    "over the limit",
+    "weight limit",
+    "baggage allowance",
+    "airline limit",
+    "excess luggage",
+    "how much over"
+   ]
+  },
+  "liquids": {
+   "does": "Checks whether liquid bottles are within the cabin limit of 100 millilitres each.",
+   "when": "For when you are flying with hand luggage and wonder whether your shampoo, creams or drinks will pass security.",
+   "not_for": "Not for weighing luggage or checking a weight limit.",
+   "tags": [
+    "liquids",
+    "hundred ml",
+    "bottle size",
+    "shampoo",
+    "toiletries",
+    "hand luggage",
+    "airport security",
+    "cabin rules",
+    "millilitres",
+    "allowed on board"
+   ]
+  },
+  "unpacked": {
+   "does": "Closes a trip's packing list after you have emptied the bags.",
+   "when": "For when you are home again, everything is out of the suitcase, and the trip's packing is finished.",
+   "not_for": "Not for unticking or removing single things, or deleting a template.",
+   "tags": [
+    "back home",
+    "unpacked",
+    "emptied bags",
+    "close list",
+    "trip over",
+    "finished trip",
+    "returned",
+    "done unpacking",
+    "archive list"
+   ]
+  },
+  "not_used": {
+   "does": "Saves that something you took along was never used.",
+   "when": "For when you come home, or are midway through, and notice a thing you carried for no reason.",
+   "not_for": "Not for things you left at home, or listing past unused things.",
+   "tags": [
+    "never used",
+    "carried for nothing",
+    "did not need",
+    "unused",
+    "brought for nothing",
+    "wasted space",
+    "never wore",
+    "pointless item"
+   ]
+  },
+  "leave_at_home": {
+   "does": "Lists the things you have often carried without ever using them.",
+   "when": "For when you want to pack lighter and wonder what you could safely skip next time.",
+   "not_for": "Not for saving one unused thing, or listing things you keep forgetting.",
+   "tags": [
+    "leave behind",
+    "pack lighter",
+    "skip next time",
+    "often unused",
+    "do not bring",
+    "overpacking",
+    "what to drop",
+    "never need"
+   ]
+  },
+  "forgot": {
+   "does": "Saves something you left at home by mistake and what replacing it cost.",
+   "when": "For when you arrive or are on the way and realise a needed thing is missing, or had to buy another.",
+   "not_for": "Not for things you brought but never used, or adding to the list beforehand.",
+   "tags": [
+    "forgot it",
+    "left at home",
+    "did not bring",
+    "had to buy",
+    "replacement cost",
+    "missing item",
+    "forgot to pack",
+    "bought new one"
+   ]
+  },
+  "always_forgotten": {
+   "does": "Lists the five things you forget most often.",
+   "when": "For when you are about to pack or leave and want to double check your usual slip-ups.",
+   "not_for": "Not for saving a newly forgotten thing, or listing what is still unpacked.",
+   "tags": [
+    "often forgotten",
+    "usual mistakes",
+    "always forget",
+    "top five",
+    "do not forget",
+    "keep forgetting",
+    "double check",
+    "reminders"
+   ]
+  },
+  "morning_things": {
+   "does": "Lists what can only go into the bag on the last morning, such as the toothbrush.",
+   "when": "For when you are about to leave and wonder which still-in-use things must go in at the end.",
+   "not_for": "Not for everything still unpacked, or the shortest list for a sudden departure.",
+   "tags": [
+    "last morning",
+    "last minute",
+    "toothbrush",
+    "charger",
+    "before leaving",
+    "morning of departure",
+    "pack last",
+    "still using"
+   ]
+  },
+  "wear_it": {
+   "does": "Marks a thing as worn on you instead of packed in a bag.",
+   "when": "For when you decide to travel in a bulky coat or boots rather than fit them into luggage.",
+   "not_for": "Not for ticking things that did go into the bag.",
+   "tags": [
+    "wear it",
+    "wearing it",
+    "on me",
+    "not in bag",
+    "travel in it",
+    "coat",
+    "boots",
+    "save space",
+    "put it on"
+   ]
+  },
+  "packing_order": {
+   "does": "Suggests what goes at the bottom of a bag and what goes on top.",
+   "when": "For when you are about to fill a backpack or suitcase and wonder how to arrange everything.",
+   "not_for": "Not for filling shoes with small things, or listing last morning things.",
+   "tags": [
+    "packing order",
+    "bottom or top",
+    "how to arrange",
+    "layering",
+    "load backpack",
+    "what goes first",
+    "fit everything",
+    "organise bag"
+   ]
+  },
+  "hiding_place": {
+   "does": "Saves where you have hidden something, such as spare money or a passport.",
+   "when": "For when you have just tucked a valuable out of sight and want to remember the secret spot later.",
+   "not_for": "Not for ordinary packing items or which bag they are in.",
+   "tags": [
+    "hidden",
+    "hiding spot",
+    "secret place",
+    "stashed it",
+    "spare cash",
+    "valuables",
+    "where I put",
+    "tucked away",
+    "keep safe",
+    "passport hidden"
+   ]
+  },
+  "stuff_shoes": {
+   "does": "Suggests which small things of a trip can travel inside your shoes.",
+   "when": "For when you are short of room in your luggage and want to use the space inside footwear.",
+   "not_for": "Not for the general layering of a bag, or keeping space for souvenirs.",
+   "tags": [
+    "inside shoes",
+    "stuff shoes",
+    "save space",
+    "small things",
+    "tight fit",
+    "socks",
+    "footwear",
+    "more room",
+    "space trick"
+   ]
+  },
+  "souvenir_room": {
+   "does": "Keeps some litres of a bag free for what you will bring home.",
+   "when": "For when you expect to shop or receive gifts while away and need spare space for the way back.",
+   "not_for": "Not for changing a bag's total size, or checking weight limits.",
+   "tags": [
+    "souvenirs",
+    "spare room",
+    "free space",
+    "leave room",
+    "bring back",
+    "shopping",
+    "gifts",
+    "way home",
+    "reserve litres"
+   ]
+  },
+  "five_minute_bag": {
+   "does": "Gives the shortest possible packing list for leaving in a hurry.",
+   "when": "For when something urgent comes up, you must run out of the house, and there is hardly time to pack.",
+   "not_for": "Not for planning a full trip list from a template.",
+   "tags": [
+    "in a hurry",
+    "rush",
+    "emergency trip",
+    "essentials only",
+    "quick list",
+    "leaving now",
+    "few minutes",
+    "bare minimum",
+    "grab and go"
+   ]
+  },
+  "lost_bag_card": {
+   "does": "Writes a description of a bag to show at the lost luggage desk.",
+   "when": "For when your suitcase did not arrive or went missing and staff ask what it looks like.",
+   "not_for": "Not for looking up your own bags, or removing one.",
+   "tags": [
+    "lost luggage",
+    "missing suitcase",
+    "bag not arrived",
+    "luggage desk",
+    "describe bag",
+    "baggage claim",
+    "what it looks",
+    "lost bag"
+   ]
+  }
+ }
+}

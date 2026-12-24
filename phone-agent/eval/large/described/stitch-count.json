@@ -1,0 +1,530 @@
+{
+ "types": {
+  "project": {
+   "find": {
+    "does": "Looks up your knitting or crochet projects, their stage, yarn, needle size, recipient and start date.",
+    "when": "For when you wonder what you have on the go, what you finished, or what you planned to make for someone.",
+    "not_for": "Not for asking which row you have reached, or searching the yarn you have stored.",
+    "tags": [
+     "my projects",
+     "unfinished knitting",
+     "crochet",
+     "on the needles",
+     "what am I",
+     "started when",
+     "gift knitting",
+     "show",
+     "list",
+     "finished ones"
+    ]
+   },
+   "add": {
+    "does": "Saves a new knitting or crochet project with its yarn, needle size and who it is for.",
+    "when": "For when you have just cast on something new, or decided what you want to make next.",
+    "not_for": "Not for adding yarn you bought, or counting rows on a project already saved.",
+    "tags": [
+     "new project",
+     "started knitting",
+     "cast on",
+     "crochet project",
+     "planning to make",
+     "add",
+     "gift for someone",
+     "began",
+     "sweater",
+     "scarf"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a saved project, such as its name, stage, yarn, needle or recipient.",
+    "when": "For when a project is now blocking or finished, you switched yarn or needles, or it will go to somebody else.",
+    "not_for": "Not for counting rows up or down, or unravelling a whole project you give up on.",
+    "tags": [
+     "update project",
+     "finished it",
+     "blocking now",
+     "switched yarn",
+     "changed needle",
+     "rename",
+     "for someone else",
+     "mark done",
+     "edit"
+    ]
+   },
+   "delete": {
+    "does": "Removes a project from your list for good.",
+    "when": "For when a project was saved by mistake or twice, or you no longer want any record of it.",
+    "not_for": "Not for giving up and unravelling a project so its yarn goes back into stock.",
+    "tags": [
+     "delete project",
+     "remove project",
+     "added by mistake",
+     "duplicate",
+     "erase",
+     "clear from list",
+     "drop entry",
+     "wrong project",
+     "forget project"
+    ]
+   }
+  },
+  "material": {
+   "find": {
+    "does": "Looks up the yarn you have, with colour, fibre, weight in grams, dye lot and shop.",
+    "when": "For when you wonder what yarn is in your stash, whether you own a colour, or where a skein came from.",
+    "not_for": "Not for judging whether the yarn will last to the end of a particular project.",
+    "tags": [
+     "yarn stash",
+     "wool",
+     "skeins",
+     "do I have",
+     "colour",
+     "dye lot",
+     "fibre",
+     "grams left",
+     "where bought",
+     "show yarn"
+    ]
+   },
+   "add": {
+    "does": "Saves new yarn to your stock with its colour, fibre, grams, dye lot and shop.",
+    "when": "For when you bought or were given yarn, or are writing down skeins you already own.",
+    "not_for": "Not for starting a knitting project, or changing how much of a saved yarn is left.",
+    "tags": [
+     "bought yarn",
+     "new skein",
+     "wool",
+     "add to stash",
+     "got yarn",
+     "yarn shop",
+     "dye lot",
+     "gift of yarn",
+     "merino",
+     "cotton"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved yarn, such as how many grams are left or its colour, fibre or dye lot.",
+    "when": "For when you have used some of a skein, weighed what remains, or noticed a yarn was written down wrong.",
+    "not_for": "Not for adding a newly bought yarn, or unravelling a whole project back into stock.",
+    "tags": [
+     "update yarn",
+     "used some yarn",
+     "grams left",
+     "weighed skein",
+     "leftover yarn",
+     "fix colour",
+     "edit stash",
+     "less yarn",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a yarn from your stock list.",
+    "when": "For when a yarn is used up, given away, thrown out or was saved by mistake.",
+    "not_for": "Not for correcting how many grams remain, or removing a needle or a project.",
+    "tags": [
+     "delete yarn",
+     "used up",
+     "gave away yarn",
+     "threw out",
+     "remove from stash",
+     "moth damaged",
+     "ran out",
+     "erase skein",
+     "destash"
+    ]
+   }
+  },
+  "needle": {
+   "find": {
+    "does": "Looks up your needles and hooks by size, kind and length, and what each is stuck in.",
+    "when": "For when you wonder whether you own a size or kind, or which project is holding a needle.",
+    "not_for": "Not for listing only the needles that are free to use right now.",
+    "tags": [
+     "knitting needles",
+     "crochet hook",
+     "needle size",
+     "do I own",
+     "circular needles",
+     "which project",
+     "double pointed",
+     "millimetres",
+     "where is",
+     "length"
+    ]
+   },
+   "add": {
+    "does": "Saves a new needle or hook with its size, kind and length.",
+    "when": "For when you bought or were given a needle or hook, or are writing down ones you own.",
+    "not_for": "Not for starting a project, or noting that a sewing machine or other tool was replaced.",
+    "tags": [
+     "new needle",
+     "bought hook",
+     "circular needle",
+     "double pointed",
+     "straight needles",
+     "add",
+     "needle set",
+     "got needles",
+     "millimetres"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved needle or hook, such as which project it is in or its size.",
+    "when": "For when you moved a needle into or out of a project, or one was written down wrong.",
+    "not_for": "Not for adding a newly bought needle, or swapping the yarn of a project.",
+    "tags": [
+     "needle now in",
+     "stuck in",
+     "took off needle",
+     "moved needle",
+     "needle freed",
+     "fix size",
+     "edit hook",
+     "update needle",
+     "swapped needles"
+    ]
+   },
+   "delete": {
+    "does": "Removes a needle or hook from your collection.",
+    "when": "For when a needle or hook broke, got lost, was given away or was saved twice by mistake.",
+    "not_for": "Not for freeing a needle from a project so that it can be used again.",
+    "tags": [
+     "delete needle",
+     "broken needle",
+     "lost hook",
+     "gave away",
+     "snapped",
+     "remove needle",
+     "threw out",
+     "duplicate",
+     "erase hook"
+    ]
+   }
+  },
+  "stitch_pattern": {
+   "find": {
+    "does": "Looks up saved stitch patterns with their row instructions, repeat length and appearance.",
+    "when": "For when you want to remember how a stitch goes, or look for a texture such as cables or lace.",
+    "not_for": "Not for saying which row of your current project you are on.",
+    "tags": [
+     "stitch pattern",
+     "how to knit",
+     "rib",
+     "cable",
+     "lace",
+     "repeat",
+     "row instructions",
+     "texture",
+     "stitch library",
+     "show pattern"
+    ]
+   },
+   "add": {
+    "does": "Saves a new stitch pattern with its rows, repeat length and what it looks like.",
+    "when": "For when you have found or invented a stitch you like and want to keep its instructions.",
+    "not_for": "Not for starting a new project, or setting a reminder to do something every few rows.",
+    "tags": [
+     "new stitch",
+     "save pattern",
+     "write down rows",
+     "cable",
+     "lace",
+     "ribbing",
+     "repeat",
+     "found a stitch",
+     "keep instructions"
+    ]
+   },
+   "change": {
+    "does": "Corrects or rewrites a saved stitch pattern's name, rows, repeat or look.",
+    "when": "For when the instructions had a mistake, you found a better variation, or you want to describe it better.",
+    "not_for": "Not for saving a different stitch as new, or undoing knitted rows.",
+    "tags": [
+     "fix pattern",
+     "wrong instructions",
+     "edit stitch",
+     "rename stitch",
+     "change repeat",
+     "update rows",
+     "correct chart",
+     "variation",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a stitch pattern from your saved collection.",
+    "when": "For when you will not use a stitch again, or it was saved wrong or twice.",
+    "not_for": "Not for removing a whole knitting project, or ripping out rows you have knitted.",
+    "tags": [
+     "delete stitch",
+     "remove pattern",
+     "erase instructions",
+     "duplicate stitch",
+     "never again",
+     "clear stitch",
+     "unwanted pattern",
+     "drop it",
+     "throw away"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "row_done": {
+   "does": "Counts a project up by one row or several.",
+   "when": "For when you have just finished a row or round, or knitted a stretch since you last counted.",
+   "not_for": "Not for undoing rows you knitted, or only checking which row you are on.",
+   "tags": [
+    "row done",
+    "finished a row",
+    "another row",
+    "round done",
+    "count up",
+    "knitted rows",
+    "next row",
+    "plus one",
+    "counter"
+   ]
+  },
+  "which_row": {
+   "does": "Tells you which row of a project you are on and what to do in it.",
+   "when": "For when you pick the work up again, lose your place, or are unsure what this row needs.",
+   "not_for": "Not for counting a finished row, or looking up how a stitch pattern goes in general.",
+   "tags": [
+    "which row",
+    "where was I",
+    "what now",
+    "current row",
+    "lost count",
+    "lost my place",
+    "next instruction",
+    "this row",
+    "row number"
+   ]
+  },
+  "rip_back": {
+   "does": "Counts a project down by the rows you had to undo, with the reason.",
+   "when": "For when you made a mistake and unpicked some rows, or pulled the work back to fix it.",
+   "not_for": "Not for abandoning and unravelling the whole project, or just marking a safety thread.",
+   "tags": [
+    "rip back",
+    "undid rows",
+    "made a mistake",
+    "unravelled some rows",
+    "tink",
+    "dropped stitch",
+    "go back",
+    "count down",
+    "redo"
+   ]
+  },
+  "every_few_rows": {
+   "does": "Sets something to do at every so many rows of a project, such as a decrease or cable.",
+   "when": "For when a pattern repeats a step at regular intervals and you want to be told when it is due.",
+   "not_for": "Not for working out how to space extra stitches across one row, or counting a row.",
+   "tags": [
+    "every few rows",
+    "remind me",
+    "repeat step",
+    "decrease every",
+    "increase every",
+    "cable row",
+    "buttonhole",
+    "interval",
+    "regularly"
+   ]
+  },
+  "spread_increases": {
+   "does": "Works out how often to add a stitch so new stitches sit evenly across a row.",
+   "when": "For when you must add several stitches in one row and do not know how far apart to put them.",
+   "not_for": "Not for working out how many stitches to cast on, or scheduling steps every few rows.",
+   "tags": [
+    "increase evenly",
+    "add stitches",
+    "spacing increases",
+    "how often",
+    "spread out",
+    "make one",
+    "extra stitches",
+    "calculate",
+    "across row"
+   ]
+  },
+  "swatch": {
+   "does": "Saves a test square's gauge, the stitches and rows in ten centimetres, for a project.",
+   "when": "For when you have knitted a sample and counted its stitches and rows to check your tension.",
+   "not_for": "Not for working out how many stitches to cast on, or saving a stitch pattern.",
+   "tags": [
+    "swatch",
+    "gauge",
+    "tension square",
+    "ten centimetres",
+    "stitches per",
+    "rows per",
+    "test square",
+    "measured sample",
+    "tension"
+   ]
+  },
+  "cast_on_for": {
+   "does": "Works out from your swatch how many stitches to cast on for a given width.",
+   "when": "For when you are about to start a piece and know how wide you want it to be.",
+   "not_for": "Not for saving the gauge of a test square, or spacing increases within a row.",
+   "tags": [
+    "cast on how",
+    "how many stitches",
+    "width",
+    "wide enough",
+    "calculate stitches",
+    "sizing",
+    "starting stitches",
+    "centimetres wide",
+    "from gauge"
+   ]
+  },
+  "enough_yarn": {
+   "does": "Says whether the yarn you have in stock will be enough to finish a project.",
+   "when": "For when you fear running out before the end, or wonder whether to buy more.",
+   "not_for": "Not for just listing the yarn you own, or working out a daily row target.",
+   "tags": [
+    "enough yarn",
+    "running out",
+    "yarn chicken",
+    "need more",
+    "will it last",
+    "buy another skein",
+    "finish with this",
+    "short of yarn"
+   ]
+  },
+  "lifeline": {
+   "does": "Marks the row where you threaded a safety line so you can return to it.",
+   "when": "For when you run a spare thread through your stitches before a risky or complicated part.",
+   "not_for": "Not for counting rows you have already undone, or saying what marker colours mean.",
+   "tags": [
+    "lifeline",
+    "safety thread",
+    "safety line",
+    "checkpoint",
+    "before lace",
+    "save this row",
+    "fallback",
+    "just in case",
+    "threaded through"
+   ]
+  },
+  "second_sock": {
+   "does": "Checks for a pair where one item is done and its partner still is not.",
+   "when": "For when you have finished one sock or mitten and fear never starting the matching one.",
+   "not_for": "Not for listing every unfinished project, or counting rows on the current one.",
+   "tags": [
+    "second sock",
+    "sock syndrome",
+    "other sock",
+    "matching pair",
+    "one mitten",
+    "other glove",
+    "partner",
+    "only one done",
+    "pair"
+   ]
+  },
+  "marker_means": {
+   "does": "Saves what a colour of stitch marker stands for in a project.",
+   "when": "For when you place coloured markers and want to remember what each one signals.",
+   "not_for": "Not for saving yarn colours, or marking a safety thread to return to.",
+   "tags": [
+    "stitch marker",
+    "marker colour",
+    "what it means",
+    "start of round",
+    "marks the increase",
+    "coloured ring",
+    "clip",
+    "remember marker"
+   ]
+  },
+  "tv_knitting": {
+   "does": "Rates with stars how easily a project can be knitted while watching subtitled television.",
+   "when": "For when you notice a project is simple enough, or too fiddly, to work on in front of a film.",
+   "not_for": "Not for saving how hard a stitch pattern is written, or declaring a project cursed.",
+   "tags": [
+    "sofa knitting",
+    "watching tv",
+    "subtitles",
+    "mindless knitting",
+    "easy enough",
+    "needs concentration",
+    "rate it",
+    "stars",
+    "movie night"
+   ]
+  },
+  "cursed": {
+   "does": "Adds one to the tally of bad luck on a project.",
+   "when": "For when something has gone wrong yet again, and the project seems jinxed.",
+   "not_for": "Not for undoing rows and counting them down, or giving up and unravelling everything.",
+   "tags": [
+    "cursed project",
+    "jinxed",
+    "bad luck",
+    "again wrong",
+    "hate this one",
+    "another disaster",
+    "plus one",
+    "curse",
+    "nothing works"
+   ]
+  },
+  "frog_it": {
+   "does": "Gives up on a whole project, unravels it and returns its yarn to stock.",
+   "when": "For when you have had enough of a project and want the yarn back for something else.",
+   "not_for": "Not for undoing only a few rows, or erasing a project entered by mistake.",
+   "tags": [
+    "frog it",
+    "give up",
+    "unravel everything",
+    "abandon project",
+    "rip it all",
+    "reclaim yarn",
+    "start over",
+    "quit",
+    "yarn back"
+   ]
+  },
+  "finish_in_time": {
+   "does": "Works out how many rows a day you need to finish a project by a deadline.",
+   "when": "For when a birthday, holiday or other date is coming and you wonder whether you will make it.",
+   "not_for": "Not for checking whether the yarn will last, or counting today's rows.",
+   "tags": [
+    "deadline",
+    "rows per day",
+    "in time",
+    "due date",
+    "birthday present",
+    "how fast",
+    "daily target",
+    "pace",
+    "holiday gift"
+   ]
+  },
+  "free_needles": {
+   "does": "Lists the needles that are not stuck in any project, optionally of one size.",
+   "when": "For when you want to start something and need to know which needles are available now.",
+   "not_for": "Not for looking up every needle you own, or which project holds a particular one.",
+   "tags": [
+    "free needles",
+    "spare needles",
+    "available hook",
+    "not in use",
+    "empty needles",
+    "can I use",
+    "which are free",
+    "unused",
+    "size available"
+   ]
+  }
+ }
+}

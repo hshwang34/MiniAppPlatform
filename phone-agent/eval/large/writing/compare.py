@@ -44,7 +44,7 @@ class Recipe:
     asks: str = "now"        # now, new, both, none (no example requests for any app)
     count: int = 8           # how many of the new example requests, in the brief's order
     forms: tuple[str, ...] = FORMS
-    fields: tuple[str, ...] = ()  # of `v2/`: does, when, not_for, tags. They replace the description, for every tool.
+    fields: tuple[str, ...] = ()  # of `../described/`: does, when, not_for, tags. They replace the description, for every tool.
     split: bool = False      # each field is a vector of its own and the closest counts; otherwise one text
     titled: bool = False     # the app's name in front of each description
     shares: tuple[float, float, float] = (0.60, 0.25, 0.15)  # best example, description, the app's purpose
@@ -66,7 +66,8 @@ def new_texts() -> dict[str, dict]:
 
 
 def field_texts() -> dict[str, dict]:
-    return {path.stem: json.loads(path.read_text()) for path in sorted((HERE / "v2").glob("*.json"))}
+    """The four fields of each app, which are now the test set's own texts in `described/`."""
+    return {app.id: app.described for app in dataset.apps().values() if app.described}
 
 
 def cards(recipe: Recipe, new: dict[str, dict]) -> list[Card]:

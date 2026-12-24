@@ -195,6 +195,25 @@ test. Share with every needed tool among five, both searches joined; in brackets
 
 `tiers.py` prints recall, precision, F1, nDCG and MRR for every cell.
 
+## The default now: descriptions for all 100 apps
+
+The owner decided to go on without example requests: `does`, `when` and `tags` for every tool, and what is weak in
+a conversation is left to the assistant's harness. Thirteen more writers wrote the fields for the other 65 apps by
+`brief-v2.md`, again without seeing any request. The texts moved to `../described/` and are what the test set's
+search uses by default. All 563 development requests, all 100 apps on the phone, both searches joined, five shown:
+
+| | Direct (300) | In conversation (102) | Noisy (33) | Indirect (112) | Direct + conv. | All |
+|---|---|---|---|---|---|---|
+| Descriptions (default) | 86.0% | 62.7% | 57.6% | 59.8% | 80.1% | 74.8% |
+| Before: old descriptions, 3 example requests | 90.7% | 77.5% | 60.6% | 68.8% | 87.3% | 81.5% |
+| Old descriptions, no example requests | 77.7% | 53.9% | 51.5% | 27.7% | 71.6% | 61.6% |
+
+- With all 100 apps the direct tier is at 86%, not at the 92% of 35 apps alone: more apps, more tools that are
+  alike. It is 8 points over the old descriptions and 5 under three example requests.
+- In a conversation it is 15 points under the examples. That is the harness's part now: the app of the turn
+  before, and one search for each thing asked.
+- The held-out part was not measured with the default. It is kept for a final measurement.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools
@@ -214,7 +233,7 @@ one place on the list for a whole data type, a second search for a second action
 ## Files
 
 - `brief-v1.md`, `v1/<app>.json`: the draft rules for example requests, and what the writers wrote.
-- `brief-v2.md`, `v2/<app>.json`: the same for the four description fields.
+- `brief-v2.md`: the rules for the four description fields. The texts are in `../described/`.
 - `routing.py`: the app first, then its tools.
 - `app_cards.py`: what to store about an app for that.
 - `tiers.py`: every way of writing, by tier of request.

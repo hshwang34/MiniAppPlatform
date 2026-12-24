@@ -66,6 +66,7 @@ class App:
     manifest: dict[str, Any]
     words: dict[str, Any]  # `about`, `alsoCalled` and `asks` of brief 011, which the schema doesn't have yet
     tags: dict[str, Any]
+    described: dict[str, Any] = field(default_factory=dict)  # `described/`: what each tool does, when, and its tags
 
     @property
     def name(self) -> str:
@@ -83,6 +84,12 @@ class App:
         if tool.type:
             return self.words.get("types", {}).get(tool.type, {}).get("asks", {}).get(tool.name.partition("-")[0], [])
         return self.words.get("tools", {}).get(tool.name, [])
+
+    def texts(self, tool: Tool) -> dict[str, Any]:
+        """`does`, `when`, `not_for` and `tags` of a tool, which the search uses by default. Empty if not written."""
+        if tool.type:
+            return self.described.get("types", {}).get(tool.type, {}).get(tool.name.partition("-")[0], {})
+        return self.described.get("tools", {}).get(tool.name, {})
 
     def also_called(self, tool: Tool) -> list[str]:
         return self.words.get("types", {}).get(tool.type or "", {}).get("alsoCalled", [])
@@ -225,9 +232,10 @@ def _read(path: Path) -> Any:
 def _load_apps(folder: str) -> dict[str, App]:
     apps = {}
     for path in sorted((HERE / folder).glob("*.json")):
-        words, tags = HERE / "words" / path.name, HERE / "tags" / path.name
+        words, tags, described = (HERE / kind / path.name for kind in ("words", "tags", "described"))
         apps[path.stem] = App(
             path.stem, _read(path), _read(words) if words.exists() else {}, _read(tags) if tags.exists() else {},
+            _read(described) if described.exists() else {},
         )
     return apps
 

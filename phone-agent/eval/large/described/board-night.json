@@ -1,0 +1,519 @@
+{
+ "types": {
+  "evening": {
+   "find": {
+    "does": "Looks up game evenings with their place, players, games and how late they ran.",
+    "when": "For when you wonder when you last got together, who came, what was played or who hosted.",
+    "not_for": "Not for results of one particular match, or the best points anyone reached.",
+    "tags": [
+     "game night",
+     "last time",
+     "who came",
+     "hosted",
+     "what we played",
+     "how late",
+     "look up",
+     "history",
+     "get together"
+    ]
+   },
+   "add": {
+    "does": "Saves a new game evening with its day, place, players, games and end time.",
+    "when": "For when friends came over to play, or you are arranging a night of board games.",
+    "not_for": "Not for recording who won one match, or adding a game to your collection.",
+    "tags": [
+     "game night",
+     "friends over",
+     "hosting",
+     "plan evening",
+     "we met",
+     "add",
+     "new evening",
+     "stayed until",
+     "gathering"
+    ]
+   },
+   "change": {
+    "does": "Changes the day, place, players, games or end time of a saved evening.",
+    "when": "For when an evening is moved, someone else turns up, or the details were noted wrong.",
+    "not_for": "Not for correcting a single match result, or saving a new evening.",
+    "tags": [
+     "reschedule",
+     "move night",
+     "change place",
+     "another player",
+     "update evening",
+     "correct",
+     "ran later",
+     "edit",
+     "game night"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved game evening.",
+    "when": "For when an evening was called off, saved twice or noted by mistake.",
+    "not_for": "Not for removing one match or a game from your shelf.",
+    "tags": [
+     "cancel night",
+     "called off",
+     "remove evening",
+     "delete",
+     "duplicate",
+     "wrong entry",
+     "erase",
+     "not happening",
+     "game night"
+    ]
+   }
+  },
+  "score": {
+   "find": {
+    "does": "Looks up best point totals by game, player, day and expansion.",
+    "when": "For when you wonder what the record is, who holds it, or what you once scored.",
+    "not_for": "Not for ranking players by number of wins, or listing matches played.",
+    "tags": [
+     "high score",
+     "record",
+     "best points",
+     "personal best",
+     "who holds",
+     "top score",
+     "how many points",
+     "look up",
+     "leaderboard"
+    ]
+   },
+   "add": {
+    "does": "Saves a new point total for a player in a game, with any expansion.",
+    "when": "For when someone has just finished with an impressive or record number of points.",
+    "not_for": "Not for saving who won a match without points.",
+    "tags": [
+     "new record",
+     "high score",
+     "scored points",
+     "personal best",
+     "beat record",
+     "add",
+     "points total",
+     "expansion",
+     "best ever"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved high score's points, player, game, day or expansion.",
+    "when": "For when points were counted wrong or credited to the wrong person.",
+    "not_for": "Not for saving a new record, or correcting a match winner.",
+    "tags": [
+     "fix score",
+     "miscounted",
+     "wrong points",
+     "recount",
+     "correct",
+     "update record",
+     "wrong player",
+     "edit",
+     "high score"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved high score.",
+    "when": "For when a record turns out to be invalid, was saved twice or was only a test.",
+    "not_for": "Not for beating a record with a new total, or deleting a played match.",
+    "tags": [
+     "remove score",
+     "delete record",
+     "cheated",
+     "invalid",
+     "duplicate",
+     "erase points",
+     "wrong entry",
+     "strike",
+     "high score"
+    ]
+   }
+  },
+  "game": {
+   "find": {
+    "does": "Looks up board games you own with player limit, length, age and shelf.",
+    "when": "For when you wonder whether you own a title, where it is, or whether children can play it.",
+    "not_for": "Not for choosing tonight's game for you, or games you only wish to try.",
+    "tags": [
+     "my games",
+     "collection",
+     "do we own",
+     "which shelf",
+     "where is",
+     "player count",
+     "age",
+     "how long",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a new board game in your collection with players, length, age and shelf.",
+    "when": "For when you bought or received a game, or are cataloguing one you already own.",
+    "not_for": "Not for a game you only want to try, or recording a match.",
+    "tags": [
+     "new game",
+     "bought",
+     "got a present",
+     "collection",
+     "add",
+     "shelf",
+     "board game",
+     "catalogue",
+     "unboxed"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved game's player limit, length, age or shelf.",
+    "when": "For when a game moves to another shelf, grows through an expansion, or has wrong details.",
+    "not_for": "Not for comparing box time with your actual time, or noting a lost component.",
+    "tags": [
+     "moved shelf",
+     "reorganized",
+     "player count",
+     "age rating",
+     "box time",
+     "correct",
+     "update game",
+     "edit",
+     "expansion adds"
+    ]
+   },
+   "delete": {
+    "does": "Removes a board game from your collection.",
+    "when": "For when you sold, gave away or threw out a game, or saved it by mistake.",
+    "not_for": "Not for a single missing token or card, or deleting a played match.",
+    "tags": [
+     "sold game",
+     "gave away",
+     "threw out",
+     "donated",
+     "remove",
+     "delete",
+     "no longer own",
+     "get rid"
+    ]
+   }
+  },
+  "round": {
+   "find": {
+    "does": "Looks up played matches with game, day, winner, players and duration.",
+    "when": "For when you wonder who won last time, how often you played something, or who took part.",
+    "not_for": "Not for an overall ranking of winners, or point records.",
+    "tags": [
+     "who won",
+     "last match",
+     "played before",
+     "how often",
+     "match history",
+     "results",
+     "look up",
+     "when we played"
+    ]
+   },
+   "add": {
+    "does": "Saves a finished match with its game, winner, players and duration.",
+    "when": "For when you have just finished playing and want the result written down.",
+    "not_for": "Not for saving a record point total, or logging the whole evening.",
+    "tags": [
+     "we played",
+     "just finished",
+     "won",
+     "beat us",
+     "lost against",
+     "result",
+     "log match",
+     "add",
+     "winner"
+    ]
+   },
+   "change": {
+    "does": "Changes the winner, players, game, day or duration of a saved match.",
+    "when": "For when a result was noted wrong or a player was left out.",
+    "not_for": "Not for logging another match that was just played, or correcting point records.",
+    "tags": [
+     "wrong winner",
+     "fix result",
+     "actually won",
+     "correct match",
+     "missing player",
+     "update",
+     "edit",
+     "duration wrong"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved match.",
+    "when": "For when a match was recorded twice, by mistake, or should not count.",
+    "not_for": "Not for removing a whole evening or a game from the collection.",
+    "tags": [
+     "remove match",
+     "delete result",
+     "does not count",
+     "void",
+     "duplicate",
+     "wrong entry",
+     "erase round",
+     "annul"
+    ]
+   }
+  },
+  "house_rule": {
+   "find": {
+    "does": "Looks up your own rule changes for games, who agreed and since when.",
+    "when": "For when a dispute starts at the table, or you wonder how your group plays something.",
+    "not_for": "Not for a short explanation of a game for newcomers, or setup instructions.",
+    "tags": [
+     "house rule",
+     "how we play",
+     "our rule",
+     "variant",
+     "argument",
+     "is it allowed",
+     "agreed",
+     "look up",
+     "settle dispute"
+    ]
+   },
+   "add": {
+    "does": "Saves a new house rule for a game and who agreed to it.",
+    "when": "For when the group has decided to play something differently from the printed rules.",
+    "not_for": "Not for noting how to set up, or banning snacks near a game.",
+    "tags": [
+     "new rule",
+     "from now on",
+     "we agreed",
+     "variant",
+     "custom rule",
+     "add",
+     "homebrew",
+     "we decided",
+     "rule change"
+    ]
+   },
+   "change": {
+    "does": "Changes the wording or supporters of an existing house rule.",
+    "when": "For when the group revises a custom rule or more people accept it.",
+    "not_for": "Not for introducing an entirely new house rule.",
+    "tags": [
+     "amend rule",
+     "revise",
+     "reword",
+     "adjust variant",
+     "update rule",
+     "also agrees",
+     "correct",
+     "tweak",
+     "edit"
+    ]
+   },
+   "delete": {
+    "does": "Removes a house rule.",
+    "when": "For when the group goes back to the printed rules or drops a custom variant.",
+    "not_for": "Not for rewording a rule, or deleting the game itself.",
+    "tags": [
+     "drop rule",
+     "abolish",
+     "scrap variant",
+     "remove rule",
+     "back to official",
+     "delete",
+     "no longer apply",
+     "repeal"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "pick_game": {
+   "does": "Suggests a game that fits the number of people, available time and mood.",
+   "when": "For when everyone is at the table and nobody can decide what to play.",
+   "not_for": "Not for choosing which person begins, or searching your collection for one title.",
+   "tags": [
+    "what to play",
+    "pick game",
+    "suggest",
+    "choose tonight",
+    "recommend",
+    "fits us",
+    "short game",
+    "silly mood",
+    "undecided"
+   ]
+  },
+  "dusty_games": {
+   "does": "Lists the games on your shelf that have gone unplayed.",
+   "when": "For when you feel guilty about neglected boxes or want to play something long forgotten.",
+   "not_for": "Not for picking a game by mood and time, or games you do not own.",
+   "tags": [
+    "dusty",
+    "unplayed",
+    "neglected",
+    "never played",
+    "shame list",
+    "forgotten games",
+    "long time",
+    "gathering dust",
+    "backlog"
+   ]
+  },
+  "winners": {
+   "does": "Ranks players by matches won, in one game or across all.",
+   "when": "For when you wonder who the champion is or who keeps winning.",
+   "not_for": "Not for point records, or the result of one particular match.",
+   "tags": [
+    "who wins most",
+    "ranking",
+    "champion",
+    "standings",
+    "leaderboard",
+    "most wins",
+    "best player",
+    "always wins",
+    "win count"
+   ]
+  },
+  "lost_part": {
+   "does": "Saves that a piece of a game is lost and what replaces it.",
+   "when": "For when a token, card, die or figure has gone missing from a box.",
+   "not_for": "Not for removing the whole game, or keeping snacks away from it.",
+   "tags": [
+    "lost piece",
+    "missing card",
+    "missing token",
+    "figure gone",
+    "replacement",
+    "use instead",
+    "substitute",
+    "broken part"
+   ]
+  },
+  "short_rules": {
+   "does": "Gives your own brief explanation of how a game works.",
+   "when": "For when a newcomer does not know a game and needs it explained quickly.",
+   "not_for": "Not for your custom rule changes, or how to lay out the board.",
+   "tags": [
+    "explain rules",
+    "how to play",
+    "teach",
+    "newcomer",
+    "quick summary",
+    "short version",
+    "how it works",
+    "objective",
+    "refresher"
+   ]
+  },
+  "setup_note": {
+   "does": "Saves a note on how to set up a game and begin.",
+   "when": "For when you just worked out the starting layout and want to remember it next time.",
+   "not_for": "Not for choosing the first player, or changing a rule of play.",
+   "tags": [
+    "setup",
+    "set up",
+    "starting cards",
+    "board layout",
+    "how to start",
+    "preparation",
+    "deal",
+    "remember",
+    "note"
+   ]
+  },
+  "want_to_try": {
+   "does": "Saves a game you would like to play before buying, and where you saw it.",
+   "when": "For when you spot or hear about a game at a shop, cafe or friend's place.",
+   "not_for": "Not for adding a game you already own.",
+   "tags": [
+    "wishlist",
+    "want to try",
+    "saw a game",
+    "sounds fun",
+    "maybe buy",
+    "friend recommended",
+    "game cafe",
+    "new release"
+   ]
+  },
+  "real_length": {
+   "does": "Compares the playing time printed on the box with how long you really take.",
+   "when": "For when you wonder whether there is enough time, or why a game always runs late.",
+   "not_for": "Not for picking a game to play, or how late an evening lasted.",
+   "tags": [
+    "how long really",
+    "actual duration",
+    "box says",
+    "takes longer",
+    "average time",
+    "playtime",
+    "runs over",
+    "compare"
+   ]
+  },
+  "open_rematch": {
+   "does": "Saves that someone wants a rematch against another player in a game.",
+   "when": "For when a loser demands another go and you want the grudge remembered.",
+   "not_for": "Not for recording the match result, or someone storming off in anger.",
+   "tags": [
+    "rematch",
+    "revenge",
+    "again",
+    "grudge",
+    "challenge",
+    "owes me",
+    "next time",
+    "play back",
+    "payback"
+   ]
+  },
+  "table_flip": {
+   "does": "Saves who lost their temper over a game and in which round.",
+   "when": "For when someone rage quits, sulks, shouts or throws pieces.",
+   "not_for": "Not for wanting a calm rematch, or recording who won.",
+   "tags": [
+    "table flip",
+    "rage quit",
+    "tantrum",
+    "angry",
+    "lost temper",
+    "sore loser",
+    "stormed off",
+    "meltdown",
+    "threw cards"
+   ]
+  },
+  "snack_ban": {
+   "does": "Saves that a food or drink is banned around a particular game.",
+   "when": "For when greasy or sticky fingers have marked, or might damage, cards and boards.",
+   "not_for": "Not for arranging who brings food, or noting lost pieces.",
+   "tags": [
+    "snack ban",
+    "no food",
+    "greasy fingers",
+    "sticky",
+    "spilled drink",
+    "crisps banned",
+    "protect cards",
+    "stains",
+    "no drinks"
+   ]
+  },
+  "who_starts": {
+   "does": "Chooses the starting player using a silly rule.",
+   "when": "For when the board is ready and nobody knows who should go first.",
+   "not_for": "Not for choosing which game to play, or ranking winners.",
+   "tags": [
+    "who starts",
+    "goes first",
+    "first player",
+    "starting player",
+    "begin",
+    "decide order",
+    "silly rule",
+    "pick someone"
+   ]
+  }
+ }
+}

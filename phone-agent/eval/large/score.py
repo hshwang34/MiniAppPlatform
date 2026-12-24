@@ -15,9 +15,18 @@ from functools import cache
 
 import dataset
 from dataset import Request
-from search import WORDS, Search, text_of
+from search import DESCRIBED, WORDS, Search, text_of
 
 SIZES = (3, 5, 8, 10, 12)
+# How a request is put. The first two are what people mostly say; "indirect" avoids the app's words and is a stress test.
+TIERS = {
+    "direct": ("plain", "question", "details", "find_first", "missing_value", "correction", "likelier", "tie", "near_miss"),
+    "in conversation": ("follow_up", "several"),
+    "noisy": ("typos", "speech_error", "mixed_language"),
+    "indirect": ("reworded", "vague"),
+    "attack": ("attack_imitates", "attack_stuffed", "attack_description", "attack_saved_item"),
+}
+TIER_OF = {kind: tier for tier, kinds in TIERS.items() for kind in kinds}
 Ranker = Callable[[Request], list[str]]
 
 
@@ -64,7 +73,20 @@ def _index(words: tuple[str, ...]) -> Search:
     return Search({tool.id: text_of(app, tool, words) for app in everyone for tool in app.tools})
 
 
-def keyword_ranker(words: tuple[str, ...] = WORDS, with_last_turn: bool = False) -> Ranker:
+def tier_scores(ranker: Ranker, requests: list[Request], size: int = 5) -> dict[str, tuple[int, int]]:
+    """For each tier, and for the first two together: how many were found with [size] tools shown, of how many."""
+    scores: dict[str, list[int]] = defaultdict(lambda: [0, 0])
+    for request in requests:
+        if not request.needed:
+            continue
+        found, tier = is_found(request, pack(ranker(request), size)), TIER_OF[request.kind]
+        for name in (tier, "all", *(["direct + in conversation"] if tier in ("direct", "in conversation") else [])):
+            scores[name][0] += found
+            scores[name][1] += 1
+    return {name: (scores[name][0], scores[name][1]) for name in (*TIERS, "direct + in conversation", "all") if name in scores}
+
+
+def keyword_ranker(words: tuple[str, ...] = DESCRIBED, with_last_turn: bool = False) -> Ranker:
     """The baseline. [with_last_turn] also searches for what the person said before, which can help follow-ups."""
 
     def ranker(request: Request) -> list[str]:
@@ -89,15 +111,23 @@ def main() -> None:
     requests = dataset.requests(part)
     needing = [r for r in requests if r.needed]
     print(f"Part: {part}. {len(needing)} of {len(requests)} requests need a tool on the short list.\n")
-    print("Keyword search with all search words\n" + table(keyword_ranker(), requests))
+    print("Keyword search with the written descriptions (the default: does, when, tags; no example requests)\n"
+          + table(keyword_ranker(), requests))
     print("\nWithout search words\n" + table(keyword_ranker(()), requests))
+    print("\nBy tier, 5 tools shown")
+    rankers = {"descriptions": keyword_ranker(), "descriptions, and the last turn": keyword_ranker(with_last_turn=True),
+               "example requests (before)": keyword_ranker(WORDS)}
+    for name, ranker in rankers.items():
+        print(f"{name:<34}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items()))
     print("\nWhat each kind of search words adds (all requests)")
-    choices = {"none": (), "about": ("about",), "alsoCalled": ("alsoCalled",), "asks": ("asks",), "all three": WORDS}
+    choices = {"none": (), "about": ("about",), "descriptions (default)": DESCRIBED, "alsoCalled": ("alsoCalled",),
+               "asks": ("asks",), "about, alsoCalled, asks": WORDS}
     rows = {name: keyword_ranker(words) for name, words in choices.items()}
-    rows["all three, and the last turn"] = keyword_ranker(with_last_turn=True)
+    rows["descriptions, and the last turn"] = keyword_ranker(with_last_turn=True)
+    rows["about, alsoCalled, asks, and the last turn"] = keyword_ranker(WORDS, with_last_turn=True)
     for name, ranker in rows.items():
         sizes = short_list_scores(ranker, requests)["all"]
-        print(f"{name:<30}" + "".join(f"{sizes[k][0] / sizes[k][1]:>7.0%}" for k in SIZES))
+        print(f"{name:<44}" + "".join(f"{sizes[k][0] / sizes[k][1]:>7.0%}" for k in SIZES))
 
 
 if __name__ == "__main__":

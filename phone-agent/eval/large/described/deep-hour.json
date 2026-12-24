@@ -1,0 +1,511 @@
+{
+ "types": {
+  "session": {
+   "find": {
+    "does": "Looks up past study sessions with their subject, length, depth and place.",
+    "when": "For when you wonder how much you studied, how focused past sittings were, or where you worked on a subject.",
+    "not_for": "Not for the minutes left in a running block, or the time of day you focus best.",
+    "tags": [
+     "study history",
+     "past sessions",
+     "how much studied",
+     "show",
+     "look up",
+     "time spent",
+     "focus record",
+     "studied where",
+     "how long",
+     "subject total"
+    ]
+   },
+   "add": {
+    "does": "Records a study session you finished, with subject, length, depth and place.",
+    "when": "For when you have studied without a timer running and want it counted, or write down an earlier sitting.",
+    "not_for": "Not for starting a timer now, or ending the block that is running.",
+    "tags": [
+     "log study",
+     "studied earlier",
+     "add session",
+     "forgot to track",
+     "record",
+     "did some work",
+     "sat studying",
+     "note down",
+     "count it"
+    ]
+   },
+   "change": {
+    "does": "Corrects the subject, day, length, depth or place of a saved study session.",
+    "when": "For when a study session was recorded wrongly, or you remember more about it afterwards.",
+    "not_for": "Not for recording a new session, or ending the running block with its depth.",
+    "tags": [
+     "fix session",
+     "wrong subject",
+     "wrong length",
+     "edit",
+     "correct",
+     "update session",
+     "change depth",
+     "wrong place",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved study session from the record.",
+    "when": "For when a session was logged twice, by mistake, or should not count as study.",
+    "not_for": "Not for stopping a running block, or removing a distraction.",
+    "tags": [
+     "delete session",
+     "remove",
+     "logged twice",
+     "by mistake",
+     "erase study",
+     "undo entry",
+     "does not count",
+     "wrong entry"
+    ]
+   }
+  },
+  "distraction": {
+   "find": {
+    "does": "Looks up what has distracted you, when it happened and the minutes lost.",
+    "when": "For when you wonder what keeps breaking your focus, or how much time interruptions cost you.",
+    "not_for": "Not for the thoughts set aside for after the block, or your best focus hours.",
+    "tags": [
+     "distractions",
+     "interruptions",
+     "what distracts me",
+     "lost time",
+     "time wasted",
+     "show",
+     "how often",
+     "broke focus",
+     "phone trouble"
+    ]
+   },
+   "add": {
+    "does": "Records something that pulled you away from work and the minutes it cost.",
+    "when": "For when your phone, people, noise, hunger or wandering thoughts have just interrupted your work.",
+    "not_for": "Not for putting an idea aside for later without losing time, or taking a planned break.",
+    "tags": [
+     "got distracted",
+     "interrupted",
+     "lost focus",
+     "lost minutes",
+     "phone",
+     "noise",
+     "hunger",
+     "someone talked",
+     "daydreaming",
+     "log distraction"
+    ]
+   },
+   "change": {
+    "does": "Corrects the cause, time, lost minutes or note of a saved distraction.",
+    "when": "For when an interruption was recorded with the wrong cause or length, or needs a note.",
+    "not_for": "Not for recording a new interruption, or editing a study session.",
+    "tags": [
+     "fix distraction",
+     "wrong cause",
+     "edit",
+     "correct",
+     "lost minutes wrong",
+     "add note",
+     "update",
+     "change reason"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved distraction from the record.",
+    "when": "For when an interruption was logged by mistake or twice, or was not really a distraction.",
+    "not_for": "Not for emptying the set aside thoughts, or removing a study session.",
+    "tags": [
+     "delete distraction",
+     "remove",
+     "logged twice",
+     "by mistake",
+     "erase",
+     "not a distraction",
+     "undo",
+     "wrong entry"
+    ]
+   }
+  },
+  "work_place": {
+   "find": {
+    "does": "Looks up places to work by noise, power sockets, seats and closing time.",
+    "when": "For when you need somewhere to go and study, or wonder whether a spot is quiet or still open.",
+    "not_for": "Not for which background sound helps you, or where your phone is locked away.",
+    "tags": [
+     "where to study",
+     "quiet place",
+     "power sockets",
+     "open late",
+     "library",
+     "cafe",
+     "seats",
+     "somewhere to work",
+     "closing time",
+     "find spot"
+    ]
+   },
+   "add": {
+    "does": "Saves a new place to work with its noise, sockets, seats and opening hours.",
+    "when": "For when you have discovered a spot that could be good for studying and want to remember it.",
+    "not_for": "Not for rating a background sound, or recording a session held somewhere.",
+    "tags": [
+     "new study spot",
+     "found a place",
+     "save place",
+     "add cafe",
+     "add library",
+     "remember spot",
+     "quiet corner",
+     "has sockets"
+    ]
+   },
+   "change": {
+    "does": "Updates the noise, sockets, seats or closing time of a saved place to work.",
+    "when": "For when a study spot has changed its hours or got louder, or its details are wrong.",
+    "not_for": "Not for adding a place not saved yet, or changing where a session happened.",
+    "tags": [
+     "update place",
+     "new hours",
+     "closes earlier",
+     "got noisy",
+     "fix details",
+     "edit spot",
+     "seats changed",
+     "no sockets"
+    ]
+   },
+   "delete": {
+    "does": "Removes a place to work from your saved spots.",
+    "when": "For when a spot has closed for good, or you no longer want to study there.",
+    "not_for": "Not for removing a study session or a starting ritual.",
+    "tags": [
+     "remove place",
+     "delete spot",
+     "closed down",
+     "never again",
+     "forget cafe",
+     "drop",
+     "not going there",
+     "erase place"
+    ]
+   }
+  },
+  "ritual": {
+   "find": {
+    "does": "Shows your starting rituals, their steps and how well each one works.",
+    "when": "For when you find it hard to begin and want the routine that usually gets you going.",
+    "not_for": "Not for starting the timer itself, or a sound rating.",
+    "tags": [
+     "ritual",
+     "warm up",
+     "how to start",
+     "routine",
+     "steps",
+     "get going",
+     "what works",
+     "settle in",
+     "before studying"
+    ]
+   },
+   "add": {
+    "does": "Saves a new starting ritual with its steps and how well it works.",
+    "when": "For when you have found a sequence of small actions that helps you sit down and begin.",
+    "not_for": "Not for starting a focus block, or promising yourself a treat.",
+    "tags": [
+     "new ritual",
+     "new routine",
+     "save steps",
+     "helps me start",
+     "habit",
+     "warm up",
+     "before work",
+     "create ritual"
+    ]
+   },
+   "change": {
+    "does": "Changes the name, steps or rating of a saved starting ritual.",
+    "when": "For when a routine needs another step, a different order, or works better or worse than before.",
+    "not_for": "Not for creating a different routine, or rating a background sound.",
+    "tags": [
+     "edit ritual",
+     "add a step",
+     "remove a step",
+     "update routine",
+     "rate ritual",
+     "works better",
+     "stopped working",
+     "reorder"
+    ]
+   },
+   "delete": {
+    "does": "Removes a starting ritual you saved.",
+    "when": "For when a routine no longer helps you begin and you want to drop it.",
+    "not_for": "Not for ending a focus block, or removing a study place.",
+    "tags": [
+     "delete ritual",
+     "remove routine",
+     "drop it",
+     "useless routine",
+     "stop using",
+     "erase ritual",
+     "forget steps",
+     "no longer helps"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "start_block": {
+   "does": "Starts a timed block of focused work now.",
+   "when": "For when you are sitting down to work and want the clock running while you concentrate.",
+   "not_for": "Not for recording work already done, or planning several blocks ahead.",
+   "tags": [
+    "start focus",
+    "start timer",
+    "begin studying",
+    "focus now",
+    "concentrate",
+    "pomodoro",
+    "deep work",
+    "lets go",
+    "work block",
+    "get to work"
+   ]
+  },
+  "end_block": {
+   "does": "Stops the running focus block and saves how deep your concentration was.",
+   "when": "For when you have finished or given up working and want the block closed.",
+   "not_for": "Not for pausing for a break, or logging work done without the timer.",
+   "tags": [
+    "end block",
+    "stop timer",
+    "done working",
+    "finished",
+    "wrap up",
+    "stop focus",
+    "rate depth",
+    "call it quits",
+    "stop studying"
+   ]
+  },
+  "time_left": {
+   "does": "Tells how many minutes remain in the running focus block.",
+   "when": "For when you are in the middle of work and wonder how much longer it lasts.",
+   "not_for": "Not for totals of past study, or working out a plan.",
+   "tags": [
+    "time left",
+    "how long",
+    "remaining",
+    "minutes to go",
+    "when done",
+    "check timer",
+    "countdown",
+    "how much longer"
+   ]
+  },
+  "take_break": {
+   "does": "Pauses the running focus block for a few minutes.",
+   "when": "For when you need to rest, eat or stretch and will return to the same block.",
+   "not_for": "Not for ending the block, or staring out of the window as its own record.",
+   "tags": [
+    "take a break",
+    "pause",
+    "rest",
+    "need a minute",
+    "stretch",
+    "coffee break",
+    "hold timer",
+    "step away",
+    "breather"
+   ]
+  },
+  "best_hours": {
+   "does": "Shows at which time of day you concentrate best.",
+   "when": "For when you wonder whether you focus better early or late, or choose when to study.",
+   "not_for": "Not for choosing a place, or listing single past sessions.",
+   "tags": [
+    "best time",
+    "when to study",
+    "peak focus",
+    "morning or evening",
+    "productive hours",
+    "sharpest",
+    "focus pattern",
+    "time of day"
+   ]
+  },
+  "plan_blocks": {
+   "does": "Splits your hours and tasks into a plan of focus blocks.",
+   "when": "For when you have several tasks and limited time and want to know how to divide it.",
+   "not_for": "Not for starting the timer, or choosing the single most important task.",
+   "tags": [
+    "plan my day",
+    "split time",
+    "schedule blocks",
+    "divide tasks",
+    "how to fit",
+    "break it up",
+    "several tasks",
+    "organise work",
+    "hours available"
+   ]
+  },
+  "park_thought": {
+   "does": "Sets a stray thought aside to deal with after the current block.",
+   "when": "For when an idea, worry or errand pops up while you work and you want to keep going.",
+   "not_for": "Not for recording time lost to a distraction, or the main goal of today.",
+   "tags": [
+    "park thought",
+    "later",
+    "remind me after",
+    "idea popped up",
+    "side thought",
+    "jot down",
+    "not now",
+    "set aside",
+    "errand"
+   ]
+  },
+  "parked_thoughts": {
+   "does": "Lists the thoughts waiting until after the block.",
+   "when": "For when your block is over, or you wonder what you put aside to deal with later.",
+   "not_for": "Not for setting a new thought aside, or clearing the list.",
+   "tags": [
+    "parked thoughts",
+    "what was waiting",
+    "read back",
+    "saved ideas",
+    "show list",
+    "deal with now",
+    "set aside earlier",
+    "my notes"
+   ]
+  },
+  "empty_car_park": {
+   "does": "Clears all the thoughts you had set aside.",
+   "when": "For when you have dealt with the waiting ideas or no longer care about them.",
+   "not_for": "Not for just reading the waiting thoughts, or adding one.",
+   "tags": [
+    "clear parked thoughts",
+    "empty list",
+    "wipe",
+    "all handled",
+    "delete thoughts",
+    "start fresh",
+    "throw away",
+    "done with those"
+   ]
+  },
+  "one_thing": {
+   "does": "Saves the single most important thing to get done today.",
+   "when": "For when you are deciding what matters most today, so everything else can wait.",
+   "not_for": "Not for a plan of several blocks, or a stray thought for later.",
+   "tags": [
+    "one thing",
+    "main goal",
+    "top priority",
+    "today I must",
+    "most important",
+    "set goal",
+    "focus of day",
+    "big task"
+   ]
+  },
+  "phone_jail": {
+   "does": "Records where you locked your phone away and until when.",
+   "when": "For when you have put the phone out of reach to stop yourself checking it.",
+   "not_for": "Not for recording that the phone already distracted you.",
+   "tags": [
+    "lock away phone",
+    "hide phone",
+    "phone away",
+    "put in drawer",
+    "no phone until",
+    "where is phone",
+    "phone ban",
+    "keep off"
+   ]
+  },
+  "bribe": {
+   "does": "Promises yourself a treat after a chosen number of focus blocks.",
+   "when": "For when you need motivation and want a reward waiting once enough work is done.",
+   "not_for": "Not for checking whether the reward is already earned.",
+   "tags": [
+    "promise treat",
+    "set reward",
+    "bribe myself",
+    "motivation",
+    "after some blocks",
+    "deal with myself",
+    "incentive",
+    "earn something"
+   ]
+  },
+  "treat_earned": {
+   "does": "Checks whether you have done enough blocks for your promised treat.",
+   "when": "For when you wonder if the reward is yours yet, or how far off it is.",
+   "not_for": "Not for promising a new treat, or minutes left in this block.",
+   "tags": [
+    "earned treat",
+    "reward yet",
+    "can I have",
+    "enough blocks",
+    "how many more",
+    "check reward",
+    "deserve it",
+    "treat progress"
+   ]
+  },
+  "window_time": {
+   "does": "Records minutes spent staring out of the window.",
+   "when": "For when you have been gazing outside, resting your eyes or thinking of nothing for a while.",
+   "not_for": "Not for pausing the running block, or an interruption by phone or people.",
+   "tags": [
+    "window time",
+    "staring",
+    "gazing outside",
+    "zoned out",
+    "looked out",
+    "daydream minutes",
+    "rest eyes",
+    "doing nothing"
+   ]
+  },
+  "background_sound": {
+   "does": "Rates how well a background sound helped you concentrate.",
+   "when": "For when you have worked with rain, music or cafe noise and know whether it helped.",
+   "not_for": "Not for describing how noisy a place is, or noise that distracted you.",
+   "tags": [
+    "background sound",
+    "rain sounds",
+    "cafe noise",
+    "white noise",
+    "music",
+    "rate sound",
+    "stars",
+    "helped focus",
+    "ambient"
+   ]
+  },
+  "silent_partner": {
+   "does": "Records who worked quietly beside you and for how long.",
+   "when": "For when someone sat next to you working without talking and you want to remember it.",
+   "not_for": "Not for people who interrupted you.",
+   "tags": [
+    "study buddy",
+    "worked together",
+    "sat with me",
+    "silent company",
+    "body double",
+    "quiet partner",
+    "who joined",
+    "next to me"
+   ]
+  }
+ }
+}

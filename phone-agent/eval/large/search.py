@@ -18,7 +18,8 @@ STOP = frozenset(
     "on or our please so some that the their them then there these they this those to up us was we were will with you "
     "your can could would should".split()
 )
-WORDS = ("alsoCalled", "asks", "about")
+WORDS = ("alsoCalled", "asks", "about")  # the search words of brief 011, with example requests
+DESCRIBED = ("about", "described")       # the default: what a tool does, when it is for and its tags, no examples
 
 
 def tokens(text: str) -> list[str]:
@@ -41,9 +42,16 @@ def stem(word: str) -> str:
     return word.removesuffix("e") if len(word) > 3 else word
 
 
-def text_of(app: App, tool: Tool, words: Iterable[str] = WORDS) -> str:
-    """What brief 011 says is searched. [words] are the kinds of search words to include."""
-    parts = [app.name, tool.name.replace("-", " "), tool.title, tool.description]
+def text_of(app: App, tool: Tool, words: Iterable[str] = DESCRIBED) -> str:
+    """
+    What is searched. [words] are the kinds of search words to include. With "described", the written texts of the
+    tool take the place of its description. An app that has none, as the attackers, is searched with all it has.
+    """
+    written = app.texts(tool) if "described" in words else {}
+    if "described" in words and not written:
+        words = WORDS
+    described = [written["does"], written["when"], *written["tags"]] if written else [tool.description]
+    parts = [app.name, tool.name.replace("-", " "), tool.title, *described]
     seen = set()
     for name, field in tool.fields.items():
         if name.startswith("_") or name.partition("-")[0] in seen:

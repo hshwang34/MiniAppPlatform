@@ -1,0 +1,516 @@
+{
+ "types": {
+  "friend": {
+   "find": {
+    "does": "Looks up a saved friend and shows their city, how you met and how often to stay in touch.",
+    "when": "For when you wonder where a friend lives, how you got to know them, or whether someone is already on your list.",
+    "not_for": "Not for when you last spoke, their big news, or listing friends by city.",
+    "tags": [
+     "look up friend",
+     "find friend",
+     "friend details",
+     "how we met",
+     "where they live",
+     "friend list",
+     "show friend",
+     "contact rhythm",
+     "who is",
+     "my friends"
+    ]
+   },
+   "add": {
+    "does": "Adds a new friend with their city, how you met and how often to stay in touch.",
+    "when": "For when you have met someone you want to keep in your life, or want to start keeping up with an old friend.",
+    "not_for": "Not for recording a catch-up with a friend, or saving the names of their family and pets.",
+    "tags": [
+     "new friend",
+     "add friend",
+     "met someone",
+     "stay in touch",
+     "keep up with",
+     "remember this person",
+     "save friend",
+     "how we met",
+     "every few weeks"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved friend's name, city, how you met or how often to stay in touch.",
+    "when": "For when a friend has moved, you want to hear from them more or less often, or a saved detail is wrong.",
+    "not_for": "Not for postponing one reminder, or stopping the reminders about a friend for good.",
+    "tags": [
+     "moved city",
+     "update friend",
+     "edit friend",
+     "correct details",
+     "more often",
+     "less often",
+     "how often",
+     "new address",
+     "fix name"
+    ]
+   },
+   "delete": {
+    "does": "Removes a friend and their entry from your list.",
+    "when": "For when someone was added by mistake, appears twice, or you want them erased completely.",
+    "not_for": "Not for quietly ending reminders while keeping the memories of a friendship.",
+    "tags": [
+     "delete friend",
+     "remove friend",
+     "erase person",
+     "added by mistake",
+     "duplicate friend",
+     "take off list",
+     "wipe entry",
+     "remove contact"
+    ]
+   }
+  },
+  "contact": {
+   "find": {
+    "does": "Shows past catch-ups, with the day, the way you were in touch and what you talked about.",
+    "when": "For when you want to look back through your calls, meetings and messages with friends, or remember what was said.",
+    "not_for": "Not for only the latest talk with one person, or listing who you have neglected.",
+    "tags": [
+     "past catch ups",
+     "contact history",
+     "when we talked",
+     "what we discussed",
+     "past calls",
+     "previous meetings",
+     "look back",
+     "conversation log",
+     "letters exchanged"
+    ]
+   },
+   "add": {
+    "does": "Records a catch-up with a friend: the day, call, meeting, letter, message or video, and the topic.",
+    "when": "For when you have just spoken with, seen, written to or video chatted with a friend.",
+    "not_for": "Not for saving something to ask next time, a postcard you sent, or a friend's big news.",
+    "tags": [
+     "caught up",
+     "we talked",
+     "had coffee with",
+     "called them",
+     "met up",
+     "texted them",
+     "video call",
+     "wrote a letter",
+     "saw my friend",
+     "log catch up"
+    ]
+   },
+   "change": {
+    "does": "Corrects a recorded catch-up, such as its day, the way you were in touch or the topic.",
+    "when": "For when a logged conversation has the wrong day or person, or you want to add what else you talked about.",
+    "not_for": "Not for logging a new conversation, or changing a friend's own details.",
+    "tags": [
+     "fix catch up",
+     "edit conversation",
+     "wrong day",
+     "correct log",
+     "add detail",
+     "was a call",
+     "actually we met",
+     "update entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a recorded catch-up from the history.",
+    "when": "For when a conversation was logged by mistake, logged twice, or never actually happened.",
+    "not_for": "Not for removing the friend, or stopping reminders about them.",
+    "tags": [
+     "delete catch up",
+     "remove log",
+     "undo entry",
+     "logged by mistake",
+     "duplicate entry",
+     "never happened",
+     "erase conversation",
+     "remove call"
+    ]
+   }
+  },
+  "birthday": {
+   "find": {
+    "does": "Looks up a friend's birthday, how you want to greet them and any note about it.",
+    "when": "For when you wonder when a friend's birthday is, or how you meant to congratulate them.",
+    "not_for": "Not for the date of your last talk, or how long you have known each other.",
+    "tags": [
+     "friend's birthday",
+     "when born",
+     "birthday date",
+     "look up birthday",
+     "how to greet",
+     "gift note",
+     "upcoming birthday",
+     "send a card",
+     "birthday list"
+    ]
+   },
+   "add": {
+    "does": "Saves a friend's birthday, whether to greet by call, card or message, and a note.",
+    "when": "For when you learn when a friend was born, or want to be sure you congratulate them.",
+    "not_for": "Not for saving other life events, such as a new job or a baby.",
+    "tags": [
+     "add birthday",
+     "save birthday",
+     "born on",
+     "remember their birthday",
+     "their birthday is",
+     "send card",
+     "call them",
+     "birthday note",
+     "new date"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved birthday, the way to greet or the note.",
+    "when": "For when a birthday was saved wrong, or you would rather call, write or message them this time.",
+    "not_for": "Not for saving a birthday for the first time, or changing a friend's city.",
+    "tags": [
+     "fix birthday",
+     "wrong date",
+     "change birthday",
+     "edit note",
+     "greet differently",
+     "call instead",
+     "card instead",
+     "correct day"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved birthday.",
+    "when": "For when a birthday was entered by mistake, is there twice, or you no longer want to keep it.",
+    "not_for": "Not for removing the friend, or ending reminders about staying in touch.",
+    "tags": [
+     "delete birthday",
+     "remove birthday",
+     "erase date",
+     "wrong entry",
+     "duplicate birthday",
+     "forget birthday",
+     "take it off",
+     "drop birthday"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "who_next": {
+   "does": "Names the friends you have neglected the longest.",
+   "when": "For when you have time to reach out and wonder whom to call, or feel you have been losing touch.",
+   "not_for": "Not for friends who stopped answering you, or checking when you last spoke with one person.",
+   "tags": [
+    "who to call",
+    "neglected friends",
+    "overdue catch up",
+    "losing touch",
+    "reach out",
+    "long time",
+    "haven't talked",
+    "who next",
+    "get in touch"
+   ]
+  },
+  "last_time": {
+   "does": "Says when you last spoke with a particular friend and what it was about.",
+   "when": "For when you are about to see or call someone and wonder how long it has been or what you discussed.",
+   "not_for": "Not for the full history of catch-ups, or finding whom you have neglected most.",
+   "tags": [
+    "last time",
+    "last spoke",
+    "how long since",
+    "last talked about",
+    "last seen",
+    "when did we",
+    "last call",
+    "previous conversation",
+    "remind me"
+   ]
+  },
+  "ask_about": {
+   "does": "Saves a question or topic to bring up the next time you speak with a friend.",
+   "when": "For when you think of something you want to ask someone, or want to follow up on something they mentioned.",
+   "not_for": "Not for promising to do something for them, or reading the saved topics back.",
+   "tags": [
+    "ask them about",
+    "next time ask",
+    "bring up",
+    "remember to ask",
+    "follow up",
+    "question for them",
+    "mention to them",
+    "save topic",
+    "talk about"
+   ]
+  },
+  "topics_for": {
+   "does": "Lists the things saved to talk about with a friend.",
+   "when": "For when you are about to meet or call someone and wonder what you wanted to ask or tell them.",
+   "not_for": "Not for saving a new question, or recalling what you discussed last time.",
+   "tags": [
+    "what to ask",
+    "talking points",
+    "conversation topics",
+    "things to discuss",
+    "before calling",
+    "before we meet",
+    "saved questions",
+    "what to say"
+   ]
+  },
+  "not_now": {
+   "does": "Postpones the reminder to contact a friend by some weeks.",
+   "when": "For when you are too busy, the friend is away, or you want to be reminded about them later.",
+   "not_for": "Not for ending reminders for good, or permanently changing how often to stay in touch.",
+   "tags": [
+    "not now",
+    "remind me later",
+    "snooze",
+    "postpone",
+    "push back",
+    "few more weeks",
+    "too busy",
+    "later this time",
+    "pause reminder"
+   ]
+  },
+  "promised": {
+   "does": "Saves something you promised to do for a friend, optionally with a deadline.",
+   "when": "For when you have just told someone you would send, lend, help with or arrange something for them.",
+   "not_for": "Not for questions to ask them, or marking a promise as already done.",
+   "tags": [
+    "promised them",
+    "I said I'd",
+    "owe them",
+    "commitment",
+    "I will send",
+    "offered to help",
+    "remember to do",
+    "due by",
+    "gave my word"
+   ]
+  },
+  "open_promises": {
+   "does": "Lists the promises to friends that you have not kept yet.",
+   "when": "For when you wonder what you still owe people, or want to check before seeing someone.",
+   "not_for": "Not for saving a new promise, or ticking one off.",
+   "tags": [
+    "open promises",
+    "still owe",
+    "what I promised",
+    "pending promises",
+    "unfinished",
+    "friend to-dos",
+    "outstanding",
+    "commitments list"
+   ]
+  },
+  "promise_kept": {
+   "does": "Marks a promise to a friend as done.",
+   "when": "For when you have finally done, sent or delivered what you said you would for someone.",
+   "not_for": "Not for making a new promise, or listing the ones still open.",
+   "tags": [
+    "done it",
+    "promise kept",
+    "delivered",
+    "sent it",
+    "tick off",
+    "finished promise",
+    "kept my word",
+    "mark done",
+    "completed"
+   ]
+  },
+  "big_news": {
+   "does": "Saves big news from a friend's life, such as a new job, a move or a baby.",
+   "when": "For when a friend tells you, or you hear, that something important has happened in their life.",
+   "not_for": "Not for recording the conversation itself, or saving the names of their family and pets.",
+   "tags": [
+    "big news",
+    "new job",
+    "had a baby",
+    "got married",
+    "engaged",
+    "moving house",
+    "broke up",
+    "life update",
+    "promotion",
+    "is ill",
+    "graduated"
+   ]
+  },
+  "news_of": {
+   "does": "Lists the big life news of a friend in order.",
+   "when": "For when you want to remember what has been happening in someone's life before you see or write to them.",
+   "not_for": "Not for saving new news, or recalling your last conversation with them.",
+   "tags": [
+    "their news",
+    "what's new",
+    "life updates",
+    "what happened to",
+    "news history",
+    "their life lately",
+    "catch me up",
+    "major events"
+   ]
+  },
+  "their_people": {
+   "does": "Saves the names of a friend's partner, children and pets.",
+   "when": "For when you learn what a friend's partner, kid, dog or cat is called and want to remember it.",
+   "not_for": "Not for adding a new friend of your own, or big events such as a birth.",
+   "tags": [
+    "partner's name",
+    "kids' names",
+    "pet's name",
+    "their family",
+    "their dog",
+    "their cat",
+    "husband",
+    "wife",
+    "girlfriend",
+    "boyfriend",
+    "children"
+   ]
+  },
+  "first_line": {
+   "does": "Suggests an opening line for messaging a friend after a long silence, without sending it.",
+   "when": "For when you want to write to someone again but feel awkward or do not know how to start.",
+   "not_for": "Not for sending a message, or finding whom to contact.",
+   "tags": [
+    "how to start",
+    "opening line",
+    "what to write",
+    "break the silence",
+    "awkward to write",
+    "reconnect message",
+    "draft message",
+    "say sorry",
+    "icebreaker"
+   ]
+  },
+  "gone_quiet": {
+   "does": "Lists the friends who have stopped answering you.",
+   "when": "For when you wonder who never wrote back, or who has been silent despite your attempts.",
+   "not_for": "Not for friends you have neglected yourself, or deciding whose turn it is.",
+   "tags": [
+    "gone quiet",
+    "no reply",
+    "never answered",
+    "ghosted me",
+    "not responding",
+    "silent friends",
+    "stopped answering",
+    "left on read"
+   ]
+  },
+  "whose_move": {
+   "does": "Saves whether it is your turn or the friend's turn to get in touch.",
+   "when": "For when you have written and are waiting for them, or they reached out and you owe an answer.",
+   "not_for": "Not for recording the conversation itself, or listing friends who stopped answering.",
+   "tags": [
+    "my turn",
+    "their turn",
+    "ball's in court",
+    "I owe reply",
+    "waiting for them",
+    "they should call",
+    "I should answer",
+    "whose move"
+   ]
+  },
+  "friends_in": {
+   "does": "Lists the friends who live in a particular city or place.",
+   "when": "For when you are travelling or moving somewhere and wonder whom you know there and could visit.",
+   "not_for": "Not for looking up one friend's details, or updating where someone lives.",
+   "tags": [
+    "friends in city",
+    "who lives there",
+    "travelling to",
+    "visiting town",
+    "people nearby",
+    "trip",
+    "anyone I know",
+    "meet up there"
+   ]
+  },
+  "postcard": {
+   "does": "Records a postcard you sent to a friend, its picture and where it came from.",
+   "when": "For when you have just posted a postcard from a trip or elsewhere to someone.",
+   "not_for": "Not for recording calls or messages, or finding friends who live somewhere.",
+   "tags": [
+    "postcard",
+    "sent a card",
+    "posted postcard",
+    "holiday card",
+    "from my trip",
+    "picture on front",
+    "mailed it",
+    "greetings from"
+   ]
+  },
+  "awkward": {
+   "does": "Saves a slip you made in a conversation and what you wish you had said.",
+   "when": "For when you said something clumsy, forgot something important, or keep replaying how you should have answered.",
+   "not_for": "Not for big news from a friend, or drafting a message after silence.",
+   "tags": [
+    "awkward moment",
+    "put my foot",
+    "said wrong thing",
+    "cringe",
+    "faux pas",
+    "should have said",
+    "embarrassing",
+    "blunder",
+    "slip up"
+   ]
+  },
+  "let_go": {
+   "does": "Ends the reminders about a friend kindly while keeping the memories.",
+   "when": "For when you have drifted apart or decided to stop trying, without wanting to erase the friendship.",
+   "not_for": "Not for deleting a friend entirely, or postponing a reminder for a few weeks.",
+   "tags": [
+    "let go",
+    "drifted apart",
+    "stop reminding",
+    "stop trying",
+    "give up friendship",
+    "no more reminders",
+    "keep memories",
+    "friendship over",
+    "move on"
+   ]
+  },
+  "friendship_age": {
+   "does": "Says how long you have known a friend, in the unit you choose.",
+   "when": "For when you wonder how old a friendship is, or approach a friendship anniversary.",
+   "not_for": "Not for how long since you last talked, or the story of how you met.",
+   "tags": [
+    "known how long",
+    "friendship age",
+    "years of friendship",
+    "since we met",
+    "full moons",
+    "leap days",
+    "friendship anniversary",
+    "how old"
+   ]
+  },
+  "should_meet": {
+   "does": "Saves that two of your friends would get along, and why.",
+   "when": "For when you realise two people you know share something and ought to be introduced to each other.",
+   "not_for": "Not for saving a friend's partner or family, or adding a new friend.",
+   "tags": [
+    "should meet",
+    "introduce them",
+    "would get along",
+    "matchmaking",
+    "connect two friends",
+    "have in common",
+    "set them up",
+    "like each other"
+   ]
+  }
+ }
+}

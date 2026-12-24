@@ -1,0 +1,494 @@
+{
+  "types": {
+    "rider": {
+      "find": {
+        "does": "Shows the people you meet in the lift, with floor, job and what they said.",
+        "when": "For when you wonder what you know about a lift neighbour, or who lives or works where.",
+        "not_for": "Not for matching an unnamed face, or reminding you what to ask.",
+        "tags": [
+          "lift people",
+          "neighbours",
+          "acquaintance",
+          "which floor",
+          "their job",
+          "what I know",
+          "look up",
+          "who's on floor"
+        ]
+      },
+      "add": {
+        "does": "Saves a new person from the lift with floor, looks and job.",
+        "when": "For when you meet somebody new in the lift and want to remember them.",
+        "not_for": "Not for logging the conversation itself.",
+        "tags": [
+          "met someone",
+          "new neighbour",
+          "remember them",
+          "add person",
+          "their name",
+          "new colleague",
+          "introduced",
+          "save face"
+        ]
+      },
+      "change": {
+        "does": "Updates what you know about a person, such as job, floor or news.",
+        "when": "For when a lift neighbour moves, changes work, looks different or tells you something new.",
+        "not_for": "Not for adding a person you haven't saved.",
+        "tags": [
+          "update person",
+          "new job",
+          "moved floor",
+          "told me",
+          "got a dog",
+          "correct name",
+          "new detail",
+          "edit"
+        ]
+      },
+      "delete": {
+        "does": "Removes a person from your lift acquaintances.",
+        "when": "For when someone has moved away, or was saved by mistake or twice.",
+        "not_for": "Not for marking that they prefer silence.",
+        "tags": [
+          "remove person",
+          "delete",
+          "moved out",
+          "left company",
+          "duplicate",
+          "mistake",
+          "forget them",
+          "erase"
+        ]
+      }
+    },
+    "chat": {
+      "find": {
+        "does": "Shows past lift conversations, with topic, person, floors and awkwardness.",
+        "when": "For when you wonder what you talked about with someone, or how past rides went.",
+        "not_for": "Not for picking the single most awkward one.",
+        "tags": [
+          "past chats",
+          "what we discussed",
+          "conversation history",
+          "last talked",
+          "topics",
+          "show chats",
+          "look back",
+          "how it went"
+        ]
+      },
+      "add": {
+        "does": "Saves a lift conversation with whom, about what and how awkward.",
+        "when": "For when you have just stepped out after some small talk and want to note it.",
+        "not_for": "Not for a ride with no words at all.",
+        "tags": [
+          "just chatted",
+          "small talk",
+          "we talked about",
+          "log chat",
+          "awkward moment",
+          "rode with",
+          "conversation",
+          "save ride"
+        ]
+      },
+      "change": {
+        "does": "Corrects a saved chat's person, topic, floors or awkwardness.",
+        "when": "For when a conversation was logged wrongly, or now seems more or less awkward.",
+        "not_for": "Not for saving a new conversation.",
+        "tags": [
+          "edit chat",
+          "wrong person",
+          "wrong topic",
+          "more awkward",
+          "less awkward",
+          "fix log",
+          "update",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes a lift conversation from the record.",
+        "when": "For when a chat was logged by mistake or twice, or is best forgotten.",
+        "not_for": "Not for deleting the person.",
+        "tags": [
+          "delete chat",
+          "erase conversation",
+          "forget it",
+          "remove ride",
+          "duplicate",
+          "mistake",
+          "wipe",
+          "strike it"
+        ]
+      }
+    },
+    "opener": {
+      "find": {
+        "does": "Shows your saved opening lines and when each suits.",
+        "when": "For when you wonder which conversation starters you have collected for a time or weather.",
+        "not_for": "Not for a fresh suggestion tailored to a person.",
+        "tags": [
+          "opening lines",
+          "my openers",
+          "conversation starters",
+          "saved lines",
+          "icebreakers",
+          "list",
+          "for mondays",
+          "show"
+        ]
+      },
+      "add": {
+        "does": "Saves an opening line with when it suits and floors needed.",
+        "when": "For when you think of or overhear a good conversation starter.",
+        "not_for": "Not for noting that you used one.",
+        "tags": [
+          "new opener",
+          "save line",
+          "icebreaker",
+          "good one",
+          "conversation starter",
+          "add",
+          "overheard",
+          "for later"
+        ]
+      },
+      "change": {
+        "does": "Edits an opening line's wording, occasion or floors needed.",
+        "when": "For when a starter needs rewording, suits another occasion or takes longer than noted.",
+        "not_for": "Not for recording whether it worked.",
+        "tags": [
+          "edit line",
+          "reword",
+          "improve opener",
+          "change occasion",
+          "more floors",
+          "fix",
+          "update line",
+          "tweak"
+        ]
+      },
+      "delete": {
+        "does": "Removes an opening line from your collection.",
+        "when": "For when a starter is stale, embarrassing or saved by mistake.",
+        "not_for": "Not for only noting it flopped once.",
+        "tags": [
+          "delete line",
+          "remove opener",
+          "retire line",
+          "never again",
+          "cringe",
+          "duplicate",
+          "throw out",
+          "erase"
+        ]
+      }
+    },
+    "no_go": {
+      "find": {
+        "does": "Shows topics to avoid with particular people and why.",
+        "when": "For when you are about to ride with someone and wonder what not to mention.",
+        "not_for": "Not for people who want no talk at all.",
+        "tags": [
+          "avoid topic",
+          "don't mention",
+          "sensitive subjects",
+          "taboo",
+          "careful with",
+          "what not",
+          "touchy",
+          "check first"
+        ]
+      },
+      "add": {
+        "does": "Saves a subject to avoid with a person, and why.",
+        "when": "For when a topic went badly or you learn something is sore for them.",
+        "not_for": "Not for marking that they dislike talking altogether.",
+        "tags": [
+          "never mention",
+          "sore subject",
+          "taboo",
+          "don't ask",
+          "upset them",
+          "note warning",
+          "touchy topic",
+          "steer clear"
+        ]
+      },
+      "change": {
+        "does": "Updates a topic to avoid or the reason for it.",
+        "when": "For when you learn why a subject is sensitive, or the warning needs correcting.",
+        "not_for": "Not for adding another forbidden subject.",
+        "tags": [
+          "edit warning",
+          "update reason",
+          "correct topic",
+          "wrong person",
+          "learned why",
+          "amend",
+          "change taboo",
+          "fix"
+        ]
+      },
+      "delete": {
+        "does": "Removes a topic from the avoid list.",
+        "when": "For when a subject is safe to raise again or was listed wrongly.",
+        "not_for": "Not for deleting the person or a chat.",
+        "tags": [
+          "safe again",
+          "remove warning",
+          "can mention",
+          "lift taboo",
+          "delete",
+          "all fine now",
+          "over it",
+          "mistake"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "what_to_say": {
+      "does": "Suggests an opening line for this person and ride length.",
+      "when": "For when the doors close, someone is beside you and you have nothing to say.",
+      "not_for": "Not for a goodbye line or browsing saved openers.",
+      "tags": [
+        "what to say",
+        "help",
+        "start talking",
+        "icebreaker now",
+        "awkward silence",
+        "suggest line",
+        "they just entered",
+        "small talk"
+      ]
+    },
+    "ask_about": {
+      "does": "Recalls what a person last told you, so you can follow up.",
+      "when": "For when you see someone again and want to ask how something went.",
+      "not_for": "Not for listing every past conversation.",
+      "tags": [
+        "last time",
+        "follow up",
+        "what they said",
+        "remind me",
+        "how did it",
+        "ask about",
+        "their news",
+        "coming in"
+      ]
+    },
+    "exit_line": {
+      "does": "Suggests a parting sentence for when the doors open.",
+      "when": "For when your floor is arriving and you want to end the chat gracefully.",
+      "not_for": "Not for starting a conversation.",
+      "tags": [
+        "exit line",
+        "goodbye",
+        "my floor",
+        "wrap up",
+        "end chat",
+        "parting words",
+        "escape",
+        "doors opening"
+      ]
+    },
+    "line_used": {
+      "does": "Saves that you used an opening line and whether it worked.",
+      "when": "For when you have tried a starter and it landed or flopped.",
+      "not_for": "Not for saving a brand new line.",
+      "tags": [
+        "used line",
+        "it worked",
+        "flopped",
+        "fell flat",
+        "got a laugh",
+        "tried it",
+        "again",
+        "line result"
+      ]
+    },
+    "worst_ride": {
+      "does": "Names your most awkward lift ride.",
+      "when": "For when you wonder which ride was the most embarrassing, lately or ever.",
+      "not_for": "Not for listing all chats.",
+      "tags": [
+        "most awkward",
+        "worst ride",
+        "cringe",
+        "embarrassing",
+        "oh no",
+        "awkward record",
+        "this month",
+        "hall of shame"
+      ]
+    },
+    "who_was_that": {
+      "does": "Finds somebody's name from their looks or floor.",
+      "when": "For when you recognise a face in the lift but can't remember who it is.",
+      "not_for": "Not for showing details of someone you can already name.",
+      "tags": [
+        "who was that",
+        "forgot name",
+        "face",
+        "glasses",
+        "beard",
+        "which floor",
+        "identify",
+        "describe them"
+      ]
+    },
+    "weather_phrase": {
+      "does": "Gives a ready remark about the weather.",
+      "when": "For when it is rainy, hot, cold, windy or grey and you need something safe to say.",
+      "not_for": "Not for openers about anything besides weather.",
+      "tags": [
+        "weather talk",
+        "rain remark",
+        "heat",
+        "cold",
+        "windy",
+        "grey day",
+        "safe comment",
+        "about the weather"
+      ]
+    },
+    "talk_balance": {
+      "does": "Compares how much you and another person talk in the lift.",
+      "when": "For when you wonder whether you chatter too much or they never let you speak.",
+      "not_for": "Not for rating awkwardness.",
+      "tags": [
+        "who talks more",
+        "talking too much",
+        "balance",
+        "they ramble",
+        "one sided",
+        "listening",
+        "share of talk",
+        "compare"
+      ]
+    },
+    "practise": {
+      "does": "Plays the other person so you can rehearse a ride.",
+      "when": "For when you are nervous about meeting someone and want to try the small talk first.",
+      "not_for": "Not for just getting one line to say.",
+      "tags": [
+        "practise",
+        "rehearse",
+        "roleplay",
+        "pretend you're",
+        "train",
+        "prepare",
+        "mock ride",
+        "nervous"
+      ]
+    },
+    "short_fact": {
+      "does": "Gives a harmless fact short enough to tell between floors.",
+      "when": "For when you want something interesting but safe to mention during a quick ride.",
+      "not_for": "Not for weather remarks or personal follow-ups.",
+      "tags": [
+        "fun fact",
+        "trivia",
+        "short fact",
+        "something interesting",
+        "tell quickly",
+        "harmless topic",
+        "did you know",
+        "filler"
+      ]
+    },
+    "prefers_quiet": {
+      "does": "Marks a person as not wanting to talk in the lift.",
+      "when": "For when someone wears headphones, gives one-word answers or clearly wants silence.",
+      "not_for": "Not for one topic to avoid, or logging a nice silent ride.",
+      "tags": [
+        "prefers quiet",
+        "no talking",
+        "leave alone",
+        "not chatty",
+        "headphones on",
+        "doesn't want chat",
+        "mark person",
+        "hates small talk"
+      ]
+    },
+    "got_stuck": {
+      "does": "Saves that the lift stopped, for how long and with whom.",
+      "when": "For when you were trapped between floors or the lift broke down with you inside.",
+      "not_for": "Not for an ordinary ride's chat.",
+      "tags": [
+        "stuck",
+        "trapped",
+        "lift stopped",
+        "broke down",
+        "between floors",
+        "waited ages",
+        "rescued",
+        "emergency"
+      ]
+    },
+    "held_door": {
+      "does": "Saves whether someone held the door or let it close.",
+      "when": "For when a person waits for you, or lets the doors shut in your face.",
+      "not_for": "Not for avoiding someone by using stairs.",
+      "tags": [
+        "held door",
+        "let it close",
+        "waited for me",
+        "shut in face",
+        "door etiquette",
+        "kind gesture",
+        "rude",
+        "pressed close"
+      ]
+    },
+    "lift_smell": {
+      "does": "Saves a smell noticed in the lift.",
+      "when": "For when the lift reeks of food, perfume or something mysterious.",
+      "not_for": "Not for conversations or breakdowns.",
+      "tags": [
+        "smell",
+        "stinks",
+        "odour",
+        "perfume",
+        "fish",
+        "whiff",
+        "what was it",
+        "nice scent"
+      ]
+    },
+    "silent_ride": {
+      "does": "Saves a comfortably wordless ride.",
+      "when": "For when nobody spoke and it felt perfectly fine.",
+      "not_for": "Not for marking someone who never wants to chat, or awkward chats.",
+      "tags": [
+        "silent ride",
+        "no words",
+        "peaceful",
+        "nobody spoke",
+        "comfortable silence",
+        "quiet trip",
+        "bliss",
+        "just nodded"
+      ]
+    },
+    "dodged": {
+      "does": "Saves whom you avoided by taking the stairs.",
+      "when": "For when you skip the lift to escape meeting somebody.",
+      "not_for": "Not for noting who held the door.",
+      "tags": [
+        "took stairs",
+        "avoided",
+        "dodged",
+        "escaped them",
+        "hid",
+        "not meeting them",
+        "sneaked off",
+        "skipped lift"
+      ]
+    }
+  }
+}
