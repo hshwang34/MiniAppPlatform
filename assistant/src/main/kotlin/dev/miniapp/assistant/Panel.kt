@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import dev.miniapp.core.visibleText
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 
@@ -239,10 +240,34 @@ private fun Said(words: List<Words>, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (one in words) {
-            if (one.mine) Mine(one) else Text(one.text, style = MaterialTheme.typography.bodyLarge)
+            if (one.mine) Mine(one) else Answer(one.text)
         }
     }
 }
+
+@Composable
+private fun Answer(text: String) {
+    val (lines, more) = remember(text) { answerLines(text) }
+    Column {
+        Text(lines.joinToString("\n"), style = MaterialTheme.typography.bodyLarge)
+        if (more) Text("The answer is longer than this.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/**
+ * An answer can hold words that an app saved. So nothing in it is hidden or moves the text around it, and it can't
+ * push everything else away.
+ *
+ * @return the lines to show, and whether something was left out.
+ */
+internal fun answerLines(text: String): Pair<List<String>, Boolean> {
+    val whole = text.trim()
+    val lines = whole.take(MAX_ANSWER).trimEnd { it.isHighSurrogate() }.replace("\r\n", "\n").replace('\t', ' ').split('\n')
+    return lines.take(MAX_ANSWER_LINES).map { visibleText(it.trimEnd()) } to (whole.length > MAX_ANSWER || lines.size > MAX_ANSWER_LINES)
+}
+
+internal const val MAX_ANSWER_LINES = 40
+internal const val MAX_ANSWER = 4_000
 
 /** Blue while the words can still change. */
 @Composable
