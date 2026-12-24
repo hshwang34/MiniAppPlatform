@@ -110,7 +110,7 @@ try {
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${LIMITS.costUsd} for each app or change${mostUsd === undefined ? '' : `, and $${mostUsd} for one app with all its drafts and changes`})`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${mostUsd} for one app with all its drafts, builds and changes)`}
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}

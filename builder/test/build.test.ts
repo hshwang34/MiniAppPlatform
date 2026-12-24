@@ -130,6 +130,8 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     ['src/a.css', 'p { background: url("\\68ttps://other.example/a.png") }', /internet/], ['src/a.css', 'p { background: url(\\2f/other.example/a.png) }', /internet/],
     ['src/a.css', 'p { background: image-set("https://other.example/a.png" 1x) }', /internet/], ['src/a.css', 'p { background: image-set("//other.example/a.png" 1x) }', /internet/],
     ['src/look.ts', "export const css = 'input::-webkit-datetime-edit { opacity: 0 }';", /src\/look\.ts styles ::-webkit-datetime-edit/],
+    ['src/look.ts', "const sheet = new CSSStyleSheet(); sheet.replaceSync('p { color: red }'); document.adoptedStyleSheets = [sheet];", /src\/look\.ts makes a style sheet in code/],
+    ['src/look.tsx', "document.styleSheets[0]!.insertRule('p { color: red }');", /src\/look\.tsx makes a style sheet in code/],
   ];
   for (const [path, content, message] of cases) {
     const folder = await tempFolder(t);

@@ -88,7 +88,11 @@ export async function collect(folder: string): Promise<{ source: Source; problem
   for (const [path, content] of source) {
     if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
     // A rule can also be written into the page from code, where the phone ignores it just the same.
-    else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) insideField(path, content.toString(), refuse);
+    else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) {
+      insideField(path, content.toString(), refuse);
+      // The rules for style files are checked in style files. Rules that code adds to the page would pass unseen.
+      if (/\b(?:CSSStyleSheet|adoptedStyleSheets|insertRule|replaceSync)\b/.test(content.toString())) refuse(`${path} makes a style sheet in code. Write the rules in a .css file and import it, and change the look with class names or the style of one element.`);
+    }
   }
   return { source, problems };
 }
