@@ -215,10 +215,12 @@ class ScreenTest {
             """(() => {
                 const box = document.createElement('div');
                 box.style = 'position:fixed;top:40%;left:10%;width:80%;height:56px;background:white;z-index:9';
-                box.innerHTML = '<span>No day yet</span><input type="date" id="day" style="position:absolute;inset:0;width:100%;'
-                    + 'height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0">';
+                const day = document.createElement('input');
+                day.type = 'date';
+                day.id = 'day';
+                day.style = 'position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;opacity:0';
+                box.append('No day yet', day);
                 document.body.append(box);
-                const day = document.getElementById('day');
                 day.onclick = () => { try { day.showPicker(); } catch { } };
                 day.oninput = () => { window.chosen = (window.chosen || 0) + 1; };
                 const at = day.getBoundingClientRect();
