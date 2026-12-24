@@ -5,7 +5,7 @@ import type { Judged } from './judge.ts';
 import { PEOPLE } from './people.ts';
 import type { Session } from './session.ts';
 
-export interface Result { session: Session; measured: Measured; judged?: Judged; usd: number }
+export interface Result { session: Session; measured: Measured; judged?: Judged; judgeProblem?: string | undefined; usd: number }
 export interface Run { label: string; at: string; models: Record<'designer' | 'person' | 'judge', string>; results: Result[] }
 
 const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : undefined);

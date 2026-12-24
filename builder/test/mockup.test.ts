@@ -296,18 +296,62 @@ test('the designer asks first, a few times at most, and the answers go along', a
   assert.deepEqual([again.brief, again.said], [chat.brief, chat.said]);
 });
 
-test('looks are offered on a sample of their own app', async () => {
-  const { chat } = start([call('offer_looks', { say: 'How should it feel?', looks: [{ theme: 'soft', color: 'green', why: 'Kind.' }, { theme: 'signal', why: 'Quick.' }], sample: { title: 'My year', label: 'Today', value: 'Calm', button: 'Add a mood' } })]);
-  const round = await chat.say({ text: 'A mood a day' });
-  assert.equal(round.outcome, 'looks');
-  assert.deepEqual(round.looks!.looks.map((l) => l.look), [LOOK, { theme: 'signal', color: 'red' }]);
-  assert.equal(round.looks!.sample.value, 'Calm');
+const DIRECTIONS = [
+  { name: 'Year wall', theme: 'soft', color: 'green', idea: 'The year is all you see.', html: '<h1>2026</h1><b class="big">Calm</b>' },
+  { name: 'One question', theme: 'signal', idea: 'It asks once a day.', html: '<p class="mark">Today</p><b class="big">?</b>' },
+];
+
+test('directions are different ideas, each with a look and a picture of its own, and can be seen one by one', async () => {
+  const { chat } = start([call('offer_directions', { say: 'Which one is closest?', directions: DIRECTIONS, learned: LEARNED.slice(0, 1) }), show(mockup('Year wall'))]);
+  const seen: number[] = [];
+  const round = await chat.say({ text: 'A mood a day' }, { onOffer: ({ say, directions }) => { assert.equal(say, 'Which one is closest?'); seen.push(directions.length); } });
+  assert.equal(round.outcome, 'directions');
+  assert.deepEqual(round.directions!.map((d) => [d.name, d.look, d.html]), [['Year wall', LOOK, DIRECTIONS[0]!.html], ['One question', { theme: 'signal', color: 'red' }, DIRECTIONS[1]!.html]]);
+  assert.equal(seen[0], 1, 'the first can be seen while the second is written');
+  assert.equal(chat.versions.length, 0, 'a direction is no draft yet');
+  assert.equal((await chat.say({ text: 'Year wall' })).outcome, 'shown');
 });
 
-test('a draft can come with the next question', async () => {
-  const { chat } = start([fauxAssistantMessage([fauxToolCall('show_mockups', { say: 'One.', mockups: [mockup('One')], app: APP, next: { question: 'Who is it for?', options: OPTIONS } } as never)], { stopReason: 'toolUse' })]);
-  const round = await chat.say({ text: 'x' });
-  assert.deepEqual([round.outcome, round.ask?.question], ['shown', 'Who is it for?']);
+test('a draft that looks broken goes back to the AI', async () => {
+  const problems: string[] = [];
+  const wide = { ...YEAR, html: '<h1 id="title">My year</h1><p id="long">Donaudampfschifffahrtsgesellschaftskapitaensmuetzenabzeichen</p><button data-go="day">Today</button>' };
+  const { chat } = start([show({ ...mockup('One', [wide, DAY]), css: '#long{font-size:40px;overflow-wrap:normal}' }), (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return show(mockup('One')); }]);
+  assert.equal((await chat.say({ text: 'x' })).outcome, 'shown');
+  assert.match(problems[0]!, /wider than the screen/);
+});
+
+test('a direction without words, or with a name that is taken, goes back to the AI', async () => {
+  const problems: string[] = [];
+  const next = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return step; };
+  const offer = (...directions: object[]) => call('offer_directions', { say: 'Which?', directions });
+  const { chat } = start([offer(DIRECTIONS[0]!, { ...DIRECTIONS[1]!, html: '<div></div>' }), next(offer(DIRECTIONS[0]!, { ...DIRECTIONS[1]!, name: 'year wall' })), next(offer(...DIRECTIONS))]);
+  assert.equal((await chat.say({ text: 'x' })).outcome, 'directions');
+  assert.match(problems[0]!, /One question.*no text/);
+  assert.match(problems[1]!, /own name/);
+});
+
+test('a draft comes with things to try next', async () => {
+  const ideas = ['Droop when thirsty', 'Sort by room'];
+  const { chat } = start([call('show_mockups', { say: 'One.', mockups: [mockup('One')], app: APP, ideas }), edit('v1', { ideas: ['Show last year'] })]);
+  assert.deepEqual((await chat.say({ text: 'x' })).ideas, ideas);
+  assert.deepEqual((await chat.say({ text: 'Droop when thirsty' })).ideas, ['Show last year']);
+});
+
+test('someone who is ready gets the check before the build, and nothing else', async () => {
+  const problems: string[] = [];
+  const next = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { problems.push(JSON.stringify(context.messages.at(-1))); return step; };
+  const { chat } = start([
+    show(mockup('One')),
+    call('ask', { question: 'What happens at midnight?', options: OPTIONS }), next(edit('v1')),
+    next(call('propose_build', { say: 'Good to go?', learned: LEARNED, lines: [{ line: 'new-assumption', text: 'A new day starts at midnight.' }, { line: 's1', text: 'One mood a day, at most.' }] })),
+  ]);
+  await chat.say({ text: 'x' });
+  const round = await chat.say({ text: 'I like it', ready: true });
+  assert.equal(round.outcome, 'ready');
+  for (const p of problems) assert.match(p, /propose_build/);
+  assert.equal(chat.versions.length, 1, 'the draft they like stays as it is');
+  assert.deepEqual(chat.current!.app.assumptions.map((l) => l.text), ['The week starts on Monday.', 'A new day starts at midnight.'], 'what was open is a guess they can read');
+  assert.equal(chat.current!.app.statements[0]!.text, 'One mood a day, at most.');
 });
 
 test('nothing is ready to build before the designer knows enough', async () => {

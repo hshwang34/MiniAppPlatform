@@ -7,6 +7,7 @@ let state;
 /** What is in the phone: a draft or a finished app. What they look at is what a message changes. */
 let view;
 let screen, point, pointing = false;
+/** What goes with the next message: each a JPEG and an address to show it. */
 let photos = [];
 let frame, frameKey;
 let toastTimer;
@@ -113,9 +114,14 @@ function open(next) {
   render();
 }
 
+/** A small picture of a page the AI drew. Nothing in it can be tapped. */
+const small = (title, src) => h('div', { class: 'window' }, h('iframe', { title, sandbox: 'allow-scripts', tabindex: -1, src }));
+
 function tile(v) {
-  return h('button', { class: 'tile lines', 'data-key': `tile ${v.id}`, 'aria-pressed': String(same(view, { kind: 'draft', id: v.id })), onclick: () => { open({ kind: 'draft', id: v.id }); tab('app'); } },
-    h('b', {}, `${v.id} ${v.name}`), v.description ? h('span', {}, v.description) : 'Still being drawn');
+  return h('div', { class: 'tile lines', 'data-draft': v.id, 'data-chosen': same(view, { kind: 'draft', id: v.id }) },
+    small(`Draft ${v.id}`, `/draft/${v.id}?${v.look ? Object.values(v.look).join('-') : 'early'}`),
+    h('button', { 'data-key': `tile ${v.id}`, 'aria-pressed': String(same(view, { kind: 'draft', id: v.id })), onclick: () => { open({ kind: 'draft', id: v.id }); tab('app'); } },
+      h('b', {}, `${v.id} ${v.name}`), h('span', {}, v.description ?? 'Still being drawn')));
 }
 
 const theme = (id) => state.themes.find((t) => t.id === id);
@@ -134,10 +140,17 @@ function question({ question, options, several }, open, chosen) {
       h('button', { onclick: () => answer('You choose') }, 'You choose')) : '');
 }
 
-function looks({ looks }, open, line) {
-  return h('div', { class: 'offer' }, ...looks.map(({ look, why }, i) => h('div', { class: 'look-card' },
-    h('div', { class: 'window' }, h('iframe', { title: `Sample in ${theme(look.theme).name}`, sandbox: 'allow-scripts', tabindex: -1, src: `/sample/${line}/${i}` })),
-    h('button', { disabled: !open, onclick: () => answer(`${theme(look.theme).name}, in ${look.color}`) }, h('b', {}, theme(look.theme).name), h('span', {}, why)))));
+const card = ({ name, idea, look }, src, open, chosen) => h('div', { class: 'look-card' }, small(name, src),
+  h('button', { disabled: !open, 'aria-pressed': chosen ? String(chosen === name) : undefined, onclick: () => answer(name) }, h('b', {}, name), h('span', {}, idea), h('small', {}, `${theme(look.theme).name}, ${look.color}`)));
+
+function directions(list, open, line, chosen) {
+  return h('div', { class: 'choose' }, h('div', { class: 'offer' }, ...list.map((d, i) => card(d, `/direction/${line}/${i}`, open, chosen))),
+    open ? h('div', { class: 'also' }, h('button', { onclick: () => answer('Surprise me') }, 'Surprise me'), h('button', { onclick: () => answer('Show me other ideas') }, 'Show me other ideas')) : '');
+}
+
+async function ready() {
+  const at = view?.kind === 'draft' ? view.id : state.current;
+  if (await post('/ready', { at })) tab('chat');
 }
 
 function readyCard({ version, changes }, open) {
@@ -154,15 +167,18 @@ function readyCard({ version, changes }, open) {
 const openDraft = (id) => { open({ kind: 'draft', id }); };
 
 function entry(e, line, open, chosen) {
-  if (e.who === 'you') return h('div', { class: 'you' }, e.about ? h('small', {}, `About “${e.about}”`) : '', e.text, e.photos ? h('small', {}, `${e.photos} ${e.photos === 1 ? 'photo' : 'photos'}`) : '');
+  if (e.who === 'you') return h('div', { class: 'you' }, e.about ? h('small', {}, `About “${e.about}”`) : '', e.pictures ? h('div', { class: 'pictures' }, ...e.pictures.map((name, i) => h('img', { src: `/photo/${name}`, alt: `Your photo ${i + 1}` }))) : e.photos ? h('small', {}, `Adding ${e.photos === 1 ? 'your photo' : `${e.photos} photos`}`) : '', e.text);
   const running = e.who === 'build' && e.seconds === undefined && !e.problem;
   const parts = [e.firstSeconds !== undefined && `Seen after ${seconds(e.firstSeconds)}`, e.seconds !== undefined && `done in ${seconds(e.seconds)}`, e.usd !== undefined && money(e.usd), e.model && modelName(e.model)].filter(Boolean).join(', ');
   return h('div', { class: `ai${e.problem ? ' problem' : ''}` },
     e.text ? h('p', {}, ...bold(e.text)) : '',
     e.versions?.length ? h('div', { class: 'tiles' }, ...e.versions.map((id) => tile(draftOf(id)))) : '',
-    e.looks ? looks(e.looks, open, line) : '',
+    e.directions ? directions(e.directions, open, line, chosen) : '',
     e.ask ? question(e.ask, open, chosen) : '',
     e.ready ? readyCard(e.ready, open) : '',
+    open && state.versions.length && !e.ready && !e.ask && !e.directions && e.who === 'ai' ? h('div', { class: 'also next' },
+      ...(e.ideas ?? []).map((text) => h('button', { onclick: () => answer(text) }, text)),
+      h('button', { class: 'happy', 'data-key': 'happy', onclick: ready }, 'I’m happy with it')) : '',
     e.steps?.length ? h('ul', { class: `steps${e.built ? ' done' : ''}`, 'data-end': true }, ...e.steps.map((s) => h('li', {}, s))) : '',
     running ? h('p', { class: 'wait' }, 'Building for ', h('span', { 'data-since': state.building }), '. You can keep changing the draft.') : '',
     running ? h('div', {}, h('button', { 'data-key': 'stop build', onclick: () => post('/stop', { what: 'building' }) }, 'Stop building')) : '',
@@ -176,10 +192,31 @@ const drawn = new Map();
 function line(e, i) {
   const later = state.log.slice(i + 1);
   const open = !state.drawing && !later.some((l) => l.who === 'you') && !(e.ready && (state.building || later.some((l) => l.built)));
-  const chosen = e.ask ? later.find((l) => l.who === 'you')?.text : undefined;
-  const key = JSON.stringify([e, open, chosen, e.versions && view, e.ready && open && [state.brief, state.built.length]]);
+  const chosen = e.ask || e.directions ? later.find((l) => l.who === 'you')?.text : undefined;
+  const key = JSON.stringify([e, open, chosen, e.versions && [view, e.versions.map((id) => draftOf(id)?.look)], open && e.who === 'ai' && state.versions.length, e.ready && open && [state.brief, state.built.length]]);
   if (drawn.get(i)?.key !== key) drawn.set(i, { key, element: entry(e, i, open, chosen) });
   return drawn.get(i).element;
+}
+
+let coming;
+/** What the designer is writing now. It only grows, because a frame that is moved loads again. */
+function arriving() {
+  if (!coming) {
+    const [say, offer, tiles, since] = [h('p', { hidden: true }), h('div', { class: 'offer' }), h('div', { class: 'tiles', hidden: true }), h('span', { 'data-since': state.drawing })];
+    const wait = h('p', { class: 'wait' }, h('span', {}, 'Thinking, '), since);
+    coming = { say, offer, tiles, wait, element: h('div', { class: 'ai' }, say, offer, tiles, wait) };
+  }
+  const { say, offer, tiles, wait, element } = coming;
+  const text = state.offering?.say ?? state.early[0]?.say;
+  [say.hidden, say.textContent] = [!text, text ?? ''];
+  for (const [i, d] of (state.offering?.directions ?? []).entries()) if (!offer.children[i]) offer.append(card(d, `/direction/now/${i}`, false));
+  const gone = [...tiles.children].filter((t) => !state.early.some((v) => v.id === t.dataset.draft));
+  for (const t of gone) t.remove();
+  for (const v of state.early) if (![...tiles.children].some((t) => t.dataset.draft === v.id)) tiles.append(tile(v));
+  offer.hidden = !offer.childElementCount;
+  tiles.hidden = !tiles.childElementCount;
+  wait.firstChild.textContent = text ? 'Still drawing, ' : 'Thinking, ';
+  return element;
 }
 
 function renderTalk() {
@@ -193,11 +230,9 @@ function renderTalk() {
     h('div', { class: 'ideas' }, ...STARTS.map((text) => h('button', { onclick: () => begin(text) }, `${text.trim()}…`))),
     h('p', { class: 'side-note' }, 'Or begin with one of these'),
     h('div', { class: 'ideas' }, ...IDEAS.map((text) => h('button', { onclick: () => begin(text) }, text))))];
-  if (state.drawing) {
-    now.push(h('div', { class: 'ai' },
-      state.early[0] ? h('p', {}, state.early[0].say) : '',
-      state.early.length ? h('div', { class: 'tiles' }, ...state.early.map(tile)) : '',
-      h('p', { class: 'wait' }, state.early.length ? 'Still writing the rest, ' : 'Thinking, ', h('span', { 'data-since': state.drawing }))));
+  if (!state.drawing) coming = undefined;
+  else {
+    now.push(arriving());
   }
   for (const [i, element] of now.entries()) {
     const old = talk.children[i];
@@ -213,12 +248,16 @@ function renderComposer() {
   const app = view?.kind === 'app';
   $('about').hidden = !point;
   if (point) $('about').replaceChildren(h('span', {}, `About “${point.text}”`), h('button', { type: 'button', onclick: () => { setPointing(false); renderComposer(); renderUnder(); } }, 'Remove'));
-  $('message').placeholder = !state.log.length ? 'I wish my phone…' : !state.versions.length ? 'Or say it in your own words' : 'What should change?';
+  $('message').placeholder = !state.log.length ? 'I wish my phone…' : state.log.at(-1).directions ? 'Or mix them, or say it in your own words' : !state.versions.length ? 'Or say it in your own words' : app ? 'What should be different in the app?' : `What should change in ${view?.id ?? 'it'}?`;
   const stopping = !!state.drawing;
   $('send').textContent = stopping ? 'Stop' : 'Send';
-  $('send').disabled = !stopping && !$('message').value.trim();
-  document.querySelector('.photo span').textContent = photos.length ? `${photos.length} added` : 'Add photos';
-  $('hint').textContent = app ? 'You see it as a draft first' : view ? `Changes ${view.id}` : '';
+  $('send').disabled = !stopping && !$('message').value.trim() && !photos.length;
+  $('added').hidden = !photos.length;
+  $('added').replaceChildren(...photos.map((p, i) => h('div', {}, h('img', { src: p.url, alt: `Photo ${i + 1}` }), h('button', { type: 'button', 'aria-label': `Remove photo ${i + 1}`, onclick: () => {
+    URL.revokeObjectURL(p.url);
+    photos = photos.filter((o) => o !== p);
+    renderComposer();
+  } }, '×'))));
 }
 
 function renderUnder() {
@@ -251,7 +290,7 @@ function renderSide() {
     state.versions.length ? h('section', {}, h('h3', {}, 'Drafts'), h('ul', { class: 'versions' }, ...state.versions.toReversed().map((v) => pick('draft', v.id, `${v.id} ${v.name}`, v.from ? `From ${v.from}` : '')))) : '',
     now ? h('section', {}, h('h3', {}, 'What it will do'), h('p', { class: 'side-note' }, now.app.summary), lines(now.app.statements), now.app.assumptions.length ? h('h3', {}, 'Guesses') : '', now.app.assumptions.length ? lines(now.app.assumptions) : '') : '',
     now ? h('details', { open: wasOpen }, h('summary', { 'data-key': 'brief' }, 'What I know about you and this app'), brief) : '',
-    now ? h('section', { class: 'go' }, h('button', { class: 'main', 'data-key': 'ready', disabled: !!state.building || !!state.drawing, onclick: async () => { if (await post('/ready', { at: now.id })) tab('chat'); } }, state.building ? 'Building' : 'Ready to build')) : '',
+    now ? h('section', { class: 'go' }, h('button', { class: 'main', 'data-key': 'ready', disabled: !!state.building || !!state.drawing, onclick: ready }, state.building ? 'Building' : 'Ready to build'), h('button', { class: 'talk-on', 'data-key': 'talk on', onclick: () => { tab('chat'); $('message').focus(); } }, 'Change something')) : '',
   );
 }
 
@@ -279,6 +318,7 @@ function tick() {
 function tab(name) {
   document.querySelector('main').dataset.tab = name;
   for (const b of document.querySelectorAll('[data-tab]')) if (b.tagName === 'BUTTON') b.setAttribute('aria-pressed', String(b.dataset.tab === name));
+  document.querySelector('main').scrollTop = 0;
   fit();
 }
 
@@ -296,17 +336,63 @@ function tell(more) {
 async function send() {
   const text = $('message').value.trim();
   if (state.drawing) return void post('/stop', { what: 'drawing' });
-  if (!text) return;
-  const data = await Promise.all(photos.map(async (file) => ({ type: file.type, data: await new Promise((done) => {
+  if (!text && !photos.length) return;
+  const sent = photos;
+  const data = await Promise.all(sent.map(async ({ blob }) => ({ type: 'image/jpeg', data: await new Promise((done) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result.split(',')[1]);
-    reader.readAsDataURL(file);
+    reader.readAsDataURL(blob);
   }) })));
   if (!await tell({ text, photos: data })) return;
   $('message').value = '';
-  photos = [];
+  for (const p of sent) URL.revokeObjectURL(p.url);
+  photos = photos.filter((p) => !sent.includes(p));
   setPointing(false);
   renderComposer();
+}
+
+const MOST_PHOTOS = 5, LONGEST_SIDE = 2000;
+/** Draws a picture as a JPEG of a sensible size. Phones make files that are far larger than anyone needs here. */
+async function toPhoto(source, width, height) {
+  const scale = Math.min(1, LONGEST_SIDE / Math.max(width, height));
+  const canvas = h('canvas', { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) });
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', .9); });
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+function addPhoto(photo) {
+  if (photos.length >= MOST_PHOTOS) return toast(`${MOST_PHOTOS} photos at a time are the most.`);
+  photos.push(photo);
+  renderComposer();
+  $('message').focus();
+}
+
+async function addFiles(files) {
+  for (const file of [...files].slice(0, MOST_PHOTOS)) {
+    const picture = await createImageBitmap(file).catch(() => undefined);
+    if (!picture) { toast(`“${file.name}” can't be read here. Save it as JPEG or PNG and add it again.`); continue; }
+    addPhoto(await toPhoto(picture, picture.width, picture.height));
+    picture.close();
+  }
+}
+
+/** A phone has a better camera app than any page. A computer has none, so there the page shows the picture itself. */
+async function openCamera() {
+  if (matchMedia('(pointer: coarse)').matches) return $('camera-app').click();
+  const stream = await navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } } }).catch(() => undefined);
+  if (!stream) return toast('The camera can\'t be used. Allow it in the browser, or add a photo from your files.');
+  $('lens').srcObject = stream;
+  $('camera').showModal();
+  await $('lens').play();
+}
+
+function closeCamera() {
+  for (const track of $('lens').srcObject?.getTracks() ?? []) track.stop();
+  $('lens').srcObject = null;
 }
 
 async function build(id) {
@@ -340,11 +426,32 @@ $('message').addEventListener('keydown', (event) => {
   event.preventDefault();
   if (!state.drawing) void send();
 });
-$('photos').addEventListener('change', (event) => {
-  photos = [...event.target.files].slice(0, 5);
+for (const id of ['photos', 'camera-app']) $(id).addEventListener('change', async (event) => {
+  const files = [...event.target.files];
   event.target.value = '';
-  renderComposer();
+  await addFiles(files);
 });
+$('camera-open').addEventListener('click', openCamera);
+$('camera-close').addEventListener('click', () => $('camera').close());
+$('camera').addEventListener('close', closeCamera);
+$('camera-take').addEventListener('click', async () => {
+  const lens = $('lens');
+  if (!lens.videoWidth) return;
+  const photo = await toPhoto(lens, lens.videoWidth, lens.videoHeight);
+  $('camera').close();
+  addPhoto(photo);
+});
+addEventListener('paste', (event) => {
+  const files = [...event.clipboardData?.files ?? []].filter((f) => f.type.startsWith('image/'));
+  if (files.length) { event.preventDefault(); void addFiles(files); }
+});
+addEventListener('dragover', (event) => { if (event.dataTransfer?.types.includes('Files')) event.preventDefault(); });
+addEventListener('drop', (event) => {
+  if (!event.dataTransfer?.files.length) return;
+  event.preventDefault();
+  void addFiles(event.dataTransfer.files);
+});
+$('settings-open').addEventListener('click', () => $('settings-open').setAttribute('aria-expanded', String($('settings-open').ariaExpanded !== 'true')));
 $('draft-model').addEventListener('change', (event) => post('/models', { draft: event.target.value }));
 $('build-model').addEventListener('change', (event) => post('/models', { build: event.target.value }));
 for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => tab(b.dataset.tab));

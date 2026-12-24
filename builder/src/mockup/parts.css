@@ -8,11 +8,12 @@ ul,ol{margin:0 0 14px;padding:0;list-style:none}
 .soft{color:var(--ink-soft);font-size:15px}
 .big{display:block;font-size:var(--big,30px);line-height:1.2;font-weight:600;overflow-wrap:anywhere}
 .big.word{font-size:min(var(--big,30px),13vw)}
-/* The one thing a screen is about. It takes the room that is left, so nothing huddles at the top. */
+/* The one thing a screen is about. Alone, it takes the room that is left. With more below it, a gap would tear them apart. */
 :has(>.hero):not([hidden]){display:flex;flex-direction:column;min-height:calc(100dvh - 52px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
 body:has(>.hero){min-height:100dvh}
 :has(>.hero)>:is(.back,.quiet){align-self:start}
 .hero{flex:1 0 auto;display:grid;align-content:center;gap:10px;padding:12px 0 28px;container-type:inline-size}
+.hero:has(~:not(.bar,.main,.quiet,.back,button,script)){flex-grow:0;padding:20px 0 32px}
 .hero>*{margin:0}
 .hero .big{font-size:min(calc(var(--big,30px)*3),36cqi);line-height:1}
 .hero .big.word{font-size:min(calc(var(--big,30px)*1.5),17cqi)}
@@ -50,3 +51,5 @@ p:is(.c1,.c2,.c3,.c4,.c5,.c6),:is(b,span,small):is(.c1,.c2,.c3,.c4,.c5,.c6){widt
 .picture svg{width:100%;height:auto;max-height:280px;color:var(--ink)}
 .hero .picture svg{max-height:46dvh}.hero:has(>.picture){justify-items:center;text-align:center}.hero>.picture{width:100%}
 .bar{position:fixed;bottom:0;left:50%;display:grid;gap:4px;width:100%;max-width:412px;padding:12px 20px 18px;background:var(--board);translate:-50%}
+/* What scrolls under it fades, so nobody takes it for cut off. */
+.bar::before{position:absolute;right:0;bottom:100%;left:0;height:28px;background:linear-gradient(transparent,var(--board));pointer-events:none;content:""}

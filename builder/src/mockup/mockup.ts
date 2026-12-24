@@ -41,29 +41,40 @@ const question = z.strictObject({
 export type Question = z.infer<typeof question>;
 export const askShape = question.extend({ learned: learned.optional() });
 
-export const looksShape = z.strictObject({
-  say: say.describe('One short sentence that asks how it should feel.'),
-  looks: z.array(z.strictObject({ theme, color, why: z.string().min(1).max(80).describe('How this app would feel in it, in a few words. Not the name of the theme.') })).min(2).max(4),
-  sample: z.strictObject({ title: z.string().min(1).max(30), label: z.string().min(1).max(40), value: z.string().min(1).max(14), button: z.string().min(1).max(24) })
-    .describe('Real words from this app: its title, what its most important thing is called, that thing, and its main button.'),
+// Models write fields in this order. The picture comes before what is said about it, so each can be shown early.
+export const directionsShape = z.strictObject({
+  say: say.describe('One short sentence that shows you understood, and asks which one is closest.'),
+  directions: z.array(z.strictObject({
+    name, theme, color,
+    html: z.string().min(1).max(3000).describe('The most telling part of its first screen, drawn with the ready-made classes and their own words. At most five elements.'),
+    idea: z.string().min(1).max(110).describe('What you do in it and why someone would want it, in one short sentence.'),
+  })).min(2).max(4).describe('They work differently and look different. Three are usually right.'),
   learned: learned.optional(),
 });
-export interface Offer { looks: { look: Look; why: string }[]; sample: z.infer<typeof looksShape>['sample'] }
+/** An idea for the app, small enough to choose from. Nothing in it can be tapped, and it is no draft yet. */
+export interface Direction { name: string; look: Look; html: string; idea: string }
+
+const lines = z.array(z.strictObject({
+  line: z.string().describe('"summary", a line such as "s3" or "a1", "new-statement" or "new-assumption".'),
+  text: z.string().max(600).describe('The whole new line. Empty removes it.'),
+})).max(20);
 
 export const buildShape = z.strictObject({
   say: say.describe('One or two short sentences that sum up what they are about to get.'),
   changes: z.array(z.string().min(1).max(200)).max(10).optional().describe('Only when the real app exists: everything that will be different in it, each in one short sentence.'),
+  lines: lines.optional().describe('What the list of the app still lacks, such as a guess about something that is open. Nothing that needs another drawing.'),
   learned: learned.optional(),
 });
 
-const next = question.optional().describe('The most useful thing to settle next. Leave it out when nothing important is open.');
+const ideas = z.array(z.string().min(1).max(44)).min(1).max(3).optional()
+  .describe('Two or three things they may want next, as they would say them, such as "Let it droop when it\'s thirsty". They tap one to get it.');
 
 // The order matters. Models write fields in this order, and a draft is shown as soon as its drawing is whole.
 export const showShape = z.strictObject({
   say,
   mockups: z.array(z.strictObject({ name, theme, color, screens: z.array(screen).min(1).max(5), css: css.optional(), description })).min(1).max(3),
   app,
-  next,
+  ideas,
   learned: learned.optional(),
 });
 
@@ -90,11 +101,8 @@ export const changeShape = z.strictObject({
   ...drawing,
   name: name.optional().describe('Only when the old name no longer fits.'),
   description,
-  lines: z.array(z.strictObject({
-    line: z.string().describe('"summary", a line such as "s3" or "a1", "new-statement" or "new-assumption".'),
-    text: z.string().max(600).describe('The whole new line. Empty removes it.'),
-  })).max(20).optional().describe('Only the lines about the app that are different now. Leave it out if what the app does stays the same.'),
-  next,
+  lines: lines.optional().describe('Only the lines about the app that are different now. Leave it out if what the app does stays the same.'),
+  ideas,
   learned: learned.optional(),
 });
 /** The part of a change that can be drawn before the rest has arrived. */
@@ -124,7 +132,7 @@ export interface Version extends Mockup {
 }
 
 /** Applies a change, or says what is wrong with it. Everything it doesn't name stays exactly as it was. */
-export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'next' | 'learned'>): Mockup | string[] {
+export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'ideas' | 'learned'>): Mockup | string[] {
   const screens = new Map(base.screens.map((s) => [s.id, s]));
   const problems: string[] = [];
   for (const [i, step] of parts.entries()) {

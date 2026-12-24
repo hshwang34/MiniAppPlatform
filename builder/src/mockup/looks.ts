@@ -45,8 +45,8 @@ export const THEMES = {
   },
   signal: {
     name: 'Signal', feels: 'Black and white, dotted numbers, and one color for the thing that needs you now.', suits: 'counters, timers, trackers and anything read at a glance', color: 'red', corner: 28, font: 'dots',
-    light: { board: [.95, 0], sheet: [1, 0], ink: [.17, 0], soft: [.45, 0], line: [.88, 0], control: [.58, 0], accent: [.17, 0], onAccent: [1, 0], link: [.17, 0], six: [.86, .07] },
-    dark: { board: [.13, 0], sheet: [.21, 0], ink: [.97, 0], soft: [.74, 0], line: [.32, 0], control: [.6, 0], accent: [.97, 0], onAccent: [.15, 0], link: [.97, 0], six: [.42, .08] },
+    light: { board: [1, 0], sheet: [.955, 0], ink: [.17, 0], soft: [.45, 0], line: [.88, 0], control: [.58, 0], accent: [.17, 0], onAccent: [1, 0], link: [.17, 0], six: [.86, .07] },
+    dark: { board: [0, 0], sheet: [.2, 0], ink: [.97, 0], soft: [.74, 0], line: [.32, 0], control: [.6, 0], accent: [.97, 0], onAccent: [.15, 0], link: [.97, 0], six: [.42, .08] },
     css: `h1{font-size:22px;font-weight:500}
 :root{--big:64px}.big{font-family:Doto,var(--text-font);font-weight:900;line-height:1.05;letter-spacing:-.03em}
 .card{border:0;padding:20px}
@@ -63,13 +63,13 @@ h1{font-size:34px;font-weight:500;letter-spacing:-.03em}
 .card,button:not(.main,.quiet,.back,.square){border:1px solid color-mix(in srgb,var(--sheet),transparent 30%);background:color-mix(in srgb,var(--sheet),transparent 42%)}
 .card{padding:20px}
 .card button:not(.main,.quiet,.back,.square){background:var(--sheet)}
-.bar{background:none}`,
+.bar{background:none}.bar::before{content:none}`,
   },
   notebook: {
     name: 'Notebook', feels: 'Personal and unhurried, like ink on ruled paper.', suits: 'diaries, reading, letters, recipes and memories', color: 'blue', corner: 3, font: 'serif', text: 'Newsreader',
     light: { board: [.985, .006], sheet: [.985, .006], ink: [.24, .05], soft: [.45, .05], line: [.87, .045], control: [.56, .07], accent: [.42, .15], onAccent: [.99, 0], six: [.88, .07] },
     dark: { board: [.225, .022], sheet: [.225, .022], ink: [.95, .015], soft: [.77, .03], line: [.36, .035], control: [.62, .05], accent: [.84, .09], onAccent: [.2, .03], six: [.42, .075] },
-    css: `body{font-size:19px;padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px)}
+    css: `body{min-height:100vh;font-size:19px;padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px)}
 .bar{padding-left:44px;background:linear-gradient(90deg,transparent 29px,var(--accent) 29px 30px,transparent 30px) var(--board)}
 h1{font-size:38px;font-weight:400;letter-spacing:-.02em;line-height:1.05}
 :root{--big:46px}.big{font-weight:400;letter-spacing:-.02em}

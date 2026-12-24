@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Web } from '../build.ts';
 import { FakeGateway } from '../gateway/fake.ts';
+import { Inspector } from './layout.ts';
 import { cleanMarkup } from './markup.ts';
 import { AppBrowser, firstLine, within, type AppPage } from './browser.ts';
 
@@ -89,7 +90,10 @@ export function drawScreens(screens: { id: string; html: string }[], css: string
         return await onPage(browser, web, async (app) => {
           const empty = await within(5000, app.page.evaluate(() => !document.body.innerText.trim()));
           const problems = [...app.problems, ...(empty ? ['It shows no text.'] : [])];
-          return { id, links, problems, png: problems.length ? undefined : await app.page.screenshot({ timeout: 5000 }) };
+          const png = problems.length ? undefined : await app.page.screenshot({ timeout: 5000 });
+          // Sizes and contrast can wait for the real app. What looks broken can't.
+          if (png) problems.push(...(await within(5000, (await Inspector.open(app.page)).measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
+          return { id, links, problems, png };
         });
       } catch (error) {
         return { id, links, problems: [firstLine(error)], png: undefined };

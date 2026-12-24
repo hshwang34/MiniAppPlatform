@@ -19,6 +19,7 @@ header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:12px 
 header h1{margin-right:auto;font:var(--type-heading)}
 header label,#spent{font:var(--type-support);color:var(--ink-soft)}
 header select{height:44px;max-width:210px;margin-left:6px;padding:0 8px;border:1px solid var(--control);border-radius:var(--radius-chip);background:var(--sheet);color:var(--ink)}
+#settings{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px}#settings-open{display:none}
 #spent{min-width:5ch;font-variant-numeric:tabular-nums}
 .tabs{display:none}
 
@@ -28,7 +29,7 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 #talk>:first-child{margin-top:auto}
 .you{align-self:flex-end;max-width:86%;padding:11px 15px;border-radius:18px 18px 4px 18px;background:var(--sheet);white-space:pre-wrap;overflow-wrap:anywhere}
 .you small,.meta,.side-note{display:block;color:var(--ink-soft);font:var(--type-support)}
-.ai{display:grid;gap:10px;max-width:92%;overflow-wrap:anywhere}
+.ai{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:92%;overflow-wrap:anywhere}
 .ai p{white-space:pre-wrap}
 .meta{font-variant-numeric:tabular-nums}
 .problem{padding-left:12px;border-left:3px solid var(--ink)}
@@ -41,11 +42,17 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 .steps li{color:var(--draft-text)}.steps.done li{color:var(--ink)}
 /* A draft's lines run past its corners, as in the design system. */
 .tiles{display:flex;flex-wrap:wrap;gap:24px;padding:10px}
-.tile{position:relative;flex:1 1 180px;max-width:260px;min-height:0;padding:12px 14px;border:0;border-radius:0;color:var(--draft-text);text-align:left}
+.tile{position:relative;flex:1 1 170px;max-width:230px;color:var(--draft-text)}
+.tile button{width:100%;padding:10px 14px 12px;border:0;border-radius:0;text-align:left}
+.tile button::after,.look-card button::after{position:absolute;inset:0;z-index:1;content:""}
+.tile:has(button:focus-visible){outline:3px solid var(--draft-text);outline-offset:12px}
 .tile b,.tile span{display:block}.tile span{font:var(--type-support)}
+.window{position:relative;overflow:hidden;container-type:inline-size;background:var(--sheet)}
+.window iframe{position:absolute;top:0;left:0;width:412px;border:0;pointer-events:none;transform-origin:0 0;scale:tan(atan2(100cqi,412px))}
+.tile .window{aspect-ratio:412/620}.tile iframe{height:860px}
 .lines::before,.lines::after{position:absolute;content:"";pointer-events:none;border:solid var(--draft-line);transition:inset var(--motion-ink-in),opacity var(--motion-ink-in)}
 .lines::before{inset:0 -9px;border-width:1.5px 0}.lines::after{inset:-9px 0;border-width:0 1.5px}
-.tile[aria-pressed=true]{background:var(--draft-fill);color:var(--on-draft)}
+.tile[data-chosen=true]{background:var(--draft-fill);color:var(--on-draft)}
 .finished{border-color:var(--ink);border-width:2px;background:var(--sheet);justify-self:start}
 
 /* What the designer asks and offers. Blue means that it is not decided yet. */
@@ -53,17 +60,18 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 .ask,.ready{display:grid;gap:12px}
 .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
 .pick{min-height:56px;padding:10px 16px;border:1.5px solid var(--draft-line);border-radius:var(--radius-chip);text-align:left}
-.pick b,.pick span,.look-card button b,.look-card button span{display:block}.pick span,.look-card span{font:var(--type-support);color:var(--ink-soft)}
+.pick b,.pick span,.look-card button b,.look-card button span{display:block}.pick span,.look-card span,.look-card small{font:var(--type-support);color:var(--ink-soft)}
 .pick[aria-pressed=true]{background:var(--draft-fill);color:var(--on-draft);opacity:1}.pick[aria-pressed=true] span{color:inherit}
 .pick:disabled:not([aria-pressed=true]){border-color:var(--line)}
 .also{display:flex;flex-wrap:wrap;gap:8px}
-.offer{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
-.look-card{position:relative;display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1.5px solid var(--draft-line);border-radius:var(--radius-chip);background:var(--sheet)}
-.look-card .window{aspect-ratio:412/330;overflow:hidden;container-type:inline-size}
-.look-card iframe{width:412px;height:412px;border:0;pointer-events:none;transform-origin:0 0;scale:tan(atan2(100cqi,412px))}
+.next button{border-color:var(--draft-line);background:var(--sheet)}.next .happy{border:2px solid var(--ink);font-weight:600}
+.choose{display:grid;gap:12px;min-width:0}
+.offer{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding:3px 3px 8px}
+.look-card{position:relative;flex:1 0 186px;max-width:240px;scroll-snap-align:start;display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1.5px solid var(--draft-line);border-radius:var(--radius-chip);background:var(--sheet)}
+.look-card .window{aspect-ratio:412/520}.look-card iframe{height:520px}
 .look-card button{padding:10px 14px 12px;border:0;border-radius:0;text-align:left}
-.look-card button::after{position:absolute;inset:0;content:""}
 .look-card:has(button:focus-visible){outline:3px solid var(--draft-text);outline-offset:2px}
+.look-card:has([aria-pressed=true]){border:2.5px solid var(--ink)}
 .look-card:has(:enabled:hover){border-color:var(--ink)}
 .ready{padding:18px 20px;border:1.5px solid var(--draft-line);background:var(--sheet)}
 .ready small{color:var(--ink-soft);font:var(--type-support)}
@@ -83,7 +91,12 @@ details summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 #composer:focus-within{outline:2px solid var(--draft-text)}
 #composer textarea::placeholder{color:var(--ink-soft);opacity:1}
 .tools{display:flex;align-items:center;gap:10px}
-#hint{margin-right:auto;color:var(--ink-soft);font:var(--type-support)}
+#send{margin-left:auto}
+#added{display:flex;flex-wrap:wrap;gap:10px;padding:4px 8px}#added div{position:relative}
+#added img{display:block;width:76px;height:76px;border-radius:var(--radius-chip);object-fit:cover}
+#added button{position:absolute;top:-12px;right:-12px;width:44px;padding:0;border:0}#added button::before{position:absolute;inset:8px;z-index:-1;border-radius:50%;background:var(--ink);content:""}#added button{isolation:isolate;color:var(--sheet)}
+.pictures{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.pictures img{display:block;max-width:100%;max-height:220px;border-radius:12px}
+#camera{padding:14px}#camera[open]{display:grid;gap:14px}#lens{width:100%;max-height:70vh;background:var(--ink)}
 .photo{position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--control);border-radius:var(--radius-chip);cursor:pointer}
 .photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .photo:focus-within{outline:3px solid var(--draft-text);outline-offset:2px}
@@ -106,6 +119,7 @@ details summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
 #side .go{position:sticky;bottom:0;margin-top:auto;padding:12px 0;background:var(--board)}
 #side section{display:grid;gap:10px}
 #side section:empty{display:none}
+.talk-on{display:none}
 .versions{display:grid;gap:4px}
 .versions button{width:100%;min-height:48px;padding:6px 12px;border-color:transparent;text-align:left}
 .versions button[aria-pressed=true]{background:var(--sheet);border-color:var(--ink)}
@@ -126,11 +140,15 @@ dialog textarea{width:100%;padding:12px;border:1px solid var(--control);border-r
 
 @media (max-width:1180px){main{grid-template-columns:minmax(300px,1fr) minmax(320px,auto);gap:20px}#side{grid-column:1/-1;flex-flow:row wrap;max-height:240px}#side section{flex:1 1 240px}}
 @media (max-width:760px){
-  header{padding:10px 16px}header h1{flex:1 0 60%}header label{order:1}header label{flex:1 1 140px}header select{display:block;width:100%;max-width:none;margin:2px 0 0}
+  header{padding:6px 16px}#settings-open{display:block;min-height:44px;border-color:transparent}#settings{display:none;width:100%}[aria-expanded=true]+#settings{display:flex}
+  header label{flex:1 1 140px}header select{display:block;width:100%;max-width:none;margin:2px 0 0}
   .tabs{display:flex;gap:8px;padding:0 16px 10px}.tabs button{flex:1}.tabs [aria-pressed=true]{background:var(--ink);color:var(--sheet)}
   main{display:block;overflow:auto;padding:0 16px 16px}
   .chat{height:100%}
-  main[data-tab=chat]>:not(.chat),main[data-tab=app]>.chat{display:none}
-  #room{height:78vh;min-width:0}#side{max-height:none;flex-direction:column}#side section{flex:none}
+  main[data-tab=chat]>:not(.chat),main[data-tab=app]>.chat{display:none!important}
+  #room{height:calc(100dvh - 250px);min-width:0}#side{overflow:visible;max-height:none;flex-direction:column;padding-bottom:90px}#side section{flex:none}
+  /* Within reach of the thumb, wherever they are in the page. */
+  #side .go{position:fixed;right:0;bottom:0;left:0;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;padding:10px 16px}#side .go button{min-height:52px}.talk-on{display:block;order:-1}
+  .ai{max-width:100%}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

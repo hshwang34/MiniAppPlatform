@@ -52,7 +52,7 @@ export function measure(log: Entry[], photosFirst = false): Measured {
   const asked = answers.flatMap((e) => (e.ask ? [e.ask.question.toLowerCase().trim()] : []));
   const m: Measured = {
     ...(answers[0] ? { react: seen(answers[0]) } : {}),
-    choices: before.map((e) => e.seconds ?? 0),
+    choices: before.map(seen),
     ...(first < 0 ? {} : { draft: seen(answers[first]!), untilDraft: round(before.reduce((sum, e) => sum + (e.seconds ?? 0), 0) + seen(answers[first]!)) }),
     changes: answers.slice(first < 0 ? answers.length : first + 1).filter((e) => e.versions?.length === 1).map(seen),
     questions: before.filter((e) => e.ask).length,

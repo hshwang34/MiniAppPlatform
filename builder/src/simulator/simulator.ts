@@ -9,9 +9,9 @@ import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
 import { TODAY } from '../check.ts';
 import type { AppDescription } from '../manifest.ts';
-import { MockupChat, type Preview } from '../mockup/chat.ts';
+import { MockupChat, type Offering, type Preview } from '../mockup/chat.ts';
 import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
-import { ABOUT, type App, type Approved, type Brief, type Offer, type Question } from '../mockup/mockup.ts';
+import { ABOUT, type App, type Approved, type Brief, type Direction, type Question } from '../mockup/mockup.ts';
 import { tappable } from '../mockup/tap.ts';
 import { runBuilder } from '../run.ts';
 import { moveDays } from '../samples.ts';
@@ -25,7 +25,9 @@ export interface Entry {
   text: string;
   /** What the designer wants to know, offers, or is ready to have built. */
   ask?: Question;
-  looks?: Offer;
+  directions?: Direction[];
+  /** Short things to say next. */
+  ideas?: string[];
   ready?: { version: string; changes?: string[] };
   /** Drafts that this answer made. */
   versions?: string[];
@@ -33,6 +35,8 @@ export interface Entry {
   built?: number;
   about?: string;
   photos?: number;
+  /** Names of the same photos, once they can be seen. */
+  pictures?: string[];
   problem?: boolean;
   steps?: string[];
   /** Until something could be seen, and until it was done. */
@@ -56,6 +60,7 @@ export interface State {
   versions: { id: string; name: string; description: string; from?: string; look: Look; app: App; screens: { id: string; title: string }[] }[];
   /** Still being written. `n` goes up each time more of it can be seen. */
   early: { id: string; name: string; say: string; n: number }[];
+  offering?: Offering;
   current?: string;
   built: { number: number; name: string }[];
   log: Entry[];
@@ -87,9 +92,9 @@ const rules = JSON.parse(await readFile(join(import.meta.dirname, '../../contrac
 const at = { at: z.string().max(10).optional(), screen: z.string().max(40).optional(), part: z.string().max(100).optional() };
 const bodies = {
   '/say': z.strictObject({
-    text: z.string().trim().min(1).max(4000), ...at, about: z.string().max(80).optional(), usingApp: z.boolean().optional(),
+    text: z.string().trim().max(4000), ...at, about: z.string().max(80).optional(), usingApp: z.boolean().optional(),
     photos: z.array(z.strictObject({ type: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.base64() })).max(5).default([]),
-  }),
+  }).refine((b) => b.text || b.photos.length, 'Say something, or add a photo.'),
   '/ready': z.strictObject({ at: z.string().max(10) }),
   '/look': z.strictObject({ at: z.string().max(10), theme: z.string().max(20), color: z.string().max(20) }),
   '/build': z.strictObject({ at: z.string().max(10) }),
@@ -110,13 +115,8 @@ class Refused extends Error {
   }
 }
 
-/** One look, shown on a few words of the person's own app. */
-function sample(offer: Offer | undefined, which: number): Pick<Preview, 'name' | 'look' | 'screens'> | undefined {
-  const chosen = offer?.looks[which];
-  if (!chosen) return undefined;
-  const { title, label, value, button } = Object.fromEntries(Object.entries(offer.sample).map(([k, v]) => [k, v.replaceAll('&', '&amp;').replaceAll('<', '&lt;')])) as Offer['sample'];
-  return { name: 'Sample', look: chosen.look, screens: [{ id: 'sample', title: 'Sample', html: `<h1>${title}</h1><div class="card"><p class="mark">${label}</p><b class="big${value.length > 4 ? ' word' : ''}">${value}</b></div><button class="main">${button}</button>` }] };
-}
+const small = (d: Direction | undefined): Pick<Preview, 'name' | 'look' | 'screens'> | undefined =>
+  d && { name: d.name, look: d.look, screens: [{ id: 'direction', title: d.name, html: d.html }] };
 
 /**
  * A page for this computer's browser, to try out the whole experience before the phone app has it: chat, drafts, looks,
@@ -143,6 +143,7 @@ export async function startSimulator(options: SimulatorOptions) {
   let drawing: { since: number; stop: AbortController } | undefined;
   let building: { since: number; stop: AbortController; done: Promise<void> } | undefined;
   const early = new Map<string, Preview & { n: number }>();
+  let offering: Offering | undefined;
   const open = new Map<number, { gateway: FakeGateway; session?: Session }>();
   const listeners = new Set<ServerResponse>();
 
@@ -153,7 +154,7 @@ export async function startSimulator(options: SimulatorOptions) {
     brief: Object.entries(ABOUT).map(([about, name]) => ({ about: name, ...(chat.brief as Record<string, Brief['for']>)[about] })),
     ...(drawing ? { drawing: drawing.since } : {}), ...(building ? { building: building.since } : {}),
     versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({ id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
-    early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })),
+    early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })), ...(offering ? { offering } : {}),
     ...(chat.current ? { current: chat.current.id } : {}),
     built, log, usd: chat.spentUsd + buildUsd,
   });
@@ -180,15 +181,30 @@ export async function startSimulator(options: SimulatorOptions) {
     const on = chat.current?.screens.find((s) => s.id === screen);
     const stop = new AbortController(), since = Date.now();
     drawing = { since, stop };
-    log.push({ who: 'you', text, ...(about ? { about } : {}), ...(photos.length ? { photos: photos.length } : {}) });
+    const mine: Entry = { who: 'you', text, ...(about ? { about } : {}), ...(photos.length ? { photos: photos.length } : {}) };
+    log.push(mine);
     tell();
     const seconds = () => Math.round((Date.now() - since) / 100) / 10;
     let first: number | undefined;
     let entry: Entry;
     try {
       const clean = photos.length ? await cleanPhotos(photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })), stop.signal) : [];
-      const round = await chat.say({ text, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
+      if (clean.length) {
+        await mkdir(file('photos'), { recursive: true, mode: 0o700 });
+        mine.pictures = await Promise.all(clean.map(async (p, i) => {
+          const name = `${since}-${i}.jpg`;
+          await writeFile(file(`photos/${name}`), p.jpeg, { mode: 0o600 });
+          return name;
+        }));
+        tell();
+      }
+      const round = await chat.say({ text: text || (clean.length > 1 ? 'Look at these photos.' : 'Look at this photo.'), ready: wantsBuild, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
+        onOffer: (now) => {
+          first ??= seconds();
+          offering = now;
+          tell();
+        },
         onShow: (preview) => {
           first ??= seconds();
           early.set(preview.id, { ...preview, n: (early.get(preview.id)?.n ?? 0) + 1 });
@@ -197,7 +213,7 @@ export async function startSimulator(options: SimulatorOptions) {
       });
       entry = {
         who: 'ai', text: round.text, model: draftModel, usd: round.costUsd, seconds: seconds(), ...(first !== undefined ? { firstSeconds: first } : {}),
-        ...(round.versions.length ? { versions: round.versions.map((v) => v.id) } : {}), ...(round.ask ? { ask: round.ask } : {}), ...(round.looks ? { looks: round.looks } : {}),
+        ...(round.versions.length ? { versions: round.versions.map((v) => v.id) } : {}), ...(round.ask ? { ask: round.ask } : {}), ...(round.directions ? { directions: round.directions } : {}), ...(round.ideas ? { ideas: round.ideas } : {}),
         ...(round.outcome === 'ready' ? { ready: { version: chat.current!.id, ...(round.changes ? { changes: round.changes } : {}) } } : {}),
         ...(['limit', 'stopped', 'failed'].includes(round.outcome) ? { problem: true } : {}),
       };
@@ -209,6 +225,7 @@ export async function startSimulator(options: SimulatorOptions) {
     }
     log.push(entry);
     drawing = undefined;
+    offering = undefined;
     early.clear();
     tell();
     await keep();
@@ -351,8 +368,14 @@ export async function startSimulator(options: SimulatorOptions) {
       return;
     }
     const id = /^\/draft\/(v\d+)$/.exec(url.pathname)?.[1];
-    const [, line, which] = /^\/sample\/(\d+)\/(\d)$/.exec(url.pathname) ?? [];
-    const draft = id ? early.get(id) ?? chat.versions.find((v) => v.id === id) : line ? sample(log[Number(line)]?.looks, Number(which)) : undefined;
+    const photo = /^\/photo\/(\d+-\d\.jpg)$/.exec(url.pathname)?.[1];
+    if (photo) {
+      const bytes = await readFile(file(`photos/${photo}`)).catch(() => undefined);
+      if (!bytes) throw new Refused(404, 'There is nothing here.');
+      return send(200, bytes, 'image/jpeg');
+    }
+    const [, line, which] = /^\/direction\/(\d+|now)\/(\d)$/.exec(url.pathname) ?? [];
+    const draft = id ? early.get(id) ?? chat.versions.find((v) => v.id === id) : small((line === 'now' ? offering?.directions : log[Number(line)]?.directions)?.[Number(which)]);
     if (!draft) throw new Refused(404, 'There is nothing here.');
     return send(200, await tappable(draft), 'text/html; charset=utf-8', { 'Content-Security-Policy': 'sandbox allow-scripts' });
   }

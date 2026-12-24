@@ -11,10 +11,13 @@
 <body>
 <header>
   <h1>Make a mini-app</h1>
-  <label>Drafts by <select id="draft-model"></select></label>
-  <label>Built by <select id="build-model"></select></label>
   <span id="spent" title="Your own AI key pays for this"></span>
-  <button id="note-open">Note a problem</button>
+  <button id="settings-open" aria-expanded="false" aria-controls="settings">Settings</button>
+  <div id="settings">
+    <label>Drafts by <select id="draft-model"></select></label>
+    <label>Built by <select id="build-model"></select></label>
+    <button id="note-open">Note a problem</button>
+  </div>
 </header>
 <nav class="tabs" aria-label="Part of the page">
   <button data-tab="chat" aria-pressed="true">Chat</button><button data-tab="app" aria-pressed="false">App</button>
@@ -24,10 +27,12 @@
     <div id="talk" tabindex="-1"></div>
     <form id="composer">
       <div id="about" hidden></div>
+      <div id="added" hidden></div>
       <textarea id="message" aria-label="Message" rows="1" maxlength="4000"></textarea>
       <div class="tools">
-        <label class="photo"><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span>Add photos</span></label>
-        <span id="hint"></span>
+        <label class="photo"><input id="photos" type="file" accept="image/*" multiple><span>Photos</span></label>
+        <button type="button" id="camera-open">Take a photo</button>
+        <input id="camera-app" type="file" accept="image/*" capture="environment" tabindex="-1" aria-hidden="true" hidden>
         <button id="send">Send</button>
       </div>
     </form>
@@ -45,6 +50,10 @@
     <textarea id="note-text" aria-label="What is wrong" rows="6" maxlength="4000"></textarea>
     <div class="ends"><button value="cancel" formnovalidate>Close</button><button class="main" id="note-save" value="save">Save the note</button></div>
   </form>
+</dialog>
+<dialog id="camera" aria-label="Take a photo">
+  <video id="lens" playsinline muted></video>
+  <div class="ends"><button id="camera-close">Close</button><button class="main" id="camera-take">Take it</button></div>
 </dialog>
 <p id="toast" role="status"></p>
 <script type="module" src="page.js"></script>

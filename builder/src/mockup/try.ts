@@ -74,12 +74,13 @@ try {
         });
         running = undefined;
         if (!round.versions.length) console.log(`\n${round.text}`);
-        for (const l of round.looks?.looks ?? []) console.log(`  - ${THEMES[l.look.theme].name} in ${l.look.color}: ${l.why}`);
+        for (const d of round.directions ?? []) console.log(`  - ${d.name}, in ${THEMES[d.look.theme].name}, ${d.look.color}: ${d.idea}`);
         if (round.ask) console.log(`\n${round.ask.question}\n${round.ask.options.map((o) => `  - ${o.label}${o.detail ? `: ${o.detail}` : ''}`).join('\n')}`);
         for (const v of round.versions) {
           console.log(`  ${v.id}  ${v.name}: ${v.description}`);
           await draw(v);
         }
+        if (round.ideas) console.log(`\n  You could say: ${round.ideas.join(' / ')}`);
         console.log(`  ${seconds()}, $${round.costUsd.toFixed(3)}. In all $${chat.spentUsd.toFixed(3)}.`);
       }
       await writeFile(file, chat.save(), { mode: 0o600 });

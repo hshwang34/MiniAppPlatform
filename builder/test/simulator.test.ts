@@ -109,11 +109,36 @@ test('a note is kept with what was on the screen', async (t) => {
   assert.match(await readFile(join(folder, 'notes.md'), 'utf8'), /v3, screen add[\s\S]*The button is too small/);
 });
 
+test('a photo from the camera goes along, and suggestions and the way on are one tap away', async (t) => {
+  const { url, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
+  page.setDefaultTimeout(10_000);
+  await page.goto(url);
+  await page.getByRole('button', { name: 'Take a photo' }).click();
+  await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#lens')!.videoWidth > 0);
+  await page.getByRole('button', { name: 'Take it' }).click();
+  await page.locator('#added img').waitFor();
+  assert.equal(await page.evaluate(() => document.querySelector<HTMLVideoElement>('#lens')!.srcObject), null, 'the camera is off again');
+  await page.getByRole('button', { name: 'Remove photo 1' }).click();
+  assert.ok(await page.getByRole('button', { name: 'Send' }).isDisabled());
+  await page.getByRole('textbox', { name: 'Message' }).fill('A book list');
+  await page.keyboard.press('Enter');
+  await page.getByRole('button', { name: 'Show the cover' }).click();
+  await until((s) => !s.drawing && s.versions.length === 2);
+  await page.getByRole('button', { name: 'I’m happy with it' }).click();
+  await page.getByRole('button', { name: 'Build it' }).waitFor();
+  const box = (await page.getByRole('button', { name: 'Build it' }).boundingBox())!;
+  assert.ok(box.y + box.height < 915, 'without scrolling');
+});
+
 test('in the browser: answer, pick a look, point, agree, build, and change the real app', async (t) => {
+  let photo = false;
   const { url, until } = await start(t, [
     reply('ask', { question: 'Which books?', options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }], learned: LEARNED.slice(0, 1) }),
-    reply('offer_looks', { say: 'How should it feel?', looks: [{ theme: 'notebook', why: 'Unhurried.' }, { theme: 'poster', color: 'teal', why: 'Loud.' }], sample: { title: 'My <books>', label: 'Reading now', value: 'Moss', button: 'Add a book' } }),
-    show(), edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
+    reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
+    (context) => { photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg'); return show(); }, edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
   ]);
   const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
   t.after(() => browser.close());
@@ -129,13 +154,22 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   await page.keyboard.press('Enter');
   await page.getByText('Which books?').waitFor();
   await page.getByRole('button', { name: 'Books I want' }).click();
-  await page.frameLocator('iframe[title*="Poster"]').getByRole('heading', { name: 'My <books>' }).waitFor();
+  await page.frameLocator('.offer iframe[title="The race"]').last().getByText('212').waitFor();
   assert.ok(await page.getByRole('button', { name: 'Books I own' }).isDisabled(), 'an answered question is closed');
-  await page.getByRole('button', { name: /Poster/ }).click();
+  // Any picture the browser can read will do, and it can go without words.
+  await page.locator('#photos').setInputFiles([
+    { name: 'dot.gif', mimeType: 'image/gif', buffer: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAAAAAAALAAAAAABAAEAAAIBRAA7', 'base64') },
+    { name: 'broken.heic', mimeType: 'image/heic', buffer: Buffer.from('no') },
+  ]);
+  await page.getByText('“broken.heic” can\'t be read here').waitFor();
+  assert.equal(await page.locator('#added img').count(), 1);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await page.getByRole('img', { name: 'Your photo 1' }).waitFor();
 
   const draft = page.frameLocator('#phone iframe[data-shown]');
   await draft.getByRole('button', { name: 'Add a book' }).click();
   await until((s) => !s.drawing);
+  assert.ok(photo, 'the designer sees the photo');
   await draft.getByRole('heading', { name: 'Add a book' }).waitFor();
   await page.getByRole('button', { name: 'Point at something' }).click();
   await draft.getByRole('button', { name: 'Save' }).click();
@@ -145,7 +179,7 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   await page.keyboard.press('Enter');
   await draft.getByRole('heading', { name: 'New book' }).waitFor();
   await until((s) => !s.drawing);
-  await page.getByRole('button', { name: 'Arcade' }).click();
+  await page.getByRole('button', { name: 'Arcade', exact: true }).click();
   await until((s) => s.versions[1]!.look.theme === 'arcade');
 
   await page.getByRole('button', { name: 'Ready to build' }).click();

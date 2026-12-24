@@ -27,8 +27,9 @@ export function transcript({ log, versions }: Pick<Session, 'log' | 'versions'>)
     const drafts = e.versions?.map((id) => versions.find((v) => v.id === id)).filter((v) => !!v) ?? [];
     return [
       `DESIGNER${e.problem ? ' (failed round)' : ''}: ${e.text}`,
-      e.looks && `  offers: ${JSON.stringify(e.looks)}`,
+      e.directions && `  offers these directions, each with a small picture, and "Surprise me" or "Show me other ideas":\n${e.directions.map((d) => `    - ${d.name}, ${d.look.theme} in ${d.look.color}: ${d.idea}`).join('\n')}`,
       ...drafts.map((v) => `  shows ${v.id} "${v.name}"${v.from ? `, made from ${v.from}` : ''}, ${v.look.theme} in ${v.look.color}: ${v.description}`),
+      e.ideas && `  suggests, to tap: ${e.ideas.join(' | ')}`,
       e.ask && `  asks: ${e.ask.question} [${e.ask.options.map((o) => o.label + (o.detail ? ` (${o.detail})` : '')).join(' | ')}]`,
       ...(e.ready ? ['  asks whether it can be built. The list:', ...versions.filter((v) => v.id === e.ready!.version).flatMap((v) => [v.app.summary, ...v.app.statements.map((l) => `- ${l.text}`), ...v.app.assumptions.map((l) => `- guess: ${l.text}`)].map((l) => `    ${l}`))] : []),
     ].filter(Boolean).join('\n');

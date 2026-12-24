@@ -82,7 +82,10 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
     const say = async (text: string, withPhoto: boolean) => {
       const chat = page.locator('.tabs [data-tab=chat]');
       if (await chat.isVisible()) await chat.click();
-      if (withPhoto && photo) await page.locator('#photos').setInputFiles(photo);
+      if (withPhoto && photo) {
+        await page.locator('#photos').setInputFiles(photo);
+        await page.locator('#added img').waitFor();
+      }
       await page.locator('#message').fill(text);
       await page.locator('#send').click();
     };
@@ -99,7 +102,12 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       await writeFile(join(folder, picture), screen);
       const offer = page.locator('.offer').last();
       if (await offer.isVisible().catch(() => false) && !session.pictures.some((p) => p.of === 'offer')) {
+        // Tall enough to show all of it at once.
+        await page.setViewportSize({ ...PHONE, height: 2600 });
+        await page.waitForTimeout(300);
         await offer.screenshot({ path: join(folder, 'offer.png') });
+        await page.setViewportSize(PHONE);
+        await page.waitForTimeout(300);
         session.pictures.push({ of: 'offer', file: 'offer.png' });
       }
       const can = await choices(page);

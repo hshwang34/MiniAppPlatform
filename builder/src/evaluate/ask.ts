@@ -24,7 +24,7 @@ export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, p
         },
       }],
     },
-    streamFn: ai.sender(budget), identity: { attribution: null },
+    streamFn: ai.sender(budget, { maxReply: 8000 }), identity: { attribution: null },
     finishTurn: () => (answer || ++tries >= 3 ? { action: 'end' } : undefined),
   });
   await agent.prompt({
