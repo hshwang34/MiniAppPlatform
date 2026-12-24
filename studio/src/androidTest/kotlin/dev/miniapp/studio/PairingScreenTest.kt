@@ -51,7 +51,8 @@ class PairingScreenTest {
     @Test
     fun fromNotPairedToARealApp() = with(show()) {
         tap("Connect your computer")
-        waitFor("It shows a pairing code.")
+        waitFor("enter the pairing code that it shows")
+        waitFor("turn on USB debugging")
         compose.onNode(hasText("Connect") and hasClickAction()).assertIsNotEnabled()
         enter("first-oj")
         waitFor("There is a typing mistake in it.")
@@ -74,7 +75,9 @@ class PairingScreenTest {
         tap("Connect your computer")
         door.instead = DoorAnswer.NotFound
         enter("first-ok")
-        waitFor("Check that the builder is running")
+        waitFor("Nothing answers yet.")
+        waitFor("Connect this phone to the computer with a USB cable.")
+        for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "always makes the same prepared app")) waitFor(first)
         door.instead = DoorAnswer.SomethingElse
         enter("first-ok")
         waitFor("Something else answered, so your code was not sent.")

@@ -53,7 +53,7 @@ internal fun List<SavedChange>.alike(names: Boolean): List<Alike> = groupBy { it
     .toSortedMap(compareByDescending<Pair<ChangeKind, String>> { it.first }.thenBy { it.second })
     .map { (of, all) ->
         val (kind, title) = of
-        val name = all.singleOrNull()?.name?.takeIf { names }?.let { " “$it”" }.orEmpty()
+        val name = all.singleOrNull()?.name?.takeIf { names }?.let { " ${quoted(it)}" }.orEmpty()
         Alike(kind, if (all.size == 1) title + name else "${all.size} ${several(title)}", all.size)
     }
 
@@ -117,6 +117,16 @@ internal fun RecordChange.name(type: DataType?): String? {
     val start = text.start(MAX_ITEM_NAME)
     return if (start.length < text.length) "$start…" else start
 }
+
+/**
+ * Saved text in a sentence of the platform. It can hold anything, so nothing in it may look like the end of the quote:
+ * what follows would read as the platform's own words. One apostrophe stays, because names have them.
+ */
+fun quoted(text: String): String = "“" + text.replace(quoteMarks, "’") + "”"
+
+private const val DOUBLE = "\"“”„‟″‴‶〝〞〟＂❝❞ʺ˝״"
+private const val SINGLE = "'‘’‚‛′‵`´ʹʼ＇❛❜"
+private val quoteMarks = Regex("[$SINGLE]*[$DOUBLE][$SINGLE$DOUBLE]*|[$SINGLE]{2,}")
 
 private const val MAX_ITEM_NAME = 40
 

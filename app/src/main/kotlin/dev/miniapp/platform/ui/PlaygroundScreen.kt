@@ -17,7 +17,7 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.visibleText
-import dev.miniapp.design.Space
+import dev.miniapp.design.ProblemCard
 import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.Trials
@@ -25,7 +25,9 @@ import dev.miniapp.platform.playground.about
 import dev.miniapp.screens.BrowseActions
 import dev.miniapp.screens.BrowseScreen
 import dev.miniapp.screens.BrowseState
+import dev.miniapp.screens.Frame
 import dev.miniapp.screens.ReadyApp
+import dev.miniapp.screens.Scrolling
 import dev.miniapp.screens.TryScreen
 import java.util.UUID
 import javax.inject.Inject
@@ -39,15 +41,16 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
     val ready = MutableStateFlow<List<ReadyApp>?>(null)
 
     init {
-        gateway.version.onEach {
-            attempt {
-                val here = gateway.apps().associate { it.packageId to it.versionCode }
-                ready.value = readyApps.all().map {
-                    val app = it.pkg.manifest
-                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true, it.hasPicture)
-                }
-            }
-        }.launchIn(viewModelScope)
+        gateway.version.onEach { load() }.launchIn(viewModelScope)
+    }
+
+    fun load() = attempt {
+        dismissProblem()
+        val here = gateway.apps().associate { it.packageId to it.versionCode }
+        ready.value = readyApps.all().map {
+            val app = it.pkg.manifest
+            ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true, it.hasPicture)
+        }
     }
 }
 
@@ -55,12 +58,13 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
 fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: PlaygroundViewModel = hiltViewModel()) {
     val ready by model.ready.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    val apps = ready ?: return
+    val problem by model.problem.collectAsStateWithLifecycle()
+    val apps = ready ?: return Frame("Playground", bar = true) { problem?.let { Scrolling { Failed(it) { model.load() } } } }
     val ideas = IDEAS.map { it.idea }
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(
         query, apps.about(query) { "${it.name} ${it.words.orEmpty()}" }, ideas.about(query) { "${it.name} ${it.words}" },
     )
-    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake)) { id ->
+    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake), top = { ProblemCard(problem, model::dismissProblem) }) { id ->
         val app = apps.find { it.id == id }
         PlaygroundArt(id, app?.name.orEmpty(), app?.words, named = false, model.pictures)
     }
@@ -96,8 +100,9 @@ fun TryAppScreen(packageId: String, navigation: NavController, add: AddViewModel
     val installed by model.installed.collectAsStateWithLifecycle()
     val isNewer by model.isNewer.collectAsStateWithLifecycle()
     val problem by add.problem.collectAsStateWithLifecycle()
+    val checking by add.checking.collectAsStateWithLifecycle()
     TryScreen(
         name, onHome = installed != null, isNewer, onBack = navigation::back, onAdd = { add.fromPlayground(packageId) },
-        onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem,
+        onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem, checking,
     ) { Page(model, packageId) }
 }

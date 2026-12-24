@@ -41,6 +41,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -73,7 +74,11 @@ class MiniAppPage private constructor(
         .setDomain(host)
         .addPathHandler("/", WebViewAssetLoader.InternalStoragePathHandler(context, folder))
         .build()
+    private val history = PageHistory()
     private var closed = false
+
+    /** True while Android's Back belongs to the app, because it shows an inner screen. */
+    val canGoBack: StateFlow<Boolean> get() = history.canGoBack
 
     /** Where the page listens. Known once the page has sent its first message. */
     private var listener: JavaScriptReplyProxy? = null
@@ -84,7 +89,7 @@ class MiniAppPage private constructor(
 
     init {
         WebViewSupport.requireSupported(context)
-        view = WebView(context)
+        view = PersonsWebView(context, history)
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.
         view.layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         // The profile has to be chosen before anything else touches the WebView.
@@ -127,6 +132,13 @@ class MiniAppPage private constructor(
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
         if (!closed) view.loadUrl(origin + INDEX_PATH)
+    }
+
+    /** Goes to the app's screen before this one. */
+    fun goBack() {
+        if (closed) return
+        history.back()
+        view.goBack()
     }
 
     /**
@@ -211,6 +223,10 @@ class MiniAppPage private constructor(
 
         /** The first page is loaded by the platform, so any navigation seen here came from the app. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
+
+        /** Also called when the page moves within itself. */
+        override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) =
+            history.visited(view.copyBackForwardList().currentIndex.coerceAtLeast(0))
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             if (!closed) {

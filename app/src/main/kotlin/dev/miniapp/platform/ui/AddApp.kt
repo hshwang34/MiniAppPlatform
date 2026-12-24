@@ -5,9 +5,12 @@ import android.net.Uri
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.install.InstallQuestion
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.studio.door.InstallResult
 import java.io.IOException
@@ -15,8 +18,11 @@ import java.io.InputStream
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 /** @param from where the package comes from, for the question. */
@@ -27,6 +33,8 @@ class Asked(val question: InstallQuestion, val from: String)
 class AddViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val installer: Installer,
+    private val gateway: Gateway,
+    private val newApps: NewApps,
     private val readyApps: ReadyApps,
     @DoorScope private val scope: CoroutineScope,
 ) : PlatformViewModel() {
@@ -35,10 +43,27 @@ class AddViewModel @Inject constructor(
     /** The package ID of an app that was just installed, until its tile has been shown. */
     val added = MutableStateFlow<String?>(null)
 
-    fun fromFile(file: Uri) = ask("a file", null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") }
+    /** An app that is new on this phone, wherever it came from. The assistant can't use it until the person says so. */
+    val new = MutableStateFlow<InstalledApp?>(null)
 
-    fun fromPlayground(packageId: String) = attempt {
-        val ready = readyApps.find(packageId) ?: return@attempt
+    /** From the tap until there is a question or a reason why not. */
+    val checking = MutableStateFlow(false)
+
+    init {
+        combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
+            attempt {
+                val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
+                // Some may be gone again before anybody saw them.
+                newApps.introduced(waiting - apps.keys)
+                new.value = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
+            }
+        }.launchIn(viewModelScope)
+    }
+
+    fun fromFile(file: Uri) = check { ask("a file", null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
+
+    fun fromPlayground(packageId: String) = check {
+        val ready = readyApps.find(packageId) ?: return@check tell("This app isn't here any more.")
         ask("the Playground", packageId, ready.pkg.manifest.versionCode, ready.open)
     }
 
@@ -46,10 +71,26 @@ class AddViewModel @Inject constructor(
         added.value = null
     }
 
-    private fun ask(from: String, packageId: String?, version: Int?, open: () -> InputStream) {
+    /** The person has been told about the app that is [new]. */
+    fun introduced() = newApps.introduced(listOfNotNull(new.value?.appId))
+
+    /** For the first launch, which explains the assistant in its own way. */
+    fun introducedAll() = newApps.introduced(newApps.waiting.value)
+
+    private fun check(ask: suspend () -> Unit) = attempt {
         // One question at a time, however quickly the button is tapped.
-        if (asked.value != null) return
+        if (checking.value || asked.value != null) return@attempt
         dismissProblem()
+        checking.value = true
+        try {
+            ask()
+            asked.value?.question?.run { combine(plan, answer) { asks, told -> asks != null || told != null }.first { it } }
+        } finally {
+            checking.value = false
+        }
+    }
+
+    private fun ask(from: String, packageId: String?, version: Int?, open: () -> InputStream) {
         val now = Asked(InstallQuestion(installer, scope), from)
         asked.value = now
         now.question.read(packageId, version, open)

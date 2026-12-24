@@ -20,6 +20,7 @@ import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.Closeable
@@ -51,7 +52,12 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
 
     val reader = PackageReader(listOf(signer.publicKey))
-    val installer = Installer(store, gateway, reader, PhoneClock)
+    /** Kept only as long as this object. */
+    val newApps = NewApps(object : NewApps.Kept {
+        override fun read() = emptyList<String>()
+        override fun write(appIds: List<String>) = Unit
+    })
+    val installer = Installer(store, gateway, reader, PhoneClock, newApps)
 
     suspend fun install(name: String): InstalledApp = gateway.install(reader.read(packageOf(name).inputStream()))
 

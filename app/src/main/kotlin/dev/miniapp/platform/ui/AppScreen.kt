@@ -2,6 +2,7 @@ package dev.miniapp.platform.ui
 
 import android.content.Context
 import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -165,15 +166,23 @@ internal fun Page(model: PageViewModel, id: String) {
     val app = open
     val message = stopped ?: problem
     when {
-        message != null -> Column(Modifier.padding(Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
-            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            MainButton("Try again", onClick = { model.open(id, activity) })
-        }
+        message != null -> Column(Modifier.padding(Space.L.dp)) { Failed(message) { model.open(id, activity) } }
         app == null -> CircularProgressIndicator(
             Modifier.padding(Space.L.dp).semantics { contentDescription = "Opening" },
         )
-        else -> key(app) { AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize()) }
+        else -> key(app) {
+            val inner by app.page.canGoBack.collectAsStateWithLifecycle()
+            BackHandler(inner, app.page::goBack)
+            AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize())
+        }
     }
+}
+
+/** What went wrong, where a screen would otherwise stay empty. */
+@Composable
+internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Space.L.dp)) {
+    Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+    MainButton("Try again", onAgain)
 }
 
 @Composable

@@ -21,6 +21,13 @@ object Door {
     const val ACTION_ACTIVITY = "dev.miniapp.platform.ACTIVITY"
     const val MAIN_CLASS = "dev.miniapp.platform.MainActivity"
 
+    /** Opens one of the platform's main places, whose name is in [EXTRA_PLACE]. Any app may do that. */
+    const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
+    const val EXTRA_PLACE = "place"
+
+    /** The assistant's set-up, in the companion. */
+    const val SET_UP_CLASS = "dev.miniapp.assistant.SetUpActivity"
+
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */
     const val MAX_TEXT = 100_000
 

@@ -22,6 +22,7 @@ dependencies {
     implementation(project(":assistant:door"))
     implementation(project(":core"))
     implementation(project(":design"))
+    implementation(project(":screens"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)

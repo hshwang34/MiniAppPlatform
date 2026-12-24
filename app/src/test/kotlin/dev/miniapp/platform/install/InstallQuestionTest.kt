@@ -43,7 +43,10 @@ class InstallQuestionTest {
     private val files = FakeFiles()
     private val clock = FakeClock()
     private val gateway = Gateway(store, files, { error("Not used") }, clock)
-    private val installer = Installer(store, gateway, PackageReader(listOf(signer.publicKey)), clock)
+    private val installer = Installer(store, gateway, PackageReader(listOf(signer.publicKey)), clock, NewApps(object : NewApps.Kept {
+        override fun read() = emptyList<String>()
+        override fun write(appIds: List<String>) = Unit
+    }))
 
     private fun pack(version: Int, name: String = "Notes", id: String = "test.notes", reason: String = "Keep notes.", by: TestSigner = signer) =
         TestPackage(

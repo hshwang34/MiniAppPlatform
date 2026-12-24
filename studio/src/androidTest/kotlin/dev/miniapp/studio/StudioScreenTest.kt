@@ -24,6 +24,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.screens.Place
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
+import dev.miniapp.studio.connection.BuilderProblem
 import dev.miniapp.studio.connection.ScriptedBuilder
 import dev.miniapp.studio.connection.Step
 import java.io.File
@@ -295,13 +296,68 @@ class StudioScreenTest {
         assertFalse(words.fetchSemanticsNode().config.contains(SemanticsActions.OnClick))
     }
 
+    /** Ends the first try with [reason], as the builder on a computer does. After that the computer may be [gone]. */
+    private class Stopping(real: BuilderConnection, private val reason: BuilderEvent.StopReason, private val text: String, private val gone: Boolean) : BuilderConnection by real {
+        override fun events(projectId: String, after: Int, onOpen: () -> Unit): Flow<BuilderEvent> = flow {
+            onOpen()
+            if (after == 0) emit(BuilderEvent.Stopped(1, Step.STOPPED, reason, text))
+            if (gone) throw BuilderProblem.Unreachable("Gone")
+            awaitCancellation()
+        }
+    }
+
+    private fun stopping(reason: BuilderEvent.StopReason, text: String, gone: Boolean = false) =
+        show(StudioHost(compose) { Stopping(ScriptedBuilder(it, { null }), reason, text, gone) }).also {
+            it.say("My year")
+            it.waitFor(text)
+        }
+
+    private fun canWrite() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun afterAFailureAMessageGoesOn() = with(stopping(BuilderEvent.StopReason.FAILED, "Something went wrong. Nothing was installed.")) {
+        waitFor("Write a message to go on.")
+        assertTrue(canWrite())
+    }
+
+    @Test
+    fun afterAnAttemptThatTookTooLongAMessageGoesOn() = with(stopping(BuilderEvent.StopReason.LIMIT, "This took too many steps, so I stopped. Nothing was installed.")) {
+        waitFor("Write a message to go on.")
+        assertTrue(canWrite())
+    }
+
+    @Test
+    fun anInterruptionSaysOnceHowToGoOn() = with(
+        stopping(BuilderEvent.StopReason.INTERRUPTED, "The computer stopped before this was finished. Send a message to go on."),
+    ) {
+        assertFalse(shows("Write a message to go on."))
+        assertTrue(canWrite())
+    }
+
+    @Test
+    fun anAppThatHasUsedUpItsLimitOffersNothingThatFails() = with(
+        stopping(BuilderEvent.StopReason.LIMIT, "This app has reached its limit of $20. Nothing more was made."),
+    ) {
+        waitFor("This app can't be changed any more.")
+        assertFalse(shows("Write a message to go on."))
+        assertFalse(canWrite())
+    }
+
+    @Test
+    fun anAppThatHasUsedUpItsLimitStillSaysThatTheComputerIsGone() = with(
+        stopping(BuilderEvent.StopReason.LIMIT, "This app has reached its limit of $20. Nothing more was made.", gone = true),
+    ) {
+        waitFor("Can't reach your computer.")
+        assertFalse(canWrite())
+    }
+
     @Test
     fun theBuildersPicturesDoNothing() = with(show()) {
         say("My year")
         waitFor("Pick a layout")
         tap("Use this layout")
         waitFor("Approve this app")
-        val picture = hasContentDescription("Picture from the builder: The whole year", substring = true)
+        val picture = hasContentDescription("Picture from your computer: The whole year", substring = true)
         // It is loaded after its card is there.
         compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(picture).performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))

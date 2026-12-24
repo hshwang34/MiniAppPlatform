@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -18,6 +20,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.visibleText
+import dev.miniapp.design.Space
 import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
 import dev.miniapp.platform.playground.about
@@ -65,19 +68,24 @@ class FirstViewModel @Inject constructor(
                 // Home says what is wrong, and the gallery can't.
                 false
             }
-            if (isFirst.value == true) attempt {
-                val ready = readyApps.all()
-                val pieces = IDEAS.map { it.idea }.map { it.id to Pair(it.name, it.words) }.toMutableList()
-                // In the middle column, where the first ones are seen.
-                ready.forEachIndexed { i, app ->
-                    pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
-                }
-                state.update {
-                    it.copy(pieces = pieces.mapIndexed { i, (id, about) -> Piece(id, about.first, null, about.second, TALL[i % TALL.size]) })
-                }
-            }
+            if (isFirst.value == true) load()
         }
     }
+
+    fun load() = attempt {
+        dismissProblem()
+        val ready = readyApps.all()
+        val pieces = IDEAS.map { it.idea }.map { it.id to Pair(it.name, it.words) }.toMutableList()
+        // In the middle column, where the first ones are seen.
+        ready.forEachIndexed { i, app ->
+            pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
+        }
+        state.update {
+            it.copy(pieces = pieces.mapIndexed { i, (id, about) -> Piece(id, about.first, null, about.second, TALL[i % TALL.size]) })
+        }
+    }
+
+    fun back() = state.update { it.copy(step = it.back() ?: it.step) }
 
     fun look() = state.update { it.copy(step = FirstStep.LOOK) }
 
@@ -108,16 +116,29 @@ class FirstViewModel @Inject constructor(
     }
 }
 
+/** Where Android's Back leads. Null leaves it to Android, which closes the app. */
+internal fun FirstState.back(): FirstStep? = when {
+    step == FirstStep.ARRIVE -> null
+    step != FirstStep.LOOK -> FirstStep.LOOK
+    // Someone who has an app is past the beginning.
+    added -> null
+    else -> FirstStep.ARRIVE
+}
+
 @Composable
 fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?) -> Unit, onLeave: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
-    BackHandler(state.step != FirstStep.ARRIVE) { model.look() }
+    val problem by model.problem.collectAsStateWithLifecycle()
+    BackHandler(state.back() != null, model::back)
     Column {
         FirstBar(
             when (state.step) { FirstStep.ARRIVE -> 1; FirstStep.GAP -> 3; else -> 2 }, 3, onLeave,
             out = if (state.added) "To my homepage" else "Skip",
         )
-        if (state.pieces.isEmpty()) return@Column
+        if (state.pieces.isEmpty()) {
+            problem?.let { Column(Modifier.padding(Space.L.dp)) { Failed(it) { model.load() } } }
+            return@Column
+        }
         Column(Modifier.weight(1f).consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) {
             FirstScreen(
                 state,

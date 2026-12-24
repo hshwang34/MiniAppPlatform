@@ -99,8 +99,8 @@ private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = 
     is BuilderEvent.Ready -> Ready(event, item, scene.model, scene.project, scene.install)
     is BuilderEvent.Stopped -> FromBuilder(event) {
         PlainText(event.text)
-        event.stillWorks?.let { PlainText(it) }
-        Support("Write a message to go on.")
+        event.stillWorks(scene.project.installed)?.let { PlainText(it) }
+        event.nextStep()?.let { Support(it) }
     }
     is BuilderEvent.Progress, is BuilderEvent.Answered, is BuilderEvent.Unknown -> Unit
 }
@@ -139,7 +139,7 @@ private fun FromBuilder(event: BuilderEvent, content: @Composable ColumnScope.()
 ) {
     val scene = LocalScene.current
     // Also after real AI has taken over a project that a stand-in began.
-    if (scene.startsRun) Support(if (event.id <= scene.project.scriptedUpTo) "Demo" else "Builder")
+    if (scene.startsRun) Support(if (event.id <= scene.project.scriptedUpTo) "Demo" else "Your computer")
     content()
 }
 
@@ -324,7 +324,7 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
     )
     if (event.resetsAccess) Text("Installing it would turn off the assistant's access, because the app changed.")
-    Support("This is the builder's description. Before anything is installed, the platform checks the app itself.")
+    Support("This is your computer's description. Before anything is installed, MiniApps checks the app itself.")
     if (event.choices.any { it.id == Preview.APPROVE }) {
         MainButton("Approve this app", onClick = {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
@@ -364,7 +364,7 @@ private fun Ready(
         }
         Heading("Your app is made")
         if (event.id <= project.scriptedUpTo) Text("It is a prepared demo app. It wasn't made from your words.")
-        Text("Nothing is installed yet. The platform checks it first, then asks you.")
+        Text("Nothing is installed yet. MiniApps checks it first, then asks you.")
         when (install) {
             is InstallState.Failed -> Text(install.message)
             is InstallState.Replaces -> Text(
@@ -394,7 +394,7 @@ private fun Ready(
 private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modifier) {
     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
     Loaded(
-        picture.fileId, "Picture from the builder: ${plainLine(picture.description, 300)}",
+        picture.fileId, "Picture from your computer: ${plainLine(picture.description, 300)}",
         modifier.aspectRatio(ratio).draftFrame(),
     ) { model.pictures.drawn(picture) }
 }

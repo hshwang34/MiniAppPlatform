@@ -16,9 +16,18 @@ import dev.miniapp.assistant.door.OtherApp
  * someone else that took the name must never be opened in its place.
  * @return false when the companion app, or its Studio screen, isn't there.
  */
-internal fun Context.openStudio(words: String? = null, companion: OtherApp = OtherApp.find(this, Door.COMPANION_PACKAGE)): Boolean = try {
+internal fun Context.openStudio(words: String? = null, companion: OtherApp = companion()): Boolean =
+    openInCompanion(studioIntent().apply { if (!words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) }, companion)
+
+/** The assistant is in the companion app as well, and so is choosing it and who answers. */
+internal fun Context.openAssistantSetUp(companion: OtherApp = companion()): Boolean =
+    openInCompanion(Intent().setClassName(Door.COMPANION_PACKAGE, Door.SET_UP_CLASS), companion)
+
+internal fun Context.companion(): OtherApp = OtherApp.find(this, Door.COMPANION_PACKAGE)
+
+private fun Context.openInCompanion(intent: Intent, companion: OtherApp): Boolean = try {
     if (companion == OtherApp.TRUSTED) startActivity(
-        studioIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).apply { if (!words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         // It looks like the same app, so nothing slides in.
         ActivityOptionsCompat.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle(),
     )
