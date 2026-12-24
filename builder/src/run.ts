@@ -8,7 +8,7 @@ import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
 import { planTool, type Plan } from './plan.ts';
-import { collectLive, hashes, KIT, writeSource, type Source } from './source.ts';
+import { collectLive, hashes, KIT, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
   /** The relay turns away any request that could pass this. The spend limit on the AI account is a second stop. */
@@ -119,13 +119,25 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (options.signal?.aborted) throw new Stop('stopped', 'You stopped this run. Nothing was installed.');
     if (time.aborted) throw new Stop('limit', `I stopped at the ${duration(limits.timeMs)} limit before the app was ready. Nothing was installed.`);
   };
-  const check = async (final: boolean): Promise<Checked> => {
+  const own = (source: Source) => JSON.stringify(hashes(new Map([...source].filter(([path]) => !path.startsWith(KIT)))));
+  const atStart = own(options.start);
+  /** The last real result, for exactly these files. A check that could not run is never kept. */
+  let last: { files: string; result: Checked } | undefined;
+  /**
+   * A result that passed holds for the same files, so they are not checked twice. A result that failed is reused
+   * when the agent asks again, but the final check always runs, because a check can fail once by chance.
+   */
+  const check = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
     const { source, problems } = await collectLive(work, signal);
-    const result: Checked = problems.length
-      ? { passed: false, problems, ran: ['rules'], shots: [] }
-      : await options.checker.check(source, signal);
+    const files = own(source);
+    const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
+    const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
+      // The start passes every check, so only this says that no app was made.
+      : files === atStart ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      : await options.checker.check(source, signal));
+    if (!signal.aborted) last = { files, result };
     report.checks.push({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) });
-    return result;
+    return known ? { ...result, repeated: true } : result;
   };
 
   let calls = 0;
@@ -150,6 +162,14 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         say('Checking the app');
         const result = await check(false);
         say(result.passed ? 'All checks passed' : fixing(result.problems));
+        // The pictures of a result the agent has already seen would only be paid for again.
+        if (result.repeated) {
+          return {
+            text: result.passed ? 'Nothing has changed since the last check, which passed. It was not run again. Stop now.'
+              : `Nothing has changed since the last check, so it was not run again. Change the app first. These problems remain:\n${result.problems.map(line).join('\n')}`,
+            isError: !result.passed,
+          };
+        }
         return {
           text: result.passed ? 'All checks passed. Look at the screenshots, fix anything that looks wrong, then stop.' : result.problems.map(line).join('\n'),
           images: result.shots.map((s) => s.png), isError: !result.passed,
@@ -170,6 +190,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     let request = options.request;
     let session: string | undefined;
     let agentUsd = 0;
+    let before: { files: string | undefined; problems: string } | undefined;
     for (let round = 0; ; round++) {
       const left = budget.limitUsd - report.estimatedCostUsd;
       let ended: 'done' | 'turns' | 'cost' | 'stopped' | 'error' = 'error';
@@ -216,7 +237,11 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }
       say(fixing(result.problems));
-      request = `The final check found problems. Fix them:\n${result.problems.map(line).join('\n')}`;
+      const problems = result.problems.map(line).join('\n');
+      const again = before?.files === last?.files ? 'Nothing in the app has changed since the last final check, so the same problems are still there. '
+        : before?.problems === problems ? 'Your changes did not fix anything: these are exactly the same problems as before. Read the files they name again before you change them. ' : '';
+      before = { files: last?.files, problems };
+      request = `${again}The final check found problems. Fix them:\n${problems}`;
     }
   } catch (error) {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
@@ -236,5 +261,6 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   return report;
 }
 
+const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };
 const line = (problem: { group: string; message: string }) => `[${problem.group}] ${problem.message}`;
 const duration = (ms: number) => (ms >= 60_000 ? `${Math.round(ms / 60_000)} minute` : `${ms / 1000} second`);

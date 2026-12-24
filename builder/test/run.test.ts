@@ -60,7 +60,7 @@ test('a good run is accepted with exactly the files that were checked', async (t
 });
 
 test('an agent that only claims success gets nothing accepted', async () => {
-  const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); } }]);
+  const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); await h.write({ 'src/App.tsx': 'not what was asked for' }); } }]);
   assert.equal(report.outcome, 'checks-failed');
   assert.equal(report.message, "I couldn't finish building it. Nothing was installed.");
   assert.deepEqual(report.decision!.fixes, ['Try again', 'Make a simpler version']);

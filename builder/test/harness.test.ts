@@ -1,0 +1,173 @@
+// What the build loop does when the model works badly: with the real Pi loop, our file tools and prepared replies.
+// Nothing leaves this computer and nothing costs money. The checker is a stand-in that counts how often it ran.
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from '@earendil-works/pi-ai/providers/faux';
+import { PiAgent } from '../src/agent/pi.ts';
+import { Ai } from '../src/ai/ai.ts';
+import type { Checked, Checker } from '../src/checks.ts';
+import { runBuilder, type RunOptions } from '../src/run.ts';
+import { closeSandbox } from '../src/sandbox.ts';
+import type { Source } from '../src/source.ts';
+import { template, withFiles } from './helpers.ts';
+
+after(closeSandbox);
+const DONE = fauxAssistantMessage('All done.');
+const call = (name: string, input: object = {}) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
+const PLAN = call('submit_plan', { decision: 'build', summary: 'A list.', assumptions: [], statements: ['a', 'b', 'c'] });
+const write = (content: string, path = 'src/App.tsx') => call('write_file', { path, content });
+const pass = (source: Source): Checked => ({
+  passed: true, problems: [], ran: ['rules'], shots: [{ name: 'home', png: new Uint8Array([1]) }],
+  app: { source, web: new Map([['index.html', Buffer.from('built')]]), manifest: {} as never, description: {} as never },
+});
+
+interface Told { role: string; content: string | { type: string; text?: string }[] }
+/** Every text the model was given in a request: what was said to it and what its tools answered. */
+const told = (request: string) => (JSON.parse(request) as Told[]).filter((m) => m.role !== 'assistant')
+  .flatMap((m) => (typeof m.content === 'string' ? [m.content] : m.content.flatMap((c) => (c.text ? [c.text] : []))));
+
+/**
+ * Runs a whole build. The stand-in check passes everything, except an App.tsx that says "broken". Replies that are
+ * left over mean the loop ended early, and a loop that asks for more than were prepared gets an error from the service.
+ */
+async function build(replies: FauxResponseStep[], options: Partial<RunOptions> = {}) {
+  const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
+  const sent: string[] = [];
+  faux.setResponses(replies.map((step) => (context, ...rest) => {
+    sent.push(JSON.stringify(context.messages));
+    return typeof step === 'function' ? step(context, ...rest) : step;
+  }));
+  let checks = 0;
+  const checker: Checker = {
+    async check(source) {
+      checks++;
+      return source.get('src/App.tsx')!.includes('broken') ? { passed: false, problems: [{ group: 'types', message: 'App.tsx is broken.' }], ran: ['rules', 'types'], shots: [] } : pass(source);
+    },
+  };
+  const accepted: Source[] = [];
+  const report = await runBuilder({
+    request: 'Make a list', agent: new PiAgent(new Ai(new Map([['one', 'secret-one']]), [faux.provider])), model: 'one/m', instructions: 'Be good', start: await template(),
+    checker, accept: async (app) => { accepted.push(app.source); }, ...options,
+  });
+  return { report, accepted, sent, checks: () => checks, all: () => sent.flatMap(told) };
+}
+
+test('an app that is still what the build started from is never accepted', async () => {
+  const blank = await build([PLAN, DONE, DONE, DONE]);
+  assert.notEqual(blank.report.outcome, 'ready', 'the empty start passes every check, and is still not an app');
+  assert.equal(blank.accepted.length, 0);
+  assert.equal(blank.checks(), 0, 'there is nothing to check');
+  assert.match(blank.all().join('\n'), /nothing .*changed/i, 'the model hears why');
+
+  const start = withFiles(await template(), { 'src/App.tsx': 'the app the person has' });
+  const same = await build([DONE, DONE, DONE], { start, hasEarlier: true, plan: { decision: 'build', summary: 'x', assumptions: [], statements: ['a', 'b', 'c'] } });
+  assert.notEqual(same.report.outcome, 'ready', 'a new version that is the old one');
+  assert.match(same.report.message, /still works/);
+
+  const late = await build([PLAN, DONE, write('made now'), DONE]);
+  assert.equal(late.report.outcome, 'ready', 'after hearing it, the model can still make the app');
+  assert.equal(late.accepted[0]!.get('src/App.tsx')!.toString(), 'made now');
+});
+
+test('a reply with nothing in it is asked for again, and does not count as finished', async () => {
+  const { report, sent, checks } = await build([PLAN, fauxAssistantMessage(''), write('made'), call('check_app'), DONE]);
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(sent.length, 5);
+  assert.match(told(sent[2]!).at(-1)!, /empty/i);
+  assert.equal(checks(), 1);
+});
+
+test('replies that stay empty end the run without an app', async () => {
+  const { report, sent, accepted } = await build([PLAN, ...Array(12).fill(fauxAssistantMessage(''))]);
+  assert.equal(accepted.length, 0);
+  assert.notEqual(report.outcome, 'ready');
+  assert.ok(sent.length <= 8, `${sent.length} requests for nothing`);
+});
+
+test('a check of an app that has not changed since the last check is not run again', async () => {
+  const { report, checks, sent } = await build([PLAN, write('broken'), call('check_app'), call('check_app'), call('check_app'), write('fine'), call('check_app'), DONE]);
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(checks(), 2, 'once for the broken app and once for the mended one');
+  assert.match(told(sent[4]!).at(-1)!, /nothing .*changed since/i);
+  assert.match(told(sent[4]!).at(-1)!, /App\.tsx is broken/, 'the problems are still named');
+  assert.deepEqual(report.checks.map((c) => [c.final, c.passed]), [[false, false], [false, false], [false, false], [false, true], [true, true]], 'the report still lists every check that was asked for');
+});
+
+test('the final check of an app that just passed uses that result', async () => {
+  const { report, checks, accepted } = await build([PLAN, write('fine'), call('check_app'), DONE]);
+  assert.equal(report.outcome, 'ready');
+  assert.equal(checks(), 1);
+  assert.equal(accepted.length, 1);
+  const changed = await build([PLAN, write('fine'), call('check_app'), write('broken'), DONE, DONE, DONE]);
+  assert.notEqual(changed.report.outcome, 'ready', 'a change after the last check is checked');
+  assert.equal(changed.accepted.length, 0);
+});
+
+test('the same call that keeps failing is named as that, and then ends the run', async () => {
+  const stuck = call('edit_file', { path: 'src/App.tsx', edits: [{ old: 'text that is not there', new: 'x' }] });
+  const { report, sent, accepted } = await build([PLAN, write('made'), ...Array(20).fill(stuck)]);
+  assert.equal(report.outcome, 'limit');
+  assert.equal(accepted.length, 0, 'the run ended as stuck, so nothing is delivered');
+  assert.ok(sent.length <= 8, `${sent.length} requests, of which most repeat one mistake`);
+  assert.match(sent.at(-1)!, /same call/i);
+
+  const varied = await build([PLAN, write('made'), stuck, stuck, call('read_file', { path: 'src/App.tsx' }), stuck, stuck, write('made again'), DONE]);
+  assert.equal(varied.report.outcome, 'ready', 'a different call in between starts the count again');
+});
+
+test('a tool that does not exist is answered with the tools that do, and the run goes on', async () => {
+  const { report, sent } = await build([PLAN, call('bash', { command: 'npm install left-pad' }), write('made'), DONE]);
+  assert.equal(report.outcome, 'ready', report.message);
+  const answer = told(sent[2]!).at(-1)!;
+  assert.match(answer, /write_file/);
+  assert.match(answer, /check_app/);
+});
+
+test('a file that is cut off is not saved, and the model is told to write less at once', async () => {
+  const cut = fauxAssistantMessage([fauxToolCall('write_file', { path: 'src/App.tsx' } as never)], { stopReason: 'length' });
+  const { report, sent, accepted } = await build([PLAN, cut, write('made'), DONE]);
+  assert.equal(report.outcome, 'ready', report.message);
+  assert.equal(accepted[0]!.get('src/App.tsx')!.toString(), 'made');
+  assert.match(told(sent[2]!).join('\n'), /cut off/i);
+
+  const half = fauxAssistantMessage([fauxToolCall('write_file', { path: 'src/App.tsx', content: 'half a file' })], { stopReason: 'length' });
+  const looksWhole = await build([PLAN, half, DONE, DONE, DONE]);
+  assert.notEqual(looksWhole.report.outcome, 'ready', 'a call that parses is still not run when its reply was cut off');
+  assert.equal(looksWhole.accepted.length, 0);
+  assert.match(looksWhole.all().join('\n'), /nothing of it was saved/);
+});
+
+test('files that are cut off again and again end the run', async () => {
+  const cut = fauxAssistantMessage([fauxToolCall('write_file', { path: 'src/App.tsx' } as never)], { stopReason: 'length' });
+  const { report, sent, accepted } = await build([PLAN, ...Array(20).fill(cut)]);
+  assert.equal(accepted.length, 0);
+  assert.equal(report.outcome, 'limit');
+  assert.ok(sent.length <= 6, `${sent.length} requests, each paid for in full`);
+});
+
+test('a repair that changes nothing is told so, and the same problems are named as the same', async () => {
+  const { report, sent, checks, accepted } = await build([PLAN, write('broken'), DONE, DONE, write('broken again'), DONE]);
+  assert.equal(report.outcome, 'checks-failed');
+  assert.equal(accepted.length, 0);
+  assert.equal(checks(), 3, 'a final check always runs when the last one failed, because a check can fail once by chance');
+  assert.match(told(sent[3]!).at(-1)!, /App\.tsx is broken/);
+  assert.match(told(sent[4]!).at(-1)!, /nothing .*changed/i);
+  assert.match(told(sent[4]!).at(-1)!, /App\.tsx is broken/);
+});
+
+test('an edit that breaks an app the person has delivers nothing and says the old one still works', async () => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'the app the person has' });
+  const plan = { decision: 'build' as const, summary: 'x', assumptions: [], statements: ['a', 'b', 'c'] };
+  const breaks = call('edit_file', { path: 'src/App.tsx', edits: [{ old: 'the app', new: 'the broken app' }] });
+  const { report, accepted } = await build([breaks, call('check_app'), DONE, DONE, DONE], { start, hasEarlier: true, plan });
+  assert.equal(report.outcome, 'checks-failed');
+  assert.equal(accepted.length, 0);
+  assert.equal(report.decision!.stillWorks, 'The version you have now still works.');
+});
+
+test('the money running out in the middle delivers nothing, also when the app would pass', async () => {
+  const { report, accepted, sent } = await build([PLAN, write('fine'), call('check_app'), DONE], { limits: { costUsd: 0.5001, reviewUsd: 0.5 } });
+  assert.equal(report.outcome, 'limit');
+  assert.equal(accepted.length, 0);
+  assert.equal(sent.length, 0, 'a request that could pass the limit never leaves');
+});
