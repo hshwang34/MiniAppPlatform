@@ -11,6 +11,7 @@ import { OWN, paint } from '../src/mockup/looks.ts';
 import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
+import { promises } from '../src/mockup/promises.ts';
 
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
 const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
@@ -905,4 +906,11 @@ test('every screen is ready to be read aloud and changed: names, and one id for 
   assert.match(html, /aria-label="Mine"><i data-icon="close">/);
   assert.match(html, /data-icon="settings"/);
   assert.ok(!v1!.css!.includes('.tile') && !v1!.css!.includes('import') && !v1!.css!.includes('Impact') && v1!.css!.includes('13px') && v1!.css!.includes('.dark .x-a{color:blue}'), v1!.css);
+});
+
+test('a promise is told from an ordinary sentence with the same words', () => {
+  for (const promise of ['A push message comes each morning.', 'It pings you when a plant is due.', 'An alarm goes off at eight.', 'You will be notified.', 'Snap your receipt and it is read for you.', 'Your route is drawn on a map as you run.',
+    'Friends can join from their own phones.', 'It looks up the cover on the web.', 'Shows today\'s weather.', 'It backs up to your account.', 'A widget on your home screen shows the count.']) assert.equal(promises([promise]).length, 1, promise);
+  for (const fine of ['Online orders can be ticked off.', 'Your current position in the book is kept.', 'You note which bird you listen for.', 'You record the sound of a word in letters.', 'A map of your moods fills up with dots.', 'You write what the weather was.',
+    'The alarm color marks what is late.', 'You share the cost between three people.', 'You check out a book from your shelf.', 'The home screen shows the next plant.']) assert.deepEqual(promises([fine]), [], fine);
 });
