@@ -84,10 +84,13 @@ export async function startServer(options: ServerOptions) {
     response.writeHead(200, { ...HEADERS, 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store' });
     response.write(':\n\n');
     const beat = setInterval(() => response.write(':\n\n'), options.heartbeatMs ?? 15_000);
+    let live = false;
     const leave = store.follow(id, Number(text), (events: StudioEvent[]) => {
       for (const event of events) response.write(`id: ${event.id}\nevent: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
-      if (response.writableLength > MAX_UNSENT) response.destroy();
+      // Only for news. A long history is sent whole once, or a phone could never read it again.
+      if (live && response.writableLength > MAX_UNSENT) response.destroy();
     });
+    live = true;
     response.on('close', () => {
       clearInterval(beat);
       leave();

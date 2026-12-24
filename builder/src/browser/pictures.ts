@@ -90,10 +90,11 @@ export function drawScreens(written: { id: string; html: string }[], css: string
   return withBrowser(signal, async (browser) => {
     const kit = await kitFiles();
     // Looked at before anything is drawn, so that what is refused is never even opened.
-    const looked = await browser.inEmptyPage<{ refused: string[]; links: string[] }[]>(
-      `${JSON.stringify(screens.map((s) => s.html))}.map((html) => { const { refused, links } = (${cleanMarkup})(html); return { refused, links }; })`);
-    const drawn = await Promise.all(screens.map(async ({ id, html }, i) => {
-      const { refused, links } = looked[i]!;
+    // What is drawn is what the check kept, written out again. The words as they were written could be read differently by the page.
+    const looked = await browser.inEmptyPage<{ refused: string[]; links: string[]; kept: string }[]>(
+      `${JSON.stringify(screens.map((s) => s.html))}.map((html) => { const { content, refused, links } = (${cleanMarkup})(html); const all = document.createElement('div'); all.append(content); return { refused, links, kept: all.innerHTML }; })`);
+    const drawn = await Promise.all(screens.map(async ({ id }, i) => {
+      const { refused, links, kept: html } = looked[i]!;
       const problems = [
         ...refused.map((what) => `${what} can't be used.`),
         ...links.filter((to) => !screens.some((s) => s.id === to)).slice(0, MAX_NAMED).map((to) => `data-go="${to}" leads to no screen.`),

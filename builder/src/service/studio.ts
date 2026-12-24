@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
@@ -369,7 +369,10 @@ export class Studio {
   }
 
   private async keep(id: string, session: Designer) {
-    await writeFile(join(this.store.home(id), CONVERSATION), session.save(), { mode: 0o600 });
+    // Replaced as a whole, so a crash leaves the old or the new one.
+    const path = join(this.store.home(id), CONVERSATION);
+    await writeFile(`${path}.new`, session.save(), { mode: 0o600 });
+    await rename(`${path}.new`, path);
   }
 
   /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
@@ -608,7 +611,8 @@ export class Studio {
   }
 
   private report(id: string, text: string) {
-    const short = text.trim().slice(0, 300);
+    // An agent may name a file by its place on this computer. The phone gets the name only.
+    const short = text.replace(/(?:\/[\w.@~+-]+){2,}\/?/g, (path) => path.split('/').filter(Boolean).at(-1)!).trim().slice(0, 300);
     return this.change(id, (entry) => {
       const last = entry.events.at(-1);
       const many = entry.events.length - (entry.events.findLast((e) => e.type === 'said')?.id ?? 0) > MAX_PROGRESS;

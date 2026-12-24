@@ -537,4 +537,7 @@ test('only known elements and attributes are accepted, whatever tricks surround 
     return all;
   }));
   for (const [html, problems] of found.flat()) assert.match(problems, /can't be used/, html);
+  // What the check reads and what a page reads can differ. Only what the check kept is drawn.
+  assert.deepEqual(await check('<col><meta http-equiv="refresh" content="0"><iframe srcdoc="x"></iframe><h1>Hidden from the check</h1>'), ['Screen "one": It shows no text.']);
+  assert.deepEqual(await check('<h1>Hi</h1><body onload="go()" style="display:none">'), [], 'a second body adds nothing');
 });
