@@ -38,6 +38,4 @@ The connection between phone and builder is agreed first, as files in `builder/c
 The internet stays in the companion app (D-033, Proposed). So the gallery, Home and You live in the platform app, and making an app lives in the companion app. Both use the same screens and design, so moving between them should feel like one app.
 
 ## Limits
-- **Money:** at most $20 of AI use for all lanes together. $13 for designing and building apps, $4 for testing the assistant, and $3 kept back.
-- **The computer:** one heavy job at a time, meaning the emulator, a model run or a full test run.
 - **Not in this brief:** accounts, sharing with other people, building in the cloud, photos and sound inside mini-apps, live voice, and lasting facts the assistant remembers beyond one conversation.
