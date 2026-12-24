@@ -152,9 +152,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 ```
 
-Open MiniApps, tap **Install a mini-app** and choose the package from Downloads. To let the Command screen use Quick Log, turn on its assistant access with the switches button on its tile.
+Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package from Downloads. The app asks before it installs anything. **Command** is there too. To let it use Quick Log, turn on the app's assistant access in **You**, or hold its tile on **Home** and tap **Access**.
 
-**Make an app** opens Studio in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
+
+The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
 A release build trusts no key yet, so it cannot install packages.
 
@@ -164,6 +166,8 @@ A release build trusts no key yet, so it cannot install packages.
 ./gradlew :core:test                          # gateway and package rules, no phone needed
 ./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio, no phone needed
 ./gradlew :phone-agent:harness:test           # the harness of the assistant on the phone
+# Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no key.
+BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
 ./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
 ./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
 ```
