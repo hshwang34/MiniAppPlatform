@@ -10,7 +10,7 @@
  *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/
  */
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { demoAgent } from './agent/demo.ts';
@@ -130,6 +130,14 @@ try {
     words[appId!] = first?.type === 'said' ? first.text : '';
     await writeFile(wordsFile, JSON.stringify(words, null, 2) + '\n');
     console.log(`In the gallery: gallery/${basename(signed)}, made from "${words[appId!]}"`);
+    // The pictures the checks took of this exact version: 412 wide, as the phone shows it.
+    const shown = entry.events.findLast((e) => e.type === 'preview' && e.version === number);
+    for (const [description, file] of [['First screen, light', `${appId}.png`], ['First screen, dark', `${appId}-dark.png`]] as const) {
+      const picture = shown?.type === 'preview' ? shown.pictures.find((p) => p.description === description) : undefined;
+      if (picture) await writeFile(join(gallery, file), await store.file(picture.fileId));
+      else await rm(join(gallery, file), { force: true });
+      console.log(picture ? `    ${description}: gallery/${file}` : `    No picture "${description}" of version ${number} was kept, so gallery/${file} is left out.`);
+    }
   }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
