@@ -21,6 +21,8 @@ const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
 
+export const isAppFile = (path: string) => APP_FILES.includes(path) || NAME.test(path);
+
 /**
  * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
  * two steps, so a sandboxed copy is made first by a program that can read nothing else.
@@ -60,7 +62,7 @@ export async function collect(folder: string): Promise<{ source: Source; problem
       return;
     }
     if (!info.isFile()) return refuse(`${path} is a link or a special file. Only ordinary files are allowed.`);
-    if (!APP_FILES.includes(path) && !NAME.test(path)) {
+    if (!isAppFile(path)) {
       return refuse(`${path} is not allowed. Use .ts, .tsx, .css, .svg, .png, .jpg or .webp files in src/ with simple names.`);
     }
     // A folder on the way could be a link, which NOFOLLOW does not cover.

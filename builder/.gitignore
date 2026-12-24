@@ -2,4 +2,7 @@ node_modules/
 .runs/
 .apps/
 .studio/
+.mockups/
+.evals/
 .env
+.made/

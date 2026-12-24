@@ -1,9 +1,17 @@
 {
   "name": "Rain year",
+  "about": "How much it rained on each day of the year.",
   "recordsReason": "To keep how much it rained each day",
   "dataTypes": [
     {
-      "name": "rain", "title": "Rain", "unique": ["day"],
+      "name": "rain", "alsoCalled": ["weather", "rainfall"],
+      "search": {
+        "find": {"when": "Looking up how much it rained on a day or in a month.", "asks": ["Did it rain yesterday?", "How wet was June?", "Show the rainy days"]},
+        "add": {"when": "Writing down today's or another day's rain.", "asks": ["It rained hard today", "Note that today was dry", "Log light rain for Monday"]},
+        "change": {"when": "Correcting a day that was written down wrong.", "asks": ["Yesterday was actually dry", "Change Monday to heavy rain", "Fix the rain for the 14th"]},
+        "delete": {"when": "Removing a day's entry.", "asks": ["Delete the rain entry for today", "Remove Monday's rain", "Clear what I logged for the 14th"]}
+      },
+      "title": "Rain", "unique": ["day"],
       "schema": {
         "type": "object", "additionalProperties": false, "required": ["day", "amount"],
         "properties": {

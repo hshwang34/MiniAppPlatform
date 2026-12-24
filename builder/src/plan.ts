@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { HostTool } from './agent/types.ts';
 
-const planShape = z.strictObject({
+export const planShape = z.strictObject({
   decision: z.enum(['build', 'offer_alternative', 'decline']),
   summary: z.string().min(1).max(600).describe('What you will make, in plain words for the person.'),
   assumptions: z.array(z.string().min(1).max(200)).max(8),

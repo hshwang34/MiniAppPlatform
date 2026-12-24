@@ -3,12 +3,20 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import { join } from 'node:path';
 import type { LayoutSketch } from '../design.ts';
 import type { Plan } from '../plan.ts';
-import { ApiError, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
+import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
 
 /** What the service needs to go on with a project. The phone never sees this. */
 export interface Work {
   /** What happens when it is this project's turn. */
-  next: 'design' | 'build' | 'sign';
+  next: 'talk' | 'design' | 'build' | 'sign';
+  /** What the designer hears when it is this project's turn. */
+  talk?: { text: string; photos: string[]; about?: About; ready?: boolean };
+  /** The draft the person asked to have built, until the build takes it up. */
+  agree?: { version: string; changes: string[] };
+  /** The agreed design as a style sheet, which the build starts with. */
+  design?: string;
+  /** The draft that the app being built follows. */
+  drawn?: string;
   /** What the person said since the last finished version. */
   said: { text: string; photos: string[] }[];
   plan?: Plan;
@@ -26,6 +34,8 @@ export interface Work {
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. */
   held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string> };
   spentUsd: number;
+  /** Everything this project has cost, for all its drafts, builds and changes. */
+  totalUsd?: number;
 }
 
 export interface Entry {
@@ -92,7 +102,9 @@ export class Store {
   change(id: string, work: (entry: Entry) => void): Promise<Entry> {
     return this.turn(async () => {
       const entry = structuredClone(this.get(id)) as Entry;
+      const before = entry.events.length;
       work(entry);
+      if (!entry.project.running && entry.events.length > before) entry.events.at(-1)!.yourTurn = true;
       return this.save(entry);
     });
   }

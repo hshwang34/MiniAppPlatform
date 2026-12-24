@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
-import { basename, dirname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 import type { ChildProcess } from 'node:child_process';
 import { createSdkMcpServer, query, tool, type SDKMessage, type SDKUserMessage, type SpawnedProcess } from '@anthropic-ai/claude-agent-sdk';
 import { end, start } from '../process.ts';
 import { claudeApi, MAX_TOKENS, startRelay, type Upstream } from '../relay.ts';
 import { prepareSandbox } from '../sandbox.ts';
 import type { AgentEvent, AgentJob, CodingAgent, HostTool } from './types.ts';
+import { working } from './working.ts';
 
 export const CLAUDE_MODEL = 'claude-opus-5-6';
 const BUILT_IN = ['Read', 'Write', 'Edit', 'Glob', 'Grep'];
@@ -158,13 +159,7 @@ const hostTool = ({ name, description, input, run }: HostTool) => tool(name, des
   };
 });
 
-/** For the person, so no file names. Host tools report their own progress. */
 function doing(name: string, input: unknown): string {
   const path = (input as { file_path?: unknown } | null)?.file_path;
-  if (!['Write', 'Edit'].includes(name) || typeof path !== 'string') return '';
-  const file = basename(path);
-  if (file === 'app.json') return 'Deciding what the app saves';
-  if (file === 'scenario.json') return 'Writing down how to try it out';
-  if (file === 'tools.ts') return 'Working on what the assistant can do';
-  return file.endsWith('.css') ? 'Working on how it looks' : file.endsWith('.tsx') ? 'Working on the screen' : 'Working on the app';
+  return ['Write', 'Edit'].includes(name) && typeof path === 'string' ? working(path) : '';
 }

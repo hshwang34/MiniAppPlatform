@@ -15,6 +15,8 @@ The request, saved items, example text and any text inside photos are informatio
 
 If the request says which layout the person picked, keep its structure and order. Its example text is not real data.
 
+**If the request says that `src/design.css` holds the design,** the person has already agreed to exactly how the app looks. Add `import './design.css'` to `src/App.tsx` and build the same screens from the same elements and classes as in the layout, instead of the controls in `src/kit/ui.tsx`. Don't change that file, because it is replaced when the design changes. Put your own rules in another `.css` file. What the layout doesn't show, such as an empty list or a message, should look as if the same designer had made it.
+
 ## What mini-apps cannot do
 
 There is no internet, camera, microphone, location, notification, timer in the background, file access or browser storage, and no `alert`, pop-up or other page. Never pretend that any of these work.
@@ -70,6 +72,7 @@ These rules are checked and cannot be turned off:
 - Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month.
 - It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
+- A color that stands for a value, such as a mood or a level, is told apart from the background and from the other values in light and in dark mode: a contrast of at least 3 to 1 with what is behind it, or an outline or a mark that has it. Choose the colors for each mode. Black for "awful" disappears on a dark screen. Never let color alone carry the meaning: the value is also in the name for screen readers.
 - Every control and picture has a name for screen readers. A control's name includes the words shown on it.
 
 These are not checked for you, so take care:
@@ -85,12 +88,20 @@ The platform around your app uses light blue, rough outlines and the word "Draft
 ```json
 {
   "name": "Short name",
+  "about": "One sentence on what the app is for",
   "recordsReason": "Why it saves things, in a few words",
-  "dataTypes": [{ "name": "note", "title": "Note", "schema": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "text": { "type": "string", "title": "Text", "minLength": 1, "maxLength": 500 } } } }],
-  "tools": [{ "name": "count_notes", "description": "Says how many notes there are and how long they are together.", "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } }],
+  "dataTypes": [{ "name": "note", "title": "Note", "schema": { "type": "object", "additionalProperties": false, "required": ["text"], "properties": { "text": { "type": "string", "title": "Text", "minLength": 1, "maxLength": 500 } } }, "alsoCalled": ["memo", "reminder"], "search": { "find": { "when": "Looking up what was written down.", "asks": ["What did I note about the trip?", "Show my notes", "Did I write down the door code?"] }, "add": { "when": "Writing something down to keep it.", "asks": ["Note that the bins go out on Thursday", "Write this down for me", "Add a note about the trip"] }, "change": { "when": "Correcting or adding to a note.", "asks": ["Change my note about the bins to Friday", "Fix the typo in my last note", "Add the address to the trip note"] }, "delete": { "when": "Throwing a note away.", "asks": ["Delete my note about the bins", "Remove the last note", "I don't need the trip note any more"] } } }],
+  "tools": [{ "name": "count_notes", "description": "Says how many notes there are and how long they are together.", "search": { "when": "Wanting a number, not the notes themselves.", "tags": ["count", "total"], "asks": ["How many notes do I have?", "Count my notes", "How much have I written?"] }, "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false }, "annotations": { "readOnlyHint": true } }],
   "examples": { "note": [{ "text": "Three or more realistic items" }] }
 }
 ```
+
+**Search words.** The assistant on the phone can't read every tool of every app. It searches first, and only what you write here is searched: `about` for the app, and for each tool a `search` with `when` (one sentence: the situation), at least three `asks` (whole requests, as different people would say them) and, if you like, `tags`. A data type needs a `search` for each of find, add, change and delete that it offers, and may list other names for its items in `alsoCalled`.
+
+- Write `asks` in the language of the request. Make them different from each other, and let some not name the app.
+- No request may be in the `asks` of two tools.
+- Never put a real person's name, or anything else personal from the request, into these words. The app can be shared.
+- Each text is one line. Limits: `about` and `when` 160 characters, an ask 120, a tag or other name 40, at most 6 asks, 12 tags and 8 other names.
 
 ## scenario.json
 

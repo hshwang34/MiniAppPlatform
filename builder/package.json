@@ -12,19 +12,29 @@
     "check-app": "node node-version.mjs && node src/cli.ts check",
     "serve": "node node-version.mjs && node src/serve.ts",
     "serve:claude": "node node-version.mjs && node --env-file-if-exists=.env src/serve.ts --agent claude",
+    "serve:pi": "node node-version.mjs && node --env-file-if-exists=.env src/serve.ts --agent pi",
+    "mockup": "node node-version.mjs && node --env-file-if-exists=.env src/mockup/try.ts",
+    "simulate": "node node-version.mjs && node --env-file-if-exists=.env src/simulator/serve.ts",
+    "evaluate": "node node-version.mjs && node --env-file-if-exists=.env src/evaluate/run.ts",
+    "make": "node node-version.mjs && node --env-file-if-exists=.env src/make.ts",
     "app": "node node-version.mjs && node src/cli.ts"
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.356",
     "@anthropic-ai/sandbox-runtime": "0.0.84",
+    "@earendil-works/pi-agent-core": "1.11.0",
+    "@earendil-works/pi-ai": "1.11.0",
     "@peculiar/x509": "3.1.0",
     "ajv": "8.20.0",
     "axe-core": "4.14.1",
+    "culori": "4.0.2",
+    "parse5": "8.1.1",
     "playwright": "1.66.1",
     "reflect-metadata": "0.2.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@types/culori": "4.0.1",
     "@types/node": "24.19.5",
     "fflate": "0.8.4",
     "typescript": "7.1.2"

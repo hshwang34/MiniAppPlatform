@@ -34,7 +34,7 @@ export function costUsd(model: string, usage: Usage | undefined): number | undef
 
 /** The money and requests for one whole run. Every round and relay of that run must share the same one. */
 export class Budget {
-  readonly limitUsd: number;
+  limitUsd: number;
   /** Includes the full reservation of every request whose real cost is not known. */
   spentUsd = 0;
   /** True once a request was turned away for good. */
