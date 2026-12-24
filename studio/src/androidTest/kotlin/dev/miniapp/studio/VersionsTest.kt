@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
@@ -37,6 +39,12 @@ class VersionsTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** The empty test window has a title bar, which lies over whatever is at the top. */
+    @Composable
+    private fun InTheMiddle(content: @Composable () -> Unit) = PlatformTheme {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Alignment.Center) { content() }
+    }
+
     private fun picture(color: Color) = ImageBitmap(40, 40).also { image ->
         Canvas(image).drawRect(0f, 0f, 40f, 40f, Paint().also { it.color = color })
     }
@@ -50,7 +58,7 @@ class VersionsTest {
     fun anotherVersionShowsItsOwnPictureInTheSamePlace() {
         var id by mutableStateOf("one")
         val pictures = mapOf("one" to picture(Color.Red), "two" to picture(Color.Green))
-        compose.setContent { PlatformTheme { Loaded(id, "Shelf", Modifier.size(80.dp)) { pictures.getValue(id) } } }
+        compose.setContent { InTheMiddle { Loaded(id, "Shelf", Modifier.size(80.dp)) { pictures.getValue(id) } } }
         compose.waitForIdle()
         assertEquals(Color.Red, middle("Shelf"))
         id = "two"
@@ -63,11 +71,7 @@ class VersionsTest {
         var at by mutableStateOf(0)
         var drawing by mutableStateOf(Color.Black)
         compose.setContent {
-            PlatformTheme {
-                Box(Modifier.background(MaterialTheme.colorScheme.background)) {
-                    Versions(2, at, { at = it }) { Box(Modifier.fillMaxSize().background(drawing)) }
-                }
-            }
+            InTheMiddle { Versions(2, at, { at = it }) { Box(Modifier.fillMaxSize().background(drawing)) } }
         }
         for (color in listOf(Color.Black, Color.White)) {
             drawing = color
