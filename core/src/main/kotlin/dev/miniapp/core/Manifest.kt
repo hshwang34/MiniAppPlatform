@@ -26,6 +26,8 @@ data class Manifest(
     val access: List<AccessRequest>,
     val dataTypes: List<DataType>,
     val tools: List<Tool>,
+    /** What the app is for, in one sentence. Only for the search. */
+    val about: String? = null,
 ) {
     internal val basicTools: List<BasicTool> by lazy { BasicTool.of(this) }
 
@@ -42,7 +44,7 @@ data class Manifest(
             val from = if (platform) "Basic tool from the platform." else "The mini-app's own tool."
             val names = if (platform) " Field names and allowed values come from the mini-app." else ""
             val description = "$from ${tool.description}$names"
-            val shape = json.encodeToJsonElement(tool.copy(description = description)) as JsonObject
+            val shape = json.encodeToJsonElement(tool.copy(description = description, search = null)) as JsonObject
             val meta = buildJsonObject { put(PROVIDER, if (platform) "platform" else "app") }
             JsonObject(shape + ("_meta" to meta))
         },
@@ -52,9 +54,20 @@ data class Manifest(
 
     fun dataType(name: String): DataType? = dataTypes.find { it.name == name }
 
-    /** True when nothing the person agreed to has changed. */
-    internal fun asksForSameAs(other: Manifest) =
-        access == other.access && dataTypes == other.dataTypes && tools == other.tools
+    /** The search words that the app wrote for one of its [offeredTools]. */
+    fun searchWords(tool: Tool): SearchWords {
+        if (tool.provider == ToolProvider.APP) return tool.search ?: SearchWords()
+        val basic = basicTools.find { it.tool.name == tool.name } ?: return SearchWords()
+        return basic.type.search[basic.action] ?: SearchWords()
+    }
+
+    /** True when nothing the person agreed to has changed. Search words give no right to anything, so they don't count. */
+    internal fun asksForSameAs(other: Manifest) = access == other.access &&
+        dataTypes.map { it.withoutSearchWords() } == other.dataTypes.map { it.withoutSearchWords() } &&
+        tools.map { it.copy(search = null) } == other.tools.map { it.copy(search = null) }
+
+    private fun everySearchText(): List<String> = listOfNotNull(about) + dataTypes.flatMap { it.alsoCalled } +
+        (dataTypes.flatMap { it.search.values } + tools.mapNotNull { it.search }).flatMap { listOfNotNull(it.whenToUse) + it.tags + it.asks }
 
     companion object {
         const val RECORDS = "records"
@@ -79,6 +92,10 @@ data class Manifest(
             if (looksTwice(manifest.tools.map { it.label })) invalid("two tools have the same title")
             if (looksTwice(manifest.dataTypes.map { it.title })) invalid("two data types have the same title")
             manifest.dataTypes.forEach(::checkUnique)
+            // A line break is an invisible character too.
+            if (manifest.everySearchText().any { it.isBlank() || visibleText(it) != it }) {
+                invalid("its search words have an empty text, a line break or an invisible character")
+            }
             return manifest
         }
 
@@ -115,13 +132,29 @@ data class DataType(
     val basicTools: Set<BasicAction> = BasicAction.entries.toSet(),
     /** Fields whose values, taken together, only one item may have. */
     val unique: Set<String> = emptySet(),
+    /** Other words for the item. Only for the search. */
+    val alsoCalled: List<String> = emptyList(),
+    /** Search words for the platform's tools for this data. */
+    val search: Map<BasicAction, SearchWords> = emptyMap(),
 ) {
+    internal fun withoutSearchWords() = copy(alsoCalled = emptyList(), search = emptyMap())
+
     internal val properties: Map<String, JsonObject>
         get() = (schema["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
 
     internal val required: Set<String>
         get() = (schema["required"] as? JsonArray).orEmpty().mapNotNull { it.textOrNull() }.toSet()
 }
+
+/** How a person would ask for a tool. Only the search reads this. It is never shown to the model. */
+@Serializable
+data class SearchWords(
+    /** The situation that the tool is for, in one sentence. */
+    @SerialName("when") val whenToUse: String? = null,
+    val tags: List<String> = emptyList(),
+    /** Whole requests, as a person would say them. */
+    val asks: List<String> = emptyList(),
+)
 
 enum class ToolProvider { PLATFORM, APP }
 
@@ -135,6 +168,7 @@ data class Tool(
     val annotations: ToolAnnotations,
     /** Set by the platform. A package can't claim it. */
     @Transient val provider: ToolProvider = ToolProvider.APP,
+    val search: SearchWords? = null,
 ) {
     val label: String get() = title ?: annotations.title ?: name
     val readOnly: Boolean get() = annotations.readOnly
