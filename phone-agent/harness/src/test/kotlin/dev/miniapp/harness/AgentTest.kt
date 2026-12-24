@@ -23,6 +23,54 @@ class AgentTest {
         thinkBeforeChange = think,
     )
 
+    private val found = """{"items": [{"_id": "w1", "_version": 2, "km": 5}]}"""
+    private val search = ModelReply("", listOf(Call("walks/find-walk", json("{}"))))
+    private val toSix = ModelReply("", listOf(Call("walks/change-walk", json("""{"_id": "w1", "_version": 2, "km": 6}"""))))
+
+    /** Searching offers the change, as the gateway does. [asked] is what is looked up when the model asks at once. */
+    private fun finding(vararg replies: ModelReply, asked: Looked? = null) = Agent(
+        model = { requests += it; replies[requests.size - 1] },
+        finder = { _, _ -> listOf(addWalk, findWalk, findShoe) },
+        runner = object : ToolRunner {
+            override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
+                ran += call
+                return if (call.tool == "walks/find-walk") Ran.Done(json(found), next = listOf(changeWalk), finished = setOf(call.tool)) else Ran.Done(json("{}"))
+            }
+            override suspend fun lookBeforeAsking(situation: Situation) = asked
+        },
+        dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
+    )
+    private val findShoe = findWalk.copy(name = "walks/find-shoe")
+
+    @Test fun `a good change stays when thinking only leads to another search`() = runTest {
+        val elsewhere = ModelReply("", listOf(Call("walks/find-shoe", json("{}"))))
+        val outcome = finding(search, toSix, elsewhere).answer("It was 6 km in the end")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(toSix.calls.single(), ran.last())
+    }
+
+    @Test fun `an offer to change what the person told becomes the change, once`() = runTest {
+        val offer = ModelReply("I found a walk of 5 km. Should I change it?", emptyList())
+        val outcome = finding(search, offer, toSix).answer("It was 6 km in the end")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertTrue(requests.last().think)
+        requests.clear(); ran.clear()
+        // It still can't tell, so the person decides.
+        assertEquals(offer.text, finding(search, offer, offer).answer("It was 6 km in the end").text)
+        requests.clear(); ran.clear()
+        // A question is never pushed towards a change.
+        assertEquals(offer.text, finding(search, offer).answer("How long was the walk").text)
+    }
+
+    @Test fun `saved items are looked up before a question that came from thinking`() = runTest {
+        val looked = Looked(search.calls.single(), Ran.Done(json(found), next = listOf(changeWalk)))
+        // Nobody said 9, so this quick answer can't be used.
+        val add = ModelReply("", listOf(add("km" to "9")))
+        val outcome = finding(add, ModelReply("Which walk?", emptyList()), toSix, toSix, asked = looked).answer("It was 6 km in the end")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals(listOf(toSix.calls.single()), ran)
+    }
+
     @Test fun `words end the request and run nothing`() = runTest {
         val outcome = agent(ModelReply("Nice!", emptyList())).answer("What a day")
         assertEquals(Ending.WORDS, outcome.ending)

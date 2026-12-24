@@ -196,6 +196,7 @@ class Agent(
         // It asked for a search that is finished. LFM3 does that because it copies the call it sees in the conversation.
         var stuck = false
         var hinted = false
+        var offered = false
         fun corrections() = refusals.size - if (stuck) 1 else 0
         // Whatever goes wrong later, the person hears about what was saved.
         fun outcome(ending: Ending, text: String, about: Asked? = null, after: String? = null) = Outcome(
@@ -258,7 +259,16 @@ class Agent(
                 val adds = quick.calls.all { "_id" !in it.values && it.tool != GatewayTools.UNDO.name }
                 val unusable = if (reply.calls.isEmpty()) reply.text.isBlank() || adds && '?' in reply.text
                     else reply.calls.any { it.tool.isEmpty() || adds && check(it, now) is Checked.Wrong }
-                if (unusable && quick.calls.all { check(it, now) is Checked.Fine }) reply = quick
+                // The quick answer changed an item that was shown, and thinking only wants to search somewhere else.
+                val wanders = quick.calls.any { "_id" in it.values } && reply.calls.isNotEmpty() &&
+                    reply.calls.all { call -> open.none { it.name == call.tool && it.changes } }
+                if ((unusable || wanders) && quick.calls.all { check(it, now) is Checked.Fine }) reply = quick
+                // The first look may have been an add, so nothing was looked up before this question.
+                val asking = runner.takeIf { reply.calls.isEmpty() && '?' in reply.text && talk.last() is Turn.Person }?.lookBeforeAsking(now)
+                if (asking != null) {
+                    use(asking)
+                    continue
+                }
                 // Thinking can lead to another kind of item, and that one may be saved already too.
                 val other = reply.calls.filter { call -> quick.calls.none { it.tool == call.tool } && open.any { it.name == call.tool } }
                     .firstNotNullOfOrNull { runner.lookBefore(it, now) }
@@ -280,6 +290,14 @@ class Agent(
                     correction = NOT_SAVED
                     refusals += NOT_SAVED
                     if (corrections() > maxCorrections) return end(Ending.GAVE_UP)
+                    continue
+                }
+                // "Her tooth fell out" was told, the tooth was found, and the model offers to change it instead of doing it.
+                val canChange = next.any { tool -> tool.changes && open.any { it.name == tool.name } }
+                if (!offered && saved.isEmpty() && canChange && '?' in reply.text && !asks.containsMatchIn(said)) {
+                    offered = true
+                    think = true
+                    correction = DO_IT
                     continue
                 }
                 // The first part is saved, and the model says that the other one didn't work.
@@ -384,6 +402,13 @@ class Agent(
             RegexOption.IGNORE_CASE,
         )
         val failing = Regex("""\b(couldn't|could not|can't|cannot|didn't find|not find|not saved|isn't saved|aren't saved|no .{1,40} found)\b""", RegexOption.IGNORE_CASE)
+        /** The person wants to know something. Then nothing is pushed towards a change. */
+        val asks = Regex(
+            """\?|^\W*(who|what|when|where|which|why|how|is|are|was|were|do|does|did|have|has|show|tell|list|find|look)\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        const val DO_IT = "The person told you this so that it is saved. If it is about one of the items you found, change that item now. " +
+            "Ask only if you can't tell which item it is."
         const val NOT_SAVED = "Nothing was saved or changed yet. Call the tool that does it, or say what is missing."
         const val NOT_DONE = "I couldn't do that. Nothing was changed. Can you say it in another way?"
         const val NOT_FOUND = "I couldn't find that. Nothing was changed."
