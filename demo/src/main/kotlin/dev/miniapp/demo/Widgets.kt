@@ -1,5 +1,6 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.DesignArt
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas

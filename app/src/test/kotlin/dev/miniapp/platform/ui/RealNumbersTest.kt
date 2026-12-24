@@ -1,0 +1,77 @@
+package dev.miniapp.platform.ui
+
+import dev.miniapp.core.Actor
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.BoardApp
+import dev.miniapp.core.ChangeKind
+import dev.miniapp.core.ChangeLabel
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.core.TileSize
+import dev.miniapp.screens.Measure
+import java.time.LocalDate
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** What Home and You say comes only from what is saved. */
+class RealNumbersTest {
+    private val zone = ZoneId.of("Europe/Berlin")
+    private val today = LocalDate.of(2026, 12, 23)
+
+    private fun saved(day: LocalDate, by: Actor = Actor.TOUCH, changes: Int = 1, undone: Boolean = false) = ReceiptSummary(
+        "c", "a", "App", by, null, List(changes) { ChangeLabel(ChangeKind.CREATE, "Entry") },
+        day.atTime(0, 5).atZone(zone).toInstant().toEpochMilli(), if (undone) 1 else null,
+    )
+
+    @Test
+    fun aWeekCountsWhatWasSavedAndNotUndone() {
+        val history = listOf(
+            saved(today), saved(today, changes = 2), saved(today, undone = true), saved(today.minusDays(6)), saved(today.minusDays(7)),
+            saved(today.minusDays(1), Actor.ASSISTANT),
+        )
+        assertEquals(
+            listOf(
+                Measure("changes by you", 4, listOf(1, 0, 0, 0, 0, 0, 3), "The last 7 days"),
+                Measure("changes by the assistant", 1, listOf(0, 0, 0, 0, 0, 1, 0), "The last 7 days"),
+            ),
+            measures(history, today, zone),
+        )
+        assertEquals(emptyList<Measure>(), measures(emptyList(), today, zone))
+        assertEquals(emptyList<Measure>(), measures(listOf(saved(today.minusDays(9))), today, zone))
+    }
+
+    @Test
+    fun aFullHistorySaysThatItMayMissSome() {
+        val note = measures(List(Gateway.MAX_HISTORY) { saved(today) }, today, zone).single().note
+        assertEquals("The latest ${Gateway.MAX_HISTORY} saves", note)
+    }
+
+    @Test
+    fun homeSaysOnlyWhatIsCounted() {
+        fun board(vararg items: Int) = items.map { BoardApp(InstalledApp("a", "p", "App", "1", 1, "r", "s", "{}", 0), TileSize.SMALL, it) }
+        assertEquals("", lead(board()))
+        assertEquals("Open an app and *save your first thing*", lead(board(0, 0)))
+        assertEquals("*1 item* saved so far", lead(board(1, 0)))
+        assertEquals("*5 items* saved in one app", lead(board(5, 0)))
+        assertEquals("*7 items* saved in 2 apps", lead(board(5, 2, 0)))
+    }
+
+    @Test
+    fun accessIsToldInWords() {
+        assertEquals("Nothing", AssistantAccess().inWords())
+        assertEquals("It can read", AssistantAccess(read = true).inWords())
+        assertEquals("It can make changes, but not read", AssistantAccess(change = true).inWords())
+        assertEquals("It can read and make changes", AssistantAccess(read = true, change = true).inWords())
+    }
+
+    @Test
+    fun onlyThePlacesCanBeAskedFor() {
+        assertEquals(LibraryRoute, routeOf("HOME"))
+        assertEquals(PlaygroundRoute, routeOf("DISCOVER"))
+        assertEquals(YouRoute, routeOf("YOU"))
+        for (other in listOf(null, "", "MAKE", "home", "AccessRoute")) assertNull(routeOf(other))
+    }
+}

@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.Accepted
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
@@ -72,8 +73,8 @@ class ProjectSyncTest {
             return answer { real.start(requestId, text, photos) }
         }
 
-        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
-            answer { real.say(projectId, requestId, text, photos) }
+        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
+            answer { real.say(projectId, requestId, text, photos, about) }
 
         val chosen = MutableStateFlow(0)
 

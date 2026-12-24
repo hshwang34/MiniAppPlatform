@@ -96,6 +96,32 @@ abstract class CopyQuickLog : DefaultTask() {
         }
     }
 }
+/** Puts the packages in gallery/ into the app, for the Playground. There may be none. */
+abstract class CopyGallery : DefaultTask() {
+    @get:Internal
+    abstract val source: DirectoryProperty
+
+    @get:InputFiles
+    val inputs: FileTree get() = source.asFileTree.matching { include("*.miniapp", "words.json") }
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun copy() {
+        files.sync {
+            into(output.dir("gallery"))
+            from(inputs)
+        }
+    }
+}
+val copyGallery = tasks.register<CopyGallery>("copyGallery") {
+    source = rootProject.layout.projectDirectory.dir("gallery")
+}
+
 val copyQuickLog = tasks.register<CopyQuickLog>("copyQuickLog") {
     source = rootProject.layout.projectDirectory.dir("miniapps/quick-log")
 }
@@ -105,6 +131,8 @@ androidComponents {
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyQuickLog, CopyQuickLog::output)
     }
     onVariants(selector().all()) { variant ->
+        // A release build trusts no key yet, so it could not show any of them.
+        if (variant.buildType != "release") variant.sources.assets?.addGeneratedSourceDirectory(copyGallery, CopyGallery::output)
         if (variant.buildType == "isolation") return@onVariants
         val name = variant.name.replaceFirstChar(Char::uppercase)
         val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
@@ -126,6 +154,7 @@ dependencies {
     implementation(project(":core"))
     implementation(project(":design"))
     implementation(project(":phone-agent:android"))
+    implementation(project(":screens"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.hilt.viewmodel.compose)

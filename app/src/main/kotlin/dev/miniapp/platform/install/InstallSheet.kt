@@ -35,6 +35,7 @@ import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.screens.toolWords
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -42,10 +43,14 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Shows only what was read from the signed package, never a word that Studio sent. Closing it installs nothing. */
+/**
+ * Shows only what was read from the signed package, never a word that Studio sent. Closing it installs nothing.
+ *
+ * @param from where the package comes from, in the platform's own words.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(plan: InstallPlan, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
@@ -82,7 +87,7 @@ internal fun InstallSheet(plan: InstallPlan, onInstall: () -> Unit, onClose: () 
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, name, verb) }
+            ) { Contents(plan, from, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                 MainButton("$verb $name", onClick = {
@@ -97,14 +102,14 @@ internal fun InstallSheet(plan: InstallPlan, onInstall: () -> Unit, onClose: () 
 
 /** Complete, however long, because the person agrees to all of it. */
 @Composable
-private fun Contents(plan: InstallPlan, name: String, verb: String) {
+private fun Contents(plan: InstallPlan, from: String, name: String, verb: String) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
         Heading("$verb $name?")
         Support(
             when (val old = plan.replaces) {
-                null -> "New app from Studio. Version $version."
+                null -> "New app from $from. Version $version."
                 else -> "From version ${visibleText(old.version)} to $version. What you saved stays."
             },
         )
@@ -127,7 +132,7 @@ private fun Contents(plan: InstallPlan, name: String, verb: String) {
     if (manifest.offeredTools.isNotEmpty()) Part("What the assistant could do, if you allow it") {
         // The app's own tools first. The platform's basic ones are the same for every app.
         for (tool in manifest.offeredTools.sortedBy { it.provider != ToolProvider.APP }) {
-            Text(visibleText(tool.label) + if (tool.readOnly) "" else " (changes what you saved)")
+            Text(visibleText(toolWords(tool.label)) + if (tool.readOnly) "" else " (changes what you saved)")
         }
         if (plan.replaces == null) Support("The assistant's access starts off.")
     }

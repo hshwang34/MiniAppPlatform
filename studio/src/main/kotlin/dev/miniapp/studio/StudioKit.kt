@@ -12,14 +12,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
-import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Panel
 import dev.miniapp.design.Size
 import dev.miniapp.design.Support
@@ -58,16 +55,3 @@ internal fun PlainList(title: String, lines: List<String>) {
 }
 
 private const val MAX_LIST = 50
-
-/** Marks a draft: lines that run past its corners. It needs 9 dp of free space around it. */
-@Composable
-internal fun Modifier.draftFrame(): Modifier {
-    val color = LocalPlatformColors.current.draftLine
-    return drawWithContent {
-        drawContent()
-        val past = 9.dp.toPx()
-        val width = 1.5.dp.toPx()
-        for (x in listOf(0f, size.width)) drawLine(color, Offset(x, -past), Offset(x, size.height + past), width)
-        for (y in listOf(0f, size.height)) drawLine(color, Offset(-past, y), Offset(size.width + past, y), width)
-    }
-}

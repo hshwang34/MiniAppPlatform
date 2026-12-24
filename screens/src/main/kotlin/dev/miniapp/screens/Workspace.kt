@@ -1,5 +1,8 @@
 package dev.miniapp.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
@@ -81,6 +84,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
@@ -88,8 +92,7 @@ import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.SmallButton
+import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
@@ -103,22 +106,13 @@ fun MakeStartScreen(
     chat: ChatState, actions: ChatActions, theme: String?, unfinished: List<Unfinished>, starters: List<StoreApp>,
     onResume: (String) -> Unit, onRemix: (String) -> Unit, onCombine: () -> Unit, onMore: () -> Unit,
     pair: @Composable () -> Unit, art: @Composable (String) -> Unit,
-) = Frame("Make", bar = true) {
-    Heading(theme ?: "What do you want to make?", Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
+) = Frame("", bar = true) {
+    Heading(theme ?: "What do you want to make?", Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
     Composer(chat, actions, "An app that…", tall = true)
     Scrolling {
         if (unfinished.isNotEmpty()) {
-            Heading("Not finished yet", Modifier.padding(bottom = Space.M.dp))
-            for (item in unfinished) Row(
-                Modifier.fillMaxWidth().tappable("Continue") { onResume(item.id) }.padding(bottom = Space.L.dp),
-                Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
-            ) {
-                Box(Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp).draftFrame()) { art(item.id) }
-                Column(Modifier.weight(1f).padding(start = Space.S.dp)) {
-                    Text(item.name, style = MaterialTheme.typography.titleSmall)
-                    Support(item.line)
-                }
-            }
+            Heading("Not finished yet", Modifier.padding(top = Space.S.dp, bottom = Space.L.dp), MaterialTheme.typography.titleSmall)
+            for (item in unfinished) StartedRow(item.name, item.line, { onResume(item.id) }) { art(item.id) }
         }
         Surface(Modifier.fillMaxWidth().tappable("Combine two apps", onCombine), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column {
@@ -134,6 +128,24 @@ fun MakeStartScreen(
             for (app in starters) PictureCard(app.name, "Remix", { onRemix(app.id) }, Modifier.width(150.dp), 112.dp) { art(app.id) }
         }
         QuietButton("See more in the Playground", onMore, Modifier.padding(top = Space.S.dp))
+    }
+}
+
+/**
+ * An app that was started, with a picture of it.
+ *
+ * @param draft false for an app that is finished, which never has the frame of a draft.
+ * @param art null when there is nothing to show yet.
+ */
+@Composable
+fun StartedRow(name: String, line: String, onResume: () -> Unit, draft: Boolean = true, art: (@Composable () -> Unit)?) = Row(
+    Modifier.fillMaxWidth().tappable("Continue", onResume).heightIn(min = Size.TOUCH.dp).padding(bottom = Space.L.dp),
+    Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+) {
+    if (art != null) Box(Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp).then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture))) { art() }
+    Column(Modifier.weight(1f).padding(start = if (art != null) Space.S.dp else 0.dp)) {
+        Text(name, style = MaterialTheme.typography.titleSmall)
+        Support(line)
     }
 }
 
@@ -247,7 +259,7 @@ private fun Does(text: String, modifier: Modifier = Modifier) = Row(modifier, Ar
 
 /** Every version, side by side. Dragging across them plays the changes forward and back. */
 @Composable
-private fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Composable (Int) -> Unit) {
+fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Composable (Int) -> Unit) {
     val colors = LocalPlatformColors.current
     val scroll = rememberScrollState()
     val show by rememberUpdatedState(onShow)
@@ -266,7 +278,7 @@ private fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Compo
             LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
             Box(
                 Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
-                    .border(if (i == at) 2.5.dp else 1.dp, if (i == at) colors.ink else colors.line, RoundedCornerShape(10.dp))
+                    .border(if (i == at) 3.dp else 0.dp, if (i == at) colors.ink else Color.Transparent, RoundedCornerShape(10.dp))
                     .semantics { contentDescription = "Version ${i + 1}" },
             ) { version(i) }
         }
@@ -301,7 +313,7 @@ private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, boxTop: () 
                 key(i) {
                     if (!line.mine) Theirs(line, i >= read) { said = maxOf(said, i + 1) }
                     else if (line.picked != null) Rise(i >= read, Modifier.align(Alignment.End)) {
-                        Bubble(line) { line.shows?.let { at -> Box(move("$i ${line.picked}").size(112.dp, 84.dp).clip(MaterialTheme.shapes.small).clickable(onClickLabel = "Show this version") { actions.show(at) }) { version(at) } } }
+                        Bubble(line) { line.shows?.let { at -> Box(move("$i ${line.picked}").size(112.dp, 84.dp).clip(SmallPicture).clickable(onClickLabel = "Show this version") { actions.show(at) }) { version(at) } } }
                     } else Flying(i >= read, boxTop, Modifier.align(Alignment.End)) { Bubble(line) }
                 }
             }
@@ -317,7 +329,7 @@ private fun ColumnScope.Talk(state: WorkState, actions: WorkActions, boxTop: () 
                             Modifier.graphicsLayer { alpha = here.value; translationY = (1 - here.value) * 24.dp.toPx() }.width(124.dp).tappable { if (settled) actions.answer(i) },
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
-                            Box(this@AnimatedVisibility.move("${question.line} $i").fillMaxWidth().height(93.dp).clip(MaterialTheme.shapes.medium).border(1.dp, LocalPlatformColors.current.line, MaterialTheme.shapes.medium)) { answer(i) }
+                            Box(this@AnimatedVisibility.move("${question.line} $i").fillMaxWidth().height(93.dp).clip(SmallPicture)) { answer(i) }
                             Text(name, Modifier.padding(vertical = Space.XS.dp), style = MaterialTheme.typography.bodySmall)
                         }
                     }
@@ -354,12 +366,10 @@ private fun Flying(fresh: Boolean, from: () -> Float, modifier: Modifier, conten
 }
 
 @Composable
-private fun Bubble(line: ChatLine, picture: (@Composable () -> Unit)? = null) = Surface(
-    Modifier.padding(start = Space.XXL.dp), shape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp), color = MaterialTheme.colorScheme.surfaceContainer,
-) {
+private fun Bubble(line: ChatLine, picture: (@Composable () -> Unit)? = null) = Mine {
     Column(Modifier.padding(if (picture != null || line.photo != null) Space.S.dp else 0.dp)) {
         picture?.invoke()
-        line.photo?.let { Image(it, "Your photo", Modifier.size(168.dp, 126.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop) }
+        line.photo?.let { Image(it, "Your photo", Modifier.size(168.dp, 126.dp).clip(SmallPicture), contentScale = ContentScale.Crop) }
         if (line.text.isNotEmpty()) Column(Modifier.padding(horizontal = if (picture != null) Space.S.dp else Space.L.dp, vertical = if (picture != null) Space.XS.dp else Space.M.dp)) {
             line.about?.let { Support(it) }
             Text(line.text)
@@ -367,34 +377,51 @@ private fun Bubble(line: ChatLine, picture: (@Composable () -> Unit)? = null) = 
     }
 }
 
-/** The words arrive one after another. Their space is there from the start, so nothing jumps. */
+/** What the person said, on their own side. */
+@Composable
+fun Mine(content: @Composable () -> Unit) = Surface(
+    Modifier.padding(start = Space.XXL.dp), shape = RoundedCornerShape(20.dp, 20.dp, 6.dp, 20.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+    content = content,
+)
+
 @Composable
 private fun Theirs(line: ChatLine, fresh: Boolean, onSaid: () -> Unit) {
-    val text = line.text
+    var said by remember(line.text) { mutableStateOf(!fresh) }
+    Column(Modifier.padding(end = Space.XL.dp)) {
+        ArrivingWords(line.text, fresh) { said = true; onSaid() }
+        line.does?.let { if (said) Rise(fresh) { Does(it, Modifier.padding(top = Space.S.dp)) } }
+    }
+}
+
+/**
+ * The words arrive one after another. Their space is there from the start, so nothing jumps.
+ *
+ * @param fresh false for words that were there before, which appear at once.
+ */
+@Composable
+fun ArrivingWords(text: String, fresh: Boolean, modifier: Modifier = Modifier, onSaid: () -> Unit = {}) {
     val words = remember(text) { text.split(' ') }
     val said = remember(text) { Animatable(if (fresh) 0f else words.size.toFloat()) }
     val done by rememberUpdatedState(onSaid)
     LaunchedEffect(said) { said.animateTo(words.size.toFloat(), tween((words.size * 38).coerceAtMost(900), easing = LinearEasing)); done() }
     val ink = MaterialTheme.colorScheme.onBackground
-    Column(Modifier.padding(end = Space.XL.dp)) {
-        Text(
-            buildAnnotatedString {
-                words.forEachIndexed { i, word ->
-                    if (i > 0) append(' ')
-                    // The newest words are still faint.
-                    val there = ((said.value - i) / 3).coerceIn(0f, 1f).let { if (said.value >= words.size) 1f else it }
-                    withStyle(SpanStyle(ink.copy(alpha = there))) { append(word) }
-                }
-            },
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        line.does?.let { if (said.value >= words.size) Rise(fresh) { Does(it, Modifier.padding(top = Space.S.dp)) } }
-    }
+    Text(
+        // Once all words are there, they are plain text again.
+        if (said.value >= words.size) buildAnnotatedString { append(text) } else buildAnnotatedString {
+            words.forEachIndexed { i, word ->
+                if (i > 0) append(' ')
+                // The newest words are still faint.
+                withStyle(SpanStyle(ink.copy(alpha = ((said.value - i) / 3).coerceIn(0f, 1f)))) { append(word) }
+            }
+        },
+        modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        color = ink, style = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+    )
 }
 
 /** A line being drawn, while the next answer is on its way. */
 @Composable
-internal fun Drawing() {
+fun Drawing() {
     val color = LocalPlatformColors.current.draftLine
     val time by rememberInfiniteTransition(label = "drawing").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "line")
     Canvas(Modifier.size(64.dp, 20.dp).semantics { contentDescription = "Drawing" }) {
@@ -426,7 +453,7 @@ private fun ColumnScope.Checking(state: WorkState) {
             }
         }
         AnimatedContent(state.check.orEmpty(), transitionSpec = { (fadeIn(tween(MotionMillis.MOVE)) + slideInVertically { it / 2 }) togetherWith fadeOut(tween(MotionMillis.TAP)) using SizeTransform(clip = false) }, label = "check") {
-            Heading(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineSmall)
+            Heading(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineLarge)
         }
         Support("You can leave. It keeps going, and you'll find it on your homepage.")
         // One after the other, so there is something new to read for as long as it takes.

@@ -1,11 +1,13 @@
 package dev.miniapp.studio.http
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Speaker
 import dev.miniapp.studio.connection.BuilderProblem
 import dev.miniapp.studio.connection.ContractJson
 import dev.miniapp.studio.connection.Photo
 import dev.miniapp.studio.connection.Step
+import dev.miniapp.studio.connection.safe
 import io.github.optimumcode.json.schema.JsonSchema
 import io.github.optimumcode.json.schema.ValidationError
 import java.io.File
@@ -31,6 +33,7 @@ class ContractTest {
     private val schema = File(folder, "schema.json").readText().let(ContractJson::parseToJsonElement).jsonObject
     private val examples = File(folder, "examples.json").readText().let(ContractJson::parseToJsonElement).jsonObject
     private val events = examples.getValue("events").jsonArray
+    private val design = examples.getValue("design").jsonArray
 
     private fun assertFits(type: String, body: JsonElement) {
         val part = buildJsonObject {
@@ -42,7 +45,12 @@ class ContractTest {
     }
 
     @Test
-    fun `every example event is understood`() {
+    fun `every example event is understood`() = assertUnderstood(events)
+
+    @Test
+    fun `every event of the design conversation is understood`() = assertUnderstood(design)
+
+    private fun assertUnderstood(events: List<JsonElement>) {
         val read = events.map { ContractJson.decodeFromJsonElement(BuilderEvent.serializer(), it) }
         assertEquals(events.map { it.jsonObject.getValue("id").jsonPrimitive.int }, read.map { it.id })
         for (event in read) {
@@ -53,6 +61,40 @@ class ContractTest {
         for (event in read) {
             val again = ContractJson.encodeToString(BuilderEvent.serializer(), event)
             assertEquals(event, ContractJson.decodeFromString(BuilderEvent.serializer(), again))
+        }
+    }
+
+    /** Each of these would look right on the screen and still be wrong, so they are looked at one by one. */
+    @Test
+    fun `the design conversation says what the example says`() {
+        val read = design.map { ContractJson.decodeFromJsonElement(BuilderEvent.serializer(), it) }
+        val ask = read.filterIsInstance<BuilderEvent.Ask>().single()
+        assertEquals(listOf("a1", "a2", "a3"), ask.choices.map { it.id })
+        assertEquals(listOf(false, true), read.filterIsInstance<BuilderEvent.Notes>().single().notes.map { it.guess })
+
+        val drafts = read.filterIsInstance<BuilderEvent.Draft>()
+        assertEquals(listOf("v1" to null, "v2" to "v1", "v3" to "v2"), drafts.map { it.version to it.from })
+        // Nothing in the example breaks a rule, so nothing is left out.
+        assertEquals(drafts.map { it.screens.map { s -> s.parts.toSet() } }, drafts.map { it.safe().screens.map { s -> s.parts.toSet() } })
+        val sill = drafts.first().screens.first()
+        assertEquals("plant", sill.parts.first { it.id == "fern" }.leadsTo)
+        assertEquals(BuilderEvent.DraftPart("water-all", 32, 1690, 760, 112, name = "Water all"), sill.parts.first { it.id == "water-all" })
+
+        val proposal = read.filterIsInstance<BuilderEvent.Proposal>().single()
+        assertEquals(listOf(BuilderEvent.Proposal.BUILD, BuilderEvent.Proposal.NOT_YET), proposal.choices.map { it.id })
+        assertEquals("v2", proposal.version)
+        assertEquals(3, proposal.statements.size)
+        assertEquals(About("v2", "sill"), read.filterIsInstance<BuilderEvent.Said>().last().about)
+    }
+
+    @Test
+    fun `an older builder starts with a plan, and so does one with a flow that this app doesn't know`() {
+        MockWebServer().use { server ->
+            val connection = server.startSecurely(newCertificate()).let { (door, known) -> door.connect { known } }
+            for ((flow, designs) in listOf("" to false, ""","flow":"plan"""" to false, ""","flow":"design"""" to true, ""","flow":"opera"""" to false)) {
+                server.enqueue(MockResponse(200, body = """{"service":"miniapp-builder","apiVersion":1,"agent":"claude","maxRequestBytes":9$flow}"""))
+                assertEquals(flow, designs, runBlocking { connection.status() }.designs)
+            }
         }
     }
 
@@ -79,11 +121,15 @@ class ContractTest {
                     line == "POST /v1/projects" -> ({ connection.start(text("requestId"), text("text")) })
                     line.endsWith("/messages") -> ({
                         val photos = sent!!["photos"]?.jsonArray.orEmpty().map { Photo(byteArrayOf(1)) }
-                        connection.say(project, text("requestId"), text("text"), photos)
+                        connection.say(
+                            project, text("requestId"), text("text"), photos,
+                            sent["about"]?.let { ContractJson.decodeFromJsonElement(About.serializer(), it) },
+                        )
                     })
                     line.endsWith("/choices") -> ({
                         connection.choose(project, text("requestId"), sent!!.getValue("eventId").jsonPrimitive.int, text("choice"))
                     })
+                    line.endsWith("/ready") -> ({ connection.ready(project, text("requestId")) })
                     line.endsWith("/cancel") -> ({ connection.cancel(project, text("requestId")) })
                     line == "GET /v1/status" -> ({ connection.status().also { assertTrue(it.isScripted) } })
                     line == "GET /v1/projects" -> ({ connection.projects() })
@@ -104,7 +150,7 @@ class ContractTest {
                 // The example's photo is a different one.
                 assertEquals(JsonObject(sent - "photos"), JsonObject(really - "photos"))
             }
-            assertTrue("Only $tried examples were tried", tried >= 10)
+            assertTrue("Only $tried examples were tried", tried >= 14)
         }
     }
 

@@ -8,6 +8,8 @@ import kotlinx.serialization.modules.SerializersModule
 /** Where a project stands, as the builder says with every event. */
 @Serializable
 enum class Step {
+    /** The conversation that shapes the app. Nothing is built yet. */
+    @SerialName("designing") DESIGNING,
     @SerialName("described") DESCRIBED,
     @SerialName("layouts") LAYOUTS,
     @SerialName("building") BUILDING,
@@ -24,6 +26,10 @@ data class Picture(val fileId: String, val width: Int, val height: Int, val desc
 
 @Serializable
 data class Choice(val id: String, val label: String)
+
+/** What a message is about: a version of the draft, and maybe one of its screens and a part in it. */
+@Serializable
+data class About(val version: String, val screen: String? = null, val part: String? = null)
 
 /**
  * Something that happened in a project, numbered from 1 without gaps. The format is
@@ -49,12 +55,83 @@ sealed interface BuilderEvent {
         val from: Speaker = Speaker.AGENT,
         val text: String,
         val photos: List<Picture> = emptyList(),
+        val about: About? = null,
     ) : BuilderEvent
 
     @Serializable
     enum class Speaker {
         @SerialName("person") PERSON,
         @SerialName("agent") AGENT,
+    }
+
+    /** A question from the designer. A message answers it too, in the person's own words. */
+    @Serializable
+    @SerialName("ask")
+    data class Ask(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val question: String,
+        override val choices: List<Choice>,
+    ) : OpensChoice
+
+    /**
+     * A drawing of the app, as pictures. It is not an app, and nothing in it runs. The newest one is in front, and an
+     * older one never changes. Show only what [safe] leaves of it.
+     */
+    @Serializable
+    @SerialName("draft")
+    data class Draft(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val version: String,
+        /** The version that it was changed from. */
+        val from: String? = null,
+        val name: String,
+        val description: String,
+        /** The first one is what opens. */
+        val screens: List<DraftScreen>,
+        /** Things to try next. Sending one as a message asks for it. */
+        val ideas: List<String> = emptyList(),
+    ) : BuilderEvent
+
+    @Serializable
+    data class DraftScreen(val id: String, val title: String, val picture: Picture, val parts: List<DraftPart> = emptyList())
+
+    /** A rectangle in the picture's own pixels, and the screen that a tap on it opens. */
+    @Serializable
+    data class DraftPart(
+        val id: String, val x: Int, val y: Int, val width: Int, val height: Int, val leadsTo: String? = null,
+        /** For example what is written on a button. Null for a part without words, and from an older builder. */
+        val name: String? = null,
+    )
+
+    /** What the designer knows about the app so far. Each one replaces the one before. */
+    @Serializable
+    @SerialName("notes")
+    data class Notes(override val id: Int, override val step: Step = Step.OTHER, val notes: List<Note>) : BuilderEvent
+
+    @Serializable
+    data class Note(val title: String, val text: String, /** True when the person never said it. */ val guess: Boolean)
+
+    /** The check before the build. Nothing is built until the person chooses [BUILD]. */
+    @Serializable
+    @SerialName("proposal")
+    data class Proposal(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val version: String,
+        val name: String,
+        val summary: String,
+        val statements: List<String> = emptyList(),
+        val guesses: List<String> = emptyList(),
+        /** Only for an app that exists already: what will be different in it. */
+        val changes: List<String> = emptyList(),
+        override val choices: List<Choice>,
+    ) : OpensChoice {
+        companion object {
+            const val BUILD = "build"
+            const val NOT_YET = "not-yet"
+        }
     }
 
     @Serializable
@@ -68,6 +145,7 @@ sealed interface BuilderEvent {
         val statements: List<String> = emptyList(),
     ) : BuilderEvent
 
+    /** At [Step.DESIGNING] these are ideas for the app, and picking one leads to a draft. Otherwise it leads to a build. */
     @Serializable
     @SerialName("layouts")
     data class Layouts(

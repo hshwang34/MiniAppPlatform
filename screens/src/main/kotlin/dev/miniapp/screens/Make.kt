@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -115,51 +115,78 @@ internal fun Composer(state: ChatState, actions: ChatActions, hint: String, modi
         state.typed.isNotBlank() || state.photo != null -> Press.SEND
         else -> Press.DICTATE
     }
-    Surface(modifier.padding(horizontal = Space.L.dp, vertical = Space.S.dp).fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = colors.sheet) {
-        Column(Modifier.animateContentSize(tween(MotionMillis.MOVE)).padding(Space.XS.dp)) {
+    WordsBox(
+        modifier.padding(horizontal = Space.L.dp, vertical = Space.S.dp), tall,
+        above = {
             about?.invoke()
             state.photo?.let { photo ->
                 Box(Modifier.padding(Space.S.dp)) {
-                    Image(photo, "Your photo", Modifier.size(72.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
+                    Image(photo, "Your photo", Modifier.size(72.dp).clip(SmallPicture), contentScale = ContentScale.Crop)
                     Surface(actions.dropPhoto, Modifier.align(Alignment.TopEnd).offset(12.dp, (-12).dp).semantics { contentDescription = "Remove the photo" }, shape = CircleShape, color = colors.ink, contentColor = colors.sheet) {
                         Icon(painterResource(R.drawable.ic_close), null, Modifier.padding(4.dp).size(16.dp))
                     }
                 }
             }
-            val first: @Composable () -> Unit = { if (state.dictated == null) Round(R.drawable.ic_photo, "Add a photo", colors.sheet, colors.ink, actions.addPhoto) else Listening() }
-            val words: @Composable (Modifier) -> Unit = { place ->
-                Box(place.heightIn(min = Size.TOUCH.dp, max = 160.dp).padding(horizontal = if (tall) Space.M.dp else Space.XS.dp, vertical = Space.M.dp), Alignment.CenterStart) {
-                    if (state.dictated != null) Text(
-                        buildAnnotatedString {
-                            append(state.typed)
-                            if (state.typed.isNotEmpty()) append(' ')
-                            withStyle(SpanStyle(colors.onDraft, background = colors.draftFill)) { append(state.dictated) }
-                        },
-                        Modifier.fillMaxWidth(), style = style,
-                    ) else {
-                        if (state.typed.isEmpty()) Text(hint, Modifier.fillMaxWidth(), style = style, color = colors.inkSoft)
-                        BasicTextField(
-                            state.typed, actions.type, Modifier.fillMaxWidth().semantics { contentDescription = hint },
-                            textStyle = style, cursorBrush = SolidColor(colors.ink),
-                        )
-                    }
+        },
+        first = { if (state.dictated == null) Round(R.drawable.ic_photo, "Add a photo", colors.sheet, colors.ink, onClick = actions.addPhoto) else Listening() },
+        words = { place ->
+            Box(place.heightIn(min = Size.TOUCH.dp, max = 160.dp).padding(horizontal = if (tall) Space.M.dp else Space.XS.dp, vertical = Space.M.dp), Alignment.CenterStart) {
+                if (state.dictated != null) Text(
+                    buildAnnotatedString {
+                        append(state.typed)
+                        if (state.typed.isNotEmpty()) append(' ')
+                        withStyle(SpanStyle(colors.onDraft, background = colors.draftFill)) { append(state.dictated) }
+                    },
+                    Modifier.fillMaxWidth(), style = style,
+                ) else {
+                    if (state.typed.isEmpty()) Text(hint, Modifier.fillMaxWidth(), style = style, color = colors.inkSoft)
+                    BasicTextField(
+                        state.typed, actions.type, Modifier.fillMaxWidth().semantics { contentDescription = hint },
+                        textStyle = style, cursorBrush = SolidColor(colors.ink),
+                    )
                 }
             }
-            if (tall) words(Modifier.fillMaxWidth())
-            Row(verticalAlignment = Alignment.Bottom) {
-                first()
-                if (tall) Spacer(Modifier.weight(1f)) else words(Modifier.weight(1f))
-                AnimatedContent(
-                    press, transitionSpec = { (fadeIn(tween(MotionMillis.TAP)) + scaleIn(tween(MotionMillis.MOVE), 0.6f)) togetherWith (fadeOut(tween(MotionMillis.TAP)) + scaleOut(tween(MotionMillis.TAP), 0.6f)) }, label = "button",
-                ) { now ->
-                    val (ground, ink) = when (now) { Press.DICTATE -> colors.sheet to colors.ink; Press.SETTLE -> colors.draftFill to colors.onDraft; else -> colors.ink to colors.sheet }
-                    Round(now.icon, now.label, ground, ink) {
-                        when (now) { Press.DICTATE -> actions.dictate(); Press.SETTLE -> actions.stopDictating(); Press.STOP -> stop?.invoke(); Press.SEND -> actions.send() }
-                    }
+        },
+        last = {
+            AnimatedContent(
+                press, transitionSpec = { (fadeIn(tween(MotionMillis.TAP)) + scaleIn(tween(MotionMillis.MOVE), 0.6f)) togetherWith (fadeOut(tween(MotionMillis.TAP)) + scaleOut(tween(MotionMillis.TAP), 0.6f)) }, label = "button",
+            ) { now ->
+                val (ground, ink) = when (now) { Press.DICTATE -> colors.sheet to colors.ink; Press.SETTLE -> colors.draftFill to colors.onDraft; else -> colors.ink to colors.sheet }
+                Round(now.icon, now.label, ground, ink) {
+                    when (now) { Press.DICTATE -> actions.dictate(); Press.SETTLE -> actions.stopDictating(); Press.STOP -> stop?.invoke(); Press.SEND -> actions.send() }
                 }
             }
+        },
+    )
+}
+
+/**
+ * The box for a message, without what goes in it.
+ *
+ * @param tall gives the words a line of their own.
+ * @param above what the words are about and what goes with them.
+ */
+@Composable
+fun WordsBox(
+    modifier: Modifier = Modifier, tall: Boolean = false, above: @Composable () -> Unit = {},
+    first: @Composable () -> Unit, words: @Composable (Modifier) -> Unit, last: @Composable RowScope.() -> Unit,
+) = Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, color = LocalPlatformColors.current.sheet) {
+    Column(Modifier.animateContentSize(tween(MotionMillis.MOVE)).padding(Space.XS.dp)) {
+        above()
+        if (tall) words(Modifier.fillMaxWidth())
+        Row(verticalAlignment = Alignment.Bottom) {
+            first()
+            if (tall) Spacer(Modifier.weight(1f)) else words(Modifier.weight(1f))
+            last()
         }
     }
+}
+
+/** The one button in a [WordsBox] that sends the words away. */
+@Composable
+fun SendButton(enabled: Boolean, onClick: () -> Unit) {
+    val colors = LocalPlatformColors.current
+    Round(R.drawable.ic_send, "Send", if (enabled) colors.ink else quiet(), if (enabled) colors.sheet else colors.inkSoft, enabled, onClick)
 }
 
 /** Moves while the microphone is on. */
@@ -177,8 +204,8 @@ private fun Listening() {
 }
 
 @Composable
-private fun Round(icon: Int, label: String, ground: Color, ink: Color, onClick: () -> Unit) = Surface(
-    onClick, Modifier.size(Size.TOUCH.dp).semantics { contentDescription = label }, shape = RoundedCornerShape(20.dp), color = ground, contentColor = ink,
+private fun Round(icon: Int, label: String, ground: Color, ink: Color, enabled: Boolean = true, onClick: () -> Unit) = Surface(
+    onClick, Modifier.size(Size.TOUCH.dp).semantics { contentDescription = label }, enabled, shape = RoundedCornerShape(20.dp), color = ground, contentColor = ink,
 ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(Size.ICON.dp)) } }
 
 /** What the assistant may do in an app. */
@@ -195,18 +222,20 @@ fun AccessScreen(
 ) = Frame(name, onBack, bottom = { MainButton("Open $name", onOpen) }) {
     Scrolling {
         Surface(
-            Modifier.align(Alignment.CenterHorizontally).widthIn(max = 280.dp).fillMaxWidth(),
+            Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
-        ) { Box(Modifier.heightIn(max = 164.dp)) { art() } }
-        Heading("Assistant", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp))
-        AccessSwitch("Can read what you saved", null, canRead, onRead)
-        AccessSwitch("Can make changes", "They save at once. You can undo the last one.", canChange, onChange)
+        ) { Box(Modifier.heightIn(max = 240.dp)) { art() } }
+        Section("What the assistant may do")
+        Rows(listOf(false, true)) { change ->
+            if (change) AccessSwitch("Can make changes", "They save at once. You can undo the last one.", canChange, onChange)
+            else AccessSwitch("Can read what you saved", null, canRead, onRead)
+        }
     }
 }
 
 @Composable
 internal fun AccessSwitch(text: String, detail: String?, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 64.dp),
+    Modifier.fillMaxWidth().toggleable(on, role = Role.Switch, onValueChange = onChange).heightIn(min = 48.dp),
     Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {

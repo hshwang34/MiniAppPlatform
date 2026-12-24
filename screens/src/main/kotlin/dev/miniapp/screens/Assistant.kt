@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -31,10 +30,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
-import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -90,7 +87,7 @@ fun AssistantPanel(state: AssistantState, onClose: () -> Unit, onSettings: () ->
             Modifier.heightIn(min = 72.dp),
         )
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            if (state.answer != null) Heading(state.answer, Modifier.padding(vertical = Space.M.dp))
+            if (state.answer != null) Heading(state.answer, Modifier.padding(top = Space.M.dp, bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
             if (state.detail != null) Text(state.detail, Modifier.padding(bottom = Space.L.dp))
         }
         if (state.needsAccess) MainButton("Open its settings", onSettings)
@@ -100,11 +97,11 @@ fun AssistantPanel(state: AssistantState, onClose: () -> Unit, onSettings: () ->
 data class HistoryEntry(val id: Int, val change: String, val app: String, val by: String, val undone: Boolean = false, val canUndo: Boolean = false)
 
 @Composable
-fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Recent changes", onBack) {
+fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Activity", onBack) {
     Scrolling {
         if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.")
-        for (entry in entries) {
-            Row(Modifier.fillMaxWidth().padding(vertical = Space.M.dp), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+        if (entries.isNotEmpty()) Rows(entries.toList()) { entry ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         entry.change, style = MaterialTheme.typography.titleSmall,
@@ -114,7 +111,6 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int)
                 }
                 if (entry.canUndo) SmallButton("Undo", { onUndo(entry.id) }, "Undo ${entry.change}")
             }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
@@ -122,5 +118,5 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int)
 /** The frame around an open mini-app. Everything under the bar belongs to the app. */
 @Composable
 fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, app: @Composable () -> Unit) = Frame(
-    name, onBack, actions = { IconAction(R.drawable.ic_access, "Access for $name", onAccess) },
+    name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) },
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }

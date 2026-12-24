@@ -13,6 +13,17 @@ internal fun plain(text: String, max: Int = 4_000): String {
     return if (cut) shown.take(max).trimEnd { it.isSurrogate() || it.isWhitespace() } + "…" else shown
 }
 
+/**
+ * Words that another app handed over, for the message field. Nothing in them is hidden, and there is no line break that
+ * would push a part of them out of sight. Null when nothing is left.
+ */
+internal fun handedWords(text: String): String? =
+    visibleText(text.take(4 * MAX_HANDED).replace(Regex("\\s+"), " ").trim()).let {
+        if (it.length <= MAX_HANDED) it else it.take(MAX_HANDED).trimEnd { c -> c.isHighSurrogate() || c.isWhitespace() }
+    }.ifBlank { null }
+
+internal const val MAX_HANDED = 500
+
 /** For a name or a label, which has no line breaks. */
 internal fun plainLine(text: String, max: Int = 80): String = plain(text.replace(Regex("\\s+"), " "), max)
 

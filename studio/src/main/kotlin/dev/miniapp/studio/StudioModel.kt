@@ -1,23 +1,19 @@
 package dev.miniapp.studio
 
 import android.content.ContentResolver
-import android.graphics.ImageDecoder
 import android.net.Uri
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.OpensChoice
 import dev.miniapp.studio.connection.BuilderProblem
-import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.isFileId
 import java.io.IOException
-import java.nio.ByteBuffer
 import java.security.MessageDigest
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -31,6 +27,7 @@ import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -59,6 +56,7 @@ internal class StudioModel(
     private val store = studio.store
     val sync = ProjectSync(store, connection, key)
     val isOnPhone = connection.isOnPhone
+    val pictures = Pictures(store, connection, key)
 
     /** Null until it has been read from storage. */
     val project = MutableStateFlow<Project?>(null)
@@ -148,8 +146,13 @@ internal class StudioModel(
         saving.launch { store.update(key) { it.copy(draft = it.draft.copy(photos = it.draft.photos - name)) } }
     }
 
-    /** Only ever called by the Send button. */
-    fun send() {
+    /**
+     * Only ever called by the Send button.
+     *
+     * @param about what the person was looking at.
+     * @param onTaken called once the words are kept for sending.
+     */
+    fun send(about: About? = null, onTaken: () -> Unit = {}) {
         if (addingPhotos.value) return
         photoProblem.value = null
         val text = message.text.toString().trim().take(MAX_TEXT)
@@ -158,12 +161,33 @@ internal class StudioModel(
             var taken = false
             store.update(key) { project ->
                 taken = Conversation(project).canWrite
-                if (!taken) project else project.add(Action.Say(text, project.draft.photos))
+                if (!taken) project else project.add(Action.Say(text, project.draft.photos, about))
                     .copy(draft = Draft(), firstWords = project.firstWords.ifEmpty { text.take(200) })
             }
-            if (taken) message.setTextAndPlaceCursorAtEnd("")
+            if (taken) {
+                message.setTextAndPlaceCursorAtEnd("")
+                onTaken()
+            }
         }
     }
+
+    /** Sends one of the designer's own ideas, which the person tapped. What is in the message field stays there. */
+    fun ask(idea: String, about: About?) = act { project ->
+        project.takeIf { Conversation(it).canWrite }?.add(Action.Say(idea.take(MAX_TEXT), about = about))
+    }
+
+    /** Asks for the check before the build. */
+    fun finish(version: String) = act { project ->
+        project.takeIf { Conversation(it).canFinish }?.add(Action.AskToBuild(version))
+    }
+
+    /** Stops following the project, because another screen does from now on. */
+    fun rest() {
+        resting = true
+        viewModelScope.coroutineContext.cancelChildren()
+    }
+
+    private var resting = false
 
     fun choose(event: OpensChoice, choice: String) = act { project ->
         project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
@@ -208,7 +232,7 @@ internal class StudioModel(
     private suspend fun fetchAndInstall(ready: BuilderEvent.Ready, replace: Boolean): InstallState {
         val project = store.read(key)
         if (!project.allows(ready)) {
-            return InstallState.Failed("This is not the draft that you approved. Nothing was installed.")
+            return InstallState.Failed("This is not the app that you approved. Nothing was installed.")
         }
         // No answer is not the same as "not installed", which would skip the warning below.
         val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
@@ -272,36 +296,8 @@ internal class StudioModel(
         return bytes
     }
 
-    // Pictures
-
-    /** Null when it can't be fetched or isn't a picture. */
-    suspend fun picture(picture: Picture): ImageBitmap? {
-        if (!isFileId(picture.fileId)) return null
-        return try {
-            val bytes = store.file(key, picture.fileId) { connection.file(picture.fileId, MAX_PICTURE_BYTES) }
-            withContext(Dispatchers.IO) { decode(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) }
-        } catch (_: IOException) {
-            null
-        }
-    }
-
-    suspend fun ownPhoto(name: String): ImageBitmap? = withContext(Dispatchers.IO) {
-        try {
-            decode(ImageDecoder.createSource(store.photo(key, name)))
-        } catch (_: IOException) {
-            null
-        }
-    }
-
-    /** Never larger than a screen needs, whatever size the picture claims to have. */
-    private fun decode(source: ImageDecoder.Source): ImageBitmap =
-        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-            val longest = maxOf(info.size.width, info.size.height)
-            if (longest > MAX_SHOWN) decoder.setTargetSampleSize((longest + MAX_SHOWN - 1) / MAX_SHOWN)
-        }.asImageBitmap()
-
     override fun onCleared() {
+        if (resting) return
         val text = message.text.toString()
         studio.scope.launch(onFailure) {
             // The last words may not have been saved yet.
@@ -312,7 +308,5 @@ internal class StudioModel(
 
     private companion object {
         const val MAX_PACKAGE_BYTES = 10L * 1024 * 1024
-        const val MAX_PICTURE_BYTES = 4L * 1024 * 1024
-        const val MAX_SHOWN = 1_600
     }
 }

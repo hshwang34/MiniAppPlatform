@@ -1,5 +1,6 @@
 package dev.miniapp.studio.http
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.Accepted
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
@@ -51,7 +52,7 @@ internal class HttpBuilderConnection(
         if (status.service != "miniapp-builder" || status.apiVersion != 1) {
             throw BuilderProblem.NotTheBuilder("Something else answered, or a version that this app doesn't know")
         }
-        return BuilderStatus(status.agent)
+        return BuilderStatus(status.agent, designs = status.flow == "design")
     }
 
     override suspend fun projects() = read(url("projects"), Projects.serializer()).projects
@@ -61,8 +62,11 @@ internal class HttpBuilderConnection(
     override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
         post(Message(requestId, text, photos.map(::PhotoBody)), "projects")
 
-    override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
-        post(Message(requestId, text, photos.map(::PhotoBody)), "projects", projectId, "messages")
+    override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
+        post(Message(requestId, text, photos.map(::PhotoBody), about), "projects", projectId, "messages")
+
+    override suspend fun ready(projectId: String, requestId: String, version: String?) =
+        post(ReadyBody(requestId, version), "projects", projectId, "ready")
 
     override suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String) =
         post(ChoiceBody(requestId, eventId, choice), "projects", projectId, "choices")
@@ -159,13 +163,20 @@ internal class HttpBuilderConnection(
     }
 
     @Serializable
-    private class Status(val service: String, val apiVersion: Int, val agent: String)
+    private class Status(val service: String, val apiVersion: Int, val agent: String, val flow: String? = null)
 
     @Serializable
     private class Projects(val projects: List<ProjectInfo>)
 
     @Serializable
-    private class Message(val requestId: String, val text: String, val photos: List<PhotoBody> = emptyList())
+    private class Message(
+        val requestId: String, val text: String, val photos: List<PhotoBody> = emptyList(),
+        // Left out when there is none, because an older builder refuses what it doesn't know.
+        val about: About? = null,
+    )
+
+    @Serializable
+    private class ReadyBody(val requestId: String, val version: String? = null)
 
     @OptIn(ExperimentalSerializationApi::class)
     @Serializable

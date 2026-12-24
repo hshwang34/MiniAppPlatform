@@ -1,5 +1,9 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Stand
+import dev.miniapp.screens.Design
 import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -29,7 +33,7 @@ class DemoTest {
     private fun go(place: Place) = rule.runOnUiThread { demo.goTo(place) }
 
     @Test fun anIdeaBecomesAnAppOnTheHomepage() {
-        tap("Make")
+        press("Make")
         rule.runOnUiThread { demo.type("Which of my plants needs water today?"); demo.problemNext = true }
         press("Send")
         waitFor("On a shelf"); tap("On a shelf")
@@ -52,11 +56,19 @@ class DemoTest {
 
     @Test fun eachPlaceOpensAndBackLeadsHome() {
         for ((name, screen) in listOf("Playground" to Screen.Discover, "Make" to Screen.Make, "You" to Screen.You)) {
-            tap(name)
+            if (name == "Make") press(name) else tap(name)
             rule.runOnIdle { assertEquals(screen, demo.screen); assertEquals(2, demo.stack.size) }
         }
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.runOnIdle { assertEquals(Screen.Home, demo.screen) }
+    }
+
+    @Test fun theHomepageSaysWhatNeedsThePersonNow() {
+        rule.onNodeWithText("2\u00A0pets are hungry, and 2\u00A0glasses are left to drink.").assertExists()
+        rule.runOnUiThread { demo.mark("pets", 1) }
+        waitFor("1\u00A0pet is hungry, and 2\u00A0glasses are left to drink.")
+        rule.runOnUiThread { demo.mark("pets", 2); demo.mark("water", 1); demo.mark("water", 2) }
+        waitFor("All done for now")
     }
 
     @Test fun aSearchWithNoResultOffersToMakeItOrAskForIt() {
@@ -141,7 +153,7 @@ class DemoTest {
     @Test fun stoppingPutsTheWordsBackInTheBox() {
         val id = changing()
         val before = project(id)
-        rule.runOnUiThread { demo.type("Make them bigger"); demo.send() }
+        rule.runOnUiThread { demo.answerMillis = 20_000; demo.type("Make them bigger"); demo.send() }
         rule.onNodeWithContentDescription("Stop").performClick()
         rule.runOnIdle { assertEquals(before, project(id)); assertEquals("Make them bigger", demo.idea.typed) }
         rule.mainClock.advanceTimeBy(2_000)
@@ -209,7 +221,7 @@ class DemoTest {
         rule.runOnUiThread { demo.empty() }
         waitFor("Look around"); tap("Skip"); waitFor("Nothing here yet")
         tap("You"); waitFor("Make your first app")
-        tap("Make"); waitFor("What do you want to make?")
+        press("Make"); waitFor("What do you want to make?")
     }
 
     @Test fun theAssistantSavesAtOnceAndUndoPutsItBack() {

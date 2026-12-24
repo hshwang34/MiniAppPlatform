@@ -8,6 +8,8 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
 
@@ -72,6 +74,20 @@ class Studio(
     /** Replaced in tests, which can't speak. */
     internal var dictation: (Context) -> Dictation = ::AndroidDictation
 
+    /** An idea from the platform, until it is in the message field of the start screen. */
+    internal val handed = MutableStateFlow<String?>(null)
+
+    /**
+     * Shows the start screen with [words] in its message field. Nothing is sent: that takes the person's own tap. Words
+     * that they are already writing stay, and these are then only offered.
+     */
+    fun suggest(words: String) {
+        handed.value = handedWords(words) ?: return
+        toStart.tryEmit(Unit)
+    }
+
+    internal val toStart = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -110,5 +126,5 @@ fun demoBuilder(context: Context, folder: File): BuilderConnection? {
         } catch (_: IOException) {
             null
         }
-    })
+    }, designs = true)
 }

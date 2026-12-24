@@ -43,8 +43,8 @@ import dev.miniapp.core.RefusalCode
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.Shortcuts
@@ -129,7 +129,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 HorizontalDivider()
                 Choice(
                     "Can make changes",
-                    "They are saved at once, deletions included. You can undo them, and Activity lists them. " +
+                    "They are saved at once, deletions too. You can undo them in Activity. " +
                         "To change or delete what is saved, it also has to read.",
                     current.assistant.change,
                 ) { on ->

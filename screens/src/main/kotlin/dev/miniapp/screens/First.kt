@@ -33,6 +33,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -54,9 +56,7 @@ import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Panel
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.Radius
-import dev.miniapp.design.SmallButton
+import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -65,6 +65,7 @@ enum class FirstStep {
     /** Apps drift by, and their sentences are written. */ ARRIVE,
     /** The person tries apps, or says what is missing. */ LOOK,
     /** An app that may be what they said comes forward. */ FITS,
+    /** Something that nobody has made yet comes forward. */ IDEA,
     /** Nothing fits. The gallery opens a space with their words in it. */ GAP,
     /** Their own app joins the gallery. */ JOIN,
 }
@@ -89,7 +90,7 @@ class FirstActions(
 
 /** How far the person has come, and the way out. It stays above every step. */
 @Composable
-fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
+fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
     val colors = LocalPlatformColors.current
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
@@ -102,7 +103,8 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
                 Canvas(Modifier.weight(1f).height(4.dp)) { drawRect(colors.line); drawRect(colors.ink, size = size.copy(width = size.width * done)) }
             }
         }
-        SmallButton("Skip", onSkip)
+        // Without a frame, so it stays quiet next to what the step is about.
+        TextButton(onSkip, Modifier.heightIn(min = Size.TOUCH.dp)) { Text(out, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall) }
     }
 }
 
@@ -110,14 +112,14 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit) {
 fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState, art: @Composable (String, Boolean) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var covered by remember { mutableIntStateOf(0) }
-        val focus = when (state.step) { FirstStep.FITS -> state.near?.id; FirstStep.JOIN -> state.mine.takeIf { state.checking }; else -> null }
+        val focus = when (state.step) { FirstStep.FITS, FirstStep.IDEA -> state.near?.id; FirstStep.JOIN -> state.mine.takeIf { state.checking }; else -> null }
         Gallery(
             state.pieces, gallery, focus, state.words.takeIf { state.step == FirstStep.GAP }, if (state.checking) setOfNotNull(state.mine) else emptySet(), covered,
             actions.open, art = art,
         )
         Surface(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().heightIn(max = maxHeight * 0.76f).onSizeChanged { covered = it.height },
-            shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp), color = MaterialTheme.colorScheme.surfaceContainer,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             AnimatedContent(
                 state.step, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
@@ -126,19 +128,25 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.L.dp).padding(top = Space.XL.dp, bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                     when (step) {
                         FirstStep.ARRIVE -> {
-                            Say("Every app here started as a sentence")
+                            Say("Every app starts as a sentence")
                             Sentences(gallery)
                             MainButton("Look around", actions.look)
                         }
                         FirstStep.LOOK -> Look(state, actions)
                         FirstStep.FITS -> state.near?.let { near ->
                             Say("${near.name} might fit")
-                            Soft("${near.maker} asked for: “${near.words}”")
+                            Soft(if (near.words.isEmpty()) "You can try it now." else if (near.maker == null) "It was made from this: “${near.words}”" else "${near.maker} asked for: “${near.words}”")
                             Choices("Try it", { actions.open(near.id) }, "Not quite it. Make my own", actions.own)
                         }
+                        FirstStep.IDEA -> state.near?.let { near ->
+                            Say("${near.name} is only an idea")
+                            Soft("“${near.words}” You can have it made, and change anything about it.")
+                            Choices("Make it", actions.make, "Keep looking", actions.look)
+                        }
                         FirstStep.GAP -> {
-                            Say("Nobody has made that yet")
-                            Soft("So let's make yours. You describe it and pick how it looks. I build it.")
+                            // Something close exists, so only the first of these would be untrue.
+                            Say(if (state.near == null) "Nobody has made that yet" else "Then let's make yours")
+                            Soft((if (state.near == null) "So let's make yours. " else "") + "You describe it and pick how it looks. I build it.")
                             Choices("Make it", actions.make, "Keep looking", actions.look)
                         }
                         FirstStep.JOIN -> {
@@ -169,15 +177,15 @@ private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: ()
 private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
     var text by rememberSaveable { mutableStateOf("") }
     // Ideas come once the person starts to say something, so the gallery has more room before that.
-    var asked by rememberSaveable { mutableStateOf(state.added) }
-    Say(if (state.added) "Is something missing?" else "Tap one to try it")
+    var asked by rememberSaveable { mutableStateOf(false) }
+    Say(if (state.added) "Is something missing?" else "Tap one you like")
     Soft(if (state.added) "Say what you'd want your phone to help with." else "Or look for something you need.")
     SearchBox(
         text, { text = it }, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background,
         onGo = { if (text.isNotBlank()) actions.search(text.trim()) },
     )
-    AnimatedVisibility(asked) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) { state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) } }
+    AnimatedVisibility(asked || state.added) {
+        FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) { state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) } }
     }
 }
 
@@ -205,9 +213,11 @@ fun MeetScreen(state: Meeting, onMain: () -> Unit, onQuiet: () -> Unit, onCount:
         state.line?.let { Soft(it) }
     }
     Text(state.say, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-    if (state.counted != null) Row(verticalAlignment = Alignment.CenterVertically) {
-        Support("Makers see how many people use their app in a week, never who.", Modifier.weight(1f))
-        SmallButton(if (state.counted) "Leave me out" else "Count me in", { onCount(!state.counted) })
+    if (state.counted != null) {
+        val about = "Makers see how many people use their app in a week, never who."
+        val choice = @Composable { SmallButton(if (state.counted) "Leave me out" else "Count me in", { onCount(!state.counted) }) }
+        if (LocalDensity.current.fontScale >= LARGE_TEXT) Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) { Support(about); choice() }
+        else Row(verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); choice() }
     }
 }
 
@@ -233,10 +243,10 @@ fun AskScreen(state: AskState, onAsk: () -> Unit, onAllow: (Boolean) -> Unit, on
                 when (asking) {
                     Asking.MAY_I -> {
                         Text("May I look in ${state.app}? You decide this for each app.")
-                        FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) { SmallButton("You may look", { onAllow(true) }); SmallButton("Not now", { onAllow(false) }) }
+                        FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) { SmallButton("You may look", { onAllow(true) }); SmallButton("Not now", { onAllow(false) }) }
                     }
                     Asking.LOOKING -> Drawing()
-                    Asking.REFUSED -> Text("Then I won't. You can change that with the sliders on its tile.")
+                    Asking.REFUSED -> Text("Then I won't. You can change that in the app, with the sliders at the top.")
                     else -> {
                         Text(state.answer)
                         Support("I can only look. Changing things is a separate yes.", Modifier.padding(top = Space.S.dp))

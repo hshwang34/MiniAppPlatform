@@ -1,21 +1,12 @@
 package dev.miniapp.studio
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -23,9 +14,7 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.maxLengthTrim
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,7 +33,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Space
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.Frame
+import dev.miniapp.screens.Scrolling
 import dev.miniapp.design.Support
 import kotlinx.coroutines.flow.drop
 
@@ -59,21 +51,14 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
     LaunchedEffect(state.needsCode) { if (!state.needsCode) code.clearText() }
     val checking = state.step == PairingStep.CHECKING
 
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        Column(Modifier.imePadding()) {
-            TopBar("Your computer", demo = false, onBack)
-            Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState())
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                    ).padding(16.dp),
-                Arrangement.spacedBy(16.dp),
-            ) {
+    Frame("Your computer", onBack) {
+        Scrolling {
+            Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.L.dp)) {
                 Column(
                     Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    Arrangement.spacedBy(8.dp),
+                    Arrangement.spacedBy(Space.S.dp),
                 ) {
-                    Heading(state.step.title)
+                    Heading(state.step.title, style = MaterialTheme.typography.headlineLarge)
                     Text(state.step.advice)
                 }
                 if (state.needsCode && state.step != PairingStep.NOT_FORGOTTEN) {
@@ -146,7 +131,6 @@ private fun CodeField(code: TextFieldState) = BasicTextField(
         Box(
             Modifier.fillMaxWidth().heightIn(min = 56.dp)
                 .background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
-                .border(1.dp, MaterialTheme.colorScheme.outline, MaterialTheme.shapes.medium)
                 .padding(16.dp),
             Alignment.CenterStart,
         ) {

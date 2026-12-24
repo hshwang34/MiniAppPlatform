@@ -1,5 +1,9 @@
 package dev.miniapp.companion
 
+import android.content.ActivityNotFoundException
+import dev.miniapp.assistant.door.Door
+import dev.miniapp.assistant.door.OtherApp
+import dev.miniapp.screens.Place
 import android.app.ActivityOptions
 import android.app.PendingIntent
 import android.content.Intent
@@ -51,6 +55,8 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         super.onCreate(savedInstanceState)
         platform.attach(this)
         enableEdgeToEdge()
+        // After Android made this screen again, the words have been handed over already.
+        if (savedInstanceState == null) suggest(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // A platform that is only slow must not close what the person is working on.
@@ -61,11 +67,40 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         setContent {
             val now = problem
             // Before the first check, someone else's app could still be what opened this.
-            if (now == null && checked) StudioApp(app.studio, onExit = ::finish)
+            if (now == null && checked) StudioApp(app.studio, onPlace = ::go)
             else PlatformTheme {
                 Surface(Modifier.fillMaxSize()) { if (now != null) Message("Studio can't open", now.sentence) }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        suggest(intent)
+    }
+
+    /** What the person typed or picked in the platform. It only fills the message field. */
+    private fun suggest(intent: Intent) {
+        intent.getStringExtra(EXTRA_WORDS)?.let(app.studio::suggest)
+    }
+
+    /** Opens one of the platform's places, and only in the real platform. It looks like the same app, so it only fades. */
+    private fun go(place: Place) {
+        if (place == Place.MAKE || OtherApp.find(this, Door.PLATFORM_PACKAGE) != OtherApp.TRUSTED) return
+        val open = Intent(ACTION_PLACE).setClassName(Door.PLATFORM_PACKAGE, PLATFORM_ACTIVITY)
+            .putExtra(EXTRA_PLACE, place.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(open, ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle())
+        } catch (_: ActivityNotFoundException) {
+            problem = PlatformProblem.OUTDATED
+        }
+    }
+
+    private companion object {
+        const val EXTRA_WORDS = "words"
+        const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
+        const val EXTRA_PLACE = "place"
+        const val PLATFORM_ACTIVITY = "dev.miniapp.platform.MainActivity"
     }
 
     override fun onDestroy() {

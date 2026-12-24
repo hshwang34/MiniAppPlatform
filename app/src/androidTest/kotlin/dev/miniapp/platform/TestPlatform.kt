@@ -15,6 +15,7 @@ import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
+import dev.miniapp.platform.ui.FirstViewModel
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
@@ -105,6 +106,11 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     fun deleteFiles(vararg apps: InstalledApp) {
         for (app in apps) File(context.filesDir, "miniapps/${app.appId}").deleteRecursively()
     }
+}
+
+/** The first launch shows only once, and only to someone without apps. */
+fun firstLaunchIsDone(context: Context, done: Boolean) {
+    context.getSharedPreferences(FirstViewModel.PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(FirstViewModel.DONE, done).commit()
 }
 
 suspend fun WebView.run(script: String): String = withContext(Dispatchers.Main) {

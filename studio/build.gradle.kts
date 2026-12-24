@@ -107,6 +107,8 @@ dependencies {
     api(project(":studio:connection"))
     implementation(project(":core"))
     implementation(project(":design"))
+    // The places in the bar are part of what the companion app hands over.
+    api(project(":screens"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -116,6 +118,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation(project(":studio:http"))
     testImplementation(libs.junit)
     testImplementation(libs.tink.jvm)
     testImplementation(libs.kotlinx.coroutines.test)

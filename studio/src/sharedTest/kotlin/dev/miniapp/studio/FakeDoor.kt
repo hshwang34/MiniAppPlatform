@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderDoor
 import dev.miniapp.studio.connection.BuilderEvent
@@ -53,13 +54,16 @@ class FakeDoor(private val real: BuilderConnection) : BuilderDoor {
             return call()
         }
 
-        override suspend fun status() = open { BuilderStatus("real") }
+        override suspend fun status() = open { BuilderStatus("real", real.status().designs) }
 
         override suspend fun start(requestId: String, text: String, photos: List<Photo>) =
             open { real.start(requestId, text, photos) }
 
-        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>) =
-            open { real.say(projectId, requestId, text, photos) }
+        override suspend fun say(projectId: String, requestId: String, text: String, photos: List<Photo>, about: About?) =
+            open { real.say(projectId, requestId, text, photos, about) }
+
+        override suspend fun ready(projectId: String, requestId: String, version: String?) =
+            open { real.ready(projectId, requestId, version) }
 
         override suspend fun choose(projectId: String, requestId: String, eventId: Int, choice: String) =
             open { real.choose(projectId, requestId, eventId, choice) }

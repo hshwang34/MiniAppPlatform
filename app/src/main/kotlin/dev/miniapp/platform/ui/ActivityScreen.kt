@@ -29,9 +29,10 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.design.ChoiceChip
+import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.SmallButton
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.TextAndAction
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import javax.inject.Inject
@@ -111,33 +112,36 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
 
 /** @param request everything that is undone together, newest first. */
 @Composable
-private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptSummary) -> Unit) = Column(
-    Modifier.fillMaxWidth().padding(vertical = Space.M.dp),
-    verticalArrangement = Arrangement.spacedBy(Space.XS.dp),
-) {
+private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptSummary) -> Unit) {
     fun changes(receipt: ReceiptSummary) = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
     val newest = request.first()
     val left = request.filter { it.undoneAt == null }
-    for (receipt in request) Column(Modifier.semantics(mergeDescendants = true) {}) {
-        for (change in changes(receipt)) Text(
-            change, style = MaterialTheme.typography.titleSmall,
-            textDecoration = if (receipt.undoneAt != null) TextDecoration.LineThrough else null,
-        )
-        Text(receipt.appName)
-        receipt.tool?.let { Support(it.describe(receipt.appName)) }
-        if (receipt.undoneAt != null) Text("Undone")
+    TextAndAction(
+        Modifier.fillMaxWidth().padding(vertical = Space.M.dp),
+        action = if (left.isEmpty()) null else ({
+            SmallButton(
+                if (left.size == 1) "Undo" else "Undo all ${left.size}",
+                { onUndo(left.first()) },
+                "Undo. ${changes(left.first()).first()}, ${left.first().appName}" +
+                    if (left.size == 1) "" else ", and ${left.size - 1} more from the same request",
+            )
+        }),
+    ) {
+        for (receipt in request) Column(Modifier.semantics(mergeDescendants = true) {}) {
+            for (change in changes(receipt)) Text(
+                change, style = MaterialTheme.typography.titleSmall,
+                textDecoration = if (receipt.undoneAt != null) TextDecoration.LineThrough else null,
+            )
+            Text(receipt.appName)
+            receipt.tool?.let { Support(it.describe(receipt.appName)) }
+            if (receipt.undoneAt != null) Text("Undone")
+        }
+        val who = when {
+            newest.actor == Actor.TOUCH -> "By you, in the app"
+            newest.requestId != null -> "By the assistant"
+            // Run by hand in Command, or saved before requests were recorded.
+            else -> "With the assistant's tools"
+        }
+        Support("$who · $time")
     }
-    val who = when {
-        newest.actor == Actor.TOUCH -> "By you, in the app"
-        newest.requestId != null -> "By the assistant"
-        // Run by hand in Command, or saved before requests were recorded.
-        else -> "With the assistant's tools"
-    }
-    Support("$who · $time")
-    if (left.isNotEmpty()) SmallButton(
-        if (left.size == 1) "Undo" else "Undo all ${left.size}",
-        { onUndo(left.first()) },
-        "Undo. ${changes(left.first()).first()}, ${left.first().appName}" +
-            if (left.size == 1) "" else ", and ${left.size - 1} more from the same request",
-    )
 }

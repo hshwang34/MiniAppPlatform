@@ -4,7 +4,9 @@ import android.content.ContentValues
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import dev.miniapp.platform.ui.LibraryViewModel
+import dev.miniapp.platform.playground.ReadyApps
+import dev.miniapp.platform.ui.AddViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -31,28 +33,50 @@ class InstallTest {
     }
 
     @Test
-    fun aValidPackageAppearsInTheLibrary() = runBlocking<Unit> {
-        val model = model()
-        withContext(Dispatchers.Main) { model.install(save(platform.packageOf("quick-log"))) }
-        val apps = withTimeout(10_000) { model.apps.filterNotNull().first { it.isNotEmpty() } }
-        assertEquals("Quick Log", apps.single().app.name)
-        assertNull(model.problem.value)
-        assertEquals(0, apps.single().savedItems)
-        platform.deleteFiles(apps.single().app)
+    fun aValidPackageIsInstalledOnlyAfterAYes() = runBlocking<Unit> {
+        val file = save(platform.packageOf("quick-log"))
+        val add = model()
+        withContext(Dispatchers.Main) { add.fromFile(file) }
+        val question = withTimeout(10_000) { add.asked.filterNotNull().first() }.question
+        val plan = withTimeout(10_000) { question.plan.filterNotNull().first() }
+        assertEquals("asking installs nothing", 0, platform.gateway.apps().size)
+        question.install(plan)
+        assertEquals("dev.miniapp.quick-log", withTimeout(10_000) { add.added.filterNotNull().first() })
+        assertNull(add.problem.value)
+        val app = platform.gateway.board().single()
+        assertEquals("Quick Log", app.app.name)
+        assertEquals(0, app.savedItems)
+        platform.deleteFiles(app.app)
+    }
+
+    @Test
+    fun aNoInstallsNothing() = runBlocking<Unit> {
+        val file = save(platform.packageOf("quick-log"))
+        val add = model()
+        withContext(Dispatchers.Main) { add.fromFile(file) }
+        val question = withTimeout(10_000) { add.asked.filterNotNull().first() }.question
+        withTimeout(10_000) { question.plan.filterNotNull().first() }
+        question.leave()
+        withTimeout(10_000) { add.asked.first { it == null } }
+        assertEquals(0, platform.gateway.apps().size)
     }
 
     @Test
     fun aTamperedPackageIsRefusedWithAReason() = runBlocking<Unit> {
         val bytes = platform.packageOf("quick-log")
         bytes[bytes.size / 2] = (bytes[bytes.size / 2] + 1).toByte()
-        val model = model()
-        withContext(Dispatchers.Main) { model.install(save(bytes)) }
-        withTimeout(10_000) { model.problem.filterNotNull().first() }
+        val add = model()
+        withContext(Dispatchers.Main) { add.fromFile(save(bytes)) }
+        withTimeout(10_000) { add.problem.filterNotNull().first() }
         assertEquals(0, platform.gateway.apps().size)
     }
 
     private suspend fun model() = withContext(Dispatchers.Main) {
-        LibraryViewModel(platform.context, platform.gateway, platform.installer)
+        val none = object : ReadyApps.Files {
+            override fun names() = emptyList<String>()
+            override fun open(name: String) = error("Not used")
+        }
+        AddViewModel(platform.context, platform.installer, ReadyApps(platform.reader, none), CoroutineScope(Dispatchers.Default))
     }
 
     private fun save(bytes: ByteArray): Uri {

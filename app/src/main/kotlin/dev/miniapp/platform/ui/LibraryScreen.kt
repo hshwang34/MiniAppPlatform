@@ -1,67 +1,44 @@
 package dev.miniapp.platform.ui
 
-import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.BoardApp
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.inOneLine
 import dev.miniapp.design.Heading
-import dev.miniapp.design.IconAction
-import dev.miniapp.design.MainButton
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
-import dev.miniapp.design.QuietButton
-import dev.miniapp.design.Size
-import dev.miniapp.design.SmallButton
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
-import dev.miniapp.platform.R
 import dev.miniapp.platform.assistant.ChangeNotices
-import dev.miniapp.platform.install.Installer
-import java.io.IOException
+import dev.miniapp.screens.HomeActions
+import dev.miniapp.screens.HomeScreen
+import dev.miniapp.screens.HomeState
+import dev.miniapp.screens.HomeTile
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.Tally
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -71,13 +48,10 @@ import kotlinx.coroutines.sync.withLock
 
 @HiltViewModel
 class LibraryViewModel @Inject constructor(
-    @ApplicationContext private val context: Context,
     private val gateway: Gateway,
-    private val installer: Installer,
 ) : PlatformViewModel() {
     /** Null until the first load. */
     val apps = MutableStateFlow<List<BoardApp>?>(null)
-    val installing = MutableStateFlow(false)
 
     /** Where an upgrade turned changes by the assistant off, until the person decides. */
     val changesOff = MutableStateFlow<List<InstalledApp>>(emptyList())
@@ -130,151 +104,88 @@ class LibraryViewModel @Inject constructor(
 
     /** One tile as it was before a change. */
     data class Step(val appId: String, val place: Int, val size: TileSize)
-
-    fun install(file: Uri) {
-        if (installing.value) return
-        installing.value = true
-        dismissProblem()
-        attempt {
-            try {
-                val pkg = installer.read {
-                    context.contentResolver.openInputStream(file) ?: throw IOException("No file")
-                }
-                installer.install(pkg)
-            } finally {
-                installing.value = false
-            }
-        }
-    }
 }
 
+/** Home, with a tile for each app. A tile shows only what the platform knows, because no app can draw its own yet. */
 @Composable
-fun LibraryScreen(navigation: NavController, model: LibraryViewModel = hiltViewModel()) {
+fun LibraryScreen(
+    navigation: NavController,
+    add: AddViewModel,
+    arranging: Boolean,
+    onArranging: (Boolean) -> Unit,
+    onMake: () -> Unit,
+    onLookAround: () -> Unit,
+    model: LibraryViewModel = hiltViewModel(),
+) {
     val apps by model.apps.collectAsStateWithLifecycle()
-    val installing by model.installing.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
     val changesOff by model.changesOff.collectAsStateWithLifecycle()
+    val steps by model.steps.collectAsStateWithLifecycle()
+    val added by add.added.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var studioMissing by rememberSaveable { mutableStateOf(false) }
-    // Package files have no registered type, so the picker shows every file.
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
-        if (file != null) model.install(file)
-    }
     val askForNotices = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
-    val list = rememberLazyListState()
-    // A message is at the top, and nobody would see it from further down.
-    LaunchedEffect(studioMissing, problem, changesOff.isNotEmpty()) {
-        if (studioMissing || problem != null || changesOff.isNotEmpty()) list.scrollToItem(0)
-    }
-    val density = LocalDensity.current
-    val board = apps.orEmpty()
-    var across by remember { mutableIntStateOf(2) }
-    // With one tile in a row, both sizes look the same.
-    val canResize = across > 1
-    var arranging by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     /** The app that a screen reader's action has just changed. */
     var moved by rememberSaveable { mutableStateOf<String?>(null) }
-    val steps by model.steps.collectAsStateWithLifecycle()
-    fun arrange(appId: String?) {
-        model.forgetSteps()
-        moved = null
-        selected = appId
-        arranging = true
-    }
-    fun changes(appId: String, then: () -> Unit = {}) = TileChanges(
-        earlier = { model.move(appId, -1); then() },
-        later = { model.move(appId, 1); then() },
-        resize = { model.resize(appId, it); then() },
-    )
-    BackHandler(arranging) { arranging = false }
+    val board = apps
+    val new = board?.find { it.app.packageId == added }?.app?.appId
+    // It has been seen once the person leaves.
+    DisposableEffect(new) { onDispose { if (new != null) add.shown() } }
 
-    PlatformScaffold(
-        if (arranging) "Arrange" else "Your apps",
-        navigation,
-        home = true,
-        actions = {
-            if (!arranging) {
-                // Holding a tile does the same, but nobody can see that.
-                if (board.size > 1) IconAction(R.drawable.ic_arrange, "Arrange") { arrange(null) }
-                IconAction(R.drawable.ic_activity, "Activity") { navigation.open(ActivityRoute) }
-            }
-        },
-        bottom = {
-            if (arranging) {
-                val place = board.indexOfFirst { it.app.appId == selected }
-                ArrangeBar(
-                    board.getOrNull(place), place, board.size, canResize,
-                    changes = selected?.let { changes(it) },
-                    onUndo = if (steps.isEmpty()) null else ({ model.undo() }),
-                    onDone = { arranging = false },
-                )
-            } else Column(verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-                val place = board.indexOfFirst { it.app.appId == moved }
-                if (place >= 0) Text(
-                    board[place].whereabouts(place, board.size, canResize),
-                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.titleSmall,
-                )
-                MainButton("Make an app", onClick = { studioMissing = !context.openStudio() })
-                QuietButton(
-                    if (installing) "Installing…" else "Install a mini-app",
-                    onClick = { picker.launch(arrayOf("*/*")) },
-                    enabled = !installing,
-                )
-            }
-        },
-    ) { padding ->
-        LazyColumn(
-            Modifier.fillMaxWidth(),
-            state = list,
-            contentPadding = padding,
-            verticalArrangement = Arrangement.spacedBy(Space.M.dp),
-        ) {
-            if (studioMissing) item {
-                ProblemCard("Making apps needs the companion app, which isn't on this phone yet.") { studioMissing = false }
-            }
-            if (problem != null) item { ProblemCard(problem, model::dismissProblem) }
-            if (changesOff.isNotEmpty()) item {
-                ChangesOffCard(changesOff.map { it.name }) { allow ->
+    HomeScreen(
+        HomeState(
+            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE) },
+            arranging = arranging,
+            selected = selected,
+            canUndoStep = steps.isNotEmpty(),
+            show = new,
+            lead = board?.let(::lead).orEmpty(),
+            moved = moved.takeIf { !arranging },
+            told = listOf(problem, changesOff.size).takeIf { problem != null || changesOff.isNotEmpty() },
+        ),
+        HomeActions(
+            open = { moved = null; navigation.open(AppRoute(it)) },
+            access = { navigation.open(AccessRoute(it)) },
+            make = onMake,
+            discover = onLookAround,
+            history = { navigation.open(ActivityRoute) },
+            arrange = { model.forgetSteps(); moved = null; selected = it; onArranging(true) },
+            select = { selected = it },
+            // Outside arranging only a screen reader can do these, and it is told the new place.
+            move = { id, by -> model.move(id, by); moved = id },
+            resize = { id, wide -> model.resize(id, if (wide) TileSize.WIDE else TileSize.SMALL); moved = id },
+            undoStep = { model.undo() },
+            done = { moved = null; onArranging(false) },
+        ),
+        top = {
+            if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
+                ProblemCard(problem, model::dismissProblem)
+                if (changesOff.isNotEmpty()) ChangesOffCard(changesOff.map { it.name }) { allow ->
                     model.answerAboutChanges(allow)
                     // As in Access, because each change is then told with a notice.
                     if (allow) ChangeNotices.missingPermission(context)?.let(askForNotices::launch)
                 }
             }
-            if (apps?.isEmpty() == true) item { Text("No mini-apps yet. Install one from a .miniapp file.") }
-            if (board.isNotEmpty()) item(key = "board") {
-                BoardTiles(board, Modifier.fillMaxWidth().onSizeChanged { across = density.tilesAcross(it.width) }) { item ->
-                    val appId = item.app.appId
-                    AppTile(
-                        item,
-                        place = board.indexOf(item),
-                        count = board.size,
-                        canResize = canResize,
-                        selected = if (arranging) appId == selected else null,
-                        onTap = {
-                            if (arranging) selected = appId else {
-                                moved = null
-                                navigation.open(AppRoute(appId))
-                            }
-                        },
-                        onHold = { arrange(appId) },
-                        onAccess = { navigation.open(AccessRoute(appId)) },
-                        // Outside arranging only a screen reader can do this, and it is told the new place.
-                        changes = changes(appId) { if (!arranging) moved = appId },
-                    )
-                }
-            }
-            if (board.isNotEmpty() && !arranging) item {
-                Column(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button) { navigation.open(CommandRoute) }
-                        .heightIn(min = Size.TOUCH.dp).padding(vertical = Space.S.dp),
-                ) {
-                    Text("Command", style = MaterialTheme.typography.titleSmall)
-                    Support("Try the assistant's tools by hand. For testing, until voice is ready.")
-                }
-            }
-        }
+        },
+    ) { id, _ -> Tally(board.orEmpty().find { it.app.appId == id }?.savedItems ?: 0) }
+}
+
+private fun saved(items: Int) = when (items) {
+    0 -> "Nothing saved yet"
+    1 -> "1 saved item"
+    else -> "$items saved items"
+}
+
+/** Only what is counted here. What the items mean is known to the apps alone. */
+internal fun lead(board: List<BoardApp>): String {
+    val items = board.sumOf { it.savedItems }
+    val using = board.count { it.savedItems > 0 }
+    return when {
+        board.isEmpty() -> ""
+        items == 0 -> "Open an app and *save your first thing*"
+        items == 1 -> "*1 item* saved so far"
+        using == 1 -> "*$items items* saved in one app"
+        else -> "*$items items* saved in $using apps"
     }
 }
 
@@ -293,6 +204,3 @@ private fun ChangesOffCard(names: List<String>, onAnswer: (Boolean) -> Unit) = P
     }
     Support("You can choose for each app under Access.", Modifier.padding(top = Space.S.dp))
 }
-
-/** From here on, a layout made for normal text has to change. */
-internal const val LARGE_TEXT = 1.5f

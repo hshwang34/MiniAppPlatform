@@ -109,8 +109,9 @@ internal class ProjectSync(
                     }
                 }
                 if (serverId == null) connection.start(item.requestId, action.text, photos)
-                else connection.say(serverId, item.requestId, action.text, photos)
+                else connection.say(serverId, item.requestId, action.text, photos, action.about)
             }
+            is Action.AskToBuild -> serverId?.let { connection.ready(it, item.requestId, action.version) }
             is Action.Choose -> serverId?.let { connection.choose(it, item.requestId, action.eventId, action.choice) }
             is Action.Cancel -> serverId?.let { connection.cancel(it, item.requestId) }
         }
@@ -134,7 +135,7 @@ internal class ProjectSync(
         }
         if (first) notice.value = when (code) {
             RefusedCode.NOT_FOUND -> null // The conversation itself says so.
-            RefusedCode.BUSY -> Notice.BUSY
+            RefusedCode.BUSY -> if (item.action is Action.Say) Notice.BUSY else Notice.NOT_TAKEN
             RefusedCode.CHOICE_CLOSED -> Notice.TOO_LATE
             RefusedCode.TOO_LARGE -> Notice.TOO_LARGE
             RefusedCode.TOO_MANY -> Notice.TOO_MANY
@@ -186,7 +187,8 @@ internal class ProjectSync(
                     val last = store.read(key).lastEventId
                     if (event.id > last + 1) throw BuilderProblem.Unreachable("Event ${last + 1} is missing")
                     if (event.id == last + 1) {
-                        store.update(key) { it.receive(event) }
+                        // Looked at again, because another screen can follow the same project for a moment.
+                        store.update(key) { if (it.lastEventId == last) it.receive(event) else it }
                         wait = FIRST_WAIT
                     }
                 }

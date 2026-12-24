@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Progress
 import dev.miniapp.studio.connection.ContractJson
@@ -52,6 +53,9 @@ internal data class Project(
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
 ) {
+    /** Nothing was sent for it yet, so it is still only an idea in the message field. */
+    val isUnsent get() = serverId == null && outbox.isEmpty()
+
     val isEmpty get() = serverId == null && outbox.isEmpty() && draft.isEmpty && returned == null
 
     /** True when [ready] is what the person approved here, and changes no other app than this project's own. */
@@ -100,7 +104,12 @@ internal data class Outgoing(
 internal sealed interface Action {
     @Serializable
     @SerialName("say")
-    data class Say(val text: String, val photos: List<String> = emptyList()) : Action
+    data class Say(val text: String, val photos: List<String> = emptyList(), val about: About? = null) : Action
+
+    /** Asks for the check before the build. It builds nothing. */
+    @Serializable
+    @SerialName("askToBuild")
+    data class AskToBuild(val version: String) : Action
 
     @Serializable
     @SerialName("choose")

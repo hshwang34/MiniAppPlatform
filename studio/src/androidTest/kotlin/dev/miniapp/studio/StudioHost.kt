@@ -1,5 +1,7 @@
 package dev.miniapp.studio
 
+import dev.miniapp.screens.Place
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
@@ -15,6 +17,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -47,6 +50,8 @@ import java.io.File
 import java.util.UUID
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
 
 /** Stands in for the platform: its checks, its question to the person and its list of apps. */
 class FakeInstaller : AppInstaller {
@@ -143,6 +148,7 @@ class SystemAnswers : ActivityResultRegistryOwner {
 class StudioHost(
     private val compose: AndroidComposeTestRule<*, ComponentActivity>,
     private val fontScale: Float = 1f,
+    private val dark: Boolean = false,
     private val pair: ((BuilderConnection) -> Pairing)? = null,
     private val connect: (File) -> BuilderConnection? = { folder ->
         ScriptedBuilder(folder, { "package $it".encodeToByteArray() }, 30.milliseconds)
@@ -164,25 +170,35 @@ class StudioHost(
 
     private var session by mutableStateOf(Session())
     private val key = ProjectStore.newKey(demo = true)
-    var exits = 0
+    /** Where the person went from the bar. */
+    val places = mutableListOf<Place>()
 
     /** @param home true to begin at the list of projects, as the companion app does. */
     fun show(home: Boolean = false) = compose.setContent {
         val density = LocalDensity.current
         CompositionLocalProvider(
             LocalDensity provides Density(density.density, fontScale),
+            LocalConfiguration provides Configuration(LocalConfiguration.current).apply {
+                if (dark) uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or Configuration.UI_MODE_NIGHT_YES
+            },
             LocalActivityResultRegistryOwner provides system,
         ) {
             PlatformTheme {
                 key(session) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides session) {
-                        if (home) StudioApp(session.studio, onExit = { exits++ })
+                        if (home) StudioApp(session.studio, onPlace = { places += it })
                         else StudioScreen(session.studio, key, onBack = {}, onPair = {})
                     }
                 }
             }
         }
     }
+
+    /** As the companion app does with what the person typed or picked in the platform. */
+    fun suggest(words: String) = compose.runOnUiThread { session.studio.suggest(words) }
+
+    /** What Studio keeps for all projects. */
+    internal fun projects() = runBlocking { session.studio.store.all.first() }
 
     fun restart() = compose.runOnUiThread {
         session.viewModelStore.clear()
@@ -238,7 +254,7 @@ class StudioHost(
     fun make(text: String) {
         say(text)
         tap("Use this layout")
-        tap("Approve this draft")
+        tap("Approve this app")
         tap("Check and install")
         waitFor("It's ready")
     }

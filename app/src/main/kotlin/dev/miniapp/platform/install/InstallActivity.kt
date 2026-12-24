@@ -1,5 +1,6 @@
 package dev.miniapp.platform.install
 
+import dev.miniapp.screens.MainLook
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -55,10 +56,10 @@ class InstallActivity : ComponentActivity() {
         }
         lifecycleScope.launch { answer(question.answer.filterNotNull().first()) }
         setContent {
-            PlatformTheme {
+            PlatformTheme { MainLook {
                 val plan by question.plan.collectAsStateWithLifecycle()
-                plan?.let { InstallSheet(it, onInstall = { question.install(it) }, onClose = { question.leave() }) }
-            }
+                plan?.let { InstallSheet(it, "Studio", onInstall = { question.install(it) }, onClose = { question.leave() }) }
+            } }
         }
     }
 

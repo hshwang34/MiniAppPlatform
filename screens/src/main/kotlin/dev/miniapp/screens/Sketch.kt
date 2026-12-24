@@ -1,4 +1,4 @@
-package dev.miniapp.demo
+package dev.miniapp.screens
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -57,7 +57,8 @@ enum class Glyph(
     PERSON("person", "people", "Whose Turn", "Their turn", "Done", listOf("Ana", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana"), "chore roommate turn friend family people who", 1, 3, Form.WHEEL),
     MOON("night", "nights", "Moon Tonight", "Clear", "Cloudy", listOf("Tonight", "Tomorrow", "Thursday", "Friday"), "moon night sleep star dream", 3, 5, Form.ARC),
     DROP("glass", "glasses", "Water Today", "To drink", "Drunk", listOf("On waking", "Breakfast", "Morning", "Before lunch", "Lunch", "Afternoon", "Dinner", "Evening"), "drink hydrat glass water", 1, 1, Form.RING),
-    CUP("tea", "teas", "Tea Timer", "Ready", "Later", listOf("Green tea", "Oolong", "Black tea", "Mint", "Chamomile", "Rooibos", "White tea", "Ginger"), "tea coffee brew timer cook", 0, 0, Form.RING),
+    CUP("tea", "teas", "Tea Timer", "Ready", "Later", listOf("Green tea", "Oolong", "Black tea", "Mint", "Chamomile", "Rooibos", "White tea", "Ginger"), "tea brew timer cook", 0, 0, Form.RING),
+    COFFEE("coffee", "coffees", "Coffee Log", "Left today", "Had", listOf("First one", "Mid-morning", "After lunch", "With a friend", "The late one", "Just one more"), "coffee espresso", 3, 4, Form.SHELF),
     BAR("sound", "sounds", "Sound Diary", "New", "Heard", listOf("Rain on the stairs", "Morning market", "Theo laughing", "Last tram"), "sound music song record voice noise rain", 3, 5, Form.WAVE),
     SHIRT("outfit", "outfits", "Closet", "Clean", "In the wash", listOf("Gray coat", "Dark jeans", "Red scarf", "White shirt", "Linen shirt", "Blue sweater"), "cloth wear outfit laundry", 4, 4, Form.SHELF),
     DOOR("place", "places", "Side Quest", "To find", "Found", listOf("A red door", "A cat in a window", "Something older than you", "A blue bicycle", "A clock that is wrong"), "quest find walk place trip travel explore visit", 2, 2, Form.ONE),
@@ -68,6 +69,18 @@ enum class Glyph(
 
     /** Finishes a line such as "3 need water". */
     val left get() = when (this) { PLANT -> "need water"; PERSON -> "up next"; else -> todo.lowercase() }
+
+    /** What [n] of them wait for, as a sentence that begins with the number. Null if they never wait for anyone. */
+    fun waiting(n: Int): String? {
+        val things = "*$n ${if (n == 1) one else many}*"
+        val what = when (this) {
+            MOON, BAR -> return null
+            PLANT -> return "$things ${if (n == 1) "needs" else "need"} water"
+            PET -> "hungry"; PERSON -> "up next"; DROP -> "left to drink"; CUP -> "ready"; COFFEE -> "left today"; SHIRT -> "clean"
+            BOOK -> "still away"; NOTE -> "left to play"; DOOR -> "left to find"; DAY, STAR -> "still to do"
+        }
+        return "$things ${if (n == 1) "is" else "are"} $what"
+    }
 }
 
 /** How the things are laid out. [how] finishes the sentence "Every sound you keep, ...". */
@@ -103,17 +116,20 @@ val PAINTS = listOf(
     Paint("Ink", Color(0xFF3B4246), Color(0xFFA3A9AC), Color(0xFFE2543E)),
 )
 private val GROUNDS = listOf(0xFFE6EFE4 to 0xFF1B2620, 0xFFDDECEA to 0xFF172A2A, 0xFFF7E6EC to 0xFF2B1A22, 0xFFFBEBCB to 0xFF2E2414, 0xFFF1EFEA to 0xFF232425, 0xFF2A1D27 to 0xFF2A1D27)
+const val PAPER = 4
 const val NIGHT = 5
 fun groundOf(index: Int, dark: Boolean) = Color(if (dark) GROUNDS[index].second else GROUNDS[index].first)
 
 private fun path(data: String) = PathParser().parsePathString(data).toPath()
 private val POT = path("M16 36H44V41H42L39 55H21L18 41H16Z")
+private const val CUP = "M10 20H44V36C44 46 37 50 27 50S10 46 10 36ZM44 24H48C56 24 56 38 43 38V34C50 34 50 28 44 28Z"
 private val SHAPES: Map<Glyph, Path> = mapOf(
     Glyph.PLANT to path("M30 26C20 26 16 19 15 12C24 12 30 17 30 26ZM30 21C31 12 37 7 46 7C46 16 40 21 30 21ZM29 20H31V37H29Z"),
     Glyph.PET to path("M12 12L23 20H37L48 12V36C48 46 40 52 30 52C20 52 12 46 12 36Z"),
     Glyph.PERSON to path("M30 6A11 11 0 1 1 29.9 6ZM9 54C9 39 19 32 30 32S51 39 51 54Z"),
     Glyph.DROP to path("M30 6C40 20 47 29 47 38A17 17 0 0 1 13 38C13 29 20 20 30 6Z"),
-    Glyph.CUP to path("M10 20H44V36C44 46 37 50 27 50S10 46 10 36ZM44 24H48C56 24 56 38 43 38V34C50 34 50 28 44 28Z"),
+    Glyph.CUP to path(CUP),
+    Glyph.COFFEE to path(CUP),
     Glyph.BAR to path("M22 14A8 8 0 0 1 38 14V46A8 8 0 0 1 22 46Z"),
     Glyph.SHIRT to path("M20 10L30 16L40 10L55 21L48 31L43 28V52H17V28L12 31L5 21Z"),
     Glyph.DOOR to path("M13 54V24Q30 -4 47 24V54Z"),

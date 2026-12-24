@@ -137,11 +137,11 @@ The homepage (Board) and the gallery (Drawer) use one tile component with two fo
 | **Surface** | A solid `sheet` card around everything | None. The picture lies bare on the background, with a hairline outline |
 | **Text** | Inside the card: name, then one line such as "355 saved items" | Under the picture: name, then a question in quotes |
 | **Pins** | None | At every crossing |
-| **Extra control** | Access button | None, because nothing is yours yet |
+| **Extra control** | None on the tile. Holding it shows Access, size and order | None, because nothing is yours yet |
 | **Nothing to show above** | A plain card with its text | Not allowed. Every gallery app has a picture |
 | **Status** | The line under the name | "Planned" or "You have a copy" |
 | **Order and size** | Chosen by the person, and nothing moves by itself | Chosen by the gallery |
-| **Top and bottom of the screen** | "Your apps", with "Make an app" at the bottom | The text box, always in reach at the top |
+| **Top and bottom of the screen** | One sentence about what is saved, and the bar with Home, Playground, You and + | The text box, always in reach at the top |
 
 In code, share the card shape and size rules. Let the two forms pass their own upper area, text and extra control, so that the shared part never asks which screen it is on.
 

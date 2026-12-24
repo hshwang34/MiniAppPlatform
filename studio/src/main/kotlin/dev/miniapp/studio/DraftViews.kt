@@ -1,0 +1,193 @@
+package dev.miniapp.studio
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.miniapp.design.IconAction
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.Space
+import dev.miniapp.design.Support
+import dev.miniapp.screens.ChoiceChip
+import dev.miniapp.screens.CloserLook
+import dev.miniapp.screens.DrawnPart
+import dev.miniapp.screens.DrawnScreen
+import dev.miniapp.screens.DrawnScreens
+import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.Versions
+import dev.miniapp.studio.connection.About
+import dev.miniapp.studio.connection.BuilderEvent.Draft
+import dev.miniapp.studio.connection.BuilderEvent.DraftPart
+import dev.miniapp.studio.connection.BuilderEvent.DraftScreen
+
+/** What the person looks at in the drawing. Nothing here is kept with the project. */
+@Stable
+internal class Look(private var drafts: Int, version: String? = null, screen: String? = null, part: String? = null, isCloser: Boolean = false) {
+    /** Null for the newest one, also when a newer one arrives. */
+    var version by mutableStateOf(version)
+    var screen by mutableStateOf(screen)
+    var part by mutableStateOf(part)
+    var isCloser by mutableStateOf(isCloser)
+
+    /** A new drawing is what the person waited for, so it comes in front. */
+    fun follow(drafts: Int) {
+        if (drafts == this.drafts) return
+        this.drafts = drafts
+        version = null
+        part = null
+    }
+
+    fun at(conversation: Conversation): Shown? {
+        if (!conversation.showsDraft) return null
+        return shown(conversation.drafts, version, screen, part)
+    }
+
+    companion object {
+        val Saver = listSaver<Look, Any?>(
+            { listOf(it.drafts, it.version, it.screen, it.part, it.isCloser) },
+            { Look(it[0] as Int, it[1] as String?, it[2] as String?, it[3] as String?, it[4] as Boolean) },
+        )
+    }
+}
+
+@Composable
+internal fun rememberLook(drafts: Int): Look {
+    val look = rememberSaveable(saver = Look.Saver) { Look(drafts) }
+    LaunchedEffect(drafts) { look.follow(drafts) }
+    return look
+}
+
+/** @property number as the person counts the versions, from 1. */
+internal data class Shown(val draft: Draft, val number: Int, val isNewest: Boolean, val screen: DraftScreen?, val part: DraftPart?) {
+    /** @param closer true when only this one screen is in view. */
+    fun about(closer: Boolean) = About(draft.version, screen?.id.takeIf { closer || part != null }, part?.id)
+}
+
+/** Falls back to what is there, because a newer drawing may no longer have the same screens and parts. */
+internal fun shown(drafts: List<Draft>, version: String?, screen: String?, part: String?): Shown? {
+    val at = drafts.indexOfFirst { it.version == version }.takeIf { it >= 0 } ?: drafts.lastIndex
+    val draft = drafts.getOrNull(at) ?: return null
+    val open = draft.screens.find { it.id == screen } ?: draft.screens.firstOrNull()
+    return Shown(draft, at + 1, at == drafts.lastIndex, open, open?.parts?.find { it.id == part })
+}
+
+/** For the shared views. A screen reader hears what a part is called, or else which one it is, and where it leads. */
+private fun DraftScreen.drawn(draft: Draft) = plainLine(title).let { title ->
+    DrawnScreen(
+        title, picture.width, picture.height,
+        parts.mapIndexed { i, part ->
+            val leads = draft.screens.find { it.id == part.leadsTo }?.let { ". It leads to ${plainLine(it.title)}" }.orEmpty()
+            DrawnPart(part.id, part.x, part.y, part.width, part.height, (part.words?.let { "$it, on $title" } ?: "Part ${i + 1} of ${parts.size} on $title") + leads)
+        },
+    )
+}
+
+private val DraftPart.words get() = name?.let { plainLine(it, 60) }?.takeIf(String::isNotBlank)
+
+private fun DraftScreen.inWords() = "${plainLine(title)}, drawn: ${plainLine(picture.description, 300)}"
+
+/** All screens of the version in view, and the versions before it. */
+@Composable
+internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel, look: Look, typing: Boolean) {
+    val link by model.sync.link.collectAsStateWithLifecycle()
+    val screens = shown.draft.screens
+    if (screens.isEmpty()) Support("This version can't be shown.", Modifier.padding(Space.L.dp))
+    else DrawnScreens(
+        screens.map { it.drawn(shown.draft) },
+        // The talk needs its room when the keyboard is open or the text is large.
+        if (typing || LocalDensity.current.fontScale >= LARGE_TEXT) 130.dp else 232.dp,
+        onLook = {
+            look.screen = screens[it].id
+            look.isCloser = true
+        },
+    ) { i ->
+        val screen = screens[i]
+        Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) { model.pictures.drawn(screen.picture) }
+    }
+    if (drafts.size > 1 && !typing) Versions(drafts.size, shown.number - 1, onShow = {
+        look.version = drafts[it].version
+        look.part = null
+    }) { i ->
+        drafts[i].screens.firstOrNull()?.picture?.let { picture ->
+            Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop, again = link) { model.pictures.drawn(picture, Pictures.SMALL) }
+        }
+    }
+}
+
+/** One screen as large as possible, where a tap says which part the next words are about. */
+@Composable
+internal fun ColumnScope.Closer(shown: Shown, model: StudioModel, look: Look) {
+    val screen = shown.screen ?: return
+    val link by model.sync.link.collectAsStateWithLifecycle()
+    // Made again for another picture, so that the parts of one never lie on another.
+    key(screen.picture.fileId) {
+        var seen by remember { mutableStateOf(false) }
+        CloserLook(screen.drawn(shown.draft), shown.part?.id, seen, onPart = { look.part = if (look.part == it) null else it }) {
+            Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) {
+                model.pictures.drawn(screen.picture).also { seen = it != null }
+            }
+        }
+    }
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.L.dp),
+        Arrangement.spacedBy(Space.S.dp),
+    ) {
+        SmallButton("Back to the chat", { look.isCloser = false })
+        if (shown.draft.screens.size > 1) Row(Modifier.selectableGroup(), Arrangement.spacedBy(Space.S.dp)) {
+            for (other in shown.draft.screens) ChoiceChip(plainLine(other.title), other.id == screen.id) {
+                look.screen = other.id
+                look.part = null
+            }
+        }
+    }
+}
+
+/** Sits in the message box, so that it is clear what the next words will change. */
+@Composable
+internal fun AboutWords(shown: Shown, look: Look) = Row(
+    Modifier.fillMaxWidth().padding(start = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+) {
+    val part = shown.part
+    if (part == null) {
+        Support("Version ${shown.number}. Your next words change this one, and leave out what came after it.", Modifier.weight(1f))
+        SmallButton("Newest", { look.version = null }, "Go to the newest version")
+        return@Row
+    }
+    Box(Modifier.size(12.dp).border(2.dp, LocalPlatformColors.current.draftLine, CircleShape))
+    val version = if (shown.isNewest) "" else ", version ${shown.number}"
+    Text("${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    shown.draft.screens.find { it.id == part.leadsTo }?.let { next ->
+        SmallButton("Follow", {
+            look.screen = next.id
+            look.part = null
+        }, "Go to ${plainLine(next.title)}")
+    }
+    IconAction(R.drawable.ic_studio_close, "Not this part") { look.part = null }
+}

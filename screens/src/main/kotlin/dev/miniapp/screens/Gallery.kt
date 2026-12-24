@@ -75,10 +75,11 @@ import kotlinx.coroutines.launch
 /**
  * One app in the moving gallery.
  *
- * @param words the sentence it was made from.
+ * @param maker null if nobody has made it, or if it says nothing about its maker.
+ * @param words the sentence it was made from, or empty if it isn't known.
  * @param tall its height for a width of 1.
  */
-data class Piece(val id: String, val name: String, val maker: String, val words: String, val tall: Float, val mine: Boolean = false)
+data class Piece(val id: String, val name: String, val maker: String?, val words: String, val tall: Float, val mine: Boolean = false)
 
 private const val COLUMNS = 3
 /** The columns move at different speeds, so that the wall feels loose. */
@@ -100,20 +101,27 @@ private class Wall(val pieces: List<Piece>, val width: Float, gap: Float) {
     fun middle(i: Int, offset: Float) = at(i, offset).y + heights[i] / 2
 }
 
-/** Where the gallery is and which apps are still drawings. It lasts while other screens are open, so the gallery goes on where it was. */
+/**
+ * Where the gallery is and which apps are still drawings. It lasts while other screens are open, so the gallery goes on
+ * where it was.
+ *
+ * @param ideas pieces that nobody has made. They stay drawings, and no other piece becomes one. Null to draw all of
+ * them again and again.
+ */
 @Stable
-class GalleryState {
+class GalleryState(internal val ideas: Set<String>? = null) {
     internal var offset by mutableFloatStateOf(0f)
     internal var held by mutableStateOf(false)
     internal val drafts = mutableStateListOf<String>()
     internal var center = 0f
-    internal var told: String? = null
+    /** The apps that were told about last. They wait before their turn comes again. */
+    private val told = ArrayDeque<String>()
     private var wall: Wall? = null
     private val placed = mutableMapOf<String, LayoutCoordinates>()
     private var space: LayoutCoordinates? = null
 
     internal fun build(pieces: List<Piece>, width: Float, gap: Float): Any {
-        if (wall == null) drafts += pieces.filterIndexed { i, _ -> i % 5 == 1 || i % 4 == 2 }.map { it.id }
+        if (wall == null) drafts += ideas ?: pieces.filterIndexed { i, _ -> i % 5 == 1 || i % 4 == 2 }.map { it.id }
         return Wall(pieces, width, gap).also { wall = it }
     }
     internal fun place(id: String, at: LayoutCoordinates) { placed[id] = at }
@@ -130,13 +138,13 @@ class GalleryState {
     /** The next app to tell about. It is in full view, and it still is a drawing if there is one. */
     internal fun next(): Piece? {
         val w = wall ?: return null
-        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].id != told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
+        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
             .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
-        return (seen.firstOrNull { it.id in drafts } ?: seen.firstOrNull())?.also { told = it.id }
+        return (seen.firstOrNull { it.id in drafts } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
     }
     /** Apps that are out of sight can be drawn again. */
     internal fun renew() {
-        val w = wall ?: return
+        val w = wall?.takeIf { ideas == null } ?: return
         for (i in w.pieces.indices) if (i % 2 == 0 && !w.pieces[i].mine && w.middle(i, offset).let { it < -w.heights[i] || it > center * 2 + w.heights[i] } && w.pieces[i].id !in drafts) drafts += w.pieces[i].id
     }
 }
@@ -204,7 +212,7 @@ fun Gallery(
         pieces.forEachIndexed { i, piece ->
             key(piece.id) {
                 val front = piece.id == forward
-                val draft = piece.id in drafts || piece.id in state.drafts && !front
+                val draft = piece.id in drafts || piece.id in state.drafts && (!front || state.ideas != null)
                 val corner by animateDpAsState(if (draft) 0.dp else 18.dp, tween(MotionMillis.INK_IN), label = "corner")
                 val shape = RoundedCornerShape(corner)
                 Box(
@@ -219,7 +227,7 @@ fun Gallery(
                             } else {
                                 val from = at.y + wall.heights[i] / 2 - center
                                 translationX = at.x + (i % COLUMNS - 1) * wall.column * 0.46f * part
-                                translationY = at.y + (if (from < 0) -1 else 1) * (if (i % COLUMNS == 1) wall.column * 0.95f else 14.dp.toPx()) * part
+                                translationY = at.y + (if (from < 0) -1 else 1) * (if (i % COLUMNS == 1) wall.column * 1.4f else 14.dp.toPx()) * part
                                 alpha = 1 - 0.68f * part
                             }
                         }
@@ -229,8 +237,8 @@ fun Gallery(
                     Box(
                         Modifier.fillMaxSize().clip(shape)
                             .then(if (draft) Modifier.border(Size.DRAFT_STROKE.dp, LocalPlatformColors.current.draftLine, shape) else Modifier)
-                            .clickable(enabled = !apart || front && !piece.mine, onClickLabel = "Try it", role = Role.Button) { open(piece.id) }
-                            .semantics { contentDescription = "${piece.name}, by ${piece.maker}. “${piece.words}”" },
+                            .clickable(enabled = !apart || front && !piece.mine, onClickLabel = if (state.ideas?.contains(piece.id) == true) "See the idea" else "Try it", role = Role.Button) { open(piece.id) }
+                            .semantics { contentDescription = "${piece.name}, ${if (state.ideas?.contains(piece.id) == true) "an idea" else piece.maker?.let { "by $it" } ?: "ready to try"}." + if (piece.words.isEmpty()) "" else " “${piece.words}”" },
                     ) { Box(Modifier.clearAndSetSemantics { }) { art(piece.id, !draft) } }
                     if (piece.mine) Text(
                         "By you", Modifier.align(Alignment.BottomCenter).offset(y = 11.dp).background(LocalPlatformColors.current.ink, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
@@ -264,12 +272,13 @@ internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
         while (true) {
             val next = state.next()
             if (next == null) { delay(500); continue }
-            if (next.id !in state.drafts) state.drafts += next.id
+            if (state.ideas == null && next.id !in state.drafts) state.drafts += next.id
             done = false; letters = 0; piece = next
             if (moves) while (letters < next.words.length) { letters += 2; delay(36) } else letters = next.words.length
             delay(200)
-            state.drafts -= next.id
-            done = true
+            if (state.ideas == null) state.drafts -= next.id
+            // The words of an idea stay blue, like its drawing.
+            done = next.id !in state.drafts
             // Without motion one sentence is enough. It stays.
             if (!moves) return@LaunchedEffect
             delay(1900)

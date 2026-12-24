@@ -1,135 +1,225 @@
 package dev.miniapp.platform.ui
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.miniapp.core.Refusal
-import dev.miniapp.design.Heading
-import dev.miniapp.design.IconAction
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.design.Space
-import dev.miniapp.platform.R
-import kotlinx.coroutines.CancellationException
+import dev.miniapp.platform.install.InstallSheet
+import dev.miniapp.screens.BottomPanel
+import dev.miniapp.screens.Frame
+import dev.miniapp.screens.MainLook
+import dev.miniapp.screens.Place
+import dev.miniapp.screens.PlacesBar
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
+@Serializable data object FirstRoute
 @Serializable data object LibraryRoute
+@Serializable data object PlaygroundRoute
+@Serializable data class TryRoute(val packageId: String)
+@Serializable data object YouRoute
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
-/** @param requestedRoute a screen to open once, from a shortcut or a notice. */
+/** What the companion may ask for: one of the platform's main places. */
+internal fun routeOf(place: String?): Any? = when (place) {
+    Place.HOME.name -> LibraryRoute
+    Place.DISCOVER.name -> PlaygroundRoute
+    Place.YOU.name -> YouRoute
+    else -> null
+}
+
+/** @param requestedRoute a screen to open once, from a shortcut, a notice or the companion. */
 @Composable
-fun PlatformUi(requestedRoute: MutableStateFlow<Any?>) {
-    PlatformTheme {
-        val navigation = rememberNavController()
-        val requested by requestedRoute.collectAsStateWithLifecycle()
+fun PlatformUi(requestedRoute: MutableStateFlow<Any?>, first: FirstViewModel = hiltViewModel(), add: AddViewModel = hiltViewModel()) = PlatformTheme {
+    MainLook {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            val isFirst by first.isFirst.collectAsStateWithLifecycle()
+            // Saved, because the screens that Android restores belong to the same start.
+            var start by rememberSaveable { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(isFirst) { if (start == null && isFirst != null) start = isFirst == true && requestedRoute.value == null }
+            start?.let { Screens(requestedRoute, it, first, add) }
+        }
+    }
+}
+
+@Composable
+private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel) {
+    val navigation = rememberNavController()
+    val requested by requestedRoute.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var arranging by rememberSaveable { mutableStateOf(false) }
+    var studioMissing by rememberSaveable { mutableStateOf(false) }
+    fun leaveFirst() {
+        first.finish()
+        if (navigation.isInFirstLaunch()) {
+            navigation.navigate(LibraryRoute) { popUpTo(FirstRoute) { inclusive = true } }
+        }
+    }
+    fun make(words: String?) {
+        // The making chat is in the companion. The first launch is over once it opens.
+        if (context.openStudio(words)) leaveFirst() else studioMissing = true
+    }
+    fun go(place: Place) {
+        when (place) {
+            Place.MAKE -> make(null)
+            Place.HOME -> navigation.popBackStack(LibraryRoute, inclusive = false)
+            else -> navigation.navigate(if (place == Place.YOU) YouRoute else PlaygroundRoute) {
+                popUpTo(LibraryRoute) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
         NavHost(
             navigation,
-            startDestination = LibraryRoute,
+            startDestination = if (startsFirst) FirstRoute else LibraryRoute,
             // With animations turned off in Android, these end at once.
             enterTransition = { fadeIn(tween(MotionMillis.MOVE)) },
             exitTransition = { fadeOut(tween(MotionMillis.MOVE)) },
         ) {
-            composable<LibraryRoute> { LibraryScreen(navigation) }
+            composable<FirstRoute> { FirstLaunch(first, onTry = { navigation.open(TryRoute(it)) }, onMake = ::make, onLeave = ::leaveFirst) }
+            composable<LibraryRoute> { LibraryScreen(navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) }) }
+            composable<PlaygroundRoute> { PlaygroundScreen(onOpen = { navigation.open(TryRoute(it)) }, onMake = ::make) }
+            composable<TryRoute> { entry -> TryAppScreen(entry.toRoute<TryRoute>().packageId, navigation, add) }
+            composable<YouRoute> { YouPlace(navigation, add) }
             composable<CommandRoute> { CommandScreen(navigation) }
             composable<ActivityRoute> { ActivityScreen(navigation) }
             composable<AppRoute> { AppScreen(it.toRoute<AppRoute>().appId, navigation) }
             composable<AccessRoute> { AccessScreen(it.toRoute<AccessRoute>().appId, navigation) }
         }
-        LaunchedEffect(requested) {
-            val route = requested ?: return@LaunchedEffect
-            requestedRoute.value = null
-            navigation.navigate(route) { popUpTo(LibraryRoute) }
+        val here = navigation.currentBackStackEntryAsState().value?.destination
+        val place = when {
+            here == null || arranging -> null
+            here.hasRoute<LibraryRoute>() -> Place.HOME
+            here.hasRoute<PlaygroundRoute>() -> Place.DISCOVER
+            here.hasRoute<YouRoute>() -> Place.YOU
+            else -> null
+        }
+        // The place it shows while it leaves.
+        var last by remember { mutableStateOf(Place.HOME) }
+        LaunchedEffect(place) { if (place != null) last = place }
+        AnimatedVisibility(
+            place != null, Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(tween(MotionMillis.MOVE)) { it }, exit = slideOutVertically(tween(MotionMillis.MOVE)) { it },
+        ) { PlacesBar(place ?: last, ::go) }
+        AnimatedVisibility(studioMissing, enter = fadeIn(tween(MotionMillis.MOVE)), exit = fadeOut(tween(MotionMillis.MOVE))) {
+            BottomPanel("Make an app", { studioMissing = false }) {
+                Text("Making apps needs the companion app, which isn't on this phone yet.", Modifier.padding(vertical = Space.S.dp))
+            }
         }
     }
+    Question(add)
+
+    val added by add.added.collectAsStateWithLifecycle()
+    LaunchedEffect(added) {
+        if (added == null) return@LaunchedEffect
+        // In the first launch the gallery goes on, and otherwise the new app is shown in its place.
+        if (navigation.popBackStack(FirstRoute, inclusive = false)) {
+            first.added()
+            add.shown()
+        } else navigation.popBackStack(LibraryRoute, inclusive = false)
+    }
+    LaunchedEffect(requested) {
+        val route = requested ?: return@LaunchedEffect
+        requestedRoute.value = null
+        arranging = false
+        leaveFirst()
+        when (route) {
+            LibraryRoute -> go(Place.HOME)
+            PlaygroundRoute -> go(Place.DISCOVER)
+            YouRoute -> go(Place.YOU)
+            else -> navigation.navigate(route) { popUpTo(LibraryRoute) }
+        }
+    }
+}
+
+/** The platform's own question. Nothing is installed without it, wherever the package comes from. */
+@Composable
+private fun Question(add: AddViewModel) {
+    val asked by add.asked.collectAsStateWithLifecycle()
+    val now = asked ?: return
+    val plan by now.question.plan.collectAsStateWithLifecycle()
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        // Nothing may be drawn over the question or its buttons by another app.
+        window?.setHideOverlayWindows(true)
+        onDispose { window?.setHideOverlayWindows(false) }
+    }
+    plan?.let { InstallSheet(it, now.from, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
+}
+
+private fun NavController.isInFirstLaunch() = try {
+    getBackStackEntry(FirstRoute)
+    true
+} catch (_: IllegalArgumentException) {
+    false
 }
 
 /** Opens a screen once, however quickly it is tapped. */
 fun NavController.open(route: Any) = navigate(route) { launchSingleTop = true }
 
-/**
- * A screen with a title and, except on [home], a Back button. The bar grows with the text, which
- * Material's own bar does not.
- *
- * @param bottom stays in view while the content scrolls.
- */
+/** Goes back once, however quickly it is tapped. The first screen always stays. */
+fun NavController.back() {
+    if (previousBackStackEntry != null) popBackStack()
+}
+
+/** A screen with a title and a Back button. */
 @Composable
 fun PlatformScaffold(
     title: String,
     navigation: NavController,
-    home: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
-    bottom: (@Composable () -> Unit)? = null,
     content: @Composable (PaddingValues) -> Unit,
-) {
-    Scaffold(
-        topBar = {
-            Row(
-                Modifier.fillMaxWidth()
-                    .windowInsetsPadding(
-                        WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                    )
-                    .heightIn(min = 56.dp).padding(horizontal = Space.XS.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (!home) IconAction(R.drawable.ic_back, "Back") { navigation.popBackStack() }
-                Heading(
-                    title,
-                    Modifier.weight(1f).padding(start = if (home) Space.M.dp else Space.XS.dp),
-                    if (home) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleLarge,
-                )
-                actions()
-            }
-        },
-        bottomBar = {
-            if (bottom != null) Box(
-                Modifier.windowInsetsPadding(
-                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                ).padding(horizontal = Space.L.dp, vertical = Space.S.dp),
-            ) { bottom() }
-        },
-    ) { padding ->
-        Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding()) {
-            content(PaddingValues(Space.L.dp))
-        }
-    }
+) = Frame(title, onBack = navigation::back, actions = actions) {
+    Column(Modifier.weight(1f)) { content(PaddingValues(Space.L.dp)) }
 }
 
 /** Runs gateway work and turns every failure into a sentence for the person. */
@@ -139,6 +229,10 @@ abstract class PlatformViewModel : ViewModel() {
 
     fun dismissProblem() {
         _problem.value = null
+    }
+
+    protected fun tell(problem: String) {
+        _problem.value = problem
     }
 
     protected fun attempt(block: suspend () -> Unit) = viewModelScope.launch {

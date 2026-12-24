@@ -1,5 +1,13 @@
 package dev.miniapp.demo
 
+import dev.miniapp.screens.Glyph
+import dev.miniapp.screens.Form
+import dev.miniapp.screens.Design
+import dev.miniapp.screens.PAINTS
+import dev.miniapp.screens.PAPER
+import dev.miniapp.screens.groundOf
+import dev.miniapp.screens.DesignArt
+import dev.miniapp.screens.MainLook
 import android.content.res.Configuration
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
@@ -57,7 +65,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
-import dev.miniapp.design.ChoiceChip
+import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.PlatformTheme
@@ -139,7 +147,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(
                 LocalConfiguration provides look,
                 LocalDensity provides Density(density.density, demo.textSize ?: density.fontScale),
-            ) { PlatformTheme { Everything(demo) } }
+            ) { PlatformTheme { MainLook { Everything(demo) } } }
         }
     }
 
@@ -227,7 +235,7 @@ private fun Show(demo: Demo, screen: Screen, grow: @Composable (String) -> Modif
     )
     when (screen) {
         Screen.Home -> HomeScreen(
-            demo.home,
+            demo.home.copy(lead = demo.lead()),
             HomeActions(
                 open = demo::open, access = { demo.doneArranging(); demo.go(Screen.Access(it)) }, make = { demo.make() },
                 discover = { demo.goTo(Place.DISCOVER) }, history = { demo.go(Screen.History) }, arrange = demo::arrange, select = demo::select,
@@ -366,7 +374,8 @@ private fun First(demo: Demo, first: FirstLaunch, screen: Screen, grow: @Composa
         }
         is Screen.Ask -> AskScreen(first.askState(screen.app), first::question, first::allow, first::share, grow(screen.app)) { Widget(demo, screen.app, wide = true) }
         else -> FirstScreen(first.state(), FirstActions(first::look, first::open, first::search, first::idea, first::own, first::make, first::finish), first.gallery) { id, inked ->
-            demo.designOf(id)?.let { DesignArt(it.copy(inked = inked), pad = 8.dp) }
+            // A drawing has no color yet, so it is on plain paper.
+            demo.designOf(id)?.let { DesignArt(if (inked) it else it.copy(inked = false).grounded(PAPER), pad = 8.dp) }
         }
     }
 }
