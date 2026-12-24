@@ -32,11 +32,13 @@ import java.time.ZonedDateTime
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
@@ -325,6 +327,68 @@ class PhoneAssistantTest {
         waitUntil(phone::allAnswered)
         assertEquals(emptyList<String>(), phone.saved(notes))
         assertEquals(emptyList<Any>(), phone.notices)
+    }
+
+    @Test fun `stopping one that waits doesn't let the next one run beside the first`() = phoneTest { phone ->
+        val notes = phone.install()
+        val first = CompletableDeferred<Unit>()
+        phone.model.replies += { withContext(NonCancellable) { first.await() }; add("tea") }
+        phone.willAdd("milk")
+        phone.ask("Add a note: tea")
+        waitUntil { phone.model.prompts.size == 1 }
+        val waiting = phone.ask("Add a note: coffee")
+        phone.assistant.stop("ask-1")
+        val last = phone.ask("Add a note: milk")
+        runCurrent()
+        assertEquals(PhoneStep.STOPPED, waiting.last().step)
+        repeat(50) { Thread.sleep(1); runCurrent() }
+        assertEquals("the first one still has the model", 1, phone.model.prompts.size)
+        assertEquals(emptyList<PhoneEvent>(), last)
+        // Stopped now, and the model answers all the same. The last request is alive, but that is no leave for the first.
+        phone.assistant.stop("ask-0")
+        first.complete(Unit)
+        waitUntil(phone::allAnswered)
+        assertEquals(listOf("milk"), phone.saved(notes))
+        assertEquals(listOf("Added Note “milk” to Notes"), phone.notices.map { it.second })
+        assertTrue(last.last().changed)
+    }
+
+    /** Access that is on for a moment, while the model is busy, and the note that is found by itself before an add. */
+    private suspend fun TestScope.readSecret(phone: Phone, notes: InstalledApp, afterwards: AssistantAccess): List<PhoneEvent> {
+        phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true, change = true))
+        phone.willAdd("the secret garden")
+        phone.ask("Add a note: the secret garden")
+        waitUntil(phone::allAnswered)
+        phone.assistant.newConversation()
+        phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = false, change = true))
+        phone.model.replies += {
+            phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = true, change = true))
+            add("lovely")
+        }
+        phone.model.replies += {
+            phone.gateway.setAssistantAccess(notes.appId, afterwards)
+            "You noted the secret garden."
+        }
+        val events = phone.ask("Note: the secret garden is lovely")
+        waitUntil(phone::allAnswered)
+        assertTrue("the model saw it", "\"text\":\"the secret garden\"" in phone.model.prompts.last().toString())
+        return events
+    }
+
+    @Test fun `what was read while access was on for a moment isn't told`() = phoneTest { phone ->
+        val events = readSecret(phone, phone.install(), afterwards = AssistantAccess(read = false, change = true))
+        assertEquals(PhoneAssistant.ACCESS_CHANGED, events.last().text)
+    }
+
+    @Test fun `what was read while access was on for a moment isn't kept`() = phoneTest { phone ->
+        val notes = phone.install()
+        val events = readSecret(phone, notes, afterwards = AssistantAccess(read = true, change = true))
+        assertEquals("You noted the secret garden.", events.last().text)
+        phone.gateway.setAssistantAccess(notes.appId, AssistantAccess(read = false, change = true))
+        phone.willSay("I don't know.")
+        phone.ask("What was it?")
+        waitUntil(phone::allAnswered)
+        assertFalse("secret" in phone.model.prompts.last().messages.toString())
     }
 
     @Test fun `requests are answered one after the other`() = phoneTest { phone ->

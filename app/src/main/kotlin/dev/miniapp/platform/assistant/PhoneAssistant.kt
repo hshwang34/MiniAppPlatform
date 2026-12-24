@@ -19,6 +19,8 @@ import dev.miniapp.phonemodel.PhoneModel
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -27,6 +29,10 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
 
 /**
  * The assistant that runs on this phone, next to the saved data. Its model uses the tools through [GatewayTools], with
@@ -52,14 +58,15 @@ class PhoneAssistant(
     private val tools = GatewayTools(
         gateway,
         // Nothing is saved any more for a request that was stopped, however far it had come.
-        mayChange = { !isLocked() && asked?.job?.isActive == true },
+        mayChange = { !isLocked() && asked()?.job?.isActive == true },
         showUndone = { changes ->
             undone(changes)
             tell(changes, undoes = null)
         },
+        gave = { appId -> asked()?.talk?.let { it.gave += appId } },
         show = { requestId, changes ->
             notice(requestId, changes)
-            asked?.talk?.saved += requestId
+            asked()?.talk?.saved += requestId
             tell(changes, undoes = requestId)
         },
     )
@@ -68,10 +75,10 @@ class PhoneAssistant(
         PromptedModel(
             runtime = { prompt ->
                 if (!model.isLoaded) {
-                    asked?.happened(PhoneEvent(PhoneStep.LOADING))
+                    asked()?.happened(PhoneEvent(PhoneStep.LOADING))
                     start()
                 }
-                asked?.happened(PhoneEvent(PhoneStep.THINKING))
+                asked()?.happened(PhoneEvent(PhoneStep.THINKING))
                 model.generate(prompt)
             },
             today = { todayFor(now()) },
@@ -86,21 +93,25 @@ class PhoneAssistant(
         /** Requests that saved something which wasn't undone when last looked at. */
         val saved = mutableSetOf<String>()
 
-        /** The apps that the assistant could read. */
-        var readable = emptySet<String>()
+        /** The apps whose saved data are in the conversation. */
+        val gave = mutableSetOf<String>()
     }
 
-    private inner class Asked(val job: Job, val talk: Talk, val happened: (PhoneEvent) -> Unit) {
-        var changed = false
+    /** One request. It travels with the coroutine that answers it, so no request can act in the name of another. */
+    private inner class Asked(val job: Job, val talk: Talk, val happened: (PhoneEvent) -> Unit) : AbstractCoroutineContextElement(AskedKey) {
+        @Volatile var changed = false
     }
 
-    /** The one that is being answered. Only one is at a time. */
-    @Volatile private var asked: Asked? = null
-    @Volatile private var talk = Talk()
+    private object AskedKey : CoroutineContext.Key<PhoneAssistant.Asked>
 
-    /** All that are waiting or being answered. Guarded by this object, like [newest]. */
+    private suspend fun asked() = currentCoroutineContext()[AskedKey]
+
+    /** Held while a request is answered. Those that wait get it in the order in which they came. */
+    private val turn = Mutex()
+    private var talk = Talk()
+
+    /** All that are waiting or being answered. Guarded by this object, like [talk]. */
     private val asks = mutableMapOf<String, Job>()
-    private var newest: Job? = null
 
     fun state() = PhoneState(
         when (model.state()) {
@@ -140,23 +151,21 @@ class PhoneAssistant(
     @Synchronized
     fun ask(askId: String, words: String, happened: (PhoneEvent) -> Unit) {
         require(askId !in asks) { "This was asked already." }
-        val before = newest
         val talk = talk
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            before?.join()
-            answer(words, Asked(coroutineContext.job, talk, happened))
+        // It begins to wait before this function returns, so the order of the calls is kept.
+        val job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            turn.withLock {
+                // The answer itself is not for the caller's thread.
+                yield()
+                val asked = Asked(coroutineContext.job, talk, happened)
+                withContext(asked) { answer(words, asked) }
+            }
         }
         asks[askId] = job
-        newest = job
         job.invokeOnCompletion { why ->
-            synchronized(this) {
-                asks -= askId
-                // Otherwise each request would keep the one before it in memory.
-                if (asks.isEmpty()) newest = null
-            }
+            synchronized(this) { asks -= askId }
             if (why != null) happened(PhoneEvent(PhoneStep.STOPPED))
         }
-        job.start()
     }
 
     private suspend fun start() = try {
@@ -173,7 +182,6 @@ class PhoneAssistant(
     private class CantStart(cause: Exception) : Exception(cause)
 
     private suspend fun answer(words: String, asked: Asked) {
-        this.asked = asked
         val event = try {
             answer(words.trim().take(MAX_WORDS), asked.talk, asked)
         } catch (e: CancellationException) {
@@ -184,8 +192,6 @@ class PhoneAssistant(
             failed(CANT_START, asked)
         } catch (_: Exception) {
             failed(BROKEN, asked)
-        } finally {
-            this.asked = null
         }
         // Stopped is stopped, even if the answer was nearly there.
         currentCoroutineContext().ensureActive()
@@ -195,26 +201,28 @@ class PhoneAssistant(
     private suspend fun answer(said: String, talk: Talk, asked: Asked): PhoneEvent {
         asked.happened(PhoneEvent(PhoneStep.THINKING))
         // What it read from an app that is off by now must not come back in an answer.
-        val readable = readable()
-        if (!readable.containsAll(talk.readable)) talk.conversation.forget()
-        talk.readable = readable
+        forgetUnreadable(talk)
         // The person can undo in the panel, in a notification and in Activity. Its memory follows what is really saved.
         if (forgetUndone(talk)) talk.conversation.undone()
 
         val outcome = talk.conversation.say(said)
         forgetUndone(talk)
         val changed = asked.changed || outcome.ending == Ending.CHANGED
-        if (!readable().containsAll(readable)) {
-            talk.conversation.forget()
-            return PhoneEvent(PhoneStep.ANSWERED, ACCESS_CHANGED, changed)
-        }
+        if (forgetUnreadable(talk)) return PhoneEvent(PhoneStep.ANSWERED, ACCESS_CHANGED, changed)
         val failed = outcome.ending == Ending.GAVE_UP || outcome.ending == Ending.STOPPED
         return PhoneEvent(PhoneStep.ANSWERED, outcome.text.take(MAX_ANSWER), changed, failed)
     }
 
     private fun failed(text: String, asked: Asked) = PhoneEvent(PhoneStep.ANSWERED, text, asked.changed, failed = true)
 
-    private suspend fun readable() = gateway.apps().map { it.appId }.filter { gateway.assistantAccess(it).read }.toSet()
+    /** True if the conversation held data of an app that may not be read any more, or is gone. */
+    private suspend fun forgetUnreadable(talk: Talk): Boolean {
+        val readable = gateway.apps().map { it.appId }.filter { gateway.assistantAccess(it).read }
+        if (readable.containsAll(talk.gave)) return false
+        talk.conversation.forget()
+        talk.gave.clear()
+        return true
+    }
 
     private suspend fun forgetUndone(talk: Talk): Boolean {
         val gone = talk.saved.filter { gateway.savedBy(it).isEmpty() }
@@ -222,7 +230,7 @@ class PhoneAssistant(
     }
 
     private suspend fun tell(changes: List<SavedChanges>, undoes: String?) {
-        val asked = asked ?: return
+        val asked = asked() ?: return
         asked.changed = true
         asked.happened(PhoneEvent(PhoneStep.CHANGED, notice = gateway.noticeFor(changes, undoes)))
     }
