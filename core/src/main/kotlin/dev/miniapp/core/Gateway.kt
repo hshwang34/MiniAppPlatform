@@ -421,7 +421,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
-                conflict = tx.findDuplicate(app.appId, manifest, changes)?.reason,
+                conflict = tx.findDuplicate(app.appId, manifest.dataTypes, changes)?.reason,
             )
             waiting[change.changeId] = change
             while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
@@ -587,7 +587,7 @@ class Gateway(
     /** @param receipts what one request saved in one app, in the order of saving. */
     private suspend fun Transaction.reverse(appId: String, receipts: List<Receipt>, now: Long) {
         val app = requireApp(appId)
-        val manifest = Manifest.parse(app.manifestText)
+        val types = Manifest.savedTypes(app.manifestText)
         val mayRead = access(appId).read
         val usageBefore = recordUsage(appId)
         // One request can change an item more than once. Only the first and the last state matter then.
@@ -595,7 +595,7 @@ class Gateway(
             val last = steps.last()
             val untouched = steps.zipWithNext().all { (one, next) -> one.after?.version == next.before?.version }
             if (!untouched || record(appId, last.recordId)?.version != last.after?.version) {
-                val name = last.name(manifest.dataType(last.type))?.let { " “$it”" }.orEmpty()
+                val name = last.name(types.find { it.name == last.type })?.let { " “$it”" }.orEmpty()
                 val what = visibleText(last.typeTitle)
                 fun message(name: String) = "This can't be undone because the $what$name has changed since."
                 throw Refusal(
@@ -622,7 +622,7 @@ class Gateway(
                 )
             }
         }
-        findDuplicate(appId, manifest, whole.map { (change) -> change.reversed() })?.let {
+        findDuplicate(appId, types, whole.map { (change) -> change.reversed() })?.let {
             throw Refusal(
                 RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}",
                 forAssistant = if (mayRead) "This can't be undone. ${it.reason}" else "This can't be undone.",
@@ -652,8 +652,8 @@ class Gateway(
     private suspend fun ReadTransaction.inWords(receipts: List<Receipt>): List<SavedChanges> =
         receipts.groupBy { it.appId }.map { (appId, ofApp) ->
             val app = requireApp(appId)
-            val manifest = Manifest.parse(app.manifestText)
-            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(manifest) })
+            val types = Manifest.savedTypes(app.manifestText)
+            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(types) })
         }
 
     private fun changedElsewhere(appId: String) =
@@ -693,7 +693,7 @@ class Gateway(
                 )
             }
         }
-        findDuplicate(app.appId, manifest, changes)?.let {
+        findDuplicate(app.appId, manifest.dataTypes, changes)?.let {
             if (requestId != null) duplicates += now
             throw it.refusal(mayRead = access(app.appId).read)
         }

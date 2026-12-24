@@ -20,7 +20,8 @@ class UniqueItemsTest {
     private val signer = TestSigner()
     private var day = ""
     private var toolCode: suspend (ToolCall) -> JsonObject = { JsonObject(emptyMap()) }
-    private val gateway = Gateway(InMemoryStore(), FakeFiles(), { toolCode(it) }, FakeClock())
+    private val store = InMemoryStore()
+    private val gateway = Gateway(store, FakeFiles(), { toolCode(it) }, FakeClock())
 
     @Test
     fun `the rule must name required text fields`() {
@@ -237,6 +238,23 @@ class UniqueItemsTest {
         gateway.openScreen(app.appId).writer!!.delete(second, 1)
         gateway.undo(deletion)
         assertEquals(listOf("2026-01-01"), days(app))
+    }
+
+    @Test
+    fun `undo keeps to the rule when the description can't be read any more, and says why`() = runTest {
+        val app = install()
+        val first = save(app, "2026-01-01")
+        gateway.openScreen(app.appId).writer!!.delete(first, 1)
+        val deletion = gateway.activity().first().changeId
+        save(app, "2026-01-01")
+        val stricter = app.manifestText.replace("\"tools\":", "\"notAllowedAnyMore\": 1, \"tools\":")
+        store.transaction { it.putApp(app.copy(manifestText = stricter)) }
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(deletion) }
+        assertEquals("This can't be undone. Another Mood already has the same Day.", refusal.message)
+        // Taking back the second one makes room.
+        gateway.undo(gateway.activity().first().changeId)
+        gateway.undo(deletion)
+        assertEquals(1, store.read { it.recordUsage(app.appId) }.count)
     }
 
     @Test
