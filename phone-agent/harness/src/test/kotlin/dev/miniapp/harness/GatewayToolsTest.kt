@@ -215,6 +215,16 @@ class GatewayToolsTest {
         assertEquals(emptyList<JsonObject>(), saved())
     }
 
+    /** Rules for descriptions change. An app from before must not keep the assistant from all the others. */
+    @Test fun `an app that can't be read any more is left out, and the others go on working`() = runTest {
+        val old = install("dev.miniapp.old", "Old")
+        install()
+        store.transaction { it.putApp(old.copy(manifestText = "{}")) }
+        assertEquals(emptyList<String>(), tools.all().map { it.name }.filter { it.startsWith("old/") })
+        assertTrue(add("Lake", 5) is Ran.Done)
+        assertEquals(1, saved().size)
+    }
+
     @Test fun `without read access it can only add, and gets nothing back`() = runTest {
         install(access = AssistantAccess(read = false, change = true))
         assertEquals(listOf("walks/add-walk", "walks/add-shoe", "assistant/undo_last"), tools.all().map { it.name })

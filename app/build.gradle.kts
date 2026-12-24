@@ -41,6 +41,9 @@ android {
         }
     }
     testBuildType = "isolation"
+
+    // The assistant writes to Android's log when something breaks, and there is none in a unit test.
+    testOptions.unitTests.isReturnDefaultValues = true
     buildFeatures {
         compose = true
         buildConfig = true

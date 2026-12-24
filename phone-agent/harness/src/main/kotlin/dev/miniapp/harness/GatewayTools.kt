@@ -93,7 +93,12 @@ class GatewayTools(
         return apps.flatMap { app ->
             val name = named.getValue(app.appId)
             val access = gateway.assistantAccess(app.appId)
-            val manifest = Manifest.parse(app.manifestText)
+            // One app that can't be read any more must not keep the others from being used.
+            val manifest = try {
+                Manifest.parse(app.manifestText)
+            } catch (_: Refusal) {
+                return@flatMap emptyList()
+            }
             manifest.offeredTools.filter { tool ->
                 when {
                     tool.readOnly -> access.read

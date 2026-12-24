@@ -60,7 +60,12 @@ class AssistantDoor(
     suspend fun tools(appId: String): DoorTools {
         val access = gateway.assistantAccess(appId)
         val app = gateway.apps().find { it.appId == appId } ?: return DoorTools(JsonArray(emptyList()))
-        val manifest = Manifest.parse(app.manifestText)
+        val manifest = try {
+            Manifest.parse(app.manifestText)
+        } catch (_: Refusal) {
+            // An update can repair it. Until then it has no tools, and the other apps keep theirs.
+            return DoorTools(JsonArray(emptyList()))
+        }
         val usable = manifest.offeredTools.zip(manifest.toolList()).filter { (tool, _) -> tool.allowedBy(access) }
         return DoorTools(JsonArray(usable.map { it.second }))
     }
