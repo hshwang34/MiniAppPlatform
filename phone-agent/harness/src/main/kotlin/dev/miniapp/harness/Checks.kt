@@ -355,7 +355,7 @@ private fun JsonObject.expected(): String {
 private fun Situation.words() = talk.joinToString(" ") {
     when (it) {
         is Turn.Person -> it.said
-        is Turn.Assistant -> it.said
+        is Turn.Assistant -> it.said.unquoted()
         is Turn.Used -> ""
     }
 }
