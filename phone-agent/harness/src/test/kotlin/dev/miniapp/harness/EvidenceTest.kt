@@ -38,6 +38,11 @@ class EvidenceTest {
             assertTrue(said, Evidence.notOpposite.on(said, "change-tool", yes) is Checked.Ask)
         for (said in listOf("The axe is sharpened now", "I sharpened the axe, not the saw. It took ages", "I couldn't sleep, so I sharpened the axe", "Not only the saw, the axe is sharpened"))
             assertTrue(said, Evidence.notOpposite.on(said, "change-tool", yes) is Checked.Fine)
+        // Yes to "which one" is no yes to the opposite. Yes to the question about the field is.
+        val before = Turn.Person("The saw isn't sharpened")
+        assertTrue(Evidence.notOpposite.on("yes", "change-tool", yes, before, Turn.Assistant("Do you mean “Axe”?", Asked("shed/change-tool", JsonPrimitive("a")))) is Checked.Ask)
+        assertTrue(Evidence.notOpposite.on("yes", "change-tool", yes, before,
+            Turn.Assistant("Should I?", Asked("shed/change-tool", JsonPrimitive("a"), "sharpened"))) is Checked.Fine)
         assertTrue(Evidence.notOpposite.on("It is a hatchet, not an axe", "change-tool", """{"_id": "a", "label": "hatchet"}""") is Checked.Fine)
     }
 

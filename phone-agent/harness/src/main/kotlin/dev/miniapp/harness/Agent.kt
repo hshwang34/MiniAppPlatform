@@ -20,7 +20,13 @@ data class AgentTool(
 data class Call(val tool: String, val values: JsonObject)
 
 /** The person was asked whether [tool] should be used on the item with this [id]. */
-data class Asked(val tool: String, /** Null for something new. */ val id: JsonElement?)
+data class Asked(
+    val tool: String,
+    /** Null for something new. */
+    val id: JsonElement?,
+    /** The yes/no field that was asked about. Yes to "do you mean this one?" is no yes to that. */
+    val field: String? = null,
+)
 
 /** One entry of the conversation that the model gets. */
 sealed interface Turn {

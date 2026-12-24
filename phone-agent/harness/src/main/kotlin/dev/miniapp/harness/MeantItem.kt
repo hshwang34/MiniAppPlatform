@@ -54,7 +54,7 @@ internal object MeantItem : Check {
         if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
         val otherKind = call.tool.isDelete() && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
-        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", call.asked())
+        if (otherKind) return Checked.Ask(call.doubt(item), call.asked())
 
         val written = call.values.filterKeys { !it.startsWith("_") }
         val about = situation.about(call)
@@ -70,7 +70,7 @@ internal object MeantItem : Check {
             // It is the only one, but "the Oslo walk" isn't the one in Porto.
             val somethingElse = fits == null && !known && !picked &&
                 if (call.tool.isDelete()) situation.saysWhich(about) else situation.namesAnother(call, about)
-            return if (somethingElse) Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", call.asked()) else Checked.Fine(call)
+            return if (somethingElse) Checked.Ask(call.doubt(item), call.asked()) else Checked.Fine(call)
         }
         situation.byDay(shown, call)?.let { meant ->
             return if (meant.size > 1) Checked.Ask("Which one do you mean: ${meant.take(4).describe()}?")
@@ -117,6 +117,10 @@ internal object MeantItem : Check {
         return tools.filter { it.name.substringBefore('/') == app && it.name.kind() == call.tool.kind() }
             .firstNotNullOfOrNull { it.inputs.titleField() }?.removeSuffix("-contains")
     }
+
+    /** A yes to this lets the call run, so it has to say when that deletes something. */
+    private fun Call.doubt(item: JsonObject) = "I couldn't find exactly that. " +
+        if (tool.isDelete()) "Should I delete ${item.inShort()}?" else "Do you mean ${item.inShort()}?"
 
     private fun Call.asked() = Asked(tool, values.getValue("_id"))
 
@@ -218,7 +222,7 @@ internal object MeantItem : Check {
     /** The person says yes to the question whether this item is meant, and names nothing else beside it. */
     private fun Situation.agreedTo(call: Call, item: JsonObject): Boolean {
         val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
-        if (asked?.about != call.asked() || !yes.containsMatchIn(said) || no.containsMatchIn(said)) return false
+        if (asked?.about?.copy(field = null) != call.asked() || !yes.containsMatchIn(said) || no.containsMatchIn(said)) return false
         val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() } + about(call)
         return (said.replace(yes, " ").words() - commands).all { word -> held.any { it.isLike(word) } }
     }

@@ -286,7 +286,8 @@ class GatewayTools(
             val (kind, items) = everyItem(find)
             // Another form of the same value, such as "Yes" for true, has to count as the same.
             val shaped = (Checks.shape.check(call, situation) as? Checked.Fine)?.call ?: call
-            val values = JsonObject(shaped.values - DirectChange.WHICH)
+            // Which item it is, only code decides. An id that the model made up never gets further.
+            val values = JsonObject(shaped.values - DirectChange.WHICH - ItemNumbers.ID - ItemNumbers.VERSION - ItemNumbers.NUMBER)
             val which = (call.values[DirectChange.WHICH] as? JsonPrimitive)?.content.orEmpty()
             val choice = MeantItem.choose(Call(call.tool, values), which, items, situation)
             fun looked(shown: List<JsonObject>) = Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
@@ -300,7 +301,7 @@ class GatewayTools(
                     Asked(call.tool, choice.item["_id"]))
                 is MeantItem.Choice.Of -> {
                     val item = choice.items.singleOrNull() ?: return Picked.Ask(looked(choice.items.take(5)), MeantItem.question(choice.items))
-                    val change = Call(call.tool, JsonObject(mapOf("_id" to item.getValue("_id"), "_version" to item.getValue("_version")) + values))
+                    val change = Call(call.tool, JsonObject(values + mapOf("_id" to item.getValue("_id"), "_version" to item.getValue("_version"))))
                     if (values.none { !it.key.startsWith("_") } && "_remove" !in values || DirectChange.needsOldValue(change, item, situation.said)) Picked.ToSee(looked(listOf(item)))
                     else Picked.Item(looked(listOf(item)), change)
                 }

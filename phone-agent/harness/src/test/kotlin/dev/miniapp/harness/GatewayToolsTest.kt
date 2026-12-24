@@ -399,6 +399,13 @@ class GatewayToolsTest {
         assertTrue(requests.last().tools.none(DirectChange::isDirect))
     }
 
+    @Test fun `an id from the model never decides which item is changed`() = runTest {
+        install(); add("Lake", 5); add("Hill", 3)
+        val hill = (run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "hill"}"""))) as Ran.Done).result.items().single()["_id"]
+        talk(call("change-walk", """{"_which": "lake", "_id": $hill, "_version": 1, "km": 6}"""), words("Sorry."), words("Sorry.")).say("The lake walk was 6 km")
+        assertTrue(json("""{"place": "Hill", "km": 3}""") in saved())
+    }
+
     @Test fun `without access nothing is found and nothing is changed`() = runTest {
         val app = install(); add("Lake", 5)
         val talk = talk(call("change-walk", """{"_which": "lake", "km": 6}"""), words("I can't do that."))

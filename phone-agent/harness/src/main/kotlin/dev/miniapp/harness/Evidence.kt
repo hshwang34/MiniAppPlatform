@@ -39,15 +39,18 @@ internal object Evidence {
      */
     val notOpposite = Check { call, situation ->
         val fields = (situation.tool(call).inputs["properties"] as? JsonObject).orEmpty()
-        if (!situation.tool(call).changes || situation.agreed(call)) return@Check Checked.Fine(call)
+        if (!situation.tool(call).changes) return@Check Checked.Fine(call)
+        // After "yes, that one", the sentence before still says what they want.
+        val said = situation.meantSentence()
         for ((name, value) in call.values) {
             if (name.startsWith("_") || value != JsonPrimitive(true)) continue
             val about = fields[name].nameWords(name)
             if (about.any { it == "not" || it == "never" }) continue
-            val clauses = situation.said.split(clauseEnd).filter { it.isNotBlank() }
+            if (situation.agreed(call, name)) continue
+            val clauses = said.split(clauseEnd).filter { it.isNotBlank() }
             val speaking = clauses.filter { clause -> clause.words().any { word -> about.any { it.isLike(word) } } }.ifEmpty { clauses }
             if (speaking.none { negated.containsMatchIn(it) }) continue
-            return@Check Checked.Ask("Should I set “${name.replace('_', ' ')}” to yes?", call.about())
+            return@Check Checked.Ask("Should I set “${name.replace('_', ' ')}” to yes?", call.about().copy(field = name))
         }
         Checked.Fine(call)
     }
@@ -94,9 +97,16 @@ internal object Evidence {
     private fun Call.about() = Asked(tool, values["_id"])
 
     /** They said yes to the question about this very thing. */
-    private fun Situation.agreed(call: Call): Boolean {
+    private fun Situation.agreed(call: Call, field: String? = null): Boolean {
         val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
-        return asked?.about == call.about() && MeantItem.saysYes(said)
+        return asked?.about == call.about().copy(field = field) && MeantItem.saysYes(said)
+    }
+
+    /** What the person said, or what they said before a question that they now only say yes to. */
+    private fun Situation.meantSentence(): String {
+        val before = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0))
+        if ((before.lastOrNull() as? Turn.Assistant)?.about == null || !MeantItem.saysYes(said)) return said
+        return (before.lastOrNull { it is Turn.Person } as? Turn.Person)?.let { "${it.said}. $said" } ?: said
     }
 
     private fun Situation.shown(call: Call) = talk.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }

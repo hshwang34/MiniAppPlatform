@@ -112,7 +112,7 @@ class MeantItemTest {
             {"_id": "n", "_version": 1, "name": "Ann Lee", "house": "9"}]}"""))
         fun delete(kind: String) = MeantItem.check(Call("street/delete-$kind", json("""{"_id": "n", "_version": 1}""")),
             Situation(said, listOf(Turn.Person(said), close), emptyList(), emptyList()))
-        assertEquals("I couldn't find exactly that. Do you mean “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
+        assertEquals("I couldn't find exactly that. Should I delete “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
         assertTrue(delete("parcel") is Checked.Fine)
         // The name of an app can have a hyphen too.
         val sock = Turn.Used(Call("sock-census/find-lost_thing", json("{}")), json("""{"items": [{"_id": "u", "what": "striped umbrella"}]}"""))
@@ -159,7 +159,7 @@ class MeantItemTest {
 
     @Test fun `the only item is not deleted when the person named another`() {
         val one = walks("""{"_id": "a", "place": "Porto"}""")
-        assertEquals("I couldn't find exactly that. Do you mean “Porto”?", (delete("Delete the Oslo walk", "a", one) as Checked.Ask).question)
+        assertEquals("I couldn't find exactly that. Should I delete “Porto”?", (delete("Delete the Oslo walk", "a", one) as Checked.Ask).question)
         for (said in listOf("Delete the Porto walk", "Delete my walk", "Delete my last walk", "Please remove it"))
             assertTrue(said, delete(said, "a", one) is Checked.Fine)
     }
