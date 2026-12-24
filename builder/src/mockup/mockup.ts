@@ -230,7 +230,10 @@ function offHouse(screens: { id: string; html: string }[], css: string, limits: 
   const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const selectors = [...rules.matchAll(/(?:^|})\s*([^{}@]+)\{/g)].flatMap((m) => m[1]!.split(',')).map((s) => s.trim()).filter(Boolean);
   const foreign = selectors.filter((s) => !/^\.x-[a-z0-9-]+/i.test(s) && s !== ':root' && !/^(from|to|\d+%)$/.test(s));
-  const objects = new Set(selectors.map((s) => /^\.(x-[a-z0-9]+)/i.exec(s)?.[1]).filter(Boolean));
+  const named = new Set(selectors.map((s) => /^\.(x-[a-z0-9]+)/i.exec(s)?.[1]).filter(Boolean)) as Set<string>;
+  const worn = screens.flatMap((s) => [...s.html.matchAll(/class="([^"]*)"/g)].map((m) => m[1]!.split(/\s+/)));
+  const onPart = (name: string) => { const uses = worn.filter((list) => list.some((c) => c === name || c.startsWith(`${name}-`))); return uses.length > 0 && uses.every((list) => list.some((c) => !c.startsWith('x-'))); };
+  const changed = [...named].filter(onPart), objects = new Set([...named].filter((name) => !changed.includes(name)));
   const colors = new Set((rules.match(/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\([^)]*\)/gi) ?? []).map((c) => c.toLowerCase()));
   const small = [...rules.matchAll(/font(?:-size)?\s*:[^;}]*?\b(\d+(?:\.\d+)?)px/gi)].map((m) => Number(m[1])).filter((px) => px < limits.smallestText);
   const unknown = screens.flatMap((s) => [...s.html.matchAll(/data-draw="([^"]*)"/g)].map((m) => m[1]!)).filter((name) => !INSTRUMENT_NAMES.includes(name));
@@ -238,7 +241,8 @@ function offHouse(screens: { id: string; html: string }[], css: string, limits: 
   const loud = screens.filter((s) => (s.html.match(/class="[^"]*\b(?:hot|accent|mark)\b/g) ?? []).length > limits.accentsOnScreen).map((s) => s.id);
   return [
     ...(foreign.length ? [`The css may only style the app's own objects, whose class names begin with "x-", and set --accent in :root. It can't restyle "${foreign[0]!.slice(0, 40)}". Use the parts as they are.`] : []),
-    ...(objects.size > limits.ownObjects ? [`There are ${objects.size} objects of the app's own (${[...objects].join(', ')}). At most ${limits.ownObjects}. Use the parts for the rest.`] : []),
+    ...(objects.size > limits.ownObjects ? [`There are ${objects.size} objects of the app's own (${[...objects].join(', ')}). At most ${limits.ownObjects}. Use the parts for the rest, or put your class on a part to change it.`] : []),
+    ...(changed.length > limits.changedParts ? [`${changed.length} parts are changed (${changed.join(', ')}). At most ${limits.changedParts}: the app should still look like the house style.`] : []),
     ...(css.length > limits.ownCss ? [`The css is ${css.length} characters. At most ${limits.ownCss}: the parts already do most of it.`] : []),
     ...(colors.size > limits.ownColors ? [`The css names ${colors.size} colors (${[...colors].slice(0, 4).join(', ')}). At most ${limits.ownColors} besides the house style's own, which are var(--ink), var(--sheet), var(--sheet-2), var(--board), var(--accent) and var(--assist).`] : []),
     ...(small.length ? [`Text of ${small[0]}px is too small. Nothing under ${limits.smallestText}px.`] : []),

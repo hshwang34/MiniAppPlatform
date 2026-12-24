@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** What a drawing of its own may add to the house style, and the smallest text. Read from DESIGN.md. */
-export interface Limits { ownObjects: number; ownCss: number; ownColors: number; smallestText: number; accentsOnScreen: number }
+export interface Limits { ownObjects: number; changedParts: number; ownCss: number; ownColors: number; smallestText: number; accentsOnScreen: number }
 export interface House { values: string; limits: Limits; rules: string }
 
 let read: Promise<House> | undefined;
@@ -24,7 +24,7 @@ export async function houseCss(): Promise<string> {
   return `${values}${parts.replace(/\/\*[\s\S]*?\*\/\n?/g, '')}`;
 }
 
-const INSTRUMENTS = ['dots', 'ring', 'bars', 'dial', 'track', 'week', 'month', 'wave', 'line', 'steps', 'clock', 'split', 'curve', 'compass', 'level', 'fan', 'glyph'] as const;
+const INSTRUMENTS = ['dots', 'ring', 'bars', 'dial', 'track', 'week', 'month', 'wave', 'line', 'steps', 'clock', 'split', 'curve', 'compass', 'level', 'fan', 'glyph', 'dome', 'reel', 'range', 'half', 'ticks', 'columns'] as const;
 type Instrument = (typeof INSTRUMENTS)[number];
 const num = (text: string | undefined, most: number, least = 0) => Math.min(most, Math.max(least, Number(text) || 0));
 const list = (text: string | undefined, most: number) => (text ?? '').split(/[\s,]+/).filter(Boolean).slice(0, most).map(Number).filter(Number.isFinite);
@@ -49,7 +49,7 @@ const DRAW: Record<Instrument, (get: (name: string) => string | undefined) => st
     const at = share(get), angle = at * Math.PI * 2 - Math.PI / 2;
     const arc = at >= 0.999 ? '<circle class="l-on" cx="50" cy="50" r="46" fill="none" stroke-width="1.5"/>'
       : `<path class="l-on" fill="none" stroke-width="1.5" stroke-linecap="round" d="M50 4A46 46 0 ${at > 0.5 ? 1 : 0} 1 ${r2(50 + 46 * Math.cos(angle))} ${r2(50 + 46 * Math.sin(angle))}"/>`;
-    return svg(100, 100, `<circle class="l-off" cx="50" cy="50" r="46" fill="none" stroke-width="1"/>${at > 0 ? arc : ''}<circle class="hot" cx="${r2(50 + 46 * Math.cos(angle))}" cy="${r2(50 + 46 * Math.sin(angle))}" r="4" stroke="none"/>`);
+    return svg(100, 100, `<circle class="l-off" cx="50" cy="50" r="46" fill="none" stroke-width="1"/>${at > 0 ? arc : ''}<circle class="hot" cx="${r2(50 + 46 * Math.cos(angle))}" cy="${r2(50 + 46 * Math.sin(angle))}" r="3" stroke="none"/>`);
   },
   /** Upright pills on their tracks: `data-values`, with `data-mark` the one in color. */
   bars(get) {
@@ -87,7 +87,7 @@ const DRAW: Record<Instrument, (get: (name: string) => string | undefined) => st
   },
   /** Sound as upright lines: `data-values`, or `data-of` lines that look like speech. Played up to `data-at` (0 to 1). */
   wave(get) {
-    const given = list(get('values'), 64), of = num(get('of'), 64, 8) || 40;
+    const given = list(get('values'), 64), of = get('of') === undefined ? 48 : num(get('of'), 64, 8);
     // The same lines every time, so a draft doesn't change between two looks at it.
     const values = given.length ? given : Array.from({ length: of }, (_, i) => 0.25 + 0.75 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.37 + 1)));
     const most = Math.max(...values, 0.001), step = 200 / values.length, here = Math.round(num(get('at'), 1) * (values.length - 1)), played = get('at') !== undefined;
@@ -137,7 +137,7 @@ const DRAW: Record<Instrument, (get: (name: string) => string | undefined) => st
   /** A circle with a needle pointing at `data-at` degrees, where 0 is up. */
   compass(get) {
     const turn = (num(get('at'), 360) * Math.PI) / 180;
-    return svg(100, 100, `<circle class="l-on" cx="50" cy="50" r="44" fill="none" stroke-width="1"/><line class="l-hot" x1="50" y1="50" x2="${r2(50 + 44 * Math.sin(turn))}" y2="${r2(50 - 44 * Math.cos(turn))}" stroke-width="1.25" stroke-linecap="round"/>`);
+    return svg(100, 100, `<circle class="l-on" cx="50" cy="50" r="44" fill="none" stroke-width="1"/><line class="l-hot" x1="${r2(50 + 14 * Math.sin(turn))}" y1="${r2(50 - 14 * Math.cos(turn))}" x2="${r2(50 + 44 * Math.sin(turn))}" y2="${r2(50 - 44 * Math.cos(turn))}" stroke-width="1.25" stroke-linecap="round"/>`);
   },
   /** A glass cylinder, full up to `data-at` of `data-of`. */
   level(get) {
@@ -154,6 +154,40 @@ const DRAW: Record<Instrument, (get: (name: string) => string | undefined) => st
     });
     void edge;
     return svg(200, 128, `<g transform="translate(0 14)">${ray(-1)}${ray(1)}${arcs.join('')}</g>`);
+  },
+  /** A dome of stacked rings, as tall as `data-at` of `data-of`. For strength that builds up. */
+  dome(get) {
+    const rings = Math.max(1, Math.round(share(get) * 5));
+    return svg(100, 80, `${Array.from({ length: rings }, (_, i) => `<path class="l-on" fill="none" stroke-width="1" d="M16 62A34 ${12 + (i + 1) * 9} 0 0 1 84 62"/>`).join('')}<ellipse class="l-on" cx="50" cy="62" rx="34" ry="9" fill="none" stroke-width="1.5"/><ellipse class="l-faint" cx="50" cy="68" rx="34" ry="9" fill="none" stroke-width="1"/>`);
+  },
+  /** A reel: a thin circle with three marks inside and a hub with a dot in color. For recording or playing. `data-at` turns it, in degrees. */
+  reel(get) {
+    const turn = num(get('at'), 360);
+    const mark = (angle: number) => `<line class="l-on" x1="50" y1="8" x2="50" y2="17" stroke-width="1" transform="rotate(${angle + turn} 50 50)"/>`;
+    return svg(100, 100, `<circle class="l-on" cx="50" cy="50" r="46" fill="none" stroke-width="1"/>${mark(20)}${mark(150)}${mark(250)}<circle class="off" cx="50" cy="50" r="13"/><circle class="hot" cx="50" cy="50" r="4.5"/>`);
+  },
+  /** A range on a line: from `data-from` to `data-to` out of `data-of`, with a tick in color at `data-at`. For low and high, with now. */
+  range(get) {
+    const of = num(get('of'), 100000, 1) || 100, x = (key: string, fallback: number) => r2(4 + (Math.min(get(key) === undefined ? fallback : num(get(key), of), of) / of) * 192);
+    return svg(200, 16, `<line class="l-off" x1="4" y1="8" x2="196" y2="8" stroke-width="1" stroke-linecap="round"/><line class="l-on" x1="${x('from', 0)}" y1="8" x2="${x('to', of)}" y2="8" stroke-width="3" stroke-linecap="round"/><line class="l-hot" x1="${x('at', of / 2)}" y1="2" x2="${x('at', of / 2)}" y2="14" stroke-width="1.5"/>`);
+  },
+  /** Half of a large ring, filled to `data-at` of `data-of`, with a dotted line under it. What you put inside sits on that line. */
+  half(get) {
+    const at = share(get), angle = Math.PI * (1 - at);
+    return svg(200, 108, `<path class="l-off" fill="none" stroke-width="6" stroke-linecap="round" d="M12 100A88 88 0 0 1 188 100"/>${at > 0 ? `<path class="l-on" fill="none" stroke-width="6" stroke-linecap="round" d="M12 100A88 88 0 0 1 ${r2(100 + 88 * Math.cos(angle))} ${r2(100 - 88 * Math.sin(angle))}"/>` : ''}<line class="dash" x1="4" y1="104" x2="196" y2="104" stroke-width="1"/>`);
+  },
+  /** A ring of sixty short ticks, the first `data-at` of `data-of` bold, with a dot in color where they end. For time that is set or left. */
+  ticks(get) {
+    const set = Math.round(share(get) * 60), end = (set / 60) * Math.PI * 2;
+    return svg(100, 100, `${Array.from({ length: 60 }, (_, i) => `<line class="${i < set ? 'l-on' : 'l-faint'}" x1="50" y1="${i < set ? 5 : 7}" x2="50" y2="13" stroke-width="${i < set ? 1.75 : 1}" transform="rotate(${i * 6} 50 50)"/>`).join('')}<circle class="hot" cx="${r2(50 + 41 * Math.sin(end))}" cy="${r2(50 - 41 * Math.cos(end))}" r="3"/>`);
+  },
+  /** Columns of dots: `data-values`, each filled from the bottom, out of `data-of` dots high (12 at most). Dots above `data-goal` are in color. */
+  columns(get) {
+    const values = list(get('values'), 14), high = Math.min(num(get('of'), 12, 3) || Math.max(...values, 3), 12), goal = get('goal') === undefined ? high : num(get('goal'), high);
+    return svg(values.length * 14, high * 10, values.flatMap((value, x) => Array.from({ length: high }, (_, row) => {
+      const level = high - row;
+      return `<circle class="${level > value ? 'off' : level > goal ? 'hot' : 'on'}" cx="${x * 14 + 7}" cy="${row * 10 + 5}" r="3.2"/>`;
+    })).join(''));
   },
   /** A picture built from dots: one by `data-name`, or the designer's own as `data-rows`, where X is a dot and o is the one in color. */
   glyph(get) {
@@ -224,7 +258,10 @@ export function drawn(html: string): string {
     const name = /\bdata-icon="([a-z]+)"/.exec(attributes)?.[1], more = /\bclass="([a-z ]*)"/.exec(attributes)?.[1], id = /\bid="([^"]*)"/.exec(attributes)?.[1];
     return name && Object.hasOwn(ICONS, name) ? `<svg class="icon${more ? ` ${more}` : ''}"${id ? ` id="${id}"` : ''} viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name]}"/></svg>` : whole;
   });
-  return icons.replace(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g, (whole, attributes: string, inside: string) => {
+  // The dot letters draw a colon and a point as crosses, so those two are drawn as single dots.
+  const readings = icons.replace(/(<(\w+)\b[^>]*\bclass="reading\b[^"]*"[^>]*>)([^<]*)(?=<\/\2>)/g, (_, open: string, __: string, text: string) =>
+    open + text.replace(/[:.]/g, (mark) => `<i class="${mark === ':' ? 'colon' : 'point'}"></i>`));
+  return readings.replace(/<figure\b([^>]*)>([\s\S]*?)<\/figure>/g, (whole, attributes: string, inside: string) => {
     const get = (name: string) => new RegExp(`\\bdata-${name}="([^"]*)"`).exec(attributes)?.[1];
     const kind = get('draw') as Instrument | undefined;
     if (!kind || !Object.hasOwn(DRAW, kind)) return whole;

@@ -10,6 +10,18 @@ import { withFonts } from './tap.ts';
  * the same style sheet and the same code as a draft, so what is here is what the designer can use.
  */
 const icon = (name: string) => `<i data-icon="${name}"></i>`;
+/** Where each group comes from: studied in the reference screens, or made up by us from the rules. */
+const FROM: Record<string, string> = {
+  'The four voices': 'seen', 'Key figures': 'seen', 'By name': 'imagined from the rules', 'Buttons': 'seen',
+  'Bar and stepper': 'bar seen, stepper imagined', 'Segments, chips, picks': 'segments and picks seen, chips imagined',
+  'Switch, tick, one of many, rating, slider': 'switch and slider seen, the rest imagined', 'Fields': 'search seen, the rest imagined',
+  'Tiles': 'seen', 'Card of rows': 'seen', 'Fold-out, notice, empty': 'notice seen, the rest imagined', 'Sheet and dialog': 'sheet seen, dialog imagined',
+  'People, pictures, time': 'imagined from the rules', 'Top, tabs, pages, nav, toast': 'top and nav seen, the rest imagined',
+  'Dots, ring, dial': 'seen', 'Bars, line, wave': 'seen', 'Track, steps, split, week': 'week and track seen, the rest imagined',
+  'A panel of thin-line drawings': 'seen', 'Dome, tick ring, dot columns, range, half ring, reel': 'seen', 'Pictures built from dots': 'seen, pictures our own',
+  'Month and clock': 'clock seen, month imagined',
+};
+
 const PARTS: [group: string, name: string, html: string][] = [
   ['Words', 'The four voices', '<h1>Sister\'s wedding</h1><h2>Book the band</h2><p>Body text is the sans, at 16. It carries sentences, rows and buttons.</p><p class="soft">Second-rank words are gray.</p><span class="label">a label says what something is</span><span class="figure">263</span><span class="reading">18:40</span><blockquote>A quiet instrument.</blockquote>'],
   ['Words', 'Key figures', '<div class="stats"><div class="stat"><b>12</b><span>rides</span></div><div class="stat"><b>7</b><span>best</span></div><div class="stat"><b>4</b><span>in a row</span></div></div>'],
@@ -29,6 +41,7 @@ const PARTS: [group: string, name: string, html: string][] = [
   ['Instruments', 'Bars, line, wave', '<figure data-draw="bars" data-values="3,5,2,8,6,0,4" data-mark="7"></figure><figure data-draw="line" data-values="3,4,3,6,5,8,7,9"></figure><figure data-draw="wave" data-at="0.4"></figure>'],
   ['Instruments', 'Track, steps, split, week', '<figure data-draw="track" data-at="3" data-of="8"></figure><figure data-draw="steps" data-of="8" data-at="3"></figure><figure data-draw="split" data-values="5,3,2"></figure><figure data-draw="week" data-done="1,2,4" data-mark="5"></figure>'],
   ['Instruments', 'A panel of thin-line drawings', '<div class="grid"><div class="tile round paper"><span class="label">feels like</span><span class="reading">18</span></div><div class="tile"><div><h2>Humidity</h2><span class="label">84%</span></div><figure data-draw="level" data-at="84" data-of="100"></figure></div><div class="tile"><div><h2>Wind</h2><span class="label">24 km/h, south-west</span></div><figure data-draw="compass" data-at="225"></figure></div><div class="tile"><div><h2>Visibility</h2><span class="label">2, poor</span></div><figure data-draw="fan" data-at="2" data-of="5"></figure></div><div class="tile"><div><h2>Daylight</h2><span class="label">8 h 31 min</span></div><figure data-draw="curve" data-at="0.7"></figure></div><div class="tile round"><figure data-draw="ring" data-at="980" data-of="1100"><span class="reading">980</span><span class="label">mb</span></figure></div></div>'],
+  ['Instruments', 'Dome, tick ring, dot columns, range, half ring, reel', '<div class="grid"><div class="tile"><div><h2>UV index</h2><span class="label">6, high</span></div><figure data-draw="dome" data-at="6" data-of="11"></figure></div><div class="tile"><div><h2>Timer</h2><span class="label">10 of 25 min</span></div><figure data-draw="ticks" data-at="10" data-of="25"></figure></div><div class="tile"><div><h2>This week</h2><span class="label">goal 7 km</span></div><figure data-draw="columns" data-values="3,7,9,4,0,8,5" data-of="10" data-goal="7"></figure></div><div class="tile"><div><h2>Today</h2><span class="label">18 to 27</span></div><figure data-draw="range" data-from="18" data-to="27" data-at="23" data-of="40"></figure></div></div><div class="center"><figure data-draw="half" data-at="17" data-of="100"><span class="figure">17%</span></figure><span class="label">apps optimised</span></div><div class="center"><figure data-draw="reel" data-at="30"></figure><span class="reading">00:05.09</span></div><figure data-draw="wave" data-at="0.6"></figure>'],
   ['Instruments', 'Pictures built from dots', `<div class="center"><figure data-draw="glyph" data-name="sun"></figure></div><div class="grid">${GLYPH_NAMES.filter((n) => n !== 'sun').slice(0, 12).map((n) => `<div class="tile small"><figure data-draw="glyph" data-name="${n}"></figure></div>`).join('')}</div><div class="center"><figure data-draw="glyph" data-rows=".XXXXX./X.....X/X.X.o.X/X.....X/.XXXXX."></figure><span class="label">the designer's own, from a grid of dots</span></div>`],
   ['Instruments', 'Month and clock', '<figure data-draw="month" data-days="31" data-start="2" data-done="1,2,5,8,9" data-hot="12" data-mark="23"></figure><figure data-draw="clock" data-time="10:10"></figure>'],
 ];
@@ -37,11 +50,11 @@ export async function gallery(): Promise<string> {
   const [style, theme, { limits }] = await Promise.all([dressed({ css: '.x-g-icon{display:inline-flex;flex-direction:column;align-items:center;gap:6px;width:64px}' }, OWN), readFile(join(KIT_FOLDER, 'theme.css'), 'utf8'), house()]);
   const css = await withFonts(`${theme}*{box-sizing:border-box}${style}
 body{margin:0;background:#D9D9D9;font-family:var(--sans)}.g{max-width:1320px;margin:0 auto;padding:48px 24px}.g>h1{font-size:44px}.g>h2{margin:56px 0 4px;font:300 28px/1.2 var(--title)}.g>p{max-width:70ch;margin:8px 0 0;color:#444}
-.g-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,412px));gap:20px;align-items:start;margin-top:16px}.g-row h3{grid-column:1/-1;margin:16px 0 -8px;font:400 13px var(--label);color:#444}
+.g-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,412px));gap:20px;align-items:start;margin-top:16px}.g-row h3 em{font-style:normal;margin-left:8px;padding:2px 8px;border-radius:999px;background:#0001}.g-row h3{grid-column:1/-1;margin:16px 0 -8px;font:400 13px var(--label);color:#444}
 .g .page{min-height:0;border-radius:28px}.g .scrim{position:static}.g .nav,.g .toast{position:static}`);
   const groups = [...new Set(PARTS.map(([group]) => group))];
   const body = groups.map((group) => `<h2>${group}</h2>${PARTS.filter(([g]) => g === group).map(([, name, html]) =>
-    `<div class="g-row"><h3>${name}</h3><main class="page">${drawn(html)}</main><main class="page dark">${drawn(html).replaceAll(' name="', ' name="night-')}</main></div>`).join('')}`).join('');
+    `<div class="g-row"><h3>${name} <em>${FROM[name] ?? 'imagined from the rules'}</em></h3><main class="page">${drawn(html)}</main><main class="page dark">${drawn(html).replaceAll(' name="', ' name="night-')}</main></div>`).join('')}`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>The house style: every part</title><style>${css.replaceAll('</', '<\\/')}</style></head>
 <body><div class="g"><h1>The house style</h1><p>Every part the designer composes from, by day and by night, drawn by the same code as a draft. The values and rules are in <code>template/DESIGN.md</code>. An app may add up to ${limits.ownObjects} objects of its own.</p>${body}</div></body></html>`;
 }

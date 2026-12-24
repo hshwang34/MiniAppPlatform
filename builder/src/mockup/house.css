@@ -247,3 +247,14 @@ figure[data-draw] .faint{fill:var(--ink-faint)}
 .note.assist,.note.assist button{--ink:#000;--ink-soft:#000;color:#000}
 .tile.small>figure[data-draw],.tile.round>figure[data-draw]{margin:auto}
 .tile.small>figure[data-draw=glyph]{width:56%;max-width:56%}
+.tile h2+.label{font-family:var(--sans)}
+figure[data-draw=dome],figure[data-draw=reel],figure[data-draw=ticks]{max-width:56%;margin-left:auto;margin-right:auto}
+.center>figure[data-draw=reel],.center>figure[data-draw=ticks],.center>figure[data-draw=half]{max-width:72%;width:72%}
+figure[data-draw=columns]{max-width:70%}
+.bar{justify-content:center}
+.bar>button.round{flex:none}
+.reading i{display:inline-block;width:.3em;height:1em;vertical-align:top;background:linear-gradient(currentColor,currentColor) .1em .35em/.1em .1em no-repeat,linear-gradient(currentColor,currentColor) .1em .55em/.1em .1em no-repeat}
+.reading i.point{background:linear-gradient(currentColor,currentColor) .1em .65em/.1em .1em no-repeat}
+button.grow{min-height:var(--control)}
+.row>figure[data-draw]{flex:0 0 38%;width:38%;margin:0}
+.row>div{flex:1 1 55%}

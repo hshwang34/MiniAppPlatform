@@ -34,10 +34,10 @@ and dots, a great deal of empty space, one large thing per screen, and one small
   --size-title: 34px;
   --size-figure: 72px;
 
-  --gap: 12px;           /* between tiles */
-  --edge: 20px;          /* page margin and tile padding */
-  --corner-tile: 28px;
-  --corner-card: 24px;
+  --gap: 8px;           /* between tiles */
+  --edge: 16px;          /* page margin and tile padding */
+  --corner-tile: 20px;
+  --corner-card: 20px;
   --control: 56px;       /* height of a button or field; a round button is this wide too */
   --quick: 200ms;        /* an answer to a tap */
   --once: 500ms;         /* the one movement when a screen opens */
@@ -57,7 +57,7 @@ and dots, a great deal of empty space, one large thing per screen, and one small
 ## Limits
 
 ```json
-{ "ownObjects": 3, "ownCss": 1600, "ownColors": 2, "smallestText": 13, "accentsOnScreen": 3 }
+{ "ownObjects": 3, "changedParts": 4, "ownCss": 2000, "ownColors": 2, "smallestText": 13, "accentsOnScreen": 3 }
 ```
 
 ## Rules

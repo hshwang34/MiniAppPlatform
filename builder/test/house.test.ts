@@ -56,6 +56,9 @@ test('an icon is called by name, and the gallery shows every part without a mist
   assert.match(drawn('<button class="round"><i data-icon="plus" class="big" id="add"></i></button>'), /<svg class="icon big" id="add" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"\/><\/svg>/);
   assert.equal(drawn('<i data-icon="unicorn"></i>'), '<i data-icon="unicorn"></i>');
   assert.match(mistakes({ screens: screen('<i data-icon="unicorn"></i>'), css: '', look: OWN, limits: (await house()).limits })[0]!, /no icon "unicorn"/);
+  const limits = (await house()).limits, pots = '<div class="tile x-pot"></div><div class="tile x-jar"></div><button class="main x-go"></button><p class="x-a"></p><p class="x-b"></p><p class="x-c"></p>';
+  assert.deepEqual(mistakes({ screens: screen(pots), css: '.x-pot{border-radius:12px}.x-jar{gap:0}.x-go{min-height:64px}.x-a{gap:1px}.x-b{gap:1px}.x-c{gap:1px}', look: OWN, limits }), [], 'a part can be changed with a class of its own, besides three free objects');
+  assert.match(mistakes({ screens: screen(pots), css: '.tile{border-radius:12px}', look: OWN, limits })[0]!, /can't restyle/);
   const page = await gallery();
   assert.ok(!/data-icon="|<figure data-draw="[a-z]+"[^>]*><\/figure>/.test(page), 'every icon and instrument in it is drawn');
   const body = page.slice(page.indexOf('</style>'));
