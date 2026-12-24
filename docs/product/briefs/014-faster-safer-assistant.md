@@ -57,6 +57,8 @@ model run of its own.
 
 Changed on 2026-12-24 (D-059): the person names the app and says directly what they want. So every score uses such requests.
 
+- They have one of three forms: the action and the app's name, the app's name and the action, or now and then a very
+  clear action without the name.
 - 96 new ones: change, add, ask and delete. Written by someone who hasn't seen the assistant's code.
 - Half are for building. Half stay closed and only give a score.
 - A set of tricky requests (small talk, "not", ties) was written first and has been taken out again.

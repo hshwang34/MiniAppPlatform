@@ -702,4 +702,4 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - **Only direct requests that name the app and say what is wanted** (chosen): Shows whether the basics work every time. It says nothing about people who speak less clearly
 - Tricky and ambiguous requests too: Finds more holes, but the scores are about cases that the owner doesn't expect
 
-**Why:** The owner decided it: the assumption is that the person says explicitly what they want.
+**Why:** The owner decided it: the assumption is that the person says explicitly what they want. The form is the action and the app's name in either order, or now and then a very clear action without the name.
