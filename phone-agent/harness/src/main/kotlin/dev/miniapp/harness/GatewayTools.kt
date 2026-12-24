@@ -28,14 +28,16 @@ import kotlinx.serialization.json.jsonObject
  * The tools of the installed apps, for the assistant on the phone. The [Gateway] keeps the rules about access, limits,
  * saving and undoing, and decides again on every call.
  *
- * @param mayChange false on a locked phone, because nobody could see what was changed.
+ * @param mayChange false on a locked phone, because nobody could see what was changed. Asked as part of the request.
+ * @param gave hears of each app whose saved data the assistant gets, before it gets them.
  * @param showUndone tells the person what the assistant took back. That has no Undo.
  * @param show tells the person at once what a request has changed so far, with Undo.
  */
 class GatewayTools(
     private val gateway: Gateway,
-    private val mayChange: () -> Boolean,
+    private val mayChange: suspend () -> Boolean,
     private val showUndone: suspend (changes: List<SavedChanges>) -> Unit = {},
+    private val gave: suspend (appId: String) -> Unit = {},
     private val show: suspend (requestId: String, changes: List<SavedChanges>) -> Unit,
 ) : ToolRunner {
     /** The short name of each app, by its id. Once given it stays, so a call can't reach another app after an update. */
@@ -53,18 +55,30 @@ class GatewayTools(
     /**
      * The first tools of a search result, best first. Changing and deleting need a saved item, so until one was shown
      * the find tool for it stands in their place. A search that found something then offers them.
+     *
+     * An app writes its own search words, so one could take every place. Two of the eight stay for other apps that were
+     * found too. When the person names an app, only that one is in [ranked].
      */
     suspend fun listed(ranked: List<String>, limit: Int = 8): List<AgentTool> {
         val offered = offered().associateBy { it.agentTool.name }
-        return ranked.flatMap { name ->
+        val found = ranked.flatMap { name ->
             val tool = offered[name]
             // "Three stars was mean, it deserves five" sounds like something new, so a search comes with every add.
             val find = tool?.takeIf { it.tool.provider == ToolProvider.PLATFORM }
                 ?.let { offered["${it.name}/find-${it.tool.name.substringAfter('-')}"] }
             listOfNotNull(find, tool?.takeUnless { it.tool.needsItem })
-        }.map { it.agentTool }.distinct().take(limit).map {
+        }.distinctBy { it.agentTool.name }
+        return found.withOthers(limit).map { it.agentTool }.map {
             if (it.name.substringAfter('/').startsWith("find-")) it.copy(description = "${it.description} $FIND_FIRST") else it
         } + UNDO
+    }
+
+    private fun List<Offered>.withOthers(limit: Int): List<Offered> {
+        val first = take(limit)
+        val most = first.groupBy { it.name }.maxByOrNull { it.value.size } ?: return first
+        val others = filter { it.name != most.key }.take(limit / 4)
+        val missing = others - first.toSet()
+        return first - most.value.takeLast(missing.size).toSet() + missing
     }
 
     private suspend fun offered(): List<Offered> {
@@ -86,9 +100,16 @@ class GatewayTools(
                     tool.needsItem -> access.read && access.change
                     else -> access.change
                 }
-            }.map { Offered(app, manifest, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
+            }.map { Offered(app, manifest, name, it, AgentTool("$name/${it.name}", visibleText(app.name), manifest.forModel(it), it.inputSchema, !it.readOnly)) }
         }
     }
+
+    /**
+     * An app's own text starts with who wrote it, and stays on one line so that it can't look like a part of the prompt.
+     * The platform's tools go without that, as in the measurements. Their words are ours.
+     */
+    private fun Manifest.forModel(tool: Tool) =
+        (if (tool.provider == ToolProvider.APP) describe(tool) else tool.description).replace(BREAKS, " ").trim()
 
     override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
         val offered = offered()
@@ -105,8 +126,8 @@ class GatewayTools(
                     is ToolOutcome.Completed -> when {
                         // An app's own changing tool can finish without changing anything. That must not look saved.
                         changes -> Ran.Refused("Nothing was changed.")
-                        outcome.found == null -> Ran.Done(outcome.result)
-                        else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation)
+                        outcome.found == null -> Ran.Done(outcome.result).also { gave(used.app.appId) }
+                        else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation).also { gave(used.app.appId) }
                     }
                 }
             }
@@ -196,6 +217,7 @@ class GatewayTools(
             val similar = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().closeTo(call.values, used.tool.inputSchema)
                 .filterNot { it.onAnotherDay(call, used, situation) }
             if (similar.isEmpty()) return null
+            gave(used.app.appId)
             Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
@@ -225,6 +247,7 @@ class GatewayTools(
                 words.isNotEmpty() && said.containsAll(words) && words.none { it in written }
             }
             if (named.isEmpty()) continue
+            gave(find.app.appId)
             return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(named.take(5)))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
@@ -246,6 +269,7 @@ class GatewayTools(
             val kind = (all as? ToolOutcome.Completed)?.found ?: continue
             val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty(), find.about())
             if (close.isEmpty()) continue
+            gave(find.app.appId)
             return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(close))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
@@ -297,6 +321,7 @@ class GatewayTools(
     private suspend fun savedNow(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange, receipt: Receipt): Ran {
             show(requestId, gateway.savedBy(requestId))
             val mayRead = gateway.assistantAccess(used.app.appId).read
+            if (mayRead) gave(used.app.appId)
             val items = if (!mayRead) emptyList() else receipt.changes.map { saved ->
                 val now = saved.after
                 if (now == null) JsonObject(mapOf("deleted" to (saved.before?.data ?: JsonObject(emptyMap()))))
@@ -314,7 +339,7 @@ class GatewayTools(
         val undone = gateway.undoLastRequest(during = requestId)
         val words = try {
             showUndone(undone)
-            undone.map { it to gateway.assistantAccess(it.appId).read }
+            undone.map { it to gateway.assistantAccess(it.appId).read }.onEach { (changes, mayRead) -> if (mayRead) gave(changes.appId) }
                 .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
         } catch (_: Exception) {
             "Taken back."
@@ -333,6 +358,7 @@ class GatewayTools(
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        private val BREAKS = Regex("""[\s\p{Z}\p{Cc}]+""")
         /** The app part of the assistant's own tools. No app gets this name. */
         private const val OWN = "assistant"
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */

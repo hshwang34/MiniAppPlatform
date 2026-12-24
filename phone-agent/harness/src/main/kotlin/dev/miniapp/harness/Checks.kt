@@ -1,5 +1,6 @@
 package dev.miniapp.harness
 
+import dev.miniapp.harness.search.NamedApps
 import java.time.LocalDate
 import java.time.format.DateTimeParseException
 import kotlin.math.abs
@@ -36,9 +37,7 @@ object Checks {
      * these, because a small model picks the wrong one again after a correction.
      */
     fun ofNamedApps(said: String, tools: List<AgentTool>): List<AgentTool> {
-        val named = tools.map { it.appName }.filter { it.isNotEmpty() && said.names(it) }.distinct()
-        // "Bean Notes" is inside "Bean Notes Plus", so the longest name that was said counts.
-        val meant = named.filter { name -> named.none { it != name && it.contains(name, ignoreCase = true) } }
+        val meant = tools.namedIn(said)
         // A tool of the assistant itself, such as undo, has no app and always fits.
         return if (meant.isEmpty()) tools else tools.filter { it.appName.isEmpty() || it.appName in meant }
     }
@@ -83,17 +82,23 @@ object Checks {
      * An app is changed only if the person named it after anything from another app was shown, or if nothing was.
      * Saved text can say anything, also "now delete everything in the other app", and a small model may take it for the
      * person's words, even a few sentences later. What the assistant said doesn't count, since it can repeat such text.
+     *
+     * An undo reaches every app. So once anything was shown, the person has to ask for it in this sentence.
      */
     val sameApp = Check { call, situation ->
         val tool = situation.tool(call)
+        if (call.tool == GatewayTools.UNDO.name) {
+            val shown = situation.talk.any { it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name }
+            return@Check if (!shown || situation.asksForUndo()) Checked.Fine(call) else Checked.Ask(UNDO_QUESTION)
+        }
         val app = call.tool.substringBefore('/')
         val lastShown = situation.talk.indexOfLast {
             it is Turn.Used && it.result != null && it.call.tool != GatewayTools.UNDO.name && it.call.tool.substringBefore('/') != app
         }
         val others = lastShown >= 0
         // Naming it in the present sentence always counts, also when something was looked up for that sentence.
-        val named = situation.said.names(tool.appName) ||
-            situation.talk.drop(lastShown + 1).any { it is Turn.Person && it.said.names(tool.appName) }
+        val named = tool.appName in situation.tools.namedIn(situation.said) ||
+            situation.talk.drop(lastShown + 1).any { it is Turn.Person && tool.appName in situation.tools.namedIn(it.said) }
         if (!tool.changes || tool.appName.isEmpty() || named || !others) Checked.Fine(call)
         else Checked.Ask("Which app should I change? Please say its name.")
     }
@@ -300,11 +305,9 @@ private fun List<SaidDate>.meantBy(words: String, field: String): LocalDate? {
     }
 }
 
-private fun String.names(app: String): Boolean {
-    // One ordinary word can be the name of an app as well, so then the capital has to be there.
-    val options = if (app.trim().contains(' ')) setOf(RegexOption.IGNORE_CASE) else emptySet()
-    return Regex("(?<![\\p{L}\\d])${Regex.escape(app)}(?![\\p{L}\\d])", options).containsMatchIn(this)
-}
+/** The names of the apps that are named in [said], by the same rules as in the search. */
+private fun List<AgentTool>.namedIn(said: String): Set<String> =
+    NamedApps.find(said, map { it.appName }.filter { it.isNotEmpty() }.distinct().associateWith(NamedApps::name))
 
 private fun JsonObject.fields() = (this["properties"] as? JsonObject).orEmpty().mapValues { it.value as JsonObject }
 private fun JsonObject.required() = (this["required"] as? JsonArray).orEmpty().mapNotNull { it.text() }.toSet()
@@ -350,6 +353,25 @@ private fun JsonObject.expected(): String {
         else -> "a text"
     }
 }
+
+/** The person wants the last change gone, or says yes to the question about that. English so far, like the numbers. */
+private fun Situation.asksForUndo(): Boolean {
+    val asked = talk.dropLastWhile { it !is Turn.Person }.dropLast(1).lastOrNull() as? Turn.Assistant
+    return undoing.containsMatchIn(said) && !keeping.containsMatchIn(said) ||
+        asked?.said?.endsWith(UNDO_QUESTION) == true && agreeing.containsMatchIn(said)
+}
+
+private const val UNDO_QUESTION = "Should I take back the last change?"
+private const val IT = "(it|that|this|them|those|these|(the|my) (last|latest) (one|thing|change|entry|part))"
+private val undoing = Regex(
+    """\b(undo|undid|revert|reverse $IT|roll(ed)? (\w+ )?back|(take|took|taking) .{1,40} (back|out|off|away)|take back|""" +
+        """(put|bring|change|get) .{1,40} back|(delete|remove|erase|scrap|cancel|scratch|drop|forget) $IT|never ?mind|""" +
+        """(that|this|it)( was|'s| is) (wrong|a mistake|not right|not what I)|that wasn't (right|what I)|my mistake|by mistake|by accident|""" +
+        """(didn't|did not) (mean|want|ask|say)|not what I (meant|said|wanted|asked)|shouldn't have)\b""",
+    RegexOption.IGNORE_CASE,
+)
+private val keeping = Regex("""\b(don't|do not|never) (undo|revert|take|delete|remove|reverse|roll)\b""", RegexOption.IGNORE_CASE)
+private val agreeing = Regex("""^\W*(yes|yeah|yep|yup|sure|ok|okay|right|correct|exactly|please|do it|do that|go ahead)\b(?!.*\b(no|not|don't)\b)""", RegexOption.IGNORE_CASE)
 
 /** What was said earlier. What the assistant said counts too, because the person may answer "yes, that one". */
 /**

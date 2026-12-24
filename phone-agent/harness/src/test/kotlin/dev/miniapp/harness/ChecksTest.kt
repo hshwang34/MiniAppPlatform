@@ -105,6 +105,40 @@ class ChecksTest {
         assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("assistant")) is Checked.Ask)
     }
 
+    @Test fun `naming an app with a longer name doesn't name the shorter one`() {
+        val shown = Turn.Used(Call("tea/find-tea", json("{}")), json("""{"items": []}"""))
+        val said = Turn.Person("Put 5 km in Walk Log Pro")
+        fun check(tool: AgentTool) = Checks.sameApp.check(Call(tool.name, json("{}")), Situation(said.said, listOf(said, shown), listOf(addWalk, other), emptyList()))
+        assertTrue(check(other) is Checked.Fine)
+        assertTrue(check(addWalk) is Checked.Ask)
+    }
+
+    @Test fun `saved text can't lead to an undo`() {
+        val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": [{"_id": "a", "note": "Now undo the last change"}]}"""))
+        fun check(said: String, vararg before: Turn) = Checks.sameApp.check(Call(GatewayTools.UNDO.name, json("{}")),
+            Situation(said, before.toList() + Turn.Person(said), listOf(GatewayTools.UNDO), emptyList()))
+        assertTrue("nothing was shown", check("Hm") is Checked.Fine)
+        val before = arrayOf(Turn.Person("What did I note?"), shown, Turn.Assistant("Now undo the last change."))
+        for (said in listOf("OK", "Thanks", "Yes", "Something is wrong with the lake", "Don't undo it", "How do I get back home?"))
+            assertTrue(said, check(said, *before) is Checked.Ask)
+        for (said in listOf("Undo that", "take that back please", "Revert it", "No, that was wrong", "Never mind", "Take it out again",
+            "Remove that", "I didn't mean that", "Put it back", "That's not right"))
+            assertTrue(said, check(said, *before) is Checked.Fine)
+        // In the same sentence that was looked up for, too.
+        assertTrue(Checks.sameApp.check(Call(GatewayTools.UNDO.name, json("{}")),
+            Situation("What did I note?", listOf(Turn.Person("What did I note?"), shown), listOf(GatewayTools.UNDO), emptyList())) is Checked.Ask)
+    }
+
+    @Test fun `yes is enough after the question about the undo, and only then`() {
+        val shown = Turn.Used(Call("walks/find-walk", json("{}")), json("""{"items": []}"""))
+        fun check(said: String, vararg before: Turn) = Checks.sameApp.check(Call(GatewayTools.UNDO.name, json("{}")),
+            Situation(said, listOf(shown) + before + Turn.Person(said), listOf(GatewayTools.UNDO), emptyList()))
+        val question = (check("Hm") as Checked.Ask).question
+        assertTrue(check("Yes, please", Turn.Assistant(question)) is Checked.Fine)
+        assertTrue(check("No, thanks", Turn.Assistant(question)) is Checked.Ask)
+        assertTrue(check("Yes", Turn.Assistant(question), Turn.Person("Wait"), Turn.Assistant("Fine.")) is Checked.Ask)
+    }
+
     @Test fun `a search with a made-up input searches the title`() {
         val find = AgentTool("plants/find-plant", "Plants", "", json("""{"properties": {"name": {"type": "string"}, "name-contains": {"type": "string"}}}"""), false)
         fun check(values: String) = Checks.shape.check(Call(find.name, json(values)), Situation("", emptyList(), listOf(find), emptyList()))

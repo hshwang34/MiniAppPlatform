@@ -125,6 +125,9 @@ def test_a_named_app_narrows_the_search():
     assert named_apps("open Pulse, then Sip  Count", names) == {"pulse", "sip"}
     assert named_apps("the Pulses app", names) == set()  # whole words only
     assert named_apps("I had two glasses of juice", names) == set()
+    greedy = {"add": "Add a", "went": "I went", "i": "I", "day": "My Day"}
+    assert named_apps("Add a tea. I went out on my day off", greedy) == set()  # everyday words
+    assert named_apps("Put a tea in My Day", greedy) == {"day"}
 
 
 if __name__ == "__main__":
