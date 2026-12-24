@@ -59,6 +59,12 @@ test('an icon is called by name, and the gallery shows every part without a mist
   const limits = (await house()).limits, pots = '<div class="tile x-pot"></div><div class="tile x-jar"></div><button class="main x-go"></button><p class="x-a"></p><p class="x-b"></p><p class="x-c"></p>';
   assert.deepEqual(mistakes({ screens: screen(pots), css: '.x-pot{border-radius:12px}.x-jar{gap:0}.x-go{min-height:64px}.x-a{gap:1px}.x-b{gap:1px}.x-c{gap:1px}', look: OWN, limits }), [], 'a part can be changed with a class of its own, besides three free objects');
   assert.match(mistakes({ screens: screen(pots), css: '.tile{border-radius:12px}', look: OWN, limits })[0]!, /can't restyle/);
+  // One thing the app draws is one object, however many pieces it is made of.
+  const pot = '<div class="x-pot"><i class="x-rim"></i><i class="x-soil"></i><i class="x-water"></i><svg class="x-leaf"><path class="x-stem"/></svg><span class="label">Fern</span></div>';
+  const made = (names: string[]) => names.map((n) => `.x-${n}{gap:1px}`).join('');
+  assert.deepEqual(mistakes({ screens: screen(`${pot}<p class="x-shelf"></p><p class="x-sun"></p>`), css: made(['pot', 'rim', 'soil', 'water', 'leaf', 'stem', 'shelf', 'sun']), look: OWN, limits }), [], 'pieces inside an object belong to it');
+  assert.match(mistakes({ screens: screen(`${pot}<p class="x-shelf"></p><p class="x-sun"></p><i class="x-rim"></i><p class="x-moon"></p>`), css: made(['pot', 'rim', 'shelf', 'sun', 'moon']), look: OWN, limits })[0]!, /5 objects.*x-rim/, 'a piece that also stands alone is an object');
+  assert.match(mistakes({ screens: screen(`<div class="x-all">${'abcdefghijkl'.split('').map((n) => `<i class="x-${n}"></i>`).join('')}</div>`), css: made(['all', ...'abcdefghijkl'.split('')]), look: OWN, limits })[0]!, /13 class names of its own.*At most 12/, 'one wrapper around everything is no way around it');
   const page = await gallery();
   assert.ok(!/data-icon="|<figure data-draw="[a-z]+"[^>]*><\/figure>/.test(page), 'every icon and instrument in it is drawn');
   const body = page.slice(page.indexOf('</style>'));

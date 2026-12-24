@@ -124,7 +124,8 @@ test('a saved conversation goes on, also with a model from another service', asy
   assert.ok(!saved.includes('secret'));
   const again = new MockupChat({ ai, model: 'one/m', instructions: 'Newer rules.', saved });
   assert.equal(again.spentUsd, chat.spentUsd);
-  assert.deepEqual(again.versions, chat.versions);
+  assert.deepEqual(again.versions, chat.versions.map(({ sharp: _, ...kept }) => kept), 'all but the sharp pictures, which are only for showing');
+  assert.deepEqual([chat.versions[0]!.sharp?.length, chat.versions[0]!.parts?.length], [chat.versions[0]!.screens.length, chat.versions[0]!.screens.length]);
   let sent = '';
   two.setResponses([(context) => { sent = JSON.stringify(context.messages); return edit('v1'); }]);
   again.use('two/m');

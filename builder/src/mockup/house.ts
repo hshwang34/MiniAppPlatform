@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** What a drawing of its own may add to the house style, and the smallest text. Read from DESIGN.md. */
-export interface Limits { ownObjects: number; changedParts: number; ownCss: number; ownColors: number; smallestText: number; accentsOnScreen: number }
+export interface Limits { ownObjects: number; ownNames: number; changedParts: number; ownCss: number; ownColors: number; smallestText: number; accentsOnScreen: number }
 export interface House { values: string; limits: Limits; rules: string }
 
 let read: Promise<House> | undefined;

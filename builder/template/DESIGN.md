@@ -57,7 +57,7 @@ and dots, a great deal of empty space, one large thing per screen, and one small
 ## Limits
 
 ```json
-{ "ownObjects": 3, "changedParts": 4, "ownCss": 2000, "ownColors": 2, "smallestText": 13, "accentsOnScreen": 3 }
+{ "ownObjects": 3, "ownNames": 12, "changedParts": 4, "ownCss": 2000, "ownColors": 2, "smallestText": 13, "accentsOnScreen": 3 }
 ```
 
 ## Rules
