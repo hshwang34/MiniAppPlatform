@@ -25,7 +25,7 @@ class ShortToolsTest {
         val plain = tool(find, "Which walks were at the lake?")
         assertEquals(setOf("place-contains", "km", "day"), fields(plain).keys)
         assertEquals("Walks: Finds saved Walk items.", plain.getValue("description").jsonPrimitive.content)
-        assertTrue(fields(tool(find, "Which walks were over 5 km?")).keys.containsAll(listOf("km-min", "km-max")))
+        assertEquals(setOf("place-contains", "km", "day"), fields(tool(find, "Which walks were over 5 km?")).keys)
         assertTrue(fields(tool(find, "My three longest walks")).keys.containsAll(listOf("_sort", "_order", "_limit")))
         assertTrue("day-from" in fields(tool(find, "Walks last week", "a fact")))
     }

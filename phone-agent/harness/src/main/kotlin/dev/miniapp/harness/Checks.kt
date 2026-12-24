@@ -237,7 +237,7 @@ object Checks {
     val named: List<Pair<String, Check>> = listOf(
         "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
         "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
-        "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber,
+        "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber, "compared" to Compared,
     )
     val all: List<Check> = named.map { it.second }
 }

@@ -134,7 +134,8 @@ object Prompts {
             if (!isSearch) name != "_remove" || emptied.containsMatchIn(said) else when {
                 name == "_cursor" || "$name-contains" in fields -> false
                 name in ORDER -> ordered.containsMatchIn(said)
-                name.endsWith("-min") || name.endsWith("-max") -> compared.containsMatchIn(said)
+                // Code reads "over 5" itself. See [Compared].
+                name.endsWith("-min") || name.endsWith("-max") -> false
                 name.endsWith("-from") || name.endsWith("-to") -> namesDays
                 else -> true
             }
@@ -168,7 +169,6 @@ object Prompts {
     private val ordered = Regex("""\b(\p{L}{3,}est|last|first|next|previous|recent(ly)?|most|least|top|bottom|sort(ed)?|order(ed)?|highest|lowest)\b""", RegexOption.IGNORE_CASE)
     /** "Clear the note", "it has no maker anymore". */
     private val emptied = Regex("""\b(clear|empty|erase|remove|delete|drop|unset|without|no|none|not|nothing|anymore|take .{1,40} (off|out))\b""", RegexOption.IGNORE_CASE)
-    private val compared = Regex("""\b(more|less|fewer|over|under|above|below|at (least|most)|between|than|up to|from|minimum|maximum|or (more|less|longer|higher))\b""", RegexOption.IGNORE_CASE)
 }
 
 /** The marks of a call or of the thinking get another first sign, so that the model sees only words. */
