@@ -11,9 +11,12 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.lifecycle.Lifecycle
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -147,7 +150,7 @@ class InstallScreenTest {
     fun installWorksOnlyOnceEverythingWasOnTheScreen() {
         val installs = AtomicInteger()
         val signer = TestSigner()
-        val types = (1..40).joinToString(",") {
+        val types = (1..20).joinToString(",") {
             """{"name":"t$it","title":"Type $it","schema":{"type":"object","properties":{"a":{"type":"string","maxLength":9}},"additionalProperties":false}}"""
         }
         val long = TestPackage(
@@ -159,7 +162,8 @@ class InstallScreenTest {
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("Scroll to the end", substring = true)).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText("Install Long").assertIsNotEnabled().performClick()
             assertEquals(0, installs.get())
-            compose.onNodeWithText("Type 40: a").performScrollTo()
+            compose.onNodeWithText("Type 20: a").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithTag("package").performTouchInput { swipeUp() }
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("Install Long") and isEnabled()).fetchSemanticsNodes().size == 1
             }

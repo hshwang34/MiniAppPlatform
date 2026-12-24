@@ -9,6 +9,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.webkit.WebView
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -141,6 +142,7 @@ class ScreenTest {
         fun pictures() = kept.list().orEmpty().filter { it != "draft" }
         launch()
         click("Quick Log")
+        waitForButton("Back")
         withTimeout(TIMEOUT) { while ("Save" !in pageText()) delay(100) }
         assertEquals(emptyList<String>(), pictures())
         click("Back")
@@ -813,7 +815,16 @@ class ScreenTest {
             compose.onAllNodesWithText(text).size() > 0
         }
     } catch (e: ComposeTimeoutException) {
-        throw AssertionError("\"$text\" never came. On the screen: ${onScreen(scroll)}", e)
+        throw AssertionError("\"$text\" never came. ${keyboard()}. On the screen: ${onScreen(scroll)}", e)
+    }
+
+    private fun keyboard(): String {
+        var words = "No activity"
+        scenario?.onActivity {
+            val height = it.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom
+            words = "Keyboard $height px high, window ${if (it.hasWindowFocus()) "has" else "without"} focus"
+        }
+        return words
     }
 
     /** Every text there is, for the message of a test that fails. */
