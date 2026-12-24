@@ -36,8 +36,8 @@ class GatewayToolsTest {
         gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest(id, name)).build(signer).inputStream()))
             .also { gateway.setAssistantAccess(it.appId, access) }
 
-    private fun manifest(id: String, name: String) = """{"formatVersion": 1, "id": "$id", "name": "$name", "version": "1.0",
-        "versionCode": 1, "access": [{"capability": "records", "reason": "Saves walks."}], "tools": [],
+    private fun manifest(id: String, name: String, code: Int = 1) = """{"formatVersion": 1, "id": "$id", "name": "$name", "version": "1.0",
+        "versionCode": $code, "access": [{"capability": "records", "reason": "Saves walks."}], "tools": [],
         "dataTypes": [{"name": "walk", "title": "Walk", "schema": {"type": "object", "properties":
         {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}}]}"""
 
@@ -165,5 +165,10 @@ class GatewayToolsTest {
         install(id = "com.other.walks", name = "Other walks")
         assertEquals(setOf("Walks"), tools.all().filter { it.name.startsWith("walks/") }.map { it.appName }.toSet())
         assertEquals(setOf("Other walks"), tools.all().filter { it.name.startsWith("walks-2/") }.map { it.appName }.toSet())
+        // An update makes the first one the newest. Its name stays.
+        clock.advance(1_000)
+        gateway.install(PackageReader(listOf(signer.publicKey)).read(
+            TestPackage(manifest("dev.miniapp.walks", "Walks", code = 2)).build(signer).inputStream()))
+        assertEquals(setOf("Walks"), tools.all().filter { it.name.startsWith("walks/") }.map { it.appName }.toSet())
     }
 }

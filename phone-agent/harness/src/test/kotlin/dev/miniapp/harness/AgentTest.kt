@@ -32,7 +32,7 @@ class AgentTest {
     @Test fun `a change ends the request without the model's words`() = runTest {
         val outcome = agent(ModelReply("Saved it in Notes!", listOf(add("km" to "5")))).answer("Walked 5 km")
         assertEquals(Ending.CHANGED, outcome.ending)
-        assertEquals("", outcome.text)
+        assertEquals("Saved.", outcome.text)
         assertEquals(1, outcome.rounds)
     }
 
@@ -71,6 +71,29 @@ class AgentTest {
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals(2, ran.size)
         assertTrue(requests[1].talk.last() is Turn.Used)
+    }
+
+    @Test fun `what was saved is reported, even when the rest goes wrong`() = runTest {
+        val search = Call("walks/find-walk", json("{}"))
+        // Saved and searched, then a wrong call. There is no second try.
+        val outcome = agent(ModelReply("", listOf(add("km" to "5"), search)), ModelReply("", listOf(add("km" to "9")))).answer("Walked 5 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
+        assertEquals(listOf(add("km" to "5"), search), ran)
+    }
+
+    @Test fun `a refused call after a saved one is not tried again`() = runTest {
+        val agent = Agent(
+            model = { requests += it; ModelReply("", listOf(add("km" to "5"), add("km" to "6"))) },
+            finder = { _, _ -> listOf(addWalk) },
+            runner = { _, call -> ran += call; if (ran.size == 1) Ran.Done(json("{}"), words = "Added 5.") else Ran.Refused("Full.") },
+            dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+        )
+        val outcome = agent.answer("Walked 5 km and 6 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals("Added 5. Something else you asked for didn't work.", outcome.text)
+        assertEquals(listOf("Full."), outcome.refusals)
+        assertEquals(1, requests.size)
     }
 
     @Test fun `it stops when the model asks for the same search again`() = runTest {

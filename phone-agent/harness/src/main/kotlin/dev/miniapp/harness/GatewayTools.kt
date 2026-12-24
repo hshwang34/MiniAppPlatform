@@ -12,6 +12,8 @@ import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -32,6 +34,10 @@ class GatewayTools(
     private val mayChange: () -> Boolean,
     private val show: suspend (requestId: String, changes: List<SavedChanges>) -> Unit,
 ) : ToolRunner {
+    /** The short name of each app, by its id. Once given it stays, so a call can't reach another app after an update. */
+    private val names = LinkedHashMap<String, String>()
+    private val naming = Mutex()
+
     private class Offered(val app: InstalledApp, val name: String, val tool: Tool, val agentTool: AgentTool)
 
     /** All that the assistant may use now, for the search. */
@@ -47,11 +53,16 @@ class GatewayTools(
     }
 
     private suspend fun offered(): List<Offered> {
-        val taken = mutableSetOf<String>()
-        // The oldest app keeps the plain name, so that a later one can't take its place.
-        return gateway.apps().sortedWith(compareBy({ it.installedAt }, { it.appId })).flatMap { app ->
-            val short = app.packageId.substringAfterLast('.')
-            val name = generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { taken.add(it) }
+        val apps = gateway.apps()
+        val named = naming.withLock {
+            for (app in apps.sortedWith(compareBy({ it.installedAt }, { it.appId }))) names.getOrPut(app.appId) {
+                val short = app.packageId.substringAfterLast('.')
+                generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { it !in names.values }
+            }
+            names.toMap()
+        }
+        return apps.flatMap { app ->
+            val name = named.getValue(app.appId)
             val access = gateway.assistantAccess(app.appId)
             Manifest.parse(app.manifestText).offeredTools.filter { tool ->
                 when {

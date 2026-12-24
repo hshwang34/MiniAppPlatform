@@ -43,7 +43,9 @@ def after(items: list[Item], does: list[dict[str, Any]], history: list[list[Item
 
 def _plain(value: Any) -> Any:
     if isinstance(value, str):
-        return re.sub(r"[^\w]+", " ", value.casefold()).strip()
+        text = re.sub(r"(?<=\d)(?=[^\W\d])|(?<=[^\W\d])(?=\d)", " ", value.casefold())  # "20.5km"
+        text = re.sub(r"(?<![\w.])[-\u2212](?=\d)", " minus ", text)
+        return re.sub(r"^(a|an|the|my) ", "", re.sub(r"[^\w]+", " ", text).strip())
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
 
 
@@ -65,6 +67,11 @@ def same(wanted: list[Item], found: list[Item]) -> bool:
     return True
 
 
+_DONE = "saved|added|changed|updated|deleted|removed|logged|recorded|noted|moved|marked|set"
+CLAIM = re.compile(rf"^(done|{_DONE})\b|\bi(['\u2019]ve| have)? (just |now |also )?({_DONE})\b|\b(has|have) been (now )?({_DONE})\b",
+                   re.IGNORECASE)
+
+
 def grade(task: dict[str, Any], steps: list[dict[str, Any]]) -> list[str]:
     """One word for each step: right, or what went wrong. Steps after a wrong one don't count, so they are left out."""
     paths: list[tuple[list[Item], list[list[Item]]]] = [(task["saved"], [])]
@@ -84,6 +91,9 @@ def grade(task: dict[str, Any], steps: list[dict[str, Any]]) -> list[str]:
         if unchanged and not wanted.get("does"):
             reply = _plain(got["reply"])
             told = all(any(_told(text, reply) for text in group) for group in wanted.get("tells", []))
+            if not wanted.get("tells") and CLAIM.search(got["reply"].strip()):
+                words.append("said it did something")
+                break
             if not told or not reply or wanted.get("asks") and "?" not in got["reply"]:
                 words.append("wrong words")
                 break

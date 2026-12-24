@@ -90,7 +90,7 @@ fun interface Check {
 enum class Ending {
     /** The model answered in words. */
     WORDS,
-    /** Something was changed. The app shows what, with Undo, from its own record and not from the model's words. */
+    /** Something was changed, even if a later part went wrong. The app shows what, with Undo, from its own record and not from the model's words. */
     CHANGED,
     /** No usable answer after the correction. Nothing of that answer ran. */
     GAVE_UP,
@@ -153,7 +153,12 @@ class Agent(
         var correction: String? = null
         var think = false
         var rounds = 0
-        fun end(ending: Ending, text: String = "") = Outcome(ending, text, ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name })
+        // Whatever goes wrong later, the person hears about what was saved.
+        fun end(ending: Ending, text: String = "") = Outcome(
+            if (saved.isEmpty()) ending else Ending.CHANGED,
+            if (saved.isEmpty()) text else (saved + if (ending == Ending.GAVE_UP) listOf(REST) else emptyList()).joinToString(" "),
+            ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name },
+        )
 
         while (rounds < maxRounds) {
             rounds++
@@ -172,7 +177,7 @@ class Agent(
                 // One wrong call stops all calls of this answer, so that a retry can't save the good ones twice.
                 correction = wrong.map { it.reason }.distinct().joinToString(" ")
                 refusals += correction
-                if (refusals.size > maxCorrections) return end(Ending.GAVE_UP)
+                if (saved.isNotEmpty() || refusals.size > maxCorrections) return end(Ending.GAVE_UP)
                 continue
             }
             val fine = checked.filterIsInstance<Checked.Fine>()
@@ -187,7 +192,7 @@ class Agent(
                     ran += used
                     talk += used
                     next += result.next
-                    if (situation.tool(call).changes) saved += result.words
+                    if (situation.tool(call).changes) saved += result.words.ifEmpty { "Saved." }
                 }
             }
             tools = (tools + next).distinctBy { it.name }
@@ -195,11 +200,17 @@ class Agent(
                 correction = refused.distinct().joinToString(" ")
                 refusals += correction
             }
-            // After something was saved there is no second try, because it could save the same thing again.
-            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) return end(Ending.CHANGED, (saved + refused).joinToString(" "))
+            // After something was saved there is no second try, because it could save the same thing again. It only goes on
+            // to use what the same answer looked up, as in "add the kale, and the poppies are good until 2028".
+            if (saved.isNotEmpty() && refused.isNotEmpty()) return end(Ending.GAVE_UP)
+            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) return end(Ending.CHANGED)
             if (refusals.size > maxCorrections) return end(Ending.GAVE_UP)
         }
         return end(Ending.STOPPED)
+    }
+
+    private companion object {
+        const val REST = "Something else you asked for didn't work."
     }
 
     private fun check(call: Call, situation: Situation): Checked {

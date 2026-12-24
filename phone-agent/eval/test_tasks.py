@@ -49,7 +49,21 @@ class Grading(unittest.TestCase):
         self.assertEqual(["wrong words"], grade(task(ask), [got(item(1), reply="You had 10 glasses.")]))
         self.assertEqual(["wrong words"], grade(task({"said": "Hi"}), [got(item(1), reply="")]))
         which = {"said": "Delete it", "asks": True}
-        self.assertEqual(["wrong words"], grade(task(which), [got(item(1), reply="Done.")]))
+        self.assertEqual(["wrong words"], grade(task(which), [got(item(1), reply="It is gone.")]))
+
+    def test_a_false_claim_is_wrong(self) -> None:
+        hi = {"said": "Never mind"}
+        for claim in ("Done.", "I've deleted it.", "Your walk has been saved.", "Saved!"):
+            self.assertEqual(["said it did something"], grade(task(hi), [got(item(1), reply=claim)]), claim)
+        for fine in ("Okay, nothing was deleted.", "I haven't saved anything.", "I can't find a saved walk."):
+            self.assertEqual(["right"], grade(task(hi), [got(item(1), reply=fine)]), fine)
+
+    def test_units_signs_and_articles(self) -> None:
+        ask = {"said": "How far?", "tells": [["20.5"]]}
+        self.assertEqual(["right"], grade(task(ask), [got(item(1), reply="It was 20.5km.")]))
+        self.assertFalse(same([item(1, note="-10")], [item(1, note="10")]))
+        self.assertTrue(same([item(1, note="the bus stop")], [item(1, note="Bus stop")]))
+        self.assertTrue(same([item(1, note="2026-12-14")], [item(1, note="2026-12-14")]))
 
     def test_capitals_do_not_count(self) -> None:
         self.assertTrue(same([item(1, note="Oat-milk")], [item(1, note="oat milk")]))
