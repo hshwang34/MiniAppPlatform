@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a mini-app</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<header>
+  <h1>Make a mini-app</h1>
+  <label>Drafts by <select id="draft-model"></select></label>
+  <label>Built by <select id="build-model"></select></label>
+  <span id="spent" title="Your own AI key pays for this"></span>
+  <button id="note-open">Note a problem</button>
+</header>
+<nav class="tabs" aria-label="Part of the page">
+  <button data-tab="chat" aria-pressed="true">Chat</button><button data-tab="app" aria-pressed="false">App</button>
+</nav>
+<main data-tab="chat">
+  <section class="chat" aria-label="Conversation">
+    <div id="talk" tabindex="-1"></div>
+    <form id="composer">
+      <div id="about" hidden></div>
+      <textarea id="message" aria-label="Message" rows="1" maxlength="4000"></textarea>
+      <div class="tools">
+        <label class="photo"><input id="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple><span>Add photos</span></label>
+        <span id="hint"></span>
+        <button id="send">Send</button>
+      </div>
+    </form>
+  </section>
+  <section class="stage" aria-label="The app">
+    <div id="room"><div id="phone"><p id="blank">Your first draft appears here</p></div></div>
+    <div id="under"></div>
+  </section>
+  <aside id="side" aria-label="Versions and looks"></aside>
+</main>
+<dialog id="note">
+  <form method="dialog">
+    <h2>Note a problem</h2>
+    <p id="note-where"></p>
+    <textarea id="note-text" aria-label="What is wrong" rows="6" maxlength="4000"></textarea>
+    <div class="ends"><button value="cancel" formnovalidate>Close</button><button class="main" id="note-save" value="save">Save the note</button></div>
+  </form>
+</dialog>
+<p id="toast" role="status"></p>
+<script type="module" src="page.js"></script>
+</body>
+</html>

@@ -502,7 +502,8 @@ function abilities({ dataTypes, tools }: Manifest) {
   };
 }
 
-function requestText(work: Work, change: boolean): string {
+/** What the coding agent reads first. */
+export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed'>, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;

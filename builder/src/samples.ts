@@ -42,6 +42,12 @@ export function shiftDay(day: string, by: number): string {
   return new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** Moves every date in an item by some days. */
+export function moveDays<T extends Json>(value: T, by: number): T {
+  return JSON.parse(JSON.stringify(value), (_, v: Json) =>
+    (typeof v === 'string' && (isDay(v) || isMoment(v)) ? shiftDay(v.slice(0, 10), by) + v.slice(10) : v)) as T;
+}
+
 /** The smallest item the platform's own Add tool could save. */
 export const leastItem = (schema: ValueSchema): JsonObject =>
   Object.fromEntries((schema.required ?? []).map((name) => [name, sampleValue(schema.properties![name]!)]));

@@ -26,7 +26,7 @@ The last command checks any app folder. Add `--shots <folder>` to keep the scree
 
 ## Shape an app with your own AI key
 
-This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You describe an app, get mockups you can tap through in a browser, and say what to change. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
+This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You describe an app, get blue drafts you can tap through in a browser, and say what to change. When the layout is right, `/wear market` tries on a finished look for free. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
 
 Put a key in `builder/.env`, which git ignores: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. **This costs money:** at most $1 for a conversation, unless you add `--limit`.
 
@@ -35,6 +35,18 @@ npm run mockup -- --model anthropic/claude-opus-5-6
 ```
 
 It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI services. Your key goes only to its own service. Conversations are kept in `.mockups/`, which git ignores too.
+
+### In the browser
+
+This page tries out the whole experience before the phone app has it: chat, drafts you can tap, looks, the real build, and the finished app with its data.
+
+```bash
+npm run simulate
+```
+
+Open the address it prints in Google Chrome. Click **Point at something** to show which part you mean. A message changes whatever is in the phone: a draft in seconds, or the finished app in minutes. **Note a problem** writes to `notes.md` in the conversation's folder under `.mockups/`. Add `-- --continue` to go on with the last conversation. **This costs money:** at most $5 for the drafts of one app, and $5 for each build.
+
+It is a tool for making the product and no part of it. Only this computer can reach it, and a finished app runs under the phone's page rules, as a separate site.
 
 ## Put an app on a phone
 

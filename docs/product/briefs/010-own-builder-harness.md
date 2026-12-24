@@ -42,13 +42,14 @@ flowchart LR
 | **Go back** | Picks any older version | It is exactly as it was. Later versions stay too |
 | **Agree** | Presses Submit | Only now is the app built, from that version |
 
-Five rules behind this:
+Six rules behind this:
 
 1. **Looks and behavior change together.** Every version has two halves: the screens, and a short list of what the app will do, such as "One mood a day". The person agrees to both. That list becomes the plan the finished app is checked against.
-2. **Fast beats perfect.** A round ends as soon as there is something to show. The AI doesn't look at its own drawing and polish it, because the person is about to judge it anyway. A change replaces small pieces of text and doesn't write everything again.
+2. **Fast beats perfect.** A round ends as soon as there is something to show. The AI doesn't look at its own drawing and polish it, because the person is about to judge it anyway. A change sends only what is different, and a draft appears while the rest is still being written. *Proposed goal: something to look at within 10 seconds, every time.*
 3. **Nothing is lost.** Versions never change. If a round fails, what the person said is sent again with the next message.
 4. **Mistakes stay behind the curtain.** A button that leads nowhere, or a screen nobody can reach, goes back to the AI and is never shown.
-5. **Nothing the AI writes runs before Submit.** A mockup can be tapped because *our* small script moves between its screens. The AI only marks a button with the screen it leads to.
+5. **Blue first, then a look** *(Proposed)*. Mockups are blue drafts, so people talk about what goes where and not about colors. When that is right, they try on a finished look. This is instant and free, because no AI is needed.
+6. **Nothing the AI writes runs before Submit.** A mockup can be tapped because *our* small script moves between its screens. The AI only marks a button with the screen it leads to.
 
 ## 2. Why Pi
 
@@ -70,17 +71,29 @@ Five rules behind this:
 | Use a ChatGPT or Claude account login | Refuse it | Anthropic doesn't let other products offer its login without approval, and Pi leaves out the limit on a reply's length for ChatGPT logins |
 | Keep the conversation on Anthropic's side | Turn that off | It lives on the person's computer |
 | Name itself and the computer's system in requests | Send only "miniapp-builder" | It is nobody's business |
-| Run any tool it is given | Give it two of ours, and no files or commands | It can't touch the computer, so it needs no sandbox |
+| Run any tool it is given | Give it three of ours, and no files or commands | It can't touch the computer, so it needs no sandbox |
 
 ## 3. How the mockup conversation works
 
 The code is in [`builder/src/mockup/`](../../../builder/src/mockup) and [`builder/src/ai/`](../../../builder/src/ai).
 
-**Two tools.** `show_mockups` shows one to three new ones. `change_mockup` replaces exact pieces of one version and may add or remove screens. If an old piece isn't there exactly once, nothing changes and the AI hears why. When the AI only needs to ask or explain something, it answers in words.
+**The AI sends small changes, and our code does the rest.** AI models remember nothing between requests. So our code keeps every version, applies each change to it, checks the result, shows it, and can go back. Every version is the one before it and a small change:
+
+| What changes | What the AI sends | What stays |
+|---|---|---|
+| Something on a screen | The part's name and its new content. Every heading, card, list and button has a name | Every other character of the mockup |
+| What the app does | Only the lines that are different, such as "s3". Nothing at all when only the layout changed | All other lines |
+| How things are arranged | Rules to add. Later rules win | Earlier rules |
+
+**Three tools.** `show_mockups` shows one to three new mockups. `change_mockup` makes a new version from an old one. `read_version` gives the AI an older version in full, and the person sees nothing. If a part isn't there exactly once, nothing changes and the AI hears why. When the AI only needs to ask or explain something, it answers in words. [parse5](https://github.com/inikulin/parse5) 8.1.1 (MIT) finds where a part begins and ends. The other choice was to do that ourselves, and HTML has too many special cases for that.
+
+**The platform draws, and the AI arranges** *(Proposed)*. The AI names ready-made parts, such as `card`, `list` or `main`, and writes almost no CSS. [`parts.css`](../../../builder/src/mockup/parts.css) shapes them, [`draft.css`](../../../builder/src/mockup/draft.css) turns them into a blue draft, and [`looks.ts`](../../../builder/src/mockup/looks.ts) holds four looks. If someone asks for something special, such as torn paper edges, the AI writes extra style that is only seen with a look. A build gets the screens and the look, never the blue style. Without a choice it gets the look "Plain".
+
+**A draft is seen while it is written.** The AI writes the drawing first and the text about the app last. Each screen is shown as soon as it is whole, before the full check. This is safe, because the page it is shown in runs and loads nothing from the AI. It becomes a version only after the check, so an early draft can still change or disappear.
 
 **A round** is normally one request and one reply. Our code draws every screen in the locked-down browser. If something is wrong, the reply goes back to the AI, at most four times.
 
-**The conversation only grows.** Earlier messages are never changed, so the service can reuse what it has already read, which costs far less. Going back to an old version is said in a new message: "The person is looking at v2". Only the unfinished end of a failed round is dropped.
+**The conversation grows, and sometimes starts from a clean copy.** Normally earlier messages are never changed, so the service can reuse what it has already read, which costs far less. A long row of small changes is hard for the AI to piece together, though. So after 8 changes *(Proposed)*, or when the person goes back to an older version, the AI gets a new and shorter conversation: everything that was said, the photos, a list of all versions, and the current one in full. The person notices nothing. The unfinished end of a failed round is dropped.
 
 **Other models can take over.** Pi translates the conversation. The new model sees what was said and shown, but not the first model's private reasoning.
 
@@ -119,7 +132,26 @@ On 2026-12-23, three made-up ideas each got a first request, a change to the loo
 
 **How the models compare**, from one idea each. Opus made the most finished designs, and its example amounts added up. Sonnet was quicker and cost about a quarter as much, but it was plain and its amounts didn't add up. Haiku cost almost nothing, but it drew checkboxes that can't be tapped and got some weekdays wrong.
 
-**What this means.** Changes are quick enough. The first mockups are not: 36 to 98 seconds with Opus. *Proposed:* show each mockup as soon as it is finished, instead of all of them at the end.
+**What this means.** Changes are quick enough. The first mockups are not: 36 to 98 seconds with Opus. This trial used the first design of the conversation. Part 3 describes the second one, where the AI writes much less.
+
+**One chat with the second design** *(2026-12-23, shared groceries, Claude Sonnet 5.6, in the browser page below)*:
+
+| Round | Something to see after | Done after | Cost |
+|---|---|---|---|
+| First two drafts | 4.5 s | 21.9 s | $0.034 |
+| Put adding on the first screen | 2.8 s * | 8.5 s | $0.015 |
+| Show this month's spending | 2.6 s * | 7.2 s | $0.009 |
+| Make the buttons bigger | 1.5 s * | 6.5 s | $0.006 |
+| Show a photo of each roommate, after the fix below | 4.3 s | 7.2 s | $0.036 |
+| Split a purchase between two people | Answered in words: it already can | 1.5 s | $0.005 |
+
+\* Too early: the page showed the old drawing under the new name, because the AI wrote its description before the change. That is fixed. Only one change was measured after it.
+
+This is one chat about one idea. It shows that changes can be done in under 10 seconds, not that they always are.
+
+The draft was then built on Pi with Claude Opus 5.6: it passed every check after 274 seconds, for $0.85. "Put this month's spending above who owes whom" changed the finished app in 94 seconds, for $0.15, while the drafts above were still being changed.
+
+**Still open:** a change to the finished app doesn't reach the drafts. Someone who then builds from a draft may lose that change.
 
 ## 5. The full build
 
@@ -152,7 +184,9 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 |---|---|---|
 | 1 | Pi, several keys, and one money limit for all | **Done**, with prepared replies |
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
-| 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude.** OpenAI and Google need a key |
+| 2b | Small changes on top of each version, blue drafts and looks, early drafts, clean copies | **Done**, and tried in one real chat |
+| 2c | A page in the browser with the whole experience, so the owner can judge it before the phone app changes | **Done**. The owner's criticism comes next |
+| 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude**. OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
 | 5 | The full build on Pi, for people without a Claude key | **Done**, and tried with Claude. OpenAI and Google need a key |
 | 6 | The comparison, then a decision about the SDK | Started with one app. More need an approved amount |
@@ -175,10 +209,20 @@ It needs a key in `builder/.env`: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMI
 npm run mockup -- --model anthropic/claude-opus-5-6
 ```
 
+Or try everything in Chrome, with the real build and the finished app. The limits there are higher: $5 for the drafts of one app, and $5 for each build.
+
+```bash
+npm run simulate
+```
+
 ## Acceptance criteria
 Checked with prepared replies, not real AI:
 - [x] A reaction changes the version the person is looking at, and older versions stay as they were.
-- [x] The AI sees the whole conversation, and nothing sent earlier changes.
+- [x] A change sends only what is different, and everything else stays the same to the letter.
+- [x] A draft is seen before the round ends, and what is kept is what was shown.
+- [x] The AI knows everything that was said, also after a clean copy, and between copies nothing sent earlier changes.
+- [x] Trying on a look needs no AI, and the build gets that look and never the blue draft.
+- [x] All looks have enough contrast, by day and by night.
 - [x] A normal round is one request.
 - [x] A mockup with code, web addresses, a dead button or an unreachable screen is never shown.
 - [x] A mockup can be tapped through, and code or web addresses in it do nothing even without that check.
@@ -192,6 +236,7 @@ Checked with prepared replies, not real AI:
 - [x] The full build works in the message format of each service.
 
 With real AI:
+- [ ] There is something to look at within 10 seconds in most rounds *(Proposed target)*.
 - [x] Most changes appear in under 30 seconds *(Proposed target)*. In the trial, 10 of 11 were answered in time, and the slowest took 35 seconds.
 - [ ] The owner gets from an idea to "yes, that one" with each of the three services.
 - [ ] The finished app looks and behaves like the mockup that was submitted. *One app does, in the lead's judgment. The owner hasn't judged it yet.*
@@ -228,7 +273,7 @@ About the full build, not urgent until step 5:
 6. **Who writes the test requests for the assistant?** Part 7 explains what they are for. Options: A (the same AI, before it writes the tools), B (the same AI, together with the tools), C (a second, cheaper model that sees only the plan and the tools). **Recommendation:** A, then compare it once with C to see how much A flatters us.
    → *Answer:*
 
-Three earlier choices are settled by using Pi or by the mockup conversation: the whole history is kept, the conversation and versions are saved after each round, and changes are exact replacements.
+Three earlier choices are settled by using Pi or by the mockup conversation: the whole history is kept, the conversation and versions are saved after each round, and changes replace whole named parts.
 
 ## 7. Teaching the assistant
 
