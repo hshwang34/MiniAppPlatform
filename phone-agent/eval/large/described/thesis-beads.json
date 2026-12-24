@@ -1,0 +1,504 @@
+{
+ "types": {
+  "chapter": {
+   "find": {
+    "does": "Looks up chapters with their status, word count and word goal.",
+    "when": "For when you wonder how far a chapter is, what is still unfinished, or how long the text has grown.",
+    "not_for": "Not for the picture of beads, or your supervisor's remarks.",
+    "tags": [
+     "chapter progress",
+     "word count",
+     "status",
+     "how far",
+     "which chapters",
+     "unfinished",
+     "goal",
+     "show chapter",
+     "total words"
+    ]
+   },
+   "add": {
+    "does": "Adds a new chapter with its status and word goal.",
+    "when": "For when your outline has gained a part, or you begin planning a chapter not tracked yet.",
+    "not_for": "Not for adding words you wrote to an existing chapter.",
+    "tags": [
+     "new chapter",
+     "add section",
+     "create chapter",
+     "outline",
+     "set goal",
+     "another part",
+     "plan chapter",
+     "start chapter"
+    ]
+   },
+   "change": {
+    "does": "Changes the name, status, word count or goal of a chapter.",
+    "when": "For when a chapter has moved to another stage, been renamed, or needs a different target or corrected count.",
+    "not_for": "Not for logging freshly written words, or keeping a cut passage.",
+    "tags": [
+     "mark as done",
+     "now a draft",
+     "revised",
+     "rename chapter",
+     "change goal",
+     "fix count",
+     "update status",
+     "finished chapter"
+    ]
+   },
+   "delete": {
+    "does": "Removes a chapter from the plan.",
+    "when": "For when a chapter has been dropped or merged into another, or was created by mistake.",
+    "not_for": "Not for cutting a passage from a chapter that stays.",
+    "tags": [
+     "delete chapter",
+     "remove chapter",
+     "drop section",
+     "merged chapters",
+     "scrap",
+     "no longer needed",
+     "added by mistake",
+     "erase"
+    ]
+   }
+  },
+  "deadline": {
+   "find": {
+    "does": "Looks up upcoming hand-ins, feedback dates, meetings and forms.",
+    "when": "For when you wonder what is due next, how much time remains, or whether a date can move.",
+    "not_for": "Not for working out daily word amounts.",
+    "tags": [
+     "due date",
+     "when due",
+     "next deadline",
+     "hand in",
+     "meeting date",
+     "feedback date",
+     "forms",
+     "time remaining",
+     "upcoming"
+    ]
+   },
+   "add": {
+    "does": "Saves a new date for a hand-in, feedback, meeting or form.",
+    "when": "For when you have learned of a due date or agreed on a meeting about your text.",
+    "not_for": "Not for saving what your supervisor said.",
+    "tags": [
+     "new deadline",
+     "due date",
+     "add date",
+     "submission",
+     "meeting set",
+     "form due",
+     "remember day",
+     "schedule"
+    ]
+   },
+   "change": {
+    "does": "Updates the day, kind or flexibility of a saved deadline.",
+    "when": "For when a date has been postponed or brought forward, or was saved wrongly.",
+    "not_for": "Not for adding another date, or changing a chapter's word goal.",
+    "tags": [
+     "postpone",
+     "moved",
+     "extension",
+     "new date",
+     "reschedule",
+     "change deadline",
+     "fix date",
+     "pushed back",
+     "brought forward"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved deadline.",
+    "when": "For when a meeting or hand-in is cancelled, or the date no longer matters.",
+    "not_for": "Not for moving a date to another day.",
+    "tags": [
+     "cancel meeting",
+     "remove deadline",
+     "delete date",
+     "not happening",
+     "cancelled",
+     "drop",
+     "no longer due",
+     "erase"
+    ]
+   }
+  },
+  "source": {
+   "find": {
+    "does": "Looks up sources by title, author, year, reading status and use.",
+    "when": "For when you wonder what to read next, or which book or article supports a topic.",
+    "not_for": "Not for writing a formatted citation entry, or listing claims that lack proof.",
+    "tags": [
+     "find source",
+     "reading list",
+     "unread",
+     "which paper",
+     "by author",
+     "literature",
+     "article",
+     "book",
+     "useful for",
+     "bibliography search"
+    ]
+   },
+   "add": {
+    "does": "Saves a new book or article with author, year and what it helps with.",
+    "when": "For when you have come across something worth reading or citing for your text.",
+    "not_for": "Not for marking a sentence that still needs a source.",
+    "tags": [
+     "new source",
+     "add book",
+     "add article",
+     "save paper",
+     "found study",
+     "reading list",
+     "to read",
+     "literature",
+     "author"
+    ]
+   },
+   "change": {
+    "does": "Updates a source's details, reading status or what it is useful for.",
+    "when": "For when you have finished reading something, or its details are wrong or incomplete.",
+    "not_for": "Not for adding a source not saved yet, or formatting its entry.",
+    "tags": [
+     "mark as read",
+     "finished reading",
+     "update source",
+     "wrong year",
+     "fix author",
+     "useful for",
+     "edit book",
+     "add note"
+    ]
+   },
+   "delete": {
+    "does": "Removes a source from your list.",
+    "when": "For when a book or article proves irrelevant, or was saved twice.",
+    "not_for": "Not for removing a cut passage or a banned word.",
+    "tags": [
+     "delete source",
+     "remove book",
+     "drop paper",
+     "not relevant",
+     "duplicate",
+     "will not cite",
+     "erase article",
+     "remove reference"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "words_written": {
+   "does": "Adds newly written words to a chapter and threads beads for them.",
+   "when": "For when you have just been writing and want the new words counted.",
+   "not_for": "Not for correcting a chapter's total, or only viewing the beads.",
+   "tags": [
+    "wrote words",
+    "just wrote",
+    "add words",
+    "writing done",
+    "log writing",
+    "progress today",
+    "finished writing",
+    "count them",
+    "new words"
+   ]
+  },
+  "bead_string": {
+   "does": "Shows your string of beads, one for every hundred words.",
+   "when": "For when you want to see your writing progress as a picture or admire what has built up.",
+   "not_for": "Not for adding new words, or exact numbers for one chapter.",
+   "tags": [
+    "show beads",
+    "bead string",
+    "my necklace",
+    "progress picture",
+    "see progress",
+    "how many beads",
+    "admire",
+    "visual"
+   ]
+  },
+  "bead_colour": {
+   "does": "Sets which bead colour stands for a mood.",
+   "when": "For when your writing felt a certain way and you want the beads coloured to match.",
+   "not_for": "Not for adding words, or viewing the string.",
+   "tags": [
+    "bead colour",
+    "mood colour",
+    "colour by mood",
+    "pick colour",
+    "feeling",
+    "change colour",
+    "happy colour",
+    "bad mood"
+   ]
+  },
+  "grey_bead": {
+   "does": "Records a day without writing and why, keeping the string unbroken.",
+   "when": "For when you did not or cannot write today, through illness, tiredness or other duties.",
+   "not_for": "Not for logging words written, or getting help to start again.",
+   "tags": [
+    "no writing today",
+    "skipped day",
+    "grey bead",
+    "day off",
+    "could not write",
+    "too tired",
+    "sick day",
+    "keep streak",
+    "reason"
+   ]
+  },
+  "words_a_day": {
+   "does": "Calculates how many words you must write daily to finish by a date.",
+   "when": "For when you wonder what pace you need, or whether finishing in time is realistic.",
+   "not_for": "Not for saving a due date, or counting words already written.",
+   "tags": [
+    "words per day",
+    "daily target",
+    "pace",
+    "how much daily",
+    "finish in time",
+    "calculate",
+    "words missing",
+    "will I make"
+   ]
+  },
+  "cut_darling": {
+   "does": "Keeps a passage you love but had to remove from a chapter.",
+   "when": "For when you are trimming text and want the good part saved for later.",
+   "not_for": "Not for deleting a whole chapter, or browsing saved passages.",
+   "tags": [
+    "cut passage",
+    "save paragraph",
+    "kill darling",
+    "removed text",
+    "keep for later",
+    "trimmed",
+    "too long",
+    "stash",
+    "love it"
+   ]
+  },
+  "darlings": {
+   "does": "Shows the passages you cut, so you can reuse them.",
+   "when": "For when you want something you removed earlier, or material to fill another part.",
+   "not_for": "Not for saving a newly cut passage.",
+   "tags": [
+    "cut passages",
+    "darlings",
+    "removed text",
+    "show cuts",
+    "find paragraph",
+    "reuse",
+    "old writing",
+    "got rid of"
+   ]
+  },
+  "supervisor": {
+   "does": "Saves a remark your supervisor made about your text.",
+   "when": "For when feedback has just arrived, in a meeting or on your draft, and needs keeping.",
+   "not_for": "Not for listing or ticking off remarks already saved.",
+   "tags": [
+    "supervisor said",
+    "feedback",
+    "comment",
+    "advisor",
+    "professor wants",
+    "note remark",
+    "criticism",
+    "revision request",
+    "told me"
+   ]
+  },
+  "open_comments": {
+   "does": "Lists supervisor remarks you have not dealt with yet.",
+   "when": "For when you are about to revise and wonder what feedback is still waiting.",
+   "not_for": "Not for saving a new remark, or marking one handled.",
+   "tags": [
+    "open comments",
+    "pending feedback",
+    "still to fix",
+    "unresolved",
+    "what did supervisor",
+    "revision list",
+    "show remarks",
+    "left to address"
+   ]
+  },
+  "comment_handled": {
+   "does": "Ticks off a supervisor remark as dealt with.",
+   "when": "For when you have just fixed or answered something your supervisor raised.",
+   "not_for": "Not for saving a new remark, or listing what is open.",
+   "tags": [
+    "handled comment",
+    "addressed",
+    "fixed it",
+    "tick off",
+    "done with feedback",
+    "resolved",
+    "answered remark",
+    "cross off"
+   ]
+  },
+  "reference": {
+   "does": "Writes the citation entry for a source in a chosen style.",
+   "when": "For when you are building the bibliography and need an entry formatted correctly.",
+   "not_for": "Not for saving or searching sources.",
+   "tags": [
+    "citation",
+    "reference entry",
+    "format source",
+    "cite this",
+    "APA",
+    "MLA",
+    "Chicago",
+    "Harvard",
+    "bibliography"
+   ]
+  },
+  "needs_source": {
+   "does": "Marks a sentence that still needs a source.",
+   "when": "For when you have written a claim without proof and want to find support later.",
+   "not_for": "Not for saving a book you found, or listing marked sentences.",
+   "tags": [
+    "needs a source",
+    "citation needed",
+    "flag sentence",
+    "unsupported claim",
+    "prove later",
+    "mark it",
+    "find evidence",
+    "who said that"
+   ]
+  },
+  "unproven": {
+   "does": "Lists the sentences still waiting for a source.",
+   "when": "For when you are checking the text before handing in, or hunting literature for claims.",
+   "not_for": "Not for marking a new sentence, or searching saved sources.",
+   "tags": [
+    "unproven claims",
+    "missing citations",
+    "unsupported sentences",
+    "what needs sources",
+    "show flagged",
+    "loose claims",
+    "check before submitting",
+    "gaps"
+   ]
+  },
+  "backup_made": {
+   "does": "Records when and where you saved the last copy of your text.",
+   "when": "For when you have just copied your work to a drive, cloud or email.",
+   "not_for": "Not for asking how old the last copy is.",
+   "tags": [
+    "backed up",
+    "saved copy",
+    "made backup",
+    "uploaded draft",
+    "usb stick",
+    "cloud copy",
+    "emailed myself",
+    "record backup"
+   ]
+  },
+  "last_backup": {
+   "does": "Tells how long ago you last copied your text.",
+   "when": "For when you worry about losing work and wonder whether a fresh copy is due.",
+   "not_for": "Not for recording a copy you just made.",
+   "tags": [
+    "last backup",
+    "how long ago",
+    "when backed up",
+    "is it safe",
+    "check copy",
+    "lost file",
+    "overdue backup",
+    "where saved"
+   ]
+  },
+  "working_title": {
+   "does": "Saves a new working title for your text.",
+   "when": "For when you have thought of another name for the whole work.",
+   "not_for": "Not for renaming a chapter, or adding a source title.",
+   "tags": [
+    "working title",
+    "new title",
+    "thesis name",
+    "retitle",
+    "title idea",
+    "call it",
+    "rename thesis",
+    "headline"
+   ]
+  },
+  "stuck": {
+   "does": "Suggests a small step that gets you writing again.",
+   "when": "For when you face a blank page, feel blocked or cannot begin a chapter.",
+   "not_for": "Not for recording a day without writing.",
+   "tags": [
+    "stuck",
+    "writer block",
+    "blank page",
+    "cannot start",
+    "help me write",
+    "small step",
+    "no ideas",
+    "procrastinating",
+    "get going"
+   ]
+  },
+  "banned_word": {
+   "does": "Adds an overused word to your list to avoid, with a replacement.",
+   "when": "For when you notice, or someone points out, that you lean on a word too often.",
+   "not_for": "Not for searching a text for words already listed.",
+   "tags": [
+    "banned word",
+    "overused",
+    "stop saying",
+    "avoid word",
+    "use instead",
+    "filler word",
+    "repetitive",
+    "add to list"
+   ]
+  },
+  "check_text": {
+   "does": "Finds your banned words in a piece of text.",
+   "when": "For when you have a paragraph ready and want to know whether forbidden habits slipped in.",
+   "not_for": "Not for adding a word to the avoid list, or missing sources.",
+   "tags": [
+    "check text",
+    "scan paragraph",
+    "banned words",
+    "any overused",
+    "proofread",
+    "word habits",
+    "look through",
+    "search passage"
+   ]
+  },
+  "to_thank": {
+   "does": "Adds somebody to the list for your acknowledgements page.",
+   "when": "For when someone has helped or supported your work and deserves a mention at the front.",
+   "not_for": "Not for citing a source, or saving a supervisor remark.",
+   "tags": [
+    "to thank",
+    "acknowledgements",
+    "thanks page",
+    "helped me",
+    "gratitude",
+    "mention them",
+    "add name",
+    "dedication"
+   ]
+  }
+ }
+}

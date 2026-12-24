@@ -1,0 +1,27 @@
+{
+  "about": "The cleaning plan of a household: chores, whose turn it is, supplies and stains",
+  "types": {
+    "chore": {"alsoCalled": ["cleaning task", "housework", "vacuuming", "rota task"], "asks": {"find": ["which chores do we have", "how often do we clean the windows", "which chores are mine"], "add": ["mop the kitchen every 7 days", "new chore, water the plants weekly", "put vacuuming on the rota"], "change": ["vacuum every five days instead", "someone else does the bathroom now", "rename that chore"], "delete": ["we don't need that chore any more", "delete cleaning the oven from the plan", "take ironing off the rota"]}},
+    "job": {"alsoCalled": ["one-off task", "housework job", "thing to do at home"], "asks": {"find": ["what one-time jobs are open at home", "what has to be done in the cellar", "which jobs take less than an hour"], "add": ["clear out the attic some day, two hours", "the garage needs tidying", "add a job for the balcony, I need a helper"], "change": ["that job takes 90 minutes", "add a helper for the attic", "the job is in the garage, not the cellar"], "delete": ["the attic is done, remove that job", "delete the job about the garage", "forget tidying the shed"]}},
+    "person": {"alsoCalled": ["household member", "family member", "flatmate"], "asks": {"find": ["who lives here", "who hates ironing", "who is away this week"], "add": ["add my partner to the cleaning plan", "a new person joins the household", "add a flatmate who hates dishes"], "change": ["she's away until Sunday", "he hates vacuuming now", "correct the name of a family member"], "delete": ["remove somebody who moved out", "delete that person from the rota", "take a household member off"]}},
+    "supply": {"alsoCalled": ["cleaner", "detergent", "sponge", "cleaning product"], "asks": {"find": ["are we running out of washing powder", "where is the glass cleaner", "which cleaning stuff is nearly empty"], "add": ["new bottle of floor cleaner", "add sponges, under the sink", "save the bleach and where it stands"], "change": ["the detergent is half full", "soap is nearly empty", "the cleaner stands in the bathroom now"], "delete": ["we don't use that cleaner any more", "delete the old polish", "take the sponges off the supplies"]}}
+  },
+  "tools": {
+    "did_chore": ["I vacuumed today", "bathroom is done", "tick off the dishes, my partner did them"],
+    "whose_turn": ["who has to take out the rubbish", "is it my turn to mop", "whose turn is the bathroom"],
+    "due_today": ["what do I have to clean today", "which chores are up today", "is there anything on the rota for me now"],
+    "swap_turns": ["swap my turn with hers", "we trade bathroom duty", "he does the dishes this time and I do his next one"],
+    "skip_once": ["skip the windows this time", "no vacuuming this week", "leave out the mopping once, we're ill"],
+    "fair_share": ["who does the most housework", "is the cleaning split fairly", "how much did each of us do in May"],
+    "few_minutes": ["I have ten minutes, what can I clean", "a quick chore for now", "something small to tidy in five minutes"],
+    "rota_pause": ["we're on holiday, stop the cleaning plan", "pause the rota for two weeks", "no chores between these days"],
+    "remedy": ["salt got the red wine out", "remember that vinegar worked on the limescale", "bile soap helped against the grass stain"],
+    "what_removes": ["how do I get red wine out of the carpet", "what helped against ink before", "coffee on my shirt, what now"],
+    "white_glove": ["the kitchen gets a 7 out of 10", "inspect the bathroom, only a four", "grade the cleaned living room"],
+    "dust_bunny": ["huge dust bunny under the sofa", "found one of 8 centimetres behind the shelf", "name this ball of dust"],
+    "biggest_bunny": ["what was our biggest dust bunny", "the record for fluff under the bed", "where did the giant dust ball live"],
+    "bribe": ["whoever cleans the oven gets a pizza", "offer a reward for the windows", "ice cream for doing the bathroom"],
+    "claim_bribe": ["I'll take the oven for that pizza", "she cleans the windows and gets the reward", "who takes the offer, he does"],
+    "panic_clean": ["guests in 20 minutes, what do I clean first", "mother is coming in half an hour, help", "emergency tidy plan for the hall and bathroom"]
+  }
+}

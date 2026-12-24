@@ -1,0 +1,29 @@
+{
+  "about": "Watches over your compost: what goes in, how warm it is and when it's ready",
+  "types": {
+    "heap": {"alsoCalled": ["compost pile", "compost bin", "worm bin", "bokashi bucket"], "asks": {"find": ["which compost heaps do I have", "when did I start the bin", "how big is my worm box"], "add": ["I started a new compost heap", "new closed bin, 300 litres", "add a bokashi bucket"], "change": ["the bin holds 400 litres", "I started it in March", "rename the old pile"], "delete": ["the old heap is gone", "remove the bokashi", "delete that bin"]}},
+    "scraps": {"alsoCalled": ["kitchen waste", "peelings", "garden waste", "leaves"], "asks": {"find": ["what went on the heap last week", "how much brown stuff did I add", "when did the coffee grounds go in"], "add": ["put potato peelings on the heap", "ten litres of dry leaves today", "grass cuttings went into the bin"], "change": ["that was five litres", "cardboard is brown, not green", "it went into the other bin"], "delete": ["remove those scraps", "delete the leaves I entered twice", "that didn't go on the compost"]}},
+    "warmth": {"alsoCalled": ["compost temperature", "heat of the heap", "thermometer reading"], "asks": {"find": ["how warm was the heap on Monday", "show the temperatures of the bin", "was it ever over 60 degrees"], "add": ["the compost is at 55 degrees", "measured 40 in the bin today", "heap has cooled to 20"]}},
+    "worms": {"alsoCalled": ["compost worms", "wrigglers", "worm colony"], "asks": {"find": ["how many worms do I have", "are the worms lazy", "which crew is trying to escape"], "add": ["got 500 worms for the box", "a new worm crew moved in", "save my worms, they're busy"], "change": ["the worms are lazy at the moment", "there are about a thousand now", "they're climbing out, change their mood"], "delete": ["the worms are all gone", "remove that crew", "gave the worms away, delete them"]}}
+  },
+  "tools": {
+    "turn": ["I turned the compost", "forked the heap over today", "mixed the pile with the fork"],
+    "turn_next": ["which heap needs turning", "do I have to turn the compost soon", "what's next for the fork"],
+    "ready_when": ["when can I use the compost", "how long until the bin is finished", "is the old heap done yet"],
+    "mix_check": ["is my compost too wet or too dry", "do I need more brown stuff", "what's missing in the mix"],
+    "allowed": ["can orange peel go in the compost", "is cooked rice okay for the worms", "may I put bread on the heap"],
+    "squeeze": ["squeezed a handful, water ran out", "it feels just right", "the compost is dusty"],
+    "smells": ["the heap stinks of rotten eggs", "it smells like vinegar", "nice forest smell from the bin"],
+    "bucket_out": ["I took the compost bucket out", "my son emptied the kitchen bucket", "scraps are outside"],
+    "bucket_full": ["is the kitchen bucket full yet", "when does the scrap bucket need emptying", "do I have to go out with it today"],
+    "sieved": ["sieved 40 litres of compost", "got 60 litres of fine soil from the old heap", "the sieving gave two buckets"],
+    "spread_on": ["put compost on the roses", "20 litres went on the vegetable bed", "spread it round the apple tree"],
+    "kick_start": ["threw nettles in to get it going", "added a shovel of old compost as a starter", "poured beer on the heap to wake it up"],
+    "seed_killer": ["was the heap hot enough to kill weeds", "can I put weeds with seeds in", "are the weed seeds dead by now"],
+    "lost_spoon": ["I found a teaspoon in the compost", "there was a peeler in the heap", "a toy car turned up in the bin"],
+    "visitor": ["a hedgehog lives in the heap", "saw a slow worm in the compost", "a rat was at the bin"],
+    "rest_heap": ["nothing more goes on the old heap", "close the full bin", "let this pile rest from today"],
+    "hottest": ["how hot did the compost get", "when was the heap at its warmest", "peak temperature of the bin"],
+    "shredded": ["shredded 50 litres of branches", "chipped the hedge cuttings", "put wood chips by for later"]
+  }
+}

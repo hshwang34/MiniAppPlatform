@@ -1,0 +1,27 @@
+{
+  "about": "For a tabletop role-playing group: the story, its people, treasure, quests and your evenings",
+  "types": {
+    "evening": {"alsoCalled": ["session", "campaign night", "role-playing evening"], "asks": {"find": ["when did we last play", "who was there at the last session", "which evening was the chapter with the swamp"], "add": ["we play on Friday at my place", "save tonight's session, five players", "add a campaign evening, chapter four"], "change": ["the session moved to Saturday", "somebody else brings the snacks", "one more player was there"], "delete": ["cancel Friday's session", "delete that campaign evening", "nobody came, remove it"]}},
+    "npc": {"alsoCalled": ["character", "villain", "innkeeper", "NPC"], "asks": {"find": ["who was the blacksmith again", "which enemies are still alive", "who lives in the harbour town"], "add": ["we met a shady merchant", "new person, a queen with a secret", "save the old wizard as a friend"], "change": ["the captain is an enemy now", "the innkeeper is dead", "add a secret to that person"], "delete": ["remove that character from the story", "delete the guard, he doesn't matter", "take the merchant out"]}},
+    "loot": {"alsoCalled": ["treasure", "item", "magic weapon", "potion"], "asks": {"find": ["who carries the magic sword", "which loot is worth the most", "what magic things do we have"], "add": ["we found a silver ring worth 50 gold", "add a healing potion to our loot", "the thief took a magic cloak"], "change": ["the cleric carries the amulet now", "that dagger isn't magic after all", "the crown is worth 300"], "delete": ["we sold the shield, delete it", "the potion is used up", "remove that item from the loot"]}},
+    "quest": {"alsoCalled": ["mission", "task", "adventure", "job for the party"], "asks": {"find": ["which quests are open", "who gave us the quest with the wolves", "what did we fail"], "add": ["new quest, find the lost bell", "the mayor wants us to clear the mine", "save a mission from the priest"], "change": ["we finished the quest in the mine", "that quest failed", "the goal has changed, fix it"], "delete": ["drop that quest", "delete the side mission", "remove the quest nobody wants"]}}
+  },
+  "tools": {
+    "recap": ["what happened last time, read it to us", "sum up the last three sessions", "previously in our campaign"],
+    "story_event": ["the bridge collapsed behind us, add it to the story", "note that the king was poisoned", "write into the chronicle that the tower fell"],
+    "party_purse": ["we got 200 gold", "take 30 gold out for the inn", "put the reward into the party's money"],
+    "share_gold": ["split 340 gold between four heroes", "how much does everyone get", "divide the treasure fairly, nothing booked yet"],
+    "turn_order": ["here are the initiative rolls, sort them", "who goes first in this fight", "put us in order for combat"],
+    "hit_points": ["my knight loses eight hit points", "heal the rogue by five", "the wizard took twelve damage"],
+    "long_rest": ["the party sleeps until morning", "everyone is healed and has spells again", "we take a long rest"],
+    "level_up": ["the bard reaches the next level", "my hero levelled up", "ding, one level more for the ranger"],
+    "loose_threads": ["what have we forgotten in the story", "which mysteries are still unsolved", "show the open plot lines"],
+    "map_place": ["there's a ruined tower north of the village", "save the swamp in the east, very dangerous", "add a town to the world"],
+    "curse": ["that ring is cursed, you can't take it off", "the sword makes its owner lie, mark it", "put a curse on the amulet"],
+    "tavern_rumour": ["the barkeeper says the mine is haunted", "we heard a rumour about the duke", "secretly the gossip is true, note that"],
+    "fallen_hero": ["our paladin died, a troll killed him", "the rogue is dead, save her last words", "take the fallen hero out of the party"],
+    "master_lies": ["I told the players the bridge is safe, but it isn't", "keep my lie about the old king", "remember what I made them believe"],
+    "who_knows": ["which heroes know about the traitor", "who hasn't heard the secret yet", "does the wizard know the truth"],
+    "world_calendar": ["ten days pass in the story", "move the world forward by a week", "we travelled for three days, change the date in the game world"]
+  }
+}

@@ -1,0 +1,506 @@
+{
+ "types": {
+  "trip": {
+   "find": {
+    "does": "Looks up your travels with their dates, places, companions and rating.",
+    "when": "For when you wonder when you went somewhere, who came along, or how good a journey was.",
+    "not_for": "Not for looking up a country's record, or counting days spent in one country.",
+    "tags": [
+     "past trips",
+     "when did we",
+     "where we went",
+     "holiday",
+     "journey",
+     "travelled with",
+     "trip rating",
+     "travel history",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a journey with its dates, places, companions and stars.",
+    "when": "For when you have booked, started or returned from a holiday or journey and want it recorded.",
+    "not_for": "Not for saving a country you visited, a passport stamp or a dream destination.",
+    "tags": [
+     "new trip",
+     "record holiday",
+     "went to",
+     "journey",
+     "vacation",
+     "add trip",
+     "booked travel",
+     "came back",
+     "travel log"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved trip's dates, places, companions, name or rating.",
+    "when": "For when plans moved, someone else joined, you added a stop, or you want to rate the journey.",
+    "not_for": "Not for changing what a country's record says.",
+    "tags": [
+     "edit trip",
+     "change dates",
+     "add stop",
+     "rate trip",
+     "stars",
+     "add companion",
+     "rename trip",
+     "correct holiday",
+     "update journey"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved trip.",
+    "when": "For when a journey was cancelled and never happened, or was saved twice or by mistake.",
+    "not_for": "Not for removing a country, a stamp or a travel document.",
+    "tags": [
+     "delete trip",
+     "remove holiday",
+     "cancelled trip",
+     "did not go",
+     "duplicate trip",
+     "erase journey",
+     "wrong entry",
+     "trip off"
+    ]
+   }
+  },
+  "country": {
+   "find": {
+    "does": "Looks up a country's record: first visit, number of visits, favourite thing and return wish.",
+    "when": "For when you wonder whether you have been somewhere, how often, or what you liked there.",
+    "not_for": "Not for totals for each continent, or days spent there lately.",
+    "tags": [
+     "been there",
+     "visited countries",
+     "how often",
+     "first time",
+     "liked most",
+     "want back",
+     "country record",
+     "which countries"
+    ]
+   },
+   "add": {
+    "does": "Saves a country you have visited, with first visit and what you liked most.",
+    "when": "For when you set foot in a new nation for the first time, or recall one missing from your record.",
+    "not_for": "Not for places you only dream of visiting, or saving a whole trip.",
+    "tags": [
+     "new country",
+     "first time there",
+     "visited",
+     "add country",
+     "been to",
+     "another nation",
+     "tick off country",
+     "favourite thing"
+    ]
+   },
+   "change": {
+    "does": "Updates a country's visit count, favourite thing, first visit or return wish.",
+    "when": "For when you go back again, discover a new favourite there, or change your mind about returning.",
+    "not_for": "Not for editing one journey's dates or companions.",
+    "tags": [
+     "visited again",
+     "another visit",
+     "want back",
+     "would return",
+     "liked most",
+     "update country",
+     "correct first visit",
+     "times visited"
+    ]
+   },
+   "delete": {
+    "does": "Removes a country from your visited record.",
+    "when": "For when a country was recorded wrongly, or you decide you never really visited it.",
+    "not_for": "Not for judging whether a short stop counts, or deleting a trip.",
+    "tags": [
+     "delete country",
+     "remove country",
+     "never been",
+     "added by mistake",
+     "wrong country",
+     "erase from list",
+     "not visited",
+     "uncount"
+    ]
+   }
+  },
+  "stamp": {
+   "find": {
+    "does": "Looks up passport stamps by country, day, direction and page.",
+    "when": "For when you wonder when you entered or left somewhere, or where a stamp is in your passport.",
+    "not_for": "Not for counting empty pages, or looking up visas.",
+    "tags": [
+     "passport stamp",
+     "entry date",
+     "exit date",
+     "border stamp",
+     "which page",
+     "when entered",
+     "when left",
+     "find stamp",
+     "smudged"
+    ]
+   },
+   "add": {
+    "does": "Saves a new passport stamp with country, day, direction and page.",
+    "when": "For when a border officer has just stamped your passport on the way in or out.",
+    "not_for": "Not for a story about what happened at the border, or saving a visa.",
+    "tags": [
+     "new stamp",
+     "got stamped",
+     "passport stamp",
+     "entry stamp",
+     "exit stamp",
+     "border control",
+     "immigration",
+     "add stamp",
+     "stamped page"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved stamp's day, direction, page, country or smudged mark.",
+    "when": "For when you misread a stamp, noted the wrong page, or find the ink is unclear.",
+    "not_for": "Not for changing passport expiry or visa details.",
+    "tags": [
+     "edit stamp",
+     "correct stamp",
+     "wrong date",
+     "wrong page",
+     "in or out",
+     "smudged",
+     "unreadable stamp",
+     "fix stamp"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved passport stamp.",
+    "when": "For when a stamp was recorded by mistake or saved twice.",
+    "not_for": "Not for removing a passport, visa, trip or country.",
+    "tags": [
+     "delete stamp",
+     "remove stamp",
+     "duplicate stamp",
+     "wrong entry",
+     "added by mistake",
+     "erase stamp",
+     "discard stamp",
+     "stamp record"
+    ]
+   }
+  },
+  "document": {
+   "find": {
+    "does": "Looks up your passport, visa, ID card or driving permit, with expiry and storage place.",
+    "when": "For when you wonder where a travel paper is kept or when it expires.",
+    "not_for": "Not for checking the six month passport rule for a trip.",
+    "tags": [
+     "where is passport",
+     "expiry date",
+     "runs out",
+     "visa",
+     "id card",
+     "driving permit",
+     "travel papers",
+     "renew when",
+     "kept where"
+    ]
+   },
+   "add": {
+    "does": "Saves a passport, visa, ID card or driving permit with its expiry date.",
+    "when": "For when you have received a new or renewed travel paper, or been granted a visa.",
+    "not_for": "Not for recording an ink stamp from a border.",
+    "tags": [
+     "new passport",
+     "got visa",
+     "renewed",
+     "id card",
+     "driving permit",
+     "add document",
+     "travel papers",
+     "expiry date",
+     "save visa"
+    ]
+   },
+   "change": {
+    "does": "Updates a travel document's expiry date, country or where it is kept.",
+    "when": "For when you move a paper somewhere else, get it extended, or notice a wrong date.",
+    "not_for": "Not for correcting a passport stamp.",
+    "tags": [
+     "moved passport",
+     "kept in",
+     "now stored",
+     "extended visa",
+     "new expiry",
+     "update document",
+     "correct date",
+     "change drawer"
+    ]
+   },
+   "delete": {
+    "does": "Removes a travel document from your records.",
+    "when": "For when a paper has been replaced, cancelled, thrown away or saved by mistake.",
+    "not_for": "Not for removing a passport stamp or a trip.",
+    "tags": [
+     "delete document",
+     "remove visa",
+     "old passport",
+     "expired card",
+     "cancelled permit",
+     "threw away",
+     "replaced document",
+     "erase papers"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "countries_count": {
+   "does": "Counts the countries you have visited, continent by continent.",
+   "when": "For when you wonder how widely you have travelled or want your running total.",
+   "not_for": "Not for details of one country, or listing one year's trips.",
+   "tags": [
+    "how many countries",
+    "total countries",
+    "country count",
+    "each continent",
+    "travel tally",
+    "so far",
+    "travel score",
+    "world coverage"
+   ]
+  },
+  "someday": {
+   "does": "Saves a place you dream of visiting, with the best month and why.",
+   "when": "For when you hear, read or see something that makes you want to go somewhere one day.",
+   "not_for": "Not for places you have already been, or picking the next destination.",
+   "tags": [
+    "dream place",
+    "bucket list",
+    "want to go",
+    "someday",
+    "wish list",
+    "one day",
+    "save destination",
+    "best month",
+    "inspiration"
+   ]
+  },
+  "where_next": {
+   "does": "Picks one of your dream places to suit a month and number of days.",
+   "when": "For when you have time off coming and cannot decide which wished-for destination to choose.",
+   "not_for": "Not for saving a new dream place.",
+   "tags": [
+    "where next",
+    "pick destination",
+    "suggest trip",
+    "time off",
+    "holiday ideas",
+    "choose place",
+    "which month",
+    "free days",
+    "dream places"
+   ]
+  },
+  "days_in_country": {
+   "does": "Counts the days you spent in one country over a recent period.",
+   "when": "For when a visa limit or residency rule makes you wonder how long you have already stayed there.",
+   "not_for": "Not for counting all visited countries, or listing a year's trips.",
+   "tags": [
+    "days spent",
+    "how long there",
+    "visa limit",
+    "days allowed",
+    "overstay",
+    "tax residency",
+    "recent stay",
+    "day count"
+   ]
+  },
+  "passport_ok": {
+   "does": "Says whether your passport stays valid six months beyond a trip.",
+   "when": "For when you are planning or booking travel and worry the passport expires too soon.",
+   "not_for": "Not for only looking up the expiry date, or counting empty pages.",
+   "tags": [
+    "passport valid",
+    "six months",
+    "long enough",
+    "expires soon",
+    "need renewal",
+    "entry requirement",
+    "check passport",
+    "before trip"
+   ]
+  },
+  "empty_pages": {
+   "does": "Tells how many blank pages are left in your passport.",
+   "when": "For when a destination requires free pages, or you wonder whether the passport is filling up.",
+   "not_for": "Not for checking the expiry date, or finding a particular stamp.",
+   "tags": [
+    "empty pages",
+    "blank pages",
+    "pages left",
+    "passport full",
+    "room for stamps",
+    "free pages",
+    "visa page",
+    "running out"
+   ]
+  },
+  "postcard": {
+   "does": "Saves who you sent a postcard to and from where.",
+   "when": "For when you have just dropped a card into a postbox while away.",
+   "not_for": "Not for noting that a card has reached its recipient.",
+   "tags": [
+    "sent postcard",
+    "mailed card",
+    "posted it",
+    "postbox",
+    "wrote card",
+    "greetings card",
+    "who gets one",
+    "from abroad",
+    "stamp and send"
+   ]
+  },
+  "postcard_arrived": {
+   "does": "Marks a sent postcard as arrived and works out its journey time.",
+   "when": "For when someone tells you your card reached them, perhaps long after you posted it.",
+   "not_for": "Not for recording a newly sent card.",
+   "tags": [
+    "postcard arrived",
+    "card received",
+    "finally came",
+    "got my card",
+    "delivery time",
+    "days in post",
+    "how long took",
+    "landed in mailbox"
+   ]
+  },
+  "border_story": {
+   "does": "Saves what happened at a border, such as odd questions or a car search.",
+   "when": "For when a crossing was memorable, strange or tense and you want to keep the tale.",
+   "not_for": "Not for recording the passport stamp itself.",
+   "tags": [
+    "border story",
+    "customs",
+    "searched car",
+    "strange question",
+    "officer asked",
+    "crossing tale",
+    "immigration",
+    "questioned",
+    "what happened"
+   ]
+  },
+  "two_at_once": {
+   "does": "Saves a spot where you stood with a foot in each country.",
+   "when": "For when you are straddling a boundary line or a border marker and want to remember it.",
+   "not_for": "Not for a tale about passing border control.",
+   "tags": [
+    "two countries",
+    "one foot each",
+    "straddling border",
+    "border line",
+    "border marker",
+    "boundary spot",
+    "stood on border",
+    "both sides"
+   ]
+  },
+  "does_it_count": {
+   "does": "Decides by your own rules whether a short stop counts as visiting a country.",
+   "when": "For when you only changed planes, passed through or stayed briefly and wonder whether it counts.",
+   "not_for": "Not for changing the rules themselves, or saving the country.",
+   "tags": [
+    "does it count",
+    "short stop",
+    "layover",
+    "passing through",
+    "left the station",
+    "transit",
+    "only hours",
+    "been there really"
+   ]
+  },
+  "counting_rule": {
+   "does": "Saves your own rule for what counts as having visited a country.",
+   "when": "For when you settle or revise what a visit requires, such as leaving the terminal or sleeping there.",
+   "not_for": "Not for judging one particular stop.",
+   "tags": [
+    "my rules",
+    "counting rule",
+    "what counts",
+    "new rule",
+    "set condition",
+    "visit definition",
+    "change rule",
+    "minimum stay"
+   ]
+  },
+  "leftover_coins": {
+   "does": "Saves foreign money you still have after a trip, by currency and amount.",
+   "when": "For when you come home with unspent coins or notes and want to remember what is in the drawer.",
+   "not_for": "Not for looking up what money you already have for a country.",
+   "tags": [
+    "leftover money",
+    "spare coins",
+    "foreign currency",
+    "unspent cash",
+    "notes left",
+    "save amount",
+    "drawer money",
+    "came home with"
+   ]
+  },
+  "coins_for": {
+   "does": "Says what money you still have at home from earlier visits to a country.",
+   "when": "For when you are going back somewhere and wonder whether to exchange money first.",
+   "not_for": "Not for saving newly leftover cash.",
+   "tags": [
+    "old coins",
+    "have any currency",
+    "money at home",
+    "going back",
+    "before exchanging",
+    "leftover cash",
+    "which coins",
+    "cash for country"
+   ]
+  },
+  "first_bite": {
+   "does": "Saves the very first thing you ate after arriving in a country.",
+   "when": "For when you have just landed or crossed over and had your first food there.",
+   "not_for": "Not for saving what you liked most about a whole country.",
+   "tags": [
+    "first food",
+    "first meal",
+    "first bite",
+    "just arrived",
+    "ate on arrival",
+    "local food",
+    "snack",
+    "tasted",
+    "after landing"
+   ]
+  },
+  "trips_of_year": {
+   "does": "Lists one year's trips with the days you were away.",
+   "when": "For when you look back over a year and wonder how much you travelled.",
+   "not_for": "Not for finding one trip's details, or days in a single country.",
+   "tags": [
+    "yearly travel",
+    "trips that year",
+    "year in review",
+    "days away",
+    "how much travelled",
+    "annual summary",
+    "last year",
+    "this year"
+   ]
+  }
+ }
+}

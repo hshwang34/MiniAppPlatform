@@ -1,0 +1,496 @@
+{
+ "types": {
+  "ride": {
+   "find": {
+    "does": "Shows planned or past school rides, with driver, children, direction and transport.",
+    "when": "For when you wonder which rides are coming up, who went with whom, or how they travelled.",
+    "not_for": "Not for counting which family has driven most.",
+    "tags": [
+     "rides",
+     "schedule",
+     "carpool plan",
+     "this week",
+     "who drove",
+     "look up",
+     "by bus",
+     "driving days"
+    ]
+   },
+   "add": {
+    "does": "Saves a ride to school or home with driver, children and transport.",
+    "when": "For when you have arranged who takes the children, or want to put a trip on the plan.",
+    "not_for": "Not for trading driving days with another family.",
+    "tags": [
+     "add ride",
+     "plan drive",
+     "I'll drive",
+     "will take them",
+     "pick them up",
+     "schedule",
+     "walking them",
+     "carpool"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved ride's day, direction, driver, children or transport.",
+    "when": "For when plans for a trip change, such as another driver or going by bike instead.",
+    "not_for": "Not for exchanging your day for another family's day.",
+    "tags": [
+     "change ride",
+     "different driver",
+     "now by bike",
+     "move ride",
+     "update",
+     "instead",
+     "reschedule",
+     "fix"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved school ride.",
+    "when": "For when a trip is cancelled, not needed, or was entered by mistake.",
+    "not_for": "Not for saying that one child is ill and stays home.",
+    "tags": [
+     "cancel ride",
+     "delete",
+     "remove",
+     "no school",
+     "not driving",
+     "holiday",
+     "by mistake",
+     "scrap trip"
+    ]
+   }
+  },
+  "family": {
+   "find": {
+    "does": "Shows carpool families with their children, street, free seats and phone number.",
+    "when": "For when you need a phone number, or wonder who has room in their car or lives nearby.",
+    "not_for": "Not for finding who is driving on a day.",
+    "tags": [
+     "phone number",
+     "other parents",
+     "who has seats",
+     "neighbours",
+     "carpool family",
+     "which street",
+     "contact",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a new carpool family with children, street, seats and phone.",
+    "when": "For when another family joins the carpool or you get the details of parents to share rides with.",
+    "not_for": "Not for allowing someone to pick up your child.",
+    "tags": [
+     "new family",
+     "joined carpool",
+     "add parents",
+     "their number",
+     "lives on",
+     "free seats",
+     "share rides",
+     "save contact"
+    ]
+   },
+   "change": {
+    "does": "Updates a carpool family's details.",
+    "when": "For when a family moved, got a new number, or has more or fewer free seats.",
+    "not_for": "Not for swapping driving days.",
+    "tags": [
+     "new number",
+     "moved house",
+     "update family",
+     "seats changed",
+     "edit contact",
+     "fix",
+     "another child",
+     "new address"
+    ]
+   },
+   "delete": {
+    "does": "Removes a carpool family.",
+    "when": "For when a family leaves the carpool, changes school, or was added by mistake.",
+    "not_for": "Not for cancelling a single ride.",
+    "tags": [
+     "remove family",
+     "delete",
+     "left carpool",
+     "moved away",
+     "changed school",
+     "no longer sharing",
+     "take off",
+     "by mistake"
+    ]
+   }
+  },
+  "bring": {
+   "find": {
+    "does": "Shows the things children need to bring, for which day and whether packed.",
+    "when": "For when you wonder what a child must take to school on some day or what is still unpacked.",
+    "not_for": "Not for tomorrow's quick bag check.",
+    "tags": [
+     "need to bring",
+     "what to take",
+     "packing list",
+     "not packed",
+     "this week",
+     "gym kit",
+     "look up",
+     "which day"
+    ]
+   },
+   "add": {
+    "does": "Saves something a child needs to take to school on a day.",
+    "when": "For when the school or your child mentions something that must be brought along.",
+    "not_for": "Not for forms that need signing.",
+    "tags": [
+     "bring",
+     "take along",
+     "needs for school",
+     "remind me",
+     "gym shoes",
+     "swimming things",
+     "bake sale",
+     "costume"
+    ]
+   },
+   "change": {
+    "does": "Updates a thing to bring, such as marking it packed or moving its day.",
+    "when": "For when something is now in the bag, or the day or item was different.",
+    "not_for": "Not for adding another thing.",
+    "tags": [
+     "packed it",
+     "in the bag",
+     "done packing",
+     "tick off",
+     "moved day",
+     "fix item",
+     "update",
+     "not packed"
+    ]
+   },
+   "delete": {
+    "does": "Removes a thing from the list to bring.",
+    "when": "For when it is no longer needed, the event is cancelled, or it was added by mistake.",
+    "not_for": "Not for marking something as packed.",
+    "tags": [
+     "remove item",
+     "delete",
+     "not needed",
+     "cancelled",
+     "don't bring",
+     "take off list",
+     "by mistake",
+     "scrap"
+    ]
+   }
+  },
+  "form": {
+   "find": {
+    "does": "Shows school forms with due date, fee and whether signed.",
+    "when": "For when you wonder which papers are still open, when they are due, or what they cost.",
+    "not_for": "Not for marking a form as signed.",
+    "tags": [
+     "open forms",
+     "unsigned",
+     "due soon",
+     "permission slip",
+     "what fee",
+     "paperwork",
+     "look up",
+     "deadline"
+    ]
+   },
+   "add": {
+    "does": "Saves a new school form with its due date and fee.",
+    "when": "For when your child brings home a slip or letter that has to be signed or paid.",
+    "not_for": "Not for marking an existing form as handed in.",
+    "tags": [
+     "new form",
+     "permission slip",
+     "brought home",
+     "needs signature",
+     "due by",
+     "trip letter",
+     "fee to pay",
+     "add paperwork"
+    ]
+   },
+   "change": {
+    "does": "Corrects a form's details, such as due date, fee or title.",
+    "when": "For when a deadline moved, the fee is different, or the form was noted wrongly.",
+    "not_for": "Not for simply signing and handing in a form.",
+    "tags": [
+     "deadline moved",
+     "new due date",
+     "fee changed",
+     "fix form",
+     "correct",
+     "edit",
+     "update",
+     "wrong amount"
+    ]
+   },
+   "delete": {
+    "does": "Removes a school form from the list.",
+    "when": "For when a form was added by mistake, twice, or is no longer required.",
+    "not_for": "Not for a form you have signed and handed in.",
+    "tags": [
+     "delete form",
+     "remove",
+     "erase",
+     "not required",
+     "cancelled",
+     "saved twice",
+     "by mistake",
+     "take off"
+    ]
+   }
+  },
+  "late": {
+   "find": {
+    "does": "Shows past late arrivals with minutes and reasons.",
+    "when": "For when you wonder how often a child was late and why.",
+    "not_for": "Not for working out when to leave the house.",
+    "tags": [
+     "how often late",
+     "late record",
+     "tardy",
+     "reasons",
+     "history",
+     "look up",
+     "how many minutes",
+     "this term"
+    ]
+   },
+   "add": {
+    "does": "Saves that a child arrived late, by how much and why.",
+    "when": "For when you have just dropped a child off after the bell.",
+    "not_for": "Not for reporting that a child is not coming.",
+    "tags": [
+     "we were late",
+     "late today",
+     "after the bell",
+     "traffic",
+     "overslept",
+     "missed bus",
+     "tardy",
+     "note lateness"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved late arrival.",
+    "when": "For when a late arrival was noted by mistake, twice, or the child was actually on time.",
+    "not_for": "Not for adding a late arrival.",
+    "tags": [
+     "delete late",
+     "remove",
+     "erase",
+     "wasn't late",
+     "on time",
+     "by mistake",
+     "saved twice",
+     "undo"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "who_drives": {
+   "does": "Says who takes the children to school or home on a day.",
+   "when": "For when you wonder whose turn it is this morning, this afternoon or another day.",
+   "not_for": "Not for where children sit or who may pick them up.",
+   "tags": [
+    "who drives",
+    "whose turn",
+    "who's taking",
+    "who picks up",
+    "today",
+    "tomorrow",
+    "is it me",
+    "taking them"
+   ]
+  },
+  "swap_turns": {
+   "does": "Trades one of your driving days for a day of another family.",
+   "when": "For when you cannot drive on your day and agree to exchange with another family.",
+   "not_for": "Not for just changing the details of one ride.",
+   "tags": [
+    "swap",
+    "trade days",
+    "exchange turns",
+    "can't drive",
+    "take my day",
+    "switch",
+    "cover for me",
+    "their day instead"
+   ]
+  },
+  "fair_share": {
+   "does": "Counts how often each family drove this term and who is behind.",
+   "when": "For when you wonder whether the driving is shared fairly or who should go next.",
+   "not_for": "Not for showing who drives on a particular day.",
+   "tags": [
+    "fair share",
+    "who drove most",
+    "count rides",
+    "behind",
+    "owes a turn",
+    "tally",
+    "unfair",
+    "this term"
+   ]
+  },
+  "leave_home": {
+   "does": "Works out when to leave the house to arrive before the bell.",
+   "when": "For when you are getting ready and wonder how much time is left to set off.",
+   "not_for": "Not for recording a late arrival.",
+   "tags": [
+    "when to leave",
+    "leaving time",
+    "set off",
+    "be on time",
+    "before the bell",
+    "how long left",
+    "by car",
+    "walking time"
+   ]
+  },
+  "bag_check": {
+   "does": "Lists what a child still needs packed for tomorrow.",
+   "when": "For when it is evening or early morning and you want to make sure nothing is forgotten.",
+   "not_for": "Not for adding a new thing to bring.",
+   "tags": [
+    "bag check",
+    "packed everything",
+    "for tomorrow",
+    "forgot anything",
+    "school bag",
+    "ready",
+    "what's missing",
+    "check backpack"
+   ]
+  },
+  "sign_form": {
+   "does": "Marks a school form as signed and handed in.",
+   "when": "For when you have just signed a slip and given it back.",
+   "not_for": "Not for adding a new form or changing its due date.",
+   "tags": [
+    "signed it",
+    "handed in",
+    "returned slip",
+    "done",
+    "sent back",
+    "mark signed",
+    "permission given",
+    "gave it back"
+   ]
+  },
+  "not_coming": {
+   "does": "Saves that a child is not coming on a day, and why.",
+   "when": "For when a child is ill, has an appointment or is away and will not ride or attend.",
+   "not_for": "Not for noting a late arrival or cancelling every ride.",
+   "tags": [
+    "is sick",
+    "not coming",
+    "staying home",
+    "won't ride",
+    "absent",
+    "skip pickup",
+    "fever",
+    "not going"
+   ]
+  },
+  "may_collect": {
+   "does": "Saves who is allowed to pick up a child, permanently or until a day.",
+   "when": "For when a grandparent, sitter or friend should be allowed to collect your child.",
+   "not_for": "Not for planning who drives a school ride.",
+   "tags": [
+    "allowed to collect",
+    "may pick up",
+    "permission",
+    "authorise",
+    "grandma can",
+    "babysitter picks up",
+    "until",
+    "pickup list"
+   ]
+  },
+  "back_seat_vote": {
+   "does": "Saves which song won the back seat vote and who was against it.",
+   "when": "For when the children have just voted on music in the car.",
+   "not_for": "Not for noting funny things the children said.",
+   "tags": [
+    "song vote",
+    "back seat",
+    "winner",
+    "voted",
+    "car music",
+    "who was against",
+    "song won",
+    "votes"
+   ]
+  },
+  "seat_order": {
+   "does": "Says who sits where today, sharing the middle seat fairly.",
+   "when": "For when children argue about seats or are about to get in the car.",
+   "not_for": "Not for who is driving or voting on songs.",
+   "tags": [
+    "who sits where",
+    "seat order",
+    "middle seat",
+    "window seat",
+    "fighting over seats",
+    "front seat",
+    "seating",
+    "turns"
+   ]
+  },
+  "overheard": {
+   "does": "Saves something funny or notable a child said in the car.",
+   "when": "For when a child said something on the way that you want to remember.",
+   "not_for": "Not for notes on what other parents told you.",
+   "tags": [
+    "overheard",
+    "funny quote",
+    "she said",
+    "he said",
+    "kids say",
+    "in the car",
+    "remember this",
+    "quote"
+   ]
+  },
+  "gate_talk": {
+   "does": "Notes what another parent told you at the school gate, to check later.",
+   "when": "For when you heard news or a rumour from other parents and want to verify it.",
+   "not_for": "Not for saving what your children said.",
+   "tags": [
+    "heard from parent",
+    "at the gate",
+    "rumour",
+    "apparently",
+    "told me",
+    "check later",
+    "school news",
+    "gossip"
+   ]
+  },
+  "ride_game": {
+   "does": "Suggests a game needing nothing that fits the length of the ride.",
+   "when": "For when the children are bored or squabbling on the way and you want to keep them busy.",
+   "not_for": "Not for deciding seats or songs.",
+   "tags": [
+    "car game",
+    "bored",
+    "play something",
+    "entertain kids",
+    "long drive",
+    "word game",
+    "no equipment",
+    "pass time"
+   ]
+  }
+ }
+}

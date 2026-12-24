@@ -1,0 +1,24 @@
+{
+  "about": "Mushroom hunting: finds, secret spots, which kinds you can eat and what you have dried",
+  "types": {
+    "sighting": {"alsoCalled": ["mushroom", "fungus", "chanterelle", "porcini"], "asks": {"find": ["where did I find porcini last year", "what grew under the birches", "how much did I find in September"], "add": ["found 400 grams of chanterelles", "a big parasol at the edge of the wood", "save a mushroom find under the oak"], "change": ["it was 300 grams, not 500", "the tree was a spruce", "correct where I found them"], "delete": ["delete that find", "remove the mushrooms from Sunday", "that was the wrong kind, take it out"]}},
+    "spot": {"alsoCalled": ["mushroom place", "hidden place", "good patch"], "asks": {"find": ["how do I get to the place behind the mill", "which spots have beech trees", "what are my sure places"], "add": ["save this secret place", "new spot under the pines, always something there", "remember this patch by the stream"], "change": ["the path is overgrown, go round the left side", "that spot isn't a sure thing any more", "there are birches too"], "delete": ["the wood was cut down, remove the spot", "delete that place", "forget the patch near the road"]}},
+    "species": {"alsoCalled": ["kind of mushroom", "edible mushroom", "poisonous mushroom"], "asks": {"find": ["which mushrooms can be eaten only cooked", "what does the death cap look like", "which kinds do I know"], "add": ["add the parasol, edible, looks like a poisonous one", "I learned a new kind today", "save a mushroom I'm unsure about"], "change": ["that one is only good when cooked", "note what it can be confused with", "it grows in autumn, not summer"], "delete": ["remove that kind from my list", "delete the mushroom I don't know well", "take that species out"]}},
+    "outing": {"alsoCalled": ["mushroom hunt", "foraging trip", "walk in the woods"], "asks": {"find": ["when did we last go mushroom picking", "which trip gave the most", "who came along in October"], "add": ["we were out three hours and found a kilo", "save today's mushroom hunt", "nothing at all today, two hours in the woods"], "change": ["it was two hours, not four", "my brother was there too", "we brought back 800 grams"], "delete": ["delete that outing", "remove Saturday's mushroom trip", "that trip never happened, take it out"]}},
+    "dried": {"alsoCalled": ["dried porcini", "jar of mushrooms", "winter stock"], "asks": {"find": ["how many dried mushrooms do I have", "which jar are the porcini in", "what did I dry last year"], "add": ["dried 60 grams of porcini", "a new jar of dried mushrooms", "save the ones from the oven, 40 grams"], "change": ["there are 30 grams left", "they are in the green jar", "fix the day I dried them"], "delete": ["that jar got mouldy, delete it", "remove the old dried mushrooms", "the porcini jar is gone, take it out"]}}
+  },
+  "tools": {
+    "not_sure": ["I'm not sure about this one, keep it apart", "nobody touches this mushroom until it's checked", "doubtful mushroom, the stem looks odd"],
+    "expert_said": ["the expert says it's edible", "it was poisonous after all, she checked it", "the mushroom man said not worth eating"],
+    "may_i_eat": ["can I eat a parasol", "is this kind poisonous", "what did I note about eating blewits"],
+    "good_day": ["is it worth going into the woods today", "are the mushrooms out after this rain", "good weather for mushrooms on Sunday"],
+    "best_spots": ["where should I go in September", "which place gave the most in October", "my best patches for this month"],
+    "rest_spot": ["leave the pine patch alone until next year", "don't pick there before autumn", "give that spot a break"],
+    "use_dried": ["I used 20 grams of dried porcini for the risotto", "take 15 grams from the jar", "some dried mushrooms went into the soup"],
+    "in_season": ["what grows in November", "which mushrooms can I look for now", "what's in season this month"],
+    "decoy": ["someone wants to know where I found them, give me a lie", "invent a wrong place", "what do I tell the nosy neighbour about my spot"],
+    "told_secret": ["I told my sister about the oak place", "my friend knows the spot by the mill now", "I gave away one of my secret places"],
+    "fairy_ring": ["the ring is four metres wide now", "found a circle of mushrooms in the meadow", "measure of the fairy ring this year"],
+    "smell_note": ["this one smells of aniseed", "it stinks like old flour", "save the smell of the mushroom"]
+  }
+}

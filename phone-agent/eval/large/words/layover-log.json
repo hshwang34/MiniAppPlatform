@@ -1,0 +1,27 @@
+{
+  "about": "Flights with a change: airports, waiting times, sockets, places to nap and delays",
+  "types": {
+    "trip": {"alsoCalled": ["flight journey", "business trip", "itinerary", "travel"], "asks": {"find": ["when is my work trip", "which airports did I pass through on that journey", "show my flights from last year"], "add": ["I fly to Singapore for work next month", "add a trip with two stops", "save a family visit by plane"], "change": ["I'm flying back later", "add an airport to that journey", "that was a work trip"], "delete": ["the business trip is cancelled", "remove that journey", "delete the flight trip"]}},
+    "airport": {"alsoCalled": ["terminal", "hub", "airfield"], "asks": {"find": ["which airports have free wifi", "is that airport open at night", "my best rated airports"], "add": ["add a new airport", "save this one, three stars", "airport with free wifi and open all night"], "change": ["the wifi isn't free any more", "give that airport two stars", "it does close at night"], "delete": ["remove that airport", "I got the code wrong, delete it", "take the airport off"]}},
+    "layover": {"alsoCalled": ["stopover", "waiting time", "connection"], "asks": {"find": ["what was my longest layover", "what did I do during that stopover", "how many hours did I wait there"], "add": ["I've got five hours to kill here", "log a layover of three hours", "stopover today, went for noodles"], "change": ["the wait was six hours", "that stopover was awful, one star", "note what I did in that layover"], "delete": ["remove that layover", "the connection was direct, delete the stopover", "take that waiting time out"]}},
+    "lounge": {"alsoCalled": ["business lounge", "waiting lounge", "airport club"], "asks": {"find": ["which lounges have showers", "how do I get into that lounge", "where is the food good"], "add": ["save this lounge", "a lounge with showers, 35 to get in", "add the club near gate 20"], "change": ["the lounge has no showers any more", "the food there is a two", "you get in with a card now"], "delete": ["that lounge is closed for good", "remove the airport club", "delete the lounge"]}}
+  },
+  "tools": {
+    "enough_time": ["is 50 minutes enough to change planes", "will I make my connection", "70 minutes and I have to check my bags again"],
+    "gate_walk": ["it took 14 minutes from gate A to gate D", "save how long the walk to the gate was", "long way between these terminals"],
+    "into_town": ["can I see the city in seven hours", "is it worth leaving the airport", "enough time to go into town and back"],
+    "socket_at": ["there's a working socket by gate 12", "found power behind the pillar", "save this plug"],
+    "sockets": ["where can I charge my phone here", "any power outlets at this airport", "find me a plug"],
+    "nap_spot": ["good bench for sleeping near gate 40", "quiet corner without armrests", "I slept well here, save it"],
+    "where_to_nap": ["where can I sleep in this airport", "best place to lie down", "I'm tired and have four hours"],
+    "delayed": ["my flight is 90 minutes late", "delay because of fog", "plane left two hours late, note it"],
+    "delay_claim": ["can I get money back for the delay", "my flight was four hours late, write to the airline", "am I owed compensation"],
+    "security_line": ["security took 35 minutes", "long queue at the check this morning", "I was through security in five minutes"],
+    "jet_lag": ["how do I beat jet lag flying nine hours east", "when should I sleep after the flight", "plan for the time difference"],
+    "carpet": ["this airport has a hideous carpet", "four stars for the carpet, looks like fish", "rate the floor here"],
+    "carpet_ranking": ["which airport has the best carpet", "the ugliest and finest carpets", "rank the floors"],
+    "gate_changes": ["they changed our gate three times", "new gate again", "count the gate changes for this flight"],
+    "walkway_race": ["I beat the man beside the moving walkway", "40 seconds on the moving walkway", "lost against somebody walking"],
+    "announcement": ["the loudspeaker said something about a purple cow", "nobody understood that announcement", "save what I heard over the speakers"]
+  }
+}

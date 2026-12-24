@@ -1,0 +1,10 @@
+{
+  "about": "Pocket Bank for every child in the family.",
+  "types": {
+    "payment": {"alsoCalled": ["allowance", "pocket money", "payout", "Pocket Bank"], "asks": {"find": ["when did she last get money", "show payments in Pocket Bank", "what did he get in May"], "add": ["gave her five for the dishes", "pay it in Pocket Bank", "he got his allowance"], "change": ["it was six, not five", "fix the payment in Pocket Bank", "change the reason"], "delete": ["delete that payment", "remove it from Pocket Bank", "she gave it back"]}}
+  },
+  "tools": {
+    "pay_child": ["pay his allowance", "give her two from Pocket Bank", "it's payday for the children"],
+    "balance": ["how much does she have", "balance in Pocket Bank", "can he afford it"]
+  }
+}

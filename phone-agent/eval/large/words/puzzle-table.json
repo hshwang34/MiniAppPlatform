@@ -1,0 +1,30 @@
+{
+  "about": "For jigsaw fans: your puzzles, how far you are, missing pieces and swaps with others",
+  "types": {
+    "puzzle": {"alsoCalled": ["jigsaw", "1000 piece puzzle", "puzzle box"], "asks": {"find": ["which puzzles are still new", "how many pieces does the lighthouse one have", "what's on the table right now"], "add": ["I bought a 1000 piece puzzle of a harbour", "add a new jigsaw with cats", "save the one from the flea market"], "change": ["it has 1500 pieces, not 1000", "I gave that puzzle away", "fix the picture of that jigsaw"], "delete": ["delete that puzzle", "the box got wet, remove it", "take the old kids' puzzle out"]}},
+    "sitting": {"alsoCalled": ["puzzle evening", "puzzling time"], "asks": {"find": ["when did we last work on it", "how long did I puzzle this week", "how many pieces did we place on Sunday"], "add": ["we puzzled for an hour, 60 pieces", "save 45 minutes at the puzzle table", "I did the sky for two hours today"], "change": ["it was 90 minutes, not 60", "I placed 40 pieces", "my son helped too, add him"], "delete": ["remove yesterday's sitting", "delete that puzzle session", "I saved it twice, take one out"]}},
+    "trade": {"alsoCalled": ["swap", "exchange", "given away puzzle"], "asks": {"find": ["who has my castle puzzle", "which puzzles did I get in a swap", "what did I trade this year"], "add": ["I gave the mountain puzzle to a friend", "got a new one in a swap", "save a puzzle trade from today"], "change": ["I got it, I didn't give it", "the trade was last week", "it went to somebody else"], "delete": ["the swap fell through, delete it", "remove that trade", "we swapped back, take it out"]}}
+  },
+  "tools": {
+    "start_puzzle": ["I'm starting the harbour puzzle", "the new jigsaw is on the table since today", "begin with a new one"],
+    "last_piece": ["finished, grandma placed the last piece", "the puzzle is done", "we completed it tonight"],
+    "edge_done": ["the border is complete", "the frame took us 50 minutes", "all edge pieces are in place"],
+    "pieces_left": ["how many pieces are still missing from the picture", "how much is left to do", "are we past half"],
+    "pace": ["how many pieces an hour do I manage", "am I a fast puzzler", "our speed with this one"],
+    "finished_when": ["when will we be done with it", "at half an hour a day, when is it complete", "will it be finished by Christmas"],
+    "missing_piece": ["one piece is gone, blue with a bit of cloud", "there's a hole in the roof", "a piece has disappeared, save that"],
+    "piece_found": ["the lost piece was under the sofa", "we've got the missing piece back", "found it in the vacuum cleaner"],
+    "fits_table": ["is my table big enough for 68 by 48", "will this puzzle fit", "how much room does it need on the table"],
+    "sorting_plan": ["how should I sort the pieces first", "I've got six trays, what goes where", "make piles before we begin"],
+    "roll_up": ["we need the table, roll the puzzle up", "put it away in the mat until Sunday", "pause the jigsaw, guests are coming"],
+    "hardest_part": ["the sky is driving me mad", "the worst bit is the forest", "note which part was the hardest"],
+    "glued": ["I glued the puzzle and hung it in the hall", "it's framed now", "this one stays together, don't trade it"],
+    "next_puzzle": ["which puzzle should I do next", "pick a new one under 500 pieces", "something with animals from my unopened boxes"],
+    "lifetime_pieces": ["how many pieces have I placed in my life", "count every piece I ever did", "total of all my puzzles"],
+    "pet_attack": ["the cat jumped on the table, 40 pieces gone", "the dog ate part of the border", "save tonight's cat disaster"],
+    "face_down": ["I tried it with the grey side up", "doing the puzzle upside down, gave up after an hour", "save my attempt without the picture"],
+    "pocket_thief": ["he hid the last piece in his pocket", "somebody stole a piece to finish it", "I know who had the piece all along"],
+    "weigh_box": ["the second-hand box weighs 640 grams, is it complete", "count the pieces by weight", "ten pieces are 7 grams, how many are in there"],
+    "shape_name": ["we call that shape the little man", "the one with two bumps is a butterfly", "give this kind of piece a name"]
+  }
+}

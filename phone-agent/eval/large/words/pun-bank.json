@@ -1,0 +1,30 @@
+{
+  "about": "A store of puns and half-finished jokes, with who groaned and who has heard them",
+  "types": {
+    "pun": {"alsoCalled": ["joke", "wordplay", "dad joke", "one-liner"], "asks": {"find": ["show my puns about cheese", "which jokes have five stars", "who made up that pun"], "add": ["new pun about bread", "save this joke, I made it up", "a wordplay on fish, four stars"], "change": ["give that pun three stars", "fix the wording of the joke", "the topic is cats, not dogs"], "delete": ["delete that terrible pun", "remove the joke about fish", "take this one-liner out"]}},
+    "saying": {"alsoCalled": ["proverb", "idiom", "twisted proverb"], "asks": {"find": ["which proverbs have I twisted", "show the sayings about birds", "who said the early bird thing"], "add": ["save a proverb and my silly version of it", "a new saying to play with", "add an idiom I could twist"], "change": ["I have a funnier twist for that proverb", "correct the wording of the saying", "somebody else said it"], "delete": ["remove that proverb from my puns", "delete the saying", "that twist isn't funny, take it out"]}},
+    "setup": {"alsoCalled": ["joke idea", "half a joke", "joke without an ending"], "asks": {"find": ["which jokes are still missing an ending", "show my unfinished jokes about work", "why was I stuck with that one"], "add": ["I have a start for a joke but no ending", "save this setup about a baker", "half a joke, two fish walk into a bar"], "change": ["reword the start of that joke", "I'm stuck for another reason", "change the topic of the unfinished joke"], "delete": ["that joke is going nowhere, delete it", "remove the setup", "throw away the half joke about the baker"]}}
+  },
+  "tools": {
+    "pun_about": ["do I have a joke about coffee", "quick, a pun for a wedding", "something funny about trains"],
+    "told_to": ["I told the cheese joke to my boss", "my sister has heard this pun now", "I used that one at the office"],
+    "knows_it": ["has my brother heard the fish joke", "did I tell her this pun already", "can I still tell him that one"],
+    "punchline": ["I found the ending for the baker joke", "finish that joke with this line", "now the setup has a punchline"],
+    "sound_pair": ["flour and flower sound the same", "save two words that sound alike", "knight and night could be a pun"],
+    "raw_material": ["show me words that sound alike", "which pairs do I have for a new pun", "something to build a joke with"],
+    "worn_out": ["nobody can hear that joke any more", "retire this pun", "don't suggest that one again"],
+    "twister": ["save a tongue twister", "said it three times in five seconds", "a hard sentence to say fast"],
+    "evening_set": ["pick ten jokes for the party", "puns for the wedding speech that they haven't heard", "a set for tonight"],
+    "only_works_in": ["that pun only works in German", "you can't translate this joke", "note the language of the wordplay"],
+    "same_joke": ["those two jokes are the same", "merge these puns and keep the shorter one", "I have this pun twice in different words"],
+    "throw_out_flops": ["delete all jokes under three stars", "get rid of the bad puns", "clean out the flops"],
+    "groan": ["everybody groaned at that one, nine out of ten", "my wife groaned loudly", "loud groan for the cheese joke"],
+    "groan_chart": ["which pun got the loudest groan", "my worst jokes by groaning", "groan ranking"],
+    "pun_duel": ["I won a pun battle about vegetables", "lost the joke contest against my colleague", "log our pun duel"],
+    "duel_score": ["how many pun battles did I win", "score against my brother", "do I usually lose the duels"],
+    "dad_level": ["is this a real dad joke", "how dad is that pun", "rate the dad factor of this joke"],
+    "pun_apology": ["write an apology for my joke", "I went too far with that pun, say sorry", "my boss didn't laugh, help me apologise"],
+    "pun_ban": ["my wife banned me from puns until Sunday", "no more jokes for a week, she says", "note that I'm not allowed to make puns"],
+    "shop_name": ["a punny name for a hairdresser", "what could I call a bakery", "funny shop name for a bike store"]
+  }
+}

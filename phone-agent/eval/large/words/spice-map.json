@@ -1,0 +1,30 @@
+{
+  "about": "Shows which spices you have, where the jars stand, your own mixes and what to buy",
+  "types": {
+    "jar": {"alsoCalled": ["spice", "herb jar", "seasoning", "dried herbs"], "asks": {"find": ["do I have cumin", "which spices are whole", "how much paprika is left"], "add": ["new jar of turmeric", "I bought whole cloves, 40 grams", "put smoked paprika on my spice list"], "change": ["the oregano jar holds 30 grams", "that pepper is ground, not whole", "correct the date of the cinnamon"], "delete": ["I threw the old curry powder away", "remove the dill jar", "delete that spice"]}},
+    "shopping": {"alsoCalled": ["shopping list", "groceries", "things to buy", "spices to buy"], "asks": {"find": ["what do I need to buy", "is saffron on the shopping list", "what do I get from the Asian shop"], "add": ["we need more nutmeg", "put bay leaves on the shopping list", "buy organic cinnamon"], "change": ["make that two packets of cumin", "get the saffron at the market instead", "the vanilla should be organic"], "delete": ["I bought the pepper, take it off", "cross the cloves off the list", "we don't need chilli after all"]}},
+    "mix": {"alsoCalled": ["spice blend", "rub", "masala", "seasoning mix"], "asks": {"find": ["what's in my curry mix", "which mix is good for fish", "show my best rubs"], "add": ["save my taco seasoning", "new blend of cumin, coriander and chilli", "keep this barbecue rub"], "change": ["add garlic to the taco mix", "give the rub four stars", "that mix also suits potatoes"], "delete": ["delete the bland mix", "I won't make that blend again", "remove the old rub"]}}
+  },
+  "tools": {
+    "where_is": ["where's the cardamom", "which shelf is the thyme on", "I can't find the paprika"],
+    "faded": ["which spices are too old", "any jars that have lost their taste", "spices older than two years"],
+    "grind": ["I ground ten grams of pepper", "turn the whole cumin into powder", "crushed some coriander seeds"],
+    "top_up": ["I refilled the salt jar", "paprika is full again", "topped up the oregano with 50 grams"],
+    "used_up": ["the cumin is empty", "no more cinnamon left", "I used the last of the thyme"],
+    "instead_of": ["I'm out of allspice, what can I use", "substitute for saffron in rice", "what replaces cumin"],
+    "make_mix": ["make three spoons of the taco mix", "blend my curry powder", "prepare the barbecue rub from the jars"],
+    "how_hot": ["this chilli is a nine", "the pepper flakes are quite mild", "rate how fiery the cayenne is"],
+    "toast_time": ["toast the cumin for 60 seconds", "mustard seeds need half a minute in the pan", "save how long to roast the coriander"],
+    "smell_quiz": ["test my nose", "give me a spice to guess", "start the smelling game"],
+    "quiz_result": ["I guessed the nutmeg right", "wrong, I thought it was clove", "got that one by smell"],
+    "sort_idea": ["how should I arrange my spices", "tidy the spice rack by colour", "suggest a better order for the jars"],
+    "trade_places": ["swap the salt and the pepper", "put the basil where the mint is and the other way round", "switch those two jars"],
+    "came_from": ["the saffron is from Iran", "my aunt brought this paprika from Hungary", "note where the pepper comes from"],
+    "region": ["which jars do I need for Indian food", "my Mexican spices", "what have I got for Moroccan cooking"],
+    "rescue_dish": ["I put too much chilli in the soup", "way too much salt, help", "how do I fix an over-spiced sauce"],
+    "goes_with": ["nutmeg is great on spinach", "cinnamon and fish is awful", "remember that dill suits potatoes"],
+    "suits_what": ["what do I put on carrots", "which spices go with lamb", "what did I like with eggs"],
+    "pinch": ["how many grams is a teaspoon of salt", "two spoons of cumin in grams", "convert half a spoon of paprika"],
+    "double_jars": ["do I have any spice twice", "find duplicate jars", "which spices are in two places"]
+  }
+}

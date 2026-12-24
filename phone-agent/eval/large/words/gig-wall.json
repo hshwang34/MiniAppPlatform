@@ -1,0 +1,27 @@
+{
+  "about": "Concerts you have been to, bands you love and the songs you heard or still hope to hear live",
+  "types": {
+    "concert": {"alsoCalled": ["gig", "live show", "festival", "tour date"], "asks": {"find": ["which concerts did I go to last year", "who was the support that night", "when is my next gig"], "add": ["I'm going to a concert in May", "log last night's gig, five stars", "add a show at the old factory"], "change": ["the concert was moved to October", "four stars for that gig", "add who came along to the show"], "delete": ["the gig is cancelled, remove it", "delete that concert", "I entered the show twice"]}},
+    "act": {"alsoCalled": ["band", "singer", "artist", "group", "musician"], "asks": {"find": ["which bands do I love most", "what kind of music do they play", "has that group split up"], "add": ["I discovered a new band", "add a singer I like", "save this group, they play punk"], "change": ["that band has broken up", "I love them even more now, five", "change the genre of that band"], "delete": ["delete the band I typed wrong", "remove that artist entry", "that singer is on my wall twice"]}},
+    "live_song": {"alsoCalled": ["setlist", "song at a gig", "encore"], "asks": {"find": ["which songs did they play that night", "have I heard this one live", "what was the encore"], "add": ["they played my favourite song", "save that song from the concert", "the encore was the old ballad"], "change": ["that song was the encore", "it was another band who played it", "correct the title of the live song"], "delete": ["they didn't play that, remove it", "delete the song from the setlist", "that live song is in there twice"]}},
+    "merch": {"alsoCalled": ["band shirt", "tour poster", "patch", "hoodie"], "asks": {"find": ["which band shirts do I have", "what did that poster cost", "what size was the tour shirt"], "add": ["I bought a tour shirt, size M", "got a poster at the show for 15", "new patch for my jacket"], "change": ["the shirt is a large", "I paid 30 for the cap", "that patch is from another band"], "delete": ["I lost the band shirt", "remove the poster", "delete that merch"]}}
+  },
+  "tools": {
+    "want_to_see": ["I have to see this band live one day", "put them on my live wish list", "I'd love to catch her on tour"],
+    "still_to_see": ["which bands haven't I seen live yet", "who's on my concert wish list", "what acts are left to see"],
+    "presale": ["presale starts Friday at ten", "save the presale code", "tickets for them go on sale soon, note it"],
+    "presales_soon": ["which ticket sales start this week", "any presales coming up", "when do I have to be quick with tickets"],
+    "missed_gig": ["I couldn't go because I was ill", "missed the concert, so sad", "note the show I had to skip"],
+    "queue_time": ["we stood in line for three hours", "got the second row after waiting 90 minutes", "save how long the queue was"],
+    "when_to_arrive": ["how early should I be there for the front row", "when do people start queueing at this venue", "what time must I arrive"],
+    "ears": ["my ears are ringing after the show", "I wore earplugs last night", "it was so loud, ringing four of five"],
+    "ear_rest": ["can I go to a loud gig again", "how long should my ears rest", "are my ears okay for tomorrow"],
+    "pit_injury": ["I got a bruise in the mosh pit", "lost my shoe in the crowd", "somebody's elbow hit my nose at the front"],
+    "shirt_tonight": ["which band shirt do I wear tonight", "pick a shirt for the concert", "what can I wear to the gig"],
+    "guess_opener": ["I bet they start with the new single", "my guess for the first song", "save what I think they'll open with"],
+    "hope_song": ["I hope they play that one", "please let them play the slow song", "add a song I want to hear live"],
+    "never_live": ["which songs have I still not heard live", "what am I hoping for from this band", "songs nobody has played for me yet"],
+    "ride": ["he drives us to the concert", "there are four seats in the car to the show", "note who takes us"],
+    "gone_off": ["I don't like that band any more", "remove them and all my wishes", "I'm over this singer"]
+  }
+}

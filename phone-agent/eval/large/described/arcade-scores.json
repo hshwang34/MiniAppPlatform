@@ -1,0 +1,502 @@
+{
+ "types": {
+  "score": {
+   "find": {
+    "does": "Looks up arcade and pinball high scores by game, player, day and machine.",
+    "when": "For when you wonder what the record is, who set it, or what you once reached.",
+    "not_for": "Not for ranking the whole household, or how far you are from the top.",
+    "tags": [
+     "high score",
+     "record",
+     "best score",
+     "my best",
+     "who set it",
+     "points",
+     "pinball score",
+     "look up",
+     "leaderboard"
+    ]
+   },
+   "add": {
+    "does": "Saves a new high score with player, machine and day.",
+    "when": "For when someone has just finished a game with a score worth keeping.",
+    "not_for": "Not for a narrow miss, a stranger's score, or how far you got.",
+    "tags": [
+     "new high score",
+     "I scored",
+     "record",
+     "personal best",
+     "points",
+     "save score",
+     "beat it",
+     "add"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved high score's points, player, machine or day.",
+    "when": "For when a score was typed wrong or credited to the wrong person.",
+    "not_for": "Not for saving a fresh score, or changing the letters someone enters.",
+    "tags": [
+     "fix score",
+     "wrong points",
+     "typo",
+     "correct",
+     "wrong player",
+     "update record",
+     "edit score",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved high score.",
+    "when": "For when a score was saved twice, by mistake, or should not count.",
+    "not_for": "Not for beating it with a better score, or deleting an attempt.",
+    "tags": [
+     "remove score",
+     "delete record",
+     "duplicate",
+     "does not count",
+     "erase points",
+     "wrong entry",
+     "cheated",
+     "strike"
+    ]
+   }
+  },
+  "machine": {
+   "find": {
+    "does": "Looks up machines with their game, arcade, coin price, kind and whether they work.",
+    "when": "For when you wonder what a place has, what a play costs, or which pinball tables exist.",
+    "not_for": "Not for listing only places with a working copy, or arcade opening hours.",
+    "tags": [
+     "machines",
+     "cabinet",
+     "pinball",
+     "claw",
+     "racing",
+     "price per play",
+     "what's there",
+     "look up",
+     "coin price"
+    ]
+   },
+   "add": {
+    "does": "Saves a new machine with its game, arcade, coin price and kind.",
+    "when": "For when you spot a cabinet or table that is not yet listed.",
+    "not_for": "Not for adding a whole venue, or recording money you spent.",
+    "tags": [
+     "new machine",
+     "spotted cabinet",
+     "pinball table",
+     "claw machine",
+     "racing",
+     "installed",
+     "add",
+     "found a game"
+    ]
+   },
+   "change": {
+    "does": "Changes a machine's coin price, place, kind or other details.",
+    "when": "For when the price goes up, the machine moves elsewhere, or details were wrong.",
+    "not_for": "Not for reporting a breakdown or a repair.",
+    "tags": [
+     "price went up",
+     "moved machine",
+     "new price",
+     "correct",
+     "update cabinet",
+     "relocated",
+     "edit",
+     "costs more"
+    ]
+   },
+   "delete": {
+    "does": "Removes a machine from the list.",
+    "when": "For when a cabinet has been taken away for good or was listed by mistake.",
+    "not_for": "Not for marking a machine as temporarily broken.",
+    "tags": [
+     "remove machine",
+     "gone",
+     "taken away",
+     "sold off",
+     "delete cabinet",
+     "no longer there",
+     "duplicate",
+     "scrapped"
+    ]
+   }
+  },
+  "arcade": {
+   "find": {
+    "does": "Looks up arcades with their town, closing time and how crowded they are.",
+    "when": "For when you wonder where you can go, how late it is open or how busy it gets.",
+    "not_for": "Not for finding which place has a particular game working.",
+    "tags": [
+     "arcades",
+     "game hall",
+     "opening hours",
+     "closes",
+     "open until",
+     "busy",
+     "crowded",
+     "which town",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a new arcade with its town, closing time and crowd level.",
+    "when": "For when you discover or visit a venue that is not yet listed.",
+    "not_for": "Not for adding one machine inside a known venue.",
+    "tags": [
+     "new arcade",
+     "discovered place",
+     "game hall",
+     "barcade",
+     "visited",
+     "add venue",
+     "town",
+     "opening hours"
+    ]
+   },
+   "change": {
+    "does": "Changes an arcade's closing time, crowd level, name or town.",
+    "when": "For when a venue changes its hours, gets busier or was saved with wrong details.",
+    "not_for": "Not for changes to a single machine there.",
+    "tags": [
+     "new hours",
+     "closes later",
+     "busier",
+     "quieter",
+     "renamed",
+     "update venue",
+     "correct arcade",
+     "edit"
+    ]
+   },
+   "delete": {
+    "does": "Removes an arcade from the list.",
+    "when": "For when a venue has shut down for good or was saved by mistake.",
+    "not_for": "Not for removing one machine, or updating closing time.",
+    "tags": [
+     "arcade closed down",
+     "shut",
+     "remove venue",
+     "delete",
+     "out of business",
+     "duplicate",
+     "gone",
+     "erase"
+    ]
+   }
+  },
+  "trick": {
+   "find": {
+    "does": "Looks up saved tricks for a game, by level and whether they always work.",
+    "when": "For when you are stuck at a spot or want to remember how to get past it.",
+    "not_for": "Not for pre-game superstitions, or which enemy ends your runs.",
+    "tags": [
+     "trick",
+     "tip",
+     "strategy",
+     "how to pass",
+     "cheat",
+     "secret",
+     "stuck on level",
+     "pattern",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a new trick for a game, its level and reliability.",
+    "when": "For when you discover or are shown a technique that helps you get further.",
+    "not_for": "Not for a superstition done for luck, or logging a run.",
+    "tags": [
+     "new trick",
+     "discovered",
+     "tip",
+     "shortcut",
+     "glitch",
+     "strategy",
+     "someone showed me",
+     "extra life",
+     "add"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved trick's description, level or reliability.",
+    "when": "For when a technique stops working reliably or you understand it better.",
+    "not_for": "Not for saving a different, newly found trick.",
+    "tags": [
+     "update trick",
+     "not always",
+     "refine tip",
+     "correct level",
+     "unreliable now",
+     "edit strategy",
+     "amend",
+     "works sometimes"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved trick.",
+    "when": "For when a tip turns out to be wrong or is no longer worth keeping.",
+    "not_for": "Not for noting that it only works sometimes.",
+    "tags": [
+     "remove trick",
+     "delete tip",
+     "never works",
+     "myth",
+     "useless",
+     "erase strategy",
+     "duplicate",
+     "scrap"
+    ]
+   }
+  },
+  "attempt": {
+   "find": {
+    "does": "Looks up past runs with the level reached and what ended them.",
+    "when": "For when you wonder how far you usually get or how your last try went.",
+    "not_for": "Not for point records, or the single biggest cause of failure.",
+    "tags": [
+     "attempts",
+     "past runs",
+     "how far",
+     "level reached",
+     "last try",
+     "progress",
+     "history",
+     "what killed me"
+    ]
+   },
+   "add": {
+    "does": "Saves a run with the level you reached and what ended it.",
+    "when": "For when you have just played and got to some stage before losing.",
+    "not_for": "Not for saving a top score, or a run just short of the record.",
+    "tags": [
+     "game over",
+     "got to level",
+     "died",
+     "lost to",
+     "my run",
+     "tried again",
+     "log attempt",
+     "add",
+     "boss got me"
+    ]
+   },
+   "delete": {
+    "does": "Removes a logged run.",
+    "when": "For when a run was saved twice, for the wrong game or by mistake.",
+    "not_for": "Not for removing a high score or a trick.",
+    "tags": [
+     "remove attempt",
+     "delete run",
+     "duplicate",
+     "wrong game",
+     "erase try",
+     "mistake",
+     "undo entry",
+     "strike"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "to_beat": {
+   "does": "Names the best score of a game and how far you are from it.",
+   "when": "For when you are about to play or mid session and want a target.",
+   "not_for": "Not for looking through all past scores, or saving a near miss.",
+   "tags": [
+    "score to beat",
+    "target",
+    "how many more",
+    "points needed",
+    "gap",
+    "top spot",
+    "catch up",
+    "to win"
+   ]
+  },
+  "family_ranking": {
+   "does": "Ranks everyone at home by their best score in one game.",
+   "when": "For when the household argues about who is the best at something.",
+   "not_for": "Not for unknown players on a public machine, or all saved scores.",
+   "tags": [
+    "family ranking",
+    "who is best",
+    "at home",
+    "standings",
+    "compare us",
+    "leaderboard",
+    "order",
+    "household champion"
+   ]
+  },
+  "coins_in": {
+   "does": "Saves how many coins you put into machines, where and when.",
+   "when": "For when you have just spent money playing.",
+   "not_for": "Not for asking the total spent, changing a play's price, or tickets won.",
+   "tags": [
+    "spent coins",
+    "inserted",
+    "quarters",
+    "tokens",
+    "paid to play",
+    "money fed",
+    "log spending",
+    "add coins"
+   ]
+  },
+  "coin_total": {
+   "does": "Shows how many coins you have fed to machines altogether, overall or per arcade.",
+   "when": "For when you wonder, perhaps nervously, what this hobby has cost you.",
+   "not_for": "Not for recording coins just spent, or one machine's price.",
+   "tags": [
+    "total spent",
+    "how much money",
+    "all coins",
+    "spending",
+    "cost me",
+    "sum",
+    "better not look",
+    "so far"
+   ]
+  },
+  "out_of_order": {
+   "does": "Marks a machine as broken and notes what is wrong.",
+   "when": "For when a button sticks, the screen is dead or a machine swallows coins.",
+   "not_for": "Not for a machine that is repaired, or one removed for good.",
+   "tags": [
+    "broken",
+    "out of order",
+    "not working",
+    "fault",
+    "stuck button",
+    "ate my coin",
+    "dead screen",
+    "flipper broken"
+   ]
+  },
+  "works_again": {
+   "does": "Marks a broken machine as working again.",
+   "when": "For when a machine that was out of order has been repaired.",
+   "not_for": "Not for reporting a new fault, or adding a new machine.",
+   "tags": [
+    "fixed",
+    "repaired",
+    "works again",
+    "working now",
+    "back in order",
+    "restored",
+    "up and running",
+    "mended"
+   ]
+  },
+  "where_to_play": {
+   "does": "Lists arcades that have a working machine of a certain game.",
+   "when": "For when you feel like playing something and need to know where to go.",
+   "not_for": "Not for venue hours and crowds, or all machines at one place.",
+   "tags": [
+    "where to play",
+    "where can I",
+    "find game",
+    "which arcade",
+    "has it",
+    "working machine",
+    "location",
+    "nearby"
+   ]
+  },
+  "prize_tickets": {
+   "does": "Adds prize tickets you won or subtracts ones you spent.",
+   "when": "For when a machine pays out tickets or you trade them for a prize.",
+   "not_for": "Not for coins spent on playing, or point scores.",
+   "tags": [
+    "tickets",
+    "prize tickets",
+    "won tickets",
+    "redeemed",
+    "traded in",
+    "prize counter",
+    "ticket balance",
+    "redemption"
+   ]
+  },
+  "initials": {
+   "does": "Saves the three letters a player enters on machine score tables.",
+   "when": "For when someone picks or changes their arcade tag.",
+   "not_for": "Not for an unknown player above you, or recording a score.",
+   "tags": [
+    "initials",
+    "three letters",
+    "arcade tag",
+    "name entry",
+    "my letters",
+    "nickname",
+    "signature",
+    "enter name"
+   ]
+  },
+  "nemesis": {
+   "does": "Names the enemy or obstacle that has ended most of your runs.",
+   "when": "For when you wonder what keeps defeating you in a game.",
+   "not_for": "Not for logging what ended one run, or looking up tricks.",
+   "tags": [
+    "nemesis",
+    "worst enemy",
+    "always kills me",
+    "keeps beating me",
+    "hardest boss",
+    "obstacle",
+    "downfall",
+    "most deaths"
+   ]
+  },
+  "lucky_ritual": {
+   "does": "Saves something you do before playing because it seems to bring luck.",
+   "when": "For when a habit or superstition appears to have helped you play well.",
+   "not_for": "Not for a real technique inside the game.",
+   "tags": [
+    "lucky ritual",
+    "superstition",
+    "good luck",
+    "before playing",
+    "habit",
+    "charm",
+    "routine",
+    "worked like magic"
+   ]
+  },
+  "so_close": {
+   "does": "Saves a run that ended just under the record, with the gap and the blame.",
+   "when": "For when you narrowly missed the top score.",
+   "not_for": "Not for a new record, or asking the current target.",
+   "tags": [
+    "so close",
+    "almost",
+    "just short",
+    "near miss",
+    "barely missed",
+    "missed record",
+    "blame",
+    "by a little"
+   ]
+  },
+  "stranger_above": {
+   "does": "Saves the initials and score of an unknown player ranked above you.",
+   "when": "For when you notice a mystery rival at the top of a machine's table.",
+   "not_for": "Not for your family's scores, or setting your own letters.",
+   "tags": [
+    "stranger",
+    "unknown player",
+    "rival",
+    "above me",
+    "mystery initials",
+    "who is this",
+    "beat my score",
+    "table"
+   ]
+  }
+ }
+}

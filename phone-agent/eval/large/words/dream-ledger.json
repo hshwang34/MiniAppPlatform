@@ -1,0 +1,27 @@
+{
+  "about": "A dream diary with your own symbols, returning dreams and the thoughts of the night",
+  "types": {
+    "dream": {"alsoCalled": ["dream diary", "what I dreamt", "night vision"], "asks": {"find": ["what did I dream last week", "show my flying dreams", "which dreams were lucid"], "add": ["I dreamt I could fly", "strange dream last night about a train", "save my dream, it was funny"], "change": ["that dream was scary, not strange", "give the dream another title", "it was a lucid dream"], "delete": ["delete that dream", "remove last night's dream", "I don't want to keep this one"]}},
+    "symbol": {"alsoCalled": ["sign in a dream", "meaning of a thing", "dream image"], "asks": {"find": ["what does water mean in my dreams", "show my dream symbols", "what did I write about teeth"], "add": ["a locked door means a secret for me", "save the owl as a symbol", "for me, stairs stand for work"], "change": ["water means calm, not danger", "add more to the meaning of the owl", "rename that symbol"], "delete": ["remove that symbol", "the train means nothing any more", "delete the door"]}},
+    "thought": {"alsoCalled": ["thinking at night", "sleepless idea", "thought in bed"], "asks": {"find": ["what ideas did I have at night", "my thoughts from last night", "which night thoughts were new ideas"], "add": ["I lay awake with an idea for the shop", "night thought: call the landlord", "save what went through my head at two"], "change": ["that thought was a new idea", "add something to last night's thought", "that was on Sunday night"], "delete": ["delete that night thought", "the thought from last night isn't worth keeping", "remove my idea from two in the morning"]}},
+    "place": {"alsoCalled": ["house in a dream", "dream location", "dream town"], "asks": {"find": ["which places do I dream of", "does the dream house exist for real", "show the towns from my dreams"], "add": ["the house with too many doors, save that place", "I keep dreaming of a beach with black sand", "new dream place, my old school but bigger"], "change": ["that place is real", "describe the dream station better", "rename the dream town"], "delete": ["remove that dream place", "delete the beach", "I never dream of that house now"]}}
+  },
+  "tools": {
+    "scrap": ["I only remember a red boat", "just a bit of a dream: someone was singing", "save these few words from my dream"],
+    "tell_rest": ["I remember more of the train dream", "the dream went on, there was a dog too", "add the ending that came back to me"],
+    "recurring": ["which dreams come again and again", "do I have recurring dreams", "dreams I had more than once"],
+    "same_again": ["I had the exam dream again", "the falling dream came back last night", "same old dream as before"],
+    "people_in": ["my mother was in that dream", "add my old teacher to the dream", "who was in it: my brother and a stranger"],
+    "with_person": ["when did I dream of my father", "all dreams with my ex in them", "does my boss turn up in my dreams"],
+    "tie": ["these two dreams belong together", "link the boat dream with the island dream", "the second dream continued the first"],
+    "meaning": ["what does my dream mean", "explain last night's dream", "interpret the one with the owl"],
+    "order_dream": ["tonight I want to dream of the sea", "order a flying dream", "I'd like to meet my grandmother in a dream"],
+    "am_i_awake": ["I counted my fingers, I'm awake", "reality check with the light switch", "looked at the clock twice, no dream"],
+    "lucid_rate": ["how often do I dream lucidly", "my share of lucid dreams", "am I getting better at lucid dreaming"],
+    "nightmares": ["how many nightmares did I have this month", "count my bad dreams", "were there more scary dreams in winter"],
+    "new_ending": ["in the new version the monster is friendly", "give the nightmare a good ending", "rewrite the end of the chase dream"],
+    "happened": ["my dream came true", "what I dreamt really took place", "the phone call from the dream happened today"],
+    "top_words": ["which words come up most in my dreams", "what do I dream about most", "frequent words this year"],
+    "hide_dream": ["hide that dream", "nobody should see this one", "keep the embarrassing dream out of the list"]
+  }
+}

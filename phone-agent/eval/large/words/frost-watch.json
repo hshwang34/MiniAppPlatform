@@ -1,0 +1,28 @@
+{
+  "about": "Gets balcony pots through the winter: watering, frost nights, covers and moving in and out",
+  "types": {
+    "pot": {"alsoCalled": ["balcony plant", "planter", "flower box", "tub on the balcony"], "asks": {"find": ["which pots stand by the rail", "how much cold can the olive take", "what's planted in the big tub"], "add": ["new pot with lavender on the balcony", "add my olive tree, survives minus five", "a box of herbs by the wall"], "change": ["the rosemary is in the corner now", "it can take minus eight", "the big pot holds 40 litres"]}},
+    "watering": {"alsoCalled": ["watered the balcony", "water for pots"], "asks": {"find": ["when did I last water the balcony", "how much did the olive get", "did the rain help this week"], "add": ["I watered the lavender", "two litres for the olive today", "the herbs got water, the rain helped"], "change": ["it was three litres", "that watering was yesterday", "the rain did part of it"], "delete": ["remove that watering", "I didn't water the tubs, delete it", "the herbs are in there twice"]}},
+    "frost_night": {"alsoCalled": ["freezing night", "cold night", "below zero"], "asks": {"find": ["how cold did it get last week", "which frost did damage", "list the freezing nights"], "add": ["minus four last night", "it froze, the lowest was minus two", "frost last night killed the basil"], "change": ["it was minus six, not minus four", "add the damage to that night", "the frost was on Tuesday"], "delete": ["it didn't freeze after all", "remove that frost night", "delete the cold night from Monday"]}},
+    "cover": {"alsoCalled": ["fleece", "plant blanket", "winter protection", "bubble wrap"], "asks": {"find": ["which covers do I have", "do I have a fleece for the big pot", "where is jute used"], "add": ["bought a new fleece", "add a sheet of bubble wrap", "a wooden box as winter protection"], "change": ["that fleece fits the olive", "it's jute, not straw", "rename the big cover"], "delete": ["the bubble wrap is torn, remove it", "delete that cover", "threw the old fleece away"]}}
+  },
+  "tools": {
+    "bring_in": ["it's going down to minus three, what has to come in", "which pots do I save from tonight's frost", "is anything in danger at minus five"],
+    "wrap": ["wrapped the olive in fleece", "put the winter coat on the roses", "the lavender is covered up"],
+    "unwrap": ["took the fleece off the olive", "unpack the roses", "the pot is out of its winter coat"],
+    "went_inside": ["the lemon tree is in the cellar for the winter", "I brought the geraniums inside", "the olive moved to the stairwell"],
+    "back_out": ["the lemon tree is outside again", "geraniums are back on the balcony", "carried the olive out today"],
+    "harden": ["how do I get my seedlings used to outside", "plan ten days of hardening off", "how many hours may the young tomatoes stay out"],
+    "last_frost": ["when is the last frost usually", "until when did it freeze in other years", "is the frost over by May"],
+    "ice_saints": ["do I still have to wait for the ice saints", "is it safe to plant out yet", "plant now or wait until mid May"],
+    "blown_over": ["the wind knocked the big pot over", "storm tipped the lavender, the pot is broken", "one of my planters fell"],
+    "balcony_load": ["are my pots too heavy for the balcony", "the balcony takes 300 kilos, is that enough", "how much does it all weigh when wet"],
+    "saucers": ["emptied the saucers", "poured the water out from under the pots", "no water left in the dishes"],
+    "survivors": ["which plants made it through the winter", "what survived last year", "how many pots are still alive"],
+    "sun_hours": ["the corner gets four hours of sun", "six hours of sunshine at the rail", "the wall has only two hours now"],
+    "candle": ["lit a candle under the clay pot for two hours", "the candle heater kept the corner warm", "burned a tea light by the plants"],
+    "dripped": ["I dripped on the neighbour's balcony", "water ran down and they complained", "my pots leaked onto the floor below"],
+    "frozen_dead": ["the basil froze to death", "frost killed my fuchsia at minus seven", "the rosemary didn't survive the cold, remove it"],
+    "free_covers": ["which covers are still free", "do I have a spare fleece", "anything left to wrap a pot with"]
+  }
+}

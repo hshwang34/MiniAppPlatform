@@ -1,0 +1,27 @@
+{
+  "about": "Keeps track of your own money: spending, income, budgets and found coins",
+  "types": {
+    "expense": {"alsoCalled": ["spending", "purchase", "payment", "cost"], "asks": {"find": ["what did I buy yesterday", "how much did I spend on clothes", "show my purchases at the bakery"], "add": ["I spent 12 euros on lunch", "bought shoes for 80", "log 45 for petrol"], "change": ["lunch was 14, not 12", "put that purchase under fun", "it was at another shop"], "delete": ["remove that expense", "I returned it, delete the purchase", "I logged the petrol twice"]}},
+    "income": {"alsoCalled": ["earnings", "salary", "pay", "money coming in"], "asks": {"find": ["how much did I earn in March", "when did my salary come", "show the money I got"], "add": ["my salary came in, 2400", "I got 50 for babysitting", "log income from selling my bike"], "change": ["the pay was 2450", "the money came on Friday", "correct who the income was from"], "delete": ["delete that income", "the payment bounced, remove it", "I entered my salary twice"]}},
+    "budget": {"alsoCalled": ["spending limit", "monthly limit", "allowance for food"], "asks": {"find": ["what's my food budget", "which limits have I set", "how much may I spend on fun"], "add": ["set a budget of 300 a month for food", "limit clothes to 50", "I want a budget for travel"], "change": ["raise the food budget to 350", "make the fun limit smaller", "health can be 40 a month"], "delete": ["remove the clothes budget", "I don't need a limit for travel", "delete the budget for fun"]}},
+    "found_coin": {"alsoCalled": ["lucky penny", "money on the ground", "coin found"], "asks": {"find": ["how many coins have I found this year", "where do I find the most coins", "which ones were lucky"], "add": ["found 20 cents in front of the station", "a lucky penny on the pavement", "picked up a euro in the park"], "change": ["it was 50 cents, not 20", "that coin was a lucky one", "I found it at the bus stop"], "delete": ["remove that found coin", "the coin was my own, delete it", "take out the last penny I found"]}}
+  },
+  "tools": {
+    "month_total": ["how much did I spend in April", "total spending this month", "sum for last month"],
+    "where_it_went": ["what did I spend my money on in May", "spending by category", "where did all my money go this month"],
+    "left_per_day": ["how much can I spend per day until payday", "what's left for each day", "can I afford 20 a day this month"],
+    "sort_shop": ["everything from the drugstore belongs to health", "move all purchases at that shop to home", "put the bakery under food"],
+    "refund": ["I got 30 back for the shoes", "the shop refunded my jacket", "money back for the train ticket"],
+    "split_receipt": ["half of that supermarket bill was clothes", "divide the receipt into food and home", "that purchase was two things, split it"],
+    "worth_it": ["the headphones were worth every cent", "rate that purchase one star", "that dinner was a five"],
+    "not_worth_it": ["what did I waste money on", "purchases I regret", "things I bought that weren't worth it"],
+    "set_wage": ["I earn 19 an hour", "my net pay per hour is 15", "update my hourly wage"],
+    "hours_of_work": ["how long do I have to work for this phone", "is 200 euros a whole day of work", "turn this price into hours"],
+    "sleep_on_it": ["I want a new camera, but let me wait two weeks", "park that jacket for 100", "don't let me buy this straight away"],
+    "waiting_over": ["which wishes may I decide about now", "is the waiting time for the camera over", "what did I want to buy a while ago"],
+    "drop_wish": ["I don't want the camera any more", "forget that jacket I was thinking about", "take it off my parked wishes"],
+    "count_wallet": ["there's 34 in my wallet", "I counted my cash", "check whether my cash matches"],
+    "zero_day": ["I spent nothing today", "a day without spending", "mark yesterday as a no-spend day"],
+    "clear_month": ["delete all my expenses from January", "wipe last month's spending", "empty the whole month of March"]
+  }
+}

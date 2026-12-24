@@ -1,0 +1,29 @@
+{
+  "about": "Surviving meetings: agendas, decisions, action items and a bingo of office phrases",
+  "types": {
+    "meeting": {"alsoCalled": ["call", "conference", "stand-up", "appointment with the team"], "asks": {"find": ["which meetings do I have on Tuesday", "how long was the budget meeting", "which ones could have been an email"], "add": ["team meeting tomorrow, 30 minutes", "add a call with eight people", "save the planning meeting on Friday"], "change": ["the meeting takes an hour", "it was not worth it, change that", "the call is on Thursday now"], "delete": ["the meeting is cancelled", "remove that call", "delete the stand-up"]}},
+    "phrase": {"alsoCalled": ["buzzword", "jargon", "office speak"], "asks": {"find": ["which buzzwords are in my bingo", "who always says synergy", "what gives the most points"], "add": ["add circle back to the bingo", "new buzzword, ten points", "our boss keeps saying low-hanging fruit, save it"], "change": ["that phrase is worth more points", "somebody else says it all the time", "raise the buzzword to twenty"], "delete": ["nobody says that any more, remove it", "delete the buzzword", "take that phrase out of the bingo"]}},
+    "action_item": {"alsoCalled": ["task from a meeting", "to-do", "follow-up", "assignment"], "asks": {"find": ["what do I have to do after the meeting", "which tasks are still open", "who has to write the report"], "add": ["she sends the numbers by Friday", "new action item for me", "he takes care of the room, note that"], "change": ["that task is done", "the follow-up is due next week", "somebody else does it now"], "delete": ["that to-do isn't needed", "remove the action item", "delete the task from the meeting"]}},
+    "decision": {"alsoCalled": ["what we decided", "agreement", "resolution"], "asks": {"find": ["what did we decide about the budget", "decisions from the last meeting", "did we agree on a date"], "add": ["we decided to move the launch", "save the decision of today", "it's settled, we take the blue one"]}}
+  },
+  "tools": {
+    "new_card": ["make me a bingo card for the meeting", "new card, four by four", "I want to play in the next call"],
+    "heard_it": ["he said synergy, cross it off", "heard that one", "tick the phrase on my card"],
+    "is_it_bingo": ["do I have bingo", "is a row full", "did I win yet"],
+    "in_plain_words": ["what does leverage our strengths mean", "translate that office talk", "what did he really want to say"],
+    "meeting_cost": ["what does this meeting cost the company", "ten people for an hour, how expensive is that", "price of a meeting"],
+    "agenda_point": ["put the holiday plan on the agenda", "add a point, ten minutes", "one more topic for the team meeting"],
+    "show_agenda": ["what's on the agenda", "what are we talking about in the meeting", "topics for the call in order"],
+    "talk_time": ["the boss talked for 25 minutes", "note how long she spoke", "he had the floor for ten minutes"],
+    "want_to_say": ["I want to bring up the broken heating", "remind me to mention the holidays in the meeting", "something to raise with the team"],
+    "what_to_say": ["what did I want to bring up", "my points for the meeting", "was there something I had to mention"],
+    "overdue_actions": ["which action items are late", "who hasn't done their task", "what should have been finished by now"],
+    "recap": ["sum up the meeting", "write the minutes", "what were the results, as a text for everyone"],
+    "email_instead": ["turn this meeting into an email", "write it as a mail so we don't have to meet", "can we skip the call and send this"],
+    "way_out": ["how do I get out of this meeting", "a polite excuse to leave early", "I have to go in five minutes, what do I say"],
+    "started_late": ["we started ten minutes late", "waited for the boss again", "the meeting began at quarter past"],
+    "skip_meeting": ["I'm not going to the stand-up", "I'll skip that call, too much work", "mark me as absent for the meeting"],
+    "doodle": ["I drew a cat during the meeting", "save my doodle", "title for my scribble from the call"],
+    "on_mute": ["he was on mute again", "talking without sound, count it", "somebody forgot to unmute"]
+  }
+}

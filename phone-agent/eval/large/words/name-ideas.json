@@ -1,0 +1,30 @@
+{
+  "about": "Finds and compares names for babies, pets, characters and things",
+  "types": {
+    "name": {"alsoCalled": ["baby name", "pet name", "character name"], "asks": {"find": ["which names do I have for the cat", "names with five stars", "where does that name come from"], "add": ["save a name for the baby", "good name for a villain", "I like this one for a dog, four stars"], "change": ["give that name three stars", "it's for a pet, not a baby", "the name is Irish"], "delete": ["remove that name", "I don't like this name any more", "delete the name idea"]}},
+    "project": {"alsoCalled": ["naming", "name search", "looking for a name"], "asks": {"find": ["what do I still have to name", "until when must we decide on the puppy's name", "what did we wish for the baby's name"], "add": ["we need a name for the puppy by Friday", "start looking for a baby name", "I have to name a ship in my story"], "change": ["we have more time to decide", "the name should be short, add that", "rename the naming project"], "delete": ["we don't need that name any more, delete the project", "cancel the name search", "remove the naming of the boat"]}},
+    "taken": {"alsoCalled": ["name in use", "name that's gone", "used name"], "asks": {"find": ["is that name already taken", "which names can't we use", "who took that name"], "add": ["my cousin's baby has that name now", "the neighbour's dog is called that, so it's gone", "mark a name as used"], "change": ["somebody else has that name", "correct the taken name", "it's their cat, not their dog"], "delete": ["that name is free again", "remove it from the taken names", "delete the used name"]}}
+  },
+  "tools": {
+    "shortlist": ["our top five for the baby", "best names so far", "which names are left in the final round"],
+    "veto": ["my partner can't stand that name", "no way, not that one", "she says no to it, too old-fashioned"],
+    "vote": ["I give that name eight points", "grandma votes ten for this one", "my brother gives it a three"],
+    "vote_result": ["which name has the most points", "who's winning the name vote", "result of our voting"],
+    "meaning": ["that name means light", "save what the name stands for", "it means brave in old Norse"],
+    "with_surname": ["how do the names sound with our surname", "try them with the last name", "first and last name together"],
+    "initials_check": ["do the initials spell something bad", "check the initials of this full name", "are the first letters embarrassing"],
+    "nicknames": ["what will they call him for short", "how could children tease that name", "short forms of this name"],
+    "invent_name": ["make up a name for a dragon", "a new name that starts with K", "invent something soft for a cat"],
+    "similar_names": ["names that sound like this one", "do I have anything close to that name", "similar ideas from my list"],
+    "siblings_check": ["does the name fit her brothers", "how does it sound with the other children's names", "matching names for siblings"],
+    "spelling_trouble": ["will people spell that name wrong", "how hard is it to write", "will she have to spell it all her life"],
+    "from_family_tree": ["my great-grandmother had a beautiful name, save it", "name of an ancestor", "an old family name with its story"],
+    "final_name": ["we've decided on a name", "the puppy has its name", "this one won, close the search"],
+    "clear_vetoed": ["remove all names somebody hated", "delete the vetoed ones", "clean up the names that got a no"],
+    "shout_test": ["I shouted the name in the park, embarrassing", "calling it across the field sounds great", "test how it sounds when you yell it"],
+    "villain_test": ["does that sound like a bad guy", "hero or villain with this name", "is the name evil enough"],
+    "at_eighty": ["does the name suit an old lady", "will it still work for a boss", "imagine him at eighty with that name"],
+    "named_thing": ["our car has a name, save it", "the robot vacuum has a name now", "I named the coffee machine"],
+    "all_named_things": ["which things at home have a name", "what's our vacuum called", "list the names of our machines"]
+  }
+}

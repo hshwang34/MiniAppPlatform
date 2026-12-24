@@ -1,0 +1,502 @@
+{
+ "types": {
+  "payment": {
+   "find": {
+    "does": "Shows money paid to a child, with day, reason and how it was paid.",
+    "when": "For when you wonder whether or when a child was paid, how much, or what it was for.",
+    "not_for": "Not for the money a child has right now.",
+    "tags": [
+     "did I pay",
+     "payments",
+     "payment history",
+     "how much given",
+     "when paid",
+     "cash given",
+     "look up",
+     "last payment"
+    ]
+   },
+   "add": {
+    "does": "Saves money paid or given to one child, with reason and how it was paid.",
+    "when": "For when you have just given a child their allowance, a gift or a reward, in cash, transfer or on paper.",
+    "not_for": "Not for paying all children at once, or for a finished paid job.",
+    "tags": [
+     "gave money",
+     "paid her",
+     "paid him",
+     "pocket money",
+     "reward",
+     "birthday money",
+     "transfer",
+     "cash",
+     "record payment",
+     "one child"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved payment, such as its amount, day, reason or how it was paid.",
+    "when": "For when a payment was recorded wrongly.",
+    "not_for": "Not for changing the weekly allowance.",
+    "tags": [
+     "wrong amount",
+     "fix payment",
+     "correct",
+     "edit",
+     "actually paid",
+     "wrong child",
+     "was cash",
+     "mistake",
+     "update"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved payment to a child.",
+    "when": "For when a payment was recorded by mistake, twice, or never actually happened.",
+    "not_for": "Not for taking money off as a punishment.",
+    "tags": [
+     "delete payment",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "never paid",
+     "undo",
+     "wrong entry"
+    ]
+   }
+  },
+  "account": {
+   "find": {
+    "does": "Shows a child's allowance, its payday and since when it applies.",
+    "when": "For when you wonder how much a child gets each week or which day they are paid.",
+    "not_for": "Not for the current amount of money a child has.",
+    "tags": [
+     "how much weekly",
+     "allowance",
+     "payday",
+     "pocket money rate",
+     "which day",
+     "what gets",
+     "look up",
+     "since when"
+    ]
+   },
+   "add": {
+    "does": "Sets up a weekly allowance for a child with amount and payday.",
+    "when": "For when a child starts getting regular pocket money.",
+    "not_for": "Not for handing over this week's money, or changing an existing allowance.",
+    "tags": [
+     "start allowance",
+     "new allowance",
+     "weekly pocket money",
+     "set up",
+     "open account",
+     "from now on",
+     "every week",
+     "payday"
+    ]
+   },
+   "change": {
+    "does": "Changes a child's weekly allowance amount or payday.",
+    "when": "For when you decide on a raise or a cut, or move payday to another day.",
+    "not_for": "Not for noting a child's arguments for a raise without changing anything.",
+    "tags": [
+     "raise allowance",
+     "increase",
+     "lower",
+     "new amount",
+     "change payday",
+     "weekly amount",
+     "gets more now",
+     "update pocket money"
+    ]
+   },
+   "delete": {
+    "does": "Removes a child's allowance.",
+    "when": "For when a child no longer gets regular pocket money, or the allowance was set up by mistake.",
+    "not_for": "Not for lowering the amount or taking a one-off fine.",
+    "tags": [
+     "stop allowance",
+     "cancel",
+     "end pocket money",
+     "delete",
+     "remove",
+     "close account",
+     "no more weekly",
+     "by mistake"
+    ]
+   }
+  },
+  "paid_job": {
+   "find": {
+    "does": "Shows the jobs children can do for money, what they pay and for which age.",
+    "when": "For when a child wants to earn something and you wonder which chores are on offer and their pay.",
+    "not_for": "Not for noting that a job was finished.",
+    "tags": [
+     "jobs list",
+     "chores",
+     "earn money",
+     "what pays",
+     "available jobs",
+     "for her age",
+     "how much for",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new paid job with its pay, age and how often.",
+    "when": "For when you think of a chore that children may do to earn money.",
+    "not_for": "Not for recording that a child has done a job.",
+    "tags": [
+     "new job",
+     "new chore",
+     "offer money for",
+     "can earn",
+     "add chore",
+     "job price",
+     "washing car",
+     "mowing"
+    ]
+   },
+   "change": {
+    "does": "Changes a paid job's name, pay, age or how often it can be done.",
+    "when": "For when a chore should pay more or less, or its rules have changed.",
+    "not_for": "Not for changing the weekly allowance.",
+    "tags": [
+     "change job pay",
+     "chore now pays",
+     "update job",
+     "edit chore",
+     "raise the price",
+     "age limit",
+     "how often",
+     "fix"
+    ]
+   },
+   "delete": {
+    "does": "Removes a paid job from the list of offers.",
+    "when": "For when a chore is no longer paid or offered, or was added by mistake.",
+    "not_for": "Not for undoing money earned from a finished job.",
+    "tags": [
+     "remove job",
+     "delete chore",
+     "no longer paid",
+     "take off list",
+     "cancel job",
+     "stop offering",
+     "by mistake",
+     "scrap"
+    ]
+   }
+  },
+  "purchase": {
+   "find": {
+    "does": "Shows what a child has bought, for how much, and whether they regretted it.",
+    "when": "For when you wonder where a child's money went or what they bought before.",
+    "not_for": "Not for things they are still saving for.",
+    "tags": [
+     "what bought",
+     "spent on",
+     "purchases",
+     "spending history",
+     "where money went",
+     "regretted",
+     "look up",
+     "how much cost"
+    ]
+   },
+   "add": {
+    "does": "Saves something a child bought with their own money, with its price.",
+    "when": "For when your child has just spent their money on something.",
+    "not_for": "Not for something they only wish for and are saving towards.",
+    "tags": [
+     "bought",
+     "spent",
+     "purchased",
+     "her own money",
+     "his own money",
+     "went shopping",
+     "paid for",
+     "new toy",
+     "sweets"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved purchase, including marking it as regretted.",
+    "when": "For when your child is now sorry they bought something, or the item or price was noted wrongly.",
+    "not_for": "Not for recording a new purchase.",
+    "tags": [
+     "regrets it",
+     "sorry bought",
+     "waste of money",
+     "wrong price",
+     "fix purchase",
+     "correct",
+     "edit",
+     "broke already"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved purchase.",
+    "when": "For when a purchase was noted by mistake, twice, or was returned and should not count.",
+    "not_for": "Not for marking a purchase as regretted.",
+    "tags": [
+     "delete purchase",
+     "remove",
+     "erase",
+     "returned it",
+     "took it back",
+     "saved twice",
+     "by mistake",
+     "wrong entry"
+    ]
+   }
+  },
+  "wish": {
+   "find": {
+    "does": "Shows what children are saving for, with price and target date.",
+    "when": "For when you wonder what a child wants to buy with their savings, or need present ideas from their list.",
+    "not_for": "Not for working out how much is still missing.",
+    "tags": [
+     "wish list",
+     "saving for",
+     "what wants",
+     "goals",
+     "dream purchase",
+     "look up",
+     "price of wish",
+     "by when"
+    ]
+   },
+   "add": {
+    "does": "Saves a new thing a child wants to save up for, with price and date.",
+    "when": "For when your child decides they want something and will save their money for it.",
+    "not_for": "Not for something already bought.",
+    "tags": [
+     "wants to save",
+     "saving for",
+     "new wish",
+     "save up",
+     "goal",
+     "wants a",
+     "dreams of",
+     "by birthday"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saving wish.",
+    "when": "For when a child has lost interest, already got the thing, or the wish was added by mistake.",
+    "not_for": "Not for updating the price of a wish.",
+    "tags": [
+     "delete wish",
+     "remove wish",
+     "doesn't want anymore",
+     "changed mind",
+     "got it",
+     "drop goal",
+     "give up",
+     "by mistake"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "balance": {
+   "does": "Says how much money a child has in the family bank right now.",
+   "when": "For when a child asks what they have, or you wonder whether they can afford something.",
+   "not_for": "Not for listing past payments or what is owed.",
+   "tags": [
+    "balance",
+    "how much has",
+    "money left",
+    "savings",
+    "afford",
+    "in the bank",
+    "current total",
+    "how rich"
+   ]
+  },
+  "pay_everyone": {
+   "does": "Pays this week's allowance to all children at once.",
+   "when": "For when it is payday and every child should get their pocket money.",
+   "not_for": "Not for paying just one child.",
+   "tags": [
+    "pay everyone",
+    "all children",
+    "all kids",
+    "payday",
+    "weekly allowance",
+    "pay allowances",
+    "this week's money",
+    "both of them"
+   ]
+  },
+  "job_done": {
+   "does": "Saves that a child finished a paid job and adds the pay to their balance.",
+   "when": "For when your child has just done a chore that earns money.",
+   "not_for": "Not for creating a new job offer or giving money for other reasons.",
+   "tags": [
+    "job done",
+    "finished chore",
+    "did the dishes",
+    "mowed",
+    "earned",
+    "completed",
+    "pay for job",
+    "helped out"
+   ]
+  },
+  "advance": {
+   "does": "Lends a child money now and takes it off their next allowances.",
+   "when": "For when a child needs money before payday or cannot yet afford something and you agree to lend it.",
+   "not_for": "Not for taking money away as a penalty.",
+   "tags": [
+    "advance",
+    "lend",
+    "borrow",
+    "loan",
+    "early money",
+    "before payday",
+    "pay back weekly",
+    "needs more now",
+    "instalments"
+   ]
+  },
+  "still_owed": {
+   "does": "Shows how much a child still has to pay back.",
+   "when": "For when you wonder whether a loan or advance is paid off, or what debts remain.",
+   "not_for": "Not for giving a new advance or showing savings.",
+   "tags": [
+    "still owes",
+    "debts",
+    "owed",
+    "pay back",
+    "paid off",
+    "loan left",
+    "outstanding",
+    "remaining debt"
+   ]
+  },
+  "parent_interest": {
+   "does": "Pays interest on money a child did not spend, to show how saving works.",
+   "when": "For when you want to reward a child for keeping their money instead of spending it.",
+   "not_for": "Not for doubling savings towards a particular wish.",
+   "tags": [
+    "interest",
+    "reward saving",
+    "percent",
+    "savings bonus",
+    "grow money",
+    "didn't spend",
+    "teach saving",
+    "pay interest"
+   ]
+  },
+  "wish_progress": {
+   "does": "Says how much is missing for a wish and how many weeks of allowance that takes.",
+   "when": "For when a child asks how close they are or how long until they can buy their wish.",
+   "not_for": "Not for showing all money or changing the price.",
+   "tags": [
+    "how close",
+    "how long",
+    "still missing",
+    "weeks to go",
+    "progress",
+    "enough yet",
+    "until can buy",
+    "saving progress"
+   ]
+  },
+  "wish_price": {
+   "does": "Updates the price of a saving wish.",
+   "when": "For when the shop changed the price, it went on sale, or you found it cheaper or dearer.",
+   "not_for": "Not for adding a new wish.",
+   "tags": [
+    "price changed",
+    "new price",
+    "more expensive",
+    "cheaper",
+    "on sale",
+    "costs now",
+    "update wish",
+    "went up"
+   ]
+  },
+  "fine": {
+   "does": "Takes money off a child's balance and notes why.",
+   "when": "For when a child broke a rule or damaged something and has to pay for it.",
+   "not_for": "Not for lending money or recording something they bought.",
+   "tags": [
+    "fine",
+    "penalty",
+    "deduct",
+    "take away",
+    "minus",
+    "punishment",
+    "pay for damage",
+    "broke the rule",
+    "docked"
+   ]
+  },
+  "raise_talk": {
+   "does": "Saves a child's arguments for a higher allowance and your answer, without changing it.",
+   "when": "For when your child has asked for a raise and you want to remember their reasons and what you said.",
+   "not_for": "Not for actually changing the allowance amount.",
+   "tags": [
+    "asked for raise",
+    "wants more money",
+    "negotiation",
+    "arguments",
+    "reasons",
+    "said no",
+    "maybe later",
+    "talk about allowance"
+   ]
+  },
+  "match_savings": {
+   "does": "Promises to double what a child saves for a wish, up to a limit.",
+   "when": "For when you want to encourage saving by adding as much as the child puts aside.",
+   "not_for": "Not for paying interest or lending money.",
+   "tags": [
+    "match savings",
+    "double it",
+    "chip in",
+    "meet halfway",
+    "top up",
+    "promise",
+    "up to limit",
+    "help with wish"
+   ]
+  },
+  "three_jars": {
+   "does": "Sets what share of a child's allowance goes to spending, saving and giving away.",
+   "when": "For when you want to divide pocket money into portions or change how it is split.",
+   "not_for": "Not for changing how much the allowance is.",
+   "tags": [
+    "three jars",
+    "split allowance",
+    "percentages",
+    "spend save give",
+    "divide",
+    "charity share",
+    "portions",
+    "save more"
+   ]
+  },
+  "bank_letter": {
+   "does": "Writes an official looking bank statement for a child to read.",
+   "when": "For when you want to show a child their money for a month on paper like a real bank.",
+   "not_for": "Not for quickly telling the current amount.",
+   "tags": [
+    "bank statement",
+    "bank letter",
+    "monthly statement",
+    "print out",
+    "official letter",
+    "account summary",
+    "for the child",
+    "this month"
+   ]
+  }
+ }
+}

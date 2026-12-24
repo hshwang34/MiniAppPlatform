@@ -1,0 +1,30 @@
+{
+  "about": "A seed box with swap partners: what you have, what sprouts and who gets what",
+  "types": {
+    "packet": {"alsoCalled": ["seeds", "bag of seeds", "seed box", "seed stock"], "asks": {"find": ["do I have basil seeds", "which flower seeds are left", "what's good until next year"], "add": ["new packet of marigold seeds", "I got 50 bean seeds from a friend", "add my tomato seeds, best before 2027"], "change": ["there are only 20 seeds left", "that's a herb, not a flower", "the packet is good until 2026"], "delete": ["the packet is empty, remove it", "delete the old lettuce seeds", "that seed bag is gone"]}},
+    "sowing": {"alsoCalled": ["sown seeds", "seed tray", "planted seeds", "germinating"], "asks": {"find": ["when did I sow the chillies", "what's in the tray", "how many tomato seeds did I sow"], "add": ["sowed 20 tomato seeds in a tray", "put the basil in today", "I planted 12 sunflower seeds outside"], "change": ["it was 15 seeds", "they're not in a tray, they're outside", "I sowed them on Saturday"], "delete": ["remove that sowing", "I tipped over the tray, delete it", "the chillies weren't sown, take them out"]}},
+    "partner": {"alsoCalled": ["seed friend", "exchange partner", "fellow gardener"], "asks": {"find": ["who do I swap seeds with", "who is looking for beans", "which partners live nearby"], "add": ["new swap partner from the fair", "add someone who collects old tomatoes", "save this gardener, she wants herbs"], "change": ["he's looking for pumpkins now", "she moved to another town", "update what my partner wants"], "delete": ["we don't swap any more", "remove that partner", "delete the contact from the fair"]}}
+  },
+  "tools": {
+    "swapped": ["I gave beans and got dill", "traded marigolds for chillies", "swap done with my neighbour today"],
+    "past_swaps": ["what did I get from her before", "show our earlier exchanges", "have I ever given him tomatoes"],
+    "came_up": ["14 of 20 seeds sprouted", "only three beans have come up", "the basil is up, nearly all of them"],
+    "rate": ["how well do my chillies germinate", "what share of the tomatoes came up", "sprouting percentage of the basil"],
+    "old_seeds": ["which seeds are too old", "what should I sow soon before it expires", "any packets past their date"],
+    "paper_test": ["test ten old bean seeds on wet paper", "are these seeds still alive, start a test", "put the lettuce seeds in a damp towel"],
+    "offer_list": ["what can I give away", "write my list for the seed swap", "seeds I have to offer"],
+    "set_aside": ["keep 20 bean seeds for swapping", "reserve some marigolds for the fair", "put aside half the pumpkin seeds"],
+    "looking_for": ["I'm after purple carrots", "want some old tomato varieties", "put blue poppies on my wish list"],
+    "who_has": ["does anybody have the seeds I want", "who could give me purple carrots", "match my wishes with my partners"],
+    "own_seed": ["I saved seeds from my own tomatoes", "collected 200 poppy seeds today", "harvested seed from the beans"],
+    "envelope": ["what do I write on the seed bag", "text for the chilli envelope", "label for this packet with sowing depth"],
+    "fair": ["do I owe him seeds", "is our swapping balanced", "who gave more, me or her"],
+    "mystery": ["found a seed nobody knows", "big, black and striped, no idea what it is", "unlabelled seeds, could be squash"],
+    "solved": ["the unknown seed was a melon", "now I know what the striped one is", "it turned out to be a sunflower"],
+    "journey": ["where did this seed come from originally", "who had these beans before me", "the history of my tomato seeds"],
+    "soak": ["I put the peas in water", "soaking the beans for 12 hours", "the pumpkin seeds are in water since last night"],
+    "owe_library": ["borrowed beans from the seed library", "I have to bring back 50 seeds by autumn", "took lettuce from the library shelf"],
+    "sort_box": ["put my seed box in order", "sort the packets by month", "how should I arrange my seeds"],
+    "give_up_on": ["throw out all seeds from before 2020", "get rid of the ancient packets", "remove everything older than 2018"]
+  }
+}

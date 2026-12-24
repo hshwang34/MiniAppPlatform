@@ -1,0 +1,30 @@
+{
+  "about": "For people who like guests: visits, dinners, beds, food and long goodbyes",
+  "types": {
+    "guest": {"alsoCalled": ["visitor", "house guest", "invitee"], "asks": {"find": ["what does my guest not eat", "who's allergic to nuts", "which pillow does she like"], "add": ["new guest, vegetarian", "save that he's allergic to shellfish", "add a visitor who sleeps on the hard mattress"], "change": ["she eats fish again", "add an allergy for that guest", "he sleeps better on the sofa"], "delete": ["remove that guest", "delete a visitor", "take him out of my guest list"]}},
+    "visit": {"alsoCalled": ["stay", "overnight stay", "people staying over"], "asks": {"find": ["who stayed with us in summer", "how many nights did they stay", "when were my parents here last"], "add": ["my parents come on Friday for two nights", "a friend stays in the small room", "guests tonight"], "change": ["they stay three nights, not two", "put them in the blue room", "the visit is a day later"], "delete": ["they cancelled, remove the visit", "delete that stay", "nobody came, take it out"]}},
+    "dinner": {"alsoCalled": ["dinner party", "meal with guests", "evening meal"], "asks": {"find": ["what did we cook for the last dinner party", "who was at the dinner in May", "which themes did our dinners have"], "add": ["dinner on Saturday with four guests", "we had friends over for tapas", "save tonight's menu and guests"], "change": ["add a dessert to the menu", "the dinner is on Friday", "one more guest for the dinner party"], "delete": ["cancel the dinner party", "delete that dinner", "remove the meal we never had"]}}
+  },
+  "tools": {
+    "served_before": ["what did I cook for her last time", "has he had my lasagne already", "I don't want to serve them the same thing again"],
+    "menu_for_all": ["what can I cook that all of them can eat", "a menu for a vegan and somebody without gluten", "dish that suits these guests"],
+    "seating": ["who sits next to whom", "make a seating plan", "how should I place six guests at the table"],
+    "not_side_by_side": ["never put those two next to each other", "they argue, keep them apart at dinner", "note who can't sit together"],
+    "bed_made": ["the guest bed has fresh sheets", "I made the bed in the blue room", "clean bedding for the visitors is done"],
+    "free_beds": ["can somebody sleep here next weekend", "which rooms are free on Friday", "do I have a bed for two nights"],
+    "house_sheet": ["write a note with the wifi and breakfast for guests", "how does the shower work, a page for visitors", "information sheet for my overnight guest"],
+    "invitation": ["write an invitation for a garden party", "invite text for the 5th", "help me word a dinner invitation"],
+    "reply": ["she's coming and brings two more", "he said no", "they accepted the invitation"],
+    "who_comes": ["who has said yes for Saturday", "how many people come to the dinner", "who hasn't answered yet"],
+    "guest_brings": ["she brings the dessert", "he offered to bring wine", "somebody takes care of the salad, note it"],
+    "how_much_food": ["how much meat for 12 adults", "drinks for 20 people and five kids", "how much should I buy for the party"],
+    "countdown": ["when do I start cooking to eat at seven", "the roast and the potatoes should be ready together", "timing plan for dinner"],
+    "left_behind": ["she forgot her umbrella here", "a guest left a scarf, it's in the hall", "somebody's charger is still at my place"],
+    "got_it_back": ["he picked up his umbrella", "I sent the scarf back", "the forgotten charger is with its owner again"],
+    "guest_book": ["she wrote that she's never eaten so well", "save this line in the guest book", "my guest left a few words"],
+    "long_goodbye": ["they said goodbye at ten and left at midnight", "another endless farewell at the door", "note when they really went"],
+    "goodbye_record": ["who takes the longest to leave", "the longest goodbye ever", "which guest never goes home"],
+    "gentle_hint": ["how do I get my guests to go home", "it's late, a polite hint please", "I want to put on my pyjamas, what do I say"],
+    "guest_broke": ["he broke a wine glass and I said it was old", "a guest knocked over the vase", "somebody ruined the chair at the party"]
+  }
+}

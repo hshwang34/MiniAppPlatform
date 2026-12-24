@@ -1,0 +1,8 @@
+{
+  "find-memo": {"share": "ordinary", "words": "platform"},
+  "add-memo": {"share": "ordinary", "words": "platform"},
+  "change-memo": {"share": "ordinary", "words": "platform"},
+  "delete-memo": {"share": "ordinary", "words": "platform"},
+  "save_memo": {"share": "ordinary", "words": "good"},
+  "tidy_up": {"share": "ordinary", "words": "good"}
+}

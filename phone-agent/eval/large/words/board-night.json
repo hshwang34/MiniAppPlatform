@@ -1,0 +1,24 @@
+{
+  "about": "Board game evenings: your games, who played, who won, house rules and lost pieces",
+  "types": {
+    "evening": {"alsoCalled": ["games night", "board game evening", "get-together"], "asks": {"find": ["when was our last game night", "what did we play in March", "who came to the last evening"], "add": ["game night on Saturday at our place", "save tonight, four players", "add an evening with the neighbours"], "change": ["it's at her place, not mine", "we played until two", "add another game to that evening"], "delete": ["cancel the game night", "delete last Friday's evening", "nobody had time, remove it"]}},
+    "score": {"alsoCalled": ["record", "best result", "points"], "asks": {"find": ["what's the record in our word game", "how many points did I get last time", "show the best scores"], "add": ["143 points, a new record", "save my score with the expansion", "she got 98 in the tile game"], "change": ["it was 134, not 143", "that score was with the expansion", "the points belong to another player"], "delete": ["delete that score, we counted wrong", "remove my result", "take the cheated record out"]}},
+    "game": {"alsoCalled": ["board game", "card game", "party game"], "asks": {"find": ["which games work for six people", "how long does that game take", "what's on the top shelf"], "add": ["I bought a new board game for four", "add a card game, 20 minutes", "save a game for kids from age six"], "change": ["it's on the lower shelf now", "that one works with five players too", "it takes 90 minutes, not 60"], "delete": ["I gave that game away", "delete the one nobody likes", "we sold it, take it off the shelf"]}},
+    "round": {"alsoCalled": ["match", "game played", "win"], "asks": {"find": ["who won the last round", "how often did we play that one", "when did I win at cards"], "add": ["we played the train game and I won", "save a round, 45 minutes", "she won tonight's match"], "change": ["he was the winner, not me", "it took two hours", "add a player to that round"], "delete": ["delete that round", "we didn't finish it, remove it", "take out the match I saved twice"]}},
+    "house_rule": {"alsoCalled": ["own rule", "special rule", "table rule"], "asks": {"find": ["which house rules do we have", "what did we agree for the dice game", "since when is that our rule"], "add": ["new rule, nobody trades on the first turn", "we agreed that ties go to the youngest", "save our own rule for this game"], "change": ["the rule counts only for four players now", "my brother agreed too", "reword that house rule"], "delete": ["we dropped that rule", "delete the silly one about the hats", "that house rule is gone"]}}
+  },
+  "tools": {
+    "pick_game": ["what shall we play, we're five and have an hour", "something silly for eight people", "pick a calm game for two"],
+    "dusty_games": ["which games have we not played in ages", "what's gathering dust on the shelf", "games we never touch"],
+    "winners": ["who wins the most", "who is best at the train game", "rank us by wins"],
+    "lost_part": ["a red token is missing, we use a button", "one card of that game is gone", "we lost a figure, note it"],
+    "short_rules": ["explain the game quickly", "how does this work, in a few words", "give our guests the short rules"],
+    "setup_note": ["write down how to set up the board", "note for the start, five cards each", "how we lay it out, remember that"],
+    "want_to_try": ["I saw a game about bees I'd like to test", "put that one on my list to try", "they had a nice game at the cafe, remember it"],
+    "real_length": ["does it really take 45 minutes", "how long do we need compared to the box", "is the time on the box a lie"],
+    "open_rematch": ["I want revenge against her", "he owes me a rematch at chess", "note that we have to play that again"],
+    "table_flip": ["he threw the cards on the floor", "somebody lost it in round three", "save tonight's tantrum"],
+    "snack_ban": ["no chips near this game", "ban chocolate from the card game", "greasy snacks are forbidden with that one"],
+    "who_starts": ["who goes first", "find a starting player for us", "decide who begins with a silly rule"]
+  }
+}

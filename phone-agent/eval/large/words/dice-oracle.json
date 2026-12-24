@@ -1,0 +1,27 @@
+{
+  "about": "Let chance decide: dice, coins, cards, lists of choices and what came of it",
+  "types": {
+    "decision": {"alsoCalled": ["verdict of the dice", "choice", "answer by chance"], "asks": {"find": ["what did the dice say about the holiday", "which decisions were about food", "what did I leave to chance last week"], "add": ["the coin said we go to the sea", "save that the dice chose pizza", "chance decided, I take the red one"], "change": ["that decision was about work", "the answer was no, not yes", "fix the day of that decision"], "delete": ["delete that decision", "I ignored it, remove it", "take out the one about the haircut"]}},
+    "choice_list": {"alsoCalled": ["options", "lucky dip", "wheel of choices"], "asks": {"find": ["what's on my list of dinners", "which lists do I have for rainy days", "show the options for the weekend"], "add": ["make a list of films to draw from", "save these five restaurants as a list", "new list for lazy Sundays"], "change": ["add sushi to the dinner list", "take one option off the list", "rename the rainy day list"], "delete": ["delete that list", "I don't need the holiday options any more", "remove the list of chores"]}},
+    "own_die": {"alsoCalled": ["custom die", "homemade dice", "special die"], "asks": {"find": ["which dice did I make", "what's on the wooden die", "do I have one with colours"], "add": ["I made a die with six chores on it", "save a wooden die, sides yes, no, maybe", "new die for bedtime stories"], "change": ["replace one side of my die", "the die is made of clay", "rename the chore die"], "delete": ["I lost that die, delete it", "remove the homemade one", "take the colour die out"]}},
+    "omen": {"alsoCalled": ["sign", "portent", "superstition", "bad luck"], "asks": {"find": ["which signs came true", "what does a black cat mean on my list", "when did I see two magpies"], "add": ["I saw three crows, that means money", "the mirror broke, bad luck", "save a sign, the bus number was my birthday"], "change": ["that omen came true", "it means luck, not trouble", "fix the day I saw it"], "delete": ["delete that omen", "it meant nothing, remove it", "take the black cat out"]}}
+  },
+  "tools": {
+    "yes_or_no": ["should I do it, yes or no", "answer me by chance", "let fate decide if I go out"],
+    "roll": ["roll two dice", "throw a twenty-sided one plus three", "three times six sides please"],
+    "from_list": ["draw something from my dinner list", "what does the rainy day list say", "pick one from the saved options"],
+    "one_of_these": ["tea, coffee or cocoa, you choose", "pick one of these three", "blue or green, let chance decide"],
+    "shuffle": ["put these names in a random order", "mix up this list", "who presents first, shuffle us"],
+    "teams": ["make two teams out of these people", "split the kids into three groups", "random teams please"],
+    "coin": ["heads or tails", "flip a coin", "toss a coin for me"],
+    "card": ["draw a card", "pull one from the deck", "which card do I get, put it back after"],
+    "number_between": ["a number from 1 to 100", "give me something between 5 and 20", "random number up to ten"],
+    "uneven_draw": ["80 percent stay in, 20 percent go out", "draw with different chances", "pizza should be twice as likely as salad"],
+    "luck_so_far": ["how often was chance right", "do the dice make good decisions", "how lucky have I been"],
+    "veto": ["no, I don't accept that", "veto the last decision", "cancel what the dice just said"],
+    "obeyed": ["I did what the coin said and it went well", "we followed the dice, a disaster", "save that I obeyed"],
+    "gut_check": ["sea or mountains, let me find out what I really want", "test my gut feeling on two things", "flip, but ask me first what I hope for"],
+    "small_dare": ["give me a little dare", "I'm brave today, a four", "what silly thing should I do now"],
+    "day_by_dice": ["let chance plan my free day", "fill six hours from my weekend list", "what do I do all day, roll for it"]
+  }
+}

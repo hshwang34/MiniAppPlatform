@@ -1,0 +1,27 @@
+{
+  "about": "Which excuse you told to whom, which ones still work and how to be honest after all",
+  "types": {
+    "used": {"alsoCalled": ["told excuse", "white lie", "pretext"], "asks": {"find": ["what did I tell my boss last week", "which excuses didn't work", "when did I last use the dentist"], "add": ["I said my car broke down", "told my teacher the dog was ill", "save the excuse I just used for being late"], "change": ["I told it to my aunt, not my mother", "it was for not coming", "the day was wrong, it was Monday"], "delete": ["that one was true, delete it", "remove the excuse from yesterday", "take out the one I saved twice"]}},
+    "stock": {"alsoCalled": ["spare excuse", "good excuse", "ready excuse"], "asks": {"find": ["which excuses do I have for being late", "what's in stock with a low risk", "excuses for the winter"], "add": ["keep this for later, burst pipe", "a new one for forgetting things", "save an excuse, risk two"], "change": ["that's only good in summer", "it's riskier than I thought, a four", "use it for not coming, not for being late"], "delete": ["throw that lame excuse away", "delete the flat tyre", "that one is useless now"]}},
+    "listener": {"alsoCalled": ["boss", "colleague", "relative", "person I lie to"], "asks": {"find": ["who believes everything", "who talks to my boss", "which people never believe me"], "add": ["add my landlord, believes nothing", "my aunt believes most things", "save my trainer, he knows my brother"], "change": ["she doesn't believe me any more", "he also talks to my neighbour", "put my boss down as suspicious"], "delete": ["remove that person", "I don't see him any more, delete him", "take my old boss out"]}},
+    "alibi": {"alsoCalled": ["accomplice", "friend who covers for me"], "asks": {"find": ["who can cover for me", "which helper is reliable", "what does my alibi cost"], "add": ["my friend says I was at her place", "a new alibi helper, costs a beer", "save my brother, covers for me at work"], "change": ["he wants two beers now", "she isn't reliable, a two", "he covers for the gym too"], "delete": ["she won't lie for me any more", "delete that helper", "remove my cousin as an alibi"]}}
+  },
+  "tools": {
+    "suggest": ["I need an excuse for missing the party", "what can I say, I'm late for work", "something new to tell my boss"],
+    "heard_before": ["did I already tell her about the flat tyre", "has my boss heard this one", "can I use the dentist again with him"],
+    "believed": ["she bought it", "he didn't believe a word", "my excuse worked"],
+    "story_detail": ["I said the train stood for 40 minutes, remember that", "add that the dog was a poodle", "I made up a doctor's name, save it"],
+    "what_i_told": ["what have I told my mother so far", "all my excuses to my boss", "remind me of my stories to him"],
+    "let_it_rest": ["don't use the headache until spring", "I've used that one too often, block it", "give the train excuse a break"],
+    "busted": ["they found out about the flat tyre", "my sister knows it was a lie", "caught, the story is blown"],
+    "fits_season": ["can I blame snow in July", "does hay fever work in winter", "is this excuse right for today"],
+    "how_risky": ["how easy is it to find out", "is that excuse dangerous with my boss", "will I get caught with this one"],
+    "best_ones": ["which excuses work best", "my most believed stories", "what's my top excuse"],
+    "honest_days": ["how long have I been honest", "days without an excuse", "when did I last make something up"],
+    "grandmothers": ["how many grandmothers have died already", "count my dead grannies", "can I still use a funeral"],
+    "make_it_true": ["what can I do so that it isn't a lie", "how do I make the cold real", "turn my excuse into the truth"],
+    "honest_version": ["say it nicely but truthfully", "how do I put this honestly", "I don't want to lie, reword my excuse"],
+    "come_clean": ["I told her the truth about the party", "confessed to my boss, he laughed", "save that I admitted it"],
+    "borrowed": ["my colleague has a great excuse, keep it", "I heard a good one about a parrot", "steal this excuse from my friend"]
+  }
+}

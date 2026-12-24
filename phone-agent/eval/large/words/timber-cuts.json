@@ -1,0 +1,28 @@
+{
+  "about": "Woodworking: boards in stock, what you are building, cut lists, glue and tools",
+  "types": {
+    "board": {"alsoCalled": ["plank", "wood", "timber", "lumber", "offcut"], "asks": {"find": ["which oak boards do I have", "do I have a plank longer than two metres", "how thick is the walnut"], "add": ["I got a new board", "add an oak plank, 180 by 20", "pine board from the old bed"], "change": ["that plank is 150 cm long", "it's ash, not oak", "correct the thickness of the board"], "delete": ["that board is used up", "remove the pine plank", "delete the wood I entered twice"]}},
+    "build": {"alsoCalled": ["furniture", "table", "shelf", "project in the workshop"], "asks": {"find": ["what am I building at the moment", "when does the shelf have to be ready", "which builds are finished"], "add": ["I'm building a bookshelf", "new project, an oak table for the kitchen", "add an idea for a bench"], "change": ["the table is at the sanding stage", "the shelf is due in March", "I'm using cherry for the build"], "delete": ["I won't build that chair, remove it", "delete the shelf project", "take that woodwork off"]}},
+    "workshop_tool": {"alsoCalled": ["saw", "chisel", "drill", "plane", "clamp"], "asks": {"find": ["where does the small saw hang", "which chisels are blunt", "how many clamps do I have"], "add": ["I bought a new plane", "add a drill bit", "save my japanese saw, it's sharp"], "change": ["the chisel is blunt", "the hammer hangs by the door now", "that is a power tool"], "delete": ["my drill died, remove it", "delete the old saw", "that clamp is broken, take it off"]}},
+    "splinter": {"alsoCalled": ["sliver", "wood in my finger"], "asks": {"find": ["how many splinters did I get this year", "which wood gives me the most splinters", "is that splinter in my thumb out"], "add": ["I've got a splinter in my thumb", "oak splinter in the palm", "another sliver in my finger"], "change": ["the splinter is out", "it was the index finger", "that sliver was pine"]}}
+  },
+  "tools": {
+    "part_to_cut": ["I need four legs of 70 cm", "add a part to the cutting list", "the shelf needs two sides, 180 by 30"],
+    "cut_list": ["what do I still have to saw", "show the parts for the table", "which pieces are left to cut"],
+    "part_cut": ["the legs are cut", "tick off the side panels", "I've sawn that part"],
+    "lay_out": ["how do I get all the parts out of my boards", "fit the pieces with little waste", "which board do I use for which part"],
+    "kerf": ["my saw blade is 3 mm wide", "set the width of the cut", "new blade takes away 2 mm"],
+    "saw_off": ["I cut 40 cm off the oak board", "shorten the plank in stock", "took a piece from the pine"],
+    "glue_clamped": ["I just glued the frame", "it's in the clamps for 12 hours", "glue is on, start counting"],
+    "clamps_off": ["can I take the clamps off", "is the glue dry", "which glued parts are ready"],
+    "sanded_to": ["sanded the table down to 240", "I'm at grit 180", "finished sanding the shelf with 320"],
+    "coat": ["first coat of oil is on", "varnished the table again", "second layer of wax"],
+    "sharpened": ["I sharpened the chisel", "the plane is sharp again at 30 degrees", "new edge on the knife"],
+    "ring_count": ["I counted 85 rings, how old was the tree", "when did this tree start growing", "age of the wood from its rings"],
+    "wood_smell": ["this wood smells of pepper", "cedar smells like a pencil", "save how it smells when I saw it"],
+    "not_square": ["the frame is 3 mm off", "the shelf is crooked, I hide it at the wall", "my box isn't at right angles"],
+    "scrap_idea": ["what can I make from leftovers", "I've got offcuts of 30 cm, any ideas", "something small from scraps"],
+    "measure_twice": ["I measured 45.2 and then 45.6, is that a problem", "compare my two measurements", "check before I cut"],
+    "to_firewood": ["that board is only good for the stove", "it's full of worms, burn it", "throw the plank on the firewood"]
+  }
+}

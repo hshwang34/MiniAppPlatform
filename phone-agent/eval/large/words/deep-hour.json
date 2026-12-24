@@ -1,0 +1,27 @@
+{
+  "about": "Focused work in blocks: start and end them, what distracts you and where you work best",
+  "types": {
+    "session": {"alsoCalled": ["focus time", "deep work", "study time", "work session"], "asks": {"find": ["how long did I focus this week", "when did I last work on the report", "which sessions were really deep"], "add": ["I worked with focus for 50 minutes", "log two hours of deep work", "add this morning's session at the library"], "change": ["that session was 90 minutes", "I'd call it depth three", "the work was yesterday"], "delete": ["remove that focus session", "delete the last work session", "that one is logged twice"]}},
+    "distraction": {"alsoCalled": ["interruption", "disturbance", "thing that pulled me out"], "asks": {"find": ["what distracts me the most", "how often was it the phone", "when was I interrupted today"], "add": ["my phone distracted me again", "somebody came in and I lost ten minutes", "hunger got me out of it just now"], "change": ["that cost me 20 minutes, not 5", "it was noise, not people", "add a note to that interruption"], "delete": ["remove that distraction", "it didn't really bother me, delete it", "take the last interruption out"]}},
+    "work_place": {"alsoCalled": ["desk", "library", "cafe to work in", "quiet spot"], "asks": {"find": ["where can I work quietly", "which places have sockets", "how late is the library open"], "add": ["found a good place to work", "save this cafe, plenty of sockets", "add the reading room, very quiet"], "change": ["it's louder there now", "the reading room is open until ten", "no sockets there any more"], "delete": ["that workplace is gone", "remove the cafe from my places to work", "delete the desk by the window"]}},
+    "ritual": {"alsoCalled": ["warm-up routine", "start routine", "getting into work mode"], "asks": {"find": ["what do I do before I start working", "which routine works best", "show my starting rituals"], "add": ["tea, headphones, door shut, that's my ritual", "save a routine for getting started", "new ritual before work"], "change": ["add a step to my starting routine", "that ritual works really well, five", "take the walk out of the ritual"], "delete": ["that routine does nothing, remove it", "delete the starting ritual", "I stopped doing that ritual"]}}
+  },
+  "tools": {
+    "start_block": ["start a 50 minute focus block", "I'm going to work on the slides now", "begin deep work"],
+    "end_block": ["I'm done with this block", "stop the focus time, it was a four", "end the session now"],
+    "time_left": ["how long do I still have to focus", "when is this block over", "minutes left in the block"],
+    "take_break": ["I need five minutes off", "pause the focus block", "break for ten minutes"],
+    "best_hours": ["when do I work best", "am I better in the morning or at night", "my most focused time of day"],
+    "plan_blocks": ["I have four hours and three tasks, plan it", "divide my afternoon into blocks", "how do I split up this work"],
+    "park_thought": ["I just remembered the dentist, put that aside", "keep this thought for later", "park that, I'm working"],
+    "parked_thoughts": ["what did I put aside while working", "show the thoughts for after the block", "what was on my mind earlier"],
+    "empty_car_park": ["clear all my parked thoughts", "I've dealt with everything I put aside", "delete the parked ones"],
+    "one_thing": ["the one thing today is the application", "my most important task for today", "if I only do one thing, it's this"],
+    "phone_jail": ["the phone is locked in the drawer until noon", "I put my phone away in the kitchen", "lock the phone up till four"],
+    "bribe": ["if I do three blocks I get cake", "promise me a treat", "reward after five blocks, a walk"],
+    "treat_earned": ["did I earn my reward", "can I have the cake now", "how many blocks until my treat"],
+    "window_time": ["I stared out of the window for ten minutes", "daydreamed again", "just looking outside, save that"],
+    "background_sound": ["rain sounds helped me focus", "cafe noise gets two stars", "rate the music I worked to"],
+    "silent_partner": ["she sat with me and worked for an hour", "we worked side by side in silence", "note who kept me company while working"]
+  }
+}

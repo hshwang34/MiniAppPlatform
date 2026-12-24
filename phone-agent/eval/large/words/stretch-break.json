@@ -1,0 +1,25 @@
+{
+  "about": "Stretches and short breaks for stiff people, and a record of how bendy you are getting",
+  "types": {
+    "stretch": {"alsoCalled": ["stretching exercise", "loosening exercise", "yoga pose"], "asks": {"find": ["which stretches do I know for the hips", "how long do I hold the calf stretch", "stretches that need a strap"], "add": ["save a new neck stretch", "add the pigeon pose for hips, 60 seconds", "new exercise for my wrists"], "change": ["hold the hamstring one for 45 seconds", "that stretch is for the back", "rename the shoulder stretch"], "delete": ["remove that stretch", "I don't do the wall one any more", "delete the wrist exercise"]}},
+    "routine": {"alsoCalled": ["stretching programme", "sequence", "morning stretch"], "asks": {"find": ["show my morning routine", "which routine takes ten minutes", "what's in my back programme"], "add": ["make a routine out of these three stretches", "save my evening sequence", "new ten minute programme for the back"], "change": ["add the cat stretch to the morning routine", "it takes 15 minutes now", "rename my office routine"], "delete": ["delete the old routine", "I don't need the long programme", "remove that sequence"]}},
+    "pause": {"alsoCalled": ["stretch break", "movement break", "short break"], "asks": {"find": ["when did I last take a stretching break", "which breaks felt better", "how many breaks yesterday"], "add": ["I stretched for five minutes", "took a ten minute break and feel better", "did some loosening just now"], "change": ["that pause was eight minutes", "I felt the same afterwards", "add the hip stretch to my last break"], "delete": ["remove the last break", "delete that pause", "I didn't stretch today after all, take it out"]}},
+    "reach": {"alsoCalled": ["flexibility test", "toe touch", "bendiness"], "asks": {"find": ["how far did I reach last month", "show my toe touch results", "my best squat test"], "add": ["I'm three centimetres from my toes", "did the shoulder reach test, minus two", "test result for the splits, 30 cm"], "change": ["it was four centimetres, not three", "that was the toe touch", "correct the date of the test"], "delete": ["remove that test result", "delete the last flexibility test", "I measured wrong, drop the reach"]}},
+    "buddy": {"alsoCalled": ["stretching partner", "workout friend"], "asks": {"find": ["who do I stretch with", "who is my Tuesday partner", "list my stretch buddies"], "add": ["a colleague stretches with me on Wednesdays", "add a stretching partner", "I found a buddy for Mondays"], "delete": ["we don't stretch together any more", "remove my buddy", "delete that partner"]}}
+  },
+  "tools": {
+    "pick_one": ["give me a stretch for my neck", "my back is stiff and I've got two minutes", "something quick for the wrists"],
+    "chair_only": ["what can I do without getting up", "stretches at my desk", "exercises for sitting in the office"],
+    "hold_longer": ["hold the calf stretch ten seconds longer", "increase the time for the splits", "add five seconds to that one"],
+    "nudge_every": ["get me moving every 45 minutes", "suggest a break after an hour of sitting", "change the interval to 30 minutes"],
+    "sat_down": ["I'm sitting down now", "back at my desk", "start counting my time on the chair"],
+    "sat_how_long": ["how long have I been sitting", "time for me to get up", "how many minutes on this chair already"],
+    "not_this_one": ["stop suggesting that hip stretch", "that one hurts my knee, never again", "leave the neck roll out"],
+    "stiffest": ["which body part have I neglected", "what haven't I stretched for ages", "where am I overdue"],
+    "after_sport": ["what should I stretch after running", "I just played tennis, how do I cool down", "I dug the garden all day, loosen me up"],
+    "be_an_animal": ["which animal shall I be", "let me move like a bear or something", "a silly animal exercise for one minute"],
+    "in_the_queue": ["I'm waiting at the till, what can I stretch", "small moves on the train", "something to do at a red light"],
+    "splits_goal": ["I want to do the splits by summer", "my splits target is ten centimetres", "set a goal for how low I get"],
+    "minutes_week": ["how much did I stretch this week", "total stretching minutes", "my weekly sum last week"]
+  }
+}

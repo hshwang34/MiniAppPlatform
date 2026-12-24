@@ -1,0 +1,30 @@
+{
+  "about": "Shared costs in a flat: who paid what, who owes whom, the kitty and the house bets",
+  "types": {
+    "expense": {"alsoCalled": ["shared cost", "shared purchase", "house expense"], "asks": {"find": ["who paid for the washing powder", "what did we buy together this week", "show our shared costs"], "add": ["I paid 40 for all of us at the supermarket", "she bought toilet paper for the flat, 8 euros", "split 60 for the new lamp"], "change": ["that was paid by me", "the shared shopping was 45, not 40", "split it by income instead"], "delete": ["remove that shared cost", "that wasn't for the flat, delete it", "the lamp was entered twice"]}},
+    "bill": {"alsoCalled": ["rent", "internet bill", "electricity bill", "fixed cost"], "asks": {"find": ["when is the rent due", "who pays the internet", "which bills does the flat have"], "add": ["internet is 35 a month, paid by me", "add the rent, due on the first", "new quarterly bill for rubbish"], "change": ["the rent went up to 1250", "electricity is due on the 15th", "someone else pays the internet now"], "delete": ["we cancelled the landline, remove the bill", "delete that regular cost", "we don't pay for the garage any more"]}},
+    "housemate": {"alsoCalled": ["flatmate", "roommate", "person in the flat"], "asks": {"find": ["who has the biggest share", "when did my flatmate move in", "who lives in the small room"], "add": ["a new flatmate moves in on Monday", "add a roommate with 25 percent", "somebody took the back room"], "change": ["his share is 30 percent now", "she moved to the big room", "correct the move-in date"], "delete": ["he moved out, remove him", "delete that roommate", "take the old flatmate off"]}}
+  },
+  "tools": {
+    "who_owes": ["who owes me money", "how do we stand in the flat", "do I owe anybody something"],
+    "settle_up": ["I paid her back 20", "he gave me the 35 he owed", "we're even again, log the transfer"],
+    "quick_split": ["87 divided by four people", "split the restaurant bill with ten percent tip", "how much is that each"],
+    "away_days": ["I'm away for two weeks, I shouldn't pay for food", "she's on holiday from Monday to Sunday", "he wasn't here in the first half of the month"],
+    "leave_out": ["she didn't eat any pizza, leave her out", "I'm not part of the beer purchase", "take him out of that cost"],
+    "rent_by_room": ["share the rent by room size", "my room is 12 square metres, what's my part", "fair rent for three rooms"],
+    "who_buys_next": ["whose turn is it to pay for the shopping", "who should buy the next round", "who has paid the least"],
+    "kitty_in": ["I put 20 into the kitty", "everybody paid into the house fund", "10 euros for the shared pot"],
+    "kitty_out": ["take 8 from the kitty for coffee", "we paid the light bulbs from the house fund", "the kitty paid for the pizza"],
+    "kitty_level": ["how much is in the kitty", "is there money left in the house fund", "what's in the shared pot"],
+    "doubt_expense": ["what was that 50 euro thing for", "I don't understand this shared cost", "mark that purchase, I want to ask about it"],
+    "money_talk": ["what money things do we have to discuss", "open questions for the house meeting", "points about our costs"],
+    "month_sheet": ["overview of the flat's costs for May", "write a monthly summary for the housemates", "what did everybody pay last month"],
+    "moving_out": ["I'm moving out, what do I still get", "final sum for a flatmate who leaves", "how much of the deposit goes back"],
+    "clear_settled": ["delete all the old costs we've settled", "clean up everything paid before January", "remove settled expenses"],
+    "stolen_yoghurt": ["somebody ate my yoghurt", "my cheese vanished from the fridge", "who drank my juice, note it"],
+    "fridge_suspects": ["who steals the most food", "ranking of the fridge thieves", "who's our prime suspect"],
+    "pay_in_chores": ["he cooks for me instead of paying", "I'll wash up for the 10 euros I owe", "turn my debt into cleaning"],
+    "flat_bet": ["we bet 10 that it snows before Sunday", "save our bet about the football", "bet between the two of us, five euros"],
+    "bet_lost": ["I lost the bet about the snow", "she lost, put it on her account", "the bet is decided"]
+  }
+}

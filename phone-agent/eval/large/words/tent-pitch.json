@@ -1,0 +1,28 @@
+{
+  "about": "Camping: campsites and pitches, nights outside, your tents and the gear to take",
+  "types": {
+    "campsite": {"alsoCalled": ["camping ground", "campground", "place to camp"], "asks": {"find": ["which campsites allow dogs", "where were the hot showers", "quiet campsites under 30 a night"], "add": ["we found a lovely campsite", "add a campground for 24 a night", "save this place, cold showers only"], "change": ["the campsite costs 28 now", "dogs aren't allowed there any more", "it's not quiet at all, make it two"], "delete": ["that campsite closed, remove it", "delete the campground", "take that place off my campsites"]}},
+    "camp_night": {"alsoCalled": ["night outside", "camping night", "night under canvas"], "asks": {"find": ["how cold was our coldest night in the tent", "when did we last camp", "which nights had rain"], "add": ["we slept in the tent last night", "log a night at the lake, minus two", "rainy night on pitch 14"], "change": ["it was colder than that, three degrees", "we had pitch 9", "that night deserves five stars"], "delete": ["remove that camping night", "we slept at home, delete it", "that tent night is there twice"]}},
+    "item": {"alsoCalled": ["camping gear", "thing to take camping", "equipment"], "asks": {"find": ["what gear do we take", "is the stove packed", "how heavy is the camping stuff"], "add": ["take the camping stove", "put two sleeping mats on the list", "add a lantern for the lake trip"], "change": ["the pan weighs 400 grams", "we share the stove with friends", "the mats are packed"], "delete": ["we don't need the axe, remove it", "take the lantern off the camping list", "delete the spare gear"]}},
+    "tent": {"alsoCalled": ["shelter", "two-person tent", "dome tent"], "asks": {"find": ["how many people fit in the green tent", "how heavy is my tent", "which tent has broken poles"], "add": ["I bought a new tent", "add a tent for three, 2.5 kilos", "save the old family tent with 24 pegs"], "change": ["a pole of the tent is broken", "that tent weighs 3 kilos", "it sleeps four, not three"]}}
+  },
+  "tools": {
+    "good_pitch": ["pitch 22 is the best, morning sun", "remember this pitch by the trees", "save the number of our spot"],
+    "best_campsite": ["which campsite has shade", "find me one of my campsites near a lake", "where can we camp with small kids"],
+    "seams_sealed": ["I sealed the seams of the tent", "waterproofed the tent today", "the tent seams are done"],
+    "pegs_lost": ["we lost three pegs", "two tent pegs are bent", "some pegs stayed in the ground"],
+    "gas_left": ["the gas can weighs 230 grams, how full is it", "how much gas is in this cartridge", "is the small can nearly empty"],
+    "gas_needed": ["how much gas for four days and two people", "do I need a second gas can", "cooking gas for a week"],
+    "packed_wet": ["we had to pack the tent in the rain", "the tent is still damp", "it's wet in the bag, remind me at home"],
+    "hang_up": ["which tent has to dry", "is anything still wet in its bag", "what do I have to hang up"],
+    "warm_enough": ["is my sleeping bag okay for minus three", "will I be cold tonight", "the bag says 5 degrees, is that enough"],
+    "night_noise": ["something scratched at the tent last night", "I thought it was a bear, it was a hedgehog", "strange sounds outside"],
+    "thief": ["a fox stole our sausages", "the raccoon took the bread", "a crow flew off with my spoon"],
+    "slope": ["the ground is sloping, where do I put my head", "which way round do we lie", "our pitch isn't flat"],
+    "which_knot": ["which knot for the tent line", "how do I tie the rope to a tree", "a knot that I can tighten"],
+    "camp_neighbours": ["the people next to us were loud", "lovely neighbours at the campsite, five stars", "the ones on the next pitch snored"],
+    "tripped": ["he fell over the tent line", "somebody stumbled over the rope", "I tripped on the guy line again"],
+    "open_months": ["the campsite is open from April to October", "it closes in September", "note the season of this campground"],
+    "campfire_rule": ["are fires allowed, no, save that", "you can make a campfire at the beach there", "no open fire at this campsite"]
+  }
+}

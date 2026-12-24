@@ -1,0 +1,30 @@
+{
+  "about": "Collects small successes and good moments, and lets you trade them for rewards",
+  "types": {
+    "win": {"alsoCalled": ["success", "achievement", "accomplishment", "something I managed"], "asks": {"find": ["what did I achieve this week", "show my wins at work", "which wins were feasts"], "add": ["I finally did the dishes", "small win: I went for a run", "I answered all my mail today"], "change": ["that win was a feast, not a crumb", "it belongs to home", "the win was yesterday"], "delete": ["remove that win", "delete the last success", "that one doesn't count"]}},
+    "good": {"alsoCalled": ["nice thing", "happy moment", "gratitude", "highlight"], "asks": {"find": ["what were the good things last week", "when did I last feel proud", "show my funny moments"], "add": ["today's good thing was the coffee with a friend", "something nice happened, the sun came out", "my highlight today was the call"], "change": ["it felt calm, not funny", "the good thing was on Monday", "reword today's highlight"], "delete": ["delete that good thing", "remove today's happy moment", "take out the last highlight"]}},
+    "reward": {"alsoCalled": ["treat", "prize for myself", "something to earn"], "asks": {"find": ["what can I treat myself to", "how many points for the massage", "which rewards have I used"], "add": ["a cinema evening costs 50 points", "new treat: cake, 10 points", "add a day off as a reward"], "change": ["make the massage 80 points", "rename that treat", "raise the price of the cake"], "delete": ["I don't want that reward any more", "remove the cinema treat", "delete this prize"]}}
+  },
+  "tools": {
+    "cheer_me_up": ["cheer me up", "remind me of something I did well", "I feel useless, show me a win"],
+    "putting_off": ["I keep avoiding the tax return", "I'm putting off the phone call, it's a five", "save something I don't dare to start"],
+    "put_off_list": ["what am I avoiding", "list the things I put off", "what's the scariest thing on my list"],
+    "did_it": ["I finally made the call I was avoiding", "tax return is done", "I did the scary one"],
+    "points": ["how many points do I have", "my score", "can I afford a treat"],
+    "claim": ["I'm taking the cinema evening", "spend my points on the massage", "cash in a treat"],
+    "two_minutes": ["how do I start with the cleaning", "I can't get going with my essay", "give me a tiny first step"],
+    "first_time": ["I went diving for the first time", "first time I ever cooked fish", "never did this before: spoke on a stage"],
+    "bad_day_win": ["awful day but I got dressed", "I could hardly get up and still showered", "count this double, it was a hard day"],
+    "left_undone": ["I didn't answer that angry mail", "proud I left the last cigarette alone", "I kept my mouth shut and that's a win"],
+    "nearly": ["I almost finished the race", "it nearly worked, only the time was missing", "so close with the cake"],
+    "brag_sheet": ["write up my achievements for the pay talk", "what can I brag about from the last six months", "text for my job application"],
+    "week_wins": ["my wins this week", "list last week's successes", "what went well since Monday"],
+    "thanks_to": ["that win was thanks to my colleague", "my sister helped with it", "credit somebody for my success"],
+    "high_five": ["high five", "celebrate with me", "give me a cheer for the run"],
+    "empty_days": ["on which days did nothing go in", "days with no win lately", "how often did I forget to save one"],
+    "where_i_win": ["in which part of life do I do best", "do I win more at work or at home", "compare my areas"],
+    "enough": ["three wins are enough for a day", "lower my daily target to two", "when is a day good enough, set it to four"],
+    "nice_words": ["my boss said I did great", "somebody told me I'm a good listener", "keep this compliment"],
+    "wins_later": ["I want to do that every week", "repeat this win", "make the run a weekly thing"]
+  }
+}

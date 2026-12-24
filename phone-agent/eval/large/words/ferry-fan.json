@@ -1,0 +1,29 @@
+{
+  "about": "For ferry lovers: crossings, ships you have spotted, ports, departure times and horns",
+  "types": {
+    "crossing": {"alsoCalled": ["ferry ride", "boat trip", "passage", "sailing"], "asks": {"find": ["which ferries did I take last year", "how rough was the sea that day", "how long did the crossing take"], "add": ["I took the ferry today", "log a crossing of 90 minutes, sea was calm", "add a boat trip to the island"], "change": ["the sea was rough, not choppy", "that sailing was on Sunday", "the crossing took two hours"], "delete": ["remove that ferry ride", "the boat was cancelled, delete the crossing", "that sailing is there twice"]}},
+    "ship": {"alsoCalled": ["ferry", "vessel", "boat"], "asks": {"find": ["when was that ship built", "which ferries belong to this company", "what colour is its funnel"], "add": ["add a new ferry", "save this ship, built in 1987", "a boat with a red funnel"], "change": ["that ship is laid up now", "it takes 400 cars", "the ferry belongs to another company"], "delete": ["remove that ship", "delete the ferry I typed wrong", "that vessel is in the list twice"]}},
+    "port": {"alsoCalled": ["harbour", "ferry terminal", "dock"], "asks": {"find": ["where can I watch ships in that harbour", "which ports have a cafe", "what country is that port in"], "add": ["save this harbour", "add a port with a good viewing spot", "new ferry terminal with a cafe"], "change": ["the cafe at the port is closed", "there's a better spot to watch from", "correct the name of the harbour"], "delete": ["remove that port", "delete the harbour", "the terminal is gone, take it off"]}},
+    "spotted": {"alsoCalled": ["ship sighting", "ship I saw", "passing ferry"], "asks": {"find": ["which ships did I see this month", "when did I last spot that ferry", "which sightings have a photo"], "add": ["I just saw a big ferry go by", "spotted a ship from the pier", "took a photo of a passing vessel"]}}
+  },
+  "tools": {
+    "not_ridden": ["which ferries haven't I been on", "what ships are left to ride", "ferries I know but never travelled on"],
+    "renamed": ["that ferry has a new name", "they renamed the ship this year", "the vessel is called something else now"],
+    "names_over_time": ["what was this ship called before", "all the old names of the ferry", "name history of a vessel"],
+    "scrapped": ["they broke the old ferry up", "that ship went to the scrapyard", "it ended on a beach in 2019"],
+    "seasick": ["I was so seasick", "my stomach was a seven on that boat", "ginger helped against the waves"],
+    "good_spot": ["the best seat is at the back on deck 7", "quiet corner to sleep on this ferry", "remember this place for the view"],
+    "where_to_sit": ["where should I sit on this ship", "a calm place for my stomach on board", "best spot to sleep on the ferry"],
+    "sails_at": ["the ferry leaves at 14:20 on weekdays", "save a departure time", "there's a boat at seven every morning"],
+    "next_boat": ["when does the next ferry go", "is there another boat today", "next departure to the island"],
+    "missed_boat": ["we missed the ferry by three minutes", "the boat left without us because of traffic", "too late for the ship again"],
+    "horn": ["that ship has a great horn", "save the sound of the ferry's horn", "deep and long, five stars"],
+    "best_horns": ["which ferry has the best horn", "rank the ship horns", "my favourite tooting"],
+    "car_deck": ["we parked on deck 3, lane 5", "the car is next to the green stairs", "remember where the car stands on the ferry"],
+    "where_is_the_car": ["where did I leave the car", "which deck are we parked on", "how do I get back to my car on board"],
+    "galley": ["the fish soup on board was excellent", "rate the ferry food", "chips on this ship, two stars"],
+    "waved_back": ["twelve people waved back", "they waved at us from the other ferry", "count the wavers"],
+    "engine_hum": ["the engine hums a low D", "save the note of this ship's motor", "what the engine sounds like"],
+    "routes_sailed": ["which ferry routes have I done", "how often did I sail to the island", "list all my lines"]
+  }
+}

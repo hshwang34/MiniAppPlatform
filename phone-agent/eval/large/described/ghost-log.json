@@ -1,0 +1,499 @@
+{
+  "types": {
+    "haunting": {
+      "find": {
+        "does": "Shows past strange events, with when, which room, who saw them and whether solved.",
+        "when": "For when you wonder what has happened in the house, whether something occurred before, or what is still unexplained.",
+        "not_for": "Not for naming the most haunted room, or listing the ghosts themselves.",
+        "tags": [
+          "past hauntings",
+          "strange events",
+          "what happened",
+          "spooky history",
+          "unexplained",
+          "show log",
+          "happened before",
+          "witnesses",
+          "open cases"
+        ]
+      },
+      "add": {
+        "does": "Saves a strange event with what happened, when, where and who witnessed it.",
+        "when": "For when something spooky has just happened, such as a noise, a moving object or a figure nobody can explain.",
+        "not_for": "Not for measuring a cold spot, counting knocks, or rating a creepy place elsewhere.",
+        "tags": [
+          "something strange",
+          "weird noise",
+          "door moved",
+          "saw something",
+          "footsteps",
+          "lights flickered",
+          "log haunting",
+          "spooky",
+          "just happened"
+        ]
+      },
+      "change": {
+        "does": "Corrects a saved event, such as its time, room, witnesses or description.",
+        "when": "For when you remember more about a strange event, another witness speaks up, or the entry is wrong.",
+        "not_for": "Not for recording the ordinary cause that explained it.",
+        "tags": [
+          "edit event",
+          "add witness",
+          "wrong room",
+          "wrong time",
+          "correct entry",
+          "update haunting",
+          "more details",
+          "fix log"
+        ]
+      },
+      "delete": {
+        "does": "Removes a strange event from the diary.",
+        "when": "For when a haunting was logged by mistake or twice, or was a joke you want gone.",
+        "not_for": "Not for marking a mystery as solved.",
+        "tags": [
+          "delete event",
+          "remove haunting",
+          "erase entry",
+          "logged by mistake",
+          "duplicate",
+          "wipe",
+          "only a joke",
+          "take out"
+        ]
+      }
+    },
+    "ghost": {
+      "find": {
+        "does": "Shows the known ghosts, where they haunt, their mood and since when.",
+        "when": "For when you wonder which ghosts live here, what one is like, or who haunts a room.",
+        "not_for": "Not for listing strange events or former living residents.",
+        "tags": [
+          "which ghosts",
+          "ghost list",
+          "who haunts",
+          "mood",
+          "resident spirits",
+          "show ghost",
+          "how long",
+          "spirits"
+        ]
+      },
+      "add": {
+        "does": "Saves a new ghost with its name, haunt, mood and year it began.",
+        "when": "For when you discover or name a new spirit, or decide the odd happenings come from somebody.",
+        "not_for": "Not for logging a single event, or noting a living former resident.",
+        "tags": [
+          "new ghost",
+          "met a spirit",
+          "name the ghost",
+          "add ghost",
+          "apparition",
+          "presence",
+          "poltergeist",
+          "phantom"
+        ]
+      },
+      "change": {
+        "does": "Updates a known ghost's name, mood, haunt or starting year.",
+        "when": "For when a ghost seems friendlier or angrier, moves to another room, or you learn its real name.",
+        "not_for": "Not for adding a new ghost or removing a banished one.",
+        "tags": [
+          "ghost mood",
+          "grumpy now",
+          "calmed down",
+          "angry lately",
+          "moved rooms",
+          "rename ghost",
+          "update ghost",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Deletes a ghost entry from the list.",
+        "when": "For when a ghost was added by mistake or twice, or turns out never to have existed.",
+        "not_for": "Not for removing a ghost after a ritual drove it away.",
+        "tags": [
+          "delete ghost",
+          "remove entry",
+          "added by mistake",
+          "duplicate ghost",
+          "never existed",
+          "erase",
+          "wrong entry",
+          "clear"
+        ]
+      }
+    },
+    "rated_place": {
+      "find": {
+        "does": "Shows the creepy places you rated, with stars and what made them eerie.",
+        "when": "For when you wonder which spooky spots you have visited, which was scariest, or whether one is worth returning to.",
+        "not_for": "Not for events or rooms inside your own haunted house.",
+        "tags": [
+          "creepy places",
+          "spooky spots",
+          "ratings",
+          "which scariest",
+          "been there",
+          "stars",
+          "haunted locations",
+          "places visited"
+        ]
+      },
+      "add": {
+        "does": "Saves a rating of a creepy place, with stars, why it felt eerie and whether by night.",
+        "when": "For when you have visited somewhere spooky, such as a ruin or graveyard, and want to judge it.",
+        "not_for": "Not for something strange that happened at home.",
+        "tags": [
+          "rate place",
+          "creepy visit",
+          "spooky spot",
+          "give stars",
+          "gave me chills",
+          "ruin",
+          "graveyard",
+          "old cellar",
+          "visited"
+        ]
+      },
+      "change": {
+        "does": "Corrects a place rating, such as its stars, reason or day.",
+        "when": "For when a creepy place seems scarier or tamer on reflection, after another visit, or was noted wrongly.",
+        "not_for": "Not for rating a place for the first time.",
+        "tags": [
+          "change rating",
+          "more stars",
+          "fewer stars",
+          "edit review",
+          "correct place",
+          "update",
+          "less creepy",
+          "fix"
+        ]
+      },
+      "delete": {
+        "does": "Removes a rated creepy place.",
+        "when": "For when a rating was saved by mistake or twice, or you no longer want that place listed.",
+        "not_for": "Not for only lowering its stars.",
+        "tags": [
+          "delete rating",
+          "remove place",
+          "erase review",
+          "wrong place",
+          "duplicate",
+          "take off",
+          "drop entry",
+          "clear"
+        ]
+      }
+    },
+    "lost_thing": {
+      "find": {
+        "does": "Shows things that vanished, where last seen, whether they returned and which ghost is blamed.",
+        "when": "For when you wonder what is still missing, where it was, or what a ghost has taken.",
+        "not_for": "Not for strange events where nothing went missing.",
+        "tags": [
+          "missing things",
+          "vanished",
+          "where is it",
+          "last seen",
+          "taken by ghost",
+          "came back",
+          "lost list",
+          "what disappeared"
+        ]
+      },
+      "add": {
+        "does": "Saves a thing that has vanished, where last seen and any ghost suspected.",
+        "when": "For when something mysteriously disappears from its spot, or you think a spirit has taken it.",
+        "not_for": "Not for gifts you put out on purpose for a ghost.",
+        "tags": [
+          "disappeared",
+          "gone missing",
+          "cannot find",
+          "vanished",
+          "ghost took it",
+          "lost something",
+          "last seen",
+          "mislaid"
+        ]
+      },
+      "change": {
+        "does": "Updates a vanished thing, such as marking it returned or naming the ghost.",
+        "when": "For when a missing object reappears, turns up somewhere odd, or you now suspect a particular ghost.",
+        "not_for": "Not for reporting a new disappearance.",
+        "tags": [
+          "came back",
+          "reappeared",
+          "turned up",
+          "found it",
+          "blame ghost",
+          "update missing",
+          "new sighting",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes an entry from the list of vanished things.",
+        "when": "For when a missing item was logged by mistake or twice, or you no longer care to track it.",
+        "not_for": "Not for marking that the thing came back.",
+        "tags": [
+          "delete lost item",
+          "remove entry",
+          "logged by mistake",
+          "duplicate",
+          "erase",
+          "stop tracking",
+          "clear missing",
+          "drop it"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "harmless_cause": {
+      "does": "Suggests ordinary explanations for something strange, such as pipes or a draught.",
+      "when": "For when something spooky unsettles you and you wonder whether there is a sensible, natural reason.",
+      "not_for": "Not for recording the real cause once you have found it.",
+      "tags": [
+        "normal explanation",
+        "rational reason",
+        "what could it",
+        "just pipes",
+        "draught",
+        "calm me down",
+        "debunk",
+        "natural cause",
+        "probably nothing"
+      ]
+    },
+    "solved": {
+      "does": "Marks a strange event as solved and saves its real cause.",
+      "when": "For when you find out a mystery was only something ordinary, like an animal, the wind or a person.",
+      "not_for": "Not for only guessing at possible explanations.",
+      "tags": [
+        "solved",
+        "mystery explained",
+        "it was only",
+        "real cause",
+        "turned out",
+        "not a ghost",
+        "case closed",
+        "found the reason"
+      ]
+    },
+    "worst_room": {
+      "does": "Says which room has had the most strange events.",
+      "when": "For when you wonder where the house is most haunted, or which room to avoid.",
+      "not_for": "Not for listing every event, or rating places elsewhere.",
+      "tags": [
+        "most haunted room",
+        "worst room",
+        "which room",
+        "hotspot",
+        "avoid where",
+        "scariest room",
+        "most activity",
+        "room ranking"
+      ]
+    },
+    "quiet_nights": {
+      "does": "Counts how many nights in a row nothing strange has happened.",
+      "when": "For when things have been calm lately and you wonder how long since the last disturbance.",
+      "not_for": "Not for starting a watch or checking the moon pattern.",
+      "tags": [
+        "quiet nights",
+        "peaceful streak",
+        "nothing happened",
+        "how long calm",
+        "since last haunting",
+        "days without",
+        "calm lately",
+        "in a row"
+      ]
+    },
+    "cold_corner": {
+      "does": "Saves how much colder one corner is than the rest of the room.",
+      "when": "For when you feel a chill or an icy spot somewhere, or measure a temperature drop.",
+      "not_for": "Not for rating how strong your shivers felt.",
+      "tags": [
+        "cold spot",
+        "chilly corner",
+        "temperature drop",
+        "degrees colder",
+        "icy",
+        "freezing here",
+        "thermometer",
+        "cold patch"
+      ]
+    },
+    "night_watch": {
+      "does": "Starts a watch in a room, saving who stays awake and until when.",
+      "when": "For when you decide to sit up and wait for the ghost, alone or with others.",
+      "not_for": "Not for warning a guest about their bedroom.",
+      "tags": [
+        "night watch",
+        "stay up",
+        "keep watch",
+        "vigil",
+        "ghost hunt",
+        "stakeout",
+        "sit up tonight",
+        "who's awake"
+      ]
+    },
+    "moon_link": {
+      "does": "Checks whether more strange things happen around full moon.",
+      "when": "For when the moon is full and you wonder if activity follows it, or suspect a pattern.",
+      "not_for": "Not for finding the worst room or counting calm nights.",
+      "tags": [
+        "full moon",
+        "moon pattern",
+        "lunar",
+        "connection",
+        "more activity",
+        "coincidence",
+        "moon phase",
+        "correlation"
+      ]
+    },
+    "house_tour": {
+      "does": "Writes what to tell visitors on a tour of the haunted house.",
+      "when": "For when visitors are coming and you want ghost stories to tell while showing them around.",
+      "not_for": "Not for telling an overnight guest what to expect in one room.",
+      "tags": [
+        "ghost tour",
+        "show visitors",
+        "tour script",
+        "scary stories",
+        "guide people round",
+        "house history",
+        "what to tell",
+        "open house"
+      ]
+    },
+    "former_resident": {
+      "does": "Saves somebody who once lived in the house, their years and what became of them.",
+      "when": "For when you learn about an earlier occupant from neighbours, papers or old photos.",
+      "not_for": "Not for adding a ghost that is haunting the house.",
+      "tags": [
+        "former resident",
+        "lived here before",
+        "previous owner",
+        "house history",
+        "old occupant",
+        "what happened to",
+        "died here",
+        "research"
+      ]
+    },
+    "goosebumps": {
+      "does": "Saves how strong your goosebumps are in a room.",
+      "when": "For when the hair on your arms stands up or a room gives you the creeps.",
+      "not_for": "Not for measuring how cold a corner is.",
+      "tags": [
+        "goosebumps",
+        "shivers",
+        "creeped out",
+        "hair standing up",
+        "creepy feeling",
+        "chills",
+        "fear level",
+        "unease"
+      ]
+    },
+    "warn_guest": {
+      "does": "Says what someone sleeping in a room should know about it, without sending anything.",
+      "when": "For when a guest will stay overnight and you wonder what to tell them about their bedroom.",
+      "not_for": "Not for a whole-house tour for visitors.",
+      "tags": [
+        "warn guest",
+        "sleeping over",
+        "guest room",
+        "should they know",
+        "heads up",
+        "overnight visitor",
+        "before bed",
+        "safety briefing"
+      ]
+    },
+    "knock_answer": {
+      "does": "Saves a question asked into the empty room and how many knocks answered.",
+      "when": "For when you ask the spirit something aloud and hear knocking or tapping back.",
+      "not_for": "Not for noises that answered no question.",
+      "tags": [
+        "knocks",
+        "knocking back",
+        "asked a question",
+        "ghost answered",
+        "tapping",
+        "seance",
+        "spirit reply",
+        "yes or no"
+      ]
+    },
+    "offering": {
+      "does": "Saves what you left out for a ghost and whether it vanished overnight.",
+      "when": "For when you put out food or a gift for a spirit, or check in the morning if it's gone.",
+      "not_for": "Not for belongings that disappeared without being offered.",
+      "tags": [
+        "offering",
+        "left out",
+        "gift for ghost",
+        "milk and biscuits",
+        "peace offering",
+        "gone by morning",
+        "still there",
+        "appease"
+      ]
+    },
+    "ghost_deal": {
+      "does": "Saves an agreement made with a ghost, such as rules about doors or noise.",
+      "when": "For when you and a spirit settle terms, or you set a house rule it should follow.",
+      "not_for": "Not for gifts left out, or rituals to drive it away.",
+      "tags": [
+        "deal",
+        "agreement",
+        "pact",
+        "truce",
+        "promise",
+        "house rule",
+        "bargain",
+        "ghost agreed"
+      ]
+    },
+    "banish": {
+      "does": "Takes a ghost off the list after a ritual that seems to have worked.",
+      "when": "For when you have smudged, chanted or otherwise driven a spirit out and it has gone quiet.",
+      "not_for": "Not for deleting a ghost that was added by mistake.",
+      "tags": [
+        "banish",
+        "exorcism",
+        "ritual worked",
+        "ghost left",
+        "drive out",
+        "get rid of",
+        "burned sage",
+        "cleansing",
+        "it's gone"
+      ]
+    },
+    "creaky_spot": {
+      "does": "Saves a stair or floorboard that creaks by itself, so ghosts aren't blamed.",
+      "when": "For when you discover a board or step that makes noise on its own.",
+      "not_for": "Not for logging an unexplained event as a haunting.",
+      "tags": [
+        "creaky stair",
+        "floorboard",
+        "squeaky step",
+        "creaks by itself",
+        "harmless noise",
+        "loose board",
+        "old wood",
+        "not a ghost"
+      ]
+    }
+  }
+}

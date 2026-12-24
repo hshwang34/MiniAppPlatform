@@ -1,0 +1,130 @@
+{
+ "about": {
+  "plain": "Your walks and hikes, favourite trails, nice stops and boots, plus breadcrumbs for finding your way back.",
+  "when": "Use it when you go walking or hiking, choose a route, mark your way, get a blister, or find a path blocked or muddy."
+ },
+ "types": {
+  "walk": {
+   "holds": "One walk: the day, kilometres, route, metres climbed and who came along.",
+   "alsoCalled": ["walk", "hike", "ramble", "trek", "stroll", "day out on foot"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my hikes from October"},{"form":"casual","text":"I can't remember who came with me to the waterfall"},{"form":"question","text":"how far did we walk last Sunday?"},{"form":"indirect","text":"when was I last out on my own two feet with Dad?"},{"form":"short","text":"last ramble?"},{"form":"direct","text":"look up every trek with more than 500 up metres"},{"form":"casual","text":"I keep wondering which was my longest day out this year"},{"form":"indirect","text":"have Nina and I ever done the coastal route together, and on what day?"}],
+    "add": [{"form":"direct","text":"add a 12 kilometre hike on the Ridge Route today"},{"form":"casual","text":"I just got back from a ramble with Omar, about 8 km"},{"form":"question","text":"can you log yesterday's walk, 300 metres of climbing?"},{"form":"indirect","text":"spent the morning tramping round the reservoir with my sister, six kilometres"},{"form":"short","text":"5k with mum"},{"form":"direct","text":"record a trek of 21 km on Saturday"},{"form":"casual","text":"did the woodland loop on my own this afternoon"},{"form":"indirect","text":"my legs carried me 15 kilometres over the moor on Sunday"}],
+    "change": [{"form":"direct","text":"change today's hike to 14 kilometres"},{"form":"casual","text":"I forgot to say that Leo came along on Saturday"},{"form":"question","text":"can you fix the climb on that walk to 450 metres?"},{"form":"indirect","text":"my watch shows we went further than I told you"},{"form":"short","text":"make it 9k"},{"form":"direct","text":"update the route on yesterday's ramble to Fox Loop"},{"form":"casual","text":"that outing was actually on Friday"},{"form":"indirect","text":"it wasn't Sara with me, it was her brother, on that last one"}],
+    "delete": [{"form":"direct","text":"delete Saturday's walk"},{"form":"casual","text":"I saved the same hike twice"},{"form":"question","text":"can you remove the 8 km ramble?"},{"form":"indirect","text":"rain kept us home, so that day out never happened"},{"form":"short","text":"scrap today's hike"},{"form":"direct","text":"erase the trek from the third"},{"form":"casual","text":"that was my friend's route, I didn't go"},{"form":"indirect","text":"the last outing you have for me was just a test"}]
+   }
+  },
+  "trail": {
+   "holds": "One trail: its name, length, starting point, how hard it is and the signs that mark it.",
+   "alsoCalled": ["trail", "route", "footpath", "hiking route", "loop", "track"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my easy trails"},{"form":"casual","text":"I can't remember where the Fox Loop starts"},{"form":"question","text":"which signs do I follow on the Ridge Route?"},{"form":"indirect","text":"my parents are visiting and I need something gentle we could do"},{"form":"short","text":"hard routes?"},{"form":"direct","text":"look up the length of the Coast Path"},{"form":"casual","text":"I keep wondering whether the Moor Track is marked with red dots"},{"form":"indirect","text":"what have I got on file that's under 7 kilometres?"}],
+    "add": [{"form":"direct","text":"add a trail called Fox Loop, 6 km, easy"},{"form":"casual","text":"a neighbour told me about a route starting at the old mill"},{"form":"question","text":"can you save the Ridge Route with yellow arrows?"},{"form":"indirect","text":"there's a track from the station, 11 km and tough, that I want to keep on file"},{"form":"short","text":"new route: Ravine"},{"form":"direct","text":"register a medium footpath of 9 km from Lakeside car park"},{"form":"casual","text":"I saw a signpost for a circuit marked with blue squares"},{"form":"indirect","text":"keep the details of that waymarked way behind the abbey"}],
+    "change": [{"form":"direct","text":"change the Fox Loop to medium"},{"form":"casual","text":"they repainted the Ridge Route signs as white stripes"},{"form":"question","text":"can you set the Ravine trail length to 8.5 km?"},{"form":"indirect","text":"the start of that coastal one has moved to the harbour car park"},{"form":"short","text":"mark it hard"},{"form":"direct","text":"update the starting point of Moor Track to the church"},{"form":"casual","text":"I called it easy but that abbey route nearly finished me"},{"form":"indirect","text":"my distance for the lake circuit is wrong, it's 10"}],
+    "delete": [{"form":"direct","text":"delete the Ravine trail"},{"form":"casual","text":"they've built houses over the Mill footpath, so it can go"},{"form":"question","text":"can you remove the Moor Track from my routes?"},{"form":"indirect","text":"I've moved county and won't need the abbey circuit anymore"},{"form":"short","text":"drop that route"},{"form":"direct","text":"erase the duplicate Coast Path entry"},{"form":"casual","text":"that loop was dull, take it off my list for good"},{"form":"indirect","text":"forget the one from the station altogether"}]
+   }
+  },
+  "spot": {
+   "holds": "One nice stop: its name, whether it is a view, spring, hut, swimming place or shelter, the trail and a note.",
+   "alsoCalled": ["nice stop", "viewpoint", "spring", "mountain hut", "swimming place", "shelter", "picnic spot"],
+   "asks": {
+    "find": [{"form":"direct","text":"show the shelters on the Ridge Route"},{"form":"casual","text":"I can't remember where that lovely swimming place was"},{"form":"question","text":"is there a spring along the Coast Path?"},{"form":"indirect","text":"my bottle will run dry, where could I refill on the way?"},{"form":"short","text":"any huts?"},{"form":"direct","text":"look up my saved viewpoints"},{"form":"casual","text":"I keep wondering what I noted about the hut by the pass"},{"form":"indirect","text":"if it starts pouring on the moor, where can we duck under cover?"}],
+    "add": [{"form":"direct","text":"add a view called Eagle Rock on the Ridge Route"},{"form":"casual","text":"we found a gorgeous pool in the river to swim in"},{"form":"question","text":"can you save the spring behind the chapel?"},{"form":"indirect","text":"there's a bench with a roof halfway round Fox Loop worth remembering"},{"form":"short","text":"new hut, Birkhof"},{"form":"direct","text":"mark a shelter near the second stile, note it leaks"},{"form":"casual","text":"sat by a little fountain of icy water coming out of the rocks"},{"form":"indirect","text":"I want to come back to that place where you can see three lakes"}],
+    "change": [{"form":"direct","text":"change the Birkhof note to closed on Mondays"},{"form":"casual","text":"I saved Eagle Rock under the wrong trail, it's on Coast Path"},{"form":"question","text":"can you make the old barn a shelter instead of a hut?"},{"form":"indirect","text":"the water at that spring was dry in August, write that on it"},{"form":"short","text":"rename that viewpoint"},{"form":"direct","text":"update the swimming place note to say cold and deep"},{"form":"casual","text":"the hut now does soup, add it to what I wrote"},{"form":"indirect","text":"that stop with the panorama is really called Raven's Seat"}],
+    "delete": [{"form":"direct","text":"delete the Birkhof hut"},{"form":"casual","text":"the shelter burnt down so take it off"},{"form":"question","text":"can you remove the chapel spring?"},{"form":"indirect","text":"swimming is banned at that river bend now, I don't want it listed"},{"form":"short","text":"drop Eagle Rock"},{"form":"direct","text":"erase the duplicate viewpoint entry"},{"form":"casual","text":"that place turned out to be private land, get rid of it"},{"form":"indirect","text":"the bench with the roof wasn't worth remembering after all"}]
+   }
+  },
+  "boots": {
+   "holds": "One pair of hiking boots: their name, when bought, kilometres walked and whether waterproof.",
+   "alsoCalled": ["boots", "hiking boots", "walking shoes", "trail shoes", "footwear", "pair of boots"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my hiking boots"},{"form":"casual","text":"I can't remember when I bought the brown pair"},{"form":"question","text":"how many kilometres have my Scarpas done?"},{"form":"indirect","text":"it's going to be soggy, which pair will keep my feet dry?"},{"form":"short","text":"waterproof pairs?"},{"form":"direct","text":"look up the mileage on my trail shoes"},{"form":"casual","text":"I keep wondering whether my old walking shoes are worn out by now"},{"form":"indirect","text":"what have I got to put on my feet, and how old is each?"}],
+    "add": [{"form":"direct","text":"add new Salomon boots, waterproof, bought today"},{"form":"casual","text":"I just picked up a pair of trail shoes"},{"form":"question","text":"can you save my brown leather boots from May?"},{"form":"indirect","text":"treated my feet to something sturdy and dry at the outdoor shop"},{"form":"short","text":"new walking shoes"},{"form":"direct","text":"register a second pair called Old Faithful with 400 km on them"},{"form":"casual","text":"my dad handed down his Meindls to me"},{"form":"indirect","text":"there's fresh footwear in the hall that isn't waterproof"}],
+    "change": [{"form":"direct","text":"change the Salomons to 250 kilometres"},{"form":"casual","text":"my brown pair leaks now, they're not waterproof anymore"},{"form":"question","text":"can you fix the purchase date on the Meindls to 2024?"},{"form":"indirect","text":"I waxed the leather ones so they keep water out again"},{"form":"short","text":"rename the boots"},{"form":"direct","text":"update the distance on Old Faithful to 620"},{"form":"casual","text":"I wore the trail shoes round town too, add 30 km to them"},{"form":"indirect","text":"that pair is really called Big Reds"}],
+    "delete": [{"form":"direct","text":"delete Old Faithful from my boots"},{"form":"casual","text":"I threw out the pair with the split sole"},{"form":"question","text":"can you remove the trail shoes?"},{"form":"indirect","text":"I gave the Meindls away to a charity shop"},{"form":"short","text":"binned the Salomons"},{"form":"direct","text":"erase the duplicate walking shoe entry"},{"form":"casual","text":"sent those back to the store, they never fit"},{"form":"indirect","text":"the brown leather ones have retired, clear them out"}]
+   }
+  }
+ },
+ "tools": {
+  "drop_crumb": {
+   "plain": "Saves a landmark and which way you turned there, for finding your way back.",
+   "full": "Saves a landmark and which way you turned there, for finding your way back. Use when you pass a junction during a walk. Not for reading the route back.",
+   "asks": [{"form":"direct","text":"drop a crumb, left at the red gate"},{"form":"casual","text":"we just turned right by the dead oak"},{"form":"question","text":"can you mark that I went straight on at the stone cross?"},{"form":"indirect","text":"I'll never remember this fork later, took the left one past the barn"},{"form":"short","text":"right at bridge"},{"form":"direct","text":"note the turning at the water trough, going left"},{"form":"casual","text":"carried straight on past the pylon"},{"form":"indirect","text":"help me retrace this later, I swung right at the big boulder"}]
+  },
+  "way_back": {
+   "plain": "Reads your crumbs in reverse with left and right swapped, to guide you back.",
+   "full": "Reads your crumbs in reverse with left and right swapped, to guide you back. Use when you want to return the way you came. Not for saving a new landmark.",
+   "asks": [{"form":"direct","text":"read me the way back"},{"form":"casual","text":"we're heading home and I wonder which turns to take"},{"form":"question","text":"how do I get back to where we started?"},{"form":"indirect","text":"everything looks different in this direction, which way at this junction?"},{"form":"short","text":"retrace my steps"},{"form":"direct","text":"play my crumbs in reverse"},{"form":"casual","text":"I can't remember how we got here from the car"},{"form":"indirect","text":"guide me out of this wood the same way I came in"}]
+  },
+  "sweep_crumbs": {
+   "plain": "Removes all the crumbs of the walk that just ended.",
+   "full": "Removes all the crumbs of the walk that just ended. Use when you are safely back and the trail markers can go. Not for deleting a saved walk or reading the way back.",
+   "asks": [{"form":"direct","text":"sweep up the crumbs"},{"form":"casual","text":"we're back at the car so those turn notes can go"},{"form":"question","text":"can you clear all my breadcrumbs?"},{"form":"indirect","text":"I'm home safe and don't need the left and right markers now"},{"form":"short","text":"wipe the crumbs"},{"form":"direct","text":"remove every landmark turn from that outing"},{"form":"casual","text":"made it back fine, tidy away the path I was marking"},{"form":"indirect","text":"start me with a clean slate of markers for tomorrow"}]
+  },
+  "how_long": {
+   "plain": "Estimates walking time with breaks from the distance and climb.",
+   "full": "Estimates walking time with breaks from the distance and climb. Use when you wonder how long a route will take. Not for when to turn around before dark.",
+   "asks": [{"form":"direct","text":"how long for 14 km with 600 metres up?"},{"form":"casual","text":"I'm planning 9 km with the kids and wonder if it fits a morning"},{"form":"question","text":"what time would an 18 kilometre hike take?"},{"form":"indirect","text":"will 12 km and a big hill eat up our whole day, hours wise?"},{"form":"short","text":"duration for 7k?"},{"form":"direct","text":"estimate the hours needed for 22 km and 900 up"},{"form":"casual","text":"not sure if lunch can wait till we've done 10 kilometres"},{"form":"indirect","text":"if we set off on a 5 km stroll with little ones, when would we finish in hours?"}]
+  },
+  "before_dark": {
+   "plain": "Says when you must turn around to get back while it is still light.",
+   "full": "Says when you must turn around to get back while it is still light. Use when you are out and daylight is limited. Not for estimating how long a whole route takes.",
+   "asks": [{"form":"direct","text":"when should I turn around for a 4:30 sunset?"},{"form":"casual","text":"we've done 5 km and the sun sets at six, I'm wondering about daylight"},{"form":"question","text":"what's the latest we can head back before dark?"},{"form":"indirect","text":"I didn't bring a torch and it gets dim around five"},{"form":"short","text":"turnaround time?"},{"form":"direct","text":"work out my cut-off so we finish in daylight, sunset 17:10"},{"form":"casual","text":"the light's going and we've covered 7 kilometres"},{"form":"indirect","text":"how much further can we push on before we risk walking back blind?"}]
+  },
+  "some_day": {
+   "plain": "Adds a trail to your wish list, with the season you want to do it.",
+   "full": "Adds a trail to your wish list, with the season you want to do it. Use when you want to walk a route one day. Not for suggesting which trail to do now.",
+   "asks": [{"form":"direct","text":"put the Coast Path on my wish list for summer"},{"form":"casual","text":"I saw photos of the Larch Trail in autumn and I'm dying to go"},{"form":"question","text":"can you note that I want to do the Ridge Route some day?"},{"form":"indirect","text":"one spring I'd love to see the bluebells along Fox Loop"},{"form":"short","text":"wishlist: Glacier Way"},{"form":"direct","text":"save the abbey circuit as a future winter outing"},{"form":"casual","text":"a colleague raved about the gorge walk, I've got to try it eventually"},{"form":"indirect","text":"not this year, but the moor deserves a visit when it's warm"}]
+  },
+  "pick_trail": {
+   "plain": "Suggests one of your trails to fit your spare hours and the weather.",
+   "full": "Suggests one of your trails to fit your spare hours and the weather. Use when you can't decide where to walk. Not for saving a route you want to do some day.",
+   "asks": [{"form":"direct","text":"pick a trail for three hours in wet weather"},{"form":"casual","text":"it's snowing and I've got the afternoon free"},{"form":"question","text":"where should I walk today with two hours to spare?"},{"form":"indirect","text":"the sun is out, I've got till lunch, and I can't decide"},{"form":"short","text":"suggest a hike"},{"form":"direct","text":"choose a route for a hot day, four hours"},{"form":"casual","text":"drizzly Sunday and I wonder which of mine would work"},{"form":"indirect","text":"give me an idea for filling five dry hours outdoors on foot"}]
+  },
+  "blister": {
+   "plain": "Saves which boots rubbed and where on your foot.",
+   "full": "Saves which boots rubbed and where on your foot. Use when you get a blister or sore patch. Not for resetting wear after new soles.",
+   "asks": [{"form":"direct","text":"log a blister on my heel from the Salomons"},{"form":"casual","text":"my brown boots chewed up my toe today"},{"form":"question","text":"can you note that the Meindls rubbed my ankle?"},{"form":"indirect","text":"I'm hobbling with a raw patch under my foot after wearing the new pair"},{"form":"short","text":"heel rubbed again"},{"form":"direct","text":"record sore skin on the sole, trail shoes"},{"form":"casual","text":"peeled my sock off and there's a bubble on my little toe"},{"form":"indirect","text":"those Big Reds have been biting the back of my foot"}]
+  },
+  "mud": {
+   "plain": "Saves how deep the mud was on a trail.",
+   "full": "Saves how deep the mud was on a trail. Use when a path was muddy, sticky or bone dry. Not for saving that a path can't be walked at all.",
+   "asks": [{"form":"direct","text":"report ankle deep mud on Fox Loop"},{"form":"casual","text":"I sank to my knees on the Moor Track"},{"form":"question","text":"can you note the Ridge Route was sticky today?"},{"form":"indirect","text":"my trousers are caked brown after the abbey circuit"},{"form":"short","text":"Coast Path dry"},{"form":"direct","text":"save a mud report for Ravine, knee deep"},{"form":"casual","text":"the lakeside was a total squelch yesterday, up over my ankles"},{"form":"indirect","text":"the ground on Larch Trail kept sucking at my boots"}]
+  },
+  "got_lost": {
+   "plain": "Saves where you lost your way and how you found it again.",
+   "full": "Saves where you lost your way and how you found it again. Use when you took a wrong turn and want to remember it. Not for marking a turn as you go.",
+   "asks": [{"form":"direct","text":"save that I got lost near the quarry on Moor Track"},{"form":"casual","text":"we went completely wrong after the farm and followed a stream back"},{"form":"question","text":"can you note where we lost the path and how we found it?"},{"form":"indirect","text":"spent half an hour wandering in circles by the pines until I spotted the church spire"},{"form":"short","text":"lost at crossroads"},{"form":"direct","text":"record a wrong turn on the Ridge Route, fixed with a map"},{"form":"casual","text":"had no idea where we were until a farmer pointed us back"},{"form":"indirect","text":"the signs vanished at the top of the gorge and we had to double back"}]
+  },
+  "snack": {
+   "plain": "Saves a trail snack and how many stars you give it.",
+   "full": "Saves a trail snack and how many stars you give it. Use when you rate food you took walking. Not for saving a nice place to stop.",
+   "asks": [{"form":"direct","text":"rate dried mango five stars"},{"form":"casual","text":"that cheese roll at the top was amazing"},{"form":"question","text":"can you save oat bars with three stars?"},{"form":"indirect","text":"the chocolate in my pocket melted, one out of five"},{"form":"short","text":"trail mix, four"},{"form":"direct","text":"give salted nuts a score of 4 as hiking food"},{"form":"casual","text":"munched some ginger biscuits on the climb, not great, two"},{"form":"indirect","text":"what I nibbled by the stile deserves top marks, it was a boiled egg"}]
+  },
+  "year_km": {
+   "plain": "Totals the kilometres you walked in a year.",
+   "full": "Totals the kilometres you walked in a year. Use when you wonder how far you have been on foot over a year. Not for looking up single walks.",
+   "asks": [{"form":"direct","text":"total my kilometres for this year"},{"form":"casual","text":"I wonder how far I walked in 2025 altogether"},{"form":"question","text":"have I passed 500 km yet this year?"},{"form":"indirect","text":"with New Year coming, what's my grand sum on foot?"},{"form":"short","text":"yearly distance?"},{"form":"direct","text":"add up last year's hiking mileage"},{"form":"casual","text":"trying to work out if these twelve months beat the previous ones for ground covered"},{"form":"indirect","text":"how much of a country could I have crossed since January?"}]
+  },
+  "path_blocked": {
+   "plain": "Saves that a trail can't be walked, why and until when.",
+   "full": "Saves that a trail can't be walked, why and until when. Use when something closes or blocks a route. Not for noting how muddy it was.",
+   "asks": [{"form":"direct","text":"mark the Ravine trail blocked by a fallen tree"},{"form":"casual","text":"the bridge on Fox Loop has washed away"},{"form":"question","text":"can you note the Coast Path is closed until March?"},{"form":"indirect","text":"we had to turn back on the Ridge Route because of a landslide"},{"form":"short","text":"Moor Track shut"},{"form":"direct","text":"report forestry works closing Larch Trail till Friday"},{"form":"casual","text":"there's a bull in the field and no way round on the abbey circuit"},{"form":"indirect","text":"nobody can get through the gorge right now, it's flooded"}]
+  },
+  "path_open": {
+   "plain": "Marks a blocked trail as walkable again.",
+   "full": "Marks a blocked trail as walkable again. Use when an obstacle has been cleared or a closure lifted. Not for saving that a route is blocked.",
+   "asks": [{"form":"direct","text":"mark the Ravine trail open again"},{"form":"casual","text":"they've finally cleared that tree off Fox Loop"},{"form":"question","text":"can you lift the closure on the Coast Path?"},{"form":"indirect","text":"the new bridge is in, so we can get across on Moor Track"},{"form":"short","text":"gorge reopened"},{"form":"direct","text":"remove the block from Larch Trail"},{"form":"casual","text":"walked past and the barriers on the Ridge Route are gone"},{"form":"indirect","text":"the farmer moved his bull, abbey circuit is fine now"}]
+  },
+  "met_on_trail": {
+   "plain": "Saves someone you got talking to on a walk and what about.",
+   "full": "Saves someone you got talking to on a walk and what about. Use when you meet a person on the way. Not for noting who came with you on a walk.",
+   "asks": [{"form":"direct","text":"save that I met Hans on the Ridge Route"},{"form":"casual","text":"had a lovely chat with a woman about her beehives near Fox Loop"},{"form":"question","text":"can you remember the old shepherd we spoke to?"},{"form":"indirect","text":"a stranger at the stile told me all about owls, his name was Pete"},{"form":"short","text":"met a birdwatcher"},{"form":"direct","text":"record a conversation with Maria about mushrooms on Larch Trail"},{"form":"casual","text":"bumped into a retired ranger and we nattered for ages"},{"form":"indirect","text":"I don't want to forget that friendly couple from Norway on the coast"}]
+  },
+  "new_soles": {
+   "plain": "Resets the wear on your boots after a shoemaker fitted new soles.",
+   "full": "Resets the wear on your boots after a shoemaker fitted new soles. Use when a pair has been resoled. Not for noting that boots rubbed your feet.",
+   "asks": [{"form":"direct","text":"save new soles on the brown boots"},{"form":"casual","text":"I picked my Meindls up from the cobbler, freshly resoled"},{"form":"question","text":"can you reset the wear on Big Reds?"},{"form":"indirect","text":"the shoemaker replaced everything underneath, so count them from zero"},{"form":"short","text":"Salomons got resoled"},{"form":"direct","text":"zero the mileage on Old Faithful after the repair"},{"form":"casual","text":"they've got grippy rubber on the bottom again as of Tuesday"},{"form":"indirect","text":"my leather pair came back from the repair shop with fresh tread"}]
+  }
+ }
+}

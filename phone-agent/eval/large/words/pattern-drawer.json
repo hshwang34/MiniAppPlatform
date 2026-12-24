@@ -1,0 +1,27 @@
+{
+  "about": "Sewing patterns, fabric, body measurements and the clothes you sew or mend",
+  "types": {
+    "pattern": {"alsoCalled": ["sewing pattern", "cutting pattern", "dress pattern"], "asks": {"find": ["do I have an easy skirt pattern", "which drawer is the coat pattern in", "show my shirt patterns"], "add": ["I bought a new pattern", "add a dress pattern, sizes 36 to 44", "save an easy bag pattern"], "change": ["that pattern is in another drawer", "it's harder than I thought, make it difficult", "correct the sizes of the pattern"], "delete": ["I gave the pattern away", "remove the trouser pattern", "delete that pattern"]}},
+    "material": {"alsoCalled": ["fabric", "cloth", "cotton", "linen", "textile"], "asks": {"find": ["which fabric is stretchy", "how many metres of linen do I have", "do I have something blue for a dress"], "add": ["I bought two metres of cotton", "add grey wool fabric, 150 wide", "new jersey for shirts"], "change": ["only one metre of that fabric is left", "that cloth does stretch", "the linen is 140 wide"], "delete": ["the fabric is used up", "remove the old curtain cloth", "delete the cotton"]}},
+    "sewing_project": {"alsoCalled": ["garment", "dress I'm sewing", "clothes in progress"], "asks": {"find": ["what am I sewing right now", "which clothes are finished", "who is the skirt for"], "add": ["I'm starting a dress", "new sewing project, a shirt for my son", "plan a coat"], "change": ["the dress is cut out", "I'm hemming the skirt", "the shirt is done"], "delete": ["I'm not making that coat, remove it", "delete the sewing project", "take the bag off my projects"]}},
+    "measurements": {"alsoCalled": ["body size", "waist", "hip size", "clothes size"], "asks": {"find": ["what was her waist measurement", "show my latest measurements", "how long is his inside leg"], "add": ["I measured myself today", "hips 98, waist 76, save that", "take down my daughter's measurements"], "change": ["the chest is 92, not 82", "correct the hip measurement", "fix the date of those measurements"], "delete": ["remove the old measurements", "delete my sizes from last year", "those numbers are wrong, take them out"]}}
+  },
+  "tools": {
+    "fabric_needed": ["how much fabric for this dress in size 40", "how many metres do I have to buy", "cloth for a shirt with 140 width"],
+    "what_can_i_make": ["what can I sew from this linen", "which patterns fit this fabric", "ideas for my leftover cotton"],
+    "prewashed": ["I washed the fabric already", "the cotton has shrunk and can be cut", "mark the cloth as prewashed"],
+    "machine_needle": ["I changed the needle of the sewing machine", "new jeans needle, size 100", "put a stretch needle in"],
+    "fit_change": ["I made the sleeves 2 cm shorter", "take in the waist by 3", "note that I lengthened the hem"],
+    "fit_changes": ["what did I alter on this pattern", "which adjustments did I make last time", "how did I change the dress so it fits"],
+    "pages_taped": ["I taped 14 pages together", "the printed pattern is half stuck together", "all the sheets are joined"],
+    "seam_ripper": ["I had to undo the zip again", "ripped the side seam", "unpicked the collar"],
+    "pin_check": ["I had 40 pins and now there are 38", "are all my pins back", "check for lost pins"],
+    "button_jar": ["put six red buttons in the jar", "found loose buttons", "add these little pearl buttons"],
+    "match_buttons": ["do I have five matching white buttons", "are there enough black buttons for a shirt", "look for blue buttons"],
+    "to_mend": ["the jeans have a hole in the knee", "this shirt needs a new button", "put the jacket with the mending"],
+    "mended": ["I fixed the hole in the trousers", "the shirt is repaired", "take the jeans off the mending pile"],
+    "mending_pile": ["what clothes have to be repaired", "what's on my mending pile", "which things still have holes"],
+    "secret_label": ["I sewed a hidden message into the coat", "save the secret words in the lining", "there's a little note inside the dress"],
+    "machine_oil": ["I oiled the sewing machine", "machine got a drop of oil today", "note that the sewing machine was oiled"]
+  }
+}

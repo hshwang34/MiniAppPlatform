@@ -1,0 +1,498 @@
+{
+ "types": {
+  "sighting": {
+   "find": {
+    "does": "Shows mushrooms you have found, with place, day, weight and nearby tree.",
+    "when": "For when you wonder where or when you picked a kind before, or how much you found there.",
+    "not_for": "Not for facts about edibility, or your stored dried stock.",
+    "tags": [
+     "past finds",
+     "where was it",
+     "when picked",
+     "how much found",
+     "previous harvest",
+     "under which tree",
+     "my finds",
+     "found before"
+    ]
+   },
+   "add": {
+    "does": "Saves a mushroom find with what, where, when, weight and nearby tree.",
+    "when": "For when you have just found or picked mushrooms and want the find recorded.",
+    "not_for": "Not for doubtful ones awaiting an expert, or a whole outing.",
+    "tags": [
+     "I found",
+     "picked some",
+     "new find",
+     "basket haul",
+     "chanterelles",
+     "under a tree",
+     "grams picked",
+     "log mushroom",
+     "just collected"
+    ]
+   },
+   "change": {
+    "does": "Corrects what, where, when, weight or tree of a saved find.",
+    "when": "For when a find was named or weighed wrongly, or a detail is missing.",
+    "not_for": "Not for saving a new find, or an expert's verdict.",
+    "tags": [
+     "fix find",
+     "was actually",
+     "wrong weight",
+     "wrong tree",
+     "correct place",
+     "misidentified",
+     "edit entry",
+     "update harvest"
+    ]
+   },
+   "delete": {
+    "does": "Removes a mushroom find from your record.",
+    "when": "For when a find was entered twice, by mistake or should not count.",
+    "not_for": "Not for removing a secret spot or dried stock.",
+    "tags": [
+     "delete find",
+     "remove entry",
+     "logged twice",
+     "wrong entry",
+     "erase find",
+     "undo harvest",
+     "did not happen",
+     "duplicate find"
+    ]
+   }
+  },
+  "spot": {
+   "find": {
+    "does": "Shows your secret mushroom places with the way there, trees and reliability.",
+    "when": "For when you want to remember how to reach a good place, what grows around it or which are dependable.",
+    "not_for": "Not for ranking places by past harvest in a month.",
+    "tags": [
+     "where to go",
+     "secret place",
+     "way there",
+     "how to reach",
+     "which trees",
+     "sure spot",
+     "my places",
+     "directions"
+    ]
+   },
+   "add": {
+    "does": "Saves a new secret spot with directions, trees and whether it always delivers.",
+    "when": "For when you have discovered a good place for mushrooms and want to find it again.",
+    "not_for": "Not for recording what you picked, or a made up place.",
+    "tags": [
+     "new spot",
+     "secret patch",
+     "remember this place",
+     "found good place",
+     "beech wood",
+     "how to get",
+     "reliable patch",
+     "save location"
+    ]
+   },
+   "change": {
+    "does": "Updates the name, directions, trees or reliability of a secret spot.",
+    "when": "For when the path or woodland has changed, a place proved dependable or not, or details were wrong.",
+    "not_for": "Not for leaving a place to recover, or noting who knows it.",
+    "tags": [
+     "update spot",
+     "new way",
+     "trees felled",
+     "rename place",
+     "not reliable anymore",
+     "always delivers",
+     "fix directions",
+     "edit patch"
+    ]
+   },
+   "delete": {
+    "does": "Removes a secret spot from your list.",
+    "when": "For when a place was destroyed, built over, stopped being worth visiting or was saved twice.",
+    "not_for": "Not for resting a place until it recovers.",
+    "tags": [
+     "delete spot",
+     "remove place",
+     "forest cleared",
+     "built over",
+     "nothing grows there",
+     "forget patch",
+     "drop location",
+     "saved twice"
+    ]
+   }
+  },
+  "species": {
+   "find": {
+    "does": "Shows what you know about a mushroom kind: edibility, lookalikes and season.",
+    "when": "For when you wonder what a kind can be confused with, when it grows or what you noted about it.",
+    "not_for": "Not for places you picked it, or how much you dried.",
+    "tags": [
+     "lookalikes",
+     "mistaken for",
+     "what season",
+     "known kinds",
+     "about this mushroom",
+     "my species list",
+     "when it grows",
+     "facts"
+    ]
+   },
+   "add": {
+    "does": "Saves a mushroom kind you know, with edibility, lookalikes and season.",
+    "when": "For when you have learned about a new kind and want its details kept for later.",
+    "not_for": "Not for logging a picked specimen, or recording an expert's answer.",
+    "tags": [
+     "new species",
+     "learned about",
+     "add kind",
+     "edible or not",
+     "poisonous lookalike",
+     "growing season",
+     "knowledge",
+     "only cooked"
+    ]
+   },
+   "change": {
+    "does": "Updates the edibility, lookalikes, season or name of a known mushroom kind.",
+    "when": "For when you have learned more about a kind or your earlier notes were wrong.",
+    "not_for": "Not for adding a kind, or changing a single find.",
+    "tags": [
+     "update species",
+     "correct edibility",
+     "new lookalike",
+     "fix season",
+     "learned more",
+     "now unsure",
+     "rename kind",
+     "edit notes"
+    ]
+   },
+   "delete": {
+    "does": "Removes a mushroom kind from your list of known ones.",
+    "when": "For when a kind was listed twice, by mistake or you no longer want its notes.",
+    "not_for": "Not for removing finds or dried jars.",
+    "tags": [
+     "delete species",
+     "remove kind",
+     "listed twice",
+     "wrong species",
+     "drop from knowledge",
+     "erase notes",
+     "forget this kind",
+     "duplicate kind"
+    ]
+   }
+  },
+  "outing": {
+   "find": {
+    "does": "Shows your mushroom trips with day, hours, total weight and company.",
+    "when": "For when you wonder when you last went hunting, how successful it was or who came.",
+    "not_for": "Not for individual finds, or whether today is good.",
+    "tags": [
+     "past outings",
+     "last trip",
+     "how long out",
+     "total harvest",
+     "who came",
+     "foraging history",
+     "previous hunt",
+     "success"
+    ]
+   },
+   "add": {
+    "does": "Saves a mushroom trip with its day, hours, total weight and companions.",
+    "when": "For when you are back from foraging, successful or empty handed, and want the trip logged.",
+    "not_for": "Not for one particular mushroom and where it grew.",
+    "tags": [
+     "went foraging",
+     "mushroom hunt",
+     "back from woods",
+     "trip today",
+     "hours out",
+     "came home with",
+     "empty handed",
+     "with friends"
+    ]
+   },
+   "change": {
+    "does": "Corrects the day, hours, weight or company of a saved trip.",
+    "when": "For when a trip's totals or companions were noted wrongly or are missing.",
+    "not_for": "Not for logging another trip, or editing one find.",
+    "tags": [
+     "fix outing",
+     "wrong hours",
+     "correct total",
+     "add companion",
+     "edit trip",
+     "wrong day",
+     "update hunt",
+     "who was along"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved mushroom trip.",
+    "when": "For when a trip was entered twice, never happened or should not be kept.",
+    "not_for": "Not for removing finds or a secret spot.",
+    "tags": [
+     "delete outing",
+     "remove trip",
+     "entered twice",
+     "never went",
+     "erase hunt",
+     "cancelled trip",
+     "wrong entry",
+     "duplicate trip"
+    ]
+   }
+  },
+  "dried": {
+   "find": {
+    "does": "Shows your dried mushroom stock by kind, weight, drying date and jar.",
+    "when": "For when you wonder what is left in the pantry, which jar holds what or how old it is.",
+    "not_for": "Not for fresh finds in the woods.",
+    "tags": [
+     "what's left",
+     "in the pantry",
+     "which jar",
+     "how much dried",
+     "stock",
+     "how old",
+     "dried supply",
+     "cupboard"
+    ]
+   },
+   "add": {
+    "does": "Saves a new batch of dried mushrooms with weight, date and jar.",
+    "when": "For when you have finished drying mushrooms and put them away, or were given some.",
+    "not_for": "Not for fresh finds, or using some up.",
+    "tags": [
+     "just dried",
+     "new jar",
+     "store batch",
+     "dehydrated",
+     "put away",
+     "preserved",
+     "fill jar",
+     "drying done"
+    ]
+   },
+   "change": {
+    "does": "Corrects the kind, weight, date or jar of a dried batch.",
+    "when": "For when a jar was labelled wrongly, reweighed or moved to another container.",
+    "not_for": "Not for taking some out to cook with.",
+    "tags": [
+     "fix jar",
+     "wrong weight",
+     "moved jar",
+     "relabel",
+     "correct date",
+     "reweighed",
+     "edit stock",
+     "wrong kind"
+    ]
+   },
+   "delete": {
+    "does": "Removes a whole dried batch from your stock.",
+    "when": "For when a batch has spoiled, been thrown out, given away entirely or entered by mistake.",
+    "not_for": "Not for subtracting the part you cooked with.",
+    "tags": [
+     "throw out",
+     "spoiled jar",
+     "moths got in",
+     "mouldy",
+     "delete batch",
+     "remove jar",
+     "gave all away",
+     "entered wrongly"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "not_sure": {
+   "does": "Sets aside a doubtful mushroom that nobody may eat until an expert checks it.",
+   "when": "For when you cannot tell for certain what you picked and want it flagged with your doubt.",
+   "not_for": "Not for recording the expert's answer, or ordinary finds.",
+   "tags": [
+    "not sure",
+    "doubtful",
+    "do not eat",
+    "put aside",
+    "ask an expert",
+    "could be poisonous",
+    "unidentified",
+    "check first"
+   ]
+  },
+  "expert_said": {
+   "does": "Saves an expert's verdict that a mushroom is edible, poisonous or not worth it.",
+   "when": "For when someone knowledgeable has inspected your mushroom and told you the answer.",
+   "not_for": "Not for setting one aside, or looking up saved notes.",
+   "tags": [
+    "expert answer",
+    "verdict",
+    "they checked it",
+    "it's poisonous",
+    "safe to eat",
+    "not worth it",
+    "advisor said",
+    "identification result"
+   ]
+  },
+  "may_i_eat": {
+   "does": "Looks up what you saved about eating a kind of mushroom, without recognising any.",
+   "when": "For when you are about to cook or taste a named kind and wonder whether your notes allow it.",
+   "not_for": "Not for identifying a mushroom, or saving a verdict.",
+   "tags": [
+    "can I eat",
+    "is it edible",
+    "is it safe",
+    "cook it",
+    "poisonous",
+    "eat raw",
+    "must cook",
+    "check before eating"
+   ]
+  },
+  "good_day": {
+   "does": "Judges from rain and warmth whether a day is good for mushroom hunting.",
+   "when": "For when you wonder whether conditions are right to go out today or on another day.",
+   "not_for": "Not for which places to visit, or which kinds grow.",
+   "tags": [
+    "good day",
+    "should I go",
+    "conditions",
+    "after rain",
+    "warm and wet",
+    "worth going",
+    "today or tomorrow",
+    "weather for foraging"
+   ]
+  },
+  "best_spots": {
+   "does": "Ranks your secret spots by their harvest in a month of earlier years.",
+   "when": "For when you are choosing where to go now, based on where you did best before.",
+   "not_for": "Not for directions to a spot, or whether today is good.",
+   "tags": [
+    "best places",
+    "top spots",
+    "where most",
+    "ranking",
+    "this month",
+    "past yields",
+    "most productive",
+    "where first"
+   ]
+  },
+  "rest_spot": {
+   "does": "Leaves a spot alone until a given day so it can recover.",
+   "when": "For when a place has been picked heavily and you want to stay away for a while.",
+   "not_for": "Not for deleting the spot, or keeping it secret.",
+   "tags": [
+    "rest spot",
+    "leave alone",
+    "let recover",
+    "overpicked",
+    "pause place",
+    "not until",
+    "give it time",
+    "break from there"
+   ]
+  },
+  "use_dried": {
+   "does": "Takes an amount off your dried mushroom stock.",
+   "when": "For when you have cooked with dried mushrooms or given some away.",
+   "not_for": "Not for discarding a whole batch, or adding more.",
+   "tags": [
+    "used some",
+    "cooked with",
+    "made risotto",
+    "took from jar",
+    "subtract grams",
+    "gave some away",
+    "less left",
+    "soaked for soup"
+   ]
+  },
+  "in_season": {
+   "does": "Lists your known mushrooms that grow in a given month.",
+   "when": "For when you wonder what you could be looking for at this time of year.",
+   "not_for": "Not for ranking places, or judging the weather.",
+   "tags": [
+    "in season",
+    "this month",
+    "what grows now",
+    "autumn kinds",
+    "spring kinds",
+    "look out for",
+    "time of year",
+    "next month"
+   ]
+  },
+  "decoy": {
+   "does": "Makes up a false place to tell people who ask about your finds.",
+   "when": "For when someone nosy asks where you found so many and you want to keep it secret.",
+   "not_for": "Not for recording that you revealed a real spot.",
+   "tags": [
+    "fake place",
+    "decoy",
+    "cover story",
+    "nosy neighbour",
+    "keep it secret",
+    "asked me where",
+    "mislead them",
+    "invent location"
+   ]
+  },
+  "told_secret": {
+   "does": "Saves to whom you revealed a secret spot.",
+   "when": "For when you have shared one of your places with someone and want to remember who knows.",
+   "not_for": "Not for inventing a false place.",
+   "tags": [
+    "told someone",
+    "gave away",
+    "shared my spot",
+    "who knows",
+    "revealed secret",
+    "showed them",
+    "let slip",
+    "now they know"
+   ]
+  },
+  "fairy_ring": {
+   "does": "Saves how wide a ring of mushrooms is, to follow its growth over years.",
+   "when": "For when you come across a circle of mushrooms and measure it.",
+   "not_for": "Not for harvest weight or an ordinary find.",
+   "tags": [
+    "fairy ring",
+    "mushroom circle",
+    "measured ring",
+    "how wide",
+    "diameter",
+    "metres across",
+    "ring grew",
+    "yearly growth"
+   ]
+  },
+  "smell_note": {
+   "does": "Saves what a mushroom smells of.",
+   "when": "For when you sniff a mushroom and want to remember its scent as a clue.",
+   "not_for": "Not for edibility verdicts, or where you found it.",
+   "tags": [
+    "smells like",
+    "scent",
+    "odour",
+    "aroma",
+    "sniffed it",
+    "smells of anise",
+    "nutty smell",
+    "stinks",
+    "nose note"
+   ]
+  }
+ }
+}

@@ -1,0 +1,495 @@
+{
+ "types": {
+  "loan": {
+   "find": {
+    "does": "Looks up things you lent, with borrower, date, return date and value.",
+    "when": "For when you wonder what you have lent out, to whom, since when or what it is worth.",
+    "not_for": "Not for things you borrowed from others, or only the overdue ones.",
+    "tags": [
+     "what I lent",
+     "lent things",
+     "lent to whom",
+     "since when",
+     "due back",
+     "its value",
+     "loan list",
+     "out on loan"
+    ]
+   },
+   "add": {
+    "does": "Records something you lent, to whom, since when and when it should return.",
+    "when": "For when you have just let someone take or borrow something of yours.",
+    "not_for": "Not for something you borrowed, or listing what is available to lend.",
+    "tags": [
+     "lent out",
+     "gave them",
+     "they borrowed mine",
+     "took my",
+     "new loan",
+     "lend",
+     "lent money",
+     "back by"
+    ]
+   },
+   "change": {
+    "does": "Corrects a loan's item, borrower, dates or value.",
+    "when": "For when a saved loan of yours has wrong details.",
+    "not_for": "Not for granting more time, or marking the thing as returned.",
+    "tags": [
+     "edit loan",
+     "fix loan",
+     "wrong person",
+     "wrong item",
+     "wrong date",
+     "change value",
+     "correct record",
+     "update loan"
+    ]
+   },
+   "delete": {
+    "does": "Removes a loan record altogether.",
+    "when": "For when a loan was entered by mistake or twice.",
+    "not_for": "Not for something that came back, or giving up on getting it.",
+    "tags": [
+     "delete loan",
+     "remove record",
+     "entered by mistake",
+     "duplicate loan",
+     "never lent it",
+     "undo loan",
+     "erase entry",
+     "scrap loan"
+    ]
+   }
+  },
+  "borrowed": {
+   "find": {
+    "does": "Looks up things you have borrowed, from whom and when they are due.",
+    "when": "For when you wonder what you still have of other people's or when to return it.",
+    "not_for": "Not for your own things that others have.",
+    "tags": [
+     "what I borrowed",
+     "whose is this",
+     "borrowed from",
+     "when due",
+     "return date",
+     "other people's things",
+     "still have",
+     "my borrowings"
+    ]
+   },
+   "add": {
+    "does": "Records something you borrowed, from whom, since when and when to return it.",
+    "when": "For when you have just taken home something that belongs to someone else.",
+    "not_for": "Not for something of yours that you lent.",
+    "tags": [
+     "I borrowed",
+     "lent me",
+     "got from them",
+     "took home",
+     "borrowing",
+     "return it by",
+     "note borrowed",
+     "new borrowed item"
+    ]
+   },
+   "change": {
+    "does": "Updates a borrowed thing's details, owner or return date.",
+    "when": "For when the owner gives you more time or a saved detail is wrong.",
+    "not_for": "Not for marking it returned, or extending something you lent.",
+    "tags": [
+     "edit borrowed",
+     "more time",
+     "new return date",
+     "wrong owner",
+     "fix details",
+     "can keep longer",
+     "update borrowing",
+     "correct item"
+    ]
+   },
+   "delete": {
+    "does": "Removes a borrowed thing's record altogether.",
+    "when": "For when a borrowed item was entered by mistake or twice.",
+    "not_for": "Not for something you have returned to its owner.",
+    "tags": [
+     "delete borrowed",
+     "remove entry",
+     "entered by mistake",
+     "duplicate borrowed",
+     "never borrowed it",
+     "undo borrowing",
+     "erase record",
+     "scrap it"
+    ]
+   }
+  },
+  "lendable": {
+   "find": {
+    "does": "Shows the things you are willing to lend, where they are kept and any limits.",
+    "when": "For when someone asks to borrow something and you wonder whether you own it, where or for whom.",
+    "not_for": "Not for who currently has a thing.",
+    "tags": [
+     "lendable things",
+     "can I lend",
+     "what I offer",
+     "where is it",
+     "kept in",
+     "only for",
+     "my inventory",
+     "available to borrow"
+    ]
+   },
+   "add": {
+    "does": "Adds a thing you can lend, where it is kept and who may have it.",
+    "when": "For when you get or think of something you are happy to let others borrow.",
+    "not_for": "Not for recording an actual loan to someone.",
+    "tags": [
+     "can be lent",
+     "add to inventory",
+     "happy to lend",
+     "kept in cellar",
+     "only for friends",
+     "new item",
+     "list my tool",
+     "save thing"
+    ]
+   },
+   "change": {
+    "does": "Updates a lendable thing's name, storage place or who may borrow it.",
+    "when": "For when you store it somewhere else or change who is allowed to have it.",
+    "not_for": "Not for changing an ongoing loan.",
+    "tags": [
+     "moved to shed",
+     "new storage place",
+     "change who",
+     "restrict lending",
+     "rename item",
+     "edit inventory",
+     "update item",
+     "now only for"
+    ]
+   },
+   "delete": {
+    "does": "Removes a thing from those you can lend.",
+    "when": "For when you no longer own something or no longer want to lend it.",
+    "not_for": "Not for deleting a loan record.",
+    "tags": [
+     "remove from inventory",
+     "stop lending",
+     "sold it",
+     "threw it out",
+     "no longer lend",
+     "delete item",
+     "not lendable",
+     "take off list"
+    ]
+   }
+  },
+  "lending_rule": {
+   "find": {
+    "does": "Shows your lending rules and what taught you each one.",
+    "when": "For when someone asks to borrow something and you want to remember your own conditions.",
+    "not_for": "Not for one borrower's reliability score.",
+    "tags": [
+     "my rules",
+     "lending rules",
+     "my conditions",
+     "conditions for lending",
+     "never lend",
+     "check rule",
+     "lesson learned",
+     "why that rule"
+    ]
+   },
+   "add": {
+    "does": "Saves a new rule about lending and what taught you it.",
+    "when": "For when a bad or good experience makes you decide how you will lend from now on.",
+    "not_for": "Not for restricting who may borrow one particular thing.",
+    "tags": [
+     "new rule",
+     "never again",
+     "from now on",
+     "lesson learned",
+     "only lend if",
+     "house policy",
+     "decided rule",
+     "make a rule"
+    ]
+   },
+   "change": {
+    "does": "Rewords a lending rule or what you learned it from.",
+    "when": "For when you want to soften, tighten or correct one of your lending principles.",
+    "not_for": "Not for adding a separate rule.",
+    "tags": [
+     "edit rule",
+     "change rule",
+     "soften rule",
+     "stricter rule",
+     "reword",
+     "make an exception",
+     "update policy",
+     "fix rule"
+    ]
+   },
+   "delete": {
+    "does": "Removes a lending rule.",
+    "when": "For when a rule no longer applies or was saved by mistake.",
+    "not_for": "Not for deleting a loan or an item.",
+    "tags": [
+     "delete rule",
+     "drop rule",
+     "scrap rule",
+     "no longer applies",
+     "remove policy",
+     "forget that rule",
+     "rule is gone",
+     "cancel rule"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "came_back": {
+   "does": "Marks a lent thing as returned, noting whether it is fine, dirty or broken.",
+   "when": "For when someone brings back something of yours.",
+   "not_for": "Not for returning something you borrowed.",
+   "tags": [
+    "they returned it",
+    "got it back",
+    "came back",
+    "returned dirty",
+    "came back broken",
+    "brought back mine",
+    "check in",
+    "loan over"
+   ]
+  },
+  "gave_back": {
+   "does": "Marks something you borrowed as returned to its owner.",
+   "when": "For when you have handed someone's thing back to them.",
+   "not_for": "Not for your own things coming home.",
+   "tags": [
+    "I returned it",
+    "gave it back",
+    "dropped it off",
+    "handed back",
+    "no longer borrowing",
+    "took it back",
+    "returned theirs",
+    "done borrowing"
+   ]
+  },
+  "who_has": {
+   "does": "Says who currently has a particular thing of yours.",
+   "when": "For when you cannot find something and suspect you lent it to someone.",
+   "not_for": "Not for listing all loans, or who is waiting next.",
+   "tags": [
+    "who has my",
+    "where's my",
+    "did I lend",
+    "who took",
+    "has it now",
+    "can't find",
+    "with whom",
+    "locate thing"
+   ]
+  },
+  "overdue": {
+   "does": "Lists lent things that should have been returned by now.",
+   "when": "For when you wonder who is late returning your stuff and should be chased.",
+   "not_for": "Not for things you must return, or writing a reminder message.",
+   "tags": [
+    "overdue",
+    "late returns",
+    "should be back",
+    "past due",
+    "who's late",
+    "not returned",
+    "chase up",
+    "still waiting"
+   ]
+  },
+  "longer": {
+   "does": "Gives a lent thing a new return date.",
+   "when": "For when the borrower asks to keep your thing longer and you agree.",
+   "not_for": "Not for extending something you borrowed yourself.",
+   "tags": [
+    "more time",
+    "keep it longer",
+    "extend loan",
+    "new due date",
+    "push back return",
+    "until later",
+    "they asked longer",
+    "postpone return"
+   ]
+  },
+  "reminder_text": {
+   "does": "Writes a sweet, plain or stern message asking for a thing back, without sending it.",
+   "when": "For when you want something returned and need the right words to ask.",
+   "not_for": "Not for sending it, recording that you reminded them, or a joke ransom.",
+   "tags": [
+    "ask it back",
+    "reminder message",
+    "draft reminder",
+    "polite nudge",
+    "stern message",
+    "what to write",
+    "want it back",
+    "friendly reminder"
+   ]
+  },
+  "reminded": {
+   "does": "Counts that you have reminded the borrower about a thing once more.",
+   "when": "For when you have just asked, texted or nudged someone to return your item.",
+   "not_for": "Not for drafting the reminder message.",
+   "tags": [
+    "I reminded them",
+    "asked again",
+    "nudged them",
+    "texted about it",
+    "mentioned it",
+    "chased them",
+    "another reminder",
+    "count reminder"
+   ]
+  },
+  "get_in_line": {
+   "does": "Saves that someone wants to borrow a lent thing next.",
+   "when": "For when another person asks for something that is currently out on loan.",
+   "not_for": "Not for checking who is next, or recording an actual loan.",
+   "tags": [
+    "wants it next",
+    "waiting list",
+    "reserve",
+    "queue up",
+    "after them",
+    "also asked for",
+    "put them down",
+    "next borrower"
+   ]
+  },
+  "next_in_line": {
+   "does": "Says who gets a lent thing after it comes back.",
+   "when": "For when a thing returns and you wonder whom you promised it to next.",
+   "not_for": "Not for adding someone to the queue, or who has it now.",
+   "tags": [
+    "who's next",
+    "promised to next",
+    "after it returns",
+    "waiting for it",
+    "check queue",
+    "pass it on",
+    "reserved for",
+    "next in line"
+   ]
+  },
+  "deposit": {
+   "does": "Saves what you are holding until a lent thing comes back.",
+   "when": "For when a borrower leaves you money or an item as security.",
+   "not_for": "Not for the value of the lent thing itself.",
+   "tags": [
+    "deposit",
+    "security",
+    "collateral",
+    "left their",
+    "holding until return",
+    "pledge",
+    "they paid deposit",
+    "keeping as guarantee"
+   ]
+  },
+  "state_before": {
+   "does": "Notes the condition of a thing before lending it, such as existing scratches.",
+   "when": "For when you are about to hand something over and want proof of damage already there.",
+   "not_for": "Not for how it came back.",
+   "tags": [
+    "scratches",
+    "condition before",
+    "existing damage",
+    "dent",
+    "note state",
+    "before handing over",
+    "proof",
+    "already broken",
+    "check condition"
+   ]
+  },
+  "most_wanted": {
+   "does": "Names the thing people borrow from you most often.",
+   "when": "For when you wonder which of your belongings is the most popular to borrow.",
+   "not_for": "Not for who is waiting next, or one loan's details.",
+   "tags": [
+    "most borrowed",
+    "most popular",
+    "borrowed most often",
+    "top item",
+    "everyone wants",
+    "favourite to borrow",
+    "lending statistics",
+    "most wanted"
+   ]
+  },
+  "trust_score": {
+   "does": "Works out from past loans how reliably someone returns things.",
+   "when": "For when you hesitate to lend to a person and wonder whether they give things back.",
+   "not_for": "Not for your general lending rules.",
+   "tags": [
+    "can I trust",
+    "reliable borrower",
+    "do they return",
+    "trust score",
+    "track record",
+    "good with things",
+    "always late",
+    "should I lend"
+   ]
+  },
+  "give_up": {
+   "does": "Turns a lent thing that will not return into a present.",
+   "when": "For when you have stopped expecting something back and want to let it go.",
+   "not_for": "Not for deleting a mistaken record, or marking it returned.",
+   "tags": [
+    "give up",
+    "never coming back",
+    "keep it",
+    "make it gift",
+    "write it off",
+    "let it go",
+    "it's theirs now",
+    "stop waiting"
+   ]
+  },
+  "ransom_note": {
+   "does": "Writes a silly ransom note for a thing held too long.",
+   "when": "For when you want to ask for something back in a playful, joking way.",
+   "not_for": "Not for a sincere reminder message.",
+   "tags": [
+    "ransom note",
+    "funny reminder",
+    "silly message",
+    "joke",
+    "hostage",
+    "playful demand",
+    "humorous ask",
+    "release my stuff"
+   ]
+  },
+  "adventures": {
+   "does": "Saves what a thing of yours experienced while it was lent out.",
+   "when": "For when a borrower tells you a story about where your thing went or what happened to it.",
+   "not_for": "Not for recording its return or its condition beforehand.",
+   "tags": [
+    "adventures",
+    "story",
+    "where it went",
+    "been through",
+    "travelled with them",
+    "what happened",
+    "memories of item",
+    "tale"
+   ]
+  }
+ }
+}

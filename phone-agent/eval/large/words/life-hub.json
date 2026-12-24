@@ -1,0 +1,11 @@
+{
+  "about": "Dogs, birds, bees, children, teeth, trips, tents, games, words, names, sleep and pills: everything in one place.",
+  "types": {
+    "record": {"alsoCalled": ["dog walk vet hive hen egg fish", "baby child tooth fairy allowance", "school lunch story bedtime", "trip packing tent ferry airport", "game puzzle score dice hero", "word quote pun name Korean", "sleep pill headache pain stretch"], "asks": {"find": ["when was the last vet visit or tooth", "which trip, game or word was best", "how did I sleep and what hurts"], "add": ["she lost a tooth today", "I slept badly and took a pill", "we played a game and I won"], "change": ["the score was wrong, fix it", "it was Monday, not Sunday", "change the name"], "delete": ["remove it from the packing list", "we gave it away, delete it", "forget that word"]}}
+  },
+  "tools": {
+    "save_for_family": ["the dog went to the vet", "he said his first word and got his allowance", "my head hurts since this morning"],
+    "save_for_fun": ["packed the tent and the socks", "a new word, a pun and a quote", "I beat the high score last night"],
+    "look_up": ["what do I still have to pack", "how many pieces, points or eggs", "who won, who fed the fish and who slept badly"]
+  }
+}

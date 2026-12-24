@@ -1,0 +1,30 @@
+{
+  "about": "Singing in a choir: sheet music, rehearsals, tricky bars and the concerts you give",
+  "types": {
+    "practice": {"alsoCalled": ["singing practice", "practising my part", "home practice"], "asks": {"find": ["how often did I practise my part", "when did I last sing at home", "which piece did I work on last"], "add": ["I practised my alto part for 20 minutes", "sang along with the recording today", "log singing practice at home"], "change": ["I sang for 30 minutes, not 20", "that was with the recording", "the practice was on Tuesday"], "delete": ["remove my last singing practice", "delete that entry, I didn't sing", "take one practice out"]}},
+    "concert": {"alsoCalled": ["performance", "choir concert", "church concert", "singing event"], "asks": {"find": ["when is our next choir concert", "what do I have to wear", "what time must I be at the church"], "add": ["we sing at the town hall on Saturday", "add a choir concert in December", "concert on the 14th, wear black"], "change": ["we have to be there at five now", "the concert is somewhere else", "add a piece to the concert programme"], "delete": ["our performance was called off", "delete the choir concert", "remove the concert in May"]}},
+    "score": {"alsoCalled": ["sheet music", "notes", "vocal score", "part"], "asks": {"find": ["which scores did I borrow", "do I have the music for that piece", "which songs do I sing tenor in"], "add": ["I got new sheet music", "add a score, 12 pages, alto", "borrowed the notes for the requiem"], "change": ["I sing soprano in that one", "this score is my own, not borrowed", "correct the composer"], "delete": ["I handed that score in, remove it", "delete the sheet music", "take that piece out of my folder"]}}
+  },
+  "tools": {
+    "singing_order": ["we start with the folk song, then the psalm", "save the order of the pieces for the concert", "change the running order"],
+    "next_rehearsal": ["when is choir", "where do we rehearse this week", "what do I bring to the next rehearsal"],
+    "set_rehearsal": ["rehearsal is on Thursday at seven", "choir meets in the school this time", "bring a pencil to the next rehearsal"],
+    "rehearsal_off": ["no choir this week", "Thursday's rehearsal is cancelled", "delete the rehearsal on the 8th"],
+    "cannot_come": ["I can't make it to choir on Thursday", "I'll be away for that rehearsal", "I'm skipping choir, I have a cold"],
+    "attendance": ["how often was I at choir", "have I missed too many rehearsals", "my attendance this season"],
+    "breath_mark": ["breathe in bar 24", "mark a breath before the high note", "I need air in this bar"],
+    "first_note": ["I start on an F", "take my note from the basses", "save my first note of the psalm"],
+    "starting_notes": ["what are my starting notes for the concert", "show all first notes in order", "which note do I begin on in each piece"],
+    "tricky_entry": ["I always come in too early in bar 40", "count to three before that entry", "save a difficult entrance"],
+    "how_to_say": ["how the Latin word is pronounced, note it", "this French word sounds like that", "save the pronunciation for the lyrics"],
+    "by_heart": ["I know that piece by heart now", "I don't need the notes for it any more", "learned the psalm from memory"],
+    "not_by_heart": ["what do I still have to memorise", "which pieces can't I sing without notes", "how much is left to learn by heart"],
+    "give_back": ["which scores have to go back", "what sheet music do I still have from the choir", "list the borrowed notes to return"],
+    "pencil_debt": ["somebody has my pencil again", "I lent a pencil at choir", "who took my pencil, write it down"],
+    "stand_next_to": ["singing next to her keeps me in tune", "I shouldn't stand beside him, he pulls me flat", "note who is a good neighbour in the choir"],
+    "conductor_says": ["our conductor said to sing like melting snow", "save that funny thing the conductor told us", "another strange instruction in choir"],
+    "conductor_wisdom": ["tell me something our conductor said", "cheer me up with a conductor quote", "what was that odd advice in rehearsal"],
+    "voice_check": ["my voice is hoarse today", "clear voice this morning", "I've lost my voice, save that"],
+    "sing_or_rest": ["should I sing tonight or rest my voice", "is my voice good enough for choir", "can I go to rehearsal with this throat"]
+  }
+}

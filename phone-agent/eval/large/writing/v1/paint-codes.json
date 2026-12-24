@@ -1,0 +1,415 @@
+{
+  "about": {"plain": "Wall colours and codes, leftover paint tins, test patches, cracks, drill holes, pipes and cables, and old wallpaper.", "when": "Use it when you repaint a room, look for a colour code, test a shade, spot a crack or want to drill."},
+  "types": {
+    "wall": {
+      "holds": "One painted wall: the room, which wall, colour name, code, finish and date painted.",
+      "alsoCalled": ["wall colour", "room colour", "shade", "paint code", "colour code", "finish"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "find the colour code for the bedroom"},
+          {"form": "casual", "text": "I'm in the paint shop and can't remember our hallway shade"},
+          {"form": "question", "text": "what colour is the living room wall?"},
+          {"form": "indirect", "text": "the decorator asks exactly what's on the kitchen walls now"},
+          {"form": "short", "text": "bathroom code?"},
+          {"form": "direct", "text": "show when the study was last painted"},
+          {"form": "casual", "text": "wondering whether we used satin or matt on the stairs"},
+          {"form": "indirect", "text": "a friend loves that green behind our sofa and wants to copy it"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add the bedroom wall colour, sage green, code S 3010, matt"},
+          {"form": "casual", "text": "we just painted the hallway warm white"},
+          {"form": "question", "text": "can you save the kitchen shade as RAL 1015 in satin?"},
+          {"form": "indirect", "text": "the north side of the study is now a deep navy as of today"},
+          {"form": "short", "text": "bathroom: gloss white"},
+          {"form": "direct", "text": "record terracotta limewash on the chimney breast"},
+          {"form": "casual", "text": "finished rolling the nursery in pale yellow"},
+          {"form": "indirect", "text": "before I lose the label, the stairwell got number NCS 2005 yesterday"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the living room colour to dove grey"},
+          {"form": "casual", "text": "we repainted the bedroom wall blue last weekend"},
+          {"form": "question", "text": "can you correct the hallway code to 9010?"},
+          {"form": "indirect", "text": "I wrote matt for the kitchen but it clearly shines a bit, it's satin"},
+          {"form": "short", "text": "painted in May, actually"},
+          {"form": "direct", "text": "update the study's finish to limewash"},
+          {"form": "casual", "text": "the nursery is mint now instead of yellow"},
+          {"form": "indirect", "text": "the number saved for the bathroom doesn't match what's printed on the lid, use 7035"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the wall colour for the old office"},
+          {"form": "casual", "text": "we knocked down the wall between kitchen and dining room"},
+          {"form": "question", "text": "can you remove the duplicate bedroom shade?"},
+          {"form": "indirect", "text": "that rented room isn't ours anymore, forget how its walls looked"},
+          {"form": "short", "text": "drop the hallway entry"},
+          {"form": "direct", "text": "erase the colour code saved for the garage"},
+          {"form": "casual", "text": "the bathroom got fully tiled so there's no paint on it now"},
+          {"form": "indirect", "text": "one saved room shade was only a test entry, get rid of it"}
+        ]
+      }
+    },
+    "tin": {
+      "holds": "One paint tin: the colour, litres left, where it is kept and when opened.",
+      "alsoCalled": ["paint tin", "can of paint", "pot", "bucket of paint", "leftover paint"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the leftover paint tins"},
+          {"form": "casual", "text": "I can't remember where we stashed the white paint"},
+          {"form": "question", "text": "how many litres of sage green are left?"},
+          {"form": "indirect", "text": "there's a scuff to fix and I wonder if we kept any of that blue"},
+          {"form": "short", "text": "grey tin where?"},
+          {"form": "direct", "text": "list the pots stored in the cellar"},
+          {"form": "casual", "text": "wondering when we first opened that can of terracotta"},
+          {"form": "indirect", "text": "before buying more, what have we got sitting on the shed shelf?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a tin of navy, 1.5 litres left, in the cellar"},
+          {"form": "casual", "text": "I put the leftover sage in the garage, about two litres"},
+          {"form": "question", "text": "can you note a new 5 litre pot of white in the shed?"},
+          {"form": "indirect", "text": "we finished the room and have half a can of yellow under the stairs"},
+          {"form": "short", "text": "new tin, dove grey"},
+          {"form": "direct", "text": "record a bucket of paint, cream, opened today"},
+          {"form": "casual", "text": "bought another can of mint this afternoon"},
+          {"form": "indirect", "text": "there's still a litre of the hallway stuff and it now lives in the attic"}
+        ],
+        "change": [
+          {"form": "direct", "text": "set the white tin to half a litre"},
+          {"form": "casual", "text": "I moved the blue paint to the shed"},
+          {"form": "question", "text": "can you update the sage pot to 0.8 litres?"},
+          {"form": "indirect", "text": "after the touch of the ceiling there's only a quarter litre of cream"},
+          {"form": "short", "text": "navy's in the attic"},
+          {"form": "direct", "text": "change the opened date on the grey can to 1 June"},
+          {"form": "casual", "text": "used about a litre of the yellow on the fence post"},
+          {"form": "indirect", "text": "the leftovers of terracotta went from the cellar to under the stairs"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the cream tin entry"},
+          {"form": "casual", "text": "I added the white pot twice by mistake"},
+          {"form": "question", "text": "can you remove the record of the mint can we gave away?"},
+          {"form": "indirect", "text": "the neighbour took our spare navy home for good, strike it"},
+          {"form": "short", "text": "erase that pot"},
+          {"form": "direct", "text": "clear the yellow bucket from the paint stock"},
+          {"form": "casual", "text": "that grey tin I noted turned out to be the neighbour's"},
+          {"form": "indirect", "text": "one entry on the shed shelf was never real paint of ours"}
+        ]
+      }
+    },
+    "sample": {
+      "holds": "One test patch: the colour, room, star rating and the light it looked best in.",
+      "alsoCalled": ["sample patch", "tester", "test swatch", "sample pot colour", "trial colour"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the sample patches in the living room"},
+          {"form": "casual", "text": "I wonder which tester we liked most for the bedroom"},
+          {"form": "question", "text": "which swatch looked best in lamplight?"},
+          {"form": "indirect", "text": "time to decide, which of those little squares on the wall won?"},
+          {"form": "short", "text": "five star testers?"},
+          {"form": "direct", "text": "list the trial colours for the hallway"},
+          {"form": "casual", "text": "can't recall how many stars we gave the olive patch"},
+          {"form": "indirect", "text": "what shades did we try out before the kitchen gets done?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a sample of olive in the bedroom, 4 stars"},
+          {"form": "casual", "text": "I dabbed a test square of coral in the hallway"},
+          {"form": "question", "text": "can you note that the dusty pink swatch looks great in the evening?"},
+          {"form": "indirect", "text": "there's a new little square of ochre by the kitchen door to judge"},
+          {"form": "short", "text": "new tester, teal"},
+          {"form": "direct", "text": "record a trial colour, stone grey, for the study"},
+          {"form": "casual", "text": "tried sky blue on a corner of the nursery and it glows at noon"},
+          {"form": "indirect", "text": "we're auditioning a mushroom shade on the stairs, three stars so far"}
+        ],
+        "change": [
+          {"form": "direct", "text": "give the olive sample 5 stars"},
+          {"form": "casual", "text": "that coral patch looks awful now, one star"},
+          {"form": "question", "text": "can you set the teal swatch to best in morning light?"},
+          {"form": "indirect", "text": "under the lamps the ochre square suddenly looks its finest"},
+          {"form": "short", "text": "pink: two stars"},
+          {"form": "direct", "text": "update the grey tester's room to the bathroom"},
+          {"form": "casual", "text": "the mushroom shade has grown on me, bump it to four"},
+          {"form": "indirect", "text": "on second look that trial blue is nicer at midday than in the morning"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the coral sample"},
+          {"form": "casual", "text": "we painted over the teal test square and ruled it out"},
+          {"form": "question", "text": "can you remove the hallway swatches?"},
+          {"form": "indirect", "text": "pink is off the table completely, stop keeping its trial"},
+          {"form": "short", "text": "bin the ochre"},
+          {"form": "direct", "text": "erase the stone grey tester"},
+          {"form": "casual", "text": "I logged the sky blue patch twice"},
+          {"form": "indirect", "text": "the little squares in the study are sanded off, take them out"}
+        ]
+      }
+    },
+    "crack": {
+      "holds": "One wall crack: the room, length in centimetres, day noted and what it looks like.",
+      "alsoCalled": ["wall crack", "crack", "split", "fissure", "line in the plaster"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the cracks in the bedroom"},
+          {"form": "casual", "text": "I wonder how long that split over the door was in spring"},
+          {"form": "question", "text": "when did we first note the crack in the hallway?"},
+          {"form": "indirect", "text": "the line above the window looks longer, what did we measure before?"},
+          {"form": "short", "text": "kitchen crack length?"},
+          {"form": "direct", "text": "list every fissure we've recorded"},
+          {"form": "casual", "text": "can't remember if the stairwell one looked like lightning or a hair"},
+          {"form": "indirect", "text": "a surveyor asks what splits in the plaster we've been watching"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a 30 centimetre crack in the living room"},
+          {"form": "casual", "text": "I just noticed a thin line running from the window corner"},
+          {"form": "question", "text": "can you note a 12 cm split above the bathroom door?"},
+          {"form": "indirect", "text": "the plaster over the stairs has opened up like a little river, about 40"},
+          {"form": "short", "text": "new crack, study"},
+          {"form": "direct", "text": "record a fissure in the hallway that looks like a spider leg"},
+          {"form": "casual", "text": "after last night's tremor there's a zigzag in the bedroom"},
+          {"form": "indirect", "text": "something is splitting on the kitchen ceiling edge and I measured 8"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the living room crack to 35 centimetres"},
+          {"form": "casual", "text": "that split over the door has grown to 20"},
+          {"form": "question", "text": "can you update how the stairwell crack looks to wider and jagged?"},
+          {"form": "indirect", "text": "the line I've been watching crept further, it's 50 now"},
+          {"form": "short", "text": "make it 15"},
+          {"form": "direct", "text": "correct the date on the hallway fissure to Monday"},
+          {"form": "casual", "text": "I measured wrong, the study one is only 6"},
+          {"form": "indirect", "text": "the plaster line in the kitchen now branches like a fork, note that"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the bathroom crack"},
+          {"form": "casual", "text": "we filled and painted over the split in the study"},
+          {"form": "question", "text": "can you remove the hallway crack entry?"},
+          {"form": "indirect", "text": "that line turned out to be just a hair stuck to the wall"},
+          {"form": "short", "text": "drop that split"},
+          {"form": "direct", "text": "erase the fissure logged for the kitchen"},
+          {"form": "casual", "text": "the plasterer fixed the stairwell so it's gone"},
+          {"form": "indirect", "text": "the zigzag we were watching has been repaired, stop keeping it"}
+        ]
+      }
+    }
+  },
+  "tools": {
+    "litres_needed": {
+      "plain": "Calculates how much paint a wall needs from its size and coats.",
+      "full": "Calculates how much paint a wall needs from its size and coats. Use when you know width and height and plan to buy paint. Not for checking whether your leftovers cover an area.",
+      "asks": [
+        {"form": "direct", "text": "calculate paint for a 4 by 2.5 metre wall, two coats"},
+        {"form": "casual", "text": "I'm about to buy paint for a wall five metres wide and three high"},
+        {"form": "question", "text": "how many litres do I need for 3 by 2.4 with one coat?"},
+        {"form": "indirect", "text": "what size pot should I grab for the long side of the bedroom, 6 by 2.6?"},
+        {"form": "short", "text": "litres for 4x3?"},
+        {"form": "direct", "text": "work out the quantity for two coats on a 2 metre by 2 metre patch of wall"},
+        {"form": "casual", "text": "measured the feature wall, 3.5 across and 2.5 up, planning three coats"},
+        {"form": "indirect", "text": "don't want to overbuy for a surface 4.2 wide and 2.7 tall"}
+      ]
+    },
+    "enough_left": {
+      "plain": "Says whether your leftover paint of a colour covers a given area.",
+      "full": "Says whether your leftover paint of a colour covers a given area. Use when you wonder if you must buy more. Not for calculating paint from a wall's width and height.",
+      "asks": [
+        {"form": "direct", "text": "check if there's enough sage for 10 square metres"},
+        {"form": "casual", "text": "I wonder whether the leftover white will do the 15 square metre ceiling"},
+        {"form": "question", "text": "do we have enough navy for 6 square metres?"},
+        {"form": "indirect", "text": "can I skip the trip to the shop before doing 8 square metres in grey?"},
+        {"form": "short", "text": "enough cream left?"},
+        {"form": "direct", "text": "see whether our stored yellow covers 4 square metres"},
+        {"form": "casual", "text": "not sure the mint in the cellar stretches to another 12 square metres"},
+        {"form": "indirect", "text": "will what's in the shed be sufficient for a 5 square metre alcove in terracotta?"}
+      ]
+    },
+    "touch_up": {
+      "plain": "Records that a spot was touched up in a room, with colour and day.",
+      "full": "Records that a spot was touched up in a room, with colour and day. Use when you dab paint over a scuff or mark. Not for saving a fully repainted wall.",
+      "asks": [
+        {"form": "direct", "text": "log a touch-up in the hallway with warm white"},
+        {"form": "casual", "text": "I just dabbed over the scuff by the light switch in the kitchen"},
+        {"form": "question", "text": "can you note I covered a mark in the nursery yesterday?"},
+        {"form": "indirect", "text": "the chair scratched the dining room and I brushed a bit of grey over it"},
+        {"form": "short", "text": "patched a spot"},
+        {"form": "direct", "text": "record a small repaint of a chip in the stairwell"},
+        {"form": "casual", "text": "crayon on the bedroom wall is now hidden under a blob of sage"},
+        {"form": "indirect", "text": "nobody will ever see where the picture nail was in the study, I blended it in today"}
+      ]
+    },
+    "own_mix": {
+      "plain": "Saves the recipe of a colour you mixed yourself, in parts.",
+      "full": "Saves the recipe of a colour you mixed yourself, in parts. Use when you blend paints and want to keep the ratio. Not for scaling a saved recipe to litres.",
+      "asks": [
+        {"form": "direct", "text": "save my mix Sea Foam: 3 parts white, 1 part green"},
+        {"form": "casual", "text": "I stirred two parts blue into five parts white and it's gorgeous"},
+        {"form": "question", "text": "can you remember this blend, four cream to one ochre?"},
+        {"form": "indirect", "text": "the perfect pink happened by pouring a dash of red into nine parts white, don't lose it"},
+        {"form": "short", "text": "new colour recipe"},
+        {"form": "direct", "text": "store the formula for Grandma's Grey, 6 white 1 black"},
+        {"form": "casual", "text": "mixed leftovers, half yellow half orange, calling it Sunset"},
+        {"form": "indirect", "text": "if I ever want this exact shade again it's 2 teal, 3 white"}
+      ]
+    },
+    "mix_again": {
+      "plain": "Scales a saved colour recipe to the litres you need.",
+      "full": "Scales a saved colour recipe to the litres you need. Use when you want to remake your own blend. Not for saving a new recipe.",
+      "asks": [
+        {"form": "direct", "text": "mix 3 litres of Sea Foam again"},
+        {"form": "casual", "text": "I wonder how much of each goes into two litres of our Sunset"},
+        {"form": "question", "text": "what are the amounts for 5 litres of Grandma's Grey?"},
+        {"form": "indirect", "text": "we ran out of that homemade pink and need another litre of it"},
+        {"form": "short", "text": "remake it, 4 litres"},
+        {"form": "direct", "text": "scale my blend recipe up to ten litres"},
+        {"form": "casual", "text": "can't remember the ratio for the custom teal and need half a litre"},
+        {"form": "indirect", "text": "how do I recreate the shade I invented, enough for 2.5 litres?"}
+      ]
+    },
+    "roller_note": {
+      "plain": "Saves how well a paint roller worked with a finish.",
+      "full": "Saves how well a paint roller worked with a finish. Use when you want to remember which roller was good or bad. Not for noting a colour or finish on a wall.",
+      "asks": [
+        {"form": "direct", "text": "note that the foam roller was great for gloss"},
+        {"form": "casual", "text": "that cheap fluffy roller left hairs all over the satin"},
+        {"form": "question", "text": "can you remember the short pile one worked well with matt?"},
+        {"form": "indirect", "text": "the sleeve from the hardware store splattered limewash everywhere, never again"},
+        {"form": "short", "text": "microfibre roller: good"},
+        {"form": "direct", "text": "record a verdict on the mohair roller for satin"},
+        {"form": "casual", "text": "used the big lambswool thing and the matt went on beautifully"},
+        {"form": "indirect", "text": "whatever I rolled with today left an orange peel texture on the gloss, write it down"}
+      ]
+    },
+    "next_coat": {
+      "plain": "Says when the next coat of paint can go on.",
+      "full": "Says when the next coat of paint can go on. Use when you wait for fresh paint to dry, given finish and temperature. Not for calculating how much paint to use.",
+      "asks": [
+        {"form": "direct", "text": "when's the next coat for matt at 18 degrees"},
+        {"form": "casual", "text": "I wonder if the satin has dried enough, it's 15 degrees in here"},
+        {"form": "question", "text": "how long before I can paint over the gloss?"},
+        {"form": "indirect", "text": "the first layer is still a bit tacky in this cold room, can I carry on tonight?"},
+        {"form": "short", "text": "second coat when?"},
+        {"form": "direct", "text": "give me the drying time for limewash at 22 celsius"},
+        {"form": "casual", "text": "just finished one layer of matt and itching to do another"},
+        {"form": "indirect", "text": "should I break for lunch or longer before rolling again?"}
+      ]
+    },
+    "tin_empty": {
+      "plain": "Records that the paint of a colour is used up.",
+      "full": "Records that the paint of a colour is used up. Use when you finish the last of a tin or throw it away empty. Not for changing how many litres remain.",
+      "asks": [
+        {"form": "direct", "text": "the sage green tin is empty"},
+        {"form": "casual", "text": "I just scraped out the last of the white"},
+        {"form": "question", "text": "can you mark the navy as used up?"},
+        {"form": "indirect", "text": "there's nothing but a dry crust left of the hallway colour"},
+        {"form": "short", "text": "grey's all gone"},
+        {"form": "direct", "text": "note that we ran out of terracotta paint"},
+        {"form": "casual", "text": "threw the cream can in the recycling, bone dry"},
+        {"form": "indirect", "text": "not a single drop of that yellow remains"}
+      ]
+    },
+    "goes_with": {
+      "plain": "Suggests which of your saved colours suit another colour.",
+      "full": "Suggests which of your saved colours suit another colour. Use when you want a matching shade. Not for naming a colour.",
+      "asks": [
+        {"form": "direct", "text": "suggest colours that go with navy"},
+        {"form": "casual", "text": "I wonder what would sit nicely next to our new mustard sofa"},
+        {"form": "question", "text": "which of our colours matches sage green?"},
+        {"form": "indirect", "text": "we bought rust curtains and want the walls not to fight them"},
+        {"form": "short", "text": "partner for teal?"},
+        {"form": "direct", "text": "find a saved shade that pairs well with dusty pink"},
+        {"form": "casual", "text": "can't decide what complements the oak brown floor from what we have"},
+        {"form": "indirect", "text": "the door is charcoal, help me pick something of ours that won't clash"}
+      ]
+    },
+    "drill_hole": {
+      "plain": "Saves where you drilled and what was behind the plaster.",
+      "full": "Saves where you drilled and what was behind the plaster. Use when you have just made a hole and found brick, pipe or cable. Not for checking a room before drilling.",
+      "asks": [
+        {"form": "direct", "text": "record a hole in the hallway by the mirror, brick behind"},
+        {"form": "casual", "text": "I drilled above the bed and hit plain plaster"},
+        {"form": "question", "text": "can you note there's a cable left of the kitchen window?"},
+        {"form": "indirect", "text": "water spurted when I put the screw in next to the sink, so now we know"},
+        {"form": "short", "text": "struck brick, study"},
+        {"form": "direct", "text": "log a bore point in the living room with nothing behind"},
+        {"form": "casual", "text": "found a pipe under the bathroom towel rail spot"},
+        {"form": "indirect", "text": "the bit sank into empty space behind the shelf wall in the nursery"}
+      ]
+    },
+    "safe_to_drill": {
+      "plain": "Lists the pipes and cables known to be behind a room's walls.",
+      "full": "Lists the pipes and cables known to be behind a room's walls. Use when you are about to drill or hammer. Not for saving what a new hole revealed.",
+      "asks": [
+        {"form": "direct", "text": "check the bathroom before I drill"},
+        {"form": "casual", "text": "I want to hang a shelf in the kitchen and don't want to hit anything"},
+        {"form": "question", "text": "are there cables behind the bedroom walls?"},
+        {"form": "indirect", "text": "the picture hook goes in the hallway today, where could it go wrong?"},
+        {"form": "short", "text": "pipes in study?"},
+        {"form": "direct", "text": "list hidden wires in the living room"},
+        {"form": "casual", "text": "nervous about putting a nail into the nursery wall"},
+        {"form": "indirect", "text": "mounting the TV tonight, what's lurking under the plaster in the lounge?"}
+      ]
+    },
+    "colour_mood": {
+      "plain": "Saves how a room's colour feels after living with it.",
+      "full": "Saves how a room's colour feels after living with it. Use when you say how you like it weeks or months later. Not for listing the colours you regret.",
+      "asks": [
+        {"form": "direct", "text": "note that the bedroom green feels calm and we still like it"},
+        {"form": "casual", "text": "I'm honestly sick of the red in the dining room"},
+        {"form": "question", "text": "can you record that the yellow kitchen still cheers me up?"},
+        {"form": "indirect", "text": "after three months the dark study makes me sleepy and gloomy"},
+        {"form": "short", "text": "still love the blue"},
+        {"form": "direct", "text": "log my feeling about the hallway shade: cold, gone off it"},
+        {"form": "casual", "text": "the nursery pink has really grown on us"},
+        {"form": "indirect", "text": "every time I walk into the lounge now it feels like a dentist's waiting room"}
+      ]
+    },
+    "colour_regrets": {
+      "plain": "Lists the rooms whose colour you no longer like.",
+      "full": "Lists the rooms whose colour you no longer like. Use when you decide what to repaint first. Not for saving a new feeling about a colour.",
+      "asks": [
+        {"form": "direct", "text": "list our colour regrets"},
+        {"form": "casual", "text": "I wonder which rooms we've gone off"},
+        {"form": "question", "text": "which colours don't we like anymore?"},
+        {"form": "indirect", "text": "free weekend and a new brush, which room deserves a fresh start?"},
+        {"form": "short", "text": "paint mistakes?"},
+        {"form": "direct", "text": "show rooms where the shade turned out to be a disappointment"},
+        {"form": "casual", "text": "trying to remember where we complained about the walls"},
+        {"form": "indirect", "text": "what choices are we secretly sorry about around the house?"}
+      ]
+    },
+    "silly_name": {
+      "plain": "Invents a grand name for a nameless colour.",
+      "full": "Invents a grand name for a nameless colour. Use when you want a fancy name for a shade you describe. Not for finding saved colours that match it.",
+      "asks": [
+        {"form": "direct", "text": "invent a name for this greyish beige"},
+        {"form": "casual", "text": "our new wall is sort of like old porridge and needs a title"},
+        {"form": "question", "text": "what should we call a muddy greenish blue?"},
+        {"form": "indirect", "text": "it looks like wet cardboard, make it sound expensive"},
+        {"form": "short", "text": "fancy name, please"},
+        {"form": "direct", "text": "christen my pale orange like a luxury paint brand would"},
+        {"form": "casual", "text": "this pinkish brown has no label on it at all and deserves one"},
+        {"form": "indirect", "text": "give the colour of a tired pigeon some royal grandeur"}
+      ]
+    },
+    "found_underneath": {
+      "plain": "Saves an old colour or wallpaper uncovered beneath the top layer.",
+      "full": "Saves an old colour or wallpaper uncovered beneath the top layer. Use when scraping or stripping reveals something older. Not for listing a room's past layers.",
+      "asks": [
+        {"form": "direct", "text": "record floral wallpaper found under the bedroom paint"},
+        {"form": "casual", "text": "I peeled back a strip in the hallway and there's bright orange"},
+        {"form": "question", "text": "can you note the striped paper from maybe 1965 in the study?"},
+        {"form": "indirect", "text": "scraping the kitchen, the previous owners apparently loved avocado green"},
+        {"form": "short", "text": "old paper underneath"},
+        {"form": "direct", "text": "save a discovery of brown tiles-pattern paper beneath the nursery layer"},
+        {"form": "casual", "text": "the steamer just uncovered a mustard yellow in the dining room"},
+        {"form": "indirect", "text": "history is peeking through in the lounge, roses that look seventy years old"}
+      ]
+    },
+    "wall_layers": {
+      "plain": "Lists every colour and wallpaper a room has had, in order.",
+      "full": "Lists every colour and wallpaper a room has had, in order. Use when you wonder about a room's decorating history. Not for saving a newly uncovered layer.",
+      "asks": [
+        {"form": "direct", "text": "show the layers of the bedroom wall"},
+        {"form": "casual", "text": "I wonder what the hallway looked like through the years"},
+        {"form": "question", "text": "what colours has the kitchen had before?"},
+        {"form": "indirect", "text": "if I sanded right down in the study, what would I pass through?"},
+        {"form": "short", "text": "nursery's colour history?"},
+        {"form": "direct", "text": "list all past wallpapers and paints in the dining room"},
+        {"form": "casual", "text": "curious how many times the lounge has been redone"},
+        {"form": "indirect", "text": "tell my guest the whole story of what's been on these living room walls"}
+      ]
+    }
+  }
+}

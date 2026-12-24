@@ -1,0 +1,494 @@
+{
+ "types": {
+  "guest": {
+   "find": {
+    "does": "Looks up a guest's food habits, allergies and where they sleep well.",
+    "when": "For when you wonder what someone eats, cannot have, or which bed suits them before they come.",
+    "not_for": "Not for what you served them before, or who has replied.",
+    "tags": [
+     "guest details",
+     "what they eat",
+     "their allergies",
+     "vegetarian",
+     "where they sleep",
+     "look up guest",
+     "guest preferences",
+     "can they eat"
+    ]
+   },
+   "add": {
+    "does": "Adds a new guest with their food habits, allergies and sleeping preference.",
+    "when": "For when someone new will be coming to your home and you want their needs remembered.",
+    "not_for": "Not for recording a particular stay or dinner.",
+    "tags": [
+     "new guest",
+     "add guest",
+     "save person",
+     "their diet",
+     "allergic to",
+     "sleeps well on",
+     "remember them",
+     "first time coming"
+    ]
+   },
+   "change": {
+    "does": "Updates a guest's name, diet, allergies or sleeping preference.",
+    "when": "For when a guest turns vegetarian, mentions a new allergy, or slept badly on something.",
+    "not_for": "Not for changing the dates of a stay, or their reply to an invitation.",
+    "tags": [
+     "update guest",
+     "new allergy",
+     "now vegan",
+     "stopped eating",
+     "prefers sofa",
+     "edit preferences",
+     "fix details",
+     "slept badly"
+    ]
+   },
+   "delete": {
+    "does": "Removes a guest from your host book.",
+    "when": "For when a person was added by mistake, appears twice, or you no longer want their details.",
+    "not_for": "Not for a guest who declines or cancels a single visit.",
+    "tags": [
+     "delete guest",
+     "remove guest",
+     "erase person",
+     "added by mistake",
+     "duplicate guest",
+     "forget their details",
+     "take out",
+     "remove profile"
+    ]
+   }
+  },
+  "visit": {
+   "find": {
+    "does": "Shows past and planned stays, with who, the day, nights and room.",
+    "when": "For when you wonder who is staying or has stayed, when, how long or in which room.",
+    "not_for": "Not for which beds are still free, or dinner plans.",
+    "tags": [
+     "who's staying",
+     "when they come",
+     "how many nights",
+     "which room",
+     "past stays",
+     "planned visits",
+     "last visit",
+     "house guests"
+    ]
+   },
+   "add": {
+    "does": "Records a guest's stay, with arrival day, number of nights and room.",
+    "when": "For when someone announces they are coming to stay, or has just arrived to sleep over.",
+    "not_for": "Not for planning a dinner, or saving their reply to an invitation.",
+    "tags": [
+     "coming to stay",
+     "sleeping over",
+     "staying nights",
+     "house guest",
+     "arriving",
+     "weekend visit",
+     "put them in",
+     "book the room"
+    ]
+   },
+   "change": {
+    "does": "Updates a stay's arrival day, number of nights, room or guest.",
+    "when": "For when plans shift, a guest stays longer or leaves earlier, or changes rooms.",
+    "not_for": "Not for timing a drawn-out goodbye at the door.",
+    "tags": [
+     "change stay",
+     "extra night",
+     "staying longer",
+     "leaving earlier",
+     "new arrival date",
+     "switch rooms",
+     "reschedule visit",
+     "edit stay"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved stay.",
+    "when": "For when a guest cancels their stay, or it was entered by mistake.",
+    "not_for": "Not for removing the guest's profile.",
+    "tags": [
+     "cancel stay",
+     "delete visit",
+     "not coming anymore",
+     "visit's off",
+     "remove booking",
+     "entered by mistake",
+     "free the room",
+     "scrap stay"
+    ]
+   }
+  },
+  "dinner": {
+   "find": {
+    "does": "Shows past and planned dinners, with guests, menu and theme.",
+    "when": "For when you wonder who came to eat, what was on the menu or what is planned.",
+    "not_for": "Not for everything one guest has already been served.",
+    "tags": [
+     "past dinners",
+     "planned dinner",
+     "what we cooked",
+     "who came",
+     "menu",
+     "dinner theme",
+     "last dinner party",
+     "find dinner"
+    ]
+   },
+   "add": {
+    "does": "Saves a new dinner with its day, guests, menu and theme.",
+    "when": "For when you invite people to eat or want to note a meal you hosted.",
+    "not_for": "Not for writing the invitation text, or planning cooking times.",
+    "tags": [
+     "plan dinner",
+     "dinner party",
+     "having people over",
+     "new menu",
+     "we're cooking",
+     "hosted supper",
+     "theme night",
+     "save dinner"
+    ]
+   },
+   "change": {
+    "does": "Updates a dinner's day, guest list, menu or theme.",
+    "when": "For when the meal moves, a dish is swapped, or someone joins or drops out.",
+    "not_for": "Not for suggesting dishes everyone can eat.",
+    "tags": [
+     "move dinner",
+     "change menu",
+     "swap dish",
+     "add guest",
+     "remove guest",
+     "new theme",
+     "reschedule dinner",
+     "edit dinner"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved dinner.",
+    "when": "For when a dinner is called off or was entered by mistake.",
+    "not_for": "Not for one guest declining.",
+    "tags": [
+     "cancel dinner",
+     "delete dinner",
+     "dinner's off",
+     "called off",
+     "remove meal plan",
+     "entered by mistake",
+     "scrap dinner",
+     "no dinner"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "served_before": {
+   "does": "Lists what a guest has already eaten at your place.",
+   "when": "For when you are choosing a menu and want to avoid serving someone the same thing again.",
+   "not_for": "Not for looking up their diet or allergies.",
+   "tags": [
+    "served before",
+    "already had",
+    "cooked for them",
+    "last time ate",
+    "avoid repeating",
+    "what I served",
+    "same dish again",
+    "their past meals"
+   ]
+  },
+  "menu_for_all": {
+   "does": "Suggests dishes that all of certain guests can eat.",
+   "when": "For when you have mixed diets or allergies at the table and need ideas for what to cook.",
+   "not_for": "Not for amounts of food, or cooking timings.",
+   "tags": [
+    "what to cook",
+    "menu ideas",
+    "everyone can eat",
+    "suggest dishes",
+    "mixed diets",
+    "allergy safe",
+    "vegan friendly",
+    "dinner ideas"
+   ]
+  },
+  "seating": {
+   "does": "Suggests who should sit next to whom.",
+   "when": "For when you are laying the table and want a seating plan for your guests.",
+   "not_for": "Not for saving two people who must be kept apart.",
+   "tags": [
+    "seating plan",
+    "who sits where",
+    "next to whom",
+    "table order",
+    "place cards",
+    "arrange guests",
+    "seat them",
+    "seating chart"
+   ]
+  },
+  "not_side_by_side": {
+   "does": "Saves two guests who should never sit next to each other.",
+   "when": "For when two people clash, argue or are otherwise best kept apart at the table.",
+   "not_for": "Not for producing the whole seating plan.",
+   "tags": [
+    "keep them apart",
+    "not next to",
+    "don't seat together",
+    "they argue",
+    "they clash",
+    "feud",
+    "separate them",
+    "seating rule"
+   ]
+  },
+  "bed_made": {
+   "does": "Records that a bed has fresh sheets, for a room and day.",
+   "when": "For when you have changed the sheets or made up a bed for a guest.",
+   "not_for": "Not for checking which beds are free.",
+   "tags": [
+    "fresh sheets",
+    "made the bed",
+    "changed bedding",
+    "bed ready",
+    "clean linen",
+    "made up",
+    "guest room ready",
+    "fresh bed"
+   ]
+  },
+  "free_beds": {
+   "does": "Says which sleeping places are free from a certain night on.",
+   "when": "For when someone asks to stay and you wonder whether you have room.",
+   "not_for": "Not for recording the stay, or noting fresh sheets.",
+   "tags": [
+    "free bed",
+    "any room",
+    "somewhere to sleep",
+    "spare room free",
+    "can they stay",
+    "availability",
+    "couch free",
+    "fully booked"
+   ]
+  },
+  "house_sheet": {
+   "does": "Writes a page for overnight guests about the shower, breakfast and light switches.",
+   "when": "For when someone is staying the night and needs to know how things work in your home.",
+   "not_for": "Not for an invitation text, or a guest's preferences.",
+   "tags": [
+    "house sheet",
+    "welcome note",
+    "instructions for guests",
+    "how shower works",
+    "breakfast info",
+    "light switches",
+    "house guide",
+    "print for guest"
+   ]
+  },
+  "invitation": {
+   "does": "Writes an invitation text for an occasion and day, without sending it.",
+   "when": "For when you want to ask people over and need the words.",
+   "not_for": "Not for sending it, or recording who said yes.",
+   "tags": [
+    "invitation text",
+    "write invite",
+    "ask them over",
+    "draft invitation",
+    "wording",
+    "party invite",
+    "dinner invite",
+    "come over message"
+   ]
+  },
+  "reply": {
+   "does": "Saves whether a guest is coming and how many extra people they bring.",
+   "when": "For when someone accepts or declines your invitation, or says they are bringing company.",
+   "not_for": "Not for seeing all answers, or what food they offer to bring.",
+   "tags": [
+    "they're coming",
+    "can't make it",
+    "said yes",
+    "said no",
+    "RSVP",
+    "plus one",
+    "bringing partner",
+    "accepted",
+    "declined"
+   ]
+  },
+  "who_comes": {
+   "does": "Lists guests who said yes, no or nothing yet for a day.",
+   "when": "For when you wonder how many to expect or who still has not answered.",
+   "not_for": "Not for recording one person's answer.",
+   "tags": [
+    "who's coming",
+    "head count",
+    "who said yes",
+    "no answer yet",
+    "RSVP list",
+    "how many coming",
+    "attendance",
+    "who declined"
+   ]
+  },
+  "guest_brings": {
+   "does": "Saves what a guest offered to bring.",
+   "when": "For when someone says they will take care of dessert, drinks or another thing for your gathering.",
+   "not_for": "Not for gifts or belongings they left behind afterwards.",
+   "tags": [
+    "they'll bring",
+    "offered to bring",
+    "bringing wine",
+    "bringing dessert",
+    "contribution",
+    "will take care",
+    "potluck",
+    "brings"
+   ]
+  },
+  "how_much_food": {
+   "does": "Works out how much food and drink your guests will need.",
+   "when": "For when you are shopping or cooking for a group and wonder how much is enough.",
+   "not_for": "Not for choosing which dishes to make.",
+   "tags": [
+    "how much food",
+    "quantities",
+    "enough drinks",
+    "portions",
+    "shopping amounts",
+    "per person",
+    "for adults",
+    "for children",
+    "calculate"
+   ]
+  },
+  "countdown": {
+   "does": "Plans when each dish must be started so everything is ready at serving time.",
+   "when": "For when you are cooking several dishes and need a timeline working back from dinner.",
+   "not_for": "Not for amounts of food, or menu suggestions.",
+   "tags": [
+    "cooking schedule",
+    "when to start",
+    "kitchen timeline",
+    "ready on time",
+    "serve at",
+    "oven timing",
+    "plan backwards",
+    "prep order"
+   ]
+  },
+  "left_behind": {
+   "does": "Saves something a guest forgot at your place and where it lies.",
+   "when": "For when you find a visitor's belongings after they have gone.",
+   "not_for": "Not for things they broke, or marking an item returned.",
+   "tags": [
+    "forgot here",
+    "left behind",
+    "their charger",
+    "their jacket",
+    "found after they",
+    "lost property",
+    "put it in",
+    "still here"
+   ]
+  },
+  "got_it_back": {
+   "does": "Marks a forgotten item as returned to its owner.",
+   "when": "For when a left-behind thing has been collected, posted or handed back.",
+   "not_for": "Not for noting a newly forgotten item.",
+   "tags": [
+    "returned it",
+    "gave it back",
+    "they collected",
+    "picked up",
+    "posted it back",
+    "got it back",
+    "reunited",
+    "handed over"
+   ]
+  },
+  "guest_book": {
+   "does": "Saves what a guest wrote in your guest book.",
+   "when": "For when a visitor leaves a message or kind words in the book and you want them kept.",
+   "not_for": "Not for invitation replies.",
+   "tags": [
+    "guest book",
+    "wrote a line",
+    "their message",
+    "kind words",
+    "signed the book",
+    "left a note",
+    "memory",
+    "quote them"
+   ]
+  },
+  "long_goodbye": {
+   "does": "Records when a guest said they were leaving and when they actually left.",
+   "when": "For when someone lingers at the door long after announcing their departure.",
+   "not_for": "Not for changing the number of nights of a stay.",
+   "tags": [
+    "long goodbye",
+    "finally left",
+    "said goodbye",
+    "still at door",
+    "took forever",
+    "lingering",
+    "when they left",
+    "leaving time"
+   ]
+  },
+  "goodbye_record": {
+   "does": "Names the guest with the longest goodbye at the door.",
+   "when": "For when you wonder who holds the record for taking longest to leave.",
+   "not_for": "Not for recording a new goodbye.",
+   "tags": [
+    "goodbye record",
+    "longest goodbye",
+    "who lingers most",
+    "slowest to leave",
+    "champion",
+    "leaderboard",
+    "doorstep record",
+    "worst leaver"
+   ]
+  },
+  "gentle_hint": {
+   "does": "Suggests how to let guests know it is late.",
+   "when": "For when it is getting late, you are tired and your guests show no sign of leaving.",
+   "not_for": "Not for timing their goodbye.",
+   "tags": [
+    "they won't leave",
+    "it's late",
+    "hint to leave",
+    "want to sleep",
+    "wrap up evening",
+    "send them home",
+    "polite nudge",
+    "overstaying"
+   ]
+  },
+  "guest_broke": {
+   "does": "Saves what a guest broke and whether you claimed it was old anyway.",
+   "when": "For when a visitor smashes, spills on or damages something of yours.",
+   "not_for": "Not for things they forgot at your place.",
+   "tags": [
+    "broke something",
+    "smashed glass",
+    "damaged",
+    "spilled wine",
+    "cracked",
+    "it was old",
+    "white lie",
+    "guest broke"
+   ]
+  }
+ }
+}

@@ -1,0 +1,495 @@
+{
+ "types": {
+  "trip": {
+   "find": {
+    "does": "Looks up your flight trips with dates, airports and reason.",
+    "when": "For when you wonder when you last flew somewhere, which airports you passed, or why you went.",
+    "not_for": "Not for single waits between flights, or airport details.",
+    "tags": [
+     "past trips",
+     "when flew",
+     "my flights",
+     "which airports",
+     "work travel",
+     "family visit",
+     "trip dates",
+     "travel history"
+    ]
+   },
+   "add": {
+    "does": "Saves a new trip with its dates, airports and reason.",
+    "when": "For when you have booked or begun a journey by plane and want it kept.",
+    "not_for": "Not for recording one wait between flights, or a delay.",
+    "tags": [
+     "new trip",
+     "booked flights",
+     "add journey",
+     "flying soon",
+     "business trip",
+     "holiday flight",
+     "route",
+     "travel dates"
+    ]
+   },
+   "change": {
+    "does": "Edits a trip's dates, airports, name or reason.",
+    "when": "For when your booking moves, the route changes or a saved detail is wrong.",
+    "not_for": "Not for recording how late one flight is.",
+    "tags": [
+     "edit trip",
+     "change dates",
+     "rerouted",
+     "new connection",
+     "rebooked",
+     "rename trip",
+     "correct airports",
+     "update journey"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved trip.",
+    "when": "For when a journey is cancelled or was saved by mistake.",
+    "not_for": "Not for removing a layover or an airport.",
+    "tags": [
+     "delete trip",
+     "remove journey",
+     "cancelled trip",
+     "not flying",
+     "duplicate trip",
+     "wrong entry",
+     "erase trip",
+     "called off"
+    ]
+   }
+  },
+  "airport": {
+   "find": {
+    "does": "Looks up an airport's code, city, rating, free wifi and night opening.",
+    "when": "For when you wonder whether a hub has internet, stays open overnight, or how good it is.",
+    "not_for": "Not for finding sockets, nap places or lounges there.",
+    "tags": [
+     "airport info",
+     "free wifi",
+     "open overnight",
+     "airport code",
+     "which city",
+     "rating",
+     "internet there",
+     "terminal facts"
+    ]
+   },
+   "add": {
+    "does": "Saves a new airport with its code, city, stars, wifi and night opening.",
+    "when": "For when you pass through or plan to use a hub not yet on record.",
+    "not_for": "Not for saving a wait there, or a lounge.",
+    "tags": [
+     "new airport",
+     "add airport",
+     "airport code",
+     "first time there",
+     "has wifi",
+     "night opening",
+     "rate airport",
+     "save hub"
+    ]
+   },
+   "change": {
+    "does": "Updates an airport's rating, wifi, night opening or other saved facts.",
+    "when": "For when your opinion of a hub changes, or its facilities turn out different.",
+    "not_for": "Not for rating its carpet, or a single layover.",
+    "tags": [
+     "edit airport",
+     "change rating",
+     "wifi not free",
+     "closes at night",
+     "open all night",
+     "update stars",
+     "correct code",
+     "fix city"
+    ]
+   },
+   "delete": {
+    "does": "Removes an airport from your records.",
+    "when": "For when a hub was saved twice or by mistake, or you no longer want it.",
+    "not_for": "Not for deleting a layover or lounge there.",
+    "tags": [
+     "delete airport",
+     "remove airport",
+     "duplicate airport",
+     "wrong code",
+     "added by mistake",
+     "erase hub",
+     "discard entry",
+     "clean up airports"
+    ]
+   }
+  },
+  "layover": {
+   "find": {
+    "does": "Looks up past layovers with airport, hours, what you did and rating.",
+    "when": "For when you wonder how you spent an earlier wait, or how long it lasted.",
+    "not_for": "Not for judging whether an upcoming connection is long enough.",
+    "tags": [
+     "past layovers",
+     "how long waited",
+     "what I did",
+     "stopover history",
+     "last time there",
+     "wait rating",
+     "transit memories",
+     "connection log"
+    ]
+   },
+   "add": {
+    "does": "Saves a wait between flights, with airport, hours, what you did and stars.",
+    "when": "For when you are stuck between planes or have just finished a stopover.",
+    "not_for": "Not for saving a flight delay, or a whole trip.",
+    "tags": [
+     "layover",
+     "stopover",
+     "waiting between flights",
+     "killed time",
+     "spent hours",
+     "connection wait",
+     "transit",
+     "log wait"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved layover's hours, activity, date, airport or rating.",
+    "when": "For when the wait grew longer than noted, you did more, or a detail was wrong.",
+    "not_for": "Not for changing the dates of the whole trip.",
+    "tags": [
+     "edit layover",
+     "correct hours",
+     "add activity",
+     "change stars",
+     "wrong airport",
+     "update stopover",
+     "fix date",
+     "amend wait"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved layover.",
+    "when": "For when a wait was logged twice, by mistake, or never happened.",
+    "not_for": "Not for deleting a trip or an airport.",
+    "tags": [
+     "delete layover",
+     "remove stopover",
+     "duplicate layover",
+     "wrong entry",
+     "never happened",
+     "erase wait",
+     "direct flight instead",
+     "discard log"
+    ]
+   }
+  },
+  "lounge": {
+   "find": {
+    "does": "Looks up lounges with their airport, showers, food rating and way in.",
+    "when": "For when you have time to kill and wonder about a comfortable room, a shower or food.",
+    "not_for": "Not for saved nap spots or power sockets.",
+    "tags": [
+     "airport lounge",
+     "lounge access",
+     "how get in",
+     "shower there",
+     "lounge food",
+     "which lounge",
+     "comfortable wait",
+     "entry rules"
+    ]
+   },
+   "add": {
+    "does": "Saves a lounge with its showers, food rating and how to get in.",
+    "when": "For when you visit or learn of an airport lounge worth remembering.",
+    "not_for": "Not for saving a free nap spot in the terminal.",
+    "tags": [
+     "new lounge",
+     "add lounge",
+     "visited lounge",
+     "has showers",
+     "rate food",
+     "way in",
+     "day pass",
+     "card access"
+    ]
+   },
+   "change": {
+    "does": "Updates a lounge's showers, food rating, entry method or name.",
+    "when": "For when food quality, facilities or the rules for getting in have changed.",
+    "not_for": "Not for changing the airport's own rating.",
+    "tags": [
+     "edit lounge",
+     "food got worse",
+     "showers closed",
+     "new entry rule",
+     "update rating",
+     "access changed",
+     "rename lounge",
+     "correct details"
+    ]
+   },
+   "delete": {
+    "does": "Removes a lounge from your records.",
+    "when": "For when a lounge has closed, was saved by mistake, or is no longer worth keeping.",
+    "not_for": "Not for removing an airport or nap spot.",
+    "tags": [
+     "delete lounge",
+     "remove lounge",
+     "lounge closed",
+     "duplicate lounge",
+     "added by mistake",
+     "erase entry",
+     "lost access",
+     "discard"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "enough_time": {
+   "does": "Says whether the time between two flights is enough at an airport.",
+   "when": "For when your connection looks tight, or an incoming delay eats into it.",
+   "not_for": "Not for deciding whether to visit the city.",
+   "tags": [
+    "enough time",
+    "tight connection",
+    "make my flight",
+    "change planes",
+    "minutes between",
+    "recheck bags",
+    "will I miss",
+    "short transfer"
+   ]
+  },
+  "gate_walk": {
+   "does": "Saves how many minutes the walk between two gates or terminals took.",
+   "when": "For when you have just hurried across an airport and want the duration remembered.",
+   "not_for": "Not for gate number changes, or security queue times.",
+   "tags": [
+    "gate walk",
+    "walking time",
+    "between gates",
+    "terminal transfer",
+    "minutes walked",
+    "long walk",
+    "how far",
+    "concourse"
+   ]
+  },
+  "into_town": {
+   "does": "Works out whether a wait is long enough to see the city.",
+   "when": "For when you have many hours between planes and wonder about leaving the airport.",
+   "not_for": "Not for checking whether a tight connection is possible.",
+   "tags": [
+    "into town",
+    "leave airport",
+    "see city",
+    "long layover",
+    "sightseeing",
+    "enough hours",
+    "go outside",
+    "quick visit"
+   ]
+  },
+  "socket_at": {
+   "does": "Saves where a working power socket is in an airport.",
+   "when": "For when you find a place that actually charges your phone or laptop.",
+   "not_for": "Not for looking up saved sockets.",
+   "tags": [
+    "found socket",
+    "power outlet",
+    "plug here",
+    "charging point",
+    "works",
+    "save location",
+    "near gate",
+    "usb port"
+   ]
+  },
+  "sockets": {
+   "does": "Lists the saved power sockets of an airport.",
+   "when": "For when your battery is running low in a terminal and you need somewhere to plug in.",
+   "not_for": "Not for recording a newly found socket.",
+   "tags": [
+    "where to charge",
+    "low battery",
+    "find socket",
+    "power outlet",
+    "plug in",
+    "dead phone",
+    "laptop charging",
+    "charging spot"
+   ]
+  },
+  "nap_spot": {
+   "does": "Saves a place to sleep in an airport and whether armrests get in the way.",
+   "when": "For when you discover a quiet corner or bench where lying down works.",
+   "not_for": "Not for asking where to sleep, or saving a lounge.",
+   "tags": [
+    "nap spot",
+    "found bench",
+    "slept here",
+    "quiet corner",
+    "no armrests",
+    "lie flat",
+    "save sleeping place",
+    "snooze"
+   ]
+  },
+  "where_to_nap": {
+   "does": "Names the best saved places to sleep in an airport.",
+   "when": "For when you are exhausted or stuck overnight and want somewhere to lie down.",
+   "not_for": "Not for saving a newly found sleeping place.",
+   "tags": [
+    "where to sleep",
+    "need a nap",
+    "tired",
+    "overnight stuck",
+    "lie down",
+    "rest area",
+    "best bench",
+    "quiet place"
+   ]
+  },
+  "delayed": {
+   "does": "Saves how late a flight is and why.",
+   "when": "For when the departure board shows your plane running behind, or you arrive late.",
+   "not_for": "Not for asking about compensation, or gate switches.",
+   "tags": [
+    "flight delayed",
+    "running late",
+    "minutes late",
+    "delay reason",
+    "pushed back",
+    "late departure",
+    "record delay",
+    "waiting again"
+   ]
+  },
+  "delay_claim": {
+   "does": "Says whether a delay entitles you to money and drafts the claim letter unsent.",
+   "when": "For when a badly late flight leaves you wondering about compensation or wanting to complain formally.",
+   "not_for": "Not for simply recording how late a flight was.",
+   "tags": [
+    "compensation",
+    "claim money",
+    "refund",
+    "delay rights",
+    "complaint letter",
+    "airline owes",
+    "reimbursement",
+    "draft letter"
+   ]
+  },
+  "security_line": {
+   "does": "Saves how long the security check took at an airport.",
+   "when": "For when you have just got through the screening queue.",
+   "not_for": "Not for walking time to gates, or flight delays.",
+   "tags": [
+    "security queue",
+    "security check",
+    "screening time",
+    "long line",
+    "waited in line",
+    "got through",
+    "time of day",
+    "scanners"
+   ]
+  },
+  "jet_lag": {
+   "does": "Plans when to sleep and seek light after changing time zones.",
+   "when": "For when you are flying far east or west, or already feel out of step with local time.",
+   "not_for": "Not for finding a place to nap.",
+   "tags": [
+    "jet lag",
+    "time zones",
+    "body clock",
+    "when to sleep",
+    "daylight",
+    "flying east",
+    "flying west",
+    "adjust",
+    "tired after flight"
+   ]
+  },
+  "carpet": {
+   "does": "Saves a rating of an airport's carpet and what its pattern resembles.",
+   "when": "For when the floor under your feet at a terminal catches your eye.",
+   "not_for": "Not for comparing carpets, or rating the airport overall.",
+   "tags": [
+    "airport carpet",
+    "carpet pattern",
+    "ugly carpet",
+    "rate carpet",
+    "looks like",
+    "floor design",
+    "terminal flooring",
+    "swirls"
+   ]
+  },
+  "carpet_ranking": {
+   "does": "Ranks airports by their carpet ratings.",
+   "when": "For when you wonder which terminal has the finest or worst flooring you have rated.",
+   "not_for": "Not for rating a carpet just seen.",
+   "tags": [
+    "best carpet",
+    "carpet ranking",
+    "finest carpets",
+    "worst carpet",
+    "compare floors",
+    "top list",
+    "favourite pattern",
+    "leaderboard"
+   ]
+  },
+  "gate_changes": {
+   "does": "Saves how many times the gate changed before a flight.",
+   "when": "For when you keep being sent to a different gate.",
+   "not_for": "Not for time taken walking between gates, or delay length.",
+   "tags": [
+    "gate changed",
+    "new gate",
+    "moved again",
+    "different gate",
+    "how many times",
+    "sent elsewhere",
+    "departure board",
+    "gate switch"
+   ]
+  },
+  "walkway_race": {
+   "does": "Saves a race on a moving walkway against people walking, with time and result.",
+   "when": "For when you play at beating the walkers beside the travelator.",
+   "not_for": "Not for timing an ordinary walk to a gate.",
+   "tags": [
+    "walkway race",
+    "moving walkway",
+    "travelator",
+    "beat walkers",
+    "race result",
+    "who won",
+    "seconds",
+    "conveyor"
+   ]
+  },
+  "announcement": {
+   "does": "Saves what a garbled loudspeaker announcement seemed to say.",
+   "when": "For when a muffled or funny message over the speakers is worth noting down.",
+   "not_for": "Not for recording an actual delay or gate change.",
+   "tags": [
+    "announcement",
+    "loudspeaker",
+    "tannoy",
+    "misheard",
+    "sounded like",
+    "garbled",
+    "funny message",
+    "what they said"
+   ]
+  }
+ }
+}

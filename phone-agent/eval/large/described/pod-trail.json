@@ -1,0 +1,497 @@
+{
+  "types": {
+    "show": {
+      "find": {
+        "does": "Looks up podcasts you follow, with host, topic, how often they publish and stars.",
+        "when": "For when you wonder which podcasts you have, who hosts one, what it covers or how you rated it.",
+        "not_for": "Not for single episodes heard, or picking a podcast for someone else.",
+        "tags": [
+          "my podcasts",
+          "subscriptions",
+          "who hosts",
+          "what topic",
+          "how often",
+          "my rating",
+          "followed shows",
+          "list podcasts"
+        ]
+      },
+      "add": {
+        "does": "Saves a podcast you now follow, with its host, topic and publishing rhythm.",
+        "when": "For when you have discovered or subscribed to a new podcast and want to keep track of it.",
+        "not_for": "Not for queueing or logging a single episode.",
+        "tags": [
+          "new podcast",
+          "follow",
+          "subscribe",
+          "started listening",
+          "add podcast",
+          "host",
+          "discovered",
+          "got recommended"
+        ]
+      },
+      "change": {
+        "does": "Updates a followed podcast, such as its stars, host, topic or rhythm.",
+        "when": "For when you want to rate a podcast, or it changed hosts, schedule or ended.",
+        "not_for": "Not for unfollowing with a reason, rating sleepiness or setting speed.",
+        "tags": [
+          "rate podcast",
+          "give stars",
+          "new host",
+          "now weekly",
+          "podcast ended",
+          "edit podcast",
+          "fix topic",
+          "update show"
+        ]
+      },
+      "delete": {
+        "does": "Removes a podcast from your records entirely.",
+        "when": "For when a podcast was added by mistake or twice and should not be there at all.",
+        "not_for": "Not for unfollowing while keeping the reason and listening history.",
+        "tags": [
+          "delete podcast",
+          "erase show",
+          "added by mistake",
+          "duplicate show",
+          "remove completely",
+          "wrong podcast",
+          "wipe entry",
+          "clear out"
+        ]
+      }
+    },
+    "episode": {
+      "find": {
+        "does": "Looks up episodes you have heard, with their show, day, length and stars.",
+        "when": "For when you wonder whether you already heard an episode, when that was, or what you thought.",
+        "not_for": "Not for unfinished or queued episodes, or saved moments.",
+        "tags": [
+          "did I hear",
+          "listened episodes",
+          "listening history",
+          "last listened",
+          "episode rating",
+          "how long",
+          "past episodes",
+          "already played"
+        ]
+      },
+      "add": {
+        "does": "Logs a podcast episode you have listened to, with its length and your stars.",
+        "when": "For when you have just finished an episode and want it counted or rated.",
+        "not_for": "Not for stopping partway, queueing for later or saving a quote.",
+        "tags": [
+          "listened to",
+          "finished episode",
+          "just heard",
+          "log episode",
+          "rate episode",
+          "done listening",
+          "played it",
+          "mark heard"
+        ]
+      },
+      "change": {
+        "does": "Corrects or rerates an episode in your listening history.",
+        "when": "For when a logged episode has the wrong title, day or length, or your opinion changed.",
+        "not_for": "Not for logging a new listen, or rating the whole podcast.",
+        "tags": [
+          "rerate episode",
+          "change stars",
+          "fix episode",
+          "wrong day",
+          "wrong length",
+          "edit history",
+          "correct title",
+          "update listen"
+        ]
+      },
+      "delete": {
+        "does": "Removes an episode from your listening history.",
+        "when": "For when an episode was logged by mistake, twice, or you never actually heard it.",
+        "not_for": "Not for taking an unheard episode out of the queue.",
+        "tags": [
+          "delete episode",
+          "remove from history",
+          "logged twice",
+          "never heard",
+          "mark unheard",
+          "erase listen",
+          "wrong log",
+          "undo"
+        ]
+      }
+    },
+    "moment": {
+      "find": {
+        "does": "Looks up the moments you kept from podcasts, with show, episode and minute.",
+        "when": "For when you want to find again something said, a tip, a joke or a story you marked.",
+        "not_for": "Not for the minute where you stopped listening.",
+        "tags": [
+          "find that bit",
+          "what they said",
+          "saved moment",
+          "quote",
+          "which episode",
+          "at what minute",
+          "that story",
+          "tip mentioned",
+          "highlight"
+        ]
+      },
+      "add": {
+        "does": "Saves a moment in a podcast episode, with the minute and what was said.",
+        "when": "For when you hear something funny, useful or surprising that you want to find again.",
+        "not_for": "Not for bookmarking where you paused, or counting a repeated catchphrase.",
+        "tags": [
+          "keep this moment",
+          "save quote",
+          "mark this",
+          "great bit",
+          "remember what said",
+          "clip it",
+          "highlight",
+          "good tip",
+          "at minute"
+        ]
+      },
+      "change": {
+        "does": "Edits a saved podcast moment, such as its minute or description.",
+        "when": "For when a kept moment has the wrong time or episode, or you want to reword it.",
+        "not_for": "Not for saving a new moment or your listening position.",
+        "tags": [
+          "edit moment",
+          "fix minute",
+          "wrong timestamp",
+          "reword note",
+          "correct quote",
+          "update highlight",
+          "add detail",
+          "wrong episode"
+        ]
+      },
+      "delete": {
+        "does": "Removes a saved podcast moment.",
+        "when": "For when a kept moment no longer matters or was saved by mistake.",
+        "not_for": "Not for removing the episode from your history.",
+        "tags": [
+          "delete moment",
+          "remove highlight",
+          "forget quote",
+          "erase clip",
+          "don't need it",
+          "saved twice",
+          "discard note",
+          "unmark"
+        ]
+      }
+    },
+    "theory": {
+      "find": {
+        "does": "Looks up your theories on cases, with the suspect, how sure you are and why.",
+        "when": "For when you wonder whom you suspected in a case, your reasons, or how confident you were.",
+        "not_for": "Not for closing a case with the real culprit, or film ending guesses.",
+        "tags": [
+          "my theory",
+          "who did I",
+          "suspect",
+          "how sure",
+          "my reasoning",
+          "true crime",
+          "the case",
+          "open theories"
+        ]
+      },
+      "add": {
+        "does": "Saves your theory on a case, naming a suspect, your confidence and your reason.",
+        "when": "For when a true crime story makes you suspect someone and you want it on record before the answer.",
+        "not_for": "Not for recording who really did it.",
+        "tags": [
+          "new theory",
+          "I think",
+          "prime suspect",
+          "did it",
+          "pretty sure",
+          "my hunch",
+          "murder case",
+          "because of",
+          "suspect them"
+        ]
+      },
+      "change": {
+        "does": "Updates a case theory, such as the suspect, certainty or reasoning.",
+        "when": "For when new evidence changes whom you suspect or how confident you are.",
+        "not_for": "Not for closing the case with the true culprit.",
+        "tags": [
+          "changed my mind",
+          "new suspect",
+          "more sure",
+          "less sure",
+          "new evidence",
+          "update theory",
+          "revise",
+          "now I think"
+        ]
+      },
+      "delete": {
+        "does": "Removes a theory about a case.",
+        "when": "For when a theory was saved by mistake or you want to withdraw it entirely.",
+        "not_for": "Not for marking a case as solved.",
+        "tags": [
+          "delete theory",
+          "drop theory",
+          "withdraw suspect",
+          "remove hunch",
+          "scrap it",
+          "erase theory",
+          "saved by mistake",
+          "forget theory"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "queue_episode": {
+      "does": "Puts an episode in your listening queue, at the end or the front.",
+      "when": "For when you want to hear an episode later or make it the very next one.",
+      "not_for": "Not for logging a heard episode, or following a new podcast.",
+      "tags": [
+        "queue",
+        "listen later",
+        "add to queue",
+        "play next",
+        "up first",
+        "line up",
+        "save for later",
+        "for the commute"
+      ]
+    },
+    "next_up": {
+      "does": "Names the first queued episode that fits the minutes you have.",
+      "when": "For when you have some spare time, a commute or chores and want something that fits.",
+      "not_for": "Not for adding to the queue, or listing half finished episodes.",
+      "tags": [
+        "next up",
+        "what to listen",
+        "have some minutes",
+        "fits my time",
+        "something for now",
+        "commute",
+        "from queue",
+        "play something"
+      ]
+    },
+    "drop_from_queue": {
+      "does": "Takes an episode out of the queue without listening to it.",
+      "when": "For when you have lost interest in a queued episode or want to skip it.",
+      "not_for": "Not for unfollowing a podcast, or deleting listening history.",
+      "tags": [
+        "remove from queue",
+        "skip it",
+        "drop episode",
+        "not listening",
+        "unqueue",
+        "take it off",
+        "clear from list",
+        "changed my mind"
+      ]
+    },
+    "save_place": {
+      "does": "Saves the minute you reached in an episode you have not finished.",
+      "when": "For when you pause partway through an episode and want to continue from there later.",
+      "not_for": "Not for keeping a memorable quote, or logging a finished episode.",
+      "tags": [
+        "save my place",
+        "paused at",
+        "stopped at minute",
+        "resume later",
+        "halfway",
+        "bookmark position",
+        "where I am",
+        "had to stop"
+      ]
+    },
+    "half_heard": {
+      "does": "Lists the episodes you stopped in the middle of, with the minute.",
+      "when": "For when you want to carry on something unfinished or forgot where you paused.",
+      "not_for": "Not for the queue of unstarted episodes, or saved moments.",
+      "tags": [
+        "half heard",
+        "unfinished episodes",
+        "where did I",
+        "resume",
+        "partway through",
+        "continue listening",
+        "left off",
+        "which minute"
+      ]
+    },
+    "intro_length": {
+      "does": "Saves how many seconds of a podcast's intro can be skipped.",
+      "when": "For when you notice how long the opening jingle or preamble of a podcast lasts.",
+      "not_for": "Not for adverts or playback speed.",
+      "tags": [
+        "intro",
+        "skip intro",
+        "seconds",
+        "opening jingle",
+        "theme tune",
+        "preamble",
+        "jump ahead",
+        "long intro"
+      ]
+    },
+    "speed": {
+      "does": "Saves the playback speed you like for a podcast.",
+      "when": "For when a host talks too slowly or quickly and you settle on a faster or slower rate.",
+      "not_for": "Not for reading pace or intro skipping.",
+      "tags": [
+        "playback speed",
+        "faster",
+        "slower",
+        "speed up",
+        "talks too slow",
+        "double speed",
+        "one and half",
+        "set speed"
+      ]
+    },
+    "catch_up_plan": {
+      "does": "Works out how many episodes a day will get you up to date by a date.",
+      "when": "For when you are far behind on a podcast and want to be current before something.",
+      "not_for": "Not for choosing what to play now.",
+      "tags": [
+        "catch up",
+        "behind",
+        "how many daily",
+        "up to date",
+        "backlog",
+        "by then",
+        "episodes left",
+        "listening plan"
+      ]
+    },
+    "stop_following": {
+      "does": "Ends following a podcast and saves why, keeping what you heard.",
+      "when": "For when a podcast has gone downhill or you are tired of it and want to quit.",
+      "not_for": "Not for erasing a wrongly added podcast, or removing one queued episode.",
+      "tags": [
+        "unfollow",
+        "unsubscribe",
+        "stop following",
+        "quit podcast",
+        "done with it",
+        "gone downhill",
+        "no longer listen",
+        "drop show"
+      ]
+    },
+    "told_about": {
+      "does": "Saves which podcast or episode you have recommended to whom.",
+      "when": "For when you have just told someone about a show and want to avoid repeating yourself.",
+      "not_for": "Not for getting a suggestion for them.",
+      "tags": [
+        "told them about",
+        "recommended it",
+        "shared with",
+        "sent episode",
+        "mentioned to",
+        "passed on",
+        "who got which",
+        "record recommendation"
+      ]
+    },
+    "suggest_for": {
+      "does": "Picks one of your podcasts for another person, skipping ones you already told them about.",
+      "when": "For when someone asks for something to listen to, or you want to recommend a show they might like.",
+      "not_for": "Not for noting that you recommended one, or your own next listen.",
+      "tags": [
+        "recommend for them",
+        "suggest podcast",
+        "for a friend",
+        "they like",
+        "what to recommend",
+        "someone asked",
+        "their taste",
+        "road trip idea"
+      ]
+    },
+    "ad_break": {
+      "does": "Saves how many adverts an episode had and what they sold.",
+      "when": "For when you notice the adverts in an episode, especially if there were many or odd ones.",
+      "not_for": "Not for ranking podcasts by adverts, or intro length.",
+      "tags": [
+        "adverts",
+        "ads",
+        "ad break",
+        "sponsors",
+        "commercials",
+        "too many ads",
+        "selling what",
+        "count ads"
+      ]
+    },
+    "most_ads": {
+      "does": "Ranks your podcasts by adverts per episode.",
+      "when": "For when you wonder which podcasts interrupt you the most or least with advertising.",
+      "not_for": "Not for recording the adverts just heard.",
+      "tags": [
+        "most ads",
+        "advert ranking",
+        "worst offenders",
+        "compare ads",
+        "which has most",
+        "fewest adverts",
+        "commercial heavy",
+        "ad stats"
+      ]
+    },
+    "sleepy_voice": {
+      "does": "Rates how well a podcast sends you to sleep.",
+      "when": "For when a soothing host or dull topic made you drift off, or kept you awake.",
+      "not_for": "Not for general star ratings or falling asleep during films.",
+      "tags": [
+        "sleepy",
+        "fall asleep to",
+        "soothing voice",
+        "bedtime listening",
+        "calming",
+        "puts me under",
+        "sleep rating",
+        "nodded off"
+      ]
+    },
+    "catchphrase": {
+      "does": "Adds one to the count of a podcast catchphrase.",
+      "when": "For when a host says their pet phrase or running joke yet again.",
+      "not_for": "Not for saving a memorable moment with its minute.",
+      "tags": [
+        "catchphrase",
+        "said it again",
+        "running joke",
+        "pet phrase",
+        "count it",
+        "tally",
+        "there it is",
+        "same line"
+      ]
+    },
+    "case_solved": {
+      "does": "Closes a true crime case with the real culprit and checks your theories against it.",
+      "when": "For when the answer, verdict or confession is out and you learn who really did it.",
+      "not_for": "Not for suspicions that are still unproven.",
+      "tags": [
+        "case solved",
+        "real culprit",
+        "turned out",
+        "who really did",
+        "verdict",
+        "confessed",
+        "was I right",
+        "mystery closed"
+      ]
+    }
+  }
+}

@@ -1,0 +1,498 @@
+{
+ "types": {
+  "medicine": {
+   "find": {
+    "does": "Shows your medicines with strength, form, purpose, stock and expiry date.",
+    "when": "For when you wonder what you have at home, what something is for or whether it has expired.",
+    "not_for": "Not for what is due today, or identifying a loose pill by its looks.",
+    "tags": [
+     "my medicines",
+     "medicine list",
+     "cabinet",
+     "used for",
+     "expiry date",
+     "do I have",
+     "how strong",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new medicine with its strength, form, purpose, stock and expiry.",
+    "when": "For when you have been prescribed or bought something you have not kept track of before.",
+    "not_for": "Not for another pack of a known medicine, or setting when to take it.",
+    "tags": [
+     "new medicine",
+     "started on",
+     "bought",
+     "pharmacy",
+     "add tablets",
+     "new drops",
+     "syrup",
+     "inhaler spray",
+     "ointment",
+     "injection"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved medicine, such as its strength, stock, purpose or expiry.",
+    "when": "For when the details of a medicine are wrong or the count does not match what you have.",
+    "not_for": "Not for adding a fresh pack, or changing the time of intake.",
+    "tags": [
+     "fix medicine",
+     "edit",
+     "wrong strength",
+     "correct count",
+     "recount",
+     "update expiry",
+     "dose strength changed",
+     "rename"
+    ]
+   },
+   "delete": {
+    "does": "Removes one medicine from your list.",
+    "when": "For when you no longer have or use a particular medicine, or added it by mistake.",
+    "not_for": "Not for clearing all expired ones at once, or pausing for a while.",
+    "tags": [
+     "delete medicine",
+     "remove",
+     "threw away",
+     "finished for good",
+     "no longer take",
+     "added by mistake",
+     "get rid of",
+     "take off list"
+    ]
+   }
+  },
+  "schedule": {
+   "find": {
+    "does": "Shows your intake plan, with times of day, amounts and food instructions.",
+    "when": "For when you wonder how and when you are meant to take something.",
+    "not_for": "Not for checking what is still due today or already taken.",
+    "tags": [
+     "intake plan",
+     "when to take",
+     "how many",
+     "with food",
+     "morning pills",
+     "evening dose",
+     "my schedule",
+     "routine"
+    ]
+   },
+   "add": {
+    "does": "Sets up when and how much of a medicine to take.",
+    "when": "For when you have been told to take something regularly at certain times of day.",
+    "not_for": "Not for recording a dose you just swallowed.",
+    "tags": [
+     "take every morning",
+     "at night",
+     "set up plan",
+     "twice a day",
+     "with meals",
+     "new schedule",
+     "for a week",
+     "remind me when"
+    ]
+   },
+   "change": {
+    "does": "Changes the time, amount, food rule or end date of an intake plan.",
+    "when": "For when your instructions have changed, such as a different dose or another time of day.",
+    "not_for": "Not for a temporary break, or correcting the medicine's own details.",
+    "tags": [
+     "change dose",
+     "take less",
+     "take more",
+     "move to evening",
+     "different time",
+     "extend course",
+     "stop date",
+     "update plan"
+    ]
+   },
+   "delete": {
+    "does": "Removes an intake plan.",
+    "when": "For when you are to stop taking something on a schedule for good.",
+    "not_for": "Not for pausing for some days, or skipping one dose.",
+    "tags": [
+     "stop taking",
+     "course finished",
+     "cancel plan",
+     "remove schedule",
+     "no more doses",
+     "delete intake",
+     "discontinued",
+     "end it"
+    ]
+   }
+  },
+  "side_effect": {
+   "find": {
+    "does": "Shows side effects you noted, by medicine, day and strength.",
+    "when": "For when you wonder whether something has bothered you before, or want to tell your doctor.",
+    "not_for": "Not for notes about what not to combine.",
+    "tags": [
+     "side effects",
+     "past reactions",
+     "did it cause",
+     "noted symptoms",
+     "what bothered me",
+     "history",
+     "since starting",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Records a complaint that a medicine seems to cause, and how strong.",
+    "when": "For when you feel unwell or notice something odd after taking a medicine.",
+    "not_for": "Not for saying you took or skipped a dose.",
+    "tags": [
+     "side effect",
+     "makes me dizzy",
+     "nausea",
+     "rash",
+     "drowsy",
+     "upset stomach",
+     "reaction",
+     "since taking it",
+     "feel odd"
+    ]
+   },
+   "change": {
+    "does": "Corrects a noted side effect or updates how strong it was.",
+    "when": "For when a reaction has got worse or milder, or was written down wrongly.",
+    "not_for": "Not for noting a different new reaction.",
+    "tags": [
+     "reaction worse",
+     "milder now",
+     "update strength",
+     "fix side effect",
+     "wrong medicine",
+     "correct day",
+     "edit note",
+     "rash spreading"
+    ]
+   },
+   "delete": {
+    "does": "Removes a noted side effect.",
+    "when": "For when a complaint turned out to have nothing to do with the medicine or was entered twice.",
+    "not_for": "Not for removing the medicine itself.",
+    "tags": [
+     "delete side effect",
+     "remove reaction",
+     "not the medicine",
+     "something else",
+     "saved twice",
+     "by mistake",
+     "erase note",
+     "undo"
+    ]
+   }
+  },
+  "prescription": {
+   "find": {
+    "does": "Shows your prescriptions, the doctor, validity and repeats left.",
+    "when": "For when you wonder whether you still have a valid prescription or how many refills remain.",
+    "not_for": "Not for how long your pills will last.",
+    "tags": [
+     "my prescriptions",
+     "repeats left",
+     "refills",
+     "still valid",
+     "which doctor",
+     "expires when",
+     "script",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a new prescription with the doctor, validity and number of repeats.",
+    "when": "For when a doctor has just written you a prescription or renewed one.",
+    "not_for": "Not for marking a repeat as used, or adding pills to stock.",
+    "tags": [
+     "new prescription",
+     "got script",
+     "doctor prescribed",
+     "renewed",
+     "repeats",
+     "valid until",
+     "refill slip",
+     "save it"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved prescription.",
+    "when": "For when a prescription has lapsed, been used up, cancelled or was saved by mistake.",
+    "not_for": "Not for using one repeat of a prescription that is still valid.",
+    "tags": [
+     "delete prescription",
+     "remove script",
+     "expired script",
+     "used up",
+     "cancelled",
+     "throw away slip",
+     "saved twice",
+     "take off"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "took": {
+   "does": "Saves that you have taken a dose of medicine.",
+   "when": "For when you have just swallowed, applied or injected something, or did so earlier.",
+   "not_for": "Not for asking whether you already took it.",
+   "tags": [
+    "took it",
+    "swallowed",
+    "taken my pill",
+    "had my dose",
+    "log intake",
+    "used inhaler",
+    "applied cream",
+    "done"
+   ]
+  },
+  "skipped": {
+   "does": "Saves that a dose was left out, and why.",
+   "when": "For when you forgot a dose, could not take it or chose not to.",
+   "not_for": "Not for a planned break over several days.",
+   "tags": [
+    "missed dose",
+    "forgot",
+    "skipped",
+    "did not take",
+    "left out",
+    "ran out today",
+    "felt sick",
+    "not today"
+   ]
+  },
+  "still_today": {
+   "does": "Lists the doses you still have to take today.",
+   "when": "For when you want to know what remains due before the day ends.",
+   "not_for": "Not for whether one particular medicine was already taken.",
+   "tags": [
+    "still to take",
+    "due today",
+    "what is left",
+    "remaining doses",
+    "today's pills",
+    "anything else",
+    "tonight's medicine",
+    "to do"
+   ]
+  },
+  "taken_yet": {
+   "does": "Says whether a medicine was taken today, and when.",
+   "when": "For when you cannot remember if you already had a dose.",
+   "not_for": "Not for listing everything still due, or recording a dose.",
+   "tags": [
+    "did I take",
+    "already taken",
+    "can't remember",
+    "when did I",
+    "double dose",
+    "taken today",
+    "check intake",
+    "forgot whether"
+   ]
+  },
+  "runs_out": {
+   "does": "Says how many days your supply of a medicine will last.",
+   "when": "For when you wonder when the pack will be empty.",
+   "not_for": "Not for the day to request a new prescription.",
+   "tags": [
+    "run out",
+    "days left",
+    "how long lasts",
+    "almost empty",
+    "supply",
+    "enough left",
+    "running low",
+    "last until"
+   ]
+  },
+  "new_pack": {
+   "does": "Adds the pieces of a new pack to your stock of a medicine.",
+   "when": "For when you have picked up another box of something you already take.",
+   "not_for": "Not for a medicine you have never had, or a new prescription slip.",
+   "tags": [
+    "new pack",
+    "another box",
+    "refilled",
+    "restock",
+    "picked up",
+    "top up",
+    "more tablets",
+    "add stock",
+    "from pharmacy"
+   ]
+  },
+  "order_by": {
+   "does": "Says by which day to ask for a new prescription to avoid a gap.",
+   "when": "For when you want to reorder in time before supplies end.",
+   "not_for": "Not for just counting the days your stock lasts.",
+   "tags": [
+    "reorder",
+    "order in time",
+    "ask the doctor",
+    "renew by when",
+    "avoid gap",
+    "before running out",
+    "request refill",
+    "deadline"
+   ]
+  },
+  "used_repeat": {
+   "does": "Takes one repeat off a prescription because it has been used.",
+   "when": "For when the pharmacy has just filled your prescription and one refill is gone.",
+   "not_for": "Not for adding the pills to stock, or saving a new prescription.",
+   "tags": [
+    "used a repeat",
+    "one refill less",
+    "redeemed",
+    "filled at pharmacy",
+    "count down",
+    "prescription used",
+    "minus one",
+    "stamped script"
+   ]
+  },
+  "pause_med": {
+   "does": "Stops the plan of a medicine between two days, then lets it resume.",
+   "when": "For when you must stop for a while, for instance before an operation.",
+   "not_for": "Not for ending a plan for good, or missing a single dose.",
+   "tags": [
+    "pause",
+    "hold off",
+    "break from",
+    "before surgery",
+    "stop temporarily",
+    "resume later",
+    "for some days",
+    "suspend"
+   ]
+  },
+  "keep_apart": {
+   "does": "Saves that two things need some hours between them.",
+   "when": "For when you were told that a medicine must not be taken close to a food or another medicine.",
+   "not_for": "Not for reading back your saved notes.",
+   "tags": [
+    "keep apart",
+    "hours between",
+    "not with milk",
+    "iron",
+    "separate them",
+    "do not mix",
+    "spacing",
+    "note a clash"
+   ]
+  },
+  "apart_from": {
+   "does": "Shows your own notes on what not to take close to a medicine.",
+   "when": "For when you are about to eat, drink or take something and wonder if it clashes.",
+   "not_for": "Not for medical advice, or saving a new spacing rule.",
+   "tags": [
+    "can I combine",
+    "together with",
+    "what to avoid",
+    "interactions noted",
+    "not alongside",
+    "with coffee",
+    "my warnings",
+    "clash"
+   ]
+  },
+  "pill_look": {
+   "does": "Saves the colour and shape of a pill.",
+   "when": "For when you want to be able to recognise a tablet or capsule without its box.",
+   "not_for": "Not for identifying an unknown loose pill.",
+   "tags": [
+    "pill colour",
+    "pill shape",
+    "round white",
+    "capsule",
+    "oval",
+    "describe tablet",
+    "looks like",
+    "remember appearance"
+   ]
+  },
+  "which_pill": {
+   "does": "Identifies which of your medicines a loose pill is from its looks.",
+   "when": "For when you find a tablet out of its box or mixed up in an organiser.",
+   "not_for": "Not for saving what a known pill looks like.",
+   "tags": [
+    "loose pill",
+    "what is this",
+    "found a tablet",
+    "identify",
+    "unknown pill",
+    "fell out",
+    "mystery capsule",
+    "which one"
+   ]
+  },
+  "patch_place": {
+   "does": "Saves where on your body a patch or injection went.",
+   "when": "For when you have just stuck on a patch or given yourself a shot.",
+   "not_for": "Not for asking where the next one should go.",
+   "tags": [
+    "patch on",
+    "injected into",
+    "shot in thigh",
+    "left arm",
+    "belly",
+    "injection site",
+    "stuck it",
+    "needle spot"
+   ]
+  },
+  "next_place": {
+   "does": "Suggests the next spot for a patch or injection so that places rotate.",
+   "when": "For when you are about to inject or change a patch and need a fresh spot.",
+   "not_for": "Not for recording where it went.",
+   "tags": [
+    "where next",
+    "rotate sites",
+    "next injection",
+    "change patch",
+    "other side",
+    "fresh spot",
+    "which arm",
+    "alternate"
+   ]
+  },
+  "clear_cabinet": {
+   "does": "Removes all medicines that expired before a chosen day.",
+   "when": "For when you are tidying your supplies and throwing out everything out of date.",
+   "not_for": "Not for removing one particular medicine.",
+   "tags": [
+    "clear cabinet",
+    "expired medicines",
+    "out of date",
+    "clean out",
+    "throw old ones",
+    "tidy up",
+    "purge",
+    "spring cleaning"
+   ]
+  },
+  "for_journey": {
+   "does": "Works out how many pieces of each medicine to pack for a trip.",
+   "when": "For when you are going away and need to take enough, including some spare.",
+   "not_for": "Not for how long your stock lasts at home.",
+   "tags": [
+    "packing pills",
+    "holiday",
+    "trip",
+    "travel",
+    "how many pieces",
+    "spare days",
+    "suitcase",
+    "going away"
+   ]
+  }
+ }
+}

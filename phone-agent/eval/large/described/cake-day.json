@@ -1,0 +1,505 @@
+{
+ "types": {
+  "birthday": {
+   "find": {
+    "does": "Looks up someone's birthday, birth year and favourite cake.",
+    "when": "For when you wonder when a person's birthday is or what cake they like best.",
+    "not_for": "Not for listing only the coming birthdays, or suggesting a cake that avoids allergies.",
+    "tags": [
+     "when is birthday",
+     "birthday date",
+     "look up birthday",
+     "born when",
+     "birth year",
+     "favourite cake",
+     "birthday list",
+     "check birthday",
+     "whose birthday"
+    ]
+   },
+   "add": {
+    "does": "Saves a new person's birthday, with birth year and favourite cake.",
+    "when": "For when you learn when someone was born and want it remembered for next time.",
+    "not_for": "Not for name days, planning a party, or noting that you congratulated them.",
+    "tags": [
+     "add birthday",
+     "save birthday",
+     "born on",
+     "their birthday is",
+     "remember birthday",
+     "new birthday",
+     "new person",
+     "favourite cake",
+     "birth year"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a saved birthday, birth year or favourite cake.",
+    "when": "For when a date or year is wrong, or someone now prefers a different cake.",
+    "not_for": "Not for adding someone new, or recording allergies and foods they cannot eat.",
+    "tags": [
+     "fix birthday",
+     "wrong date",
+     "change date",
+     "update year",
+     "new favourite cake",
+     "edit birthday",
+     "correct name",
+     "actually born"
+    ]
+   },
+   "delete": {
+    "does": "Removes a person's saved birthday.",
+    "when": "For when a birthday was entered by mistake, appears twice, or you no longer keep track of that person.",
+    "not_for": "Not for someone who simply wants no congratulations, or cancelling a party.",
+    "tags": [
+     "delete birthday",
+     "remove birthday",
+     "take off list",
+     "erase person",
+     "duplicate entry",
+     "wrong entry",
+     "forget birthday",
+     "drop them"
+    ]
+   }
+  },
+  "cake": {
+   "find": {
+    "does": "Shows past birthday cakes, who they were for, the year and how they went down.",
+    "when": "For when you wonder which cake you made or bought before, or whether people liked it.",
+    "not_for": "Not for suggesting a new cake, or looking up someone's favourite.",
+    "tags": [
+     "past cakes",
+     "last year's cake",
+     "which cake",
+     "cake history",
+     "what we baked",
+     "was it liked",
+     "leftovers",
+     "cake verdict",
+     "had before"
+    ]
+   },
+   "add": {
+    "does": "Records a birthday cake, who it was for, the year and how it was received.",
+    "when": "For when you have baked, bought or served a birthday cake and want to remember how it went.",
+    "not_for": "Not for saving someone's favourite cake, allergies or a cake suggestion.",
+    "tags": [
+     "baked a cake",
+     "made a cake",
+     "bought cake",
+     "served cake",
+     "cake was great",
+     "gone in minutes",
+     "leftovers",
+     "log cake",
+     "rate cake"
+    ]
+   },
+   "change": {
+    "does": "Corrects a recorded cake, such as its kind, year or verdict.",
+    "when": "For when a saved cake has the wrong details, or you now judge differently how it went down.",
+    "not_for": "Not for recording another cake, or changing someone's favourite cake.",
+    "tags": [
+     "edit cake",
+     "fix cake entry",
+     "change verdict",
+     "wrong cake",
+     "wrong year",
+     "update rating",
+     "correct kind",
+     "there were leftovers"
+    ]
+   },
+   "delete": {
+    "does": "Removes a recorded cake from the history.",
+    "when": "For when a cake was logged by mistake, logged twice, or never actually got made.",
+    "not_for": "Not for removing a person's birthday, or listing foods they cannot eat.",
+    "tags": [
+     "delete cake",
+     "remove cake entry",
+     "logged by mistake",
+     "duplicate cake",
+     "never made it",
+     "erase cake",
+     "undo entry",
+     "drop record"
+    ]
+   }
+  },
+  "party": {
+   "find": {
+    "does": "Shows a birthday party's day, place, theme and guest list.",
+    "when": "For when you wonder when or where a party is, who is invited or what the theme was.",
+    "not_for": "Not for listing upcoming birthdays, or who knows about a surprise.",
+    "tags": [
+     "party details",
+     "when's the party",
+     "where's the party",
+     "guest list",
+     "who's invited",
+     "party theme",
+     "find party",
+     "birthday do",
+     "past parties"
+    ]
+   },
+   "add": {
+    "does": "Saves a new birthday party with its day, place, theme and guests.",
+    "when": "For when you start planning a birthday celebration or have arranged when and where it will be.",
+    "not_for": "Not for saving a birthday date itself, or who must not find out.",
+    "tags": [
+     "plan a party",
+     "new party",
+     "organise celebration",
+     "book venue",
+     "party theme",
+     "invite guests",
+     "birthday bash",
+     "throwing a party",
+     "get together"
+    ]
+   },
+   "change": {
+    "does": "Updates a party's day, place, theme or guest list.",
+    "when": "For when the celebration moves, the venue or theme changes, or someone joins or drops out.",
+    "not_for": "Not for planning another party, or keeping track of who is in on a surprise.",
+    "tags": [
+     "move party",
+     "change venue",
+     "new date",
+     "add guest",
+     "remove guest",
+     "someone can't come",
+     "change theme",
+     "update party",
+     "reschedule"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved birthday party.",
+    "when": "For when a celebration is called off, or a party was entered by mistake.",
+    "not_for": "Not for taking one guest off the list, or deleting someone's birthday.",
+    "tags": [
+     "cancel party",
+     "delete party",
+     "party's off",
+     "called off",
+     "remove celebration",
+     "scrap the party",
+     "no party",
+     "entered by mistake"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "next_up": {
+   "does": "Lists the birthdays coming up in the next days.",
+   "when": "For when you wonder whose birthday is soon, or want to get ready for the weeks ahead.",
+   "not_for": "Not for birthdays already missed, or cards that must be posted now.",
+   "tags": [
+    "coming birthdays",
+    "next birthday",
+    "upcoming",
+    "this week",
+    "this month",
+    "who's next",
+    "birthdays soon",
+    "anyone soon",
+    "what's ahead"
+   ]
+  },
+  "how_old": {
+   "does": "Says how old someone is.",
+   "when": "For when you wonder about a person's age or what age they turn on their birthday.",
+   "not_for": "Not for counting their age in days, or listing round birthdays.",
+   "tags": [
+    "how old",
+    "age",
+    "what age",
+    "turning how old",
+    "years old",
+    "their age",
+    "how many years",
+    "turns this year"
+   ]
+  },
+  "round_ones": {
+   "does": "Lists who turns a round age, such as thirty or fifty, in a given year.",
+   "when": "For when you want to know the milestone birthdays ahead that may deserve a bigger celebration.",
+   "not_for": "Not for one person's age, or all birthdays in the coming days.",
+   "tags": [
+    "round birthdays",
+    "big birthdays",
+    "milestone",
+    "turning thirty",
+    "turning forty",
+    "turning fifty",
+    "the big one",
+    "decade birthday",
+    "this year"
+   ]
+  },
+  "card_sent": {
+   "does": "Records that you posted a birthday card to someone.",
+   "when": "For when you have just put a birthday card in the post or mailed it to them.",
+   "not_for": "Not for listing cards still to send, or a greeting spoken or messaged.",
+   "tags": [
+    "card sent",
+    "posted card",
+    "mailed card",
+    "card is off",
+    "dropped in postbox",
+    "sent their card",
+    "log card",
+    "in the post"
+   ]
+  },
+  "cards_due": {
+   "does": "Lists the birthday cards you must post now so they arrive in time.",
+   "when": "For when you are going to the post or wonder which cards are urgent.",
+   "not_for": "Not for recording a posted card, or birthdays already gone by.",
+   "tags": [
+    "cards to post",
+    "send cards",
+    "post deadline",
+    "arrive on time",
+    "which cards",
+    "mail today",
+    "cards due",
+    "too late",
+    "post office"
+   ]
+  },
+  "greeting": {
+   "does": "Writes a birthday wish in a warm, funny, formal or rhyming style, without sending it.",
+   "when": "For when you want to congratulate someone and do not know what to write or say.",
+   "not_for": "Not for sending the message, or recording that you already congratulated them.",
+   "tags": [
+    "birthday wish",
+    "write greeting",
+    "what to write",
+    "card message",
+    "funny wish",
+    "birthday poem",
+    "rhyme",
+    "formal congratulations",
+    "draft wish"
+   ]
+  },
+  "wished": {
+   "does": "Marks someone as already congratulated this year.",
+   "when": "For when you have just called, messaged or told someone happy birthday.",
+   "not_for": "Not for posting a card, writing a wish, or people who want no fuss.",
+   "tags": [
+    "congratulated",
+    "wished them",
+    "said happy birthday",
+    "called them",
+    "texted them",
+    "done this year",
+    "tick off",
+    "mark wished"
+   ]
+  },
+  "missed": {
+   "does": "Lists the birthdays that passed without you congratulating the person.",
+   "when": "For when you fear you forgot someone and want to send belated wishes.",
+   "not_for": "Not for upcoming birthdays, or cards that still need posting.",
+   "tags": [
+    "missed birthdays",
+    "forgot birthday",
+    "who did I",
+    "belated wishes",
+    "overdue",
+    "slipped by",
+    "didn't congratulate",
+    "forgot to wish"
+   ]
+  },
+  "star_sign": {
+   "does": "Tells a person's star sign from their birthday.",
+   "when": "For when you wonder about someone's zodiac sign or want a horoscope-themed gift or joke.",
+   "not_for": "Not for the weekday they were born on, or their age.",
+   "tags": [
+    "star sign",
+    "zodiac",
+    "horoscope",
+    "astrology",
+    "what sign",
+    "Leo or Virgo",
+    "their sign",
+    "birth sign"
+   ]
+  },
+  "cake_allergy": {
+   "does": "Saves the foods or ingredients a person must not have in a cake.",
+   "when": "For when you learn someone is allergic, intolerant or otherwise cannot eat something that goes into cakes.",
+   "not_for": "Not for their favourite cake, or suggesting which cake to make.",
+   "tags": [
+    "allergy",
+    "allergic to",
+    "can't eat",
+    "no nuts",
+    "gluten free",
+    "lactose intolerant",
+    "avoid ingredient",
+    "no eggs",
+    "must not have"
+   ]
+  },
+  "cake_for": {
+   "does": "Suggests a cake that suits a person's taste and allergies.",
+   "when": "For when you wonder what cake to bake or order for someone's birthday.",
+   "not_for": "Not for recording a cake already served, or saving a new allergy.",
+   "tags": [
+    "which cake",
+    "cake idea",
+    "what to bake",
+    "suggest cake",
+    "safe cake",
+    "order a cake",
+    "would they like",
+    "cake for them"
+   ]
+  },
+  "name_day": {
+   "does": "Saves a person's name day alongside their birthday.",
+   "when": "For when you learn the day someone celebrates their name, and want to remember it too.",
+   "not_for": "Not for saving a date of birth.",
+   "tags": [
+    "name day",
+    "saint's day",
+    "celebrate their name",
+    "add name day",
+    "feast day",
+    "second celebration",
+    "their name's day",
+    "save date"
+   ]
+  },
+  "surprise": {
+   "does": "Saves who knows about a surprise party and who must not find out.",
+   "when": "For when you are secretly organising something and need to track who is in on it.",
+   "not_for": "Not for the party's place and guests, or suggesting a cake.",
+   "tags": [
+    "surprise party",
+    "keep secret",
+    "who knows",
+    "don't tell",
+    "in on it",
+    "must not know",
+    "hush hush",
+    "secret plan",
+    "spoiler"
+   ]
+  },
+  "no_fuss": {
+   "does": "Marks a person who does not want to be congratulated at all.",
+   "when": "For when someone says they would rather ignore their birthday, or you should stop wishing them.",
+   "not_for": "Not for marking them congratulated, or deleting their birthday by mistake.",
+   "tags": [
+    "no fuss",
+    "don't congratulate",
+    "hates birthdays",
+    "no wishes",
+    "skip their birthday",
+    "leave them be",
+    "no celebration",
+    "opted out"
+   ]
+  },
+  "same_day": {
+   "does": "Lists the people who share a birthday.",
+   "when": "For when you wonder who has their birthday on the same day, perhaps for a joint party.",
+   "not_for": "Not for upcoming birthdays in general, or star signs.",
+   "tags": [
+    "same birthday",
+    "shared birthday",
+    "same day",
+    "birthday twins",
+    "born same date",
+    "joint celebration",
+    "who matches",
+    "two birthdays"
+   ]
+  },
+  "half_birthday": {
+   "does": "Works out the day someone becomes half a year older.",
+   "when": "For when you want to celebrate between birthdays, or someone's real birthday falls at an awkward time.",
+   "not_for": "Not for their actual birthday or age.",
+   "tags": [
+    "half birthday",
+    "six months",
+    "half year older",
+    "and a half",
+    "midway celebration",
+    "halfway",
+    "unbirthday",
+    "work out date"
+   ]
+  },
+  "days_alive": {
+   "does": "Says how many days old someone is and when their next thousand days completes.",
+   "when": "For when you want a person's age in days or a quirky milestone to celebrate.",
+   "not_for": "Not for age in years, or round birthdays.",
+   "tags": [
+    "days old",
+    "days alive",
+    "age in days",
+    "thousand days",
+    "ten thousandth day",
+    "day milestone",
+    "how many days",
+    "lived so far"
+   ]
+  },
+  "born_on": {
+   "does": "Says which day of the week someone was born on.",
+   "when": "For when you wonder whether a person arrived on a weekend or a particular weekday.",
+   "not_for": "Not for their birth date, star sign or age.",
+   "tags": [
+    "day of week",
+    "weekday born",
+    "born on Monday",
+    "which weekday",
+    "born on weekend",
+    "Sunday child",
+    "day of birth",
+    "what day"
+   ]
+  },
+  "candles_needed": {
+   "does": "Adds up how many candles all the cakes of a month will need.",
+   "when": "For when you are preparing a month's birthdays or shopping for candles.",
+   "not_for": "Not for saving how many candles you already have.",
+   "tags": [
+    "candles needed",
+    "how many candles",
+    "candle total",
+    "buy candles",
+    "enough candles",
+    "this month",
+    "candle count",
+    "shopping"
+   ]
+  },
+  "candle_box": {
+   "does": "Saves how many birthday candles are left in the drawer.",
+   "when": "For when you have counted, used or bought candles and want the stock noted.",
+   "not_for": "Not for working out how many candles the coming cakes need.",
+   "tags": [
+    "candles left",
+    "candle stock",
+    "in the drawer",
+    "bought candles",
+    "used candles",
+    "count candles",
+    "running low",
+    "update candle box"
+   ]
+  }
+ }
+}

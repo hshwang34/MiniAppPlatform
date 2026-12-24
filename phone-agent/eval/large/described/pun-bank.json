@@ -1,0 +1,493 @@
+{
+ "types": {
+  "pun": {
+   "find": {
+    "does": "Looks up saved puns by wording, topic, author or star rating.",
+    "when": "For when you want to reread your puns, check whether one is already saved, or see the best rated.",
+    "not_for": "Not for picking one to fit a moment, or ranking by groans.",
+    "tags": [
+     "my puns",
+     "find pun",
+     "look up",
+     "saved jokes",
+     "wordplay list",
+     "best rated",
+     "by topic",
+     "who made it",
+     "show puns"
+    ]
+   },
+   "add": {
+    "does": "Saves a finished pun with its topic, who made it and a star rating.",
+    "when": "For when you or someone else has just come up with a complete pun worth keeping.",
+    "not_for": "Not for jokes still lacking a punchline, or twisted versions of sayings.",
+    "tags": [
+     "new pun",
+     "made a pun",
+     "save joke",
+     "wordplay",
+     "good one heard",
+     "add",
+     "keep this one",
+     "rate it"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved pun's wording, topic, author or stars.",
+    "when": "For when a pun sounds better reworded, deserves a different rating, or was credited to the wrong person.",
+    "not_for": "Not for joining two duplicates, or retiring a pun told too often.",
+    "tags": [
+     "edit pun",
+     "reword",
+     "improve wording",
+     "change stars",
+     "rerate",
+     "fix author",
+     "update topic",
+     "correct joke"
+    ]
+   },
+   "delete": {
+    "does": "Removes one particular pun from the bank.",
+    "when": "For when a single pun is bad, saved by mistake, or you never want to keep it.",
+    "not_for": "Not for clearing all low rated puns at once, or merely retiring one.",
+    "tags": [
+     "delete pun",
+     "remove joke",
+     "erase",
+     "get rid of",
+     "throw away",
+     "bin this one",
+     "saved by mistake",
+     "drop pun"
+    ]
+   }
+  },
+  "saying": {
+   "find": {
+    "does": "Looks up saved sayings with their speakers and your twisted versions.",
+    "when": "For when you want a proverb to play with, or to recall how you once twisted one.",
+    "not_for": "Not for searching finished puns or unfinished jokes.",
+    "tags": [
+     "saying",
+     "proverb",
+     "idiom",
+     "expression",
+     "twisted version",
+     "find saying",
+     "who said",
+     "how I twisted"
+    ]
+   },
+   "add": {
+    "does": "Saves a proverb or saying, who says it and your twisted version.",
+    "when": "For when you hear a phrase ripe for wordplay, or have just bent a familiar saying into something funny.",
+    "not_for": "Not for saving an ordinary pun that twists no saying.",
+    "tags": [
+     "new saying",
+     "save proverb",
+     "idiom",
+     "twisted it",
+     "mangled phrase",
+     "spoonerism",
+     "someone says",
+     "add expression"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved saying, its speaker or its twisted version.",
+    "when": "For when you think of a funnier twist, or the saying was written down wrong.",
+    "not_for": "Not for editing the wording of a saved pun.",
+    "tags": [
+     "better twist",
+     "edit saying",
+     "fix proverb",
+     "new version",
+     "update expression",
+     "correct speaker",
+     "rework twist",
+     "change phrase"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved saying and its twist.",
+    "when": "For when a saying no longer interests you or was saved by mistake.",
+    "not_for": "Not for deleting a pun or unfinished joke.",
+    "tags": [
+     "delete saying",
+     "remove proverb",
+     "erase idiom",
+     "drop expression",
+     "get rid of",
+     "saved by mistake",
+     "bad twist",
+     "clear saying"
+    ]
+   }
+  },
+  "setup": {
+   "find": {
+    "does": "Shows unfinished jokes with their topics and why they are stuck.",
+    "when": "For when you feel like working on a half-done joke or wonder which ones still need a punchline.",
+    "not_for": "Not for searching finished puns.",
+    "tags": [
+     "unfinished jokes",
+     "half finished",
+     "stuck jokes",
+     "needs punchline",
+     "work in progress",
+     "drafts",
+     "setups",
+     "open ideas"
+    ]
+   },
+   "add": {
+    "does": "Saves a joke setup that has no punchline yet, and why it is stuck.",
+    "when": "For when you have the start of a joke or a promising idea but cannot finish it.",
+    "not_for": "Not for complete puns, or for pairs of similar sounding words.",
+    "tags": [
+     "joke setup",
+     "no punchline yet",
+     "half idea",
+     "stuck",
+     "draft joke",
+     "almost a joke",
+     "save setup",
+     "work on later"
+    ]
+   },
+   "change": {
+    "does": "Edits an unfinished joke's setup, topic or reason for being stuck.",
+    "when": "For when you reword the setup or understand better what is holding the joke back.",
+    "not_for": "Not for adding the punchline that completes the joke.",
+    "tags": [
+     "edit setup",
+     "reword setup",
+     "update draft",
+     "why stuck",
+     "change topic",
+     "rework idea",
+     "tweak opening",
+     "revise draft"
+    ]
+   },
+   "delete": {
+    "does": "Removes an unfinished joke.",
+    "when": "For when you give up on a setup or it was saved by mistake.",
+    "not_for": "Not for deleting finished puns.",
+    "tags": [
+     "delete setup",
+     "give up",
+     "abandon joke",
+     "remove draft",
+     "hopeless idea",
+     "erase setup",
+     "scrap it",
+     "drop unfinished"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "pun_about": {
+   "does": "Finds a saved pun that fits a topic or a moment.",
+   "when": "For when a subject has just come up and you want something punny to say right now.",
+   "not_for": "Not for planning several puns for an occasion, or browsing the whole bank.",
+   "tags": [
+    "pun about",
+    "got a pun",
+    "fits this moment",
+    "on topic",
+    "something funny",
+    "say now",
+    "give me one",
+    "joke about"
+   ]
+  },
+  "told_to": {
+   "does": "Records that you told a particular pun to somebody.",
+   "when": "For when you have just cracked a pun on someone and want to remember who has heard it.",
+   "not_for": "Not for how loudly they groaned, or checking whether they heard it.",
+   "tags": [
+    "told it",
+    "I told",
+    "used on",
+    "cracked on",
+    "shared pun",
+    "heard from me",
+    "log telling",
+    "to whom"
+   ]
+  },
+  "knows_it": {
+   "does": "Checks whether somebody has already heard a pun from you.",
+   "when": "For when you are about to tell a pun and do not want to repeat yourself to that person.",
+   "not_for": "Not for recording that you just told it.",
+   "tags": [
+    "heard it already",
+    "know this one",
+    "told them before",
+    "repeat myself",
+    "safe to tell",
+    "new to them",
+    "check first",
+    "already told"
+   ]
+  },
+  "punchline": {
+   "does": "Completes an unfinished joke with its punchline and moves it to the puns.",
+   "when": "For when you finally think of the ending to a joke that was stuck.",
+   "not_for": "Not for saving a brand new complete pun or a setup without ending.",
+   "tags": [
+    "punchline found",
+    "finished it",
+    "got the ending",
+    "solved joke",
+    "complete setup",
+    "came to me",
+    "unstuck",
+    "finally"
+   ]
+  },
+  "sound_pair": {
+   "does": "Saves two words that sound alike as raw material for puns.",
+   "when": "For when you notice words that could be confused by ear but have no joke for them yet.",
+   "not_for": "Not for viewing saved pairs, or saving a finished pun.",
+   "tags": [
+    "sound alike",
+    "homophones",
+    "word pair",
+    "sounds like",
+    "near rhyme",
+    "raw material",
+    "save pair",
+    "pun fodder"
+   ]
+  },
+  "raw_material": {
+   "does": "Lists saved sound-alike word pairs, optionally for one word.",
+   "when": "For when you want to build a new pun and need words that sound similar.",
+   "not_for": "Not for saving a new pair, or finding a finished pun.",
+   "tags": [
+    "show pairs",
+    "raw material",
+    "homophones list",
+    "what sounds like",
+    "pun ingredients",
+    "inspiration",
+    "word pairs",
+    "brainstorm"
+   ]
+  },
+  "worn_out": {
+   "does": "Marks a pun as told too often so it is no longer suggested.",
+   "when": "For when a pun has been overused, gets eye rolls from repetition, or needs a rest.",
+   "not_for": "Not for deleting the pun or logging one telling.",
+   "tags": [
+    "worn out",
+    "overused",
+    "told too often",
+    "retire pun",
+    "stop suggesting",
+    "stale",
+    "give it rest",
+    "everyone's sick"
+   ]
+  },
+  "twister": {
+   "does": "Saves a tongue twister and your best time for saying it.",
+   "when": "For when you have found a tongue twister or just beaten your speed saying one fast.",
+   "not_for": "Not for saving puns or duel results.",
+   "tags": [
+    "tongue twister",
+    "say fast",
+    "three times fast",
+    "best time",
+    "new record",
+    "seconds",
+    "hard to say",
+    "speed"
+   ]
+  },
+  "evening_set": {
+   "does": "Picks several puns for an occasion, leaving out ones the guests already know.",
+   "when": "For when you have a dinner, party or gathering coming and want a lineup of fresh puns.",
+   "not_for": "Not for one quick pun in the moment, or shop name ideas.",
+   "tags": [
+    "set list",
+    "party puns",
+    "dinner jokes",
+    "occasion",
+    "several puns",
+    "lineup",
+    "fresh for guests",
+    "prepare material"
+   ]
+  },
+  "only_works_in": {
+   "does": "Saves which language a pun works in and why it cannot be translated.",
+   "when": "For when a joke falls apart in translation and you want to note why.",
+   "not_for": "Not for editing a pun's topic or wording.",
+   "tags": [
+    "only works in",
+    "language",
+    "untranslatable",
+    "can't translate",
+    "lost in translation",
+    "bilingual pun",
+    "why it works",
+    "foreign joke"
+   ]
+  },
+  "same_joke": {
+   "does": "Merges two versions of one pun and keeps the better one.",
+   "when": "For when you discover the same joke saved twice in different words.",
+   "not_for": "Not for simply deleting a bad pun.",
+   "tags": [
+    "same joke twice",
+    "duplicate pun",
+    "merge",
+    "join versions",
+    "keep better one",
+    "combine",
+    "saved twice",
+    "two versions"
+   ]
+  },
+  "throw_out_flops": {
+   "does": "Deletes all puns rated below a chosen number of stars.",
+   "when": "For when you want to clear out weak material in one sweep.",
+   "not_for": "Not for deleting one specific pun, or retiring an overused one.",
+   "tags": [
+    "throw out flops",
+    "delete low rated",
+    "purge",
+    "clean out",
+    "weak puns",
+    "under stars",
+    "bulk delete",
+    "spring cleaning"
+   ]
+  },
+  "groan": {
+   "does": "Records how loudly somebody groaned at a pun.",
+   "when": "For when you have just told a pun and got a groan, wince or eye roll.",
+   "not_for": "Not for recording only who heard it, or showing the ranking.",
+   "tags": [
+    "groan",
+    "they groaned",
+    "how loud",
+    "reaction",
+    "eye roll",
+    "wince",
+    "big groan",
+    "log reaction"
+   ]
+  },
+  "groan_chart": {
+   "does": "Ranks puns by how loudly people groaned at them.",
+   "when": "For when you want to know which puns hurt the most or land hardest.",
+   "not_for": "Not for recording a new groan, or counting duel wins.",
+   "tags": [
+    "groan chart",
+    "ranking",
+    "loudest groans",
+    "top puns",
+    "most painful",
+    "leaderboard",
+    "biggest reaction",
+    "which hit hardest"
+   ]
+  },
+  "pun_duel": {
+   "does": "Saves how a pun contest against somebody ended.",
+   "when": "For when you have just traded puns back and forth with someone and there was a winner.",
+   "not_for": "Not for viewing your overall duel record.",
+   "tags": [
+    "pun duel",
+    "pun battle",
+    "contest",
+    "I won",
+    "I lost",
+    "against someone",
+    "pun-off",
+    "log result"
+   ]
+  },
+  "duel_score": {
+   "does": "Counts your won and lost pun duels, optionally against one person.",
+   "when": "For when you wonder who is ahead in your pun rivalry.",
+   "not_for": "Not for recording the result of a duel just fought.",
+   "tags": [
+    "duel score",
+    "win record",
+    "how many won",
+    "losses",
+    "who's ahead",
+    "rivalry tally",
+    "standings",
+    "scoreboard"
+   ]
+  },
+  "dad_level": {
+   "does": "Rates how close a pun comes to a perfect dad joke.",
+   "when": "For when you wonder whether a pun is cheesy enough to count as dad material.",
+   "not_for": "Not for giving your own star rating or ranking by groans.",
+   "tags": [
+    "dad joke",
+    "dad level",
+    "how cheesy",
+    "judge pun",
+    "corny",
+    "rate dadness",
+    "fatherly humor",
+    "perfect dad"
+   ]
+  },
+  "pun_apology": {
+   "does": "Writes an apology for a pun that went too far.",
+   "when": "For when a pun landed badly, annoyed someone, and you want to make amends with humor.",
+   "not_for": "Not for recording that you are forbidden to make puns.",
+   "tags": [
+    "apology",
+    "say sorry",
+    "went too far",
+    "bad pun",
+    "offended them",
+    "make amends",
+    "forgive me",
+    "write apology"
+   ]
+  },
+  "pun_ban": {
+   "does": "Records that somebody has forbidden you to make puns until a certain day.",
+   "when": "For when someone has had enough and declared a pause on your wordplay.",
+   "not_for": "Not for retiring a single overused pun, or apologizing.",
+   "tags": [
+    "pun ban",
+    "banned from puns",
+    "no more puns",
+    "forbidden",
+    "told to stop",
+    "pun free",
+    "timeout",
+    "until when"
+   ]
+  },
+  "shop_name": {
+   "does": "Invents a punny name for a kind of shop.",
+   "when": "For when you are dreaming up a business or wondering what a shop could be called.",
+   "not_for": "Not for finding a saved pun on a topic.",
+   "tags": [
+    "shop name",
+    "business name",
+    "punny name",
+    "store name",
+    "salon name",
+    "cafe name",
+    "invent",
+    "what to call"
+   ]
+  }
+ }
+}

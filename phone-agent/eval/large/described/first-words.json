@@ -1,0 +1,523 @@
+{
+ "types": {
+  "milestone": {
+   "find": {
+    "does": "Shows the milestones a child has reached, with the day, the place and your note.",
+    "when": "For when you wonder when your child first did something, where it happened, or what they have managed so far.",
+    "not_for": "Not for looking up the words a child says or their height and weight.",
+    "tags": [
+     "first time",
+     "when did",
+     "started to",
+     "learned to",
+     "milestone",
+     "walking",
+     "crawling",
+     "rolled over",
+     "look up",
+     "what day"
+    ]
+   },
+   "add": {
+    "does": "Saves a new thing a child did for the first time, with the day and place.",
+    "when": "For when your child has just walked, clapped, waved or managed something else for the very first time.",
+    "not_for": "Not for saving a new word, or words the child put together.",
+    "tags": [
+     "first time",
+     "just did",
+     "first steps",
+     "crawled",
+     "stood up",
+     "rolled over",
+     "milestone",
+     "finally managed",
+     "clapped",
+     "write down"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved milestone, such as its day, place, description or note.",
+    "when": "For when a milestone was written down with the wrong day, child or place, or you remember more about it.",
+    "not_for": "Not for saving a new first time, or for removing a milestone.",
+    "tags": [
+     "wrong date",
+     "fix",
+     "correct",
+     "edit",
+     "update",
+     "actually it was",
+     "add a note",
+     "wrong place",
+     "milestone"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved milestone from a child's record.",
+    "when": "For when a milestone was saved by mistake, saved twice, or turned out not to have happened.",
+    "not_for": "Not for correcting the day or details of a milestone you want to keep.",
+    "tags": [
+     "delete",
+     "remove",
+     "erase",
+     "wrong entry",
+     "saved twice",
+     "by mistake",
+     "milestone",
+     "take out",
+     "scrap it"
+    ]
+   }
+  },
+  "word": {
+   "find": {
+    "does": "Shows the words a child says, what they mean, the language and when first heard.",
+    "when": "For when you wonder whether or when your child first said a word, or want to see their words in a language.",
+    "not_for": "Not for counting the words, or for explaining a baby version somebody does not understand.",
+    "tags": [
+     "words list",
+     "when first said",
+     "does she say",
+     "does he say",
+     "vocabulary",
+     "look up",
+     "which words",
+     "first heard",
+     "language"
+    ]
+   },
+   "add": {
+    "does": "Saves a new word a child says, with its meaning, language and the day first heard.",
+    "when": "For when your child has just said a new word, or uses their own version of one that you want to keep.",
+    "not_for": "Not for unclear sounds you are only guessing at, or several words put together.",
+    "tags": [
+     "new word",
+     "just said",
+     "started saying",
+     "calls it",
+     "learned a word",
+     "vocabulary",
+     "save word",
+     "said today",
+     "talking"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved word, such as its spelling, meaning, language or the day first heard.",
+    "when": "For when a word was noted wrongly, or you now understand that your child means something else by it.",
+    "not_for": "Not for marking that the child now says the word properly.",
+    "tags": [
+     "wrong meaning",
+     "fix word",
+     "correct",
+     "edit",
+     "update",
+     "actually means",
+     "wrong date",
+     "wrong language",
+     "spelled differently"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved word from a child's word list.",
+    "when": "For when a word was saved by mistake, saved twice, or was never really a word the child said.",
+    "not_for": "Not for keeping a baby version as a memory after the child says it properly.",
+    "tags": [
+     "delete word",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "not a word",
+     "take off list",
+     "wrong entry"
+    ]
+   }
+  },
+  "measure": {
+   "find": {
+    "does": "Shows a child's saved height, weight and head size measurements.",
+    "when": "For when you wonder how tall or heavy your child was at a certain time, or what was last measured.",
+    "not_for": "Not for the overview of growth by age.",
+    "tags": [
+     "how tall",
+     "how heavy",
+     "weight",
+     "height",
+     "head size",
+     "last measured",
+     "measurement",
+     "look up",
+     "weighed"
+    ]
+   },
+   "add": {
+    "does": "Saves a new measurement of a child's height, weight or head size.",
+    "when": "For when you have just weighed or measured your child, at home or at a check-up.",
+    "not_for": "Not for clothing sizes, or for correcting a measurement already saved.",
+    "tags": [
+     "weighed",
+     "measured",
+     "weight today",
+     "height",
+     "kilos",
+     "centimetres",
+     "head size",
+     "check-up numbers",
+     "grew",
+     "save"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved height, weight, head size or the day of a measurement.",
+    "when": "For when a measurement was typed in wrongly, or saved for the wrong day or child.",
+    "not_for": "Not for saving a new measurement taken now.",
+    "tags": [
+     "wrong weight",
+     "wrong height",
+     "fix",
+     "correct",
+     "typo",
+     "edit measurement",
+     "wrong date",
+     "update entry",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved growth measurement.",
+    "when": "For when a measurement was entered by mistake, entered twice, or was clearly measured wrongly.",
+    "not_for": "Not for correcting a number while keeping the measurement.",
+    "tags": [
+     "delete measurement",
+     "remove",
+     "erase",
+     "duplicate",
+     "by mistake",
+     "bad reading",
+     "weighing",
+     "take out"
+    ]
+   }
+  },
+  "clothes": {
+   "find": {
+    "does": "Shows a child's clothes with their size and whether they fit, are too big or outgrown.",
+    "when": "For when you wonder what still fits, what is waiting to be grown into, or which things were given away.",
+    "not_for": "Not for working out when to buy the next size.",
+    "tags": [
+     "what fits",
+     "clothes list",
+     "too big",
+     "outgrown",
+     "which size",
+     "do we have",
+     "given away",
+     "wardrobe",
+     "jacket",
+     "pyjamas"
+    ]
+   },
+   "add": {
+    "does": "Saves a new piece of baby clothing with its size and whether it fits.",
+    "when": "For when you have bought, been given or inherited clothes for your child and want to keep track.",
+    "not_for": "Not for updating a piece that is already saved.",
+    "tags": [
+     "new clothes",
+     "bought",
+     "got",
+     "hand-me-down",
+     "gift",
+     "onesie",
+     "shoes",
+     "add clothing",
+     "size",
+     "too big"
+    ]
+   },
+   "change": {
+    "does": "Updates one piece of clothing, such as whether it fits, is outgrown or given away.",
+    "when": "For when a piece has become too small, now fits, was passed on, or was saved with the wrong size.",
+    "not_for": "Not for marking every piece of one size as outgrown at once.",
+    "tags": [
+     "too small now",
+     "fits now",
+     "gave away",
+     "passed on",
+     "outgrown",
+     "update",
+     "this jacket",
+     "wrong size",
+     "one piece"
+    ]
+   },
+   "delete": {
+    "does": "Removes a piece of clothing from the list.",
+    "when": "For when a piece was saved by mistake, saved twice, or you no longer want any record of it.",
+    "not_for": "Not for noting that something was outgrown or given away but should stay listed.",
+    "tags": [
+     "delete",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "take off list",
+     "clothing entry",
+     "lost it"
+    ]
+   }
+  },
+  "babble": {
+   "find": {
+    "does": "Shows saved baby sounds and your guesses of what they might mean.",
+    "when": "For when you hear a sound again and wonder whether it was noted before and what you thought it meant.",
+    "not_for": "Not for looking up real words the child says.",
+    "tags": [
+     "that sound",
+     "babble",
+     "heard before",
+     "what we guessed",
+     "noises",
+     "gibberish",
+     "look up",
+     "sounded like"
+    ]
+   },
+   "add": {
+    "does": "Saves a sound a baby made, what it sounded like and your guess at its meaning.",
+    "when": "For when your baby keeps making a sound that is not yet a clear word and you have an idea about it.",
+    "not_for": "Not for saving a word the child clearly says and means.",
+    "tags": [
+     "babbling",
+     "made a sound",
+     "sounds like",
+     "might mean",
+     "maybe saying",
+     "noise",
+     "gibberish",
+     "cooing",
+     "new sound",
+     "guess"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "word_count": {
+   "does": "Counts how many words a child says, in all languages or in one.",
+   "when": "For when you wonder how big your child's vocabulary is, or a doctor or relative asks for the number.",
+   "not_for": "Not for listing the newest words or showing what a word means.",
+   "tags": [
+    "how many words",
+    "word count",
+    "vocabulary size",
+    "total",
+    "count words",
+    "number of words",
+    "per language",
+    "in each language"
+   ]
+  },
+  "new_words": {
+   "does": "Lists the words a child has started saying recently or since a chosen day.",
+   "when": "For when you want to hear what is new lately, or tell someone what your child picked up since they last visited.",
+   "not_for": "Not for counting all words, or saving a new one.",
+   "tags": [
+    "newest words",
+    "recent words",
+    "lately",
+    "what's new",
+    "since then",
+    "picked up",
+    "latest",
+    "this month",
+    "new vocabulary"
+   ]
+  },
+  "toddler_dictionary": {
+   "does": "Looks up what a toddler means by a word of their own.",
+   "when": "For when a babysitter, relative or you cannot work out what the child is asking for or talking about.",
+   "not_for": "Not for saving a new word or listing all words.",
+   "tags": [
+    "what does mean",
+    "keeps saying",
+    "don't understand",
+    "translate",
+    "toddler speak",
+    "babysitter",
+    "asking for",
+    "meaning",
+    "dictionary"
+   ]
+  },
+  "says_it_right": {
+   "does": "Marks that a child now says a word properly, keeping the baby version as a memory.",
+   "when": "For when your child has stopped using their funny version of a word and says the real one.",
+   "not_for": "Not for fixing a word that was written down wrongly, or deleting it.",
+   "tags": [
+    "says it properly",
+    "says it right",
+    "pronounces it now",
+    "no longer says",
+    "stopped saying",
+    "correct word now",
+    "grown out of",
+    "baby version"
+   ]
+  },
+  "growth_curve": {
+   "does": "Lists a child's height, weight and head size by age, showing how they grew.",
+   "when": "For when you want to see how your child has been growing over time, for example before a check-up.",
+   "not_for": "Not for saving a new measurement or looking up a single one.",
+   "tags": [
+    "growth",
+    "growing",
+    "over time",
+    "by age",
+    "growth chart",
+    "progress",
+    "development of weight",
+    "how much grown",
+    "curve"
+   ]
+  },
+  "exact_age": {
+   "does": "Gives a child's age in months, weeks and days, today or on another day.",
+   "when": "For when somebody asks how old your child is, or you wonder how old they were or will be on some day.",
+   "not_for": "Not for comparing with what a brother or sister did at that age.",
+   "tags": [
+    "how old",
+    "age",
+    "in months",
+    "in weeks",
+    "days old",
+    "age today",
+    "how old was",
+    "will be"
+   ]
+  },
+  "birth_details": {
+   "does": "Saves when a child was born and how many weeks early they came.",
+   "when": "For when you start keeping records for a new baby, or want to enter or fix the birth date and time.",
+   "not_for": "Not for saving milestones, or weight and height measurements.",
+   "tags": [
+    "born",
+    "birthday",
+    "birth date",
+    "time of birth",
+    "premature",
+    "weeks early",
+    "new baby",
+    "set up child",
+    "due date"
+   ]
+  },
+  "first_sentence": {
+   "does": "Saves words a child put together by themselves.",
+   "when": "For when your child has just said two or more words together, or made a little sentence without help.",
+   "not_for": "Not for saving a single new word.",
+   "tags": [
+    "first sentence",
+    "put together",
+    "two words",
+    "combined words",
+    "little phrase",
+    "said a sentence",
+    "whole sentence",
+    "talking in sentences"
+   ]
+  },
+  "sibling_then": {
+   "does": "Shows what a brother or sister could say and do at this child's current age.",
+   "when": "For when you compare your children and wonder whether an older one already talked or walked by this age.",
+   "not_for": "Not for only telling the child's age.",
+   "tags": [
+    "sibling",
+    "brother",
+    "sister",
+    "same age",
+    "compare",
+    "back then",
+    "older one",
+    "at that age",
+    "did her brother"
+   ]
+  },
+  "hand_sign": {
+   "does": "Saves a hand sign a baby uses and what it means.",
+   "when": "For when your baby has started signing something, or you want to note a gesture that stands for a word.",
+   "not_for": "Not for saving spoken words or unclear sounds.",
+   "tags": [
+    "baby sign",
+    "signing",
+    "hand signal",
+    "gesture",
+    "signs for",
+    "sign language",
+    "new sign",
+    "moves her hands"
+   ]
+  },
+  "outgrow_size": {
+   "does": "Marks all of a child's clothes in one size as outgrown at once.",
+   "when": "For when your child has clearly grown out of a whole size and you are clearing the drawer.",
+   "not_for": "Not for changing only one piece of clothing.",
+   "tags": [
+    "outgrown a size",
+    "whole size",
+    "all too small",
+    "grown out of",
+    "clear out",
+    "drawer",
+    "everything in size",
+    "no longer fits"
+   ]
+  },
+  "next_size": {
+   "does": "Says what clothing size comes next and when to buy it.",
+   "when": "For when clothes are getting tight and you wonder which size to get next, or how soon.",
+   "not_for": "Not for listing clothes you own or marking them outgrown.",
+   "tags": [
+    "next size",
+    "when to buy",
+    "shopping",
+    "getting tight",
+    "size up",
+    "buy ahead",
+    "which size next",
+    "growing out soon"
+   ]
+  },
+  "calming_song": {
+   "does": "Saves which song calms a child, and in which situation it works.",
+   "when": "For when you have found a song that stops the crying, or helps with nappy changes, car rides or falling asleep.",
+   "not_for": "Not for noting words, sounds or milestones.",
+   "tags": [
+    "song works",
+    "calms down",
+    "stops crying",
+    "lullaby",
+    "soothe",
+    "falling asleep",
+    "car seat",
+    "nappy change",
+    "singing helped"
+   ]
+  },
+  "memory_page": {
+   "does": "Writes a page about one month of a child with new words, firsts and sizes.",
+   "when": "For when you want a keepsake or summary of a month, to read, keep or share with family.",
+   "not_for": "Not for looking up one milestone, word or measurement.",
+   "tags": [
+    "memory page",
+    "keepsake",
+    "monthly summary",
+    "this month",
+    "recap",
+    "baby book",
+    "for grandma",
+    "write up",
+    "highlights"
+   ]
+  }
+ }
+}

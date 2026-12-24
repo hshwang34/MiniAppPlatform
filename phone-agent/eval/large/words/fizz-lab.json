@@ -1,0 +1,27 @@
+{
+  "about": "Helps you make kombucha, ginger beer and other fizzy ferments, from starter to bottle",
+  "types": {
+    "batch": {"alsoCalled": ["brew", "ferment", "kombucha", "ginger beer", "kefir"], "asks": {"find": ["which batches are going right now", "when did I start the ginger beer", "what is in the second stage"], "add": ["I started a kombucha today", "new batch of ginger beer, 4 litres", "add a tepache with 200 grams of sugar"], "change": ["the batch is 5 litres, not 4", "rename my mead", "I used 300 grams of sugar in that one"], "delete": ["delete that batch", "remove the kombucha I added twice", "take the test batch off the list"]}},
+    "tasting": {"alsoCalled": ["taste test", "sample", "sip"], "asks": {"find": ["how did the last batch taste", "show my tastings", "which one was the most sour"], "add": ["I tried the kombucha, sour 3 and fizz 4", "log a tasting for today", "the ginger beer is very fizzy but not sour, save that"], "change": ["the fizz was a 2, not a 4", "add a remark to the last tasting", "make that tasting less sour"], "delete": ["remove the last tasting", "delete my tasting from Sunday", "take out that taste test"]}},
+    "starter": {"alsoCalled": ["scoby", "mother", "ginger bug", "kefir grains", "culture"], "asks": {"find": ["how old is my scoby", "who gave me the kefir grains", "do I have any mouldy cultures"], "add": ["I got a new scoby from a friend", "add my ginger bug", "save a new culture, two weeks old"], "change": ["the scoby looks sleepy", "my ginger bug is happy again", "rename that culture"], "delete": ["the scoby died, remove it", "delete the mouldy culture", "I gave the kefir grains away, take them off"]}},
+    "flavour": {"alsoCalled": ["flavor", "aroma", "fruit", "syrup"], "asks": {"find": ["what flavours have I saved", "what goes well with ginger", "how much raspberry per litre"], "add": ["save mango as a flavour", "add lemon, 20 grams per litre", "new flavour, hibiscus, goes with berries"], "change": ["use 30 grams of ginger per litre instead", "lemon also goes with mint", "correct the amount for that flavour"], "delete": ["delete the vanilla flavour", "remove hibiscus from my flavours", "I don't want that flavour any more"]}}
+  },
+  "tools": {
+    "ready_when": ["when is my kombucha ready", "how much longer does the ginger beer need at 22 degrees", "what day will this batch be done"],
+    "burp": ["I burped the bottles", "I let the pressure out of the ginger beer", "log a burp for this batch today"],
+    "needs_burping": ["which bottles need burping", "do I have to let any pressure out today", "is anything about to burst"],
+    "to_bottles": ["I bottled the kombucha with raspberry", "move the batch to second fermentation, 6 bottles", "put the ginger beer into 8 bottles"],
+    "chill": ["the kombucha is in the fridge now", "put that batch in the fridge", "stop the fizz on the ginger beer"],
+    "feed_starter": ["I fed the ginger bug 20 grams of sugar", "log a feeding for my culture", "gave the starter 50 grams of flour"],
+    "hungry_starters": ["which cultures need food", "did I forget to feed a starter", "who hasn't been fed this week"],
+    "split_starter": ["split my scoby for a friend", "make a second culture from the ginger bug", "divide the kefir grains in two"],
+    "ph": ["the pH is 3.4 today", "log a pH of 4 for the kombucha", "I measured the acidity, 3.1"],
+    "ph_curve": ["how did the pH change over time", "show the pH values of this batch", "is the kombucha getting more acidic"],
+    "scale_recipe": ["how much do I need for 10 litres", "scale the ginger beer down to 2 litres", "same recipe but for 8 litres"],
+    "label_text": ["write a label for my bottles", "make a funny label for the kombucha", "what should the bottle label say"],
+    "dump_batch": ["the batch got mouldy, I threw it away", "pour out the mead, it smells bad", "dump the kombucha, too sour"],
+    "explosions": ["how many bottles have exploded", "which batch burst the most", "did any bottles blow up before"],
+    "log_explosion": ["a bottle just exploded", "two bottles of ginger beer burst in the kitchen", "log that one blew up in the cellar"],
+    "best_batch": ["which batch tasted best", "my best kombucha so far", "what was my top ginger beer"]
+  }
+}

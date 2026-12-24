@@ -1,0 +1,393 @@
+{
+"about": {"plain": "Your alcohol-free days, the beer or wine you do have, urges to drink, water, and what to drink instead.", "when": "Use it when you get through a sober day, have a drink, crave one, head to a party or want to say no."},
+"types": {
+"dry_day": {
+"holds": "One dry day: the date, how hard it was and a note.",
+"alsoCalled": ["dry day", "sober day", "alcohol-free day", "day off drinking", "booze-free day"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my dry days this month"},
+{"form":"casual","text":"I can't remember which sober nights felt really hard"},
+{"form":"question","text":"was last Friday alcohol-free for me?"},
+{"form":"indirect","text":"what did I write on the evening I stayed off the booze at the wedding"},
+{"form":"short","text":"easy sober days?"},
+{"form":"direct","text":"look up the booze-free entries from March"},
+{"form":"casual","text":"trying to see how I coped on my birthday without a drink"},
+{"form":"indirect","text":"on which dates did I manage to abstain"}
+],
+"add": [
+{"form":"direct","text":"add today as a dry day, it was easy"},
+{"form":"casual","text":"I made it through the whole evening without a drop"},
+{"form":"question","text":"can you mark yesterday as sober?"},
+{"form":"indirect","text":"Friday night at the pub and I stuck to lemonade, tough one"},
+{"form":"short","text":"stayed sober today"},
+{"form":"direct","text":"log an alcohol-free Sunday with a note about the hike"},
+{"form":"casual","text":"no booze today, though it was a real struggle"},
+{"form":"indirect","text":"the bottle stayed corked from morning to night"}
+],
+"change": [
+{"form":"direct","text":"change yesterday's dry day to hard"},
+{"form":"casual","text":"looking back, Saturday without alcohol was only okay, not easy"},
+{"form":"question","text":"can you add to Monday's sober note that I slept well?"},
+{"form":"indirect","text":"that abstaining evening was rougher than I let on, update it"},
+{"form":"short","text":"actually it was easy"},
+{"form":"direct","text":"edit the note on my last alcohol-free day"},
+{"form":"casual","text":"I put the wrong date on that sober entry, it was Tuesday"},
+{"form":"indirect","text":"the difficulty you saved for my booze-free Thursday is wrong"}
+],
+"delete": [
+{"form":"direct","text":"delete yesterday's dry day"},
+{"form":"casual","text":"I marked today sober too soon, I ended up having one"},
+{"form":"question","text":"can you remove the alcohol-free mark from Saturday?"},
+{"form":"indirect","text":"that clean evening you saved didn't really stay clean"},
+{"form":"short","text":"undo sober day"},
+{"form":"direct","text":"erase the duplicate booze-free entry"},
+{"form":"casual","text":"I forgot about the champagne toast, so Sunday doesn't count"},
+{"form":"indirect","text":"take the gold star off the twelfth, I hadn't abstained"}
+]
+}
+},
+"alcohol": {
+"holds": "One alcoholic drink: the day, kind, units and where you had it.",
+"alsoCalled": ["drink", "beer", "wine", "spirits", "cocktail", "cider", "booze", "pint"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the beers I had last week"},
+{"form":"casual","text":"I can't remember where I drank that cocktail"},
+{"form":"question","text":"did I have any wine on Sunday?"},
+{"form":"indirect","text":"what was I knocking back at the barbecue"},
+{"form":"short","text":"last pint when?"},
+{"form":"direct","text":"list the drinks I logged at Danny's"},
+{"form":"casual","text":"trying to recall how strong that Friday round was"},
+{"form":"indirect","text":"let me see the times I slipped and had whisky"}
+],
+"add": [
+{"form":"direct","text":"add a glass of wine, two units, at home"},
+{"form":"casual","text":"I had a pint at the Crown after work"},
+{"form":"question","text":"can you log the cocktail I just finished?"},
+{"form":"indirect","text":"gave in and had a gin at my sister's"},
+{"form":"short","text":"one cider, pub"},
+{"form":"direct","text":"record two beers from last night's match"},
+{"form":"casual","text":"there was a whisky nightcap before bed, oh well"},
+{"form":"indirect","text":"I caved at the reception and toasted with bubbly"}
+],
+"change": [
+{"form":"direct","text":"change last night's beer to three units"},
+{"form":"casual","text":"that wine was at the restaurant, not at home"},
+{"form":"question","text":"can you make that cocktail entry a cider instead?"},
+{"form":"indirect","text":"the pour was far more generous than what you noted"},
+{"form":"short","text":"it was spirits"},
+{"form":"direct","text":"move Saturday's pint to Friday"},
+{"form":"casual","text":"I underestimated that gin, it was a double"},
+{"form":"indirect","text":"the place you have for that booze is wrong, it was Leo's flat"}
+],
+"delete": [
+{"form":"direct","text":"delete the last beer"},
+{"form":"casual","text":"I logged a wine I never actually drank"},
+{"form":"question","text":"can you remove Tuesday's cocktail?"},
+{"form":"indirect","text":"that pint turned out to be the zero percent kind, take it off"},
+{"form":"short","text":"scratch the cider"},
+{"form":"direct","text":"erase the duplicate whisky entry"},
+{"form":"casual","text":"my friend's gin ended up on my record by mistake"},
+{"form":"indirect","text":"one of those boozy lines from Friday shouldn't be there"}
+]
+}
+},
+"water": {
+"holds": "One water entry: the day and how many glasses.",
+"alsoCalled": ["water", "glass of water", "tap water", "sparkling water", "hydration"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my water for yesterday"},
+{"form":"casual","text":"I can't remember if I had any water the night I drank"},
+{"form":"question","text":"how many glasses of water did I have Friday?"},
+{"form":"indirect","text":"did I hydrate at all between rounds on Saturday"},
+{"form":"short","text":"today's water?"},
+{"form":"direct","text":"look up this week's water glasses"},
+{"form":"casual","text":"trying to see whether I've been drinking enough plain stuff lately"},
+{"form":"indirect","text":"was my head sore because I skipped the H2O that evening"}
+],
+"add": [
+{"form":"direct","text":"add two glasses of water"},
+{"form":"casual","text":"just had a big glass from the tap"},
+{"form":"question","text":"can you log the sparkling water I drank?"},
+{"form":"indirect","text":"I flushed things out with three tumblers of H2O before bed"},
+{"form":"short","text":"one more water"},
+{"form":"direct","text":"record four glasses of water for yesterday"},
+{"form":"casual","text":"alternated with tap water between beers, two of them"},
+{"form":"indirect","text":"hydrated properly this morning, a couple of tall ones with nothing in them"}
+],
+"change": [
+{"form":"direct","text":"change today's water to five glasses"},
+{"form":"casual","text":"that water entry should be yesterday, not today"},
+{"form":"question","text":"can you make the last water just one glass?"},
+{"form":"indirect","text":"I counted my hydration wrong earlier, it was three"},
+{"form":"short","text":"water was six"},
+{"form":"direct","text":"update Friday's glasses of water to two"},
+{"form":"casual","text":"I only drank half of that tap water"},
+{"form":"indirect","text":"the number of plain ones you have for Sunday is too low, it's eight"}
+],
+"delete": [
+{"form":"direct","text":"delete the last water entry"},
+{"form":"casual","text":"I logged water I didn't actually drink"},
+{"form":"question","text":"can you remove yesterday's water?"},
+{"form":"indirect","text":"that hydration you noted a second ago never happened"},
+{"form":"short","text":"cancel that water"},
+{"form":"direct","text":"erase Monday's glasses of tap water"},
+{"form":"casual","text":"the sparkling one got counted twice"},
+{"form":"indirect","text":"take out the H2O line from this morning"}
+]
+}
+},
+"craving": {
+"holds": "One craving: when it hit, how strong, the trigger and how long until it passed.",
+"alsoCalled": ["craving", "urge", "temptation", "itch to drink", "wobble"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my cravings from this week"},
+{"form":"casual","text":"I can't remember what set off the strong one on Monday"},
+{"form":"question","text":"how long did my last urge take to pass?"},
+{"form":"indirect","text":"when do I usually find myself wanting a glass"},
+{"form":"short","text":"worst urges lately?"},
+{"form":"direct","text":"list temptations triggered by work stress"},
+{"form":"casual","text":"trying to see if Fridays are when I get the itch"},
+{"form":"indirect","text":"look back at the times I nearly caved"}
+],
+"add": [
+{"form":"direct","text":"add a craving, strength seven, triggered by stress"},
+{"form":"casual","text":"I really want a beer right now after that meeting"},
+{"form":"question","text":"can you note the urge I had at dinner, about a five?"},
+{"form":"indirect","text":"walking past the off licence nearly got me just now"},
+{"form":"short","text":"strong urge, boredom"},
+{"form":"direct","text":"log yesterday's temptation that passed after twenty minutes"},
+{"form":"casual","text":"had a wobble when everyone ordered wine, it faded in ten"},
+{"form":"indirect","text":"my mouth's been watering for a whisky since the argument"}
+],
+"change": [
+{"form":"direct","text":"change the last craving's strength to eight"},
+{"form":"casual","text":"that urge actually passed after fifteen minutes"},
+{"form":"question","text":"can you set the trigger on tonight's temptation to loneliness?"},
+{"form":"indirect","text":"the wobble from earlier was milder than I said, more like a three"},
+{"form":"short","text":"it's passed now"},
+{"form":"direct","text":"update the time of my last urge to 6 pm"},
+{"form":"casual","text":"it wasn't the football that set me off, it was the payday buzz"},
+{"form":"indirect","text":"fill in how long that itch lasted, about half an hour"}
+],
+"delete": [
+{"form":"direct","text":"delete the last craving"},
+{"form":"casual","text":"that wasn't really an urge, I was just thirsty"},
+{"form":"question","text":"can you remove the temptation I logged on Sunday?"},
+{"form":"indirect","text":"the wobble you saved twice needs one copy gone"},
+{"form":"short","text":"scrap that urge"},
+{"form":"direct","text":"erase this morning's craving entry"},
+{"form":"casual","text":"I hit save on an itch I never had"},
+{"form":"indirect","text":"take that moment of weakness from the party out of my history"}
+]
+}
+},
+"swap": {
+"holds": "One alcohol-free swap: its name, which drink it replaces and a star rating.",
+"alsoCalled": ["alcohol-free swap", "substitute", "mocktail", "zero beer", "alcohol-free wine", "soft alternative"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my swaps for wine"},
+{"form":"casual","text":"I can't remember which zero beer I actually liked"},
+{"form":"question","text":"what can I have instead of a cocktail?"},
+{"form":"indirect","text":"I want something grown up to sip that won't get me drunk, what have I rated well"},
+{"form":"short","text":"good mocktails?"},
+{"form":"direct","text":"list the substitutes for spirits with five stars"},
+{"form":"casual","text":"trying to recall the name of that fake cider"},
+{"form":"indirect","text":"what's my best stand-in when everyone else has a pint"}
+],
+"add": [
+{"form":"direct","text":"add a swap: ginger shrub instead of wine, four stars"},
+{"form":"casual","text":"I tried a zero percent lager and it was great instead of beer"},
+{"form":"question","text":"can you save virgin mojito as my cocktail replacement?"},
+{"form":"indirect","text":"that juniper stuff with tonic scratches the gin itch, five out of five"},
+{"form":"short","text":"new mocktail, three stars"},
+{"form":"direct","text":"record sparkling apple juice as a substitute for cider"},
+{"form":"casual","text":"found an alcohol-free red that's only worth two stars"},
+{"form":"indirect","text":"kombucha in a wine glass did the trick tonight, remember that"}
+],
+"change": [
+{"form":"direct","text":"change the zero lager rating to five stars"},
+{"form":"casual","text":"that mocktail has grown on me, give it four"},
+{"form":"question","text":"can you make the ginger shrub a swap for spirits instead?"},
+{"form":"indirect","text":"the fake gin was worse on the second try, two now"},
+{"form":"short","text":"only one star"},
+{"form":"direct","text":"rename the apple fizz substitute to Orchard Spritz"},
+{"form":"casual","text":"I realised I drink that alcohol-free stout in place of wine, not beer"},
+{"form":"indirect","text":"my score for the pretend champagne is too generous"}
+],
+"delete": [
+{"form":"direct","text":"delete the alcohol-free red swap"},
+{"form":"casual","text":"that zero cider was awful and I never want to see it listed"},
+{"form":"question","text":"can you remove the virgin mojito from my replacements?"},
+{"form":"indirect","text":"the shop stopped selling that fake gin, take it off"},
+{"form":"short","text":"drop that mocktail"},
+{"form":"direct","text":"erase the kombucha substitute"},
+{"form":"casual","text":"I saved the ginger one twice"},
+{"form":"indirect","text":"I've gone off that stand-in for lager completely, get rid of it"}
+]
+}
+}
+},
+"tools": {
+"days_dry": {
+"plain": "Says how many days in a row you have gone without alcohol.",
+"full": "Says how many days in a row you have gone without alcohol. Use when you wonder how long your sober run is. Not for counting how many units you drank in a month.",
+"asks": [
+{"form":"direct","text":"tell me my days in a row"},
+{"form":"casual","text":"I wonder how long I've been off the booze now"},
+{"form":"question","text":"how many days sober am I?"},
+{"form":"indirect","text":"someone asked when my clean run started and how long it is"},
+{"form":"short","text":"my sober streak?"},
+{"form":"direct","text":"count the consecutive alcohol-free days"},
+{"form":"casual","text":"curious whether I've reached two weeks without a drop"},
+{"form":"indirect","text":"is my run of saying no still going, and how far"}
+]},
+"start_challenge": {
+"plain": "Starts an alcohol-free challenge lasting a number of days.",
+"full": "Starts an alcohol-free challenge lasting a number of days. Use when you decide to quit drinking for a set period. Not for ending the challenge that is running.",
+"asks": [
+{"form":"direct","text":"start a challenge for thirty days"},
+{"form":"casual","text":"I've decided no booze for the whole of January"},
+{"form":"question","text":"can you begin a two week dry spell from Monday?"},
+{"form":"indirect","text":"I want to prove to myself I can last ten days without a drink"},
+{"form":"short","text":"dry month, go"},
+{"form":"direct","text":"set up a 90 day sober period starting today"},
+{"form":"casual","text":"after that weekend I'm off alcohol for three weeks"},
+{"form":"indirect","text":"count me in for seven booze-free days from tomorrow"}
+]},
+"stop_challenge": {
+"plain": "Ends the alcohol-free challenge that is running.",
+"full": "Ends the alcohol-free challenge that is running. Use when you want to quit or finish your current dry period early. Not for starting a new one.",
+"asks": [
+{"form":"direct","text":"stop the challenge"},
+{"form":"casual","text":"I'm calling it quits on this dry month"},
+{"form":"question","text":"can you end my sober period now?"},
+{"form":"indirect","text":"I don't want to be held to that thirty day promise anymore"},
+{"form":"short","text":"end it early"},
+{"form":"direct","text":"cancel the current dry spell"},
+{"form":"casual","text":"the holiday's here and I'm bowing out of the no booze thing"},
+{"form":"indirect","text":"take me off the hook for the rest of those days"}
+]},
+"money_kept": {
+"plain": "Estimates how much money you kept by not drinking.",
+"full": "Estimates how much money you kept by not drinking. Use when you wonder what being sober has saved you since a date. Not for counting units of alcohol.",
+"asks": [
+{"form":"direct","text":"show the money not spent since January first"},
+{"form":"casual","text":"I wonder how much richer I am from skipping the pub"},
+{"form":"question","text":"how much have I saved by not drinking?"},
+{"form":"indirect","text":"can my sober month pay for that new jacket yet"},
+{"form":"short","text":"cash saved so far?"},
+{"form":"direct","text":"estimate the savings from going without alcohol since June"},
+{"form":"casual","text":"curious what all those rounds I didn't buy add up to"},
+{"form":"indirect","text":"my wallet should be fatter by now, by how much"}
+]},
+"what_helps": {
+"plain": "Lists what helped against your cravings before, best first.",
+"full": "Lists what helped against your cravings before, best first. Use when you want to drink and need ideas that worked. Not for saving something new that just helped.",
+"asks": [
+{"form":"direct","text":"show me what helps"},
+{"form":"casual","text":"I really want a drink and can't think what got me through last time"},
+{"form":"question","text":"what has worked for me against urges?"},
+{"form":"indirect","text":"the itch is back and I need my proven tricks"},
+{"form":"short","text":"craving, ideas please"},
+{"form":"direct","text":"list my best ways of beating temptation"},
+{"form":"casual","text":"trying to remember which distraction did the job before"},
+{"form":"indirect","text":"give me something to do instead of pouring one, from my own track record"}
+]},
+"helped": {
+"plain": "Saves something that helped you against a craving, with stars.",
+"full": "Saves something that helped you against a craving, with stars. Use when a trick just worked to stop you drinking. Not for listing what helped before.",
+"asks": [
+{"form":"direct","text":"save that a walk helped, four stars"},
+{"form":"casual","text":"calling my brother totally took the edge off"},
+{"form":"question","text":"can you note that a hot shower worked?"},
+{"form":"indirect","text":"I did twenty push-ups and the wanting just melted away"},
+{"form":"short","text":"gum did it"},
+{"form":"direct","text":"record brushing my teeth as a five star craving fix"},
+{"form":"casual","text":"cooking something spicy got me past the urge tonight"},
+{"form":"indirect","text":"that puzzle app kept my hands off the bottle, three out of five"}
+]},
+"ride_it_out": {
+"plain": "Starts a countdown to wait until a craving passes.",
+"full": "Starts a countdown to wait until a craving passes. Use when you want a drink right now and need to sit it out. Not for preparing a message to your supporter.",
+"asks": [
+{"form":"direct","text":"ride it out for ten minutes"},
+{"form":"casual","text":"I want a beer so badly, I just need to hold on"},
+{"form":"question","text":"can you start a timer while this urge passes?"},
+{"form":"indirect","text":"the wine in the fridge is calling and I need to stall"},
+{"form":"short","text":"countdown, fifteen minutes"},
+{"form":"direct","text":"begin a waiting timer for my craving"},
+{"form":"casual","text":"I'm about to cave, keep me busy until it fades"},
+{"form":"indirect","text":"help me sit tight for a bit before I do something I'll regret"}
+]},
+"tell_buddy": {
+"plain": "Prepares a message to your supporter about how you feel, without sending it.",
+"full": "Prepares a message to your supporter about how you feel, without sending it. Use when you want to tell the person backing you that you are proud, shaky or slipped. Not for starting a wait timer.",
+"asks": [
+{"form":"direct","text":"tell my buddy I'm feeling shaky"},
+{"form":"casual","text":"I slipped last night and I think my sponsor should hear it"},
+{"form":"question","text":"can you draft a proud note to the person who supports me?"},
+{"form":"indirect","text":"I shouldn't be alone with this, help me word something to Jess"},
+{"form":"short","text":"message my supporter"},
+{"form":"direct","text":"write up a text saying I made it through the weekend"},
+{"form":"casual","text":"feeling wobbly and want my person to know"},
+{"form":"indirect","text":"I need the words to admit to my friend that I drank"}
+]},
+"excuse": {
+"plain": "Suggests a polite way to turn down a drink.",
+"full": "Suggests a polite way to turn down a drink. Use when someone will offer you alcohol and you need something to say. Not for setting a drink limit for an event.",
+"asks": [
+{"form":"direct","text":"give me a polite no for the office party"},
+{"form":"casual","text":"my uncle keeps topping up glasses and I don't know what to tell him"},
+{"form":"question","text":"how do I say no to a round without being awkward?"},
+{"form":"indirect","text":"the boss is going to push champagne on me at the toast, I need a line"},
+{"form":"short","text":"excuse for tonight?"},
+{"form":"direct","text":"suggest how to refuse a drink at a wedding"},
+{"form":"casual","text":"first date tomorrow and I'm stuck on how to explain I'm not drinking"},
+{"form":"indirect","text":"the lads will ask why my hands are empty, what do I say"}
+]},
+"month_units": {
+"plain": "Counts the units of alcohol you drank in a month.",
+"full": "Counts the units of alcohol you drank in a month. Use when you want to know how much you drank over a month. Not for showing your run of days without alcohol.",
+"asks": [
+{"form":"direct","text":"count my units in a month, May"},
+{"form":"casual","text":"I wonder how much I actually put away in December"},
+{"form":"question","text":"how many units did I drink this month?"},
+{"form":"indirect","text":"the doctor wants a figure for my intake in April"},
+{"form":"short","text":"June's alcohol total?"},
+{"form":"direct","text":"add up all the booze from March in units"},
+{"form":"casual","text":"curious if October was heavier than I thought"},
+{"form":"indirect","text":"give me the damage for last month"}
+]},
+"plan_party": {
+"plain": "Saves the most drinks you allow yourself at an event.",
+"full": "Saves the most drinks you allow yourself at an event. Use when you set a limit before a party or night out. Not for suggesting how to say no.",
+"asks": [
+{"form":"direct","text":"plan for a party on Saturday, two drinks maximum"},
+{"form":"casual","text":"going to Kim's birthday and I'm capping myself at three"},
+{"form":"question","text":"can you set a limit of one for the work dinner Friday?"},
+{"form":"indirect","text":"before the stag do I want to promise myself no more than four"},
+{"form":"short","text":"wedding limit, two"},
+{"form":"direct","text":"save a ceiling of zero for the christening on the eighth"},
+{"form":"casual","text":"New Year's Eve is coming and five is my absolute max"},
+{"form":"indirect","text":"hold me to a couple at the barbecue next Sunday"}
+]},
+"sober_twin": {
+"plain": "Shows what your week would look like if you had not had a drink.",
+"full": "Shows what your week would look like if you had not had a drink. Use when you wonder how a week would have gone without alcohol. Not for estimating money saved since a date.",
+"asks": [
+{"form":"direct","text":"show my sober twin for last week"},
+{"form":"casual","text":"I wonder how this week would have looked if I'd stayed off it"},
+{"form":"question","text":"what would my week be like without those drinks?"},
+{"form":"indirect","text":"let me meet the version of me who said no every night since Monday"},
+{"form":"short","text":"week without booze?"},
+{"form":"direct","text":"compare the week of June third with an alcohol-free version of it"},
+{"form":"casual","text":"curious what I missed out on by drinking those seven days"},
+{"form":"indirect","text":"paint me the parallel week where the corkscrew never came out"}
+]}
+}
+}

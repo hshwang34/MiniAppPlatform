@@ -1,0 +1,512 @@
+{
+ "types": {
+  "sighting": {
+   "find": {
+    "does": "Shows the sea creatures and other life you found, with place, day, number and whether submerged.",
+    "when": "For when you wonder whether, where or when you came across an animal before, or what turned up on a walk.",
+    "not_for": "Not for named animals living in a pool, or counting species.",
+    "tags": [
+     "have we found",
+     "seen before",
+     "past finds",
+     "when was that",
+     "where found",
+     "animals spotted",
+     "beach discoveries",
+     "how many",
+     "under water"
+    ]
+   },
+   "add": {
+    "does": "Saves a new find with what it is, where, when, how many and if under water.",
+    "when": "For when you have just come across a creature or other life at the shore and want it recorded.",
+    "not_for": "Not for introducing a named pool resident, or sea glass and other lifeless things.",
+    "tags": [
+     "I found",
+     "spotted",
+     "new find",
+     "crab under stone",
+     "starfish",
+     "anemone",
+     "sea creature",
+     "on the rocks",
+     "log sighting",
+     "saw some"
+    ]
+   },
+   "change": {
+    "does": "Corrects what, where, when, how many or under water for a saved find.",
+    "when": "For when an animal was identified wrongly, the count was off or a detail of a find is missing.",
+    "not_for": "Not for recording a fresh find, or a hermit crab changing shells.",
+    "tags": [
+     "fix find",
+     "was actually",
+     "wrong animal",
+     "correct count",
+     "wrong beach",
+     "misidentified",
+     "update sighting",
+     "not under water",
+     "edit discovery"
+    ]
+   },
+   "delete": {
+    "does": "Removes a find from your record.",
+    "when": "For when a find was entered by mistake, saved twice or turned out to be nothing.",
+    "not_for": "Not for removing a pool resident or a whole walk.",
+    "tags": [
+     "delete find",
+     "remove sighting",
+     "logged twice",
+     "was a mistake",
+     "just seaweed",
+     "erase entry",
+     "duplicate",
+     "undo that find"
+    ]
+   }
+  },
+  "pool": {
+   "find": {
+    "does": "Shows your known rock pools with beach, size, depth and the way there.",
+    "when": "For when you want to remember which pools you know, how to reach one or how big and deep it is.",
+    "not_for": "Not for the animals living in it, or its life over time.",
+    "tags": [
+     "which pools",
+     "how to get",
+     "way there",
+     "pool on beach",
+     "how deep",
+     "how big",
+     "favourite pool",
+     "known pools",
+     "directions"
+    ]
+   },
+   "add": {
+    "does": "Saves a new rock pool with its beach, size, depth and the way to it.",
+    "when": "For when you have discovered a pool that you want to remember and return to.",
+    "not_for": "Not for noting a visit to check a known pool, or a single animal.",
+    "tags": [
+     "new pool",
+     "found a pool",
+     "remember this spot",
+     "rock pool",
+     "puddle size",
+     "bathtub size",
+     "depth",
+     "how to reach",
+     "save pool"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a pool's size, depth, beach or directions.",
+    "when": "For when a pool was measured again, the path to it changed or a detail was noted wrongly.",
+    "not_for": "Not for renaming it everywhere, or saving a visit or temperature.",
+    "tags": [
+     "update pool",
+     "deeper now",
+     "new way there",
+     "fix size",
+     "wrong beach",
+     "correct depth",
+     "path changed",
+     "edit directions",
+     "storm reshaped it"
+    ]
+   },
+   "delete": {
+    "does": "Removes a rock pool from your list of known pools.",
+    "when": "For when a pool has gone, filled with sand, was listed twice or is no longer worth remembering.",
+    "not_for": "Not for marking a beach closed for a while.",
+    "tags": [
+     "delete pool",
+     "remove pool",
+     "filled with sand",
+     "pool is gone",
+     "listed twice",
+     "forget this one",
+     "washed away",
+     "drop from list"
+    ]
+   }
+  },
+  "tide_walk": {
+   "find": {
+    "does": "Shows your walks at low tide with day, beach, low water time and company.",
+    "when": "For when you wonder when you last went out, which beach you visited or who came with you.",
+    "not_for": "Not for future tide times, or the animals found.",
+    "tags": [
+     "past walks",
+     "last walk",
+     "when did we",
+     "which beach",
+     "who came",
+     "walk history",
+     "previous outing",
+     "low tide trips"
+    ]
+   },
+   "add": {
+    "does": "Saves a new low tide walk with its day, beach, low water time and companions.",
+    "when": "For when you have been out, or are setting off, along the shore at low water and want it logged.",
+    "not_for": "Not for looking up tide times, or recording one animal.",
+    "tags": [
+     "went walking",
+     "beach walk",
+     "new outing",
+     "log walk",
+     "low tide trip",
+     "walked the shore",
+     "with the family",
+     "today's walk"
+    ]
+   },
+   "change": {
+    "does": "Corrects the day, beach, low water time or company of a saved walk.",
+    "when": "For when a walk was noted with the wrong beach or time, or someone who came is missing.",
+    "not_for": "Not for logging another walk, or fixing a find made on it.",
+    "tags": [
+     "fix walk",
+     "wrong beach",
+     "add companion",
+     "correct time",
+     "wrong day",
+     "edit outing",
+     "who joined",
+     "update walk"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved low tide walk.",
+    "when": "For when a walk was entered twice, never happened or you no longer want it kept.",
+    "not_for": "Not for removing finds or a pool.",
+    "tags": [
+     "delete walk",
+     "remove outing",
+     "entered twice",
+     "did not go",
+     "cancelled walk",
+     "erase trip",
+     "wrong entry",
+     "duplicate walk"
+    ]
+   }
+  },
+  "resident": {
+   "find": {
+    "does": "Shows the named animals that live in your pools and how to recognise them.",
+    "when": "For when you wonder who lives in a pool, how to tell an individual apart or where a familiar animal stays.",
+    "not_for": "Not for general finds, or guessing what species a stranger is.",
+    "tags": [
+     "who lives there",
+     "pool resident",
+     "our crab",
+     "familiar animal",
+     "how to recognise",
+     "its markings",
+     "pet anemone",
+     "which pool",
+     "named creatures"
+    ]
+   },
+   "add": {
+    "does": "Saves a named animal living in a pool, with its kind, pool and marks.",
+    "when": "For when you give a creature a name, or recognise an individual you expect to meet again in the same pool.",
+    "not_for": "Not for a one off find, or a creature you cannot identify.",
+    "tags": [
+     "named it",
+     "new resident",
+     "meet our crab",
+     "lives in pool",
+     "gave a name",
+     "regular there",
+     "distinctive marks",
+     "adopt creature",
+     "new friend"
+    ]
+   },
+   "change": {
+    "does": "Updates a resident's name, kind, pool or recognising marks.",
+    "when": "For when a familiar animal has moved to another pool, looks different or was described wrongly.",
+    "not_for": "Not for a hermit crab's shell swap, or renaming a pool.",
+    "tags": [
+     "moved pools",
+     "new mark",
+     "lost a claw",
+     "rename creature",
+     "fix resident",
+     "looks different",
+     "wrong kind",
+     "update description"
+    ]
+   },
+   "delete": {
+    "does": "Removes a named animal from the residents of your pools.",
+    "when": "For when a familiar creature has vanished or died, or was added by mistake.",
+    "not_for": "Not for saving that you returned a stranded animal to the sea.",
+    "tags": [
+     "remove resident",
+     "gone missing",
+     "has died",
+     "no longer there",
+     "delete creature",
+     "never came back",
+     "added by mistake",
+     "eaten by gull"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "low_tide": {
+   "does": "Gives the times of low water at a beach on a given day.",
+   "when": "For when you are planning a visit and wonder when the sea will be furthest out.",
+   "not_for": "Not for picking the best days of a month, or when to leave.",
+   "tags": [
+    "low water time",
+    "when is low",
+    "tide table",
+    "tide today",
+    "tide tomorrow",
+    "sea goes out",
+    "what time",
+    "plan visit"
+   ]
+  },
+  "best_tides": {
+   "does": "Lists the days of a month when the water is lowest during daylight.",
+   "when": "For when you want to plan ahead and choose good dates for exploring further out.",
+   "not_for": "Not for the low water time on one chosen day.",
+   "tags": [
+    "best days",
+    "lowest tides",
+    "this month",
+    "next month",
+    "when to visit",
+    "spring tide",
+    "daylight low",
+    "pick a date",
+    "plan ahead"
+   ]
+  },
+  "turn_back": {
+   "does": "Says when you must leave a beach before rising water cuts off your way.",
+   "when": "For when you are out on the shore and worried about the tide coming in, or want to know how long you can stay.",
+   "not_for": "Not for low water times, or marking a beach closed.",
+   "tags": [
+    "turn back",
+    "head home",
+    "tide coming in",
+    "cut off",
+    "how long stay",
+    "safety",
+    "leave by",
+    "water rising",
+    "getting trapped"
+   ]
+  },
+  "which_creature": {
+   "does": "Suggests what a sea animal might be from how it looks and its size.",
+   "when": "For when you have met something you cannot name and want help working out what it is.",
+   "not_for": "Not for saving the find, or recalling named residents.",
+   "tags": [
+    "what is this",
+    "identify animal",
+    "what creature",
+    "looks like",
+    "strange thing",
+    "help identify",
+    "species guess",
+    "small and spiky",
+    "what could be"
+   ]
+  },
+  "check_pool": {
+   "does": "Saves that you looked into a pool and how much life was in it.",
+   "when": "For when you have just peered into a known pool and want to note whether it was busy or bare.",
+   "not_for": "Not for one particular animal, its temperature or a new pool.",
+   "tags": [
+    "checked the pool",
+    "looked in",
+    "lots of life",
+    "quiet today",
+    "count of life",
+    "pool visit",
+    "how busy",
+    "nearly empty"
+   ]
+  },
+  "pool_history": {
+   "does": "Shows how a pool has changed over time.",
+   "when": "For when you wonder whether a pool has more or less life than before, or how it has been doing.",
+   "not_for": "Not for saving today's check, or for its size and directions.",
+   "tags": [
+    "pool over time",
+    "changes",
+    "getting worse",
+    "recovering",
+    "compare visits",
+    "trend",
+    "more life lately",
+    "pool record",
+    "how it's doing"
+   ]
+  },
+  "species_so_far": {
+   "does": "Counts the different species you have found so far, optionally at one beach.",
+   "when": "For when you wonder how many kinds of creature you have met, or which beach has shown you most variety.",
+   "not_for": "Not for listing every find, or identifying an animal.",
+   "tags": [
+    "how many species",
+    "different kinds",
+    "total so far",
+    "variety",
+    "species count",
+    "our tally",
+    "collection",
+    "biodiversity"
+   ]
+  },
+  "pool_warmth": {
+   "does": "Saves the water temperature of a rock pool in degrees Celsius.",
+   "when": "For when you have measured or felt how warm or cold a pool is and want the number kept.",
+   "not_for": "Not for how much life was in it, or its depth.",
+   "tags": [
+    "water temperature",
+    "degrees",
+    "thermometer",
+    "warm pool",
+    "cold water",
+    "celsius",
+    "measured heat",
+    "took temperature"
+   ]
+  },
+  "beach_rubbish": {
+   "does": "Saves how many bags of rubbish you carried off a beach and the oddest item.",
+   "when": "For when you have picked up litter or done a beach clean and want to record the haul.",
+   "not_for": "Not for keepsakes the sea brought, or rescued animals.",
+   "tags": [
+    "rubbish",
+    "litter",
+    "beach clean",
+    "bags collected",
+    "picked up trash",
+    "plastic",
+    "cleaned up",
+    "weirdest thing",
+    "carried off"
+   ]
+  },
+  "rename_pool": {
+   "does": "Gives a pool a new name across all its finds, checks and residents.",
+   "when": "For when you want to call a pool something else and have old records follow along.",
+   "not_for": "Not for correcting its size or directions, or renaming an animal.",
+   "tags": [
+    "rename pool",
+    "new name",
+    "call it",
+    "change pool's name",
+    "nickname",
+    "better name",
+    "misspelled name",
+    "from now on"
+   ]
+  },
+  "beach_closed": {
+   "does": "Marks a beach as closed until a date, with the reason.",
+   "when": "For when a beach is off limits for a while, such as during bird nesting, pollution or works.",
+   "not_for": "Not for when the tide forces you to leave, or deleting pools.",
+   "tags": [
+    "beach closed",
+    "no access",
+    "off limits",
+    "nesting birds",
+    "fenced off",
+    "cannot visit",
+    "until when",
+    "warning sign",
+    "polluted"
+   ]
+  },
+  "carried_back": {
+   "does": "Saves that you put a stranded animal back into the water.",
+   "when": "For when you have rescued a creature left high and dry and returned it to the sea or a pool.",
+   "not_for": "Not for an ordinary find, or litter you carried away.",
+   "tags": [
+    "rescued",
+    "put back",
+    "stranded",
+    "returned to sea",
+    "saved a starfish",
+    "jellyfish",
+    "washed ashore alive",
+    "helped it",
+    "back in water"
+   ]
+  },
+  "shell_move": {
+   "does": "Saves that a hermit crab you know has moved into a different shell.",
+   "when": "For when you notice a familiar hermit crab wearing a new home.",
+   "not_for": "Not for adding a new resident, or other changes to their markings.",
+   "tags": [
+    "hermit crab",
+    "new shell",
+    "changed shell",
+    "moved house",
+    "swapped home",
+    "bigger shell",
+    "different shell",
+    "outgrew it"
+   ]
+  },
+  "crab_race": {
+   "does": "Saves which crab won a race, how many ran and where.",
+   "when": "For when you have held a friendly crab race and want the winner remembered before they all go back.",
+   "not_for": "Not for counting crabs found, or naming a resident.",
+   "tags": [
+    "crab race",
+    "who won",
+    "winner",
+    "racing crabs",
+    "contest",
+    "runners",
+    "first place",
+    "champion"
+   ]
+  },
+  "washed_up": {
+   "does": "Saves a lifeless treasure the sea brought in, such as sea glass or a bottled letter.",
+   "when": "For when you have picked up an interesting object on the shore that was never alive.",
+   "not_for": "Not for animals or plants, or rubbish carried off in bags.",
+   "tags": [
+    "washed up",
+    "sea glass",
+    "message in bottle",
+    "treasure",
+    "beachcombing",
+    "driftwood find",
+    "old coin",
+    "sea brought",
+    "keepsake"
+   ]
+  },
+  "stung": {
+   "does": "Saves that something stung or hurt you, what did it, where on your body and when.",
+   "when": "For when you have been stung, pinched or pricked at the shore and want it noted.",
+   "not_for": "Not for recording the animal as a find, or giving medical advice.",
+   "tags": [
+    "got stung",
+    "ouch",
+    "jellyfish sting",
+    "pinched me",
+    "hurts",
+    "urchin spine",
+    "on my foot",
+    "weever fish",
+    "injury"
+   ]
+  }
+ }
+}

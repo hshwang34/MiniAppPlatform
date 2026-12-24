@@ -1,0 +1,501 @@
+{
+ "types": {
+  "puzzle": {
+   "find": {
+    "does": "Looks up your jigsaws with size, picture, state and where they were bought.",
+    "when": "For when you wonder whether you own one already, which are finished, or what is on the table.",
+    "not_for": "Not for choosing what to do next for you, or past working sessions.",
+    "tags": [
+     "my puzzles",
+     "jigsaw",
+     "do I own",
+     "collection",
+     "which finished",
+     "on table",
+     "piece count",
+     "look up",
+     "bought where"
+    ]
+   },
+   "add": {
+    "does": "Saves a new jigsaw with its size, picture and where you bought it.",
+    "when": "For when you have bought or been given a puzzle, or are cataloguing your boxes.",
+    "not_for": "Not for laying a puzzle out to begin, or recording a swap.",
+    "tags": [
+     "new puzzle",
+     "bought jigsaw",
+     "gift",
+     "got a box",
+     "add",
+     "collection",
+     "second hand",
+     "picked up",
+     "catalogue"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved jigsaw's name, size, picture, state or shop.",
+    "when": "For when details were wrong, or a puzzle's status needs correcting by hand.",
+    "not_for": "Not for marking the final piece placed, packing it away or gluing it.",
+    "tags": [
+     "correct puzzle",
+     "edit details",
+     "wrong piece count",
+     "rename",
+     "update state",
+     "given away",
+     "change",
+     "fix entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a jigsaw from your collection.",
+    "when": "For when a box was thrown out or saved by mistake and should not be listed at all.",
+    "not_for": "Not for packing away an unfinished one, or recording a swap with someone.",
+    "tags": [
+     "remove puzzle",
+     "delete",
+     "threw out",
+     "binned box",
+     "duplicate",
+     "wrong entry",
+     "erase",
+     "get rid"
+    ]
+   }
+  },
+  "sitting": {
+   "find": {
+    "does": "Looks up past working sessions with time spent, pieces placed and companions.",
+    "when": "For when you wonder when you last worked on a jigsaw, for how long, or who helped.",
+    "not_for": "Not for estimating speed or finish date, or the lifetime total.",
+    "tags": [
+     "sessions",
+     "last time",
+     "time spent",
+     "who helped",
+     "progress history",
+     "how long",
+     "look up",
+     "worked on"
+    ]
+   },
+   "add": {
+    "does": "Saves a session of puzzling with minutes, pieces placed and who joined.",
+    "when": "For when you have just spent some time working on a jigsaw.",
+    "not_for": "Not for finishing the border, placing the final piece or a face down attempt.",
+    "tags": [
+     "puzzled today",
+     "worked on",
+     "placed pieces",
+     "spent time",
+     "log session",
+     "progress",
+     "together with",
+     "add",
+     "evening puzzling"
+    ]
+   },
+   "change": {
+    "does": "Changes the time, pieces placed, companions or day of a saved session.",
+    "when": "For when a session was noted with wrong numbers or a helper was forgotten.",
+    "not_for": "Not for logging a new session, or pieces a pet undid.",
+    "tags": [
+     "fix session",
+     "wrong minutes",
+     "wrong count",
+     "correct",
+     "forgot helper",
+     "update",
+     "edit log",
+     "adjust progress"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved puzzling session.",
+    "when": "For when a session was logged twice, by mistake or for the wrong jigsaw.",
+    "not_for": "Not for work ruined by a pet, or deleting the puzzle itself.",
+    "tags": [
+     "remove session",
+     "delete log",
+     "duplicate",
+     "logged wrong",
+     "erase sitting",
+     "undo entry",
+     "mistake",
+     "strike"
+    ]
+   }
+  },
+  "trade": {
+   "find": {
+    "does": "Looks up swaps showing which jigsaws you gave or got, with whom and when.",
+    "when": "For when you wonder who has one of your boxes or where a puzzle came from.",
+    "not_for": "Not for finding puzzles in your collection by state or shop.",
+    "tags": [
+     "swaps",
+     "traded",
+     "who has",
+     "lent to",
+     "got from",
+     "exchange history",
+     "look up",
+     "gave away"
+    ]
+   },
+   "add": {
+    "does": "Saves that you gave or got a jigsaw in a swap with someone.",
+    "when": "For when you have just handed a box to someone or received one from them.",
+    "not_for": "Not for a puzzle bought in a shop, or gluing one to keep.",
+    "tags": [
+     "swapped",
+     "traded",
+     "gave to",
+     "got from",
+     "exchange",
+     "handed over",
+     "borrowed",
+     "lent",
+     "add"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved swap's puzzle, person, direction or day.",
+    "when": "For when a swap was noted with the wrong person or the wrong way round.",
+    "not_for": "Not for recording another swap that just happened.",
+    "tags": [
+     "fix trade",
+     "wrong person",
+     "other way",
+     "correct swap",
+     "update",
+     "edit",
+     "wrong date",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved swap.",
+    "when": "For when a planned exchange fell through or was recorded by mistake.",
+    "not_for": "Not for giving a puzzle back, or removing it from your collection.",
+    "tags": [
+     "cancel swap",
+     "fell through",
+     "remove trade",
+     "delete",
+     "duplicate",
+     "never happened",
+     "erase exchange",
+     "wrong entry"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "start_puzzle": {
+   "does": "Lays a new puzzle on the table and starts counting the days.",
+   "when": "For when you have opened a box and begin working on it.",
+   "not_for": "Not for adding a purchase to the collection, or logging time already spent.",
+   "tags": [
+    "start",
+    "begin",
+    "opened box",
+    "on the table",
+    "new project",
+    "lay out",
+    "kick off",
+    "starting today"
+   ]
+  },
+  "last_piece": {
+   "does": "Marks a jigsaw as finished and saves who placed the final piece.",
+   "when": "For when the picture is complete at last.",
+   "not_for": "Not for finishing only the border, or gluing and framing it.",
+   "tags": [
+    "finished",
+    "completed",
+    "last piece",
+    "done",
+    "final piece",
+    "who finished",
+    "all placed",
+    "we did it"
+   ]
+  },
+  "edge_done": {
+   "does": "Saves that the border of a jigsaw is complete and how long it took.",
+   "when": "For when all the outer pieces are joined and the frame is closed.",
+   "not_for": "Not for completing the whole picture, or an ordinary session.",
+   "tags": [
+    "border done",
+    "edge finished",
+    "frame complete",
+    "outside pieces",
+    "edges",
+    "outline",
+    "corners",
+    "border"
+   ]
+  },
+  "pieces_left": {
+   "does": "Estimates how many pieces still need to be placed.",
+   "when": "For when you wonder how much of a jigsaw remains.",
+   "not_for": "Not for estimating the finishing day, or noting a lost piece.",
+   "tags": [
+    "pieces left",
+    "remaining",
+    "how many more",
+    "still to go",
+    "progress",
+    "how far",
+    "percent done",
+    "unplaced"
+   ]
+  },
+  "pace": {
+   "does": "Works out how many pieces per hour you place on a jigsaw.",
+   "when": "For when you wonder how fast you are going or whether you have sped up.",
+   "not_for": "Not for predicting the finish date, or counting all pieces ever placed.",
+   "tags": [
+    "speed",
+    "pace",
+    "pieces per hour",
+    "how fast",
+    "rate",
+    "slow going",
+    "efficiency",
+    "performance"
+   ]
+  },
+  "finished_when": {
+   "does": "Predicts the day you will finish a puzzle at your current rate.",
+   "when": "For when you wonder when it will be done or whether you will make a deadline.",
+   "not_for": "Not for how many pieces remain, or marking it complete.",
+   "tags": [
+    "when done",
+    "finish date",
+    "estimate",
+    "forecast",
+    "deadline",
+    "ready by",
+    "at this rate",
+    "how many days"
+   ]
+  },
+  "missing_piece": {
+   "does": "Saves that a piece is gone, how it looks and where the hole is.",
+   "when": "For when you reach the end or search everywhere and one piece is not there.",
+   "not_for": "Not for a piece that has turned up, or one someone deliberately pocketed.",
+   "tags": [
+    "missing piece",
+    "lost piece",
+    "gap",
+    "hole",
+    "incomplete",
+    "cannot find",
+    "gone",
+    "not in box"
+   ]
+  },
+  "piece_found": {
+   "does": "Saves that a missing piece has turned up and where it was.",
+   "when": "For when a lost piece reappears under furniture, in a cushion or elsewhere.",
+   "not_for": "Not for reporting a piece as gone, or placing the very last one.",
+   "tags": [
+    "found it",
+    "piece turned up",
+    "under sofa",
+    "recovered",
+    "reappeared",
+    "in the carpet",
+    "located",
+    "no longer missing"
+   ]
+  },
+  "fits_table": {
+   "does": "Works out whether a finished puzzle of given dimensions fits your table.",
+   "when": "For when you are considering a large jigsaw and worry about room.",
+   "not_for": "Not for suggesting piles for sorting, or choosing by picture.",
+   "tags": [
+    "fit table",
+    "enough room",
+    "too big",
+    "dimensions",
+    "width",
+    "height",
+    "space",
+    "measure",
+    "centimetres"
+   ]
+  },
+  "sorting_plan": {
+   "does": "Suggests which piles to sort the pieces into before you begin.",
+   "when": "For when a box is just opened and the heap of pieces looks overwhelming.",
+   "not_for": "Not for choosing which puzzle to do, or naming piece shapes.",
+   "tags": [
+    "sort pieces",
+    "sorting",
+    "piles",
+    "trays",
+    "strategy",
+    "how to begin",
+    "organize",
+    "group colours",
+    "approach"
+   ]
+  },
+  "roll_up": {
+   "does": "Packs an unfinished puzzle away in the roll mat, with the reason and until when.",
+   "when": "For when the table is needed, visitors are coming, or you want a break.",
+   "not_for": "Not for a completed puzzle being glued, or giving one away.",
+   "tags": [
+    "roll up",
+    "put away",
+    "pause",
+    "need the table",
+    "store",
+    "mat",
+    "guests coming",
+    "set aside",
+    "later"
+   ]
+  },
+  "hardest_part": {
+   "does": "Saves which part of a jigsaw is giving you the most trouble.",
+   "when": "For when you are stuck or frustrated with a section such as sky or water.",
+   "not_for": "Not for recording a lost piece, or a face down attempt.",
+   "tags": [
+    "hardest part",
+    "stuck",
+    "difficult",
+    "frustrating",
+    "sky",
+    "water",
+    "same colour",
+    "struggling",
+    "impossible section"
+   ]
+  },
+  "glued": {
+   "does": "Marks a puzzle as glued and framed, saves where it hangs, and withdraws it from trades.",
+   "when": "For when you decide to keep a finished picture and put it on the wall.",
+   "not_for": "Not for placing the final piece, or swapping it away.",
+   "tags": [
+    "glued",
+    "framed",
+    "hung up",
+    "on the wall",
+    "keep forever",
+    "puzzle glue",
+    "display",
+    "not for trade"
+   ]
+  },
+  "next_puzzle": {
+   "does": "Picks one of your unstarted puzzles by size and picture.",
+   "when": "For when you finished one and cannot decide which box to open.",
+   "not_for": "Not for searching your whole collection, or starting a chosen one.",
+   "tags": [
+    "what next",
+    "choose puzzle",
+    "suggest",
+    "pick one",
+    "next jigsaw",
+    "recommend",
+    "unopened",
+    "small one"
+   ]
+  },
+  "lifetime_pieces": {
+   "does": "Counts all the pieces you have ever placed.",
+   "when": "For when you are curious about your grand total over the years.",
+   "not_for": "Not for pieces remaining on one jigsaw, or your current speed.",
+   "tags": [
+    "lifetime total",
+    "all pieces",
+    "ever placed",
+    "grand total",
+    "statistics",
+    "career count",
+    "how many altogether",
+    "milestone"
+   ]
+  },
+  "pet_attack": {
+   "does": "Saves that a pet ruined some of your work, with pieces undone.",
+   "when": "For when a cat or dog jumped on the table, scattered or chewed the pieces.",
+   "not_for": "Not for pieces a person hid, or correcting a session by mistake.",
+   "tags": [
+    "cat",
+    "dog",
+    "pet",
+    "knocked off",
+    "ruined",
+    "scattered pieces",
+    "chewed",
+    "jumped on table",
+    "undone"
+   ]
+  },
+  "face_down": {
+   "does": "Saves an attempt at doing a puzzle with the picture side down.",
+   "when": "For when you tried the extra hard way on the blank side, and succeeded or quit.",
+   "not_for": "Not for an ordinary session, or noting a tricky section.",
+   "tags": [
+    "face down",
+    "upside down",
+    "blank side",
+    "no picture",
+    "hard mode",
+    "challenge",
+    "gave up",
+    "attempt"
+   ]
+  },
+  "pocket_thief": {
+   "does": "Saves who secretly hid a piece so they could finish the puzzle.",
+   "when": "For when someone is caught holding back a piece to place it last.",
+   "not_for": "Not for a truly lost piece, or recording who finished.",
+   "tags": [
+    "hid a piece",
+    "pocket",
+    "stole piece",
+    "cheater",
+    "caught",
+    "sneaky",
+    "kept back",
+    "culprit"
+   ]
+  },
+  "weigh_box": {
+   "does": "Estimates from weight how many pieces a second-hand box contains.",
+   "when": "For when you got a used jigsaw and suspect some are missing before starting.",
+   "not_for": "Not for estimating pieces still to place, or reporting a known gap.",
+   "tags": [
+    "weigh box",
+    "grams",
+    "kitchen scale",
+    "second hand",
+    "used puzzle",
+    "all there",
+    "count by weight",
+    "thrift find"
+   ]
+  },
+  "shape_name": {
+   "does": "Saves a shared nickname for a piece shape, so everyone at the table understands.",
+   "when": "For when you keep describing the same knobbed form to your helpers.",
+   "not_for": "Not for naming a puzzle, or planning how to sort.",
+   "tags": [
+    "shape name",
+    "nickname",
+    "call it",
+    "piece shape",
+    "knobs",
+    "little man",
+    "table slang",
+    "naming"
+   ]
+  }
+ }
+}

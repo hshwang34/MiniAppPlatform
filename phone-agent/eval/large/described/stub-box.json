@@ -1,0 +1,502 @@
+{
+  "types": {
+    "show": {
+      "find": {
+        "does": "Looks up stage shows you have seen, with date, theatre, stars and company.",
+        "when": "For when you wonder whether you have seen a production, when, where, with whom or how good it was.",
+        "not_for": "Not for ticket and seat details, or films and podcasts.",
+        "tags": [
+          "have I seen",
+          "plays seen",
+          "musicals",
+          "opera",
+          "ballet",
+          "my rating",
+          "who with",
+          "theatre history",
+          "when did we"
+        ]
+      },
+      "add": {
+        "does": "Saves a play, musical, opera, dance, comedy or circus show you have seen.",
+        "when": "For when you have just been to a live performance and want to remember it and rate it.",
+        "not_for": "Not for buying a ticket beforehand, or cinema films.",
+        "tags": [
+          "saw a play",
+          "went to musical",
+          "opera night",
+          "ballet",
+          "standup comedy",
+          "circus",
+          "rate show",
+          "great performance",
+          "been to"
+        ]
+      },
+      "change": {
+        "does": "Updates a show you have seen, such as its stars, date, theatre or company.",
+        "when": "For when you want to rerate a performance or fix or complete its entry.",
+        "not_for": "Not for changing ticket details.",
+        "tags": [
+          "change rating",
+          "rerate",
+          "fix show",
+          "wrong date",
+          "add who came",
+          "edit entry",
+          "correct theatre",
+          "more stars"
+        ]
+      },
+      "delete": {
+        "does": "Removes a show from the list of performances you have seen.",
+        "when": "For when a performance was logged by mistake, twice, or you did not go after all.",
+        "not_for": "Not for deleting a ticket.",
+        "tags": [
+          "delete show",
+          "remove performance",
+          "logged twice",
+          "didn't go",
+          "by mistake",
+          "erase entry",
+          "wrong show",
+          "undo"
+        ]
+      }
+    },
+    "ticket": {
+      "find": {
+        "does": "Looks up your theatre tickets, with seat, price, theatre, date and start time.",
+        "when": "For when you need your seat or curtain time, or wonder what you paid or what is booked.",
+        "not_for": "Not for season totals, or cinema tickets.",
+        "tags": [
+          "my ticket",
+          "seat number",
+          "what time",
+          "curtain time",
+          "ticket price",
+          "booked shows",
+          "upcoming",
+          "what I paid",
+          "which row"
+        ]
+      },
+      "add": {
+        "does": "Saves a ticket for a stage show, with seat, price, theatre and start time.",
+        "when": "For when you have just booked, bought or been given tickets for a live performance.",
+        "not_for": "Not for rating a show already seen, or cinema tickets.",
+        "tags": [
+          "booked tickets",
+          "bought tickets",
+          "got seats",
+          "new booking",
+          "going to see",
+          "row and seat",
+          "starts at",
+          "paid for"
+        ]
+      },
+      "change": {
+        "does": "Updates a theatre ticket, such as its seat, date, price or start time.",
+        "when": "For when a booking was moved or upgraded, or saved with a mistake.",
+        "not_for": "Not for changing your rating of a show.",
+        "tags": [
+          "changed seats",
+          "new date",
+          "rescheduled",
+          "upgraded",
+          "different time",
+          "fix ticket",
+          "wrong price",
+          "edit booking"
+        ]
+      },
+      "delete": {
+        "does": "Removes a theatre ticket.",
+        "when": "For when a booking was cancelled, refunded or passed on, or saved by mistake.",
+        "not_for": "Not for deleting a show you saw.",
+        "tags": [
+          "delete ticket",
+          "cancelled booking",
+          "refunded",
+          "show cancelled",
+          "not going",
+          "gave ticket away",
+          "duplicate",
+          "remove booking"
+        ]
+      }
+    },
+    "theatre": {
+      "find": {
+        "does": "Looks up theatres you noted, with town, legroom, best seats and bar.",
+        "when": "For when you are booking or visiting and wonder about comfort, good seats or a bar at a venue.",
+        "not_for": "Not for your best view so far, or cheap ticket tricks.",
+        "tags": [
+          "which theatre",
+          "legroom",
+          "good seats",
+          "has a bar",
+          "venue info",
+          "what town",
+          "comfort",
+          "where to sit"
+        ]
+      },
+      "add": {
+        "does": "Saves a theatre with its town, legroom, good seats and whether it has a bar.",
+        "when": "For when you visit or hear about a new venue and want to remember what it is like.",
+        "not_for": "Not for rating the view from one seat.",
+        "tags": [
+          "new theatre",
+          "new venue",
+          "add theatre",
+          "legroom",
+          "comfy",
+          "cramped",
+          "bar there",
+          "town",
+          "good rows"
+        ]
+      },
+      "change": {
+        "does": "Updates what you noted about a theatre, such as legroom, best seats or bar.",
+        "when": "For when a venue was refurbished, you learned more about it, or a detail is wrong.",
+        "not_for": "Not for changing a ticket's seat or theatre.",
+        "tags": [
+          "update theatre",
+          "legroom rating",
+          "better seats",
+          "bar closed",
+          "refurbished",
+          "fix venue",
+          "wrong town",
+          "edit theatre"
+        ]
+      },
+      "delete": {
+        "does": "Removes a theatre from your notes.",
+        "when": "For when a venue was added by mistake or twice, or you no longer want it.",
+        "not_for": "Not for deleting a show or ticket there.",
+        "tags": [
+          "delete theatre",
+          "remove venue",
+          "duplicate theatre",
+          "added by mistake",
+          "closed down",
+          "erase venue",
+          "wrong place",
+          "clear out"
+        ]
+      }
+    },
+    "performer": {
+      "find": {
+        "does": "Looks up stage performers you noted, with their role, show and your thoughts.",
+        "when": "For when you wonder who played a part, where you saw someone before or what you thought.",
+        "not_for": "Not for screen actors, or recording an understudy.",
+        "tags": [
+          "who played",
+          "performer",
+          "singer",
+          "dancer",
+          "seen them before",
+          "what I thought",
+          "that actor live",
+          "comedian",
+          "which role"
+        ]
+      },
+      "add": {
+        "does": "Saves a stage performer, the show and role, and what you thought of them.",
+        "when": "For when an actor, singer, dancer or comedian on stage impresses or disappoints you.",
+        "not_for": "Not for noting that a stand-in replaced someone, or screen actors.",
+        "tags": [
+          "brilliant performer",
+          "amazing voice",
+          "lead actor",
+          "dancer",
+          "note this person",
+          "loved them",
+          "comedian",
+          "saw them live"
+        ]
+      },
+      "change": {
+        "does": "Updates your thoughts, role or show saved for a stage performer.",
+        "when": "For when you saw someone again, changed your mind or need to fix their entry.",
+        "not_for": "Not for rating a show, or adding someone new.",
+        "tags": [
+          "changed my mind",
+          "saw them again",
+          "update thoughts",
+          "fix performer",
+          "correct role",
+          "edit notes",
+          "add detail",
+          "revise opinion"
+        ]
+      }
+    },
+    "mishap": {
+      "find": {
+        "does": "Looks up things that went wrong on stage, and who saved the moment.",
+        "when": "For when you want to retell a blunder, collapse or forgotten line you witnessed.",
+        "not_for": "Not for film mistakes on screen.",
+        "tags": [
+          "stage mishap",
+          "what went wrong",
+          "forgotten line",
+          "funny disaster",
+          "who saved it",
+          "blunders",
+          "that time when",
+          "accidents"
+        ]
+      },
+      "add": {
+        "does": "Saves something that went wrong during a live show and who rescued it.",
+        "when": "For when a prop breaks, a line is forgotten or something unplanned happens on stage.",
+        "not_for": "Not for noting an understudy, or screen goofs.",
+        "tags": [
+          "went wrong",
+          "forgot lines",
+          "prop broke",
+          "fell over",
+          "wardrobe fail",
+          "set collapsed",
+          "ad libbed",
+          "saved by",
+          "blooper live"
+        ]
+      },
+      "change": {
+        "does": "Corrects a saved stage mishap.",
+        "when": "For when a mishap's description, show, date or rescuer is wrong or incomplete.",
+        "not_for": "Not for recording a new incident.",
+        "tags": [
+          "edit mishap",
+          "fix story",
+          "who saved",
+          "wrong show",
+          "wrong date",
+          "add detail",
+          "correct blunder",
+          "update"
+        ]
+      },
+      "delete": {
+        "does": "Removes a saved stage mishap.",
+        "when": "For when an incident was recorded twice, by mistake, or you no longer want it.",
+        "not_for": "Not for deleting the show itself.",
+        "tags": [
+          "delete mishap",
+          "remove incident",
+          "recorded twice",
+          "by mistake",
+          "erase blunder",
+          "forget it",
+          "wrong entry",
+          "scrap"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "seat_view": {
+      "does": "Rates the view from a theatre seat and notes whether a pillar blocks it.",
+      "when": "For when you are sitting or have sat somewhere and want to remember how well you could see.",
+      "not_for": "Not for asking which seat was best, or saving a ticket.",
+      "tags": [
+        "view from seat",
+        "couldn't see",
+        "pillar",
+        "blocked view",
+        "great view",
+        "rate seat",
+        "restricted view",
+        "head in way"
+      ]
+    },
+    "best_seat": {
+      "does": "Names the seat with the best view you have had in a theatre.",
+      "when": "For when you are booking again and want to know where you saw best.",
+      "not_for": "Not for rating a seat, or general notes about a venue.",
+      "tags": [
+        "best seat",
+        "best view",
+        "where to sit",
+        "which seat again",
+        "saw best",
+        "favourite seat",
+        "book which",
+        "top spot"
+      ]
+    },
+    "leave_home": {
+      "does": "Works out when to leave home to make curtain time, allowing for the cloakroom.",
+      "when": "For when you are going to a performance and want to avoid being late.",
+      "not_for": "Not for looking up the ticket's start time.",
+      "tags": [
+        "when to leave",
+        "set off",
+        "on time",
+        "curtain up",
+        "travel time",
+        "don't be late",
+        "departure time",
+        "cloakroom"
+      ]
+    },
+    "interval_drinks": {
+      "does": "Saves what to order at the bar at the interval, without ordering anything.",
+      "when": "For when your group says what they want to drink during the break.",
+      "not_for": "Not for noting whether a theatre has a bar.",
+      "tags": [
+        "interval drinks",
+        "drink order",
+        "at the break",
+        "intermission",
+        "wine",
+        "round",
+        "what everyone wants",
+        "remember order"
+      ]
+    },
+    "what_i_wore": {
+      "does": "Saves what you wore to a show.",
+      "when": "For when you dressed up for a performance and want to remember the outfit, perhaps to avoid repeating it.",
+      "not_for": "Not for rating the show.",
+      "tags": [
+        "outfit",
+        "what I wore",
+        "dressed up",
+        "clothes",
+        "dress",
+        "suit",
+        "wore that night",
+        "costume of mine"
+      ]
+    },
+    "cheap_tip": {
+      "does": "Saves a way to get cheap seats at a theatre, such as day seats or lotteries.",
+      "when": "For when you learn a trick for discounted tickets and when it opens.",
+      "not_for": "Not for saving a bought ticket, or viewing saved tricks.",
+      "tags": [
+        "cheap seats",
+        "day seats",
+        "lottery",
+        "discount trick",
+        "rush tickets",
+        "save money",
+        "opens at",
+        "new tip"
+      ]
+    },
+    "cheap_tips": {
+      "does": "Lists your saved ways of getting cheap seats.",
+      "when": "For when you want to see a show on a budget and need to recall the tricks.",
+      "not_for": "Not for saving a new trick, or adding up spending.",
+      "tags": [
+        "cheap tickets how",
+        "discount tips",
+        "day seats",
+        "lottery",
+        "budget",
+        "bargain",
+        "list tips",
+        "save money"
+      ]
+    },
+    "understudy": {
+      "does": "Saves that a stand-in played a role that evening.",
+      "when": "For when an understudy or replacement performed instead of the usual cast member.",
+      "not_for": "Not for general thoughts on a performer, or stage accidents.",
+      "tags": [
+        "understudy",
+        "stand in",
+        "cover",
+        "replacement",
+        "was off sick",
+        "filled in",
+        "instead of",
+        "swing"
+      ]
+    },
+    "ovation": {
+      "does": "Saves how long the applause lasted and whether people stood.",
+      "when": "For when a performance ends with notable clapping, cheering or a standing audience.",
+      "not_for": "Not for your star rating, or finding the longest applause.",
+      "tags": [
+        "applause",
+        "standing ovation",
+        "clapping",
+        "curtain call",
+        "cheering",
+        "stood up",
+        "encore",
+        "minutes long"
+      ]
+    },
+    "longest_ovation": {
+      "does": "Names the show with the longest applause.",
+      "when": "For when you wonder which performance earned the biggest reception of all you attended.",
+      "not_for": "Not for recording tonight's applause.",
+      "tags": [
+        "longest applause",
+        "biggest ovation",
+        "record clapping",
+        "most cheered",
+        "which show",
+        "all time",
+        "crowd favourite",
+        "loudest reception"
+      ]
+    },
+    "programmes": {
+      "does": "Lists the shows whose printed programme you have.",
+      "when": "For when you wonder which programmes are in your keeping or whether you bought one.",
+      "not_for": "Not for noting that you just got one, or shows seen.",
+      "tags": [
+        "my programmes",
+        "programme collection",
+        "on the shelf",
+        "which booklets",
+        "do I have",
+        "playbills",
+        "kept ones",
+        "list programmes"
+      ]
+    },
+    "keep_programme": {
+      "does": "Saves that you have the printed programme of a show.",
+      "when": "For when you have bought or been handed a programme and are keeping it.",
+      "not_for": "Not for listing programmes, or saving the ticket.",
+      "tags": [
+        "got a programme",
+        "bought programme",
+        "keeping it",
+        "playbill",
+        "booklet",
+        "souvenir",
+        "add to shelf",
+        "took one home"
+      ]
+    },
+    "season_cost": {
+      "does": "Adds up what your tickets cost across a theatre season.",
+      "when": "For when you wonder how much you spent on shows over a season.",
+      "not_for": "Not for one ticket's price, or finding discounts.",
+      "tags": [
+        "season cost",
+        "total spent",
+        "how much spent",
+        "ticket spending",
+        "add up",
+        "theatre budget",
+        "this season",
+        "yearly total"
+      ]
+    }
+  }
+}

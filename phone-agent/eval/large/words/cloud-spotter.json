@@ -1,0 +1,27 @@
+{
+  "about": "For people who look up: clouds, sunsets, weather readings and your own forecasts",
+  "types": {
+    "cloud": {"alsoCalled": ["sky", "cumulus", "cirrus", "fog", "cloud cover"], "asks": {"find": ["when did I last see cirrus", "which clouds did I spot this week", "days with a completely covered sky"], "add": ["big cumulus clouds today", "half the sky is covered with stratus", "save this thundercloud"], "change": ["that was altocumulus, not cumulus", "the sky was six eighths covered", "add a note to yesterday's cloud"], "delete": ["delete that cloud", "remove the fog from this morning", "I got the kind wrong, take it out"]}},
+    "reading": {"alsoCalled": ["temperature", "air pressure", "wind", "weather values"], "asks": {"find": ["how cold was it on Sunday", "what was the pressure during the storm", "which days had strong wind"], "add": ["18 degrees and a light breeze", "save the weather now, 1012 on the barometer", "it's minus three and calm"], "change": ["it was 21 degrees, not 12", "there was no wind at all, fix that", "add the pressure to today's reading"], "delete": ["remove this morning's reading", "delete the wrong temperature", "take that weather reading out"]}},
+    "sunset": {"alsoCalled": ["evening sky", "dusk", "red sky"], "asks": {"find": ["which sunset was the best", "where did I see that purple one", "sunsets with five stars"], "add": ["beautiful sunset tonight, pink and gold", "save this evening's sky, four stars", "watched the sun go down from the bridge"], "change": ["give that sunset five stars", "there was some green in it too", "I saw it from the roof, not the park"], "delete": ["delete yesterday's sunset", "remove that boring one", "take out the sunset I saved twice"]}},
+    "shape": {"alsoCalled": ["cloud animal", "cloud picture", "figure in the clouds"], "asks": {"find": ["when did we see the elephant in the clouds", "what shapes did my kids spot", "which clouds looked like animals"], "add": ["that cloud looks like a rabbit", "saw a ship up there that turned into a fish", "save a cloud shaped like a boot"], "change": ["it turned into a dragon in the end", "my daughter spotted it, not me", "it looked more like a whale"], "delete": ["delete the rabbit cloud", "remove that shape", "nobody else saw it, take it out"]}}
+  },
+  "tools": {
+    "which_cloud": ["what kind of cloud is thin and feathery", "it's grey and flat like a blanket, what is it", "help me name this puffy low cloud"],
+    "sky_says": ["what weather comes after cirrus", "does this kind of cloud mean rain", "what do sheep clouds tell me"],
+    "missing_kinds": ["which clouds haven't I seen yet", "what's missing in my collection", "which types are left to spot"],
+    "rarest": ["what's the rarest cloud I've seen", "my best catch so far", "did I ever spot something unusual"],
+    "halo": ["there's a ring around the moon", "saw a halo at the sun today", "save the circle round the sun"],
+    "rainbow": ["a double rainbow just now", "I saw a rainbow over the station", "save today's rainbow"],
+    "my_forecast": ["I say it will rain tomorrow", "my guess is sunshine, pretty sure", "I bet on snow for tomorrow"],
+    "forecast_result": ["I was right about the rain", "my forecast for Sunday was wrong", "yesterday's guess came true"],
+    "forecast_score": ["how often is my weather guess right", "am I better than the sky", "show my forecast record"],
+    "thunder_distance": ["six seconds between flash and bang, how far is it", "is the storm close", "how many kilometres away was that lightning"],
+    "sunset_time": ["when does the sun set today", "will there be a nice sunset tonight", "how long do we still have light"],
+    "grey_week": ["how grey was this week", "show the cloud cover day by day", "was there any blue sky last week"],
+    "plane_trails": ["twelve trails in the sky today", "the plane lines stay very long", "count the vapour trails, five short ones"],
+    "cloud_speed": ["how fast is that cloud", "its shadow took 40 seconds for 300 metres", "work out the speed from the shadow"],
+    "name_a_cloud": ["this little cloud is called Puff", "write a few last words for the cloud that vanished", "give that one a name"],
+    "how_blue": ["the sky is a 30 on the blue card today", "very pale sky, only an eight", "save how blue it is"]
+  }
+}

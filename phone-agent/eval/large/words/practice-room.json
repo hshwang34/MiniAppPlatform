@@ -1,0 +1,30 @@
+{
+  "about": "Practising an instrument: your pieces, speed, trouble spots and what the teacher wants",
+  "types": {
+    "session": {"alsoCalled": ["practice", "practising", "playing time", "instrument practice"], "asks": {"find": ["how much did I practise this week", "when did I last play the piano", "which practice sessions went badly"], "add": ["I practised for 40 minutes", "log half an hour of violin, went well", "played scales for 20 minutes today"], "change": ["it was 50 minutes of practice", "the session went okay, not badly", "I practised yesterday, not today"], "delete": ["delete my last practice session", "I didn't practise then, remove it", "take out the double session"]}},
+    "piece": {"alsoCalled": ["song I'm learning", "etude", "sonata", "music piece", "repertoire"], "asks": {"find": ["which pieces am I working on", "what can I play for others already", "show my hardest pieces"], "add": ["I'm starting a new piece", "add a sonata, difficulty four", "put this waltz in my repertoire"], "change": ["that piece is ready now", "set the target speed to 120", "the etude is in the polishing stage"], "delete": ["I'm dropping that piece", "remove the waltz from my pieces", "delete the piece I added by mistake"]}},
+    "trouble_spot": {"alsoCalled": ["difficult passage", "hard bars", "tricky part"], "asks": {"find": ["which bars give me trouble", "what still doesn't work in this piece", "show my unsolved passages"], "add": ["bars 12 to 16 are a mess", "save a hard passage, the left hand is too slow", "I keep stumbling in the middle part"], "change": ["I've solved that passage", "the problem is the fingering", "it's bars 30 to 34, correct that"], "delete": ["remove that trouble spot", "that passage is no issue any more, delete it", "delete the tricky bars"]}}
+  },
+  "tools": {
+    "tempo": ["I got it to 96 beats per minute", "played the piece at 80 today", "save my new speed"],
+    "tempo_progress": ["how fast can I play this piece by now", "how far am I from the target speed", "show my tempo over time"],
+    "plan_practice": ["I have 45 minutes, how do I divide them", "make me a practice plan for an hour", "what should I practise in half an hour"],
+    "scale_of_day": ["which scale should I play today", "give me a scale", "what scale haven't I done in a while"],
+    "played_scale": ["I played the D major scale", "went through A minor, no mistakes", "tick off a scale"],
+    "new_strings": ["I put new strings on the guitar", "changed the reed today", "the violin has fresh strings"],
+    "ask_teacher": ["I have to ask my teacher about the pedal", "question for the next lesson", "remind me to ask about the fingering"],
+    "lesson_questions": ["what did I want to ask my teacher", "show my questions for the lesson", "anything to bring up in class"],
+    "homework": ["my teacher gave me homework", "I have to prepare two pages for next week", "save what I should do until the lesson"],
+    "homework_done": ["that homework is finished", "tick off the task from my teacher", "I've done the scales she set me"],
+    "lessons_left": ["how many lessons do I have left", "is my lesson card nearly used up", "do I need to buy new lessons"],
+    "use_lesson": ["I had a lesson today", "take one lesson off my card", "one lesson used"],
+    "quiet_hours": ["no playing between one and three", "the neighbours want silence after eight", "set the times when I can't play"],
+    "may_i_play": ["can I play now or is it too late", "is it okay to practise at this hour", "am I allowed to make noise"],
+    "one_hand": ["I only did the left hand today", "right hand alone for this piece", "practised with one hand"],
+    "speed_ladder": ["give me metronome steps from 60 to 100", "how do I speed up slowly", "build up the tempo in eight steps"],
+    "sore_fingers": ["my fingertips hurt from playing", "sore thumb after practice", "my hand aches from the instrument"],
+    "stage_nerves": ["I was so nervous before the recital", "stage fright, eight out of ten", "breathing helped before I played"],
+    "rest_piece": ["put this piece aside until autumn", "I need a break from the sonata", "let that one rest for a while"],
+    "rusty": ["which pieces am I forgetting", "what haven't I played in a month", "which old pieces need refreshing"]
+  }
+}

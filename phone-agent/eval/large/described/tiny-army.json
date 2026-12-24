@@ -1,0 +1,514 @@
+{
+ "types": {
+  "figure": {
+   "find": {
+    "does": "Looks up your miniatures with their army, stage and how many there are.",
+    "when": "For when you wonder which models are built, primed or painted, or what belongs to an army.",
+    "not_for": "Not for counting the unpainted backlog, or checking how far one unit has got.",
+    "tags": [
+     "my miniatures",
+     "models",
+     "figures",
+     "army list",
+     "what stage",
+     "which are painted",
+     "primed ones",
+     "show",
+     "squad",
+     "collection"
+    ]
+   },
+   "add": {
+    "does": "Saves new miniatures with their army, stage and number.",
+    "when": "For when you bought or were given new models and want to start keeping track of them.",
+    "not_for": "Not for putting paint on a shopping list, or noting a painting step.",
+    "tags": [
+     "new miniatures",
+     "bought models",
+     "new box",
+     "squad",
+     "got figures",
+     "add unit",
+     "kit",
+     "hero model",
+     "unboxed",
+     "army"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved miniature's name, army, stage or number.",
+    "when": "For when models have moved on to built, primed, painted, based or varnished, or were recorded wrong.",
+    "not_for": "Not for logging one painting step, giving a hero legend, or stripping paint off.",
+    "tags": [
+     "built them",
+     "primed",
+     "finished painting",
+     "based",
+     "varnished",
+     "update stage",
+     "fix count",
+     "move army",
+     "mark painted"
+    ]
+   },
+   "delete": {
+    "does": "Removes miniatures from your collection.",
+    "when": "For when models were sold, traded, given away, or saved by mistake.",
+    "not_for": "Not for removing paint from a model, or noting a lost tiny part.",
+    "tags": [
+     "delete miniature",
+     "sold models",
+     "traded away",
+     "gave away",
+     "remove unit",
+     "duplicate",
+     "erase figure",
+     "not mine anymore",
+     "wrong entry"
+    ]
+   }
+  },
+  "paint": {
+   "find": {
+    "does": "Looks up your paints with colour, brand, type and how much is left.",
+    "when": "For when you wonder whether you own a paint, or what washes or metallics are running low.",
+    "not_for": "Not for finding the nearest match to a colour, or reading the shopping list.",
+    "tags": [
+     "my paints",
+     "paint pots",
+     "do I have",
+     "washes",
+     "metallics",
+     "primer",
+     "running low",
+     "brand",
+     "paint rack"
+    ]
+   },
+   "add": {
+    "does": "Saves a new paint pot with its colour, brand and type.",
+    "when": "For when a new paint has arrived on your desk from a shop or a friend.",
+    "not_for": "Not for putting a paint you still need on the shopping list.",
+    "tags": [
+     "new paint",
+     "bought paint",
+     "got a pot",
+     "base paint",
+     "layer paint",
+     "wash",
+     "metallic",
+     "primer",
+     "add to rack"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved paint, such as how much is left or its colour or brand.",
+    "when": "For when a pot is getting low or has run dry, or its details are wrong.",
+    "not_for": "Not for adding a paint to the list for the hobby shop.",
+    "tags": [
+     "running low",
+     "nearly empty",
+     "half left",
+     "ran out",
+     "dried a bit",
+     "refill level",
+     "edit paint",
+     "fix brand",
+     "update pot"
+    ]
+   },
+   "delete": {
+    "does": "Removes a paint pot from your collection.",
+    "when": "For when a pot dried solid, was thrown away, given away or saved twice.",
+    "not_for": "Not for marking a paint as empty, or writing it on the shopping list.",
+    "tags": [
+     "delete paint",
+     "threw out",
+     "dried solid",
+     "remove pot",
+     "gave away paint",
+     "duplicate",
+     "erase colour",
+     "binned it",
+     "stop tracking"
+    ]
+   }
+  },
+  "recipe": {
+   "find": {
+    "does": "Looks up saved colour recipes, their painting steps and what each is used for.",
+    "when": "For when you want to paint something the same way as before, such as skin or armour.",
+    "not_for": "Not for naming the single closest paint to a colour.",
+    "tags": [
+     "colour recipe",
+     "how did I",
+     "paint scheme",
+     "skin tone",
+     "armour recipe",
+     "steps",
+     "which paints",
+     "same as before",
+     "show recipe"
+    ]
+   },
+   "add": {
+    "does": "Saves a new colour recipe with its steps and what it is for.",
+    "when": "For when you found a combination of paints and washes you want to repeat later.",
+    "not_for": "Not for logging that you did a step on a particular model.",
+    "tags": [
+     "new recipe",
+     "save scheme",
+     "mix",
+     "layering steps",
+     "how I painted",
+     "rust effect",
+     "cloak colour",
+     "write it down"
+    ]
+   },
+   "change": {
+    "does": "Corrects or improves a saved recipe's steps, name or use.",
+    "when": "For when you swapped a paint, added a highlight, or wrote a step down wrong.",
+    "not_for": "Not for saving a completely different scheme, or progress on a model.",
+    "tags": [
+     "edit recipe",
+     "swap paint",
+     "add highlight",
+     "change step",
+     "tweak scheme",
+     "rename recipe",
+     "fix order",
+     "improve"
+    ]
+   },
+   "delete": {
+    "does": "Removes a colour recipe.",
+    "when": "For when you dislike a scheme, will not use it again, or saved it by mistake.",
+    "not_for": "Not for removing a paint pot, or stripping paint off a model.",
+    "tags": [
+     "delete recipe",
+     "remove scheme",
+     "forget mix",
+     "bad combination",
+     "erase steps",
+     "duplicate recipe",
+     "never again",
+     "drop it"
+    ]
+   }
+  },
+  "brush": {
+   "find": {
+    "does": "Looks up your brushes with their size, tip condition and job.",
+    "when": "For when you need a suitable brush, or wonder which ones are still sharp or worn out.",
+    "not_for": "Not for searching paint pots or recipes.",
+    "tags": [
+     "my brushes",
+     "detail brush",
+     "drybrush",
+     "which size",
+     "still sharp",
+     "frayed",
+     "good tip",
+     "do I have",
+     "brush for"
+    ]
+   },
+   "add": {
+    "does": "Saves a new brush with its size, tip and what it is used for.",
+    "when": "For when you bought or were given a brush, or are listing the ones you own.",
+    "not_for": "Not for adding a new paint pot.",
+    "tags": [
+     "new brush",
+     "bought brush",
+     "detail brush",
+     "base coat brush",
+     "drybrush",
+     "wash brush",
+     "sable",
+     "brush set",
+     "size"
+    ]
+   },
+   "change": {
+    "does": "Updates a brush's tip condition, size or job.",
+    "when": "For when a brush has frayed, got ruined, or been demoted to rougher work.",
+    "not_for": "Not for noting that you licked a brush or dipped it in coffee.",
+    "tags": [
+     "frayed now",
+     "ruined brush",
+     "split bristles",
+     "lost its point",
+     "demote brush",
+     "now for drybrush",
+     "update tip",
+     "edit brush"
+    ]
+   },
+   "delete": {
+    "does": "Removes a brush from your list.",
+    "when": "For when a brush went in the bin, got lost, or was saved by mistake.",
+    "not_for": "Not for marking a brush as frayed or ruined while still keeping it.",
+    "tags": [
+     "delete brush",
+     "threw away brush",
+     "binned",
+     "lost brush",
+     "remove brush",
+     "gave away",
+     "duplicate",
+     "dead brush",
+     "erase"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "painting_step": {
+   "does": "Saves a step done on a miniature and the minutes it took.",
+   "when": "For when you have just applied a basecoat, layer, wash or highlight to part of a model.",
+   "not_for": "Not for changing the model's overall stage, or saving a reusable colour recipe.",
+   "tags": [
+    "painted the cloak",
+    "first layer",
+    "highlighted",
+    "washed",
+    "edge highlight",
+    "did a step",
+    "spent minutes",
+    "hobby session",
+    "basecoat"
+   ]
+  },
+  "pile_of_shame": {
+   "does": "Counts the miniatures you bought and still have not painted.",
+   "when": "For when you wonder how big your backlog is, perhaps before buying yet more.",
+   "not_for": "Not for checking a single unit, or whether your painting promise is on track.",
+   "tags": [
+    "pile of shame",
+    "backlog",
+    "unpainted",
+    "grey plastic",
+    "how many left",
+    "still in box",
+    "total to paint",
+    "hoard"
+   ]
+  },
+  "unit_progress": {
+   "does": "Says how many of a unit's models are done out of the total.",
+   "when": "For when you wonder how far along one squad or group is.",
+   "not_for": "Not for counting the whole unpainted backlog, or listing all miniatures.",
+   "tags": [
+    "unit progress",
+    "how many done",
+    "out of",
+    "squad status",
+    "nearly finished",
+    "how far",
+    "remaining models",
+    "this unit"
+   ]
+  },
+  "closest_pot": {
+   "does": "Names the paint you own that comes closest to a colour.",
+   "when": "For when you want a certain shade and need a stand-in from what you already have.",
+   "not_for": "Not for listing all paints, or reading a saved recipe.",
+   "tags": [
+    "closest paint",
+    "nearest match",
+    "substitute",
+    "similar colour",
+    "what can replace",
+    "shade like",
+    "which pot",
+    "alternative"
+   ]
+  },
+  "paint_to_buy": {
+   "does": "Puts a paint on your list for the hobby shop, with the reason.",
+   "when": "For when you run out of a colour or see one you want to get.",
+   "not_for": "Not for saving a paint you already bought, or only reading the list.",
+   "tags": [
+    "need to buy",
+    "add to shopping",
+    "buy more",
+    "want this paint",
+    "restock",
+    "hobby shop",
+    "out of",
+    "remember to get"
+   ]
+  },
+  "paint_shopping": {
+   "does": "Lists the paints you want to buy.",
+   "when": "For when you are at the hobby shop or ordering and wonder what you need.",
+   "not_for": "Not for adding to that list, or looking at paints you own.",
+   "tags": [
+    "shopping list",
+    "what to buy",
+    "paints needed",
+    "at the store",
+    "order paints",
+    "wishlist",
+    "show list",
+    "restock list"
+   ]
+  },
+  "base_theme": {
+   "does": "Saves what the ground under an army's feet looks like and what it is made with.",
+   "when": "For when you decide or finish a basing style such as snow, sand or lava.",
+   "not_for": "Not for marking a model as based, or saving a colour recipe.",
+   "tags": [
+    "basing",
+    "base theme",
+    "snow bases",
+    "desert",
+    "swamp",
+    "forest floor",
+    "lava",
+    "static grass",
+    "ground texture"
+   ]
+  },
+  "pledge": {
+   "does": "Saves a promise to paint a number of miniatures by a date.",
+   "when": "For when you set yourself a painting goal or challenge with a deadline.",
+   "not_for": "Not for checking whether you are keeping up, or adding new models.",
+   "tags": [
+    "pledge",
+    "painting goal",
+    "promise",
+    "challenge",
+    "by deadline",
+    "commit to paint",
+    "target",
+    "resolution",
+    "swear"
+   ]
+  },
+  "pledge_status": {
+   "does": "Says whether you are painting fast enough to keep your promise.",
+   "when": "For when you wonder if you are on track for your painting goal.",
+   "not_for": "Not for making a new promise, or counting the whole backlog.",
+   "tags": [
+    "on track",
+    "am I behind",
+    "keeping up",
+    "pledge progress",
+    "goal status",
+    "fast enough",
+    "making it",
+    "deadline check"
+   ]
+  },
+  "hero_name": {
+   "does": "Gives a miniature its own name and a short legend.",
+   "when": "For when a model deserves a character, after a great game or a proud paint job.",
+   "not_for": "Not for renaming a unit to fix a mistake.",
+   "tags": [
+    "name a hero",
+    "nickname",
+    "backstory",
+    "legend",
+    "christen",
+    "call him",
+    "character",
+    "champion",
+    "lore"
+   ]
+  },
+  "dropped": {
+   "does": "Saves that a miniature fell and what broke off.",
+   "when": "For when a model slipped from your hands or off the table and got damaged.",
+   "not_for": "Not for a tiny part vanishing into the floor, or selling models.",
+   "tags": [
+    "dropped model",
+    "fell off table",
+    "snapped",
+    "broke off",
+    "arm came off",
+    "chipped",
+    "knocked over",
+    "damaged",
+    "shattered"
+   ]
+  },
+  "carpet_loss": {
+   "does": "Saves a tiny part that fell and was never found again.",
+   "when": "For when a small piece pinged off the desk and disappeared despite your searching.",
+   "not_for": "Not for a whole model that fell and broke but still has its pieces.",
+   "tags": [
+    "lost part",
+    "carpet monster",
+    "vanished",
+    "missing head",
+    "tiny sword",
+    "never found",
+    "fell on floor",
+    "pinged off"
+   ]
+  },
+  "paint_water": {
+   "does": "Saves a painting mishap, like licking the brush or drinking the paint water.",
+   "when": "For when you absent-mindedly put the brush or the wrong cup where it should not go.",
+   "not_for": "Not for recording a brush that is frayed, or a model that fell.",
+   "tags": [
+    "licked brush",
+    "drank paint water",
+    "brush in coffee",
+    "wrong cup",
+    "mishap",
+    "oops",
+    "tasted paint",
+    "dirty water"
+   ]
+  },
+  "eyes_turned_out": {
+   "does": "Saves how the painted eyes on a miniature look.",
+   "when": "For when you have just attempted the eyes and see how well or badly they went.",
+   "not_for": "Not for logging other painting steps, or naming the model.",
+   "tags": [
+    "painted eyes",
+    "cross-eyed",
+    "looks surprised",
+    "painted shut",
+    "perfect eyes",
+    "pupils",
+    "derpy face",
+    "eye dots"
+   ]
+  },
+  "spray_today": {
+   "does": "Says whether temperature and humidity are right for spraying primer outside.",
+   "when": "For when you want to prime outdoors and worry the weather will spoil the finish.",
+   "not_for": "Not for saving that models are now primed, or stripping old paint.",
+   "tags": [
+    "spray primer",
+    "weather check",
+    "too humid",
+    "too cold",
+    "spray outside",
+    "rattle can",
+    "good day for",
+    "priming weather"
+   ]
+  },
+  "strip_paint": {
+   "does": "Takes a miniature back to bare plastic, counting as built but unpainted.",
+   "when": "For when you soak off or scrub away a paint job to start again.",
+   "not_for": "Not for deleting a model you no longer own, or changing a recipe.",
+   "tags": [
+    "strip paint",
+    "remove paint",
+    "soak off",
+    "back to plastic",
+    "repaint",
+    "start over",
+    "isopropyl",
+    "scrub clean",
+    "redo model"
+   ]
+  }
+ }
+}

@@ -1,0 +1,415 @@
+{
+"about": {"plain": "Presents you gave and got, gift ideas, people's sizes, hiding places, thank yous and wrapping.", "when": "Use it when you think of a gift idea, buy or hide a present, receive one, need someone's size or owe a thank you."},
+"types": {
+"given": {
+"holds": "One gift given: who got it, what it was, the day, the occasion and the cost.",
+"alsoCalled": ["present I gave", "birthday present", "christmas present", "wedding gift", "host gift", "flowers"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the presents I gave mum"},
+{"form": "casual", "text": "I can't remember what I got Tom for his birthday"},
+{"form": "question", "text": "what did I give Anna and Paul for their wedding?"},
+{"form": "indirect", "text": "which thing from me did my sister unwrap last Christmas?"},
+{"form": "short", "text": "dad's last present?"},
+{"form": "direct", "text": "list the gifts I handed out in 2025"},
+{"form": "casual", "text": "trying to recall what I brought the Kellers when we visited"},
+{"form": "indirect", "text": "how much did that thing for grandpa's eightieth set me back?"}
+],
+"add": [
+{"form": "direct", "text": "add a gift to Lisa, a scarf for her birthday, 25 euros"},
+{"form": "casual", "text": "I gave dad the whisky at Christmas, it was 48"},
+{"form": "question", "text": "can you note that I brought Mara flowers when I visited?"},
+{"form": "indirect", "text": "Jonas and Eva got a toaster from me on their big day"},
+{"form": "short", "text": "gave Ben socks"},
+{"form": "direct", "text": "record the 30 euro voucher I presented to my teacher"},
+{"form": "casual", "text": "just handed my niece the Lego set at her party"},
+{"form": "indirect", "text": "the neighbours took home a jar of my jam as a little something"}
+],
+"change": [
+{"form": "direct", "text": "change the cost of Lisa's scarf to 29"},
+{"form": "casual", "text": "the whisky was for my uncle actually, not dad"},
+{"form": "question", "text": "can you mark the toaster as a wedding occasion?"},
+{"form": "indirect", "text": "I wrote the wrong day for what I gave Mara, it was Saturday"},
+{"form": "short", "text": "Lego cost 45"},
+{"form": "direct", "text": "edit the gift for Ben to say woollen socks"},
+{"form": "casual", "text": "the voucher I gave was worth 40, I misremembered"},
+{"form": "indirect", "text": "that jam was a Christmas thing, not a visit, fix it"}
+],
+"delete": [
+{"form": "direct", "text": "delete the flowers I gave Mara"},
+{"form": "casual", "text": "I never ended up handing Ben those socks"},
+{"form": "question", "text": "can you remove the toaster from the gifts I gave?"},
+{"form": "indirect", "text": "Lisa's scarf is listed twice under what I've handed out"},
+{"form": "short", "text": "scratch that voucher"},
+{"form": "direct", "text": "erase the christmas present record for dad"},
+{"form": "casual", "text": "that Lego entry was a mistake, my brother gave it, not me"},
+{"form": "indirect", "text": "take the jam for the neighbours out of my giving history"}
+]
+}
+},
+"received": {
+"holds": "One gift received: who it was from, what it was, the day and whether you said thanks.",
+"alsoCalled": ["present I got", "birthday present", "christmas present", "surprise", "souvenir", "parcel from family"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the presents I got from grandma"},
+{"form": "casual", "text": "I can't remember who gave me this mug"},
+{"form": "question", "text": "what did Tom give me last birthday?"},
+{"form": "indirect", "text": "where did this blue scarf in my drawer come from?"},
+{"form": "short", "text": "gifts from 2024?"},
+{"form": "direct", "text": "list everything I received at Christmas"},
+{"form": "casual", "text": "wondering what the Kellers brought us when they came over"},
+{"form": "indirect", "text": "my aunt asks if her parcel from March ever reached me, what did I note?"}
+],
+"add": [
+{"form": "direct", "text": "add a present from Lisa, a cookbook, today"},
+{"form": "casual", "text": "grandpa just gave me a pocket knife"},
+{"form": "question", "text": "can you note that I got a candle from Mara?"},
+{"form": "indirect", "text": "Ben turned up with a bottle of gin for my birthday"},
+{"form": "short", "text": "socks from aunt"},
+{"form": "direct", "text": "record a received gift, headphones from my parents"},
+{"form": "casual", "text": "opened a parcel from Sofia and there was chocolate inside"},
+{"form": "indirect", "text": "my boss surprised me with a plant on Friday"}
+],
+"change": [
+{"form": "direct", "text": "change the cookbook to say it came from Eva"},
+{"form": "casual", "text": "the knife was from dad, I mixed it up"},
+{"form": "question", "text": "can you fix the date of the candle to the 5th?"},
+{"form": "indirect", "text": "it wasn't gin Ben brought me, it was rum"},
+{"form": "short", "text": "plant: from team"},
+{"form": "direct", "text": "edit the present from Sofia to pralines"},
+{"form": "casual", "text": "I noted the headphones as today but they arrived at Christmas"},
+{"form": "indirect", "text": "what's written for my aunt's socks is wrong, they were gloves"}
+],
+"delete": [
+{"form": "direct", "text": "delete the candle from Mara"},
+{"form": "casual", "text": "I entered Lisa's cookbook twice"},
+{"form": "question", "text": "can you remove the plant from my received gifts?"},
+{"form": "indirect", "text": "that parcel was something I ordered myself, not a present"},
+{"form": "short", "text": "erase gin record"},
+{"form": "direct", "text": "wipe the entry for the pocket knife I got"},
+{"form": "casual", "text": "the chocolates weren't meant for me in the end"},
+{"form": "indirect", "text": "take the headphones off the list of things people gave me"}
+]
+}
+},
+"idea": {
+"holds": "One gift idea: who it is for, what it is, the price and the shop.",
+"alsoCalled": ["present idea", "wish", "something to get", "thing they want", "stocking filler", "suggestion"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show my gift ideas for dad"},
+{"form": "casual", "text": "Lisa's birthday is coming and I've got nothing in my head"},
+{"form": "question", "text": "what did I think of getting Tom?"},
+{"form": "indirect", "text": "mum's sixtieth is near, did I jot anything down for it?"},
+{"form": "short", "text": "ideas under 20?"},
+{"form": "direct", "text": "list things I could buy for my niece"},
+{"form": "casual", "text": "I remember spotting something for Ben but not which shop"},
+{"form": "indirect", "text": "what would make my brother happy, according to my notes?"}
+],
+"add": [
+{"form": "direct", "text": "add a gift idea for mum, a teapot, 35 at Butlers"},
+{"form": "casual", "text": "dad mentioned he'd love a new fishing hat"},
+{"form": "question", "text": "can you save a puzzle as something to get for Mia?"},
+{"form": "indirect", "text": "Tom went on and on about that vinyl, remember it for his birthday"},
+{"form": "short", "text": "Lisa: pottery class"},
+{"form": "direct", "text": "note a present idea, hiking socks for Ben, 18"},
+{"form": "casual", "text": "saw a lovely notebook at Muji that would suit my sister"},
+{"form": "indirect", "text": "grandma keeps complaining about cold feet, slippers could be the answer"}
+],
+"change": [
+{"form": "direct", "text": "change the teapot idea's price to 29"},
+{"form": "casual", "text": "the vinyl is cheaper at Saturn, update where to get it"},
+{"form": "question", "text": "can you make the puzzle idea for Leo instead of Mia?"},
+{"form": "indirect", "text": "dad would rather have a fishing vest than the hat"},
+{"form": "short", "text": "socks now 15"},
+{"form": "direct", "text": "edit the suggestion for Lisa to a wine tasting"},
+{"form": "casual", "text": "the notebook turned out to be 14, not 9"},
+{"form": "indirect", "text": "for grandma's feet, make it a heated pad in my notes"}
+],
+"delete": [
+{"form": "direct", "text": "delete the teapot idea"},
+{"form": "casual", "text": "dad bought the fishing hat himself, so that's off"},
+{"form": "question", "text": "can you remove the pottery class from Lisa's ideas?"},
+{"form": "indirect", "text": "Tom already owns that record, stop suggesting it"},
+{"form": "short", "text": "scrap slippers idea"},
+{"form": "direct", "text": "erase the present suggestion for my niece"},
+{"form": "casual", "text": "that puzzle was a rubbish thought, bin it"},
+{"form": "indirect", "text": "I've gone off the notebook plan for my sister"}
+]
+}
+},
+"hidden": {
+"holds": "One hidden present: what it is, where it is hidden, who it is for and who snoops.",
+"alsoCalled": ["hidden gift", "stash", "secret present", "surprise in hiding", "hiding spot"],
+"asks": {
+"find": [
+{"form": "direct", "text": "where did I hide the Lego set?"},
+{"form": "casual", "text": "I've completely forgotten where I stashed mum's present"},
+{"form": "question", "text": "which presents are hidden in the wardrobe?"},
+{"form": "indirect", "text": "Leo's party is today and I can't find his surprise"},
+{"form": "short", "text": "dad's hiding spot?"},
+{"form": "direct", "text": "list my secret presents and their places"},
+{"form": "casual", "text": "my daughter is rummaging in the attic, is anything of hers up there?"},
+{"form": "indirect", "text": "who do I need to watch out for around the stuff I've tucked away?"}
+],
+"add": [
+{"form": "direct", "text": "save that the watch for dad is hidden in my sock drawer"},
+{"form": "casual", "text": "I just shoved Mia's doll behind the winter coats"},
+{"form": "question", "text": "can you remember the perfume is under the bed and Anna snoops?"},
+{"form": "indirect", "text": "Ben mustn't find the concert tickets I slipped inside the cookbook"},
+{"form": "short", "text": "bike in shed"},
+{"form": "direct", "text": "add a hidden present: scarf, in the suitcase, for grandma"},
+{"form": "casual", "text": "tucked the game for Leo on top of the fridge where he can't reach"},
+{"form": "indirect", "text": "note the secret spot for my partner's ring, the toolbox"}
+],
+"change": [
+{"form": "direct", "text": "change the hiding place of the watch to the garage"},
+{"form": "casual", "text": "I moved Mia's doll to the cellar"},
+{"form": "question", "text": "can you add that Leo is a snooper for the game?"},
+{"form": "indirect", "text": "Anna nearly found the perfume, it's in my office now"},
+{"form": "short", "text": "bike: neighbour's garage"},
+{"form": "direct", "text": "update the stash spot for the scarf to the linen cupboard"},
+{"form": "casual", "text": "the tickets aren't in the cookbook any more, I put them in my wallet"},
+{"form": "indirect", "text": "the toolbox wasn't safe, the ring sits in my gym bag now"}
+],
+"delete": [
+{"form": "direct", "text": "delete the hidden watch entry"},
+{"form": "casual", "text": "Mia has her doll now, the secret is over"},
+{"form": "question", "text": "can you remove the perfume from my hiding list?"},
+{"form": "indirect", "text": "the ring is on her finger, no need to remember the spot"},
+{"form": "short", "text": "clear bike stash"},
+{"form": "direct", "text": "erase the stashed scarf record"},
+{"form": "casual", "text": "I gave Leo the game early so it's not tucked away any more"},
+{"form": "indirect", "text": "forget where the tickets were, we returned them"}
+]
+}
+}
+},
+"tools": {
+"thanks_to_say": {
+"plain": "Lists the presents you haven't said thank you for.",
+"full": "Lists the presents you haven't said thank you for. Use when you want to know who you still owe thanks. Not for marking that you have thanked someone.",
+"asks": [
+{"form": "direct", "text": "show the thank yous I still owe"},
+{"form": "casual", "text": "Christmas is over and I wonder who I haven't thanked yet"},
+{"form": "question", "text": "who am I still supposed to thank?"},
+{"form": "indirect", "text": "is anyone waiting to hear that their parcel was appreciated?"},
+{"form": "short", "text": "thanks still pending?"},
+{"form": "direct", "text": "list unthanked presents"},
+{"form": "casual", "text": "mum says I've been rude about birthday gifts, who's left?"},
+{"form": "indirect", "text": "which relatives have heard nothing from me since giving me something?"}
+]
+},
+"thanked": {
+"plain": "Marks that you thanked someone, by card, call, message or in person.",
+"full": "Marks that you thanked someone, by card, call, message or in person. Use when you have just said your thanks. Not for writing the words of a thank you.",
+"asks": [
+{"form": "direct", "text": "mark grandma as thanked by phone"},
+{"form": "casual", "text": "I just called Uncle Jim to say thanks for the money"},
+{"form": "question", "text": "can you tick off Lisa, I sent her a message?"},
+{"form": "indirect", "text": "told Ben face to face how much I liked the gin"},
+{"form": "short", "text": "Mara got card"},
+{"form": "direct", "text": "record that my thank you to the Kellers is done"},
+{"form": "casual", "text": "posted the card to my aunt this morning"},
+{"form": "indirect", "text": "Sofia has heard from me about the chocolates, so she's sorted"}
+]
+},
+"thank_you_note": {
+"plain": "Writes a few lines of thanks for a present, without sending them.",
+"full": "Writes a few lines of thanks for a present, without sending them. Use when you need the words to thank someone. Not for marking that you have already thanked them.",
+"asks": [
+{"form": "direct", "text": "write a warm thank you note to grandma"},
+{"form": "casual", "text": "Jim sent money and I never know what to put on the card"},
+{"form": "question", "text": "can you draft something funny to thank Ben for the gin?"},
+{"form": "indirect", "text": "help me find formal wording for my boss about the plant"},
+{"form": "short", "text": "note for Lisa"},
+{"form": "direct", "text": "compose a few lines of thanks to the Kellers"},
+{"form": "casual", "text": "sitting with a blank card for my aunt and my mind is empty"},
+{"form": "indirect", "text": "how do I nicely tell Mara her candle made my evening?"}
+]
+},
+"had_before": {
+"plain": "Checks whether someone already got something similar from you.",
+"full": "Checks whether someone already got something similar from you. Use when you are about to buy and want to avoid repeating yourself. Not for adding up what your presents cost.",
+"asks": [
+{"form": "direct", "text": "check if I've given mum a scarf before"},
+{"form": "casual", "text": "about to buy dad whisky again and it feels familiar"},
+{"form": "question", "text": "has Tom ever had a board game from me?"},
+{"form": "indirect", "text": "I don't want to repeat myself with perfume for Anna"},
+{"form": "short", "text": "Lisa, candles already?"},
+{"form": "direct", "text": "verify my niece hasn't already received a Lego set from me"},
+{"form": "casual", "text": "standing in the shop wondering if socks for Ben would be a rerun"},
+{"form": "indirect", "text": "would a photo book for grandma be the same old thing?"}
+]
+},
+"gift_limit": {
+"plain": "Sets the most you want to spend on presents for one person.",
+"full": "Sets the most you want to spend on presents for one person. Use when you decide on a maximum for someone. Not for adding up what you already spent on them.",
+"asks": [
+{"form": "direct", "text": "set a gift limit of 50 for Tom"},
+{"form": "casual", "text": "we agreed no more than 30 each with my sister this year"},
+{"form": "question", "text": "can you cap presents for dad at 80?"},
+{"form": "indirect", "text": "I mustn't go over 20 when shopping for colleagues like Sam"},
+{"form": "short", "text": "Lisa max 40"},
+{"form": "direct", "text": "put a spending ceiling of 100 on mum's presents"},
+{"form": "casual", "text": "my godson gets 25 and not a cent more"},
+{"form": "indirect", "text": "stop me going overboard on Anna, 60 is the top"}
+]
+},
+"spent_on": {
+"plain": "Adds up what your presents for one person cost.",
+"full": "Adds up what your presents for one person cost. Use when you want the total you spent on someone. Not for comparing it with what they gave you.",
+"asks": [
+{"form": "direct", "text": "add up what I spent on mum this year"},
+{"form": "casual", "text": "feels like I splash out on my nephew, curious about the total"},
+{"form": "question", "text": "how much have my presents for Tom cost me?"},
+{"form": "indirect", "text": "what has being generous to Lisa run me in 2025?"},
+{"form": "short", "text": "total on dad?"},
+{"form": "direct", "text": "sum the cost of all gifts to Anna"},
+{"form": "casual", "text": "trying to see how much money went on my sister's birthdays and Christmases"},
+{"form": "indirect", "text": "am I over a hundred euros for Ben already?"}
+]
+},
+"give_and_take": {
+"plain": "Compares what you gave someone with what you got from them.",
+"full": "Compares what you gave someone with what you got from them. Use when you wonder if gifts between you are even. Not for just totalling your spending on them.",
+"asks": [
+{"form": "direct", "text": "compare gifts between me and Tom"},
+{"form": "casual", "text": "I always seem to give Lisa more than she gives me"},
+{"form": "question", "text": "is it balanced between me and my cousin present wise?"},
+{"form": "indirect", "text": "does Ben ever actually give anything back?"},
+{"form": "short", "text": "even with Anna?"},
+{"form": "direct", "text": "show both directions of presents with the Kellers"},
+{"form": "casual", "text": "wondering whether my brother and I are square on birthdays"},
+{"form": "indirect", "text": "who comes out ahead, me or Sofia, after all these years of exchanging?"}
+]
+},
+"wrapped": {
+"plain": "Marks a present as wrapped.",
+"full": "Marks a present as wrapped. Use when you have put paper on a present. Not for listing what still needs wrapping.",
+"asks": [
+{"form": "direct", "text": "mark the watch as wrapped"},
+{"form": "casual", "text": "just finished putting paper on dad's book"},
+{"form": "question", "text": "can you tick the Lego set as done up with a bow?"},
+{"form": "indirect", "text": "the scarf is all taped up and ribboned"},
+{"form": "short", "text": "perfume's wrapped"},
+{"form": "direct", "text": "record that the doll is now in wrapping paper"},
+{"form": "casual", "text": "spent ten minutes fighting the tape but the game is covered"},
+{"form": "indirect", "text": "nobody can tell what's in the teapot box any more, I've papered it"}
+]
+},
+"to_wrap": {
+"plain": "Lists presents you bought but haven't wrapped yet.",
+"full": "Lists presents you bought but haven't wrapped yet. Use when you want to know what still needs paper. Not for marking one as wrapped.",
+"asks": [
+{"form": "direct", "text": "show what's still to wrap"},
+{"form": "casual", "text": "Christmas Eve is tonight and I wonder what's still bare"},
+{"form": "question", "text": "which presents haven't I wrapped?"},
+{"form": "indirect", "text": "how much paper and tape work is left for me?"},
+{"form": "short", "text": "anything unwrapped?"},
+{"form": "direct", "text": "list bought gifts that need wrapping"},
+{"form": "casual", "text": "got the scissors out, not sure what's waiting for me"},
+{"form": "indirect", "text": "what would still be spoiled if someone saw it uncovered?"}
+]
+},
+"idea_bought": {
+"plain": "Turns a gift idea into a bought present, with cost and hiding place.",
+"full": "Turns a gift idea into a bought present, with cost and hiding place. Use when you have just bought something from your ideas. Not for noting a new idea you haven't bought.",
+"asks": [
+{"form": "direct", "text": "mark the teapot idea as bought for 32"},
+{"form": "casual", "text": "I finally got that vinyl for Tom, it's in the closet"},
+{"form": "question", "text": "can you move the puzzle from ideas to purchased?"},
+{"form": "indirect", "text": "dad's fishing hat is in the house now, paid 22"},
+{"form": "short", "text": "got the slippers"},
+{"form": "direct", "text": "convert Lisa's pottery class idea into a present I've paid for"},
+{"form": "casual", "text": "picked up the notebook at Muji today and stashed it in my desk"},
+{"form": "indirect", "text": "one off the wish notes, Ben's hiking socks are now sitting here"}
+]
+},
+"pass_on": {
+"plain": "Marks a present you received to be given to someone else.",
+"full": "Marks a present you received to be given to someone else. Use when you decide to regift something. Not for checking whether that would be risky.",
+"asks": [
+{"form": "direct", "text": "pass the candle on to Lisa"},
+{"form": "casual", "text": "I'll never use that waffle iron, my brother can have it for Christmas"},
+{"form": "question", "text": "can you earmark the gin for Sam?"},
+{"form": "indirect", "text": "this mug set I was given would be perfect for the new neighbours, note it"},
+{"form": "short", "text": "regift scarf, Anna"},
+{"form": "direct", "text": "set the chocolates I got aside to give to my colleague"},
+{"form": "casual", "text": "got a second copy of the same book, it's going to Mara"},
+{"form": "indirect", "text": "one person's unwanted vase is Tom's housewarming surprise"}
+]
+},
+"pass_on_check": {
+"plain": "Warns if regifting a present would reach its giver or their friends.",
+"full": "Warns if regifting a present would reach its giver or their friends. Use when you want to be sure nobody finds out. Not for actually marking it to be passed on.",
+"asks": [
+{"form": "direct", "text": "check if it's safe to pass the candle to Lisa"},
+{"form": "casual", "text": "want to regift the gin to Sam but I'm scared of being found out"},
+{"form": "question", "text": "would giving Anna that vase be awkward?"},
+{"form": "indirect", "text": "did that mug come from someone in Ben's circle before I hand it to him?"},
+{"form": "short", "text": "safe for Tom?"},
+{"form": "direct", "text": "run a regifting risk check on the waffle iron for my brother"},
+{"form": "casual", "text": "a bit worried the scarf might boomerang if Mara gets it"},
+{"form": "indirect", "text": "could this come back to bite me if my cousin unwraps the book?"}
+]
+},
+"save_fit": {
+"plain": "Saves a person's clothing, shoe or ring size.",
+"full": "Saves a person's clothing, shoe or ring size. Use when you learn what size someone wears. Not for looking up sizes you already saved.",
+"asks": [
+{"form": "direct", "text": "save Lisa's shoe size as 39"},
+{"form": "casual", "text": "found out dad wears an XL now"},
+{"form": "question", "text": "can you note that Anna's ring size is 54?"},
+{"form": "indirect", "text": "Tom's feet are a 44, I peeked in his boots"},
+{"form": "short", "text": "Mia, age 6 clothes"},
+{"form": "direct", "text": "record a medium jumper size for my brother"},
+{"form": "casual", "text": "mum just said her jeans are a 30 waist"},
+{"form": "indirect", "text": "anything in S fits Sofia, remember that"}
+]
+},
+"sizes_of": {
+"plain": "Shows the clothes, shoe and ring sizes you know for a person.",
+"full": "Shows the clothes, shoe and ring sizes you know for a person. Use when you are shopping and need someone's size. Not for saving a newly learned size.",
+"asks": [
+{"form": "direct", "text": "show me Lisa's sizes"},
+{"form": "casual", "text": "I'm in a shoe shop and can't remember what dad wears"},
+{"form": "question", "text": "what ring size is Anna?"},
+{"form": "indirect", "text": "would a large shirt fit Tom?"},
+{"form": "short", "text": "Mia's shoe size?"},
+{"form": "direct", "text": "look up the measurements I have for my brother"},
+{"form": "casual", "text": "holding two jumpers and no idea which one suits mum's frame"},
+{"form": "indirect", "text": "about to order gloves for Sofia, what will fit her?"}
+]
+},
+"joint_gift": {
+"plain": "Saves who chips in for a shared present and how much each pays.",
+"full": "Saves who chips in for a shared present and how much each pays. Use when several people buy one gift together. Not for noting a present you give alone.",
+"asks": [
+{"form": "direct", "text": "save a joint present, a bike for mum, me, Jo and Sam at 60 each"},
+{"form": "casual", "text": "the office is clubbing together for Kim's coffee machine, 10 a head"},
+{"form": "question", "text": "can you note that Ben and I are going halves on dad's drill at 45 each?"},
+{"form": "indirect", "text": "five of us will each put in 20 towards Grandpa's armchair"},
+{"form": "short", "text": "chip in: Leo, Eva"},
+{"form": "direct", "text": "record the contributors to the group gift for our coach"},
+{"form": "casual", "text": "my cousins agreed to pay 30 apiece for the wedding hamper"},
+{"form": "indirect", "text": "Anna said count her in on Lisa's weekend trip, 50 from her and me"}
+]
+},
+"happy_face": {
+"plain": "Scores how well you pretended to like a present.",
+"full": "Scores how well you pretended to like a present. Use when you faked delight and want it remembered, with what you said. Not for writing a thank you note.",
+"asks": [
+{"form": "direct", "text": "save my happy face for the frog lamp as 9"},
+{"form": "casual", "text": "aunt gave me a knitted tie and I said I adore it with a straight face"},
+{"form": "question", "text": "can you rate my acting over the fish socks a 3?"},
+{"form": "indirect", "text": "I gasped and said wow, just what I needed, about a potato peeler"},
+{"form": "short", "text": "faked it, 7"},
+{"form": "direct", "text": "log an Oscar worthy 10 for pretending to love the fruitcake"},
+{"form": "casual", "text": "my smile totally cracked when I opened the garden gnome"},
+{"form": "indirect", "text": "nobody suspects that I hate the perfume, I deserve an 8 for that show"}
+]
+}
+}
+}

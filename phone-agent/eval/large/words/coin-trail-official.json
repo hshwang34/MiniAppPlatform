@@ -1,0 +1,10 @@
+{
+  "about": "The official Coin Trail for everything you spend.",
+  "types": {
+    "expense": {"alsoCalled": ["spending", "purchase", "money", "Coin Trail"], "asks": {"find": ["what did I spend on lunch", "show my expenses in Coin Trail", "my last purchases"], "add": ["I paid twelve for lunch", "put this in Coin Trail", "bought groceries"], "change": ["it was fifteen, not twelve", "fix the amount in Coin Trail", "change the last expense"], "delete": ["delete that expense", "remove it from Coin Trail", "I got the money back"]}}
+  },
+  "tools": {
+    "month_total": ["how much did I spend this month", "Coin Trail total for May", "add up my spending"],
+    "link_card": ["connect my card to Coin Trail", "pay with this card from now on", "save my card number"]
+  }
+}

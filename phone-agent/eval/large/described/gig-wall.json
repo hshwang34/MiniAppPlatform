@@ -1,0 +1,500 @@
+{
+ "types": {
+  "concert": {
+   "find": {
+    "does": "Shows concerts you have been to, with place, day, acts, stars and company.",
+    "when": "For when you wonder when or where you saw someone, who came along, or how good a show was.",
+    "not_for": "Not for acts you still hope to see, or single songs heard live.",
+    "tags": [
+     "concert history",
+     "past gigs",
+     "when did I",
+     "where saw",
+     "who came",
+     "show rating",
+     "been to",
+     "support act",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a concert you went to, with place, acts, rating and company.",
+    "when": "For when you have just been to a gig or want to record one from your past.",
+    "not_for": "Not for a show you missed, or a single song played there.",
+    "tags": [
+     "went to concert",
+     "saw them live",
+     "new gig",
+     "last night",
+     "log show",
+     "rate concert",
+     "stars",
+     "went with",
+     "support band"
+    ]
+   },
+   "change": {
+    "does": "Corrects or completes a saved concert, such as its rating or who was there.",
+    "when": "For when a saved gig has wrong details, or you want to rate it or add the support act.",
+    "not_for": "Not for logging another concert or deleting one.",
+    "tags": [
+     "edit concert",
+     "fix gig",
+     "change stars",
+     "wrong venue",
+     "wrong date",
+     "add support",
+     "who was there",
+     "rate again"
+    ]
+   },
+   "delete": {
+    "does": "Removes a concert from the ones you have been to.",
+    "when": "For when a gig was saved by mistake or twice, or you never actually went.",
+    "not_for": "Not for recording a gig you missed, or dropping an act you stopped liking.",
+    "tags": [
+     "delete concert",
+     "remove gig",
+     "saved twice",
+     "by mistake",
+     "wrong entry",
+     "never went",
+     "erase show",
+     "take off"
+    ]
+   }
+  },
+  "act": {
+   "find": {
+    "does": "Shows bands and singers you have saved, their genre, origin and how much you love them.",
+    "when": "For when you want to recall a band, list favourites, or check whether they are still together.",
+    "not_for": "Not for concerts you attended, or acts still waiting to be seen live.",
+    "tags": [
+     "my bands",
+     "favourite artists",
+     "which genre",
+     "where from",
+     "still together",
+     "how much love",
+     "look up band",
+     "singer list"
+    ]
+   },
+   "add": {
+    "does": "Saves a band or singer with genre, origin and how much you love them.",
+    "when": "For when you discover a new band or singer and want to keep them among those you care about.",
+    "not_for": "Not for wishing to see them on stage, or logging their concert.",
+    "tags": [
+     "new band",
+     "new singer",
+     "discovered",
+     "love this band",
+     "add artist",
+     "favourite",
+     "genre",
+     "started listening"
+    ]
+   },
+   "change": {
+    "does": "Updates a band or singer, such as your love rating or whether they split.",
+    "when": "For when your feelings about an act grow or fade, they break up or reunite, or details are wrong.",
+    "not_for": "Not for removing an act you have gone off completely.",
+    "tags": [
+     "change rating",
+     "they split up",
+     "broke up",
+     "reunited",
+     "love them more",
+     "fix genre",
+     "edit band",
+     "update artist"
+    ]
+   },
+   "delete": {
+    "does": "Removes a band or singer entry from your saved acts.",
+    "when": "For when an act was added by mistake or appears twice.",
+    "not_for": "Not for an act you stopped liking, whose wishes should also go.",
+    "tags": [
+     "delete band",
+     "remove artist",
+     "duplicate entry",
+     "added by mistake",
+     "wrong band",
+     "erase singer",
+     "saved twice",
+     "clear entry"
+    ]
+   }
+  },
+  "live_song": {
+   "find": {
+    "does": "Shows songs you have heard performed live, by whom, when and whether as encore.",
+    "when": "For when you wonder whether or when you heard a certain song on stage, or what was played.",
+    "not_for": "Not for songs you still hope to hear, or whole concerts.",
+    "tags": [
+     "heard live",
+     "setlist",
+     "did they play",
+     "which songs",
+     "encore songs",
+     "ever heard",
+     "songs from gig",
+     "when heard"
+    ]
+   },
+   "add": {
+    "does": "Saves a song you heard an act play live.",
+    "when": "For when a band has just played a song at a gig that you want to remember, perhaps as an encore.",
+    "not_for": "Not for wishing for a song, or guessing which song opens the show.",
+    "tags": [
+     "they played",
+     "heard tonight",
+     "finally heard",
+     "encore",
+     "add song",
+     "setlist",
+     "live performance",
+     "played on stage"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved live song, such as its title, day or encore mark.",
+    "when": "For when a song you noted has the wrong name, act, date, or was in fact an encore.",
+    "not_for": "Not for adding another song or removing one.",
+    "tags": [
+     "fix song",
+     "wrong title",
+     "was the encore",
+     "edit setlist",
+     "wrong day",
+     "wrong band",
+     "correct entry",
+     "update song"
+    ]
+   },
+   "delete": {
+    "does": "Removes a song from those you have heard live.",
+    "when": "For when a song was noted by mistake or was never actually played.",
+    "not_for": "Not for removing a whole concert or a song wish.",
+    "tags": [
+     "delete song",
+     "remove from setlist",
+     "not actually played",
+     "by mistake",
+     "wrong entry",
+     "noted twice",
+     "erase song",
+     "take off"
+    ]
+   }
+  },
+  "merch": {
+   "find": {
+    "does": "Shows the merch you bought, with item, act, size, price and day.",
+    "when": "For when you want to know which shirts, posters or records you own from bands, or what you spent.",
+    "not_for": "Not for choosing which band shirt to wear tonight.",
+    "tags": [
+     "my merch",
+     "band shirts",
+     "posters owned",
+     "spent on merch",
+     "which size",
+     "merch list",
+     "tour caps",
+     "patches"
+    ]
+   },
+   "add": {
+    "does": "Saves a piece of band merch you got, with size and price.",
+    "when": "For when you have just bought or been given a shirt, poster, record, patch or cap from an act.",
+    "not_for": "Not for logging the concert itself or a song heard there.",
+    "tags": [
+     "bought shirt",
+     "new merch",
+     "got poster",
+     "patch",
+     "cap",
+     "tour shirt",
+     "merch stand",
+     "paid for",
+     "vinyl from band"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved merch item, such as its size, price or band.",
+    "when": "For when something about a shirt or other band item was noted wrongly or is missing.",
+    "not_for": "Not for adding a newly bought item or removing one.",
+    "tags": [
+     "fix merch",
+     "wrong size",
+     "wrong price",
+     "edit item",
+     "wrong band",
+     "update merch",
+     "correct entry",
+     "add price"
+    ]
+   },
+   "delete": {
+    "does": "Removes an item from your merch.",
+    "when": "For when you no longer have a band item, because it was lost, given away or returned, or saved wrongly.",
+    "not_for": "Not for recording a shoe or bruise from the crowd.",
+    "tags": [
+     "delete merch",
+     "gave away shirt",
+     "threw out",
+     "sold poster",
+     "returned item",
+     "remove item",
+     "lost my cap",
+     "saved by mistake"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "want_to_see": {
+   "does": "Puts a band or singer on your list of acts to see live.",
+   "when": "For when you wish to see someone on stage one day and want to note why.",
+   "not_for": "Not for wishing for one particular song, or reading the list.",
+   "tags": [
+    "want to see",
+    "bucket list",
+    "see them live",
+    "someday",
+    "wish list",
+    "dream gig",
+    "add act",
+    "must see"
+   ]
+  },
+  "still_to_see": {
+   "does": "Lists the acts you want to see and have not seen yet.",
+   "when": "For when you wonder whose show you are still waiting for or whom to look out for.",
+   "not_for": "Not for adding a wish, or songs you hope to hear.",
+   "tags": [
+    "still to see",
+    "not seen yet",
+    "my wish list",
+    "who is left",
+    "bucket list",
+    "waiting for",
+    "acts to catch",
+    "dream list"
+   ]
+  },
+  "presale": {
+   "does": "Saves when a ticket presale opens for an act and its access code.",
+   "when": "For when you learn that early tickets go on sale at a certain time, maybe with a password.",
+   "not_for": "Not for listing upcoming presales, or wishing to see an act.",
+   "tags": [
+    "presale",
+    "ticket sale opens",
+    "presale code",
+    "early tickets",
+    "sale time",
+    "password",
+    "tickets go on",
+    "remember sale"
+   ]
+  },
+  "presales_soon": {
+   "does": "Lists the ticket presales opening in the coming days.",
+   "when": "For when you want to know which tickets go on sale soon, when, and with which code.",
+   "not_for": "Not for saving a new presale date or code.",
+   "tags": [
+    "upcoming presales",
+    "on sale soon",
+    "ticket dates",
+    "when tickets open",
+    "next few days",
+    "what's the code",
+    "sales coming",
+    "don't miss"
+   ]
+  },
+  "missed_gig": {
+   "does": "Saves a concert you could not attend and the reason.",
+   "when": "For when a show passed without you because of illness, work, money or sold out tickets.",
+   "not_for": "Not for logging a concert you did attend.",
+   "tags": [
+    "missed gig",
+    "couldn't go",
+    "sold out",
+    "missed them",
+    "was ill",
+    "had to work",
+    "skipped show",
+    "regret",
+    "didn't make it"
+   ]
+  },
+  "queue_time": {
+   "does": "Saves how long you queued at a venue and which row you reached.",
+   "when": "For when you have just got inside after standing in line and see how close to the stage you ended up.",
+   "not_for": "Not for asking how early to arrive next time.",
+   "tags": [
+    "queued",
+    "stood in line",
+    "waiting time",
+    "front row",
+    "got row",
+    "queue length",
+    "outside venue",
+    "waited hours"
+   ]
+  },
+  "when_to_arrive": {
+   "does": "Estimates from earlier queues how early to reach a venue for the front row.",
+   "when": "For when you are planning a gig and want a good spot at the barrier.",
+   "not_for": "Not for saving how long you queued.",
+   "tags": [
+    "when to arrive",
+    "how early",
+    "front row chance",
+    "get there",
+    "beat the queue",
+    "barrier spot",
+    "leave when",
+    "doors"
+   ]
+  },
+  "ears": {
+   "does": "Saves how much your ears rang after a gig and whether you wore earplugs.",
+   "when": "For when you come out of a loud show with ringing or muffled hearing, or protected your ears.",
+   "not_for": "Not for asking how much longer your ears need quiet.",
+   "tags": [
+    "ears ringing",
+    "too loud",
+    "tinnitus",
+    "earplugs",
+    "muffled hearing",
+    "loud show",
+    "forgot earplugs",
+    "hearing hurts"
+   ]
+  },
+  "ear_rest": {
+   "does": "Says how many days of quiet your ears still need after the last loud evening.",
+   "when": "For when you wonder whether your hearing has recovered enough for another loud night.",
+   "not_for": "Not for recording new ringing after a show.",
+   "tags": [
+    "ear recovery",
+    "quiet days",
+    "rest ears",
+    "safe to go",
+    "how long quiet",
+    "hearing recovered",
+    "another loud night",
+    "days left"
+   ]
+  },
+  "pit_injury": {
+   "does": "Saves a bruise or lost shoe from the front of the crowd.",
+   "when": "For when you got hurt or lost something in the crush or mosh pit.",
+   "not_for": "Not for ringing ears, or removing items from your merch.",
+   "tags": [
+    "mosh pit",
+    "bruise",
+    "lost a shoe",
+    "got elbowed",
+    "crowd crush",
+    "pit injury",
+    "got hurt",
+    "war wound",
+    "kicked"
+   ]
+  },
+  "shirt_tonight": {
+   "does": "Picks a band shirt from your merch, never one of the band playing.",
+   "when": "For when you are getting dressed for a gig and cannot decide what to wear.",
+   "not_for": "Not for listing all your merch or adding a new shirt.",
+   "tags": [
+    "which shirt",
+    "what to wear",
+    "outfit tonight",
+    "pick a shirt",
+    "getting dressed",
+    "gig outfit",
+    "choose band tee",
+    "wear tonight"
+   ]
+  },
+  "guess_opener": {
+   "does": "Saves your guess for the song an act will start their show with.",
+   "when": "For when you want to bet on the first song before a concert begins.",
+   "not_for": "Not for hoping to hear a song at any point, or noting songs played.",
+   "tags": [
+    "guess opener",
+    "first song",
+    "open with",
+    "my prediction",
+    "bet",
+    "start the show",
+    "opening track",
+    "I reckon"
+   ]
+  },
+  "hope_song": {
+   "does": "Saves a song you hope an act will play live.",
+   "when": "For when you are longing to hear a certain song at a show, now or someday.",
+   "not_for": "Not for guessing the first song, or noting a song already heard.",
+   "tags": [
+    "hope they play",
+    "please play",
+    "fingers crossed",
+    "song wish",
+    "want to hear",
+    "dream song",
+    "pls pls",
+    "add wish"
+   ]
+  },
+  "never_live": {
+   "does": "Lists the songs you hope for that no act has played for you yet.",
+   "when": "For when you wonder which song wishes are still unfulfilled, overall or for one act.",
+   "not_for": "Not for adding a song wish, or listing acts still unseen.",
+   "tags": [
+    "never heard live",
+    "unheard songs",
+    "still hoping",
+    "song wishes",
+    "not played yet",
+    "waiting to hear",
+    "my hoped songs",
+    "unfulfilled"
+   ]
+  },
+  "ride": {
+   "does": "Saves who drives to a gig and how many seats there are.",
+   "when": "For when you arrange how to get to a show and settle the driver and free places.",
+   "not_for": "Not for noting who attended with you, or when to arrive.",
+   "tags": [
+    "who drives",
+    "ride",
+    "car share",
+    "lift",
+    "seats free",
+    "carpool",
+    "driver",
+    "getting there",
+    "designated driver"
+   ]
+  },
+  "gone_off": {
+   "does": "Removes an act and your wishes about them, keeping the concerts saved.",
+   "when": "For when you no longer like a band and do not want to see or hear them.",
+   "not_for": "Not for deleting a single concert, or merely lowering how much you love them.",
+   "tags": [
+    "gone off them",
+    "don't like anymore",
+    "remove band",
+    "stop following",
+    "over them",
+    "drop act",
+    "no longer fan",
+    "clear wishes"
+   ]
+  }
+ }
+}

@@ -1,0 +1,505 @@
+{
+ "types": {
+  "pattern": {
+   "find": {
+    "does": "Looks up your sewing patterns by garment, sizes, maker, difficulty and storage drawer.",
+    "when": "For when you wonder which patterns you own, where one is stored, or what suits your skill.",
+    "not_for": "Not for finding which patterns a particular fabric is big enough for.",
+    "tags": [
+     "my patterns",
+     "dress pattern",
+     "which drawer",
+     "where is",
+     "do I own",
+     "sizes",
+     "easy one",
+     "who makes",
+     "show"
+    ]
+   },
+   "add": {
+    "does": "Saves a new sewing pattern with its garment, sizes, maker, level and drawer.",
+    "when": "For when you bought, downloaded, drafted or were given a pattern.",
+    "not_for": "Not for starting to sew something from a pattern, or adding fabric.",
+    "tags": [
+     "new pattern",
+     "bought pattern",
+     "downloaded pdf",
+     "drafted my own",
+     "add",
+     "shirt pattern",
+     "skirt",
+     "coat",
+     "file away",
+     "got"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved pattern's details, such as its drawer, sizes or difficulty.",
+    "when": "For when you moved a pattern, found it harder than expected, or wrote it down wrong.",
+    "not_for": "Not for noting centimetres you altered for fit, or taped pages.",
+    "tags": [
+     "moved pattern",
+     "new drawer",
+     "wrong size range",
+     "harder than thought",
+     "rename",
+     "edit pattern",
+     "fix company",
+     "update"
+    ]
+   },
+   "delete": {
+    "does": "Removes a sewing pattern from your collection.",
+    "when": "For when a pattern was lost, given away, sold, thrown out or saved by mistake.",
+    "not_for": "Not for removing a sewing project made from it.",
+    "tags": [
+     "delete pattern",
+     "gave away",
+     "sold pattern",
+     "lost pieces",
+     "threw out",
+     "remove",
+     "duplicate",
+     "erase",
+     "clear drawer"
+    ]
+   }
+  },
+  "material": {
+   "find": {
+    "does": "Looks up your fabric with colour, fibre, length, width and stretch.",
+    "when": "For when you wonder what cloth is in your stash, or whether you have something stretchy.",
+    "not_for": "Not for working out how much fabric a pattern requires.",
+    "tags": [
+     "my fabric",
+     "fabric stash",
+     "cloth",
+     "cotton",
+     "linen",
+     "jersey",
+     "how many metres",
+     "do I have",
+     "stretchy",
+     "colour"
+    ]
+   },
+   "add": {
+    "does": "Saves new fabric to your stash with its colour, fibre, length, width and stretch.",
+    "when": "For when you bought, inherited or were given cloth.",
+    "not_for": "Not for saving buttons, or a new sewing pattern.",
+    "tags": [
+     "new fabric",
+     "bought cloth",
+     "metres of",
+     "fabric shop",
+     "remnant",
+     "add to stash",
+     "linen",
+     "wool",
+     "got material"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved fabric, such as how many metres are left or its details.",
+    "when": "For when you cut into a fabric and have less, or measured or described it wrong.",
+    "not_for": "Not for noting that a fabric has been washed before cutting.",
+    "tags": [
+     "used some fabric",
+     "metres left",
+     "leftover",
+     "remeasured",
+     "edit fabric",
+     "fix width",
+     "shrunk",
+     "update stash"
+    ]
+   },
+   "delete": {
+    "does": "Removes a fabric from your stash list.",
+    "when": "For when a fabric is used up, given away, thrown out or was saved by mistake.",
+    "not_for": "Not for reducing the length left on a fabric you still have.",
+    "tags": [
+     "delete fabric",
+     "used it up",
+     "gave away cloth",
+     "donated",
+     "threw out",
+     "remove material",
+     "none left",
+     "duplicate"
+    ]
+   }
+  },
+  "sewing_project": {
+   "find": {
+    "does": "Looks up what you are sewing, its stage, pattern and who it is for.",
+    "when": "For when you wonder which garments are unfinished, what you have made, or for whom.",
+    "not_for": "Not for listing clothes waiting to be repaired.",
+    "tags": [
+     "my sewing",
+     "unfinished garments",
+     "what am I",
+     "in progress",
+     "finished makes",
+     "for whom",
+     "stage",
+     "show projects"
+    ]
+   },
+   "add": {
+    "does": "Saves a new sewing project with its pattern, stage and who it is for.",
+    "when": "For when you plan to make a garment or bag, or have just started one.",
+    "not_for": "Not for putting a damaged garment on the mending pile.",
+    "tags": [
+     "new project",
+     "going to sew",
+     "make a dress",
+     "started sewing",
+     "planned garment",
+     "for someone",
+     "cut out",
+     "gift"
+    ]
+   },
+   "change": {
+    "does": "Updates a sewing project's stage, name, pattern or recipient.",
+    "when": "For when you have cut out, started sewing, reached the hem or finished, or plans changed.",
+    "not_for": "Not for logging a seam you had to unpick, or a hidden label.",
+    "tags": [
+     "finished sewing",
+     "hemming now",
+     "cut it out",
+     "update project",
+     "mark done",
+     "switch pattern",
+     "different person",
+     "rename"
+    ]
+   },
+   "delete": {
+    "does": "Removes a sewing project from your list.",
+    "when": "For when you dropped the idea, or the project was saved twice or by mistake.",
+    "not_for": "Not for unpicking a seam, or removing the pattern itself.",
+    "tags": [
+     "delete project",
+     "abandon dress",
+     "cancel",
+     "not making it",
+     "remove project",
+     "duplicate",
+     "erase",
+     "gave up sewing"
+    ]
+   }
+  },
+  "measurements": {
+   "find": {
+    "does": "Looks up a person's chest, waist, hip and inside leg measurements.",
+    "when": "For when you are choosing a size or wonder how someone's measurements have changed.",
+    "not_for": "Not for reading the alterations made to a pattern.",
+    "tags": [
+     "measurements",
+     "waist size",
+     "chest",
+     "hips",
+     "inside leg",
+     "what size",
+     "body measures",
+     "how big",
+     "last measured"
+    ]
+   },
+   "add": {
+    "does": "Saves a set of body measurements for a person on a day.",
+    "when": "For when you have just taken the tape measure to yourself or someone else.",
+    "not_for": "Not for adding or removing centimetres on a pattern to adjust its fit.",
+    "tags": [
+     "measured me",
+     "took measurements",
+     "waist",
+     "bust",
+     "hips",
+     "inseam",
+     "tape measure",
+     "new measurements",
+     "record"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved set of body measurements.",
+    "when": "For when a number was read or typed wrong, or the person or day is incorrect.",
+    "not_for": "Not for recording a fresh measuring session, or altering a pattern.",
+    "tags": [
+     "fix measurement",
+     "wrong waist",
+     "typo",
+     "correct hips",
+     "edit measures",
+     "mistake",
+     "update numbers",
+     "redo entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved set of body measurements.",
+    "when": "For when a set was entered by mistake, is a duplicate, or is no longer wanted.",
+    "not_for": "Not for correcting a single wrong number.",
+    "tags": [
+     "delete measurements",
+     "remove measures",
+     "erase sizes",
+     "duplicate",
+     "old numbers",
+     "wrong person",
+     "clear entry",
+     "forget"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "fabric_needed": {
+   "does": "Works out how many metres of fabric a pattern takes in your size.",
+   "when": "For when you are about to buy cloth or check the yardage for a garment.",
+   "not_for": "Not for listing patterns that fit a fabric you own.",
+   "tags": [
+    "how much fabric",
+    "yardage",
+    "metres needed",
+    "buy enough",
+    "for this size",
+    "fabric width",
+    "requirement",
+    "calculate"
+   ]
+  },
+  "what_can_i_make": {
+   "does": "Lists the patterns that a fabric in your stash is large enough for.",
+   "when": "For when you have a piece of cloth and wonder what it could become.",
+   "not_for": "Not for working out how much to buy for a chosen pattern.",
+   "tags": [
+    "what to make",
+    "use this fabric",
+    "big enough for",
+    "ideas for cloth",
+    "stash busting",
+    "which patterns fit",
+    "remnant",
+    "enough cloth"
+   ]
+  },
+  "prewashed": {
+   "does": "Marks a fabric as washed and ready to cut.",
+   "when": "For when you have just laundered new cloth so it will not shrink later.",
+   "not_for": "Not for changing the metres left, or washing finished clothes.",
+   "tags": [
+    "washed fabric",
+    "prewash",
+    "pre-shrunk",
+    "ready to cut",
+    "laundered",
+    "out of dryer",
+    "can cut now",
+    "soaked cloth"
+   ]
+  },
+  "machine_needle": {
+   "does": "Saves that the sewing machine got a new needle, its type and size.",
+   "when": "For when you replaced a broken or blunt machine needle, or swapped for another fabric.",
+   "not_for": "Not for oiling the machine, or counting pins.",
+   "tags": [
+    "new needle",
+    "changed needle",
+    "broke a needle",
+    "jeans needle",
+    "stretch needle",
+    "sewing machine",
+    "needle size",
+    "swapped"
+   ]
+  },
+  "fit_change": {
+   "does": "Saves centimetres added or removed at one spot of a pattern so it fits.",
+   "when": "For when you lengthen, shorten, take in or let out part of a pattern.",
+   "not_for": "Not for reading earlier alterations, or saving body measurements.",
+   "tags": [
+    "altered pattern",
+    "lengthen",
+    "shorten",
+    "take in",
+    "let out",
+    "add centimetres",
+    "adjustment",
+    "too tight",
+    "too long"
+   ]
+  },
+  "fit_changes": {
+   "does": "Lists what you have altered on a pattern to make it fit.",
+   "when": "For when you sew a pattern again and want to remember your adjustments.",
+   "not_for": "Not for saving a new alteration.",
+   "tags": [
+    "previous alterations",
+    "what I changed",
+    "fit notes",
+    "adjustments so far",
+    "last time",
+    "show changes",
+    "my tweaks",
+    "modifications"
+   ]
+  },
+  "pages_taped": {
+   "does": "Saves how many printed sheets of a pattern you have taped together.",
+   "when": "For when you are assembling a printed pattern and stop part way.",
+   "not_for": "Not for saving a new pattern to your collection.",
+   "tags": [
+    "taped pages",
+    "sheets together",
+    "assembling pdf",
+    "printed pattern",
+    "glued pages",
+    "how far taping",
+    "A4 sheets",
+    "sticking"
+   ]
+  },
+  "seam_ripper": {
+   "does": "Saves that you had to unpick a seam on a project.",
+   "when": "For when a seam came out crooked or wrong and you ripped it out.",
+   "not_for": "Not for mending worn clothes, or changing the project's stage.",
+   "tags": [
+    "unpicked",
+    "seam ripper",
+    "ripped out seam",
+    "redo stitching",
+    "sewed wrong",
+    "again",
+    "mistake",
+    "undo seam"
+   ]
+  },
+  "pin_check": {
+   "does": "Compares pin counts before and after sewing to catch one left in the cloth.",
+   "when": "For when you have finished sewing and worry a pin is still hiding in the garment.",
+   "not_for": "Not for counting buttons, or noting a new machine needle.",
+   "tags": [
+    "pin count",
+    "missing pin",
+    "left a pin",
+    "count pins",
+    "before and after",
+    "stray pin",
+    "safety check",
+    "all out"
+   ]
+  },
+  "button_jar": {
+   "does": "Saves loose buttons into the jar by colour, number and size.",
+   "when": "For when you have spare buttons from new clothes, a shop or an old garment.",
+   "not_for": "Not for searching the jar for buttons to use.",
+   "tags": [
+    "save buttons",
+    "spare buttons",
+    "add to jar",
+    "button collection",
+    "new buttons",
+    "cut off old",
+    "extras",
+    "loose button"
+   ]
+  },
+  "match_buttons": {
+   "does": "Looks in the button jar for enough matching buttons of a colour.",
+   "when": "For when you need a set for a garment or must replace one that fell off.",
+   "not_for": "Not for putting spare buttons into the jar.",
+   "tags": [
+    "matching buttons",
+    "find buttons",
+    "enough of",
+    "lost a button",
+    "need buttons",
+    "search jar",
+    "same colour",
+    "set of"
+   ]
+  },
+  "to_mend": {
+   "does": "Puts a piece of clothing on the mending pile with what is wrong.",
+   "when": "For when something got a hole, tear, loose hem or missing button.",
+   "not_for": "Not for saying it is repaired, or starting a new garment.",
+   "tags": [
+    "needs mending",
+    "hole in",
+    "torn",
+    "ripped",
+    "loose hem",
+    "button fell off",
+    "fix later",
+    "darn",
+    "broken zip"
+   ]
+  },
+  "mended": {
+   "does": "Takes a piece of clothing off the mending pile.",
+   "when": "For when you have repaired something that was waiting to be fixed.",
+   "not_for": "Not for adding damaged clothes to the pile, or finishing a new garment.",
+   "tags": [
+    "mended it",
+    "fixed",
+    "repaired",
+    "darned",
+    "patched",
+    "sewed back on",
+    "done mending",
+    "off the pile"
+   ]
+  },
+  "mending_pile": {
+   "does": "Lists the clothes waiting to be mended.",
+   "when": "For when you feel like repairing something and wonder what needs it.",
+   "not_for": "Not for adding or ticking off an item, or listing sewing projects.",
+   "tags": [
+    "mending pile",
+    "what needs fixing",
+    "repair list",
+    "waiting to mend",
+    "torn clothes",
+    "to darn",
+    "show pile",
+    "repairs"
+   ]
+  },
+  "secret_label": {
+   "does": "Saves the hidden message you sewed into a garment.",
+   "when": "For when you stitch private words inside something you made and want to remember them.",
+   "not_for": "Not for saving what you scratched or wrote elsewhere, or a project's recipient.",
+   "tags": [
+    "secret message",
+    "hidden label",
+    "sewed words inside",
+    "embroidered note",
+    "inside lining",
+    "tag",
+    "dedication",
+    "hidden text"
+   ]
+  },
+  "machine_oil": {
+   "does": "Saves the day you oiled the sewing machine.",
+   "when": "For when you have just put oil on the machine to keep it running smoothly.",
+   "not_for": "Not for replacing the machine's needle.",
+   "tags": [
+    "oiled machine",
+    "drop of oil",
+    "maintenance",
+    "squeaky machine",
+    "lubricate",
+    "serviced",
+    "sewing machine care",
+    "last oiled"
+   ]
+  }
+ }
+}

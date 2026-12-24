@@ -1,0 +1,29 @@
+{
+  "about": "For skateboards, longboards, balance boards and slacklines: tricks, tries and falls",
+  "types": {
+    "trick": {"alsoCalled": ["skate trick", "move", "ollie", "balance trick"], "asks": {"find": ["which tricks can I always do", "what am I trying to learn", "show my slackline tricks"], "add": ["I want to learn the kickflip", "new trick on the longboard", "save the manual, I land it sometimes"], "change": ["I can always do the ollie now", "that one is for the balance board", "I learnt it from a video"], "delete": ["remove that trick", "I'm giving up on the heelflip, delete it", "delete the move I made up"]}},
+    "attempt": {"alsoCalled": ["tries", "practice", "training a trick"], "asks": {"find": ["how many tries did I need last week", "when did I last practise the kickflip", "show my practice from Saturday"], "add": ["tried the kickflip 30 times and landed four", "practised ollies, 20 tries, 15 good", "50 attempts today, none worked"], "change": ["I landed six, not four", "that was 40 tries", "the practice was yesterday"], "delete": ["remove that practice", "delete the last tries", "I entered the attempts twice"]}},
+    "board": {"alsoCalled": ["skateboard", "longboard", "deck", "slackline"], "asks": {"find": ["which boards do I own", "how old is my longboard", "what wheels are on the cruiser"], "add": ["got a new skateboard", "add my balance board", "new deck with soft wheels"], "change": ["I put harder wheels on it", "rename my old board", "I bought it in May"], "delete": ["sold my longboard", "that deck broke, remove it", "delete the slackline"]}},
+    "fall": {"alsoCalled": ["crash", "slam", "wipeout", "bail"], "asks": {"find": ["how often did I fall this month", "which trick hurt me most", "did I wear a helmet when I crashed"], "add": ["I fell off, just a scrape", "slammed hard on the ramp, big bruise", "crashed today but had a helmet on"]}}
+  },
+  "tools": {
+    "first_landing": ["I landed my first kickflip", "it finally worked at the park", "first time I got the shuvit"],
+    "balance_time": ["balanced for 90 seconds", "20 seconds with my eyes closed", "new time on the balance board"],
+    "longest": ["what's my longest balance", "best time with eyes closed", "my balancing record"],
+    "learn_next": ["which trick should I learn now", "what's next on the longboard", "I'm bored, give me a new trick"],
+    "combo": ["put the ollie and the manual in one line", "make a run out of these three tricks", "name my new combination"],
+    "random_line": ["give me a random run", "surprise me with four tricks", "roll a line for me"],
+    "skate_spot": ["smooth ground behind the station, save it", "good ramp at the school but they chase you away", "new place to skate"],
+    "where_to_ride": ["where can I skate", "which spots have a ramp", "places with smooth ground"],
+    "turn_wheels": ["I rotated my wheels", "swapped the wheels front to back", "changed the wheel positions on the cruiser"],
+    "bearings": ["cleaned my bearings", "bearings are oiled again", "did the bearings on the longboard"],
+    "fear": ["the drop-in still scares me, eight", "I'm not afraid of the ollie any more", "how scared I am of the rail: ten"],
+    "landing_rate": ["how often do I land the kickflip", "my success rate", "what share of my ollies works"],
+    "other_foot": ["I can do it switch too", "the ollie doesn't work with my other foot in front", "goofy works now"],
+    "taught": ["I showed a kid how to ollie", "taught my sister the manual", "passed the trick on to a friend"],
+    "clip": ["the kickflip is on video 214", "note the clip number of that trick", "filmed the ollie, file 37"],
+    "rest_trick": ["no more drop-ins for three weeks", "I hurt myself, put the kickflip away", "take a break from that trick for a month"],
+    "grip_tape": ["new grip on my board", "I put fresh griptape on the deck", "regripped the skateboard today"],
+    "dare": ["my friend dares me to do the stairs by Friday", "I got challenged to a heelflip", "a dare: ten metres on the slackline"]
+  }
+}

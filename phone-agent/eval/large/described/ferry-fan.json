@@ -1,0 +1,502 @@
+{
+ "types": {
+  "crossing": {
+   "find": {
+    "does": "Looks up past ferry crossings with ship, ports, day, duration and sea state.",
+    "when": "For when you wonder when you last sailed somewhere, on which ship, or how rough it was.",
+    "not_for": "Not for totals for each route, or upcoming departure times.",
+    "tags": [
+     "past crossings",
+     "ferry trip",
+     "when did I",
+     "sailed",
+     "how long took",
+     "rough sea",
+     "which ship",
+     "crossing history"
+    ]
+   },
+   "add": {
+    "does": "Saves a ferry crossing you made, with ship, ports, day, duration and sea state.",
+    "when": "For when you have just travelled by ferry, or want to record a voyage from earlier.",
+    "not_for": "Not for only seeing a ship go by, or saving a timetable departure.",
+    "tags": [
+     "new crossing",
+     "took the ferry",
+     "sailed today",
+     "log voyage",
+     "crossed over",
+     "sea was rough",
+     "choppy",
+     "add trip",
+     "boat ride"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved crossing's ship, ports, day, duration or sea state.",
+    "when": "For when a logged voyage has a wrong detail or something was left out.",
+    "not_for": "Not for changing a ship's own details.",
+    "tags": [
+     "edit crossing",
+     "correct voyage",
+     "wrong date",
+     "wrong ship",
+     "fix duration",
+     "sea state",
+     "update trip",
+     "amend log"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved ferry crossing.",
+    "when": "For when a voyage was logged twice, by mistake, or never actually happened.",
+    "not_for": "Not for removing a ship or port, or noting a missed ferry.",
+    "tags": [
+     "delete crossing",
+     "remove voyage",
+     "duplicate crossing",
+     "wrong entry",
+     "never sailed",
+     "erase trip",
+     "cancelled sailing",
+     "discard log"
+    ]
+   }
+  },
+  "ship": {
+   "find": {
+    "does": "Looks up a ship's company, build year, funnel colour, car capacity and status.",
+    "when": "For when you wonder about a vessel: who runs it, how old it is, or whether it still sails.",
+    "not_for": "Not for former names, sightings, or ships you have not ridden.",
+    "tags": [
+     "ship details",
+     "ferry info",
+     "which company",
+     "how old",
+     "funnel colour",
+     "car capacity",
+     "still sailing",
+     "laid up",
+     "vessel facts"
+    ]
+   },
+   "add": {
+    "does": "Saves a new ship with its company, build year, funnel colour and car capacity.",
+    "when": "For when you come across a vessel not yet on record and want its facts kept.",
+    "not_for": "Not for recording a sighting or a crossing.",
+    "tags": [
+     "new ship",
+     "add vessel",
+     "save ferry",
+     "built year",
+     "shipping company",
+     "funnel colour",
+     "holds cars",
+     "register ship"
+    ]
+   },
+   "change": {
+    "does": "Updates a ship's saved details, such as company, funnel colour or laid up status.",
+    "when": "For when a vessel is repainted, sold, taken out of service or returns, or a fact was wrong.",
+    "not_for": "Not for recording a rename, or a ship broken up for scrap.",
+    "tags": [
+     "update ship",
+     "laid up",
+     "back in service",
+     "sold",
+     "new owner",
+     "repainted funnel",
+     "correct build year",
+     "edit vessel"
+    ]
+   },
+   "delete": {
+    "does": "Removes a ship from your records.",
+    "when": "For when a vessel was entered twice or by mistake.",
+    "not_for": "Not for marking a real ship as scrapped, or deleting a crossing.",
+    "tags": [
+     "delete ship",
+     "remove vessel",
+     "duplicate ship",
+     "added by mistake",
+     "wrong ship",
+     "erase record",
+     "discard entry",
+     "clean up ships"
+    ]
+   }
+  },
+  "port": {
+   "find": {
+    "does": "Looks up a port's country, best viewing spot and whether it has a cafe.",
+    "when": "For when you are heading to a harbour and wonder where to watch ships or get coffee.",
+    "not_for": "Not for departure times, or the best place to sit on board.",
+    "tags": [
+     "harbour info",
+     "viewing spot",
+     "watch ships",
+     "port cafe",
+     "which country",
+     "ferry terminal",
+     "where to stand",
+     "look up port"
+    ]
+   },
+   "add": {
+    "does": "Saves a new port with its country, viewing spot and cafe.",
+    "when": "For when you discover a harbour or ferry terminal you want on record.",
+    "not_for": "Not for saving a departure time or a place aboard a ship.",
+    "tags": [
+     "new port",
+     "add harbour",
+     "ferry terminal",
+     "viewing spot",
+     "has cafe",
+     "save dock",
+     "found harbour",
+     "pier"
+    ]
+   },
+   "change": {
+    "does": "Updates a port's viewing spot, cafe, country or name.",
+    "when": "For when you find a better place to watch from, or the harbour cafe opens or closes.",
+    "not_for": "Not for changing ship details or sailing times.",
+    "tags": [
+     "edit port",
+     "better viewpoint",
+     "cafe closed",
+     "cafe opened",
+     "update harbour",
+     "new lookout",
+     "correct country",
+     "rename port"
+    ]
+   },
+   "delete": {
+    "does": "Removes a port from your records.",
+    "when": "For when a harbour was entered by mistake, twice, or you no longer want it kept.",
+    "not_for": "Not for deleting a ship or a crossing.",
+    "tags": [
+     "delete port",
+     "remove harbour",
+     "duplicate port",
+     "wrong port",
+     "added by mistake",
+     "erase terminal",
+     "discard dock",
+     "clean up ports"
+    ]
+   }
+  },
+  "spotted": {
+   "find": {
+    "does": "Looks up your ship sightings by vessel, day, place and whether photographed.",
+    "when": "For when you wonder when you last saw a vessel, from where, or whether you got a picture.",
+    "not_for": "Not for crossings you travelled on, or a ship's technical facts.",
+    "tags": [
+     "sightings",
+     "when seen",
+     "last saw",
+     "spotted before",
+     "got photo",
+     "seen from",
+     "ship spotting log",
+     "watched ships"
+    ]
+   },
+   "add": {
+    "does": "Saves that you saw a ship, with the day, vantage point and photo.",
+    "when": "For when you have just watched a ferry pass or dock, without necessarily boarding it.",
+    "not_for": "Not for a voyage you made aboard, or saving its horn sound.",
+    "tags": [
+     "saw a ship",
+     "spotted",
+     "sighting",
+     "just passed",
+     "ship in harbour",
+     "took photo",
+     "seen from shore",
+     "log sighting"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "not_ridden": {
+   "does": "Lists known ships you have not travelled on yet.",
+   "when": "For when you wonder which vessels are still left to experience, or want a new one to try.",
+   "not_for": "Not for routes you have sailed, or sightings.",
+   "tags": [
+    "not ridden",
+    "still to ride",
+    "never sailed on",
+    "ships left",
+    "to try",
+    "wish list",
+    "unridden ferries",
+    "collect ships"
+   ]
+  },
+  "renamed": {
+   "does": "Saves that a ship has been given a new name, and in which year.",
+   "when": "For when you learn or notice that a vessel now sails under a different name.",
+   "not_for": "Not for looking up past names, or fixing a typing mistake.",
+   "tags": [
+    "renamed",
+    "new name",
+    "name changed",
+    "now called",
+    "repainted name",
+    "record rename",
+    "under new name",
+    "rebranded"
+   ]
+  },
+  "names_over_time": {
+   "does": "Lists every name a ship has had.",
+   "when": "For when you wonder what a vessel used to be called, or recognise it under another name.",
+   "not_for": "Not for saving a fresh rename.",
+   "tags": [
+    "old names",
+    "former name",
+    "used to be",
+    "previous name",
+    "name history",
+    "once called",
+    "same ship",
+    "past names"
+   ]
+  },
+  "scrapped": {
+   "does": "Marks a ship as broken up and saves the beach or yard and year.",
+   "when": "For when you hear that an old vessel has been sent to the breakers.",
+   "not_for": "Not for a ship merely laid up, or deleting a mistaken record.",
+   "tags": [
+    "scrapped",
+    "broken up",
+    "breakers yard",
+    "scrapping beach",
+    "end of ship",
+    "dismantled",
+    "cut up",
+    "gone forever"
+   ]
+  },
+  "seasick": {
+   "does": "Saves how seasick you felt, on which ship, and what helped.",
+   "when": "For when the sea has turned your stomach, or a remedy eased it, and you want that noted.",
+   "not_for": "Not for the sea state of a crossing, or finding a calm seat.",
+   "tags": [
+    "seasick",
+    "nauseous",
+    "queasy",
+    "felt sick",
+    "motion sickness",
+    "threw up",
+    "what helped",
+    "ginger",
+    "sickness level"
+   ]
+  },
+  "good_spot": {
+   "does": "Saves a good place on a ship for view, sleep, sun or a calm stomach.",
+   "when": "For when you find a great seat or deck corner while sailing and want it next time.",
+   "not_for": "Not for recalling saved spots, or viewing places in ports.",
+   "tags": [
+    "good seat",
+    "great spot",
+    "save spot",
+    "best view",
+    "sleep there",
+    "sunny deck",
+    "calm place",
+    "found corner"
+   ]
+  },
+  "where_to_sit": {
+   "does": "Tells the good spots you have saved on a ship.",
+   "when": "For when you have boarded and wonder where to settle for a view, rest, sun or calm.",
+   "not_for": "Not for saving a new spot, or finding your parked car.",
+   "tags": [
+    "where to sit",
+    "best seat",
+    "where to sleep",
+    "sunny spot",
+    "view on board",
+    "less rocking",
+    "saved spots",
+    "where to stand"
+   ]
+  },
+  "sails_at": {
+   "does": "Saves a departure time for a ferry route.",
+   "when": "For when you read a timetable or learn when boats leave and want it kept.",
+   "not_for": "Not for asking for the next departure, or logging a crossing made.",
+   "tags": [
+    "departure time",
+    "timetable",
+    "sails at",
+    "leaves at",
+    "save schedule",
+    "sailing time",
+    "which days",
+    "ferry times",
+    "route hours"
+   ]
+  },
+  "next_boat": {
+   "does": "Says when the next ferry leaves on a route, from your saved times.",
+   "when": "For when you are heading to the harbour or waiting there and wonder about the upcoming sailing.",
+   "not_for": "Not for saving a timetable entry, or noting a missed boat.",
+   "tags": [
+    "next ferry",
+    "next boat",
+    "when leaves",
+    "next departure",
+    "catch ferry",
+    "sailing soon",
+    "how long wait",
+    "timetable check"
+   ]
+  },
+  "missed_boat": {
+   "does": "Saves how many minutes you missed a ferry by and whose fault it was.",
+   "when": "For when you arrive at the quay just as the boat has gone.",
+   "not_for": "Not for finding the following departure.",
+   "tags": [
+    "missed ferry",
+    "too late",
+    "just left",
+    "missed it",
+    "whose fault",
+    "by minutes",
+    "sailed without us",
+    "blame"
+   ]
+  },
+  "horn": {
+   "does": "Saves how a ship's horn sounds, with a star rating.",
+   "when": "For when you hear a vessel blow its horn and want to describe or rate it.",
+   "not_for": "Not for comparing horn ratings, or noting the engine's hum.",
+   "tags": [
+    "horn",
+    "toot",
+    "blast",
+    "honk",
+    "ship horn",
+    "loud sound",
+    "rate horn",
+    "heard it blow",
+    "foghorn"
+   ]
+  },
+  "best_horns": {
+   "does": "Ranks ships by the sound of their horns.",
+   "when": "For when you wonder which vessel has the finest or loudest blast you have rated.",
+   "not_for": "Not for saving a horn you just heard.",
+   "tags": [
+    "best horn",
+    "horn ranking",
+    "favourite toot",
+    "top horns",
+    "loudest horn",
+    "which sounds best",
+    "compare blasts",
+    "leaderboard"
+   ]
+  },
+  "car_deck": {
+   "does": "Saves the deck, lane and landmark where your car is parked on board.",
+   "when": "For when you have just driven on and are about to leave the vehicle below.",
+   "not_for": "Not for asking where the car is afterwards.",
+   "tags": [
+    "parked car",
+    "car deck",
+    "lane number",
+    "parked near",
+    "save parking",
+    "drove aboard",
+    "vehicle deck",
+    "stairway",
+    "remember spot"
+   ]
+  },
+  "where_is_the_car": {
+   "does": "Tells the deck and lane where you left the car on board.",
+   "when": "For when the ferry is arriving and you cannot remember where the vehicle is.",
+   "not_for": "Not for saving the parking place, or finding seats.",
+   "tags": [
+    "where is car",
+    "find car",
+    "which deck",
+    "which lane",
+    "lost vehicle",
+    "back to car",
+    "disembarking",
+    "parked where"
+   ]
+  },
+  "galley": {
+   "does": "Saves a dish eaten on board, with its rating and price.",
+   "when": "For when you have eaten or drunk something on a ferry and want to judge it.",
+   "not_for": "Not for noting a harbour cafe, or food on land.",
+   "tags": [
+    "onboard food",
+    "ship canteen",
+    "ate on ferry",
+    "dish",
+    "meal price",
+    "rate food",
+    "cafeteria",
+    "snack aboard",
+    "galley"
+   ]
+  },
+  "waved_back": {
+   "does": "Counts the people on another ship who waved back at you.",
+   "when": "For when you wave at a passing vessel and get a response.",
+   "not_for": "Not for just logging that you saw the ship.",
+   "tags": [
+    "waved back",
+    "waving",
+    "passengers waved",
+    "friendly crew",
+    "count waves",
+    "greeted us",
+    "passing ship",
+    "hello across water"
+   ]
+  },
+  "engine_hum": {
+   "does": "Saves which musical note a ship's engine hums.",
+   "when": "For when you notice the drone or vibration below deck has a pitch and want it remembered.",
+   "not_for": "Not for the horn's sound.",
+   "tags": [
+    "engine hum",
+    "engine note",
+    "pitch",
+    "drone",
+    "vibration",
+    "musical note",
+    "humming",
+    "engine sound",
+    "tone"
+   ]
+  },
+  "routes_sailed": {
+   "does": "Lists every route you have sailed and how often.",
+   "when": "For when you wonder which connections you travel most or want your voyage tally.",
+   "not_for": "Not for one crossing's details, or ships not yet ridden.",
+   "tags": [
+    "routes sailed",
+    "how often",
+    "my routes",
+    "most travelled",
+    "crossing count",
+    "voyage tally",
+    "all connections",
+    "statistics"
+   ]
+  }
+ }
+}

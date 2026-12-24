@@ -1,0 +1,27 @@
+{
+  "about": "For repairs at home: what is broken, who can fix it, spare parts, fuses and sizes",
+  "types": {
+    "appliance": {"alsoCalled": ["device", "machine", "washing machine", "fridge"], "asks": {"find": ["when did I buy the dishwasher", "what model is our fridge", "until when does the guarantee of the oven run"], "add": ["we bought a new washing machine", "save the dryer with two years of guarantee", "new toaster in the kitchen"], "change": ["the guarantee runs until March", "correct the model of the oven", "the freezer stands in the cellar now"], "delete": ["we threw out the old fridge", "delete the microwave", "that appliance is gone, remove it"]}},
+    "job": {"alsoCalled": ["repair job", "thing to fix", "broken thing"], "asks": {"find": ["what still needs fixing", "which repairs are urgent", "what's broken in the bathroom"], "add": ["the tap is dripping, put it on the list", "the kitchen drawer needs repair", "urgent, the front door won't lock"], "change": ["the drawer isn't urgent any more", "make the broken blind urgent", "that repair is in the bedroom, not the hall"], "delete": ["we don't need to fix that any more", "delete the job about the shelf", "remove that repair from the list"]}},
+    "repair": {"alsoCalled": ["fix", "mended thing", "repair history"], "asks": {"find": ["when was the boiler last repaired", "how did I fix the tap last time", "what did the roof repair cost"], "add": ["I repaired the toilet today with a new seal", "the electrician fixed the oven for 120", "save how I mended the chair"], "change": ["that repair cost 90, not 120", "add how I fixed it", "somebody else did the repair"], "delete": ["delete that old repair", "remove the repair I saved twice", "take the wrong fix out of the history"]}},
+    "handyman": {"alsoCalled": ["plumber", "electrician", "painter", "repairman", "contractor"], "asks": {"find": ["do I know a good plumber", "what does our electrician charge", "best painter I had"], "add": ["save a carpenter, five stars", "I found a good roofer, 60 an hour", "add a new electrician"], "change": ["the plumber charges 70 now", "give the painter only two stars", "that man is a carpenter, not a roofer"], "delete": ["remove that plumber, never again", "delete the electrician who retired", "take this tradesman off"]}}
+  },
+  "tools": {
+    "wait_for_part": ["the repair has to wait for a new seal", "I ordered a part for the dryer, it comes on Friday", "that job is stuck until the hinge arrives"],
+    "part_here": ["the spare part has arrived", "the seal is here", "the hinge came today"],
+    "next_job": ["what should I repair now", "I have half an hour, what can I fix", "most important thing to fix today"],
+    "job_done": ["the tap is fixed", "tick off the drawer", "I finished repairing the blind"],
+    "still_covered": ["is the dishwasher still under warranty", "does the guarantee cover the oven", "can I still send the kettle back for free"],
+    "set_fuse": ["fuse 7 is the kitchen", "number 12 turns off the cellar light", "note what goes dark with this fuse"],
+    "which_fuse": ["which fuse is for the bathroom", "what do I switch off before I change the lamp", "fuse number of the oven"],
+    "save_size": ["the hall lamp takes an E14 bulb", "the remote needs AAA batteries", "note the screw size for the shelf"],
+    "what_size": ["which bulb goes in the hall lamp", "what battery does the smoke alarm need", "size of the washer for the tap"],
+    "save_quote": ["the painter wants 900 for the hall", "the plumber offered to do it for 300", "save this offer for the roof"],
+    "compare_quotes": ["who is the cheapest for the bathroom", "show all offers for the roof", "compare the prices I got for the fence"],
+    "bucket": ["half a litre in the bucket under the leak", "the roof drips, 300 ml since last night", "emptied the leak bucket"],
+    "leak_worse": ["is it dripping more than last week", "is the leak in the attic getting worse", "compare the water from the leak"],
+    "held_by_tape": ["I fixed the handle with tape for now", "the drawer is only glued, that must last until summer", "the lamp hangs on a string, temporary"],
+    "oldest_makeshift": ["what have I never repaired properly", "which temporary fix is the oldest", "how long has the tape been holding"],
+    "who_broke_it": ["my son broke the lamp and says it was the wind", "note who smashed the vase", "the remote is broken, and he blames the cat"]
+  }
+}

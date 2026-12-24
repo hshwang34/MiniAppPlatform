@@ -1,0 +1,496 @@
+{
+ "types": {
+  "campsite": {
+   "find": {
+    "does": "Looks up your campsites with town, nightly price, quietness, showers and dog rules.",
+    "when": "For when you wonder what a site costs or offers, or which ones you have saved.",
+    "not_for": "Not for picking the best site for a need, or past nights there.",
+    "tags": [
+     "campsite info",
+     "camping ground",
+     "price per night",
+     "hot showers",
+     "dogs allowed",
+     "how quiet",
+     "which town",
+     "saved sites"
+    ]
+   },
+   "add": {
+    "does": "Saves a new campsite with price, quietness, showers and whether dogs are welcome.",
+    "when": "For when you discover, book or hear of a camping ground you want to keep.",
+    "not_for": "Not for recording a night slept there, or its open months.",
+    "tags": [
+     "new campsite",
+     "add site",
+     "camping ground",
+     "found a place",
+     "save campsite",
+     "nightly fee",
+     "has showers",
+     "dog friendly"
+    ]
+   },
+   "change": {
+    "does": "Updates a campsite's price, quiet rating, showers, dog rule or name.",
+    "when": "For when the fee has risen, facilities differ from before, or you judge its peacefulness anew.",
+    "not_for": "Not for opening months, fire rules or rating a single night.",
+    "tags": [
+     "edit campsite",
+     "price went up",
+     "showers broken",
+     "hot water now",
+     "dogs banned",
+     "quiet rating",
+     "update site",
+     "correct town"
+    ]
+   },
+   "delete": {
+    "does": "Removes a campsite from your list.",
+    "when": "For when a camping ground has closed for good, was saved by mistake, or you no longer want it.",
+    "not_for": "Not for deleting a night spent there.",
+    "tags": [
+     "delete campsite",
+     "remove site",
+     "closed down",
+     "never again",
+     "duplicate site",
+     "erase campsite",
+     "wrong site",
+     "drop from list"
+    ]
+   }
+  },
+  "camp_night": {
+   "find": {
+    "does": "Looks up past nights in the tent with site, pitch, coldest temperature, rain and stars.",
+    "when": "For when you wonder when you camped somewhere, how cold it got, or whether it rained.",
+    "not_for": "Not for a campsite's facilities, or forecasting sleeping bag warmth.",
+    "tags": [
+     "past nights",
+     "when camped",
+     "how cold was",
+     "did it rain",
+     "which pitch",
+     "camping history",
+     "night rating",
+     "slept where"
+    ]
+   },
+   "add": {
+    "does": "Saves a night in the tent with site, pitch, coldest temperature, rain and stars.",
+    "when": "For when you have just woken after camping, or want to record how a night outside went.",
+    "not_for": "Not for saving a new campsite, or a strange noise heard.",
+    "tags": [
+     "slept outside",
+     "camped",
+     "log night",
+     "last night",
+     "cold night",
+     "rained",
+     "rate night",
+     "night in tent"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved night's site, date, pitch, temperature, rain or stars.",
+    "when": "For when a logged night has a wrong detail or you rate it differently.",
+    "not_for": "Not for changing a campsite's own details.",
+    "tags": [
+     "edit night",
+     "correct date",
+     "wrong pitch",
+     "fix temperature",
+     "change stars",
+     "it rained",
+     "update log",
+     "amend night"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved night in the tent.",
+    "when": "For when a night was logged twice, by mistake, or never happened.",
+    "not_for": "Not for removing a campsite or a tent.",
+    "tags": [
+     "delete night",
+     "remove night",
+     "duplicate night",
+     "wrong entry",
+     "did not camp",
+     "erase log",
+     "discard night",
+     "cancelled night"
+    ]
+   }
+  },
+  "item": {
+   "find": {
+    "does": "Looks up camping gear on a packing list, with quantity, weight and who shares it.",
+    "when": "For when you wonder whether gear is packed, how heavy it is, or who carries it.",
+    "not_for": "Not for checking a tent's details, or how much gas remains.",
+    "tags": [
+     "camping gear",
+     "packing list",
+     "is it packed",
+     "how heavy",
+     "grams",
+     "who carries",
+     "find item",
+     "gear weight"
+    ]
+   },
+   "add": {
+    "does": "Puts a piece of gear on a trip's packing list, with quantity and weight.",
+    "when": "For when you think of something needed for camping and want it on the list.",
+    "not_for": "Not for registering a new tent you own.",
+    "tags": [
+     "add gear",
+     "packing list",
+     "need to bring",
+     "take along",
+     "stove",
+     "sleeping mat",
+     "weighs grams",
+     "new item"
+    ]
+   },
+   "change": {
+    "does": "Edits listed gear, such as marking it packed, or changing quantity, weight or sharing.",
+    "when": "For when you have stowed something, want a different number, or agree who will carry it.",
+    "not_for": "Not for changing a tent's peg count or pole condition.",
+    "tags": [
+     "mark packed",
+     "tick off",
+     "packed it",
+     "how many",
+     "update weight",
+     "shared with",
+     "who brings",
+     "edit item"
+    ]
+   },
+   "delete": {
+    "does": "Removes a piece of gear from the packing list.",
+    "when": "For when you decide to leave something behind or it was listed by mistake.",
+    "not_for": "Not for taking lost pegs off a tent's count.",
+    "tags": [
+     "remove item",
+     "delete gear",
+     "leave behind",
+     "not taking it",
+     "drop from list",
+     "save weight",
+     "duplicate item",
+     "cross off"
+    ]
+   }
+  },
+  "tent": {
+   "find": {
+    "does": "Looks up your tents with how many they sleep, weight, pegs and pole condition.",
+    "when": "For when you wonder which tent suits the group, how heavy it is, or if it is complete.",
+    "not_for": "Not for listing tents still damp.",
+    "tags": [
+     "my tents",
+     "which tent",
+     "sleeps how many",
+     "tent weight",
+     "how many pegs",
+     "poles okay",
+     "tent details",
+     "tent check"
+    ]
+   },
+   "add": {
+    "does": "Saves a new tent with capacity, weight, peg count and pole condition.",
+    "when": "For when you have bought, borrowed or been given a tent.",
+    "not_for": "Not for adding gear to a packing list, or saving a campsite.",
+    "tags": [
+     "new tent",
+     "bought tent",
+     "add tent",
+     "got a tent",
+     "sleeps people",
+     "tent kilos",
+     "register tent",
+     "peg count"
+    ]
+   },
+   "change": {
+    "does": "Updates a tent's saved details, such as broken or repaired poles, weight or name.",
+    "when": "For when a pole snaps or is mended, pegs are replaced, or a detail was wrong.",
+    "not_for": "Not for pegs lost or bent, seam sealing or drying.",
+    "tags": [
+     "broken pole",
+     "pole repaired",
+     "new pegs",
+     "edit tent",
+     "update tent",
+     "rename tent",
+     "correct weight",
+     "fix details"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "good_pitch": {
+   "does": "Saves a good pitch number at a campsite and why it is good.",
+   "when": "For when you find a spot that is flat, shady or lovely and want it again.",
+   "not_for": "Not for rating a night or the neighbours.",
+   "tags": [
+    "good pitch",
+    "great spot",
+    "pitch number",
+    "why good",
+    "flat ground",
+    "shady",
+    "remember pitch",
+    "ask next time"
+   ]
+  },
+  "best_campsite": {
+   "does": "Picks one of your campsites that suits a need, such as shade or a lake.",
+   "when": "For when you are planning where to camp and have a particular wish for the place.",
+   "not_for": "Not for looking up one site's details, or saving a pitch.",
+   "tags": [
+    "best campsite",
+    "where to camp",
+    "recommend site",
+    "near lake",
+    "with shade",
+    "choose campsite",
+    "suggest place",
+    "weekend camping"
+   ]
+  },
+  "seams_sealed": {
+   "does": "Saves that a tent's seams were waterproofed again.",
+   "when": "For when you have just treated a leaky tent against rain.",
+   "not_for": "Not for drying a wet tent, or general tent edits.",
+   "tags": [
+    "seams sealed",
+    "waterproofed",
+    "reproofed",
+    "seam tape",
+    "sealant",
+    "stop leaks",
+    "tent maintenance",
+    "treated tent"
+   ]
+  },
+  "pegs_lost": {
+   "does": "Subtracts lost or bent pegs from a tent's peg count.",
+   "when": "For when you pack up and find pegs missing, stuck in the ground or bent beyond use.",
+   "not_for": "Not for broken poles, or buying a tent.",
+   "tags": [
+    "lost pegs",
+    "bent peg",
+    "missing stakes",
+    "pegs gone",
+    "fewer pegs",
+    "left in ground",
+    "broken stake",
+    "subtract"
+   ]
+  },
+  "gas_left": {
+   "does": "Estimates how much gas remains in a can from its weight.",
+   "when": "For when you have a partly used canister and wonder if there is enough left in it.",
+   "not_for": "Not for planning how much gas a whole trip needs.",
+   "tags": [
+    "gas left",
+    "weigh canister",
+    "fuel remaining",
+    "half empty",
+    "stove gas",
+    "can weight",
+    "enough left",
+    "cartridge"
+   ]
+  },
+  "gas_needed": {
+   "does": "Works out how much cooking gas to take for some days and people.",
+   "when": "For when you are planning meals outdoors and wonder how much fuel to pack.",
+   "not_for": "Not for measuring what remains in a used can.",
+   "tags": [
+    "gas needed",
+    "how much fuel",
+    "cooking days",
+    "plan gas",
+    "canisters to take",
+    "stove fuel",
+    "for people",
+    "enough gas"
+   ]
+  },
+  "packed_wet": {
+   "does": "Marks a tent as packed away wet so it gets dried at home.",
+   "when": "For when you had to roll up the tent in rain or dew.",
+   "not_for": "Not for listing which tents are still damp.",
+   "tags": [
+    "packed wet",
+    "soaked tent",
+    "damp",
+    "needs drying",
+    "rained on",
+    "rolled up wet",
+    "morning dew",
+    "mouldy risk"
+   ]
+  },
+  "hang_up": {
+   "does": "Lists the tents still damp in their bags.",
+   "when": "For when you are home with time or sunshine and wonder what needs airing out.",
+   "not_for": "Not for marking a tent as just packed wet.",
+   "tags": [
+    "dry tents",
+    "hang up",
+    "still damp",
+    "airing",
+    "which need drying",
+    "wet in bag",
+    "avoid mould",
+    "drying list"
+   ]
+  },
+  "warm_enough": {
+   "does": "Says whether a sleeping bag is warm enough for a cold night.",
+   "when": "For when a chilly forecast makes you wonder if your bedding will cope.",
+   "not_for": "Not for logging how cold a past night was.",
+   "tags": [
+    "warm enough",
+    "sleeping bag",
+    "will I freeze",
+    "cold night",
+    "temperature rating",
+    "comfort degrees",
+    "forecast",
+    "too cold"
+   ]
+  },
+  "night_noise": {
+   "does": "Saves a noise heard outside the tent, what you feared and what it was.",
+   "when": "For when something rustles, snorts or howls in the dark and you want the story kept.",
+   "not_for": "Not for an animal that stole something.",
+   "tags": [
+    "strange noise",
+    "heard something",
+    "rustling",
+    "scary sound",
+    "thought it was",
+    "turned out",
+    "in the night",
+    "footsteps"
+   ]
+  },
+  "thief": {
+   "does": "Saves which animal took something from you, what it took and where.",
+   "when": "For when a fox, bird or other creature makes off with your food or belongings.",
+   "not_for": "Not for mere noises in the night, or lost pegs.",
+   "tags": [
+    "animal took",
+    "stole food",
+    "thief",
+    "fox",
+    "raccoon",
+    "seagull",
+    "snatched",
+    "missing shoe",
+    "ran off with"
+   ]
+  },
+  "slope": {
+   "does": "Says which way to lie when the ground slopes, considering rain.",
+   "when": "For when your pitch is not level and you wonder where to put your head.",
+   "not_for": "Not for choosing a campsite or saving a pitch.",
+   "tags": [
+    "sloping ground",
+    "uneven pitch",
+    "which way",
+    "head uphill",
+    "sleeping direction",
+    "rolling downhill",
+    "not flat",
+    "lie how"
+   ]
+  },
+  "which_knot": {
+   "does": "Suggests a knot for a rope or tent line job.",
+   "when": "For when you need to tension, tie, hang or join a cord and do not know how.",
+   "not_for": "Not for noting someone stumbling over a line.",
+   "tags": [
+    "which knot",
+    "tie rope",
+    "guy line",
+    "tighten line",
+    "clothesline",
+    "join cords",
+    "how to tie",
+    "tensioning knot"
+   ]
+  },
+  "camp_neighbours": {
+   "does": "Saves a rating of the people on the pitch beside yours, and why.",
+   "when": "For when the campers next door are noticeably friendly, loud or odd.",
+   "not_for": "Not for rating your own night or pitch.",
+   "tags": [
+    "neighbours",
+    "next pitch",
+    "loud campers",
+    "friendly people",
+    "noisy next door",
+    "rate them",
+    "snoring",
+    "late party"
+   ]
+  },
+  "tripped": {
+   "does": "Saves that someone tripped over a tent line.",
+   "when": "For when somebody has just stumbled or fallen on a guy rope again.",
+   "not_for": "Not for choosing knots, or losing pegs.",
+   "tags": [
+    "tripped",
+    "stumbled",
+    "fell over",
+    "guy line",
+    "tent rope",
+    "line again",
+    "caught foot",
+    "who tripped",
+    "clumsy"
+   ]
+  },
+  "open_months": {
+   "does": "Saves from which month to which month a campsite is open.",
+   "when": "For when you learn a site's season dates, or that it shuts for winter.",
+   "not_for": "Not for changing its price or facilities.",
+   "tags": [
+    "open months",
+    "season",
+    "opening times",
+    "closed in winter",
+    "opens from",
+    "open until",
+    "when open",
+    "seasonal"
+   ]
+  },
+  "campfire_rule": {
+   "does": "Saves whether fires are allowed at a campsite, and where.",
+   "when": "For when you read the site rules or ask staff about lighting a fire or barbecue.",
+   "not_for": "Not for gas amounts for cooking.",
+   "tags": [
+    "campfire",
+    "fire allowed",
+    "fire ban",
+    "fire pit",
+    "barbecue rules",
+    "no fires",
+    "where to burn",
+    "bonfire"
+   ]
+  }
+ }
+}

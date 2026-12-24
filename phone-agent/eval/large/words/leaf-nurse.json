@@ -1,0 +1,28 @@
+{
+  "about": "Looks after your houseplants: watering, sick plants, repotting and cuttings",
+  "types": {
+    "plant": {"alsoCalled": ["indoor plant", "pot plant", "green friend", "house plant"], "asks": {"find": ["which plants are in the bedroom", "how long have I had the ficus", "which ones need bright light"], "add": ["I bought a monstera", "new plant for the kitchen window", "add my cactus, full sun"], "change": ["rename the fern", "the palm stands in half-dark light", "correct since when I have the orchid"]}},
+    "watering": {"alsoCalled": ["watered", "gave water", "water for plants"], "asks": {"find": ["when did I last water the orchid", "which plants got water yesterday", "how much did the palm get"], "add": ["I watered the fern", "gave the monstera half a litre", "watered the violets from below today"], "change": ["it was 300 ml, not 200", "I watered it yesterday, not today", "the orchid was watered from below"], "delete": ["I didn't water the palm, remove it", "delete that watering", "the fern's water is in there twice"]}},
+    "patient": {"alsoCalled": ["ill plant", "yellow leaves", "pests", "droopy plant"], "asks": {"find": ["which of my plants are ill", "since when does the ficus have spots", "who has bugs"], "add": ["the basil is droopy", "my orchid has yellow leaves", "found bugs on the palm today"], "change": ["it's mould, not spots", "the fern has been ill since Monday", "add a note to the sick ficus"], "delete": ["that plant was never ill, delete it", "remove the sick note of the palm", "delete the entry with the bugs"]}},
+    "repotting": {"alsoCalled": ["new pot", "transplanting", "fresh soil", "bigger pot"], "asks": {"find": ["when did I last repot the monstera", "which pot size has the palm", "what soil did I use"], "add": ["I repotted the fern in an 18 cm pot", "the cactus got fresh soil", "moved the ficus into a bigger pot today"], "change": ["the pot is 20 centimetres", "that was cactus soil", "I repotted it last week"], "delete": ["remove that repotting", "delete the new pot entry", "I didn't repot it after all"]}}
+  },
+  "tools": {
+    "thirsty": ["who needs water today", "which plants are thirsty", "do I have to water anything in the living room"],
+    "rhythm": ["the cactus needs water every 20 days", "water the fern every three days", "change how often the palm drinks"],
+    "water_room": ["I watered everything in the bedroom", "all kitchen plants got water", "the whole living room is watered"],
+    "treated": ["sprayed the palm against bugs", "washed the leaves with soap", "gave the ficus something for the mould"],
+    "recovered": ["the orchid is healthy again", "my basil has made it", "no more bugs on the fern"],
+    "diagnose": ["why does my plant have yellow leaves", "what's wrong with the droopy one", "it has crispy leaves, what could it be"],
+    "plant_food": ["I fertilised the palm", "gave the orchid some fertiliser", "the monstera got fed today"],
+    "new_leaf": ["the monstera has a new leaf", "my ficus opened two leaves", "fresh leaf on the fern"],
+    "move_to": ["the palm is in the hall now", "I moved the orchid to the bathroom", "put the fern somewhere darker, the bedroom"],
+    "take_cutting": ["I took a cutting from the pothos", "started a baby from the big spider plant", "new offshoot for a friend"],
+    "family_tree": ["which plant does this one come from", "show the children of the spider plant", "who's the mother of my small pothos"],
+    "talked_to": ["I sang to the ficus", "had a chat with my orchid for five minutes", "told the fern a story"],
+    "talk_helps": ["does talking to plants do anything", "do the ones I sing to grow faster", "is it worth chatting with my plants"],
+    "sitter_note": ["I'm on holiday for two weeks, write a watering note", "instructions for whoever waters my plants", "plan for the plant sitter from Friday to Monday"],
+    "height": ["the monstera is 90 cm tall", "measured the palm, one metre twenty", "how tall it is now: 35 centimetres"],
+    "poisonous": ["which plants are bad for my cat", "is anything here dangerous for a toddler", "toxic plants for dogs"],
+    "funeral": ["my basil died", "the fern is dead, it dried out", "say goodbye to the orchid"]
+  }
+}

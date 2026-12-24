@@ -1,0 +1,498 @@
+{
+ "types": {
+  "ache": {
+   "find": {
+    "does": "Shows saved aches with their place, side, strength, feeling and start.",
+    "when": "For when you wonder how long something has hurt, how bad it was, or what you have had before.",
+    "not_for": "Not for headaches, old injuries, or one picture of everything hurting now.",
+    "tags": [
+     "my aches",
+     "look up pain",
+     "since when",
+     "how bad",
+     "sore knee",
+     "back pain",
+     "neck history",
+     "past pain"
+    ]
+   },
+   "add": {
+    "does": "Saves a new ache with its place, side, strength and how it feels.",
+    "when": "For when something in your body has started hurting, or you woke up sore or stiff.",
+    "not_for": "Not for headaches, injuries from long ago, or updating an ache already saved.",
+    "tags": [
+     "hurts",
+     "sore",
+     "pain started",
+     "back ache",
+     "stiff neck",
+     "knee pain",
+     "new ache",
+     "stabbing",
+     "burning",
+     "pulling"
+    ]
+   },
+   "change": {
+    "does": "Updates the strength, side, feeling or start of a saved ache.",
+    "when": "For when a pain you already noted has got worse, eased somewhat or now feels different.",
+    "not_for": "Not for a pain that has gone entirely or moved to another body part.",
+    "tags": [
+     "worse now",
+     "bit better",
+     "still hurting",
+     "stronger",
+     "weaker",
+     "feels different",
+     "update ache",
+     "correct entry"
+    ]
+   }
+  },
+  "headache": {
+   "find": {
+    "does": "Shows past headaches with strength, side, duration and what helped.",
+    "when": "For when you wonder how often your head hurts, how long it lasted or what worked last time.",
+    "not_for": "Not for aches elsewhere in the body.",
+    "tags": [
+     "past headaches",
+     "how often",
+     "head pain history",
+     "what helped",
+     "how long",
+     "last headache",
+     "look up",
+     "temple pain"
+    ]
+   },
+   "add": {
+    "does": "Records a headache with its strength, side, duration and what helped.",
+    "when": "For when your head hurts now or did earlier and you want it noted.",
+    "not_for": "Not for pain elsewhere in the body.",
+    "tags": [
+     "headache",
+     "head hurts",
+     "head pounding",
+     "throbbing temples",
+     "splitting head",
+     "forehead pain",
+     "log headache",
+     "behind the eyes"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved headache, such as how long it lasted or what helped.",
+    "when": "For when a headache has now ended or changed, or its saved details are wrong.",
+    "not_for": "Not for recording a separate new headache.",
+    "tags": [
+     "headache update",
+     "lasted longer",
+     "finally helped",
+     "wrong strength",
+     "other side",
+     "fix headache",
+     "edit entry",
+     "correct hours"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved headache.",
+    "when": "For when a headache was entered by mistake or twice.",
+    "not_for": "Not for removing an ache elsewhere in the body.",
+    "tags": [
+     "delete headache",
+     "remove headache",
+     "erase entry",
+     "wrong day",
+     "saved twice",
+     "duplicate",
+     "by mistake",
+     "undo headache"
+    ]
+   }
+  },
+  "injury": {
+   "find": {
+    "does": "Shows your old injuries, when they happened, and whether they healed.",
+    "when": "For when you are asked about your medical past, or wonder when you hurt something.",
+    "not_for": "Not for present everyday aches without a known accident.",
+    "tags": [
+     "old injuries",
+     "past injury",
+     "when did I",
+     "broke",
+     "sprain history",
+     "has it healed",
+     "accident record",
+     "scar"
+    ]
+   },
+   "add": {
+    "does": "Records an injury, what happened, when, and whether it has healed.",
+    "when": "For when you have had an accident, or want to note a sprain or break from the past.",
+    "not_for": "Not for soreness without an accident, or visits for treatment.",
+    "tags": [
+     "injury",
+     "sprained ankle",
+     "broke a bone",
+     "torn muscle",
+     "fell off",
+     "twisted knee",
+     "accident",
+     "fracture",
+     "pulled ligament"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved injury, for instance marking it healed or adding a note.",
+    "when": "For when an injury has recovered, still troubles you, or its details need correcting.",
+    "not_for": "Not for recording a fresh accident.",
+    "tags": [
+     "healed now",
+     "fully recovered",
+     "not healed",
+     "add note",
+     "update injury",
+     "wrong date",
+     "correct details",
+     "mended"
+    ]
+   },
+   "delete": {
+    "does": "Removes an injury from the record.",
+    "when": "For when an injury was saved by mistake or twice, or you no longer want it listed.",
+    "not_for": "Not for an injury that has merely healed, or removing a current ache.",
+    "tags": [
+     "delete injury",
+     "remove injury",
+     "erase record",
+     "wrong entry",
+     "saved twice",
+     "never happened",
+     "get rid of",
+     "take off list"
+    ]
+   }
+  },
+  "treatment": {
+   "find": {
+    "does": "Shows past treatments with therapist or doctor, cost and advice.",
+    "when": "For when you wonder what advice you were given, when you last went or what it cost.",
+    "not_for": "Not for things you did yourself that eased a pain.",
+    "tags": [
+     "last appointment",
+     "physio advice",
+     "what they said",
+     "massage history",
+     "doctor visits",
+     "osteopath",
+     "how much paid",
+     "acupuncture"
+    ]
+   },
+   "add": {
+    "does": "Records a visit for treatment with the kind, provider, cost and advice.",
+    "when": "For when you have been to a physio, masseur, doctor or other therapist about your body.",
+    "not_for": "Not for home remedies that helped, or preparing a report before a visit.",
+    "tags": [
+     "saw physio",
+     "had massage",
+     "doctor visit",
+     "osteopath",
+     "acupuncture session",
+     "appointment",
+     "they advised",
+     "paid for session"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved treatment or adds the advice or cost.",
+    "when": "For when a visit was noted wrongly, or you remember what the therapist told you.",
+    "not_for": "Not for recording another visit.",
+    "tags": [
+     "add advice",
+     "wrong cost",
+     "fix appointment",
+     "edit visit",
+     "update treatment",
+     "other therapist",
+     "forgot to mention",
+     "correct date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved treatment visit.",
+    "when": "For when a visit was entered by mistake or twice, or never took place.",
+    "not_for": "Not for cancelling a real appointment with a clinic.",
+    "tags": [
+     "delete visit",
+     "remove treatment",
+     "erase appointment entry",
+     "wrong entry",
+     "saved twice",
+     "never went",
+     "by mistake",
+     "undo massage"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "body_map": {
+   "does": "Shows every place on your body that hurts at the moment.",
+   "when": "For when you want a full picture of your current pains.",
+   "not_for": "Not for the history of one ache, or comparing left with right.",
+   "tags": [
+    "body map",
+    "what hurts now",
+    "all my pains",
+    "current aches",
+    "overview",
+    "where it hurts",
+    "whole body",
+    "show everything"
+   ]
+  },
+  "ache_over": {
+   "does": "Closes an ache because it has stopped hurting.",
+   "when": "For when a pain has gone away and you no longer feel it.",
+   "not_for": "Not for erasing an ache saved by mistake, or a pain that moved elsewhere.",
+   "tags": [
+    "pain gone",
+    "stopped hurting",
+    "all better",
+    "ache over",
+    "no longer sore",
+    "recovered",
+    "close it",
+    "fine again"
+   ]
+  },
+  "forget_ache": {
+   "does": "Removes an ache together with its whole history.",
+   "when": "For when an ache was saved by mistake and should not exist in your records.",
+   "not_for": "Not for an ache that has simply stopped hurting.",
+   "tags": [
+    "forget ache",
+    "delete ache",
+    "erase history",
+    "by mistake",
+    "wrong body part",
+    "remove completely",
+    "never had it",
+    "wipe"
+   ]
+  },
+  "set_off": {
+   "does": "Saves what brought an ache on, such as lifting or a long drive.",
+   "when": "For when you realise which activity or posture started a pain.",
+   "not_for": "Not for listing earlier causes, or blaming a pair of shoes.",
+   "tags": [
+    "caused by",
+    "started after",
+    "set it off",
+    "after lifting",
+    "long drive",
+    "slept funny",
+    "did it gardening",
+    "overdid it"
+   ]
+  },
+  "causes": {
+   "does": "Lists everything that brought on pain in one place before.",
+   "when": "For when you wonder what usually triggers trouble in a certain body part.",
+   "not_for": "Not for saving what just set a pain off.",
+   "tags": [
+    "what causes it",
+    "usual triggers",
+    "why it hurts",
+    "past causes",
+    "what brings on",
+    "common culprit",
+    "trigger list",
+    "keeps happening"
+   ]
+  },
+  "eased": {
+   "does": "Saves what made an ache better and how much.",
+   "when": "For when you have tried something, such as heat or rest, and felt relief.",
+   "not_for": "Not for ranking remedies, or recording a visit to a therapist.",
+   "tags": [
+    "that helped",
+    "felt better after",
+    "heat pack",
+    "eased",
+    "relief",
+    "stretching helped",
+    "ice worked",
+    "gone completely"
+   ]
+  },
+  "relief_rank": {
+   "does": "Ranks the things that have eased an ache, best first.",
+   "when": "For when a pain is back and you wonder what has worked best for it.",
+   "not_for": "Not for saving that something just helped.",
+   "tags": [
+    "what works best",
+    "best remedy",
+    "what helps",
+    "relief ranking",
+    "what to try",
+    "top remedies",
+    "worked before",
+    "compare remedies"
+   ]
+  },
+  "for_doctor": {
+   "does": "Writes a short report about one aching place to read out at an appointment.",
+   "when": "For when you are about to see a doctor or therapist and want the history summed up.",
+   "not_for": "Not for sending anything, or recording a visit that already happened.",
+   "tags": [
+    "for the doctor",
+    "summary",
+    "report",
+    "appointment tomorrow",
+    "tell physio",
+    "sum up",
+    "prepare visit",
+    "read out"
+   ]
+  },
+  "weather_joint": {
+   "does": "Checks whether an ache tended to come before rainy days.",
+   "when": "For when you suspect the weather affects your joints.",
+   "not_for": "Not for general causes such as lifting or posture.",
+   "tags": [
+    "weather",
+    "rain coming",
+    "damp days",
+    "aching bones",
+    "weather sensitive",
+    "barometer knee",
+    "storm",
+    "forecast joints"
+   ]
+  },
+  "exact_spot": {
+   "does": "Saves your own description of the precise spot that hurts.",
+   "when": "For when a body part name is too rough and you want to pin down where exactly it is.",
+   "not_for": "Not for finding words for how a pain feels.",
+   "tags": [
+    "exact spot",
+    "right here",
+    "just below",
+    "under the blade",
+    "inner side",
+    "precise place",
+    "pinpoint",
+    "my own words"
+   ]
+  },
+  "more_side": {
+   "does": "Says whether the left or right side of your body hurts more often.",
+   "when": "For when you wonder whether your troubles favour one side.",
+   "not_for": "Not for showing what hurts right now.",
+   "tags": [
+    "left or right",
+    "which side",
+    "one sided",
+    "more often",
+    "lopsided",
+    "side comparison",
+    "imbalance",
+    "always the left"
+   ]
+  },
+  "pain_words": {
+   "does": "Suggests good words for a pain that is hard to describe.",
+   "when": "For when you struggle to explain to somebody what a pain feels like.",
+   "not_for": "Not for writing an appointment report, or saving the exact location.",
+   "tags": [
+    "how to describe",
+    "words for pain",
+    "feels like",
+    "explain it",
+    "hard to say",
+    "describe sensation",
+    "what to call",
+    "vocabulary"
+   ]
+  },
+  "blame_shoes": {
+   "does": "Links pain in feet, knees or back to a pair of shoes.",
+   "when": "For when you notice soreness after wearing certain footwear and suspect it.",
+   "not_for": "Not for causes that have nothing to do with footwear.",
+   "tags": [
+    "shoes hurt",
+    "new boots",
+    "heels",
+    "trainers",
+    "sneakers",
+    "blisters from walking",
+    "footwear",
+    "blame the shoes"
+   ]
+  },
+  "crack": {
+   "does": "Records that a joint cracked or popped and how loudly.",
+   "when": "For when your knuckles, neck or another joint has just made a cracking noise.",
+   "not_for": "Not for saving a pain or an injury.",
+   "tags": [
+    "crack",
+    "popped",
+    "knuckles",
+    "joint noise",
+    "clicked",
+    "crunchy neck",
+    "snap sound",
+    "loud pop",
+    "creaking knee"
+   ]
+  },
+  "wandered": {
+   "does": "Saves that a pain moved from one place to another.",
+   "when": "For when a pain has travelled, so it now sits in a different body part.",
+   "not_for": "Not for a brand new ache, or one that just stopped.",
+   "tags": [
+    "moved",
+    "wandered",
+    "spread",
+    "travelled",
+    "shifted",
+    "now in",
+    "went down",
+    "migrated"
+   ]
+  },
+  "spare_it": {
+   "does": "Marks a body part to rest until a certain day.",
+   "when": "For when you have been told or decided to go easy on something for a while.",
+   "not_for": "Not for closing an ache, or recording treatment.",
+   "tags": [
+    "rest it",
+    "go easy",
+    "no strain",
+    "spare my knee",
+    "until next week",
+    "take a break",
+    "protect",
+    "off limits"
+   ]
+  },
+  "pain_diary": {
+   "does": "Shows how the strength of an ache changed over the days.",
+   "when": "For when you wonder whether a pain is getting better or worse over time.",
+   "not_for": "Not for listing places that hurt now, or ranking remedies.",
+   "tags": [
+    "getting better",
+    "getting worse",
+    "trend",
+    "pain curve",
+    "over time",
+    "strength chart",
+    "progress",
+    "day by day"
+   ]
+  }
+ }
+}

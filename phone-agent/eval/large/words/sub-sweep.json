@@ -1,0 +1,27 @@
+{
+  "about": "Watches your subscriptions: what they cost, when they renew and which ones you never use",
+  "types": {
+    "bill": {"alsoCalled": ["subscription", "membership", "streaming service", "gym membership"], "asks": {"find": ["which subscriptions do I have", "when does the gym renew", "what do I pay by card every month"], "add": ["I signed up for a streaming service, 9.99 a month", "new newspaper subscription", "add my gym membership, yearly"], "change": ["I pay that one yearly now", "it renews in June", "the music subscription goes through another card"], "delete": ["delete that subscription", "remove the magazine from my list", "I entered the gym twice"]}},
+    "trial": {"alsoCalled": ["free trial", "test month", "trial period"], "asks": {"find": ["which free trials are running", "when does the test month end", "where did I leave my card for a trial"], "add": ["I started a free trial, it ends on the 14th", "trying a cooking service for free, then 12 a month", "new test month, I gave my card"], "change": ["the trial ends a week later", "after that it costs 15, not 12", "I didn't give my card for that trial"], "delete": ["the trial is over, remove it", "delete that test month", "take the free trial off"]}},
+    "use": {"alsoCalled": ["usage", "session", "time watched", "gym visit"], "asks": {"find": ["when did I last use the gym", "how long did I listen to music this week", "how often do I use that app"], "add": ["I watched the streaming service for two hours", "went to the gym today", "used the language app for ten minutes"], "change": ["that was 90 minutes, not 60", "it was a different subscription", "correct the day I used it"], "delete": ["remove that use", "I didn't go to the gym, delete it", "take out the last usage"]}},
+    "seat": {"alsoCalled": ["shared account", "family plan", "person on my plan"], "asks": {"find": ["who shares my music account", "who pays me back for the family plan", "how many people use my streaming"], "add": ["my brother uses my account and pays 3 back", "add someone to the family plan", "my friend has a seat now"], "change": ["she pays back 4 now", "somebody else has that seat", "he doesn't pay me back any more"], "delete": ["remove him from my family plan", "she has her own account now", "free that shared seat"]}}
+  },
+  "tools": {
+    "all_together": ["what do all my subscriptions cost a month", "total per year", "sum of everything I subscribe to"],
+    "renewing_soon": ["what renews this week", "which payments come in the next ten days", "anything about to be charged"],
+    "cost_per_use": ["what does each gym visit cost me", "is the streaming worth it per evening", "price per use of the newspaper"],
+    "gathering_dust": ["which subscriptions don't I use", "what am I paying for nothing", "not used in the last two months"],
+    "price_rise": ["the streaming service costs 12.99 now", "my gym got more expensive", "new price from October"],
+    "price_history": ["how much was this subscription in the beginning", "did the price go up", "old and new price of the music service"],
+    "cancelled": ["I cancelled the magazine", "the gym contract is ended, works until June", "got rid of that streaming service"],
+    "cancel_letter": ["write a letter to cancel my gym", "I want to end this contract, help me with the text", "cancellation for the newspaper"],
+    "hold": ["pause my gym membership until spring", "put the newspaper on hold", "that subscription takes a break"],
+    "yearly_or_monthly": ["is 99 a year better than 9.99 a month", "should I pay yearly", "compare the monthly and the annual plan"],
+    "notice_period": ["the gym has four weeks of notice", "I must cancel this one eight weeks ahead", "save the notice time"],
+    "last_chance": ["until when can I cancel the gym", "last day to get out of this subscription", "is it too late to cancel"],
+    "graveyard": ["show my dead subscriptions", "what have I cancelled over the years", "visit the subscription cemetery"],
+    "epitaph": ["write on its grave that nobody watched it", "last words for the gym", "add an inscription for the cancelled magazine"],
+    "guilt": ["I feel terrible about not using the gym, an 8", "guilt level three for the newspaper", "bad conscience about this subscription"],
+    "mystery_charge": ["what's this 7.99 on my statement", "somebody charged me and I don't know who", "note a strange amount from the bank"]
+  }
+}

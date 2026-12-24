@@ -1,0 +1,27 @@
+{
+  "about": "Looks after your aquariums: fish, feeding, water tests, water changes and snails",
+  "types": {
+    "tank": {"alsoCalled": ["aquarium", "fish tank", "nano tank"], "asks": {"find": ["which aquariums do I have", "how many litres is the tank in the hall", "which tank is salt water"], "add": ["I set up a new aquarium, 60 litres", "add a saltwater tank", "new fish tank in the living room"], "change": ["the tank holds 120 litres, not 100", "the aquarium moved to the bedroom", "rename my small tank"], "delete": ["I sold that aquarium", "delete the old tank", "remove the tank I took down"]}},
+    "fish": {"alsoCalled": ["guppy", "tetra", "shrimp", "goldfish"], "asks": {"find": ["which fish live in the big tank", "how many tetras do I have", "what's the nickname of the catfish"], "add": ["I bought six neon tetras", "two new guppies in the small aquarium", "add a catfish"], "change": ["there are eight tetras now", "give the goldfish a nickname", "correct the species of that fish"], "delete": ["I gave the guppies away", "delete that fish entry", "remove the shrimp, they were added twice"]}},
+    "feeding": {"alsoCalled": ["fish food", "flakes", "feeding time"], "asks": {"find": ["when did I last feed the fish", "what did they eat yesterday", "did anybody feed the big tank today"], "add": ["I fed the fish two pinches of flakes", "gave them frozen worms today", "fish are fed"], "change": ["it was three pinches, not two", "they got pellets, not flakes", "that feeding was in the other tank"], "delete": ["remove the last feeding", "the fish weren't fed, take it out", "delete the double fish feeding"]}},
+    "water_test": {"alsoCalled": ["ph", "nitrite", "nitrate", "water values"], "asks": {"find": ["what was the ph last week", "show the nitrate values of this tank", "when did I last test the water"], "add": ["I tested the water, ph 7.1", "nitrite is zero today", "save a water test with hardness 8"], "change": ["the nitrate was 20, not 2", "fix the ph of the last test", "that test was for the other aquarium"], "delete": ["remove that water test", "delete the wrong values", "the strips were expired, throw out that test"]}}
+  },
+  "tools": {
+    "water_change": ["I changed 30 percent of the water", "fresh water in the tank, a third", "log a water change for today"],
+    "next_change": ["when do I need to change the water", "which aquarium needs fresh water", "is a water change due"],
+    "water_okay": ["are my water values good for the fish", "is the water in the tank fine", "is anything wrong with the ph for them"],
+    "will_fit": ["can I add five more tetras", "is the tank big enough for another catfish", "do I have room for more fish"],
+    "get_along": ["can a betta live with guppies", "will these two species fight", "are shrimp and cichlids fine together"],
+    "clean_filter": ["I rinsed the filter", "filter cleaned today", "log that the sponge was washed"],
+    "fish_died": ["one of the guppies died", "found a dead tetra this morning", "the catfish didn't make it, maybe old age"],
+    "move_fish": ["I moved the guppies to the small tank", "put three tetras into the other aquarium", "the catfish has a new tank"],
+    "hospital": ["the goldfish is sick, separate it", "white spots, into quarantine", "put the ill guppy in the hospital tank"],
+    "medicine_dose": ["how many drops of medicine for this tank", "dose for 10 drops per 100 litres", "how much treatment goes into the aquarium"],
+    "light_hours": ["the lamp is on eight hours a day", "set the aquarium light to six hours", "less light for the tank"],
+    "algae_war": ["the glass is all green again", "algae level four, I tried less light", "note the algae in the big tank"],
+    "snail_census": ["I counted 40 snails", "snail count for today", "there are snails everywhere, about 60"],
+    "snail_forecast": ["how many snails will I have in a month", "will the snails take over", "snail numbers in six weeks"],
+    "fish_drama": ["the betta chased a guppy again", "one fish nipped another's fin", "note who bullied whom in the tank"],
+    "tank_bully": ["which fish is the worst bully", "who keeps chasing the others", "the troublemaker in my aquarium"]
+  }
+}

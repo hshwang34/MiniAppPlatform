@@ -1,0 +1,496 @@
+{
+ "types": {
+  "record": {
+   "find": {
+    "does": "Shows the vinyl you own, with format, year, condition, price paid and crate.",
+    "when": "For when you wonder whether you already have an album, where it is shelved, or what you own by someone.",
+    "not_for": "Not for records you are still hunting, or listening history.",
+    "tags": [
+     "my records",
+     "do I own",
+     "vinyl collection",
+     "which crate",
+     "condition",
+     "what I paid",
+     "albums by",
+     "where is it",
+     "pressing year"
+    ]
+   },
+   "add": {
+    "does": "Adds a record to your collection with its condition, price and crate.",
+    "when": "For when you bring home vinyl, are given one, or catalogue something already on your shelf.",
+    "not_for": "Not for a record you still want, or getting one through a trade.",
+    "tags": [
+     "new record",
+     "bought vinyl",
+     "got an album",
+     "add to collection",
+     "gift record",
+     "catalogue",
+     "new LP",
+     "seven inch",
+     "box set"
+    ]
+   },
+   "change": {
+    "does": "Updates a record you own, such as its condition, crate or price paid.",
+    "when": "For when a record got scratched, moved to another crate, or its details are wrong.",
+    "not_for": "Not for saving its market value, a skip or a cleaning.",
+    "tags": [
+     "edit record",
+     "got scratched",
+     "moved crate",
+     "wrong year",
+     "change condition",
+     "fix title",
+     "update collection",
+     "now worn"
+    ]
+   },
+   "delete": {
+    "does": "Removes a record from your collection.",
+    "when": "For when you sold, lost, broke or gave away a record, or added it by mistake.",
+    "not_for": "Not for swapping one record for another.",
+    "tags": [
+     "delete record",
+     "sold it",
+     "gave away",
+     "broke it",
+     "lost vinyl",
+     "remove from collection",
+     "added by mistake",
+     "no longer own"
+    ]
+   }
+  },
+  "spin": {
+   "find": {
+    "does": "Shows when you played your records, which side and in what mood.",
+    "when": "For when you wonder what you listened to lately or how often a record gets played.",
+    "not_for": "Not for records left unplayed, or total needle hours.",
+    "tags": [
+     "listening history",
+     "last played",
+     "what I spun",
+     "how often",
+     "play log",
+     "recently listened",
+     "past spins",
+     "which side"
+    ]
+   },
+   "add": {
+    "does": "Saves that you played a record, which side and your mood.",
+    "when": "For when you have just put on a record or finished listening to one.",
+    "not_for": "Not for asking what to play, or cleaning a record.",
+    "tags": [
+     "played record",
+     "now spinning",
+     "listening to",
+     "put on",
+     "side A",
+     "log spin",
+     "gave a spin",
+     "mood"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved play, such as its side, day or mood.",
+    "when": "For when a listening entry names the wrong record, side, date or feeling.",
+    "not_for": "Not for logging another play or deleting one.",
+    "tags": [
+     "fix spin",
+     "wrong side",
+     "wrong record",
+     "edit play",
+     "change mood",
+     "wrong day",
+     "correct listening",
+     "update entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a play from your listening history.",
+    "when": "For when a play was logged by mistake or twice.",
+    "not_for": "Not for removing the record itself from your collection.",
+    "tags": [
+     "delete spin",
+     "remove play",
+     "logged twice",
+     "by mistake",
+     "erase listening",
+     "didn't play it",
+     "undo play",
+     "wrong entry"
+    ]
+   }
+  },
+  "wanted": {
+   "find": {
+    "does": "Shows the records you are hunting, your price limit and the pressing wanted.",
+    "when": "For when you are in a shop or online and want to check what you are looking for.",
+    "not_for": "Not for records you already own.",
+    "tags": [
+     "wanted list",
+     "hunting for",
+     "wishlist",
+     "looking for",
+     "most I'd pay",
+     "which pressing",
+     "on my list",
+     "digging for"
+    ]
+   },
+   "add": {
+    "does": "Adds a record you are hunting, with your price limit and pressing.",
+    "when": "For when you wish for an album you do not own and want to watch for it.",
+    "not_for": "Not for a record you have already bought.",
+    "tags": [
+     "want this record",
+     "add to wishlist",
+     "hunting",
+     "looking out for",
+     "price limit",
+     "original pressing",
+     "need this album",
+     "wanted"
+    ]
+   },
+   "change": {
+    "does": "Updates a wanted record, such as your price limit or pressing.",
+    "when": "For when you would now pay more or less, or prefer another pressing.",
+    "not_for": "Not for marking that you have found and bought it.",
+    "tags": [
+     "raise my limit",
+     "change max price",
+     "different pressing",
+     "edit wishlist",
+     "fix wanted",
+     "willing to pay",
+     "update want",
+     "correct title"
+    ]
+   },
+   "delete": {
+    "does": "Removes a record from your wanted list without adding it anywhere.",
+    "when": "For when you no longer want an album or listed it by mistake.",
+    "not_for": "Not for a wanted record you have now bought.",
+    "tags": [
+     "remove from wishlist",
+     "stop hunting",
+     "no longer want",
+     "delete wanted",
+     "changed my mind",
+     "give up search",
+     "listed by mistake",
+     "cross off"
+    ]
+   }
+  },
+  "shop": {
+   "find": {
+    "does": "Shows record shops you know, their town, selection, cheap bin and hours.",
+    "when": "For when you want somewhere to dig for vinyl, or to check when a shop is open.",
+    "not_for": "Not for records you own or want.",
+    "tags": [
+     "record shops",
+     "where to dig",
+     "vinyl store",
+     "opening hours",
+     "is it open",
+     "cheap bin",
+     "shops in town",
+     "good selection"
+    ]
+   },
+   "add": {
+    "does": "Saves a record shop with its town, selection, cheap bin and hours.",
+    "when": "For when you come across a new vinyl store and want to remember it.",
+    "not_for": "Not for saving a record bought there.",
+    "tags": [
+     "new record shop",
+     "found a store",
+     "add shop",
+     "vinyl store",
+     "bargain bin",
+     "rate selection",
+     "remember this place",
+     "opening times"
+    ]
+   },
+   "change": {
+    "does": "Updates a record shop, such as its hours, selection rating or cheap bin.",
+    "when": "For when a shop changed its opening times, got better or worse, or details are wrong.",
+    "not_for": "Not for adding a different shop or removing one.",
+    "tags": [
+     "shop hours changed",
+     "edit shop",
+     "rate shop again",
+     "cheap bin gone",
+     "wrong town",
+     "fix store",
+     "update shop",
+     "better selection"
+    ]
+   },
+   "delete": {
+    "does": "Removes a record shop from your list.",
+    "when": "For when a shop has closed down or you no longer want it saved.",
+    "not_for": "Not for correcting a shop's hours or details.",
+    "tags": [
+     "delete shop",
+     "store closed",
+     "shut down",
+     "remove record shop",
+     "went bankrupt",
+     "never going back",
+     "erase store",
+     "added by mistake"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "needle_hours": {
+   "does": "Says how many hours your needle has played since it was new.",
+   "when": "For when you wonder whether the stylus is worn and due for replacement.",
+   "not_for": "Not for recording that you fitted a new needle.",
+   "tags": [
+    "needle hours",
+    "stylus wear",
+    "worn needle",
+    "hours played",
+    "replace stylus soon",
+    "how old needle",
+    "cartridge life",
+    "time to change"
+   ]
+  },
+  "new_needle": {
+   "does": "Records a freshly fitted needle and restarts the count of playing hours.",
+   "when": "For when you have just replaced the stylus or cartridge on your turntable.",
+   "not_for": "Not for checking how worn the current needle is.",
+   "tags": [
+    "new needle",
+    "replaced stylus",
+    "new cartridge",
+    "fitted today",
+    "reset hours",
+    "changed needle",
+    "stylus model",
+    "start over"
+   ]
+  },
+  "cleaned": {
+   "does": "Saves that a record was cleaned by brush, wet or machine.",
+   "when": "For when you have just brushed or washed one of your records.",
+   "not_for": "Not for listing which records are due for cleaning.",
+   "tags": [
+    "cleaned record",
+    "washed vinyl",
+    "brushed it",
+    "wet clean",
+    "cleaning machine",
+    "dusted",
+    "removed dust",
+    "just cleaned"
+   ]
+  },
+  "needs_cleaning": {
+   "does": "Lists records not cleaned for a long time or never.",
+   "when": "For when you have a cleaning session in mind or wonder which records are dusty.",
+   "not_for": "Not for saving that you cleaned one.",
+   "tags": [
+    "needs cleaning",
+    "dirty records",
+    "dusty vinyl",
+    "never cleaned",
+    "cleaning due",
+    "what to wash",
+    "overdue clean",
+    "crackly"
+   ]
+  },
+  "pick_record": {
+   "does": "Picks a record for your mood, favouring ones not played lately.",
+   "when": "For when you want to listen to something and cannot decide which record.",
+   "not_for": "Not for listing all neglected records, or covers to display.",
+   "tags": [
+    "pick a record",
+    "what to play",
+    "choose for me",
+    "suggest album",
+    "in the mood",
+    "something mellow",
+    "surprise me",
+    "can't decide"
+   ]
+  },
+  "unplayed": {
+   "does": "Lists the records you have not put on for some months.",
+   "when": "For when you wonder which records are gathering dust unheard.",
+   "not_for": "Not for choosing one record for a mood, or cleaning needs.",
+   "tags": [
+    "unplayed",
+    "not listened",
+    "neglected records",
+    "gathering dust",
+    "haven't played",
+    "forgotten albums",
+    "months ago",
+    "ignored vinyl"
+   ]
+  },
+  "skips_at": {
+   "does": "Saves the side and track where a record jumps.",
+   "when": "For when a record you are playing skips, jumps or gets stuck.",
+   "not_for": "Not for fixing the skip with weight, or a warped record.",
+   "tags": [
+    "it skips",
+    "record jumps",
+    "stuck groove",
+    "skipping track",
+    "repeats itself",
+    "scratch on track",
+    "note the skip",
+    "jumping needle"
+   ]
+  },
+  "coin_trick": {
+   "does": "Saves the extra weight on the arm that got a record past its skip.",
+   "when": "For when you put a coin on the tonearm and the skipping stopped.",
+   "not_for": "Not for only noting where the record jumps.",
+   "tags": [
+    "coin trick",
+    "coin on arm",
+    "extra weight",
+    "tonearm weight",
+    "fixed the skip",
+    "grams added",
+    "penny",
+    "weighed down"
+   ]
+  },
+  "runout": {
+   "does": "Saves the letters scratched into the runout of a record side.",
+   "when": "For when you read the etched codes near the label to identify which pressing you have.",
+   "not_for": "Not for scratch damage, or the pressing you are hunting.",
+   "tags": [
+    "runout",
+    "matrix number",
+    "etched letters",
+    "dead wax",
+    "pressing code",
+    "near the label",
+    "scratched letters",
+    "identify pressing"
+   ]
+  },
+  "press_flat": {
+   "does": "Saves that a warped record now lies under heavy books for some days.",
+   "when": "For when you find a bent record and set it under weight to straighten it.",
+   "not_for": "Not for checking which records are done flattening.",
+   "tags": [
+    "warped record",
+    "under books",
+    "flatten",
+    "bent vinyl",
+    "pressing flat",
+    "heavy weight",
+    "wavy record",
+    "straighten"
+   ]
+  },
+  "flat_yet": {
+   "does": "Lists warped records that have been under the books long enough.",
+   "when": "For when you wonder whether a flattening record is ready to take out.",
+   "not_for": "Not for putting another warped record under weight.",
+   "tags": [
+    "flat yet",
+    "ready now",
+    "take it out",
+    "done flattening",
+    "under books check",
+    "still warped",
+    "waited enough",
+    "unwarped"
+   ]
+  },
+  "haggle": {
+   "does": "Saves the asking price of a record and what you actually paid.",
+   "when": "For when you bargained with a seller and want to remember the discount you got.",
+   "not_for": "Not for adding the record itself, or its market value.",
+   "tags": [
+    "haggled",
+    "bargained down",
+    "asking price",
+    "got discount",
+    "talked them down",
+    "paid less",
+    "deal made",
+    "negotiated"
+   ]
+  },
+  "trade": {
+   "does": "Gives away one of your records and adds the one received in exchange.",
+   "when": "For when you swap vinyl with a friend or seller.",
+   "not_for": "Not for selling for money, or simply buying a record.",
+   "tags": [
+    "trade records",
+    "swapped",
+    "exchange",
+    "swap with friend",
+    "gave for",
+    "got in return",
+    "barter",
+    "record swap"
+   ]
+  },
+  "set_worth": {
+   "does": "Saves what a record currently sells for.",
+   "when": "For when you look up or hear the market value of something you own.",
+   "not_for": "Not for what you paid for it, or haggling.",
+   "tags": [
+    "record value",
+    "worth now",
+    "market price",
+    "selling for",
+    "valuation",
+    "price check",
+    "gone up",
+    "collectible value"
+   ]
+  },
+  "found_it": {
+   "does": "Moves a wanted record into your collection with the price paid.",
+   "when": "For when you finally found and bought something you had been hunting.",
+   "not_for": "Not for buying a record that was never on your wanted list.",
+   "tags": [
+    "found it",
+    "finally got",
+    "wanted to owned",
+    "hunt over",
+    "scored it",
+    "tracked down",
+    "off the wishlist",
+    "bought wanted"
+   ]
+  },
+  "cover_wall": {
+   "does": "Picks four covers from your collection that look good together on a wall.",
+   "when": "For when you want to display sleeves as decoration, perhaps around a colour.",
+   "not_for": "Not for choosing a record to listen to.",
+   "tags": [
+    "cover wall",
+    "display covers",
+    "album art",
+    "wall decoration",
+    "four sleeves",
+    "matching colours",
+    "hang records",
+    "decorate room"
+   ]
+  }
+ }
+}

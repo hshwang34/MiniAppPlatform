@@ -1,0 +1,415 @@
+{
+  "about": {"plain": "Household chores and whose turn they are, one-off cleaning jobs, housemates, cleaning supplies, stain remedies and dust bunnies.", "when": "Use it when you finish cleaning, argue about turns, spill something, run low on detergent or expect guests."},
+  "types": {
+    "chore": {
+      "holds": "One recurring chore: its name, how often in days, the room and who does it.",
+      "alsoCalled": ["chore", "regular chore", "rota task", "vacuuming", "dishes", "laundry", "bins"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show all chores for the bathroom"},
+          {"form": "casual", "text": "I can't remember how often we said the windows get washed"},
+          {"form": "question", "text": "which chores is Tom assigned to?"},
+          {"form": "indirect", "text": "the new flatmate wants to see what gets done regularly around here"},
+          {"form": "short", "text": "kitchen rota?"},
+          {"form": "direct", "text": "list the recurring cleaning tasks"},
+          {"form": "casual", "text": "wondering if mopping is even on our schedule"},
+          {"form": "indirect", "text": "how many days apart are we meant to change the bedsheets?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a chore: vacuum the living room every 7 days"},
+          {"form": "casual", "text": "we've agreed Mia waters and wipes the balcony each fortnight"},
+          {"form": "question", "text": "can you put taking out the bins on the rota every 3 days?"},
+          {"form": "indirect", "text": "the fridge needs a wipe once a month from now on"},
+          {"form": "short", "text": "weekly mopping, Ana"},
+          {"form": "direct", "text": "create a regular task for descaling the kettle every 30 days"},
+          {"form": "casual", "text": "from now on someone has to scrub the shower each week"},
+          {"form": "indirect", "text": "the oven keeps getting gross, let's have it come round every two months"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change vacuuming to every 4 days"},
+          {"form": "casual", "text": "Leo is taking over the bins for good"},
+          {"form": "question", "text": "can you make the window washing every 90 days instead?"},
+          {"form": "indirect", "text": "with the new puppy the floors need doing twice as often, make mopping every 3"},
+          {"form": "short", "text": "dishes are Sam's now"},
+          {"form": "direct", "text": "rename the bathroom scrub chore to clean the toilet"},
+          {"form": "casual", "text": "weekly sheet changes are too much, let's say fortnightly"},
+          {"form": "indirect", "text": "the plant corner moved to the study, update where that regular task happens"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the litter tray chore"},
+          {"form": "casual", "text": "we got rid of the carpet so no more shampooing it"},
+          {"form": "question", "text": "can you remove window washing from the rota?"},
+          {"form": "indirect", "text": "we hired someone for the ironing, none of us does it anymore"},
+          {"form": "short", "text": "scrap descaling"},
+          {"form": "direct", "text": "take the balcony sweeping off the schedule"},
+          {"form": "casual", "text": "the fish died so tank cleaning is over"},
+          {"form": "indirect", "text": "that weekly duty for the guest room is pointless, stop having it come round"}
+        ]
+      }
+    },
+    "job": {
+      "holds": "One house job: what to do, the room, the minutes it takes and who helps.",
+      "alsoCalled": ["house job", "one-off job", "project", "task", "errand at home", "clear-out"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the one-off jobs for the garage"},
+          {"form": "casual", "text": "I wonder who offered to help with the attic clear-out"},
+          {"form": "question", "text": "how long will sorting the cellar take?"},
+          {"form": "indirect", "text": "which bigger things did we want to tackle some weekend?"},
+          {"form": "short", "text": "house jobs list?"},
+          {"form": "direct", "text": "list the single tasks with a helper named Sam"},
+          {"form": "casual", "text": "can't recall if I noted the wardrobe sort-out"},
+          {"form": "indirect", "text": "my friend asks what she could pitch in with at our place"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a house job: clear out the garage, 120 minutes"},
+          {"form": "casual", "text": "the attic really needs sorting and Ben said he'd help"},
+          {"form": "question", "text": "can you note a one-off task to wash the curtains?"},
+          {"form": "indirect", "text": "one of these days the junk drawer has to be emptied, about 20 minutes"},
+          {"form": "short", "text": "new job: shed"},
+          {"form": "direct", "text": "create a project to sort the kids' old clothes"},
+          {"form": "casual", "text": "Ana volunteered to help me organise the pantry, maybe an hour"},
+          {"form": "indirect", "text": "before spring someone must deal with that pile of boxes in the hall"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the garage job to 180 minutes"},
+          {"form": "casual", "text": "Sam will help with the attic instead of Ben"},
+          {"form": "question", "text": "can you move the shelf sorting task to the study?"},
+          {"form": "indirect", "text": "the cellar is far worse than I thought, double the time"},
+          {"form": "short", "text": "helper is Mia"},
+          {"form": "direct", "text": "update the curtain project to say wash and iron the curtains"},
+          {"form": "casual", "text": "the pantry only needs half an hour after all"},
+          {"form": "indirect", "text": "nobody can lend a hand with the shed anymore, clear the name"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the attic clear-out job"},
+          {"form": "casual", "text": "we're not bothering with sorting the shed after all"},
+          {"form": "question", "text": "can you remove the curtain washing task?"},
+          {"form": "indirect", "text": "the movers took everything in the cellar, nothing left to tidy there"},
+          {"form": "short", "text": "drop the pantry"},
+          {"form": "direct", "text": "erase the wardrobe project from the list"},
+          {"form": "casual", "text": "I noted the garage sort-out twice"},
+          {"form": "indirect", "text": "that weekend idea about the old magazines is cancelled"}
+        ]
+      }
+    },
+    "person": {
+      "holds": "One household member: their name, what they hate doing and when they are back.",
+      "alsoCalled": ["household member", "person", "housemate", "flatmate", "family member", "roommate"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show who lives in the household"},
+          {"form": "casual", "text": "I can't remember what Tom can't stand doing"},
+          {"form": "question", "text": "when is Mia back?"},
+          {"form": "indirect", "text": "is anyone away at the moment so I shouldn't count on them?"},
+          {"form": "short", "text": "Ana's pet hate?"},
+          {"form": "direct", "text": "list the housemates and their return dates"},
+          {"form": "casual", "text": "wondering who of us loathes ironing"},
+          {"form": "indirect", "text": "who's around here to pitch in and who's still travelling?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add Jonas as a new flatmate"},
+          {"form": "casual", "text": "my cousin Lea is moving in and she hates dishes"},
+          {"form": "question", "text": "can you put Grandpa in the household?"},
+          {"form": "indirect", "text": "there's someone new sharing our place from today, call him Ravi"},
+          {"form": "short", "text": "new roommate, Kim"},
+          {"form": "direct", "text": "register a family member named Ella"},
+          {"form": "casual", "text": "our lodger Paul arrived, he can't bear vacuuming"},
+          {"form": "indirect", "text": "Sara will be living with us now, count her in for the cleaning"}
+        ],
+        "change": [
+          {"form": "direct", "text": "set Tom as away until 5 January"},
+          {"form": "casual", "text": "Mia is on a trip till Friday"},
+          {"form": "question", "text": "can you note that Ana now hates mopping?"},
+          {"form": "indirect", "text": "Leo is at his dad's and won't be home before the 20th"},
+          {"form": "short", "text": "Sam's back"},
+          {"form": "direct", "text": "update Kim's dislike to cleaning the oven"},
+          {"form": "casual", "text": "turns out Ben loathes the bins"},
+          {"form": "indirect", "text": "Ella's in hospital for a week, she can't do anything until Monday"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete Jonas from the household"},
+          {"form": "casual", "text": "Paul moved out this weekend"},
+          {"form": "question", "text": "can you remove Kim as a member?"},
+          {"form": "indirect", "text": "Ravi handed back his key and isn't coming back"},
+          {"form": "short", "text": "Lea's gone"},
+          {"form": "direct", "text": "take our old flatmate Sara off the list of people"},
+          {"form": "casual", "text": "my brother has got his own place now"},
+          {"form": "indirect", "text": "one fewer of us under this roof, Ben left for good"}
+        ]
+      }
+    },
+    "supply": {
+      "holds": "One cleaning supply: its name, how full it is and where it is kept.",
+      "alsoCalled": ["cleaning supply", "cleaner", "detergent", "bleach", "soap", "sponges", "vinegar"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the cleaning supplies that are nearly empty"},
+          {"form": "casual", "text": "I can't find where we keep the window cleaner"},
+          {"form": "question", "text": "do we have any bleach left?"},
+          {"form": "indirect", "text": "I'm at the shop, what are we running out of for scrubbing?"},
+          {"form": "short", "text": "vinegar where?"},
+          {"form": "direct", "text": "check how full the laundry detergent is"},
+          {"form": "casual", "text": "wondering if there are sponges somewhere in this flat"},
+          {"form": "indirect", "text": "is there anything under the sink I could use on the limescale?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a full bottle of floor cleaner in the hall cupboard"},
+          {"form": "casual", "text": "I just bought dish soap and put it under the sink"},
+          {"form": "question", "text": "can you note we now have descaler in the bathroom?"},
+          {"form": "indirect", "text": "there's a new pack of cloths in the pantry from today's shopping"},
+          {"form": "short", "text": "new bleach, cellar"},
+          {"form": "direct", "text": "register oven spray as a supply, kept in the kitchen"},
+          {"form": "casual", "text": "grandma gave us half a bottle of white vinegar"},
+          {"form": "indirect", "text": "something for the glass panes is now sitting on the laundry shelf"}
+        ],
+        "change": [
+          {"form": "direct", "text": "set the dish soap to nearly empty"},
+          {"form": "casual", "text": "we're down to half on the detergent"},
+          {"form": "question", "text": "can you move the bleach to the cellar in your notes?"},
+          {"form": "indirect", "text": "I squeezed the last drops of toilet cleaner almost out"},
+          {"form": "short", "text": "sponges: full again"},
+          {"form": "direct", "text": "update the glass cleaner to half"},
+          {"form": "casual", "text": "I refilled the floor cleaner to the top"},
+          {"form": "indirect", "text": "the descaler now lives on the shelf above the washer"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the oven spray from supplies"},
+          {"form": "casual", "text": "we stopped using that harsh bleach and binned it"},
+          {"form": "question", "text": "can you remove the carpet shampoo?"},
+          {"form": "indirect", "text": "the polish dried out and went in the trash, we won't buy it again"},
+          {"form": "short", "text": "scrap the wax"},
+          {"form": "direct", "text": "take the silver cleaner off our stock list"},
+          {"form": "casual", "text": "gave the spare mop fluid to the neighbour for keeps"},
+          {"form": "indirect", "text": "that bottle for the leather sofa is no longer in the house"}
+        ]
+      }
+    }
+  },
+  "tools": {
+    "did_chore": {
+      "plain": "Marks a regular chore as done, by whom and when.",
+      "full": "Marks a regular chore as done, by whom and when. Use when you or a housemate just finished a chore. Not for moving a chore on when nobody did it.",
+      "asks": [
+        {"form": "direct", "text": "mark vacuuming as done by Tom"},
+        {"form": "casual", "text": "I just took out the bins"},
+        {"form": "question", "text": "can you tick off the dishes for Mia?"},
+        {"form": "indirect", "text": "the bathroom is sparkling thanks to Ana this morning"},
+        {"form": "short", "text": "mopping, done"},
+        {"form": "direct", "text": "log that Leo finished the laundry yesterday"},
+        {"form": "casual", "text": "Sam scrubbed the shower last night"},
+        {"form": "indirect", "text": "my arms ache but every floor has now been wiped, put it under my name"}
+      ]
+    },
+    "whose_turn": {
+      "plain": "Says who is next for a chore.",
+      "full": "Says who is next for a chore. Use when you wonder who has to do it this time. Not for listing everything due today.",
+      "asks": [
+        {"form": "direct", "text": "tell me whose turn the bins are"},
+        {"form": "casual", "text": "I can't remember if it's me on dishes"},
+        {"form": "question", "text": "who has to vacuum next?"},
+        {"form": "indirect", "text": "the toilet is grim and I want to know whom to nag about it"},
+        {"form": "short", "text": "mop: who's up?"},
+        {"form": "direct", "text": "name the person next in line for laundry"},
+        {"form": "casual", "text": "we're arguing about who should scrub the oven this round"},
+        {"form": "indirect", "text": "please say I'm not the one cleaning windows this time"}
+      ]
+    },
+    "due_today": {
+      "plain": "Lists today's chores and who has to do them.",
+      "full": "Lists today's chores and who has to do them. Use when you want to see what needs cleaning today. Not for asking who is next for one particular chore.",
+      "asks": [
+        {"form": "direct", "text": "list today's chores"},
+        {"form": "casual", "text": "I wonder if I've got any cleaning to do today"},
+        {"form": "question", "text": "what's due today?"},
+        {"form": "indirect", "text": "before I settle on the sofa, is anything expected of Tom or me today?"},
+        {"form": "short", "text": "today's duties?"},
+        {"form": "direct", "text": "show what Mia has to clean today"},
+        {"form": "casual", "text": "just woke up and have no idea what needs doing around here"},
+        {"form": "indirect", "text": "give me the household's marching orders for this day"}
+      ]
+    },
+    "swap_turns": {
+      "plain": "Swaps the next turns of two people.",
+      "full": "Swaps the next turns of two people. Use when two housemates agree to trade a chore. Not for offering a reward to get someone to take it.",
+      "asks": [
+        {"form": "direct", "text": "swap Tom's and Ana's turns for the bins"},
+        {"form": "casual", "text": "Mia and I agreed to trade, she does dishes first"},
+        {"form": "question", "text": "can Leo and Sam switch on vacuuming?"},
+        {"form": "indirect", "text": "I can't do the bathroom this week, Ben will and I'll take his go"},
+        {"form": "short", "text": "trade me with Kim"},
+        {"form": "direct", "text": "exchange the next laundry rounds of Ella and Paul"},
+        {"form": "casual", "text": "Ravi said he'd mop for me if I cover his next one"},
+        {"form": "indirect", "text": "Sara has an exam, let Jonas go before her and she goes after"}
+      ]
+    },
+    "skip_once": {
+      "plain": "Moves a chore to its next round without anyone doing it.",
+      "full": "Moves a chore to its next round without anyone doing it. Use when this one time it is not needed. Not for marking it done or pausing the whole rota.",
+      "asks": [
+        {"form": "direct", "text": "skip the window washing this time"},
+        {"form": "casual", "text": "it rained so there's no point sweeping the balcony this round"},
+        {"form": "question", "text": "can we let the mopping slide just once?"},
+        {"form": "indirect", "text": "the oven wasn't used at all, no need to clean it until next time"},
+        {"form": "short", "text": "skip bins today"},
+        {"form": "direct", "text": "pass over this round of vacuuming, the cleaner is broken"},
+        {"form": "casual", "text": "nobody's slept in the guest bed so leave the sheets this once"},
+        {"form": "indirect", "text": "let's pretend the fridge wipe isn't needed until it comes round again"}
+      ]
+    },
+    "fair_share": {
+      "plain": "Compares how many minutes of housework each person did in a month.",
+      "full": "Compares how many minutes of housework each person did in a month. Use when you wonder who does the most. Not for saying who is next.",
+      "asks": [
+        {"form": "direct", "text": "show the fair share for November"},
+        {"form": "casual", "text": "I feel like I'm the only one cleaning around here"},
+        {"form": "question", "text": "who did the most housework this month?"},
+        {"form": "indirect", "text": "Tom claims he pulls his weight and I want numbers"},
+        {"form": "short", "text": "who's slacking?"},
+        {"form": "direct", "text": "compare everyone's cleaning minutes for October"},
+        {"form": "casual", "text": "wondering if the split between us has been even lately"},
+        {"form": "indirect", "text": "settle the argument about who puts in the hours scrubbing"}
+      ]
+    },
+    "few_minutes": {
+      "plain": "Picks a small chore that fits the minutes you have.",
+      "full": "Picks a small chore that fits the minutes you have. Use when you have a short gap and want to tidy something. Not for a rush plan before guests arrive.",
+      "asks": [
+        {"form": "direct", "text": "give me a chore for 10 minutes"},
+        {"form": "casual", "text": "the pasta needs a quarter of an hour and I'm bored"},
+        {"form": "question", "text": "what can I clean in five minutes?"},
+        {"form": "indirect", "text": "I've got a little gap before my call, anything small to knock off?"},
+        {"form": "short", "text": "quick chore?"},
+        {"form": "direct", "text": "pick something short to tidy while the kettle boils"},
+        {"form": "casual", "text": "twenty spare minutes and feeling weirdly productive"},
+        {"form": "indirect", "text": "the bus isn't for a while, find me a tiny bit of housework"}
+      ]
+    },
+    "rota_pause": {
+      "plain": "Pauses the whole chore plan between two dates.",
+      "full": "Pauses the whole chore plan between two dates. Use when everyone is away or on holiday. Not for skipping a single chore once.",
+      "asks": [
+        {"form": "direct", "text": "pause the rota from 23 to 30 December"},
+        {"form": "casual", "text": "we're all going on holiday the first two weeks of July"},
+        {"form": "question", "text": "can you stop the chore schedule until Sunday?"},
+        {"form": "indirect", "text": "the house will be empty from Friday to the 8th, nobody should be nagged"},
+        {"form": "short", "text": "freeze all chores"},
+        {"form": "direct", "text": "put the cleaning plan on hold next week"},
+        {"form": "casual", "text": "builders take over from Monday to Friday so no cleaning then"},
+        {"form": "indirect", "text": "don't let anything pile up as overdue while we're in Spain 3 to 12 May"}
+      ]
+    },
+    "remedy": {
+      "plain": "Saves what got a stain out and from what surface.",
+      "full": "Saves what got a stain out and from what surface. Use when you manage to remove a mark and want to remember how. Not for looking up an earlier method.",
+      "asks": [
+        {"form": "direct", "text": "save that salt got red wine out of the carpet"},
+        {"form": "casual", "text": "baking soda worked on the coffee mark on the sofa"},
+        {"form": "question", "text": "can you remember that cold water lifted blood from the sheets?"},
+        {"form": "indirect", "text": "the ketchup blob on my shirt vanished with dish soap, keep that trick"},
+        {"form": "short", "text": "vinegar beat limescale"},
+        {"form": "direct", "text": "record rubbing alcohol as the fix for ink on the table"},
+        {"form": "casual", "text": "got the candle wax off the tablecloth with an iron and paper"},
+        {"form": "indirect", "text": "finally that grass on the jeans is gone thanks to gall soap"}
+      ]
+    },
+    "what_removes": {
+      "plain": "Looks up what removed such a stain before.",
+      "full": "Looks up what removed such a stain before. Use when you have just spilled or found a mark. Not for saving a method that worked.",
+      "asks": [
+        {"form": "direct", "text": "look up how to get red wine out of carpet"},
+        {"form": "casual", "text": "I spilled coffee on the sofa and can't remember what worked"},
+        {"form": "question", "text": "what removes grease from a shirt?"},
+        {"form": "indirect", "text": "there's a purple splodge on the tablecloth and guests saw it happen, help"},
+        {"form": "short", "text": "ink on jeans?"},
+        {"form": "direct", "text": "tell me what we used on mud last time"},
+        {"form": "casual", "text": "wondering how we rescued the rug after the last chocolate disaster"},
+        {"form": "indirect", "text": "the baby just decorated my blouse with carrot, what did the trick before?"}
+      ]
+    },
+    "white_glove": {
+      "plain": "Saves a strict grade and remark for a room after cleaning.",
+      "full": "Saves a strict grade and remark for a room after cleaning. Use when you inspect someone's cleaning and score it. Not for marking the chore as done.",
+      "asks": [
+        {"form": "direct", "text": "give the bathroom a grade of 2"},
+        {"form": "casual", "text": "I ran a finger along the living room shelf and it was spotless, 10"},
+        {"form": "question", "text": "can you rate the kitchen a 4, crumbs under the toaster?"},
+        {"form": "indirect", "text": "Tom's mopping left streaks everywhere in the hall, score it harshly"},
+        {"form": "short", "text": "bedroom: seven"},
+        {"form": "direct", "text": "record an inspection score of 8 for the study"},
+        {"form": "casual", "text": "checked behind the toilet and honestly that's a 3"},
+        {"form": "indirect", "text": "the inspector in me says the dining room is barely passable"}
+      ]
+    },
+    "dust_bunny": {
+      "plain": "Saves a big dust bunny found, its size and its given name.",
+      "full": "Saves a big dust bunny found, its size and its given name. Use when you pull a large fluff ball from somewhere. Not for asking which was the biggest ever.",
+      "asks": [
+        {"form": "direct", "text": "record a 12 centimetre dust bunny named Gerald"},
+        {"form": "casual", "text": "found a huge ball of fluff under the bed, let's call it Bruno"},
+        {"form": "question", "text": "can you log the 8 cm one behind the sofa?"},
+        {"form": "indirect", "text": "something grey and hairy the size of my fist rolled out from under the wardrobe"},
+        {"form": "short", "text": "new fluff monster"},
+        {"form": "direct", "text": "add a giant lint clump from behind the washer"},
+        {"form": "casual", "text": "moved the bookcase and met a 20 centimetre beast"},
+        {"form": "indirect", "text": "there was practically a small pet made of lint under the radiator"}
+      ]
+    },
+    "biggest_bunny": {
+      "plain": "Names the largest dust bunny ever found and where it lived.",
+      "full": "Names the largest dust bunny ever found and where it lived. Use when you wonder about the household record. Not for saving a newly found one.",
+      "asks": [
+        {"form": "direct", "text": "show the biggest dust bunny"},
+        {"form": "casual", "text": "I wonder where the worst fluff ball ever was hiding"},
+        {"form": "question", "text": "what's our dust bunny record?"},
+        {"form": "indirect", "text": "the kids want to hear about the largest lint monster we've met"},
+        {"form": "short", "text": "record fluff?"},
+        {"form": "direct", "text": "tell me the champion clump of all time"},
+        {"form": "casual", "text": "trying to remember how large that legendary beast under the bed got"},
+        {"form": "indirect", "text": "which corner once bred the most enormous ball of dirt and hair?"}
+      ]
+    },
+    "bribe": {
+      "plain": "Offers a reward to whoever takes an unwanted chore.",
+      "full": "Offers a reward to whoever takes an unwanted chore. Use when nobody wants a job and you sweeten the deal. Not for accepting an offered reward.",
+      "asks": [
+        {"form": "direct", "text": "offer a chocolate bar for cleaning the oven"},
+        {"form": "casual", "text": "nobody will do the drain so I'll buy them a coffee"},
+        {"form": "question", "text": "can you put 5 euros on scrubbing the toilet?"},
+        {"form": "indirect", "text": "I'd happily cook dinner for anyone who spares me the windows"},
+        {"form": "short", "text": "pizza for bins"},
+        {"form": "direct", "text": "set up a reward of movie choice for mopping"},
+        {"form": "casual", "text": "the fridge is so gross I'm sweetening it with a lie-in"},
+        {"form": "indirect", "text": "what if whoever tackles that mouldy grout gets the last slice of cake"}
+      ]
+    },
+    "claim_bribe": {
+      "plain": "Gives a rewarded chore and its prize to the person who takes it.",
+      "full": "Gives a rewarded chore and its prize to the person who takes it. Use when someone accepts the offer. Not for creating a new reward.",
+      "asks": [
+        {"form": "direct", "text": "Tom claims the reward for the oven"},
+        {"form": "casual", "text": "I'll take the toilet for that five euros"},
+        {"form": "question", "text": "can Mia have the chocolate deal on the drain?"},
+        {"form": "indirect", "text": "for a pizza, fine, Leo will carry out the rubbish"},
+        {"form": "short", "text": "I'm in, windows"},
+        {"form": "direct", "text": "give Ana the mopping offer and its prize"},
+        {"form": "casual", "text": "Sam caved and will do the grout for the cake"},
+        {"form": "indirect", "text": "that sweet deal on the fridge is mine before anyone else grabs it"}
+      ]
+    },
+    "panic_clean": {
+      "plain": "Plans what to clean in the last minutes before guests arrive.",
+      "full": "Plans what to clean in the last minutes before guests arrive. Use when visitors are coming soon and you must rush. Not for picking one small chore in a quiet moment.",
+      "asks": [
+        {"form": "direct", "text": "make a panic cleaning plan for 20 minutes"},
+        {"form": "casual", "text": "my parents just texted, they're half an hour away"},
+        {"form": "question", "text": "how do we make the living room and bathroom presentable in 15 minutes?"},
+        {"form": "indirect", "text": "the doorbell will ring soon and this place looks like a bomb hit it"},
+        {"form": "short", "text": "guests in ten!"},
+        {"form": "direct", "text": "plan an emergency tidy of the kitchen and hall"},
+        {"form": "casual", "text": "the landlord is coming up the street early"},
+        {"form": "indirect", "text": "surprise visitors any minute, what do we hide and wipe first?"}
+      ]
+    }
+  }
+}

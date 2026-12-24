@@ -1,0 +1,12 @@
+{
+  "find-drink": {"share": "ordinary", "words": "platform"},
+  "add-drink": {"share": "ordinary", "words": "platform"},
+  "change-drink": {"share": "ordinary", "words": "platform"},
+  "delete-drink": {"share": "ordinary", "words": "platform"},
+  "find-cup": {"share": "ordinary", "words": "platform"},
+  "add-cup": {"share": "ordinary", "words": "platform"},
+  "change-cup": {"share": "ordinary", "words": "platform"},
+  "delete-cup": {"share": "ordinary", "words": "platform"},
+  "set_goal": {"share": "ordinary", "words": "good"},
+  "day_total": {"share": "ordinary", "words": "good"}
+}
