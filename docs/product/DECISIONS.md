@@ -520,3 +520,15 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - JetBrains Koog: Good graphs and tests. Its LiteRT part is a beta and seems to be for Android only
 
 **Why:** The owner chose this on 2026-12-23. No framework solves the mistakes of a small model, such as wrong dates, values that nobody said, or acting on a remark. That is the part we have to build in any case. Tools that differ for each request, code that can stop a call, and hard limits come from ADK's design. No code was copied.
+
+## D-044: Stay with LFM3 1.7B for the assistant, and improve the harness instead
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** Qwen3 4B was tried on the same 110 hard requests as LFM3, on a laptop and without the harness.
+
+- **LFM3 1.7B** (chosen): 48% right, 16% harmful, about 6 seconds a request. With thinking 61% right and 7% harmful, but 27 seconds
+- Qwen3 4B: 48% right, 10% harmful, about 26 seconds. It asks more often. It took up to 7.8 GB of memory in this test
+- Gemma 4 E4B: Its test was stopped early
+
+**Why:** The owner chose this on 2026-12-23. The larger model didn't get more right and is about four times slower. The harness takes any model, so this can be changed later.
