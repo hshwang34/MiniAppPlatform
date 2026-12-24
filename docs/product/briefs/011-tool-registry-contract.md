@@ -76,10 +76,10 @@ An app could fill its words with every topic, to be found for everything, or wri
 - An app gets no better place for having more words. Only its best match counts.
 - A tool that was found still needs the person's permission, and every change can still be undone.
 
-## Other words turn access off (Proposed)
+## Another name or other words turn access off (Proposed)
 
-The phone turns the assistant's access off when an update changes a tool, a data type or any search word: `about`,
-`alsoCalled`, `when`, `tags` or `asks`.
+The phone turns the assistant's access off when an update changes a tool, a data type, the app's name or any search word:
+`about`, `alsoCalled`, `when`, `tags` or `asks`. The question before an update also says the old name.
 
 This contract first left the search words out, so that better words wouldn't turn access off. A security review found
 the gap: words give no new right, but with other words an app can be found for requests that were meant for another
