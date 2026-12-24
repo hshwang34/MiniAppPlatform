@@ -1,5 +1,6 @@
 // The real Pi loop and our own file tools, with prepared replies. Nothing leaves this computer and nothing costs money.
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { homedir, userInfo } from 'node:os';
 import { join } from 'node:path';
@@ -133,6 +134,20 @@ test("a name the computer can't save is answered without naming folders", async 
   assert.equal((await play(agent, work)).last.reason, 'done');
   assert.deepEqual(answers(sent).slice(1), Array(3).fill('This file could not be used. Try another name.'));
   assert.ok(!sent.join().includes(work.folder));
+});
+
+test('the person hears about each file while a long reply is still being written', async (t) => {
+  const { agent } = start([
+    fauxAssistantMessage(['src/look.css', 'src/App.tsx'].map((path) => fauxToolCall('write_file', { path, content: 'x'.repeat(4000) })), { stopReason: 'toolUse' }),
+    DONE,
+  ]);
+  const work = await job(t);
+  const seen: [string, boolean][] = [];
+  for await (const event of agent.run(work, new AbortController().signal)) {
+    if (event.type === 'progress') seen.push([event.text, existsSync(join(work.folder, 'src/look.css'))]);
+  }
+  assert.deepEqual(seen.map(([text]) => text), ['Working on how it looks', 'Working on the screen', 'All done.'], 'each file once');
+  assert.equal(seen[0]![1], false, 'before anything is saved');
 });
 
 test('every limit and a stop end the run with the right reason', async (t) => {

@@ -51,7 +51,7 @@ export class PiAgent implements CodingAgent {
       initialState: {
         systemPrompt: `${job.instructions}\n\nName your files from the app's folder, such as src/App.tsx.`,
         model: this.ai.model(job.model), thinkingLevel: 'medium',
-        tools: [...fileTools(job.folder, (path) => say(working(path))), ...job.tools].map(piTool),
+        tools: [...fileTools(job.folder), ...job.tools].map(piTool),
         ...(earlier ? { messages: earlier } : {}),
       },
       streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
@@ -67,10 +67,20 @@ export class PiAgent implements CodingAgent {
         return undefined;
       },
     });
+    // A reply with every file can take minutes, so the person hears about each part as it comes.
+    let named = new Set<number>();
     agent.subscribe((event) => {
-      if (event.type === 'message_end' && event.message.role === 'assistant' && !failed(event.message)) {
-        for (const block of event.message.content) if (block.type === 'text') say(block.text.trim());
-      }
+      if (event.type === 'message_start') named = new Set();
+      if (event.type !== 'message_update' || event.message.role !== 'assistant') return;
+      const news = event.assistantMessageEvent;
+      if (news.type === 'text_end') return say(news.content.trim());
+      if (news.type !== 'toolcall_delta' && news.type !== 'toolcall_end') return;
+      const block = event.message.content[news.contentIndex];
+      if (named.has(news.contentIndex) || block?.type !== 'toolCall' || !['write_file', 'edit_file'].includes(block.name)) return;
+      // Once the next field has begun, the path is whole.
+      if (typeof block.arguments.path !== 'string' || Object.keys(block.arguments).length < 2) return;
+      named.add(news.contentIndex);
+      say(working(block.arguments.path));
     });
     const last = () => {
       const message = agent.state.messages.at(-1);

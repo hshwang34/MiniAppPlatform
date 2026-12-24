@@ -21,7 +21,7 @@ const shapes = {
  * safe because they take only the names an app may have, and because nothing here can make a link: the folder holds
  * only what the builder and these tools wrote.
  */
-export function fileTools(folder: string, onChange: (path: string) => void): HostTool[] {
+export function fileTools(folder: string): HostTool[] {
   const tool = <S extends z.ZodObject>(name: string, description: string, input: S, run: (value: z.infer<S>) => Promise<ToolReply>): HostTool => ({
     name, description, input,
     async run(value) {
@@ -34,7 +34,6 @@ export function fileTools(folder: string, onChange: (path: string) => void): Hos
   const save = async (name: string, content: string): Promise<ToolReply> => {
     await mkdir(dirname(join(folder, name)), { recursive: true });
     await writeFile(join(folder, name), content);
-    onChange(name);
     return { text: 'Saved.' };
   };
   const refusal = (name: string) => (!usable(name) ? REFUSED : name.startsWith(KIT) ? 'The supplied files can be read but not changed.' : undefined);

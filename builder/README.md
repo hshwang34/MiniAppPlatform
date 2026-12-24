@@ -26,7 +26,7 @@ The last command checks any app folder. Add `--shots <folder>` to keep the scree
 
 ## Shape an app with your own AI key
 
-This is new and has been tested only with prepared replies. You describe an app, get mockups you can tap through in a browser, and say what to change. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
+This is new. It has been tried with Claude, but OpenAI and Google only with prepared replies. You describe an app, get mockups you can tap through in a browser, and say what to change. It doesn't build the app yet. [Brief 010](../docs/product/briefs/010-own-builder-harness.md) explains the idea.
 
 Put a key in `builder/.env`, which git ignores: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `GEMINI_API_KEY`. **This costs money:** at most $1 for a conversation, unless you add `--limit`.
 
@@ -74,7 +74,7 @@ The stand-in always makes the same prepared app. To use Claude instead, put `ANT
 npm run serve:claude
 ```
 
-To build with a key from OpenAI or Google, or with Claude without its SDK, use Pi and choose a model. This has been tested only with prepared replies. The same $5 limit holds.
+To build with a key from OpenAI or Google, or with Claude without its SDK, use Pi and choose a model. It has made real apps with Claude. OpenAI and Google have been tested only with prepared replies. The same $5 limit holds.
 
 ```bash
 npm run serve:pi -- --model openai/gpt-6.2-sol

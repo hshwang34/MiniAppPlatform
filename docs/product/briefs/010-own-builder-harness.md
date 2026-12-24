@@ -127,7 +127,22 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 
 **On Pi**, the full build is a second `CodingAgent` behind the [interface](../../../builder/src/agent/types.ts) we had. Pi runs the loop. We added four tools, to list, read, write and edit files, that accept only names an app may have. The checks, repair rounds and limits are the same ones the SDK uses. Somebody who has only an OpenAI or Google key needs this.
 
-**Tested so far, only with prepared replies:** a whole build that makes a mistake, reads the check's answer, fixes it and passes every real check, and a shorter build in the message format of each of the three services. That shows the parts fit together. It doesn't show how well a real model builds with them.
+**Tested with prepared replies:** a whole build that makes a mistake, reads the check's answer, fixes it and passes every real check, and a shorter build in the message format of each of the three services.
+
+**First builds with real AI** *(2026-12-23, $2.84 in all)*. The groceries mockup from part 4 was submitted and built by both, with Claude Opus 5.6 and the same instructions, checks and limits:
+
+| Build | Result | Time | Cost | Failed checks it fixed by itself |
+|---|---|---|---|---|
+| Claude Agent SDK | Passed every check | 302 s | $0.91 | 2 |
+| Pi, first try | Passed every check | 324 s | $1.11 | 3 |
+| Pi, after a fix | Passed every check | 262 s | $0.82 | 3 |
+
+- All three look like the mockup, in the lead's judgment. The amounts on their first screens are right when worked out separately from the same example data.
+- On the first try with Pi, Claude wrote every file in one reply. It was cut off at 16,000 tokens and lost, which took about two minutes. A build on Pi may now use 32,000.
+- Pi then said nothing for three minutes while it wrote. It now names each part as it starts on it. *That change was tested only with prepared replies.*
+- With both, every failed check was about the rules for `app.json`, `scenario.json` or comments in `.css`. Clearer instructions could save time with every agent.
+
+**What this shows:** Pi can do the job with Claude. One app and three builds are too few to say which is better, and they say nothing about OpenAI's or Google's models.
 
 **The comparison** gives both the same 10 descriptions, from a water counter to splitting shared costs, with the same limits and checks. We compare apps that pass, repairs, cost, time, and whether the owner would use them without knowing which is which. 20 builds would cost about $17 to $30 *(calculated)*. Nothing runs until the owner approves an amount.
 
@@ -139,8 +154,8 @@ It can run in two ways. The Claude Agent SDK is still the default for Claude. Pi
 | 2 | The mockup conversation: show, change, go back, submit, save and continue | **Done**, with prepared replies |
 | 3 | A trial with real AI, from the command line, to judge quality and speed | **Done with Claude.** OpenAI and Google need a key |
 | 4 | Studio on the phone: tap through mockups, versions and Submit. This changes the [contract](../../../builder/contract/studio-api/README.md), so both sides agree first | Next |
-| 5 | The full build on Pi, for people without a Claude key | **Done**, with prepared replies. Real AI needs an approved amount |
-| 6 | The comparison, then a decision about the SDK | Needs an approved amount |
+| 5 | The full build on Pi, for people without a Claude key | **Done**, and tried with Claude. OpenAI and Google need a key |
+| 6 | The comparison, then a decision about the SDK | Started with one app. More need an approved amount |
 
 Step 3 comes before step 4 on purpose. If the mockups aren't good or quick enough, it is cheaper to find out before changing the phone app.
 
@@ -179,7 +194,7 @@ Checked with prepared replies, not real AI:
 With real AI:
 - [x] Most changes appear in under 30 seconds *(Proposed target)*. In the trial, 10 of 11 were answered in time, and the slowest took 35 seconds.
 - [ ] The owner gets from an idea to "yes, that one" with each of the three services.
-- [ ] The finished app looks and behaves like the mockup that was submitted.
+- [ ] The finished app looks and behaves like the mockup that was submitted. *One app does, in the lead's judgment. The owner hasn't judged it yet.*
 
 For teaching the assistant (part 7):
 - [ ] A new app without search words, or without two test requests for each tool, doesn't pass.
@@ -328,9 +343,8 @@ So it adds about $0.01 to $0.11 to an app. The one we made cost $1.45. Running t
 - **Private words in a package.** A search word could repeat a name from the person's request, and packages can be shared. The instructions forbid it, but our code can't recognize every name.
 
 ## Not checked yet
-- The full build on Pi with any real AI.
 - OpenAI and Google with real requests, photos with real AI, and conversations longer than three rounds.
-- The full build from a submitted mockup.
+- More than one kind of app built on Pi, and a change to an existing app, with real AI.
 - How a mockup feels on a phone. It has been drawn and tapped only in Chrome on a computer.
 - Whether the builder's keyword search predicts what the assistant will find. The trial in part 7 used one made-up app.
 
