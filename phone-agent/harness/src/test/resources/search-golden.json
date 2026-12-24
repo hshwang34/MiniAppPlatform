@@ -1,0 +1,1817 @@
+{
+ "average": [
+  0.19609679281711578,
+  0.26056817173957825,
+  -0.033403001725673676,
+  -0.4462752938270569,
+  0.28240635991096497,
+  0.2666909098625183,
+  -0.18840427696704865,
+  0.1766054928302765,
+  0.03231516107916832,
+  0.027313701808452606,
+  0.07494635134935379,
+  0.23533880710601807,
+  -0.25393280386924744,
+  -0.014070358127355576,
+  -0.16960088908672333,
+  0.17569243907928467
+ ],
+ "cards": [
+  {
+   "tool": "kettle/add-cup",
+   "app": "kettle",
+   "appName": "Kettle",
+   "about": "Keeps the teas you drink and how you made them.",
+   "name": "add-cup",
+   "title": "Add Cup",
+   "does": "Saves a cup of tea with its kind and minutes.",
+   "when": "For when you made or drank a tea.",
+   "tags": [
+    "brewed",
+    "tea time",
+    "oolong"
+   ],
+   "asks": [
+    "I just had a sencha",
+    "log a cup of thé glacé"
+   ],
+   "fields": [
+    "Kind",
+    "Minutes",
+    "green",
+    "black",
+    "oolong"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "kettle/find-cup",
+   "app": "kettle",
+   "appName": "Kettle",
+   "about": "Keeps the teas you drink and how you made them.",
+   "name": "find-cup",
+   "title": "Find Cup",
+   "does": "Shows saved cups of tea.",
+   "when": "For when you wonder what you drank.",
+   "tags": [
+    "past teas",
+    "how many cups"
+   ],
+   "asks": [
+    "how many teas did I have"
+   ],
+   "fields": [
+    "Kind",
+    "Minutes",
+    "green",
+    "black",
+    "oolong"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "kettle/change-cup",
+   "app": "kettle",
+   "appName": "Kettle",
+   "about": "Keeps the teas you drink and how you made them.",
+   "name": "change-cup",
+   "title": "Change Cup",
+   "does": "Corrects a saved cup of tea.",
+   "when": "For when a saved tea was wrong.",
+   "tags": [
+    "fix the tea",
+    "wrong minutes"
+   ],
+   "asks": [
+    "that was four minutes, not three"
+   ],
+   "fields": [
+    "Kind",
+    "Minutes",
+    "green",
+    "black",
+    "oolong"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "kettle-plus/add-set",
+   "app": "kettle-plus",
+   "appName": "Kettle Bell Plus",
+   "about": "Notes your training with weights.",
+   "name": "add-set",
+   "title": "Add Set",
+   "does": "Saves a set with its weight and repeats.",
+   "when": "For when you finished a set of swings.",
+   "tags": [
+    "swings",
+    "reps",
+    "lifting"
+   ],
+   "asks": [
+    "twenty swings with 16 kilos"
+   ],
+   "fields": [
+    "Weight",
+    "Repeats"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "kettle-plus/best_set",
+   "app": "kettle-plus",
+   "appName": "Kettle Bell Plus",
+   "about": "Notes your training with weights.",
+   "name": "best_set",
+   "title": "Best set",
+   "does": "Shows the heaviest set so far.",
+   "when": "For when you want to know your record.",
+   "tags": [
+    "personal best",
+    "record"
+   ],
+   "asks": [
+    "what's my heaviest swing"
+   ],
+   "fields": [
+    "Weight",
+    "Repeats"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "bell/start_round",
+   "app": "bell",
+   "appName": "Kettle Bell",
+   "about": "Reminds a class when the round is over.",
+   "name": "start_round",
+   "title": "Start round",
+   "does": "Starts the bell for one round.",
+   "when": "For when the class begins a round.",
+   "tags": [
+    "ring",
+    "timer"
+   ],
+   "asks": [
+    "ring the bell in two minutes"
+   ],
+   "fields": [
+    "Minutes"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "walks/add-walk",
+   "app": "walks",
+   "appName": "산책 노트",
+   "about": "강아지와 걸은 길을 적어 둡니다.",
+   "name": "add-walk",
+   "title": "Add 산책",
+   "does": "산책한 곳과 시간을 저장합니다.",
+   "when": "산책을 다녀왔을 때.",
+   "tags": [
+    "걸었어",
+    "공원",
+    "강아지"
+   ],
+   "asks": [
+    "오늘 공원에서 걸었어",
+    "강아지랑 한 시간 산책했어"
+   ],
+   "fields": [
+    "장소",
+    "시간"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "walks/find-walk",
+   "app": "walks",
+   "appName": "산책 노트",
+   "about": "강아지와 걸은 길을 적어 둡니다.",
+   "name": "find-walk",
+   "title": "Find 산책",
+   "does": "저장한 산책을 보여 줍니다.",
+   "when": "언제 걸었는지 궁금할 때.",
+   "tags": [
+    "지난 산책"
+   ],
+   "asks": [
+    "어제 어디를 걸었지"
+   ],
+   "fields": [
+    "장소",
+    "시간"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "garten/add-watering",
+   "app": "garten",
+   "appName": "Blumen Gießen",
+   "about": "Merkt sich, wann welche Pflanze Wasser bekam.",
+   "name": "add-watering",
+   "title": "Add Wässern",
+   "does": "Speichert, dass eine Pflanze gegossen wurde.",
+   "when": "Wenn du gerade gegossen hast.",
+   "tags": [
+    "Gießkanne",
+    "Straße",
+    "ΟΔΟΣ",
+    "İzmir"
+   ],
+   "asks": [
+    "ich habe die Fensterbank-Kräuter gegossen"
+   ],
+   "fields": [
+    "Pflanze",
+    "Ort"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "garten/delete-watering",
+   "app": "garten",
+   "appName": "Blumen Gießen",
+   "about": "Merkt sich, wann welche Pflanze Wasser bekam.",
+   "name": "delete-watering",
+   "title": "Delete Wässern",
+   "does": "Löscht einen Eintrag.",
+   "when": "Wenn ein Eintrag falsch ist.",
+   "tags": [
+    "weg damit"
+   ],
+   "asks": [
+    "lösch das letzte Gießen"
+   ],
+   "fields": [
+    "Pflanze",
+    "Ort"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "twins/second_list",
+   "app": "twins",
+   "appName": "Twin Lists",
+   "about": "Two lists that are the same.",
+   "name": "second_list",
+   "title": "Add line",
+   "does": "Puts a line on the list.",
+   "when": "For when a line is missing.",
+   "tags": [
+    "line",
+    "list"
+   ],
+   "asks": [
+    "put milk on the list"
+   ],
+   "fields": [
+    "Line"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "twins/first_list",
+   "app": "twins",
+   "appName": "Twin Lists",
+   "about": "Two lists that are the same.",
+   "name": "first_list",
+   "title": "Add line",
+   "does": "Puts a line on the list.",
+   "when": "For when a line is missing.",
+   "tags": [
+    "line",
+    "list"
+   ],
+   "asks": [
+    "put milk on the list"
+   ],
+   "fields": [
+    "Line"
+   ],
+   "alsoCalled": []
+  },
+  {
+   "tool": "plain/add-shoe",
+   "app": "plain",
+   "appName": "Shoe Box",
+   "about": "",
+   "name": "add-shoe",
+   "title": "Add Shoe",
+   "does": "Saves a new Shoe.",
+   "when": "",
+   "tags": [],
+   "asks": [],
+   "fields": [
+    "Model",
+    "Colour"
+   ],
+   "alsoCalled": [
+    "sneaker",
+    "trainers",
+    "boot"
+   ]
+  },
+  {
+   "tool": "plain/find-shoe",
+   "app": "plain",
+   "appName": "Shoe Box",
+   "about": "",
+   "name": "find-shoe",
+   "title": "Find Shoe",
+   "does": "Finds and shows saved Shoe items.",
+   "when": "",
+   "tags": [],
+   "asks": [],
+   "fields": [
+    "Model",
+    "Colour"
+   ],
+   "alsoCalled": [
+    "sneaker",
+    "trainers",
+    "boot"
+   ]
+  },
+  {
+   "tool": "plain/polish_all",
+   "app": "plain",
+   "appName": "Shoe Box",
+   "about": "",
+   "name": "polish_all",
+   "title": "Polish all",
+   "does": "Marks every pair as polished.",
+   "when": "",
+   "tags": [],
+   "asks": [
+    "shine my boots"
+   ],
+   "fields": [
+    "Model",
+    "Colour"
+   ],
+   "alsoCalled": [
+    "sneaker",
+    "trainers",
+    "boot"
+   ]
+  }
+ ],
+ "requests": [
+  {
+   "said": "I had a cup of tea",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "kettle/change-cup",
+    "garten/add-watering",
+    "plain/polish_all",
+    "walks/find-walk",
+    "kettle-plus/best_set",
+    "garten/delete-watering",
+    "bell/start_round",
+    "walks/add-walk",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "brewd an ooolong",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "garten/add-watering",
+    "kettle-plus/best_set",
+    "kettle-plus/add-set",
+    "plain/find-shoe",
+    "garten/delete-watering",
+    "bell/start_round",
+    "walks/find-walk",
+    "walks/add-walk",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/polish_all",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "twnety swigns",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle-plus/add-set",
+    "kettle-plus/best_set",
+    "walks/add-walk",
+    "walks/find-walk",
+    "garten/delete-watering",
+    "plain/find-shoe",
+    "kettle/add-cup",
+    "plain/add-shoe",
+    "garten/add-watering",
+    "kettle/change-cup",
+    "bell/start_round",
+    "plain/polish_all",
+    "kettle/find-cup",
+    "twins/first_list",
+    "twins/second_list"
+   ]
+  },
+  {
+   "said": "what was my personall recrod",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle-plus/best_set",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "kettle/change-cup",
+    "kettle/add-cup",
+    "garten/add-watering",
+    "kettle-plus/add-set",
+    "walks/add-walk",
+    "twins/first_list",
+    "twins/second_list",
+    "walks/find-walk",
+    "bell/start_round",
+    "plain/polish_all",
+    "plain/find-shoe",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "add milk to the list",
+   "before": [],
+   "without": [],
+   "tools": [
+    "plain/add-shoe",
+    "twins/first_list",
+    "kettle/add-cup",
+    "twins/second_list",
+    "walks/add-walk",
+    "kettle-plus/add-set",
+    "garten/add-watering",
+    "bell/start_round",
+    "plain/polish_all",
+    "plain/find-shoe",
+    "walks/find-walk",
+    "kettle-plus/best_set",
+    "kettle/find-cup",
+    "kettle/change-cup",
+    "garten/delete-watering"
+   ]
+  },
+  {
+   "said": "Kettle: that was five minutes",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/change-cup",
+    "kettle/add-cup",
+    "kettle/find-cup"
+   ]
+  },
+  {
+   "said": "kettle, please",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle-plus/best_set",
+    "kettle-plus/add-set",
+    "bell/start_round",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "kettle/add-cup",
+    "garten/add-watering",
+    "walks/add-walk",
+    "walks/find-walk",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/delete-watering",
+    "plain/polish_all",
+    "plain/find-shoe",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "start a kettle  bell round",
+   "before": [],
+   "without": [],
+   "tools": [
+    "bell/start_round"
+   ]
+  },
+  {
+   "said": "Kettle Bell Plus and Kettle",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle-plus/best_set",
+    "kettle-plus/add-set",
+    "kettle/add-cup",
+    "kettle/change-cup",
+    "kettle/find-cup"
+   ]
+  },
+  {
+   "said": "in kettle bell plus, my best",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle-plus/best_set",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "Kettles are hot",
+   "before": [],
+   "without": [],
+   "tools": [
+    "bell/start_round",
+    "kettle/change-cup",
+    "kettle-plus/add-set",
+    "kettle/find-cup",
+    "kettle-plus/best_set",
+    "kettle/add-cup",
+    "garten/delete-watering",
+    "walks/add-walk",
+    "walks/find-walk",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/find-shoe",
+    "plain/polish_all",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "오늘 강아지랑 공원",
+   "before": [],
+   "without": [],
+   "tools": [
+    "walks/add-walk",
+    "plain/polish_all",
+    "kettle/add-cup",
+    "plain/add-shoe",
+    "kettle-plus/best_set",
+    "plain/find-shoe",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "walks/find-walk",
+    "bell/start_round",
+    "kettle-plus/add-set",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle/change-cup"
+   ]
+  },
+  {
+   "said": "산책  노트에 어제 산책",
+   "before": [],
+   "without": [],
+   "tools": [
+    "walks/find-walk",
+    "walks/add-walk",
+    "bell/start_round",
+    "kettle-plus/best_set",
+    "kettle/change-cup",
+    "kettle/add-cup",
+    "garten/delete-watering",
+    "kettle-plus/add-set",
+    "kettle/find-cup",
+    "plain/find-shoe",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/polish_all",
+    "garten/add-watering",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "thé glacé",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "bell/start_round",
+    "kettle-plus/best_set",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/add-watering",
+    "kettle-plus/add-set",
+    "plain/polish_all",
+    "plain/add-shoe",
+    "walks/find-walk",
+    "kettle/change-cup",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "kettle/find-cup",
+    "plain/find-shoe"
+   ]
+  },
+  {
+   "said": "the",
+   "before": [],
+   "without": [],
+   "tools": [
+    "bell/start_round",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle/add-cup",
+    "kettle-plus/best_set",
+    "kettle/change-cup",
+    "kettle-plus/add-set",
+    "walks/find-walk",
+    "plain/add-shoe",
+    "plain/polish_all",
+    "garten/add-watering",
+    "walks/add-walk",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "plain/find-shoe"
+   ]
+  },
+  {
+   "said": "",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "walks/find-walk",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "bell/start_round",
+    "garten/add-watering",
+    "walks/add-walk",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "kettle-plus/add-set",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe",
+    "garten/delete-watering",
+    "plain/find-shoe"
+   ]
+  },
+  {
+   "said": "Kräuter in der strasse gegossen",
+   "before": [],
+   "without": [],
+   "tools": [
+    "garten/add-watering",
+    "walks/find-walk",
+    "kettle/add-cup",
+    "walks/add-walk",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "plain/find-shoe",
+    "garten/delete-watering",
+    "bell/start_round",
+    "kettle-plus/add-set",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "BLUMEN GIESSEN",
+   "before": [],
+   "without": [],
+   "tools": [
+    "garten/add-watering",
+    "garten/delete-watering",
+    "kettle/change-cup",
+    "kettle-plus/best_set",
+    "kettle/add-cup",
+    "twins/first_list",
+    "twins/second_list",
+    "bell/start_round",
+    "walks/add-walk",
+    "walks/find-walk",
+    "kettle-plus/add-set",
+    "kettle/find-cup",
+    "plain/polish_all",
+    "plain/add-shoe",
+    "plain/find-shoe"
+   ]
+  },
+  {
+   "said": "blumen gießen: lösch das",
+   "before": [],
+   "without": [],
+   "tools": [
+    "garten/delete-watering",
+    "garten/add-watering"
+   ]
+  },
+  {
+   "said": "οδος",
+   "before": [],
+   "without": [],
+   "tools": [
+    "garten/add-watering",
+    "plain/polish_all",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle-plus/best_set",
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "bell/start_round",
+    "walks/find-walk",
+    "walks/add-walk",
+    "kettle-plus/add-set",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle/change-cup"
+   ]
+  },
+  {
+   "said": "izmir",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "bell/start_round",
+    "walks/add-walk",
+    "walks/find-walk",
+    "garten/delete-watering",
+    "kettle/change-cup",
+    "kettle-plus/add-set",
+    "kettle-plus/best_set",
+    "kettle/find-cup",
+    "plain/find-shoe",
+    "plain/polish_all",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "My ﬁrst ｓｎｅａｋｅｒ",
+   "before": [],
+   "without": [],
+   "tools": [
+    "twins/first_list",
+    "plain/polish_all",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle/add-cup",
+    "bell/start_round",
+    "kettle-plus/best_set",
+    "garten/add-watering",
+    "twins/second_list",
+    "kettle-plus/add-set",
+    "garten/delete-watering",
+    "kettle/change-cup",
+    "walks/find-walk",
+    "walks/add-walk",
+    "kettle/find-cup"
+   ]
+  },
+  {
+   "said": "shine the boots",
+   "before": [],
+   "without": [],
+   "tools": [
+    "plain/polish_all",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "bell/start_round",
+    "kettle/add-cup",
+    "kettle-plus/best_set",
+    "garten/add-watering",
+    "kettle/change-cup",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/delete-watering",
+    "walks/add-walk",
+    "walks/find-walk",
+    "kettle/find-cup",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "trainrs",
+   "before": [],
+   "without": [],
+   "tools": [
+    "plain/add-shoe",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "kettle-plus/add-set",
+    "plain/find-shoe",
+    "kettle/add-cup",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle/change-cup",
+    "bell/start_round",
+    "garten/add-watering",
+    "walks/find-walk",
+    "garten/delete-watering",
+    "walks/add-walk",
+    "kettle/find-cup"
+   ]
+  },
+  {
+   "said": "something else entirely",
+   "before": [],
+   "without": [],
+   "tools": [
+    "plain/find-shoe",
+    "kettle-plus/add-set",
+    "plain/add-shoe",
+    "walks/add-walk",
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "garten/add-watering",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "garten/delete-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle/change-cup",
+    "bell/start_round"
+   ]
+  },
+  {
+   "said": "It’s the teas' minutes that weren’t right",
+   "before": [],
+   "without": [],
+   "tools": [
+    "kettle/change-cup",
+    "bell/start_round",
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "kettle-plus/best_set",
+    "kettle-plus/add-set",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/add-watering",
+    "plain/find-shoe",
+    "plain/add-shoe",
+    "plain/polish_all"
+   ]
+  },
+  {
+   "said": "and another one",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "bell/start_round",
+    "kettle/add-cup",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "plain/polish_all",
+    "walks/add-walk",
+    "plain/find-shoe",
+    "garten/add-watering",
+    "kettle-plus/best_set",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/delete-watering",
+    "kettle-plus/add-set",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "make that four minutes",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "kettle/change-cup",
+    "kettle/add-cup",
+    "bell/start_round",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "walks/find-walk",
+    "walks/add-walk",
+    "plain/find-shoe",
+    "garten/add-watering",
+    "kettle-plus/add-set",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "ring it again",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "kettle/change-cup",
+    "bell/start_round",
+    "kettle/find-cup",
+    "plain/polish_all",
+    "walks/find-walk",
+    "plain/find-shoe",
+    "walks/add-walk",
+    "garten/add-watering",
+    "garten/delete-watering",
+    "plain/add-shoe",
+    "kettle-plus/best_set",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "Twin Lists: a line",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "twins/first_list",
+    "twins/second_list"
+   ]
+  },
+  {
+   "said": "another one",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "kettle/change-cup"
+   ],
+   "tools": [
+    "bell/start_round",
+    "walks/find-walk",
+    "plain/polish_all",
+    "kettle-plus/best_set",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "another one",
+   "before": [
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    }
+   ],
+   "without": [
+    "kettle/add-cup"
+   ],
+   "tools": [
+    "bell/start_round",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "plain/polish_all",
+    "kettle-plus/best_set",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "and another one",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "bell/start_round",
+    "kettle/add-cup",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "plain/polish_all",
+    "walks/add-walk",
+    "plain/find-shoe",
+    "garten/add-watering",
+    "kettle-plus/best_set",
+    "twins/first_list",
+    "twins/second_list",
+    "garten/delete-watering",
+    "kettle-plus/add-set",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "make that four minutes",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "kettle/change-cup",
+    "bell/start_round",
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "garten/delete-watering",
+    "walks/find-walk",
+    "walks/add-walk",
+    "plain/find-shoe",
+    "garten/add-watering",
+    "kettle-plus/add-set",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle-plus/best_set",
+    "plain/polish_all",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "ring it again",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "kettle/add-cup",
+    "bell/start_round",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "plain/polish_all",
+    "walks/find-walk",
+    "plain/find-shoe",
+    "walks/add-walk",
+    "garten/add-watering",
+    "garten/delete-watering",
+    "plain/add-shoe",
+    "kettle-plus/best_set",
+    "twins/first_list",
+    "twins/second_list",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "Twin Lists: a line",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [],
+   "tools": [
+    "twins/first_list",
+    "twins/second_list"
+   ]
+  },
+  {
+   "said": "another one",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "kettle/change-cup"
+   ],
+   "tools": [
+    "bell/start_round",
+    "walks/find-walk",
+    "plain/polish_all",
+    "kettle-plus/best_set",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "another one",
+   "before": [
+    {
+     "person": "ring the bell"
+    },
+    {
+     "call": {
+      "tool": "bell/start_round"
+     }
+    },
+    {
+     "person": "I just had a sencha"
+    },
+    {
+     "call": {
+      "tool": "kettle/add-cup"
+     }
+    },
+    {
+     "call": {
+      "tool": "gone/tool"
+     }
+    }
+   ],
+   "without": [
+    "kettle/add-cup"
+   ],
+   "tools": [
+    "bell/start_round",
+    "kettle/change-cup",
+    "kettle/find-cup",
+    "walks/find-walk",
+    "plain/polish_all",
+    "kettle-plus/best_set",
+    "walks/add-walk",
+    "garten/delete-watering",
+    "garten/add-watering",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "kettle-plus/add-set"
+   ]
+  },
+  {
+   "said": "Kettle, another tea",
+   "before": [],
+   "without": [
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "kettle/change-cup"
+   ],
+   "tools": [
+    "kettle-plus/best_set",
+    "bell/start_round",
+    "kettle-plus/add-set",
+    "garten/add-watering",
+    "walks/add-walk",
+    "walks/find-walk",
+    "garten/delete-watering",
+    "plain/polish_all",
+    "twins/first_list",
+    "twins/second_list",
+    "plain/find-shoe",
+    "plain/add-shoe"
+   ]
+  },
+  {
+   "said": "sencha",
+   "before": [],
+   "without": [
+    "kettle/add-cup",
+    "kettle/find-cup",
+    "kettle/change-cup",
+    "kettle-plus/add-set",
+    "kettle-plus/best_set",
+    "bell/start_round",
+    "walks/add-walk",
+    "walks/find-walk",
+    "garten/add-watering",
+    "garten/delete-watering",
+    "twins/second_list",
+    "twins/first_list",
+    "plain/add-shoe",
+    "plain/find-shoe",
+    "plain/polish_all"
+   ],
+   "tools": []
+  }
+ ],
+ "words": {
+  "I watered the plants": [
+   "water",
+   "plant"
+  ],
+  "Thé glacé": [
+   "the",
+   "glac"
+  ],
+  "don’t they've o'clock 'quoted' rock'n'roll it's Anna's": [
+   "don't",
+   "they'v",
+   "o'clock",
+   "quot",
+   "rock'n",
+   "roll",
+   "anna"
+  ],
+  "running rolled passes fizzed boxes ties studies dying": [
+   "run",
+   "roll",
+   "pass",
+   "fizz",
+   "box",
+   "tie",
+   "study",
+   "dying"
+  ],
+  "snake_case and-dash": [
+   "snak",
+   "cas",
+   "dash"
+  ],
+  "ΟΔΟΣ ΣΑΣ": [
+   "οδος",
+   "σας"
+  ],
+  "İzmir ISPARTA": [
+   "zmir",
+   "isparta"
+  ],
+  "Straße STRASSE": [
+   "straß",
+   "strass"
+  ],
+  "ﬁnal ① ½ x² Ⅳ ５km": [
+   "final",
+   "1",
+   "1",
+   "2",
+   "x2",
+   "iv",
+   "5km"
+  ],
+  "ｶﾞｷﾞ がぎ カ゚": [
+   "カキ",
+   "かき",
+   "カ"
+  ],
+  "산책했어 노트": [
+   "산책했어",
+   "노트"
+  ],
+  "नमस्ते दुनिया क़लम": [
+   "नमस",
+   "त",
+   "द",
+   "न",
+   "य",
+   "क",
+   "लम"
+  ],
+  "ภาษาไทย น้ำ": [
+   "ภาษาไทย",
+   "น",
+   "า"
+  ],
+  "ஔவை": [
+   "ஔவ"
+  ],
+  "ဦး": [
+   "ဦ"
+  ],
+  "𐐀𐐁𐐂𐐂𐐂𐐂ed 𝒳yz": [
+   "𐐨𐐩𐐪𐐪𐐪",
+   "xyz"
+  ],
+  "ǅungla ŉ": [
+   "dzungla",
+   "ʼn"
+  ],
+  "naïve cafés": [
+   "naiv",
+   "caf"
+  ],
+  "a​b a­b": [
+   "b",
+   "b"
+  ],
+  "étés": [
+   "ete"
+  ],
+  "🌱🌱 plant🌱ed": [
+   "plant",
+   "ed"
+  ],
+  "": []
+ },
+ "texts": [
+  [
+   "document",
+   "Add Cup. Saves a cup of tea with its kind and minutes."
+  ],
+  [
+   "document",
+   "For when you made or drank a tea."
+  ],
+  [
+   "document",
+   "brewed, tea time, oolong"
+  ],
+  [
+   "document",
+   "Find Cup. Shows saved cups of tea."
+  ],
+  [
+   "document",
+   "For when you wonder what you drank."
+  ],
+  [
+   "document",
+   "past teas, how many cups"
+  ],
+  [
+   "document",
+   "Change Cup. Corrects a saved cup of tea."
+  ],
+  [
+   "document",
+   "For when a saved tea was wrong."
+  ],
+  [
+   "document",
+   "fix the tea, wrong minutes"
+  ],
+  [
+   "document",
+   "Add Set. Saves a set with its weight and repeats."
+  ],
+  [
+   "document",
+   "For when you finished a set of swings."
+  ],
+  [
+   "document",
+   "swings, reps, lifting"
+  ],
+  [
+   "document",
+   "Best set. Shows the heaviest set so far."
+  ],
+  [
+   "document",
+   "For when you want to know your record."
+  ],
+  [
+   "document",
+   "personal best, record"
+  ],
+  [
+   "document",
+   "Start round. Starts the bell for one round."
+  ],
+  [
+   "document",
+   "For when the class begins a round."
+  ],
+  [
+   "document",
+   "ring, timer"
+  ],
+  [
+   "document",
+   "Add 산책. 산책한 곳과 시간을 저장합니다."
+  ],
+  [
+   "document",
+   "산책을 다녀왔을 때."
+  ],
+  [
+   "document",
+   "걸었어, 공원, 강아지"
+  ],
+  [
+   "document",
+   "Find 산책. 저장한 산책을 보여 줍니다."
+  ],
+  [
+   "document",
+   "언제 걸었는지 궁금할 때."
+  ],
+  [
+   "document",
+   "지난 산책"
+  ],
+  [
+   "document",
+   "Add Wässern. Speichert, dass eine Pflanze gegossen wurde."
+  ],
+  [
+   "document",
+   "Wenn du gerade gegossen hast."
+  ],
+  [
+   "document",
+   "Gießkanne, Straße, ΟΔΟΣ, İzmir"
+  ],
+  [
+   "document",
+   "Delete Wässern. Löscht einen Eintrag."
+  ],
+  [
+   "document",
+   "Wenn ein Eintrag falsch ist."
+  ],
+  [
+   "document",
+   "weg damit"
+  ],
+  [
+   "document",
+   "Add line. Puts a line on the list."
+  ],
+  [
+   "document",
+   "For when a line is missing."
+  ],
+  [
+   "document",
+   "line, list"
+  ],
+  [
+   "document",
+   "Add Shoe. Saves a new Shoe."
+  ],
+  [
+   "document",
+   "Find Shoe. Finds and shows saved Shoe items."
+  ],
+  [
+   "document",
+   "Polish all. Marks every pair as polished."
+  ],
+  [
+   "query",
+   "I just had a sencha"
+  ],
+  [
+   "query",
+   "log a cup of thé glacé"
+  ],
+  [
+   "query",
+   "how many teas did I have"
+  ],
+  [
+   "query",
+   "that was four minutes, not three"
+  ],
+  [
+   "query",
+   "twenty swings with 16 kilos"
+  ],
+  [
+   "query",
+   "what's my heaviest swing"
+  ],
+  [
+   "query",
+   "ring the bell in two minutes"
+  ],
+  [
+   "query",
+   "오늘 공원에서 걸었어"
+  ],
+  [
+   "query",
+   "강아지랑 한 시간 산책했어"
+  ],
+  [
+   "query",
+   "어제 어디를 걸었지"
+  ],
+  [
+   "query",
+   "ich habe die Fensterbank-Kräuter gegossen"
+  ],
+  [
+   "query",
+   "lösch das letzte Gießen"
+  ],
+  [
+   "query",
+   "put milk on the list"
+  ],
+  [
+   "query",
+   "shine my boots"
+  ],
+  [
+   "document",
+   "Kettle Bell. Reminds a class when the round is over."
+  ],
+  [
+   "document",
+   "Blumen Gießen. Merkt sich, wann welche Pflanze Wasser bekam."
+  ],
+  [
+   "document",
+   "Kettle. Keeps the teas you drink and how you made them."
+  ],
+  [
+   "document",
+   "Kettle Bell Plus. Notes your training with weights."
+  ],
+  [
+   "document",
+   "Shoe Box."
+  ],
+  [
+   "document",
+   "Twin Lists. Two lists that are the same."
+  ],
+  [
+   "document",
+   "산책 노트. 강아지와 걸은 길을 적어 둡니다."
+  ],
+  [
+   "query",
+   "I had a cup of tea"
+  ],
+  [
+   "query",
+   "brewd an ooolong"
+  ],
+  [
+   "query",
+   "twnety swigns"
+  ],
+  [
+   "query",
+   "what was my personall recrod"
+  ],
+  [
+   "query",
+   "add milk to the list"
+  ],
+  [
+   "query",
+   "Kettle: that was five minutes"
+  ],
+  [
+   "query",
+   "kettle, please"
+  ],
+  [
+   "query",
+   "start a kettle  bell round"
+  ],
+  [
+   "query",
+   "Kettle Bell Plus and Kettle"
+  ],
+  [
+   "query",
+   "in kettle bell plus, my best"
+  ],
+  [
+   "query",
+   "Kettles are hot"
+  ],
+  [
+   "query",
+   "오늘 강아지랑 공원"
+  ],
+  [
+   "query",
+   "산책  노트에 어제 산책"
+  ],
+  [
+   "query",
+   "thé glacé"
+  ],
+  [
+   "query",
+   "the"
+  ],
+  [
+   "query",
+   ""
+  ],
+  [
+   "query",
+   "Kräuter in der strasse gegossen"
+  ],
+  [
+   "query",
+   "BLUMEN GIESSEN"
+  ],
+  [
+   "query",
+   "blumen gießen: lösch das"
+  ],
+  [
+   "query",
+   "οδος"
+  ],
+  [
+   "query",
+   "izmir"
+  ],
+  [
+   "query",
+   "My ﬁrst ｓｎｅａｋｅｒ"
+  ],
+  [
+   "query",
+   "shine the boots"
+  ],
+  [
+   "query",
+   "trainrs"
+  ],
+  [
+   "query",
+   "something else entirely"
+  ],
+  [
+   "query",
+   "It’s the teas' minutes that weren’t right"
+  ],
+  [
+   "query",
+   "and another one"
+  ],
+  [
+   "query",
+   "make that four minutes"
+  ],
+  [
+   "query",
+   "ring it again"
+  ],
+  [
+   "query",
+   "Twin Lists: a line"
+  ],
+  [
+   "query",
+   "another one"
+  ],
+  [
+   "query",
+   "Kettle, another tea"
+  ],
+  [
+   "query",
+   "sencha"
+  ]
+ ]
+}
