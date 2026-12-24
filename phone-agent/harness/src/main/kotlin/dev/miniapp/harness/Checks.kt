@@ -153,6 +153,27 @@ object Checks {
     }
 
     /**
+     * A small model writes the same new value into a second field. In a change, only the fields that the person spoke of
+     * keep it. When none or all of them were spoken of, nobody can tell, so the call stays.
+     */
+    val onlyOnce = Check { call, situation ->
+        if ("_id" !in call.values) return@Check Checked.Fine(call)
+        val fields = situation.tool(call).inputs.fields()
+        val said = situation.said.words()
+        val extra = call.values.filterKeys { !it.startsWith("_") }.entries
+            .groupBy { (_, value) -> with(LeftOut) { value.texts() }.flatMap { it.words() }.toSet() }
+            // A single short value, such as a yes or a 5, is often right twice.
+            .filter { (words, same) -> same.size > 1 && words.any { word -> word.any { it.isLetter() } } && words.none { it in setOf("true", "false") } }
+            .values.flatMap { same ->
+                val spoken = same.filter { (name, _) ->
+                    (name.replace('_', ' ') + " " + fields[name]?.get("title")?.text().orEmpty()).words().any { word -> said.any { it.isLike(word) } }
+                }
+                if (spoken.isEmpty()) emptyList() else same - spoken.toSet()
+            }.map { it.key }.toSet()
+        Checked.Fine(Call(call.tool, JsonObject(call.values - extra)), extra.map { "$it: left out, because the value was meant for another field" })
+    }
+
+    /**
      * A day is one that the person's words can mean. A model may also give the words themselves, such as "yesterday",
      * and code turns them into the day. Words that [DateFinder] doesn't know, such as "at Easter", can't be checked, so
      * without any known day the value stays as it is.
@@ -235,7 +256,7 @@ object Checks {
 
     /** In the order in which they run. The names are for measurements, where each one can be left out. */
     val named: List<Pair<String, Check>> = listOf(
-        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "meantItem" to MeantItem,
+        "knownTool" to knownTool, "namedApp" to namedApp, "shape" to shape, "shownItem" to shownItem, "sameApp" to sameApp, "notTwice" to notTwice, "onlyNew" to onlyNew, "onlyOnce" to onlyOnce, "meantItem" to MeantItem,
         "saidDelete" to Evidence.saidDelete, "notOpposite" to Evidence.notOpposite, "reasonToAdd" to Evidence.reasonToAdd,
         "unsaidToday" to unsaidToday, "saidDay" to saidDay, "nobodyIsI" to nobodyIsI, "saidNumber" to saidNumber, "compared" to Compared,
     )

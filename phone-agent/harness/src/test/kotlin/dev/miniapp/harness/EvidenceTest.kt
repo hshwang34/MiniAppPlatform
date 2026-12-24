@@ -46,6 +46,17 @@ class EvidenceTest {
         assertTrue(Evidence.notOpposite.on("It is a hatchet, not an axe", "change-tool", """{"_id": "a", "label": "hatchet"}""") is Checked.Fine)
     }
 
+    @Test fun `a value isn't saved in a second field that nobody spoke of`() {
+        val tool = AgentTool("shed/change-tool", "Tool Shed", "", json("""{"type": "object", "properties": {"_id": {}, "label": {"type": "string"},
+            "care": {"type": "array", "items": {"type": "string"}}, "used_for": {"type": "string", "title": "Used for"}, "place": {"type": "string"}}}"""), true)
+        fun left(said: String, values: String) = (Checks.onlyOnce.check(Call(tool.name, json(values)),
+            Situation(said, listOf(Turn.Person(said)), listOf(tool), emptyList())) as Checked.Fine).call.values.keys
+        val twice = """{"_id": "a", "care": ["oil", "dry"], "used_for": "oil, dry"}"""
+        assertEquals(setOf("_id", "care"), left("Set the care of the axe to oil, dry", twice))
+        assertEquals(setOf("_id", "care", "used_for"), left("The axe: oil, dry", twice))
+        assertEquals(setOf("_id", "care", "used_for"), left("Set the care of the axe to oil, dry", """{"_id": "a", "care": ["oil", "dry"], "used_for": "wood"}"""))
+    }
+
     @Test fun `something new needs a word that points to the app`() {
         val saw = """{"label": "saw"}"""
         for (said in listOf("Tool Shed: a saw", "Log a saw", "I have a rusty saw", "a new saw"))

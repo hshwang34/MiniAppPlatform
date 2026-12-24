@@ -44,7 +44,9 @@ class GatewayToolsTest {
         {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}},
         {"name": "shoe", "title": "Shoe", "schema": {"type": "object", "properties": {"model": {"type": "string", "maxLength": 100},
         "worn_by": {"type": "array", "items": {"type": "string", "maxLength": 100}, "maxItems": 9}, "wet": {"type": "boolean"}},
-        "required": ["model"], "additionalProperties": false}}]}"""
+        "required": ["model"], "additionalProperties": false}},
+        {"name": "swim", "title": "Swim", "schema": {"type": "object", "properties": {"with": {"type": "string", "maxLength": 100},
+        "km": {"type": "integer"}, "day": {"type": "string", "format": "date"}}, "required": ["with"], "additionalProperties": false}}]}"""
 
     private fun talk(vararg replies: ModelReply): Conversation {
         val left = replies.toMutableList()
@@ -256,7 +258,7 @@ class GatewayToolsTest {
 
     @Test fun `without read access it can only add, and gets nothing back`() = runTest {
         install(access = AssistantAccess(read = false, change = true))
-        assertEquals(listOf("walks/add-walk", "walks/add-shoe", "assistant/undo_last"), tools.all().map { it.name })
+        assertEquals(listOf("walks/add-walk", "walks/add-shoe", "walks/add-swim", "assistant/undo_last"), tools.all().map { it.name })
         val done = add("Lake", 5) as Ran.Done
         assertEquals(JsonArray(emptyList()), done.result["saved"])
         assertFalse("Lake" in done.words)
@@ -397,6 +399,25 @@ class GatewayToolsTest {
         assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
         // Now the tool takes the item that was shown.
         assertTrue(requests.last().tools.none(DirectChange::isDirect))
+    }
+
+    @Test fun `the item may be in another list of the app than the model thinks`() = runTest {
+        install(); add("Lake", 5)
+        run("before-the-swim-with-ola", Call("walks/add-swim", json("""{"with": "Ola", "km": 1}""")))
+        val outcome = talk(call("change-walk", """{"_which": "Ola", "km": 2}""")).say("Change the km of the one with Ola to 2")
+        assertEquals("Changed Swim “Ola” in Walks.\nkm: 2", outcome.text)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 5}""")), saved())
+        // Swims have no place, so nothing there can be meant.
+        assertEquals("I couldn't find that. Nothing was changed.", talk(call("change-walk", """{"_which": "Ola", "place": "Sea"}""")).say("Change the place of the one with Ola to Sea").text)
+    }
+
+    @Test fun `what is said about something saved is no new one, also with another day`() = runTest {
+        install()
+        run("before-the-swim-with-ola", Call("walks/add-swim", json("""{"with": "Ola", "day": "2025-03-04"}""")))
+        val new = Call("walks/add-swim", json("""{"with": "Ola", "day": "2025-03-14"}"""))
+        fun said(text: String) = Situation(text, listOf(Turn.Person(text)), emptyList(), DateFinder({ LocalDate.of(2025, 3, 12) }).find(text))
+        assertEquals(1, tools.lookBefore(new, said("Walks: Ola's swim is on 14 March"))!!.found.result.items().size)
+        assertNull(tools.lookBefore(new, said("Walks: add a swim with Ola on 14 March")))
     }
 
     @Test fun `an id from the model never decides which item is changed`() = runTest {

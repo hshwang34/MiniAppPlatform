@@ -281,6 +281,17 @@ class GatewayTools(
     override suspend fun pick(call: Call, situation: Situation): Picked {
         val offered = offered()
         val used = offered.find { it.agentTool.name == call.tool && it.isChange } ?: return Picked.Nothing
+        val here = pick(call, used, offered, situation)
+        if (here != Picked.Nothing) return here
+        // An app can keep similar things in two lists, such as what was lent and what was borrowed, and a small model takes
+        // the wrong one. So the same change is tried in the other lists. It counts only if exactly one item is clearly meant.
+        val given = call.values.keys.filter { !it.startsWith("_") }
+        return offered.filter { it.app.appId == used.app.appId && it.isChange && it != used && (it.tool.inputSchema["properties"] as? JsonObject).orEmpty().keys.containsAll(given) }
+            .map { pick(Call(it.agentTool.name, call.values), it, offered, situation.copy(tools = (situation.tools + it.agentTool).distinctBy { tool -> tool.name })) }
+            .filterIsInstance<Picked.Item>().singleOrNull() ?: Picked.Nothing
+    }
+
+    private suspend fun pick(call: Call, used: Offered, offered: List<Offered>, situation: Situation): Picked {
         val find = offered.find { it.app.appId == used.app.appId && it.tool.name == "find-${used.tool.name.substringAfter('-')}" } ?: return Picked.Nothing
         return try {
             val (kind, items) = everyItem(find)
@@ -348,6 +359,9 @@ class GatewayTools(
 
     /** A walk at the same place on another day is another walk, unless the person speaks of a change. */
     private fun JsonObject.onAnotherDay(call: Call, used: Offered, situation: Situation): Boolean {
+        // "Leonie's birthday is on Friday" tells something about a Leonie who is there already.
+        val title = used.tool.inputSchema.titleField()?.let { this[it] as? JsonPrimitive }?.content.orEmpty()
+        if (title.isNotEmpty() && Regex("\\b${Regex.escape(title)}['’]s?\\s", RegexOption.IGNORE_CASE).containsMatchIn(situation.said)) return false
         if (!situation.saysDays() || Checks.changing.containsMatchIn(situation.said)) return false
         val fields = used.tool.inputSchema["properties"] as? JsonObject ?: return false
         return fields.any { (name, field) ->
