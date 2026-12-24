@@ -52,12 +52,12 @@ class AgentTest {
 
     @Test fun `an offer to change what the person told becomes the change, once`() = runTest {
         val offer = ModelReply("I found a walk of 5 km. Should I change it?", emptyList())
-        val outcome = finding(search, offer, toSix).answer("It was 6 km in the end")
+        val outcome = finding(search, offer, toSix).answer("The 5 km walk was 6 in the end")
         assertEquals(Ending.CHANGED, outcome.ending)
         assertTrue(requests.last().think)
         requests.clear(); ran.clear()
         // It still can't tell, so the person decides.
-        assertEquals(offer.text, finding(search, offer, offer).answer("It was 6 km in the end").text)
+        assertEquals(offer.text, finding(search, offer, offer).answer("The 5 km walk was 6 in the end").text)
         requests.clear(); ran.clear()
         // A question is never pushed towards a change.
         assertEquals(offer.text, finding(search, offer).answer("How long was the walk").text)
@@ -65,7 +65,7 @@ class AgentTest {
 
     @Test fun `talking about the found item is not enough when the person told something new`() = runTest {
         val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
-        assertEquals(Ending.CHANGED, finding(search, talks, toSix).answer("It was 6 km in the end").ending)
+        assertEquals(Ending.CHANGED, finding(search, talks, toSix).answer("The 5 km walk was 6 in the end").ending)
         // Then there is only the change left to do.
         assertTrue(requests.last().tools.all { it.changes })
         // The item is named by its id, and its text never gets into what code tells the model.
@@ -81,6 +81,16 @@ class AgentTest {
         assertEquals(Ending.CHANGED, finding(search, offers, toSix).answer("Why is it 5 km? It was 6").ending)
     }
 
+    @Test fun `nothing is pushed for a question in other words, for a thought, or when the item isn't clear`() = runTest {
+        val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
+        for (said in listOf("Remind me how far the 5 km walk went", "Maybe I walk the 5 km again some time", "I wonder about the 5 km walk",
+            "And is the 5 km walk saved", "It was longer in the end")) {
+            requests.clear(); ran.clear()
+            assertEquals(said, talks.text, finding(search, talks).answer(said).text)
+            assertEquals(said, listOf(search.calls.single()), ran)
+        }
+    }
+
     @Test fun `the push to change something only offers a deletion when the person spoke of one`() = runTest {
         val remove = changeWalk.copy(name = "walks/delete-walk")
         suspend fun offered(said: String): Set<String> {
@@ -91,14 +101,14 @@ class AgentTest {
                 DateFinder({ LocalDate.of(2025, 3, 12) })).answer(said)
             return requests.last().tools.map { it.name }.toSet()
         }
-        assertEquals(setOf("walks/add-walk", "walks/change-walk"), offered("It was 6 km in the end"))
+        assertEquals(setOf("walks/add-walk", "walks/change-walk"), offered("The 5 km walk was 6 in the end"))
         assertTrue("walks/delete-walk" in offered("Please delete the walk"))
     }
 
     @Test fun `pushed to change something, adding the same thing again is no change`() = runTest {
         val talks = ModelReply("Your walk of 5 km is saved.", emptyList())
         val again = ModelReply("", listOf(add("km" to "5")))
-        val outcome = finding(search, talks, again, toSix).answer("It was 6 km in the end, not 5")
+        val outcome = finding(search, talks, again, toSix).answer("The 5 km walk was 6 in the end, not 5")
         assertEquals(toSix.calls.single(), ran.last())
         assertEquals(Ending.CHANGED, outcome.ending)
         assertEquals(JsonPrimitive("w1"), requests.last().about)

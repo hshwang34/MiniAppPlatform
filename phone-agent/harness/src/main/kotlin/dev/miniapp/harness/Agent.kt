@@ -308,12 +308,13 @@ class Agent(
                 }
                 // "Her tooth fell out" was told and the tooth was found, but the model only talks about it or offers to change it.
                 val canChange = next.any { tool -> tool.changes && open.any { it.name == tool.name } }
-                if (!offered && saved.isEmpty() && canChange && (tells || tellsToo && offers.containsMatchIn(reply.text))) {
+                val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
+                // Only when code can tell which one is meant. Otherwise the push leads to a change of the wrong item.
+                val meant = now.closest(found, next.map { it.appName }.distinct().joinToString(" ")).singleOrNull()
+                if (!offered && saved.isEmpty() && canChange && meant != null && (tells || tellsToo && offers.containsMatchIn(reply.text))) {
                     offered = true
                     think = true
-                    val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
-                    val meant = found.singleOrNull() ?: now.closest(found, next.map { it.appName }.distinct().joinToString(" ")).singleOrNull()
-                    about = meant?.get("_id")
+                    about = meant["_id"]
                     correction = DO_IT
                     continue
                 }
@@ -420,9 +421,13 @@ class Agent(
             RegexOption.IGNORE_CASE,
         )
         val failing = Regex("""\b(couldn't|could not|can't|cannot|didn't find|not find|not saved|isn't saved|aren't saved|no .{1,40} found)\b""", RegexOption.IGNORE_CASE)
-        /** The person wants to know something. Then nothing is pushed towards a change. */
+        /**
+         * The person wants to know something, or only thinks aloud. Then nothing is pushed towards a change. When in
+         * doubt it counts as such, because doing nothing is better than changing the wrong thing.
+         */
         val asks = Regex(
-            """\?|^\W*(who|what|when|where|which|why|how|is|are|was|were|do|does|did|have|has|show|tell|list|find|look)\b""",
+            """\?|^\W*((and|so|ok|okay|hey|well|um|also)\W+)*(is|are|was|were|do|does|did|have|has|can|could|will|would|should|any|show|tell|list|find|look|give|read|count|check|remind|search)\b|""" +
+                """\b(who|what|when|where|which|why|how|whether|wonder(ing)?|remind me|tell me|let me know|curious|not sure|maybe|perhaps|might|some time|someday|I should|I really should)\b""",
             RegexOption.IGNORE_CASE,
         )
         val sentenceEnd = Regex("""(?<=[.!?;])\s+""")
