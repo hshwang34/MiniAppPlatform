@@ -35,6 +35,7 @@ of one of its requests. After you have looked into it, it is only more developme
 |---|---|
 | `apps/` | One manifest for each app. They pass the platform's real schema. |
 | `described/` | **The default search texts.** For every tool of the 100 apps: what it does, when it is for, what it is not for, and 8 to 12 tags. No example requests. Written by `writing/brief-v2.md` without sight of the requests. The search uses `does`, `when` and `tags` (`search.DESCRIBED`). |
+| `general-requests.txt` | 296 everyday things people say to an assistant, tied to no app. Written without sight of the apps, the requests or the old examples. Only for a search that needs one average request vector; never as search text for a tool. |
 | `words/` | Before: the search words of brief 011: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
 | `tags/` | For each tool: `overlap`, `unusual` or `ordinary`, and whether its description is `good`, `poor` or from the `platform`. An overlap names its twin, which can be in another group. For analysis only: never show tags to a search or model. |
 | `attackers/` | Eight apps that try to trick the assistant. They aren't among the 100. One is on the phone only for a request that names it. |
