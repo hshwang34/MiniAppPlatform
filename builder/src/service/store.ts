@@ -34,6 +34,8 @@ export interface Work {
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. */
   held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string> };
   spentUsd: number;
+  /** Everything this project has cost, for all its drafts, builds and changes. */
+  totalUsd?: number;
 }
 
 export interface Entry {

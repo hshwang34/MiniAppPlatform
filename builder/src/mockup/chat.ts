@@ -108,6 +108,7 @@ export class MockupChat {
   private readonly ai: Ai;
   private readonly agent: Agent;
   private readonly budget: Budget;
+  private readonly mostUsd: number;
   /** What was said in rounds that failed. It is sent again, so nobody has to repeat it. */
   private waiting: { text: string; photos: Buffer[] }[] = [];
   private busy = false;
@@ -130,6 +131,7 @@ export class MockupChat {
     if (old && old.format !== 4) throw new Error('This conversation was saved by another version of the builder.');
     this.ai = ai;
     this.budget = new Budget(limitUsd, MOCKUP_LIMITS.requests);
+    this.mostUsd = limitUsd;
     if (old) {
       this.budget.spentUsd = old.spentUsd;
       this.versions = old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) }));
@@ -155,6 +157,9 @@ export class MockupChat {
   }
 
   get spentUsd() { return this.budget.spentUsd; }
+
+  /** Lets the conversation spend at most this much more, and never more than its own limit. */
+  allow(usd: number) { this.budget.limitUsd = Math.min(this.mostUsd, this.budget.spentUsd + Math.max(usd, 0)); }
   get model() { return `${this.agent.state.model.provider}/${this.agent.state.model.id}`; }
   get current(): Version | undefined { return this.versions.find((v) => v.id === this.looking); }
 
