@@ -53,6 +53,20 @@ class MeantItemTest {
         assertTrue(check("Delete the oldest fern", "b") is Checked.Fine)
     }
 
+    @Test fun `where something goes doesn't say which one it is`() {
+        assertTrue(check("I moved the fern to the kitchen", "b", """, "room": "kitchen"""") is Checked.Ask)
+        val said = "I moved the cactus to the kitchen"
+        val close = Situation(said, listOf(Turn.Person(said)), emptyList(), emptyList()).closest(found.result!!.items(), "plants")
+        assertEquals(listOf("c"), close.map { it.getValue("_id").toString().trim('"') })
+    }
+
+    @Test fun `words that only name the item are not saved elsewhere`() {
+        val tool = AgentTool("plants/change-plant", "Plants", "", json("""{"properties": {"_id": {"type": "string"}, "name": {"type": "string"}, "room": {"type": "string"}, "pot": {"type": "string"}}}"""), true)
+        fun check(values: String) = Checks.onlyNew.check(Call(tool.name, json(values)), Situation("The cactus", listOf(Turn.Person("The cactus"), found), listOf(tool), emptyList()))
+        assertEquals(json("""{"_id": "c", "room": "hall"}"""), (check("""{"_id": "c", "room": "hall", "pot": "cactus"}""") as Checked.Fine).call.values)
+        assertEquals(json("""{"_id": "c", "pot": "cactus"}"""), (check("""{"_id": "c", "pot": "cactus"}""") as Checked.Fine).call.values)
+    }
+
     @Test fun `an item that only shares a word is not changed`() {
         val delete = AgentTool("plants/delete-plant", "Plants", "", json("""{"properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}}}"""), true)
         val find = AgentTool("plants/find-plant", "Plants", "", json("""{"properties": {"name-contains": {"type": "string"}}}"""), false)

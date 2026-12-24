@@ -17,7 +17,7 @@ object Checks {
     val knownTool = Check { call, situation ->
         if (call.tool.isEmpty()) Checked.Wrong("The call was not complete. Write one whole call, with each value once.")
         else if (situation.tools.any { it.name == call.tool }) Checked.Fine(call)
-        else Checked.Wrong("There is no tool with that name. Use only the listed tools.")
+        else Checked.Wrong("There is no tool with that name. Use one of these: ${situation.tools.take(8).joinToString { it.name.asToolWord() }}.")
     }
 
     /** When the person names an app, only that app's tools may be used. This also stops apps with a similar name. */
@@ -42,6 +42,8 @@ object Checks {
     val shape = Check { call, situation ->
         val inputs = situation.tool(call).inputs
         val fields = inputs.fields()
+        val named = call.inTitle(inputs)
+        if (named != null) return@Check Checked.Fine(named, listOf("${(call.values.keys - fields.keys).single()}: searched in the title"))
         val unknown = call.values.keys - fields.keys
         if (unknown.isNotEmpty()) return@Check Checked.Wrong("The tool has no input called ${unknown.joinToString()}.")
         val repairs = mutableListOf<String>()
@@ -107,7 +109,7 @@ object Checks {
     }
 
     /** The person speaks of something that is there already. English so far, like the numbers. */
-    internal val changing = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been)\b""", RegexOption.IGNORE_CASE)
+    internal val changing = Regex("""\b(change|update|correct|fix|rename|switch|instead|actually|wrong|mistake|should be|should have been|moved|mixed|typed|is\b[^.!?;]{1,60}\bnow)\b""", RegexOption.IGNORE_CASE)
 
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
@@ -115,9 +117,14 @@ object Checks {
         val given = call.values.filterKeys { !it.startsWith("_") }
         val item = situation.talk.filterIsInstance<Turn.Used>().flatMap { it.result?.objects().orEmpty() }.lastOrNull { it["_id"] == id }
         if (given.isEmpty() || item == null) return@Check Checked.Fine(call)
-        val same = given.filter { (name, value) -> item[name] == value }.keys
+        val equal = given.filter { (name, value) -> item[name] == value }.keys
+        // "The ocean blue glaze is empty" names the glaze Ocean Blue. It doesn't say that its color is "ocean blue".
+        val title = situation.tools.find { it.name == call.tool }?.inputs?.titleField()
+        val called = title?.let { item[it] }?.text()?.words().orEmpty()
+        val naming = given.filter { (name, value) -> name != title && value.text()?.words().orEmpty().let { it.isNotEmpty() && it == called } }.keys
+        val same = if ((equal + naming).size < given.size) equal + naming else equal
         if (same.size == given.size) Checked.Wrong("These values are saved already. If nothing else was asked, say so. If something is different now, give only that: \"${situation.said.take(200)}\"")
-        else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same" })
+        else Checked.Fine(Call(call.tool, JsonObject(call.values - same)), same.map { "$it: left out, because it stays the same or only names the item" })
     }
 
     /**
@@ -235,6 +242,16 @@ internal object Numbers {
     fun sameAmount(said: Double, value: Double) = CONVERSIONS.any { abs(said * it - abs(value)) < 1e-6 }
 
     private val CONVERSIONS = listOf(1.0, 60.0, 1 / 60.0, 1000.0, 1 / 1000.0, 100.0, 1 / 100.0, 7.0, 24.0, 12.0)
+}
+
+/** A search with one made-up input and nothing else that finds something: its text goes into the title. */
+private fun Call.inTitle(inputs: JsonObject): Call? {
+    val fields = inputs.fields()
+    val title = inputs.titleField()?.removeSuffix("-contains")?.let { "$it-contains" }
+    val unknown = (values.keys - fields.keys).singleOrNull() ?: return null
+    if (!tool.substringAfter('/').startsWith("find-") || title == null || title !in fields || title in values) return null
+    val text = values[unknown]?.text()?.takeIf { it.isNotBlank() } ?: return null
+    return Call(tool, JsonObject(values - unknown + (title to JsonPrimitive(text))))
 }
 
 private fun Situation.savedDay(call: Call, field: String): LocalDate? {

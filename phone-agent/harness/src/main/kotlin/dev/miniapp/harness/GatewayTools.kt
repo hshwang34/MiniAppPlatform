@@ -111,7 +111,7 @@ class GatewayTools(
     private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject,
         situation: Situation): Ran {
         val page = result.getValue("structuredContent").jsonObject
-        val items = page.items()
+        val items = page.recordItems()
         if (items.isEmpty()) {
             // A small model puts a name into the wrong field, searches for the new value instead of the old one, or
             // looks among the wrong kind of items. So look at everything in this app, first the same kind, and tell the
@@ -123,7 +123,7 @@ class GatewayTools(
                 val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
                     as? ToolOutcome.Completed
                 val kind = all?.found ?: return@mapNotNull null
-                Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.items().orEmpty())
+                Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty())
             }
             // What was searched for, in any list, before what only shares some other word with the sentence.
             val strong = everything.firstNotNullOfOrNull { (find, kind, items) ->
@@ -174,11 +174,12 @@ class GatewayTools(
             it.app.appId == used.app.appId && it.tool.name == "find-${used.tool.name.substringAfter('-')}"
         } ?: return null
         val sinceSaid = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>()
+        if (sinceSaid.isEmpty()) lookForNamed(call, used, offered, situation)?.let { return it }
         if (sinceSaid.any { it.call.tool == find.agentTool.name }) return null
         return try {
             val all = gateway.callTool(used.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
             val kind = (all as? ToolOutcome.Completed)?.found ?: return null
-            val similar = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty().closeTo(call.values, used.tool.inputSchema)
+            val similar = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().closeTo(call.values, used.tool.inputSchema)
             if (similar.isEmpty()) return null
             Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
@@ -187,6 +188,36 @@ class GatewayTools(
         } catch (_: Refusal) {
             null
         }
+    }
+
+    /**
+     * The person named a saved item in full, but the new item has nothing of that name in it. "The Earl Grey is on the top
+     * shelf" is then about the Earl Grey, whatever a small model wants to add.
+     */
+    private suspend fun lookForNamed(call: Call, used: Offered, offered: List<Offered>, situation: Situation): Looked? {
+        val said = situation.said.words()
+        val written = call.values.values.flatMap { (it as? JsonPrimitive)?.content.orEmpty().words() }.toSet()
+        val finds = offered.filter {
+            it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-")
+        }
+        for (find in finds) try {
+            val title = find.tool.inputSchema.titleField()?.removeSuffix("-contains") ?: continue
+            val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: continue
+            val about = find.about().words()
+            val named = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().filter { item ->
+                val words = (item[title] as? JsonPrimitive)?.content.orEmpty().words() - about
+                words.isNotEmpty() && said.containsAll(words) && words.none { it in written }
+            }
+            if (named.isEmpty()) continue
+            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(named.take(5)))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            continue
+        }
+        return null
     }
 
     override suspend fun lookBeforeAsking(situation: Situation): Looked? {
@@ -198,7 +229,7 @@ class GatewayTools(
         for (find in finds) try {
             val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
             val kind = (all as? ToolOutcome.Completed)?.found ?: continue
-            val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.items().orEmpty(), find.about())
+            val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty(), find.about())
             if (close.isEmpty()) continue
             return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(close))),
@@ -214,7 +245,7 @@ class GatewayTools(
 
     private fun Offered.add(offered: List<Offered>) = offered.of(this, "add-${tool.name.substringAfter('-')}")
 
-    private fun JsonObject.items() = getValue("records").jsonArray.map { it.jsonObject }
+    private fun JsonObject.recordItems() = getValue("records").jsonArray.map { it.jsonObject }
         .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
 
     private suspend fun save(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange): Ran {

@@ -105,6 +105,14 @@ class ChecksTest {
         assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("assistant")) is Checked.Ask)
     }
 
+    @Test fun `a search with a made-up input searches the title`() {
+        val find = AgentTool("plants/find-plant", "Plants", "", json("""{"properties": {"name": {"type": "string"}, "name-contains": {"type": "string"}}}"""), false)
+        fun check(values: String) = Checks.shape.check(Call(find.name, json(values)), Situation("", emptyList(), listOf(find), emptyList()))
+        assertEquals(json("""{"name-contains": "fern"}"""), (check("""{"plant": "fern"}""") as Checked.Fine).call.values)
+        assertTrue(check("""{"plant": "fern", "pot": "red"}""") is Checked.Wrong)
+        assertTrue(check("""{"plant": 3}""") is Checked.Wrong)
+    }
+
     @Test fun `a change of something shown is no new item`() {
         val fields = """{"properties": {"name": {"type": "string"}, "room": {"type": "string"}}}"""
         val addPlant = AgentTool("plants/add-plant", "Plants", "", json(fields), true)

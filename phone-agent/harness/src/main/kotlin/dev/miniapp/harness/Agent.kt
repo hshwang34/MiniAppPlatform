@@ -205,7 +205,10 @@ class Agent(
             rounds++
             val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
             var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck))
-            if (!stuck && reply.calls.any { it.tool in finished }) {
+            // Also when it makes up another search after the whole app was looked through.
+            fun again(call: Call) = call.tool in finished || finished.isNotEmpty() && open.none { it.isSearch() || it.name == call.tool } &&
+                call.tool.substringAfter('/').startsWith("find")
+            if (!stuck && reply.calls.any(::again)) {
                 stuck = true
                 refusals += AGAIN
                 correction = null

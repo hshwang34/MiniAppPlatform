@@ -19,6 +19,8 @@ internal object MeantItem : Check {
     /** With such a word the person says which one, in a way that this check doesn't understand. */
     private val picks = Regex("""\b(last|latest|first|next|previous|before|other|big|small|old|new|\p{L}{2,}(est|er) one|\p{L}{3,}est)\b""", RegexOption.IGNORE_CASE)
 
+    private val target = Regex("""\b(?:mov|chang|switch|set|renam|swap|updat|correct)\p{L}*\b[^.!?;]{0,60}?\b(?:in)?to (?:the |an? |my )?(\p{L}+)""", RegexOption.IGNORE_CASE)
+
     override fun check(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
         val result = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }?.result
@@ -55,7 +57,9 @@ internal object MeantItem : Check {
     }
 
     internal fun Situation.fit(item: JsonObject, written: Map<String, JsonElement>, without: Set<String> = emptySet()): Int {
-        val words = said.words().filterNot { word -> without.any { it.startsWith(word) || word.startsWith(it) } }
+        // "Moved to the bedroom" says where it is now, and not which one.
+        val target = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
+        val words = said.words().filterNot { word -> word in target || without.any { it.startsWith(word) || word.startsWith(it) } }
         val numbers = Numbers.inText(said)
         return item.filterKeys { !it.startsWith("_") }.filter { (name, value) -> written[name] == null || written[name] != value }.values
             .flatMap { it.leaves() }.sumOf { value ->

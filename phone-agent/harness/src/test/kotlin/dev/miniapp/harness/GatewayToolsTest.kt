@@ -18,6 +18,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -229,6 +230,27 @@ class GatewayToolsTest {
         assertEquals(Ending.WORDS, outcome.ending)
         assertTrue("locked" in requests.last().correction!!)
         assertEquals(emptyList<JsonObject>(), saved())
+    }
+
+    @Test fun `a second search without a match works after items were shown`() = runTest {
+        install()
+        add("Long lake", 5)
+        val said = "The lake walk with Ada"
+        val shown = run("first-request-id", Call("walks/find-walk", json("""{"place-contains": "lake"}""")), said) as Ran.Done
+        val talk = listOf(Turn.Person(said), Turn.Used(Call("walks/find-walk", json("{}")), shown.result))
+        val again = tools.run("second-request-id", Call("walks/find-shoe", json("""{"model-contains": "Ada"}""")), Situation(said, talk, emptyList(), emptyList())) as Ran.Done
+        assertEquals("0", again.result.getValue("found").toString())
+    }
+
+    @Test fun `a saved item that was named comes before an add of something else`() = runTest {
+        install()
+        run("some-other-request-id", Call("walks/add-shoe", json("""{"model": "Trail Runner"}""")))
+        fun situation(said: String) = Situation(said, listOf(Turn.Person(said)), emptyList(), emptyList())
+        val looked = tools.lookBefore(Call("walks/add-walk", json("""{"place": "shelf", "km": 1}""")), situation("The trail runner is on the shelf"))!!
+        assertEquals("walks/find-shoe", looked.call.tool)
+        // Here the new walk is about them.
+        assertNull(tools.lookBefore(Call("walks/add-walk", json("""{"place": "Lake in my trail runner", "km": 1}""")), situation("Lake in my trail runner")))
+        assertNull(tools.lookBefore(Call("walks/add-walk", json("""{"place": "Lake", "km": 1}""")), situation("Walked to the lake")))
     }
 
     @Test fun `no app gets the assistant's own name`() = runTest {
