@@ -88,9 +88,15 @@ data class ReceiptRow(
     val requestId: String? = null,
     /** Since version 4. */
     @ColumnInfo(defaultValue = "0") val incomplete: Boolean = false,
-    /** Since version 4. Null if it was undone in the platform itself, or not at all. */
+    /**
+     * Since version 4. Null if it was undone in the platform itself, or not at all. While [undoneAt] is null it can be
+     * [BEFORE_REMOVED].
+     */
     val undoneBy: String? = null,
 )
+
+/** In [ReceiptRow.undoneBy], where an undo writes over it. A column of its own would need another version. */
+internal const val BEFORE_REMOVED = "BEFORE_REMOVED"
 
 /** A [ReceiptRow] without the saved contents. */
 data class ReceiptSummaryRow(
@@ -134,6 +140,15 @@ interface PlatformDao {
 
     @Query("DELETE FROM records WHERE appId = :appId")
     suspend fun deleteRecords(appId: String)
+
+    /** Just before the receipts of [appId] are deleted. Does nothing if it has no request that could be undone. */
+    @Query(
+        "UPDATE receipts SET undoneBy = '$BEFORE_REMOVED' WHERE requestId IS NOT NULL AND undoneAt IS NULL AND EXISTS (" +
+            "SELECT 1 FROM (SELECT position, requestId FROM receipts WHERE appId = :appId AND requestId IS NOT NULL " +
+            "AND undoneAt IS NULL ORDER BY position DESC LIMIT 1) AS newest " +
+            "WHERE receipts.position < newest.position AND receipts.requestId != newest.requestId)",
+    )
+    suspend fun markBeforeRemoved(appId: String)
 
     @Query("DELETE FROM receipts WHERE appId = :appId")
     suspend fun deleteReceipts(appId: String)

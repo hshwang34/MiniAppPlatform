@@ -283,6 +283,82 @@ class RemoveAppTest {
         assertEquals(emptyList<String>(), texts(other))
     }
 
+    private suspend fun assertLastWasRemoved(gateway: Gateway) {
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest() }
+        assertEquals(
+            "The last change was in an app that has been removed, so nothing was undone. Older changes are in Activity.",
+            refusal.message,
+        )
+        assertEquals(refusal.message, refusal.forAssistant)
+    }
+
+    @Test
+    fun `undoing the last change never goes past one that went with a removed app`() = runTest {
+        val notes = install()
+        val diary = install("dev.miniapp.diary", "Diary")
+        allow(notes)
+        allow(diary)
+        request(notes, "request-1", "older")
+        request(diary, "request-2", "last")
+        gateway.remove(diary.appId)
+
+        assertLastWasRemoved(gateway)
+        // Also after a restart.
+        assertLastWasRemoved(Gateway(store, files, { empty }, clock))
+        assertEquals(listOf("older"), texts(notes))
+
+        // What comes later can be undone, and then it is the same again.
+        request(notes, "request-3", "newer")
+        gateway.undoLastRequest()
+        assertLastWasRemoved(gateway)
+        assertEquals(listOf("older"), texts(notes))
+        // The person sees in the history which change it is.
+        gateway.undoRequest("request-1")
+        assertEquals(emptyList<String>(), texts(notes))
+    }
+
+    @Test
+    fun `it says so too when the removed app had the only changes`() = runTest {
+        val diary = install()
+        allow(diary)
+        request(diary, "request-1", "last")
+        gateway.remove(diary.appId)
+        assertLastWasRemoved(gateway)
+        clock.advance(Gateway.UNDO_WITHIN_MILLIS + 1)
+        val refusal = assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undoLastRequest() }
+        assertTrue(refusal.message, "nothing from the last day" in refusal.message)
+    }
+
+    @Test
+    fun `removing an app whose changes are older or undone stops no undo`() = runTest {
+        val notes = install()
+        val diary = install("dev.miniapp.diary", "Diary")
+        allow(notes)
+        allow(diary)
+        request(diary, "request-1", "first")
+        request(notes, "request-2", "second")
+        request(diary, "request-3", "third")
+        gateway.undoLastRequest()
+        gateway.remove(diary.appId)
+        gateway.undoLastRequest()
+        assertEquals(emptyList<String>(), texts(notes))
+    }
+
+    @Test
+    fun `the rest of the last request can still be undone`() = runTest {
+        val notes = install()
+        val diary = install("dev.miniapp.diary", "Diary")
+        allow(notes)
+        allow(diary)
+        request(notes, "request-1", "older")
+        request(notes, "request-2", "rest")
+        request(diary, "request-2", "gone")
+        gateway.remove(diary.appId)
+        gateway.undoLastRequest()
+        assertEquals(listOf("older"), texts(notes))
+        assertLastWasRemoved(gateway)
+    }
+
     @Test
     fun `an app whose description can't be read any more can be removed`() = runTest {
         val app = install()

@@ -634,6 +634,22 @@ class ScreenTest {
     }
 
     @Test
+    fun anAppWhoseDescriptionCantBeReadCanBeRemovedFromAccess() = runBlocking<Unit> {
+        // These have an empty description.
+        fillBoard(listOf("Sound Diary", "Broken"))
+        launch()
+        waitFor("Broken")
+        compose.onNode(hasText("Broken") and hasClickAction()).performTouchInput { longClick() }
+        click("Access for Broken")
+        waitForPart("Its description can't be read")
+        compose.onNode(hasText("Remove Broken") and hasClickAction()).performScrollTo().performClick()
+        clickInSheet("Remove Broken")
+        waitFor("Sound Diary")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Broken").size() == 0 }
+        assertEquals(listOf("Sound Diary"), tiles().map { it.first })
+    }
+
+    @Test
     fun aShortcutOfARemovedAppOpensNothingOfIt() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         app.remover().remove(quickLog.appId)

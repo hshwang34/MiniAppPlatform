@@ -127,6 +127,12 @@ class Gateway(
     /** The ids of apps that were removed since the process started, for the tools that are still running. */
     private val removed = MutableStateFlow<Set<String>>(emptySet())
 
+    /**
+     * When the assistant's last change was saved, if it went with a removed app. Only for the words when no older
+     * change is left. [Receipt.beforeRemoved] protects those, also after a restart.
+     */
+    @Volatile private var lastRemovedAt: Long? = null
+
     private val _version = MutableStateFlow(0)
     /** Goes up whenever apps, access or saved data change. */
     val version: StateFlow<Int> = _version.asStateFlow()
@@ -208,8 +214,11 @@ class Gateway(
      * used again, so whatever still knows it, such as an open page, finds nothing and can't write.
      */
     suspend fun remove(appId: String) = withContext(NonCancellable) {
-        val app = store.transaction { tx -> tx.requireApp(appId).also { tx.deleteApp(appId) } }
+        val (app, last) = store.transaction { tx ->
+            (tx.requireApp(appId) to tx.lastRequested()).also { tx.deleteApp(appId) }
+        }
         removed.update { it + appId }
+        if (last?.appId == appId) lastRemovedAt = last.savedAt
         for (change in waiting.values.filter { it.appId == appId }) {
             val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
             waiting[change.changeId] = change.copy(
@@ -554,16 +563,22 @@ class Gateway(
             "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
                 "The person can undo more in Activity.",
         )
-        val last = tx.lastRequested()?.takeIf { it.savedAt >= clock.wallMillis() - UNDO_WITHIN_MILLIS }
-            ?: refuse(
+        val lastDay = clock.wallMillis() - UNDO_WITHIN_MILLIS
+        val last = tx.lastRequested()?.takeIf { it.savedAt >= lastDay }
+        if (last == null) {
+            if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
+            refuse(
                 RefusalCode.UNDO_NOT_POSSIBLE,
                 "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
             )
+        }
         if (only != null && last.requestId != only) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "This was already undone, or something newer was saved. Activity shows it.",
         )
-        tx.wholeRequest(last).onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
+        val whole = tx.wholeRequest(last)
+        if (whole.any { it.beforeRemoved }) throw lastWasRemoved()
+        whole.onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
     }
 
     private fun requireUnlocked() {
@@ -835,6 +850,12 @@ internal fun assistantChangeOff(appName: String) = Refusal(
 
 private fun goneFromHistory() =
     Refusal(RefusalCode.UNDO_NOT_POSSIBLE, "This change is no longer in the history, so it can't be undone.")
+
+/** Going on with the change before it would be a guess, and an undo can't be undone. */
+private fun lastWasRemoved() = Refusal(
+    RefusalCode.UNDO_NOT_POSSIBLE,
+    "The last change was in an app that has been removed, so nothing was undone. Older changes are in Activity.",
+)
 
 private fun cannotUndoThere(appName: String) = Refusal(
     RefusalCode.ASSISTANT_CHANGE_OFF,

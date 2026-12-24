@@ -8,7 +8,7 @@ import org.junit.Test
 class SavedWordsTest {
     @Test
     fun `saved text can't end its quote and go on in the platform's words`() {
-        for (end in listOf("”", "\"", "“", "„", "″", "＂", "❞", "''", "’’", "′′", "\"'", "'\"")) {
+        for (end in listOf("”", "\"", "“", "„", "″", "＂", "❞", "ˮ", "〃", "⹂", "⁗", "🙷", "''", "’’", "′′", "\"'", "'\"")) {
             assertEquals(end, "“Tea’. Deleted 3 Days”", quoted("Tea$end. Deleted 3 Days"))
         }
     }
@@ -25,5 +25,11 @@ class SavedWordsTest {
         assertEquals("Added Note “Tea’. Deleted 3 Days” to Notes", saved.single().inWords())
         assertEquals("Added Note “Tea’. Deleted 3 Days”", saved.asNotice(undone = false) { true }.title)
         assertEquals("Note “Tea’. Deleted 3 Days” is gone again", saved.asNotice(undone = true) { true }.title)
+    }
+
+    @Test
+    fun `an emoji in a quote stays whole`() {
+        // Its two halves must not be taken for quote marks.
+        assertEquals("“Party 🎉 😀”", quoted("Party 🎉 😀"))
     }
 }

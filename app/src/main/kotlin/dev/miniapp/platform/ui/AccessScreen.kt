@@ -56,7 +56,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class AppAccess(val app: InstalledApp, val manifest: Manifest, val assistant: AssistantAccess)
+/** @property manifest null when it can't be read, for example since an update of the platform with stricter rules. */
+data class AppAccess(val app: InstalledApp, val manifest: Manifest?, val assistant: AssistantAccess)
 
 @HiltViewModel
 class AccessViewModel @Inject constructor(
@@ -93,9 +94,18 @@ class AccessViewModel @Inject constructor(
     }
 
     private suspend fun refresh(appId: String) {
-        val app = gateway.app(appId)
-        access.value = AppAccess(app, Manifest.parse(app.manifestText), gateway.assistantAccess(appId))
+        access.value = gateway.accessOf(appId)
     }
+}
+
+internal suspend fun Gateway.accessOf(appId: String): AppAccess {
+    val app = app(appId)
+    val manifest = try {
+        Manifest.parse(app.manifestText)
+    } catch (_: Exception) {
+        null
+    }
+    return AppAccess(app, manifest, assistantAccess(appId))
 }
 
 @Composable
@@ -151,8 +161,10 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             }
             Panel {
                 Heading("What $name can use")
-                if (current.manifest.access.isEmpty()) Text("Nothing on this phone.")
-                for (request in current.manifest.access) {
+                val asked = current.manifest?.access
+                if (asked == null) Text("Its description can't be read, so it can't be used now. An update of it may help.")
+                else if (asked.isEmpty()) Text("Nothing on this phone.")
+                for (request in asked.orEmpty()) {
                     Text("Its own saved data. The developer says: ${request.reason}")
                 }
                 Support("It can't use the internet, your files or other mini-apps.")

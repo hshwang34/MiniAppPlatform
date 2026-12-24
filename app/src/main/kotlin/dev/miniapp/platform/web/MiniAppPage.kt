@@ -322,22 +322,27 @@ class MiniAppPage private constructor(
             return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped).also { live = it }
         }
 
-        /** For an app that was removed: ends its page, wherever it is open, and deletes its browser profile. */
+        /**
+         * For an app that was removed: ends its page, wherever it is open, and deletes its browser profile.
+         *
+         * @return false if the profile was used since the process started. Only a new process can delete it then.
+         */
         @MainThread
-        suspend fun forget(appId: String) {
+        suspend fun forget(appId: String): Boolean {
             live?.takeIf { it.appId == appId }?.let { page ->
                 page.stop("This mini-app was removed.")
                 page.gone.await()
             }
-            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return
-            try {
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return true
+            return try {
                 ProfileStore.getInstance().deleteProfile(profileName(appId))
+                true
             } catch (_: IllegalStateException) {
-                // It was used since the process started. It is empty, because every page deletes what it stored.
+                false
             }
         }
 
-        private fun profileName(appId: String) = "app-$appId"
+        internal fun profileName(appId: String) = "app-$appId"
 
         private fun blocked() = WebResourceResponse(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),

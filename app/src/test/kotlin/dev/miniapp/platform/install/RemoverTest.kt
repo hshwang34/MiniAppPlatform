@@ -15,6 +15,8 @@ import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.harness.search.InMemoryVectors
 import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.data.KeptForApps
+import dev.miniapp.platform.data.LeftToDelete
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -22,10 +24,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 /** Everything that the platform keeps for an app goes with it, wherever it is. */
 class RemoverTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val signer = TestSigner()
     private val memory = InMemoryStore()
     private var savingFails = false
@@ -53,8 +60,8 @@ class RemoverTest {
     }
 
     private fun gateway() = Gateway(store, files, { error("Not used") }, FakeClock())
-    private fun remover(gateway: Gateway = this.gateway, words: VectorStore = this.words, vararg places: Place = arrayOf(pictures, icons)) =
-        Remover(gateway, words, places.toList())
+    private fun remover(gateway: Gateway = this.gateway, words: VectorStore = this.words) =
+        Remover(gateway, listOf(LeftToDelete(File(folder.root, "words")) { words.keepOnly(emptySet()); true }, pictures, icons))
 
     private suspend fun install(name: String): InstalledApp {
         val pkg = TestPackage(
@@ -99,16 +106,27 @@ class RemoverTest {
         savingFails = true
         assertTrue(runCatching { remover().remove(notes.appId) }.exceptionOrNull() is IOException)
         savingFails = false
-        val brokenWords = object : VectorStore by words {
-            override suspend fun keepOnly(keys: Set<String>) = throw IOException("Can't delete")
-        }
-        assertTrue(runCatching { remover(words = brokenWords).remove(notes.appId) }.exceptionOrNull() is IOException)
         val unknown = runCatching { remover().remove("unknown") }.exceptionOrNull() as Refusal
         assertEquals(RefusalCode.APP_NOT_FOUND, unknown.code)
 
         assertEquals(listOf(notes), gateway.apps())
         for (place in listOf(pictures, icons)) assertEquals(setOf(notes.appId), place.kept)
         assertEquals(1, files.written.size)
+    }
+
+    @Test
+    fun aFullDiskUnderTheSearchWordsStopsNoRemoval() = runTest {
+        val notes = install("Notes")
+        val full = object : VectorStore by words {
+            override suspend fun keepOnly(keys: Set<String>) = throw IOException("The disk is full")
+        }
+        words.put(mapOf("a" to floatArrayOf(1f)))
+        remover(words = full).remove(notes.appId)
+        assertEquals(emptyList<InstalledApp>(), gateway.apps())
+        assertEquals("the other places go on", emptySet<String>(), pictures.kept)
+        // At the next start there may be room.
+        remover(gateway()).finish()
+        assertEquals(emptySet<String>(), words.get(setOf("a")).keys)
     }
 
     @Test
@@ -151,7 +169,7 @@ class RemoverTest {
             }
             override suspend fun forget(appId: String) { forgotten += appId }
         }
-        Remover(gateway, words, listOf(busy)).finish()
+        Remover(gateway, listOf(busy)).finish()
         assertEquals(emptyList<String>(), busy.forgotten)
     }
 }

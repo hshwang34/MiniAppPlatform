@@ -76,6 +76,8 @@ data class Receipt(
     val requestId: String? = null,
     /** Another change of the same request is no longer in the history, so the request can't be undone. */
     val incomplete: Boolean = false,
+    /** An app that was removed since had a newer request. So this one is not what "the last change" means. */
+    val beforeRemoved: Boolean = false,
 ) {
     val sizeBytes: Int get() = json.encodeToString(changes).encodeToByteArray().size
 
@@ -157,7 +159,10 @@ interface ReadTransaction {
 
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
-    /** Also deletes everything that belongs to the app: its access, tile, records and receipts. */
+    /**
+     * Also deletes everything that belongs to the app: its access, tile, records and receipts. Requests that are older
+     * than the newest one in this app that is not undone get [Receipt.beforeRemoved].
+     */
     suspend fun deleteApp(appId: String)
     /** @param decided whether the person decided about changes. If not, [changesTurnedOff] stays as it is. */
     suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean = true)

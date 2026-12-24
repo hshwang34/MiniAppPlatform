@@ -91,6 +91,9 @@ class InMemoryStore : Store {
 
         override suspend fun deleteApp(appId: String) {
             val receipts = state.receipts.filter { it.appId == appId }
+            val last = receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
+            val older = state.receipts.take(state.receipts.indexOf(last).coerceAtLeast(0))
+                .filter { it.requestId != null && it.requestId != last?.requestId && it.undoneAt == null }.toSet()
             state = state.copy(
                 apps = state.apps - appId,
                 access = state.access - appId,
@@ -98,7 +101,8 @@ class InMemoryStore : Store {
                 undoneBy = state.undoneBy - receipts.map { it.changeId }.toSet(),
                 tiles = state.tiles.filter { it.appId != appId },
                 records = state.records.filterKeys { it.first != appId },
-                receipts = state.receipts - receipts.toSet(),
+                receipts = (state.receipts - receipts.toSet())
+                    .map { if (it in older) it.copy(beforeRemoved = true) else it },
             )
         }
 
