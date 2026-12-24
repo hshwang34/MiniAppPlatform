@@ -19,7 +19,8 @@ STOP = frozenset(
     "your can could would should".split()
 )
 WORDS = ("alsoCalled", "asks", "about")  # the search words of brief 011, with example requests
-DESCRIBED = ("about", "described")       # the default: what a tool does, when it is for and its tags, no examples
+DESCRIBED = ("about", "described")       # what a tool does, when it is for and its tags, no examples
+DEFAULT = ("about", "described", "asks")  # the default: the written descriptions and the example requests
 
 
 def tokens(text: str) -> list[str]:
@@ -42,7 +43,7 @@ def stem(word: str) -> str:
     return word.removesuffix("e") if len(word) > 3 else word
 
 
-def text_of(app: App, tool: Tool, words: Iterable[str] = DESCRIBED) -> str:
+def text_of(app: App, tool: Tool, words: Iterable[str] = DEFAULT) -> str:
     """
     What is searched. [words] are the kinds of search words to include. With "described", the written texts of the
     tool take the place of its description. An app that has none, as the attackers, is searched with all it has.

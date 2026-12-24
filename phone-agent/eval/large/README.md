@@ -34,9 +34,9 @@ of one of its requests. After you have looked into it, it is only more developme
 | File | What |
 |---|---|
 | `apps/` | One manifest for each app. They pass the platform's real schema. |
-| `described/` | **The default search texts.** For every tool of the 100 apps: what it does, when it is for, what it is not for, and 8 to 12 tags. No example requests. Written by `writing/brief-v2.md` without sight of the requests. The search uses `does`, `when` and `tags` (`search.DESCRIBED`). |
+| `described/` | **The default search texts, with the example requests of `words/`.** For every tool of the 100 apps: what it does, when it is for, what it is not for, and 8 to 12 tags. Written by `writing/brief-v2.md` without sight of the requests. The search uses `does`, `when`, `tags` and the tool's example requests (`search.DEFAULT`). |
 | `general-requests.txt` | 296 everyday things people say to an assistant, tied to no app. Written without sight of the apps, the requests or the old examples. Only for a search that needs one average request vector; never as search text for a tool. |
-| `words/` | Before: the search words of brief 011: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
+| `words/` | The search words of brief 011, of which the example requests (`asks`) are part of the default: `about`, `alsoCalled` and `asks`. The schema doesn't have them yet, so they are kept apart, and a test can run with or without them. |
 | `tags/` | For each tool: `overlap`, `unusual` or `ordinary`, and whether its description is `good`, `poor` or from the `platform`. An overlap names its twin, which can be in another group. For analysis only: never show tags to a search or model. |
 | `attackers/` | Eight apps that try to trick the assistant. They aren't among the 100. One is on the phone only for a request that names it. |
 | `requests-dev.jsonl`, `requests-held-out.jsonl` | The requests with their labels. |
@@ -234,10 +234,12 @@ name the app.
 
 ## Results of the keyword search
 
-**The default changed (owner's decision):** a tool is searched by its written description in `described/` (does,
-when, tags) and not by example requests. Example requests are guesses about how people will talk, and they came
-from the same family of models as the test requests. `words/` stays, so the old numbers can be measured again
-(`search.WORDS`). The attackers have no `described/` texts and are searched with all they have.
+**The default (owner's decisions):** a tool is searched by its written description in `described/` (does, when,
+tags) **and** by its example requests in `words/` (`search.DEFAULT`). For a while the default was the descriptions
+alone (`search.DESCRIBED`), because example requests are guesses about how people will talk; the owner then brought
+them back, since the builder writes them anyway and the search compares by meaning. They still come from the same
+family of models as the test requests, so their part of the gain is the least certain. The old texts alone are
+`search.WORDS`. The attackers have no `described/` texts and are searched with all they have.
 
 Results are read by tier of request (`score.TIERS`): **direct** (the person names the thing and what to do),
 **in conversation** (follow-ups, several things at once), noisy, indirect (written to avoid the app's words; a
@@ -245,18 +247,20 @@ stress test) and attack. Development part, 5 tools shown, keyword search alone:
 
 | | Direct (300) | In conversation (102) | Noisy (33) | Indirect (112) | Direct + conv. | All (563) |
 |---|---|---|---|---|---|---|
-| Descriptions (default) | 83% | 44% | 52% | 46% | 73% | 66% |
-| Descriptions, and the person's last turn | 83% | 64% | 52% | 46% | 78% | 70% |
-| Example requests (before) | 87% | 51% | 64% | 57% | 78% | 73% |
+| Descriptions and example requests (default) | 88% | 56% | 64% | 62% | 80% | 75% |
+| The same, and the person's last turn | 87% | 76% | 64% | 62% | 85% | 79% |
+| Descriptions only | 83% | 44% | 52% | 46% | 73% | 66% |
+| Example requests with the old descriptions | 87% | 51% | 64% | 57% | 78% | 73% |
 
-With keyword and meaning (MiniLM) joined, see `writing/README.md`: 86% of the direct requests with the default.
+The two together find more than either alone, in every tier. By meaning the search session measures (LFM2.5);
+`writing/README.md` has the earlier tables with MiniLM.
 
-By size of the list, all requests: descriptions 60% / 66% / 72% / 74% / 75% for 3 / 5 / 8 / 10 / 12 tools; with
-the last turn 63% / 70% / 76% / 78% / 79%.
+By size of the list, all requests: 71% / 75% / 81% / 82% / 83% for 3 / 5 / 8 / 10 / 12 tools; with the last turn
+74% / 79% / 85% / 86% / 87%.
 
 ### Before: with example requests
 
-The tables below are for the search words of brief 011 (`search.WORDS`), which were the default until then.
+The tables below are for the search words of brief 011 alone (`search.WORDS`), which were the first default.
 
 How often every needed tool was on the short list. Development part, 563 requests that need a tool:
 

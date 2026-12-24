@@ -214,6 +214,16 @@ search uses by default. All 563 development requests, all 100 apps on the phone,
   before, and one search for each thing asked.
 - The held-out part was not measured with the default. It is kept for a final measurement.
 
+## Then: the example requests came back
+
+The owner brought the example requests back as vectors next to the descriptions: the builder writes them at the end
+of making an app, and the search compares by meaning. So rule 6 above holds as written: descriptions are the base,
+examples an addition, and every tool gets the same number. The default of the test set is now `does`, `when`,
+`tags` and the three example requests of `../words/`. By keywords alone that finds 88% of the direct requests and
+75% of all (descriptions only: 83% and 66%; examples with the old descriptions: 87% and 73%). By meaning it is
+measured in the search session with LFM2.5, the only embedding model now; MiniLM is gone from the search folder, so
+the scripts here that need it stop with a note.
+
 ## What writing does not fix
 
 Of the 30 requests still missed with eight examples: in 17 the right app was among the five, but with other tools

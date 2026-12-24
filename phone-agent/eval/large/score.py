@@ -15,7 +15,7 @@ from functools import cache
 
 import dataset
 from dataset import Request
-from search import DESCRIBED, WORDS, Search, text_of
+from search import DEFAULT, DESCRIBED, WORDS, Search, text_of
 
 SIZES = (3, 5, 8, 10, 12)
 # How a request is put. The first two are what people mostly say; "indirect" avoids the app's words and is a stress test.
@@ -86,7 +86,7 @@ def tier_scores(ranker: Ranker, requests: list[Request], size: int = 5) -> dict[
     return {name: (scores[name][0], scores[name][1]) for name in (*TIERS, "direct + in conversation", "all") if name in scores}
 
 
-def keyword_ranker(words: tuple[str, ...] = DESCRIBED, with_last_turn: bool = False) -> Ranker:
+def keyword_ranker(words: tuple[str, ...] = DEFAULT, with_last_turn: bool = False) -> Ranker:
     """The baseline. [with_last_turn] also searches for what the person said before, which can help follow-ups."""
 
     def ranker(request: Request) -> list[str]:
@@ -111,19 +111,20 @@ def main() -> None:
     requests = dataset.requests(part)
     needing = [r for r in requests if r.needed]
     print(f"Part: {part}. {len(needing)} of {len(requests)} requests need a tool on the short list.\n")
-    print("Keyword search with the written descriptions (the default: does, when, tags; no example requests)\n"
+    print("Keyword search with the default texts (does, when, tags and the example requests)\n"
           + table(keyword_ranker(), requests))
     print("\nWithout search words\n" + table(keyword_ranker(()), requests))
     print("\nBy tier, 5 tools shown")
-    rankers = {"descriptions": keyword_ranker(), "descriptions, and the last turn": keyword_ranker(with_last_turn=True),
-               "example requests (before)": keyword_ranker(WORDS)}
+    rankers = {"descriptions + examples (default)": keyword_ranker(),
+               "the same, and the last turn": keyword_ranker(with_last_turn=True),
+               "descriptions only": keyword_ranker(DESCRIBED), "examples, old descriptions": keyword_ranker(WORDS)}
     for name, ranker in rankers.items():
         print(f"{name:<34}" + "  ".join(f"{tier} {a / b:.0%} ({b})" for tier, (a, b) in tier_scores(ranker, requests).items()))
     print("\nWhat each kind of search words adds (all requests)")
-    choices = {"none": (), "about": ("about",), "descriptions (default)": DESCRIBED, "alsoCalled": ("alsoCalled",),
-               "asks": ("asks",), "about, alsoCalled, asks": WORDS}
+    choices = {"none": (), "about": ("about",), "descriptions": DESCRIBED, "alsoCalled": ("alsoCalled",),
+               "asks": ("asks",), "about, alsoCalled, asks": WORDS, "descriptions + asks (default)": DEFAULT}
     rows = {name: keyword_ranker(words) for name, words in choices.items()}
-    rows["descriptions, and the last turn"] = keyword_ranker(with_last_turn=True)
+    rows["descriptions + asks, and the last turn"] = keyword_ranker(with_last_turn=True)
     rows["about, alsoCalled, asks, and the last turn"] = keyword_ranker(WORDS, with_last_turn=True)
     for name, ranker in rows.items():
         sizes = short_list_scores(ranker, requests)["all"]

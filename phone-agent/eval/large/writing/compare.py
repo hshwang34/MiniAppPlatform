@@ -221,6 +221,8 @@ def embedder():
     import models
 
     models.CACHE = Path(os.environ.get("MINIAPP_VECTORS") or HERE / ".cache")  # never the search folder's own
+    if not hasattr(models, "MiniLm"):  # the search later kept LFM2.5 only; these tables were made with MiniLM
+        sys.exit("The search folder has no MiniLM any more. The search session measures by meaning now.")
     return models.MiniLm()
 
 

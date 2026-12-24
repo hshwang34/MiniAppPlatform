@@ -55,7 +55,9 @@ def main() -> None:
         sys.exit("Set MINIAPP_SEARCH.")
     needing = [r for r in dataset.requests("dev") if r.needed]
     three = ("does", "when", "tags")
-    table("All 100 apps, the default: does / when / tags each a vector, no example requests",
+    table("All 100 apps, the default: does / when / tags each a vector, and the 3 example requests as vectors",
+          compare.Recipe(fields=three, split=True), needing, model, {})
+    table("All 100 apps, does / when / tags each a vector, no example requests",
           compare.Recipe(asks="none", fields=three, split=True), needing, model, {})
     table("All 100 apps, before: the old descriptions with 3 example requests", compare.Recipe(), needing, model, {})
     table("All 100 apps, the old descriptions without example requests", compare.Recipe(asks="none"), needing, model, {})
