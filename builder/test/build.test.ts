@@ -123,7 +123,10 @@ test('files, names, styles and links outside the rules are refused', async (t) =
     ['src/a.css', '@import "https://other.example/a.css";', /only import its own/], ['src/a.css', '@import url(//other.example/a.css);', /only import its own/],
     ['src/a.css', '@c\\6fnfig "./x.ts";', /backslash/], ['src/a.css', '@plu/**/gin "./x.ts";', /comment/],
     ['src/a.css', 'p::after { content: "/*" } @plugin "./x.ts"; q::after { content: "*/" }', /comment/],
-    ['src/a.css', '@source "../../x";', /@source/], ['src/a.css', 'p { background: url(https://other.example/a.png) }', /internet/],
+    ['src/a.css', '@source "../../x";', /@source/],
+    ['src/a.css', '.day input::-webkit-datetime-edit { opacity: 0 }', /styles ::-webkit-datetime-edit, a part inside.*use DayField/],
+    ['src/a.css', 'input::-webkit-date-and-time-value{text-align:left}', /-webkit-date-and-time-value/], ['src/a.css', 'input::-WEBKIT-calendar-picker-indicator { opacity: 0 }', /calendar-picker-indicator/],
+    ['src/a.css', 'input::-webkit-datetime-edit-fields-wrapper { color: red }', /datetime-edit-fields-wrapper/], ['src/a.css', 'p { background: url(https://other.example/a.png) }', /internet/],
   ];
   for (const [path, content, message] of cases) {
     const folder = await tempFolder(t);
