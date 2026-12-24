@@ -123,8 +123,9 @@ internal class Conversation(project: Project) {
         canStop = busy && waiting.isEmpty() && last.step != Step.APPROVED
         canWrite = !project.gone && working == null
         showsDraft = drafts.isNotEmpty() && last?.step in drawnSteps
-        canFinish = canWrite && last?.step == Step.DESIGNING && drafts.lastOrNull()?.screens?.isNotEmpty() == true &&
-            open == null
+        // Also after a stop. A drawing that is an app already has nothing left to finish.
+        canFinish = canWrite && open == null && last?.step in finishSteps &&
+            drafts.lastOrNull()?.takeIf { it.screens.isNotEmpty() && it.id > (newest?.id ?: 0) } != null
     }
 
     /** No event says that it is the person's turn while designing, so this goes by what came last. */
@@ -139,6 +140,7 @@ internal class Conversation(project: Project) {
 
     private companion object {
         val busySteps = setOf(Step.DESCRIBED, Step.BUILDING, Step.APPROVED)
+        val finishSteps = setOf(Step.DESIGNING, Step.STOPPED)
         val drawnSteps = setOf(Step.DESIGNING, Step.BUILDING, Step.STOPPED)
     }
 }

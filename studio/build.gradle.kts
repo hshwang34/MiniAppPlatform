@@ -118,6 +118,7 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
 
+    testImplementation(project(":studio:http"))
     testImplementation(libs.junit)
     testImplementation(libs.tink.jvm)
     testImplementation(libs.kotlinx.coroutines.test)
