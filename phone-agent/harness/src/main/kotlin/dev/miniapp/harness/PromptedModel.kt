@@ -186,7 +186,10 @@ object CallReader {
         }
         if (twice || (inside + around + values).any { part.containsMatchIn(it) } || matches.isEmpty() && "<tool_call" in answer) return UNUSABLE
         val calls = matches.map { match ->
-            val name = match.groupValues[1].trim().replaceFirst("__", "/")
+            val written = match.groupValues[1].trim().replaceFirst("__", "/")
+            // LFM3 writes "find-live-song" for "find-live_song". That is the same name if no other tool is meant.
+            val name = if (tools.any { it.name == written }) written
+                else tools.singleOrNull { it.name.replace('_', '-') == written.replace('_', '-') }?.name ?: written
             val fields = tools.find { it.name == name }?.inputs?.get("properties") as? JsonObject
             Call(name, JsonObject(parameter.findAll(match.groupValues[2]).associate {
                 val type = ((fields?.get(it.groupValues[1]) as? JsonObject)?.get("type") as? JsonPrimitive)?.content

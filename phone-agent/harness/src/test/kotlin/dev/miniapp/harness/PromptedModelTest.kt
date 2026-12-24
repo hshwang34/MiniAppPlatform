@@ -26,6 +26,13 @@ class PromptedModelTest {
         assertEquals(JsonNull, read(call("km" to "null")).calls.single().values["km"])
     }
 
+    @Test fun `a hyphen for an underscore in a name is the same tool, unless two could be meant`() {
+        val live = findWalk.copy(name = "gigs/find-live_song")
+        fun name(vararg tools: AgentTool) = CallReader.read("<function=gigs__find-live-song></function>", tools.toList()).calls.single().tool
+        assertEquals("gigs/find-live_song", name(live, findWalk))
+        assertEquals("gigs/find-live-song", name(live, findWalk.copy(name = "gigs/find_live-song")))
+    }
+
     @Test fun `words stay words, without the thinking`() {
         assertEquals(ModelReply("Which walk?", emptyList()), read("Hm, two walks.</think>\nWhich walk?"))
     }

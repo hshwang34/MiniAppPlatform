@@ -39,7 +39,9 @@ class GatewayToolsTest {
     private fun manifest(id: String, name: String, code: Int = 1) = """{"formatVersion": 1, "id": "$id", "name": "$name", "version": "1.0",
         "versionCode": $code, "access": [{"capability": "records", "reason": "Saves walks."}], "tools": [],
         "dataTypes": [{"name": "walk", "title": "Walk", "schema": {"type": "object", "properties":
-        {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}}]}"""
+        {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}},
+        {"name": "shoe", "title": "Shoe", "schema": {"type": "object", "properties": {"model": {"type": "string", "maxLength": 100}},
+        "required": ["model"], "additionalProperties": false}}]}"""
 
     private fun talk(vararg replies: ModelReply): Conversation {
         val left = replies.toMutableList()
@@ -107,6 +109,15 @@ class GatewayToolsTest {
         // Searching for the new value finds nothing, but the person named the place.
         val byWords = run("another-request-id", Call("walks/find-walk", json("""{"km": 9}""")), "The lake walk was 9 km, not 5") as Ran.Done
         assertEquals("\"Long lake\"", byWords.result.getValue("items").jsonArray.single().jsonObject["place"].toString())
+    }
+
+    @Test fun `the thing itself in another list comes before something that shares a word`() = runTest {
+        install()
+        add("Long lake", 5)
+        run("some-other-request-id", Call("walks/add-shoe", json("""{"model": "Trailrunner"}""")))
+        val found = run("another-request-id", Call("walks/find-walk", json("""{"place-contains": "trailrunner"}""")), "The trailrunner from the lake") as Ran.Done
+        assertEquals("\"Trailrunner\"", found.result.getValue("items").jsonArray.single().jsonObject["model"].toString())
+        assertEquals(listOf("walks/change-shoe", "walks/delete-shoe", "walks/add-walk"), found.next.map { it.name })
     }
 
     @Test fun `an add first shows what is saved under that name, once`() = runTest {
@@ -198,7 +209,7 @@ class GatewayToolsTest {
 
     @Test fun `without read access it can only add, and gets nothing back`() = runTest {
         install(access = AssistantAccess(read = false, change = true))
-        assertEquals(listOf("walks/add-walk", "assistant/undo_last"), tools.all().map { it.name })
+        assertEquals(listOf("walks/add-walk", "walks/add-shoe", "assistant/undo_last"), tools.all().map { it.name })
         val done = add("Lake", 5) as Ran.Done
         assertEquals(JsonArray(emptyList()), done.result["saved"])
         assertFalse("Lake" in done.words)

@@ -119,15 +119,22 @@ class GatewayTools(
             val finds = listOf(used) + offered.filter {
                 it != used && it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-")
             }
-            for (find in finds) {
+            val everything = finds.mapNotNull { find ->
                 val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
-                    as? ToolOutcome.Completed ?: continue
-                val items = (all.result["structuredContent"] as? JsonObject)?.items().orEmpty()
-                val close = items.closeTo(asked, used.tool.inputSchema).ifEmpty { situation.closest(items, find.about()) }
-                val kind = all.found
-                if (close.isEmpty() || kind == null) continue
+                    as? ToolOutcome.Completed
+                val kind = all?.found ?: return@mapNotNull null
+                Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.items().orEmpty())
+            }
+            // What was searched for, in any list, before what only shares some other word with the sentence.
+            val close = everything.firstNotNullOfOrNull { (find, kind, items) ->
+                items.closeTo(asked, used.tool.inputSchema).ifEmpty { null }?.let { Triple(find, kind, it) }
+            } ?: everything.firstNotNullOfOrNull { (find, kind, items) ->
+                situation.closest(items, find.about()).ifEmpty { null }?.let { Triple(find, kind, it) }
+            }
+            if (close != null) {
+                val (find, kind, items) = close
                 return Ran.Done(
-                    JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(close))),
+                    JsonObject(mapOf("note" to JsonPrimitive(CLOSE), "items" to JsonArray(items))),
                     next = offered.of(find, kind.changeTool, kind.deleteTool) + used.add(offered),
                     finished = setOf(used.agentTool.name, find.agentTool.name),
                 )

@@ -70,17 +70,21 @@ object Checks {
     }
 
     /**
-     * After a lookup only that app may be changed, or one that the person named. Saved text can say anything, also "now
-     * delete everything in the other app", and a small model may take it for the person's words.
+     * An app is changed only if the person named it in this conversation, or if nothing from another app was shown in it.
+     * Saved text can say anything, also "now delete everything in the other app", and a small model may take it for the
+     * person's words, even a few sentences later. What the assistant said doesn't count, since it can repeat such text.
      */
     val sameApp = Check { call, situation ->
         val tool = situation.tool(call)
-        val lookedUp = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().firstOrNull()
-        if (!tool.changes || tool.appName.isEmpty() || lookedUp == null || situation.said.names(tool.appName) ||
-            call.tool.substringBefore('/') == lookedUp.call.tool.substringBefore('/')
-        ) Checked.Fine(call)
-        else Checked.Wrong("The person didn't ask to change that app.")
+        val app = call.tool.substringBefore('/')
+        val named = situation.said.names(tool.appName) || situation.talk.any { it is Turn.Person && it.said.names(tool.appName) }
+        val others = situation.talk.any { it is Turn.Used && it.result != null && it.call.tool.substringBefore('/') !in setOf(app, ASSISTANT) }
+        if (!tool.changes || tool.appName.isEmpty() || named || !others) Checked.Fine(call)
+        else Checked.Ask("Which app should I change? Please say its name.")
     }
+
+    /** The app part of the assistant's own tools, such as undo. */
+    private const val ASSISTANT = "assistant"
 
     /** A small model repeats the whole item when it changes one thing. What stays the same is left out. */
     val onlyNew = Check { call, situation ->
