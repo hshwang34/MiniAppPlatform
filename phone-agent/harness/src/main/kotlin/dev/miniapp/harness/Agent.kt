@@ -1,0 +1,348 @@
+package dev.miniapp.harness
+
+import java.util.UUID
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** A tool as the model sees it. [changes] is true when it can save, change or delete something. */
+data class AgentTool(
+    val name: String,
+    /** Empty for a tool of the assistant itself, such as undo. */
+    val appName: String,
+    val description: String,
+    val inputs: JsonObject,
+    val changes: Boolean,
+)
+
+data class Call(val tool: String, val values: JsonObject)
+
+/** One entry of the conversation that the model gets. */
+sealed interface Turn {
+    data class Person(val said: String) : Turn
+    data class Assistant(val said: String) : Turn
+    /** [result] is null when the conversation only kept what was done. */
+    data class Used(val call: Call, val result: JsonObject?) : Turn
+}
+
+data class ModelRequest(
+    val talk: List<Turn>,
+    val tools: List<AgentTool>,
+    /** What code worked out for this request, such as the days that "Sunday" can mean. */
+    val facts: List<String>,
+    /** Why the last answer could not be used. The answer itself is left out, because small models repeat it. */
+    val correction: String?,
+    /** Think first. It is several times slower. */
+    val think: Boolean = false,
+    /** Show what was looked up for this sentence as a note, and not as calls. For a model that repeats those calls. */
+    val asNotes: Boolean = false,
+)
+
+data class ModelReply(val text: String, val calls: List<Call>)
+
+/** The small model. It only proposes. */
+fun interface Model {
+    suspend fun reply(request: ModelRequest): ModelReply
+}
+
+/** The search. It picks the few tools for a request, so the list differs each time. */
+fun interface ToolFinder {
+    suspend fun find(said: String, before: List<Turn>): List<AgentTool>
+}
+
+/** What came of a call. */
+sealed interface Ran {
+    /**
+     * @property result for the model. A saved item in it has `_id` and `_version`, however deep it is.
+     * @property next tools that only make sense now, such as changing one of the items that were just found.
+     * @property words what was saved, in the words of the app and never of the model. Empty for a tool that only reads.
+     * @property finished names of tools that have nothing more to give for this part of the request. A small model
+     *   doesn't know when to stop searching, so it doesn't get them again.
+     */
+    data class Done(
+        val result: JsonObject, val next: List<AgentTool> = emptyList(), val words: String = "",
+        val finished: Set<String> = emptySet(),
+    ) : Ran
+    /** Nothing was done. [reason] is one short sentence that the model may see. */
+    data class Refused(val reason: String) : Ran
+}
+
+/** Runs a call that passed every check. For our app this is the gateway, which checks again and keeps the undo. */
+fun interface ToolRunner {
+    /**
+     * @param requestId the same for all that one sentence of the person causes, so that it is undone together.
+     * @param situation what the person said, for finding what they may mean when a search has no exact match.
+     */
+    suspend fun run(requestId: String, call: Call, situation: Situation): Ran
+
+    /**
+     * Something that the model should see before it makes this [call], such as an item that is already saved under the
+     * same name. The call then doesn't run, and the model decides again. Null when there is nothing.
+     */
+    suspend fun lookBefore(call: Call, situation: Situation): Looked? = null
+
+    /** Saved items that fit what the person said, when the model asks them something without having looked. */
+    suspend fun lookBeforeAsking(situation: Situation): Looked? = null
+}
+
+/** What code looked up by itself, as if the model had made this [call]. */
+data class Looked(val call: Call, val found: Ran.Done) {
+}
+
+/** What a check may look at. */
+data class Situation(
+    val said: String,
+    val talk: List<Turn>,
+    val tools: List<AgentTool>,
+    /** The days that were named anywhere in the conversation, because "take that out again" can mean last night's. */
+    val dates: List<SaidDate>,
+) {
+    fun tool(call: Call) = tools.first { it.name == call.tool }
+    /** The person named a day in this sentence, and not only earlier. */
+    fun saysDays() = dates.any { it.words in said }
+}
+
+sealed interface Checked {
+    /** [repairs] says in words what code changed. It is always reported, so a repair never hides a mistake. */
+    data class Fine(val call: Call, val repairs: List<String> = emptyList()) : Checked
+    /** [reason] is for the model: one short sentence about what is wrong, without the wrong call. */
+    data class Wrong(val reason: String) : Checked
+    /** Only the person can decide. Nothing runs, and they get this [question] at once, without the model. */
+    data class Ask(val question: String) : Checked
+}
+
+/** Looks at one proposed call before it runs. Plain code, never a model. */
+fun interface Check {
+    fun check(call: Call, situation: Situation): Checked
+}
+
+enum class Ending {
+    /** The model answered in words. */
+    WORDS,
+    /** Something was changed, even if a later part went wrong. The app shows what, with Undo, from its own record and not from the model's words. */
+    CHANGED,
+    /** No usable answer after the correction. Nothing of that answer ran. */
+    GAVE_UP,
+    /** The limit of rounds was reached, or the model asked for the same thing again and again. */
+    STOPPED,
+}
+
+data class Outcome(
+    val ending: Ending,
+    /** The model's words, or after [Ending.CHANGED] what the app says it saved. */
+    val text: String,
+    val ran: List<Turn.Used>,
+    val repairs: List<String>,
+    /** Why answers were turned down. For tests and measurements. */
+    val refusals: List<String>,
+    val rounds: Int,
+    val requestId: String = "",
+    /** Tools for the items that were shown, for the next sentence of the person. */
+    val next: List<AgentTool> = emptyList(),
+)
+
+/**
+ * The loop: search, ask the model, check, run, and give the result back.
+ *
+ * The model is small and makes mistakes, so code decides everything that code can decide. The shape follows Google's
+ * Agent Development Kit: tools that differ for each request, code that can stop or correct a call before it runs, and
+ * hard limits. No code was taken from it.
+ */
+class Agent(
+    private val model: Model,
+    private val finder: ToolFinder,
+    private val runner: ToolRunner,
+    private val dates: DateFinder,
+    private val checks: List<Check> = Checks.all,
+    /**
+     * Quick answers for questions, and a second look with thinking before anything changes. Code decides this from the
+     * tool that the model picked. The quick answer stays as the way out if the second one can't be used. Not when it
+     * was stuck: then thinking led LFM3 back to searching.
+     */
+    private val thinkBeforeChange: Boolean = true,
+    private val maxRounds: Int = 6,
+    private val maxCorrections: Int = 1,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
+) {
+    init {
+        require(maxRounds > 0 && maxCorrections >= 0)
+    }
+
+    /** @param more tools beside those of the search, for what was talked about just before. */
+    suspend fun answer(said: String, before: List<Turn> = emptyList(), more: List<AgentTool> = emptyList()): Outcome {
+        var tools = Checks.ofNamedApps(said, (finder.find(said, before) + more).distinctBy { it.name })
+        val requestId = newId()
+        val facts = dates.find(said).map { it.asFact() }
+        val talk = (before + Turn.Person(said)).toMutableList()
+        val saidDates = dates.find(talk)
+        val ran = mutableListOf<Turn.Used>()
+        val repairs = mutableListOf<String>()
+        val refusals = mutableListOf<String>()
+        val next = mutableListOf<AgentTool>()
+        val saved = mutableListOf<String>()
+        var correction: String? = null
+        var think = false
+        var rounds = 0
+        // How much had run when it was asked for the rest of the sentence. Null before that.
+        var beforeRest: Int? = null
+        val finished = mutableSetOf<String>()
+        // It asked for a search that is finished. LFM3 does that because it copies the call it sees in the conversation.
+        var stuck = false
+        fun corrections() = refusals.size - if (stuck) 1 else 0
+        // Whatever goes wrong later, the person hears about what was saved.
+        fun outcome(ending: Ending, text: String) = Outcome(
+            if (saved.isEmpty()) ending else Ending.CHANGED,
+            if (saved.isEmpty()) text else (saved + if (ending == Ending.GAVE_UP) listOf(REST) else emptyList()).joinToString(" "),
+            ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name },
+        )
+        fun end(ending: Ending, text: String = ""): Outcome {
+            // The model had no good answer. The person still hears that nothing was changed, and what the search found.
+            if (saved.isNotEmpty() || ending !in setOf(Ending.GAVE_UP, Ending.STOPPED)) return outcome(ending, text)
+            val here = Situation(said, talk.toList(), tools, saidDates)
+            val found = ran.flatMap { it.result?.items().orEmpty() }.distinctBy { it["_id"] }
+            val exact = ran.any { used -> used.result?.items().orEmpty().isNotEmpty() && "note" !in used.result.orEmpty() }
+            val close = here.closest(found, tools.map { it.appName }.distinct().joinToString(" "))
+            return when {
+                // An app's own tool can answer anything, so nothing is known about what is saved.
+                ran.isEmpty() || ran.any { "found" !in it.result.orEmpty() && "items" !in it.result.orEmpty() } -> outcome(ending, NOT_DONE)
+                close.isEmpty() -> outcome(Ending.WORDS, NOT_FOUND)
+                exact -> outcome(ending, NOT_DONE)
+                else -> outcome(Ending.WORDS, "I couldn't find exactly that. The closest I found is ${close.first().inShort()}. Nothing was changed.")
+            }
+        }
+
+        while (rounds < maxRounds) {
+            rounds++
+            val open = tools.filter { it.name !in finished && !(stuck && it.isSearch()) }
+            var reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think && !stuck, stuck))
+            // Also when it makes up another search after the whole app was looked through.
+            fun again(call: Call) = call.tool in finished || finished.isNotEmpty() && open.none { it.isSearch() || it.name == call.tool } &&
+                call.tool.substringAfter('/').startsWith("find")
+            if (!stuck && reply.calls.any(::again)) {
+                stuck = true
+                refusals += AGAIN
+                correction = null
+                continue
+            }
+            val now = Situation(said, talk.toList(), open, saidDates)
+            val looked = if (reply.calls.isEmpty()) runner.takeIf { talk.last() is Turn.Person && '?' in reply.text }?.lookBeforeAsking(now)
+                else reply.calls.filter { call -> open.any { it.name == call.tool } }.firstNotNullOfOrNull { runner.lookBefore(it, now) }
+            if (looked != null) {
+                val used = Turn.Used(looked.call, looked.found.result)
+                ran += used
+                talk += used
+                next += looked.found.next
+                finished += looked.found.finished
+                tools = (tools + next).distinctBy { it.name }
+                correction = null
+                continue
+            }
+            if (thinkBeforeChange && !think && !stuck && reply.calls.any { call -> tools.any { it.name == call.tool && it.changes } }) {
+                think = true
+                val quick = reply
+                reply = model.reply(ModelRequest(talk.toList(), open, facts, correction, think))
+                // Thinking can end in half a call. Then a quick answer that passes every check counts. A needless question
+                // or a refused call only gives way to something new, never to a change of what is saved.
+                val adds = quick.calls.all { "_id" !in it.values && it.tool != GatewayTools.UNDO.name }
+                val unusable = if (reply.calls.isEmpty()) reply.text.isBlank() || adds && '?' in reply.text
+                    else reply.calls.any { it.tool.isEmpty() || adds && check(it, now) is Checked.Wrong }
+                if (unusable && quick.calls.all { check(it, now) is Checked.Fine }) reply = quick
+                if (reply.calls.any { it.tool in finished }) {
+                    stuck = true
+                    refusals += AGAIN
+                    correction = null
+                    continue
+                }
+            }
+            correction = null
+            if (reply.calls.isEmpty()) {
+                // The model sometimes thinks aloud, about its tools. That is no answer for a person.
+                if (reply.text.isNotBlank() && tools.none { it.name.asToolWord() in reply.text || it.name in reply.text })
+                    return end(Ending.WORDS, reply.text)
+                // It was only asked whether something is left, and named nothing.
+                if (beforeRest == ran.size) return end(Ending.CHANGED)
+                correction = THINKING_ALOUD
+                refusals += THINKING_ALOUD
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.GAVE_UP)
+                continue
+            }
+
+            val situation = Situation(said, talk.toList(), open, saidDates)
+            val checked = reply.calls.map { check(it, situation) }
+            checked.filterIsInstance<Checked.Ask>().firstOrNull()?.let { return end(Ending.WORDS, it.question) }
+            val wrong = checked.filterIsInstance<Checked.Wrong>()
+            if (wrong.isNotEmpty()) {
+                // One wrong call stops all calls of this answer, so that a retry can't save the good ones twice.
+                correction = wrong.map { it.reason }.distinct().joinToString(" ")
+                refusals += correction
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.GAVE_UP)
+                continue
+            }
+            val fine = checked.filterIsInstance<Checked.Fine>()
+            val calls = fine.map { it.call }.distinct()
+            // The rest of a sentence never adds with the same tool again. One item missing is better than one twice.
+            if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } })
+                return end(Ending.CHANGED)
+            if (calls.any { call -> ran.any { it.call == call } }) {
+                correction = AGAIN
+                refusals += AGAIN
+                if (saved.isNotEmpty() || corrections() > maxCorrections) return end(Ending.STOPPED)
+                continue
+            }
+            repairs += fine.flatMap { it.repairs }
+            val refused = mutableListOf<String>()
+            for (call in calls) when (val result = runner.run(requestId, call, situation)) {
+                is Ran.Refused -> refused += result.reason
+                is Ran.Done -> {
+                    val used = Turn.Used(call, result.result)
+                    ran += used
+                    talk += used
+                    next += result.next
+                    finished += result.finished
+                    if (situation.tool(call).changes) saved += result.words.ifEmpty { "Saved." }
+                }
+            }
+            tools = (tools + next).distinctBy { it.name }
+            if (refused.isNotEmpty()) {
+                correction = refused.distinct().joinToString(" ")
+                refusals += correction
+            }
+            // After something was saved there is no second try, because it could save the same thing again. It only goes on
+            // to use what the same answer looked up, as in "add the kale, and the poppies are good until 2028".
+            if (saved.isNotEmpty() && refused.isNotEmpty()) return end(Ending.GAVE_UP)
+            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) {
+                if (beforeRest != null || !parts.containsMatchIn(said)) return end(Ending.CHANGED)
+                beforeRest = ran.size
+                finished.clear()
+                stuck = false
+                val last = talk.last() as Turn.Used
+                talk[talk.lastIndex] = last.copy(result = JsonObject(last.result.orEmpty() + ("note" to JsonPrimitive(REST_OF_IT))))
+            }
+            if (corrections() > maxCorrections) return end(Ending.GAVE_UP)
+        }
+        return end(Ending.STOPPED)
+    }
+
+    private fun AgentTool.isSearch() = !changes && name.substringAfter('/').startsWith("find-")
+
+    private companion object {
+        /** A sentence that may ask for two things. Only then is it worth another round. */
+        val parts = Regex("""[.!?;]\s+\S|\s(and|also|plus)\s""", RegexOption.IGNORE_CASE)
+        const val REST_OF_IT = "This part is saved. If the person also asked for something else, do that now. If not, answer: Done."
+        const val NOT_DONE = "I couldn't do that. Nothing was changed. Can you say it in another way?"
+        const val NOT_FOUND = "I couldn't find that. Nothing was changed."
+        const val AGAIN = "You already did that. Use the result you have."
+        const val THINKING_ALOUD = "Call a tool, or answer the person in one plain sentence without naming tools."
+        const val REST = "Something else you asked for didn't work."
+    }
+
+    private fun check(call: Call, situation: Situation): Checked {
+        var current = Checked.Fine(call)
+        for (check in checks) {
+            when (val next = check.check(current.call, situation)) {
+                is Checked.Wrong, is Checked.Ask -> return next
+                is Checked.Fine -> current = Checked.Fine(next.call, current.repairs + next.repairs)
+            }
+        }
+        return current
+    }
+}

@@ -13,6 +13,7 @@ import dev.miniapp.core.Store
 import dev.miniapp.core.Tile
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
+import dev.miniapp.core.UndoneBy
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -42,6 +43,8 @@ class InMemoryStore : Store {
     private data class State(
         val apps: Map<String, InstalledApp> = emptyMap(),
         val access: Map<String, AssistantAccess> = emptyMap(),
+        val changesTurnedOff: List<String> = emptyList(),
+        val undoneBy: Map<String, UndoneBy?> = emptyMap(),
         val tiles: List<Tile> = emptyList(),
         val records: Map<Pair<String, String>, Record> = emptyMap(),
         val receipts: List<Receipt> = emptyList(),
@@ -62,6 +65,14 @@ class InMemoryStore : Store {
 
     override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = lock.withLock { block(View()) }
 
+    /** What an upgrade of the platform does to an app where changes were on. */
+    fun turnChangesOff(appId: String) {
+        val access = state.access.getValue(appId).copy(change = false)
+        state = state.copy(
+            access = state.access + (appId to access), changesTurnedOff = state.changesTurnedOff + appId,
+        )
+    }
+
     override val readOnly = object : ReadStore {
         override suspend fun <T> read(block: suspend (ReadTransaction) -> T): T = this@InMemoryStore.read(block)
     }
@@ -75,9 +86,14 @@ class InMemoryStore : Store {
         }
 
         override suspend fun access(appId: String) = state.access[appId] ?: AssistantAccess()
-        override suspend fun setAccess(appId: String, access: AssistantAccess) {
-            state = state.copy(access = state.access + (appId to access))
+        override suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean) {
+            state = state.copy(
+                access = state.access + (appId to access),
+                changesTurnedOff = if (decided) state.changesTurnedOff - appId else state.changesTurnedOff,
+            )
         }
+
+        override suspend fun changesTurnedOff() = state.changesTurnedOff
 
         override suspend fun tiles() = state.tiles
         override suspend fun setTiles(tiles: List<Tile>) {
@@ -105,15 +121,40 @@ class InMemoryStore : Store {
             .filter { appId == null || it.appId == appId }.take(limit).map { it.summary }
         override suspend fun receiptUsage(appId: String) = state.receipts.filter { it.appId == appId }
             .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
+        override suspend fun receiptsOf(requestId: String) = state.receipts.filter { it.requestId == requestId }
+        override suspend fun receiptsNotUndone(appId: String) =
+            state.receipts.filter { it.appId == appId && it.undoneAt == null }
+        override suspend fun lastRequested() =
+            state.receipts.lastOrNull { it.requestId != null && it.undoneAt == null }
+        override suspend fun requestedSince(since: Long) =
+            state.receipts.filter { it.requestId != null && it.savedAt >= since }
+                .let { rows -> Usage(rows.size, rows.sumOf { it.sizeBytes.toLong() }) }
         override suspend fun deleteOldestReceipt(appId: String) {
-            state = state.copy(receipts = state.receipts - state.receipts.first { it.appId == appId })
+            val oldest = state.receipts.first { it.appId == appId }
+            val request = oldest.requestId.takeIf { oldest.undoneAt == null }
+            state = state.copy(
+                receipts = (state.receipts - oldest)
+                    .map { if (request != null && it.requestId == request) it.copy(incomplete = true) else it },
+            )
         }
         override suspend fun addReceipt(receipt: Receipt) {
             check(receipt(receipt.changeId) == null)
             state = state.copy(receipts = state.receipts + receipt)
         }
-        override suspend fun markUndone(changeId: String, undoneAt: Long) {
+        override suspend fun putChanges(receipt: Receipt) {
             state = state.copy(
+                receipts = state.receipts.map {
+                    if (it.changeId == receipt.changeId) it.copy(changes = receipt.changes) else it
+                },
+            )
+        }
+        override suspend fun requestedKindsSince(since: Long) =
+            state.receipts.filter { it.requestId != null && it.savedAt >= since }.flatMap { it.changes }.map { it.kind }
+        override suspend fun undoneSince(by: UndoneBy, since: Long) = state.receipts
+            .filter { state.undoneBy[it.changeId] == by && it.undoneAt!! >= since }.distinctBy { it.requestId }.size
+        override suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy?) {
+            state = state.copy(
+                undoneBy = state.undoneBy + (changeId to by),
                 receipts = state.receipts.map { if (it.changeId == changeId) it.copy(undoneAt = undoneAt) else it },
             )
         }

@@ -1,0 +1,27 @@
+{
+  "about": "Counts the floors you climb on foot and turns them into mountains and quests",
+  "types": {
+    "climb": {"alsoCalled": ["stairs", "floors climbed", "going upstairs", "flight of stairs"], "asks": {"find": ["how many floors did I climb yesterday", "when did I walk up with bags", "show my climbs this week"], "add": ["I walked up five floors", "took the stairs to the office, eight floors", "climbed four floors with shopping bags"], "change": ["it was six floors, not five", "I had bags with me", "that climb was at the station"], "delete": ["remove the last climb", "delete those floors", "I counted the stairs twice, take one out"]}},
+    "staircase": {"alsoCalled": ["stairwell", "steps", "flight of steps"], "asks": {"find": ["how many steps are there at the station", "which staircases have no handrail", "show my stairwells"], "add": ["save the stairs at the office, 120 steps", "new staircase at the tower", "add the steps down to the river"], "change": ["it has 96 steps, I counted again", "there is a handrail", "the station stairs go up four floors"], "delete": ["that staircase is gone", "remove the tower steps", "delete this stairwell"]}},
+    "walk": {"alsoCalled": ["stroll", "going on foot", "walking"], "asks": {"find": ["how far did I walk on Sunday", "when was my last long walk", "show my walks in the park"], "add": ["I walked three kilometres", "went for a stroll, 40 minutes, two km", "walked home from work today"], "change": ["the walk was four kilometres", "it took 50 minutes", "that walk was by the lake"], "delete": ["delete my last walk", "remove today's stroll", "that walk is in there twice"]}},
+    "summit": {"alsoCalled": ["mountain", "peak", "stair goal"], "asks": {"find": ["which mountains have I reached in stairs", "how high is my next peak", "show my summits"], "add": ["I want to climb Everest in stairs", "new mountain, 2500 metres", "add a small hill to start with"], "change": ["that peak is 1800 metres high", "mark the hill as reached", "rename my mountain"], "delete": ["remove that mountain", "the big peak is too much, delete it", "take the hill off"]}}
+  },
+  "tools": {
+    "took_lift": ["I took the lift, sorry", "was lazy and rode up six floors", "my knee hurt, so I used the elevator"],
+    "height": ["how many metres have I climbed", "total height since January", "how high am I by now"],
+    "next_summit": ["how far to the next peak", "when do I reach the top of my mountain", "floors missing to the summit"],
+    "set_floors": ["I want to do ten floors a day", "raise my daily goal to 15 floors", "make it only five floors a day"],
+    "floors_left": ["how many floors do I still need today", "have I climbed enough today", "what's left of my stair goal"],
+    "per_floor": ["how many steps does one floor have here", "steps per floor at the office", "are the floors high in that stairwell"],
+    "race_up": ["I ran up the office stairs in 50 seconds", "new time for the tower, three minutes", "timed myself on the staircase"],
+    "fastest": ["my record on the station stairs", "what's my best time up there", "how fast was I at the tower"],
+    "two_at_once": ["I took two steps at a time for four floors", "skipped every second step", "went up in double steps"],
+    "hauled_up": ["carried a sofa up three floors", "I dragged a washing machine upstairs", "20 kilos of soil to the fourth floor"],
+    "out_of_breath": ["needed 40 seconds to get my breath back", "panting for a minute after six floors", "I could talk again right away"],
+    "fitter": ["am I getting fitter", "do I recover faster than in spring", "has my breath improved"],
+    "lift_broken": ["the elevator is out of service today", "lift at work is broken, double floors", "no working lift in the building"],
+    "avoid_stairs": ["the back stairs are slippery", "the stairwell at the station is closed", "don't send me up those steps, they're unsafe"],
+    "start_quest": ["I want to climb the height of a tower in two weeks", "start a new challenge, 300 metres in ten days", "begin a stair quest"],
+    "drop_quest": ["I give up on the challenge", "stop the running quest", "cancel the tower goal, I'm ill"]
+  }
+}

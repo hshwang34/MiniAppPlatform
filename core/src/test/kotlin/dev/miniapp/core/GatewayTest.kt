@@ -422,8 +422,56 @@ class GatewayTest {
         assertEquals(listOf("first"), texts(app))
         assertTrue(screen.reader.get(saved.recordId).version > version)
 
-        // The text matches the first save again, but that save's receipt must not match the record.
+        // Everything after the first save is undone, so that save can be undone as well.
+        gateway.undo(gateway.activity().last().changeId)
+        assertEquals(emptyList<String>(), texts(app))
+    }
+
+    @Test
+    fun `the same contents alone don't make an undo possible`() = runTest {
+        val app = install()
+        val saved = touchCreate(app, "first")
+        val writer = gateway.openScreen(app.appId).writer!!
+        writer.update(saved.recordId, 1, text("second"))
+        writer.update(saved.recordId, 2, text("first"))
         assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(gateway.activity().last().changeId) }
+        assertEquals(listOf("first"), texts(app))
+    }
+
+    // Asking again after an upgrade
+
+    @Test
+    fun `the answer counts for the apps that were shown and are still undecided`() = runTest {
+        val shown = install()
+        val decided = install(id = "dev.miniapp.decided", name = "Decided")
+        val later = install(id = "dev.miniapp.later", name = "Later")
+        for (app in listOf(shown, decided, later)) {
+            gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+            store.turnChangesOff(app.appId)
+        }
+        // Decided in Access while the message was open.
+        gateway.setAssistantAccess(decided.appId, AssistantAccess(read = true, change = true))
+        gateway.setAssistantAccess(decided.appId, AssistantAccess(read = true, change = false))
+        gateway.answerAboutChanges(listOf(shown.appId, decided.appId), allow = true)
+        assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(shown.appId))
+        assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(decided.appId))
+        assertEquals(listOf("Later"), gateway.changesTurnedOff().map { it.name })
+
+        gateway.answerAboutChanges(listOf(later.appId), allow = false)
+        assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(later.appId))
+        assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
+    }
+
+    @Test
+    fun `reading says nothing about changes`() = runTest {
+        val app = install()
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+        store.turnChangesOff(app.appId)
+        gateway.updateAssistantAccess(app.appId) { it.copy(read = false) }
+        gateway.updateAssistantAccess(app.appId) { it.copy(read = true) }
+        assertEquals(listOf(app.appId), gateway.changesTurnedOff().map { it.appId })
+        gateway.updateAssistantAccess(app.appId) { it.copy(change = true) }
+        assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
     }
 
     // Storage limits
@@ -467,7 +515,7 @@ class GatewayTest {
     }
 
     @Test
-    fun `a proposal too large to check is refused even if the app ignores the error`() = runTest {
+    fun `a proposal that is too large is refused even if the app ignores the error`() = runTest {
         val app = install(schema = BIG_NOTES)
         allow(app, read = true, change = true)
         toolCode = { call ->
@@ -481,7 +529,7 @@ class GatewayTest {
             empty
         }
         val refusal = assertRefused(RefusalCode.LIMIT_REACHED) { gateway.callTool(app.appId, "add", text("x")) }
-        assertTrue(refusal.message, "too large to check" in refusal.message)
+        assertTrue(refusal.message, "too large" in refusal.message)
     }
 
     @Test

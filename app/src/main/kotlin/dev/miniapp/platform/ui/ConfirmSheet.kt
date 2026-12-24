@@ -98,7 +98,7 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
     var timeLeft by remember(change) { mutableStateOf(timeLeft(change)) }
     // A second tap meant for Run could otherwise land on the approve button while the sheet slides up.
     var settled by remember(change) { mutableStateOf(false) }
-    // The assistant's panel may still lie over the sheet, and a tap meant for it could land here as it leaves.
+    // A tap meant for something that still lies over the sheet could land here as that leaves.
     var inFront by remember { mutableStateOf(false) }
     val list = remember(change) { LazyListState() }
     var seenAll by remember(change) { mutableStateOf(false) }

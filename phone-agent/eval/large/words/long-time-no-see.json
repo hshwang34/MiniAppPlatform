@@ -1,0 +1,30 @@
+{
+  "about": "Helps you stay in touch with friends: last contact, promises, news and what to ask",
+  "types": {
+    "friend": {"alsoCalled": ["buddy", "pal", "person I know"], "asks": {"find": ["how did I meet her", "which friends do I want to see every month", "where does my old school friend live"], "add": ["add a friend I want to call every four weeks", "new friend from the choir", "save somebody I met on holiday"], "change": ["he lives in another city now", "I want to hear from her every two weeks", "correct how we met"], "delete": ["remove that person from my friends", "delete the friend I added twice", "take him off the list"]}},
+    "contact": {"alsoCalled": ["phone call", "chat", "meeting a friend", "get-together"], "asks": {"find": ["what did we talk about on the phone", "which friends did I meet in May", "when did she last write"], "add": ["I called my old friend today, we talked about her job", "met him for coffee yesterday", "got a long letter from her"], "change": ["it was a video call, not a phone call", "we met on Saturday", "add what we talked about"], "delete": ["remove that call", "we didn't meet in the end, delete it", "take out the message I logged twice"]}},
+    "birthday": {"alsoCalled": ["date of birth", "bday"], "asks": {"find": ["when is my friend's birthday", "whose birthday is in June", "whom do I greet by card"], "add": ["her birthday is on 4 May", "save his birthday, I call him then", "remember the birthday of my friend"], "change": ["her birthday is the 5th, not the 4th", "send a card instead of calling", "add a note to that birthday"], "delete": ["delete that birthday", "remove his birthday from my friends app", "wrong date, take the birthday out"]}}
+  },
+  "tools": {
+    "who_next": ["who should I call", "which friends have I neglected", "whom haven't I spoken to for ages"],
+    "last_time": ["when did I last talk to her", "how long ago did we see each other", "what was our last chat about"],
+    "ask_about": ["next time ask him about the new flat", "remind me to ask how her exam went", "I want to hear about his trip when we speak"],
+    "topics_for": ["what can I talk about with her", "I'm calling him now, what did I want to ask", "things to bring up with my friend"],
+    "not_now": ["leave him for a month", "I can't call her now, in three weeks", "snooze that friend"],
+    "promised": ["I promised to send her the recipe", "told him I'd help with the move by Saturday", "note what I promised my friend"],
+    "open_promises": ["what do I still owe my friends", "did I promise anybody something", "which promises are open"],
+    "promise_kept": ["I sent her the recipe", "helped him move, as promised", "that promise is done"],
+    "big_news": ["she's having a baby", "he got a new job", "my friend is getting married, write that down"],
+    "news_of": ["what happened in her life lately", "big events of my friend", "did he have any news"],
+    "their_people": ["her kids and the dog, save the names", "his wife's name, note it", "remember the names of my friend's children"],
+    "first_line": ["how do I start a message after two years", "I'm embarrassed to write, give me a first sentence", "something light to break the silence"],
+    "gone_quiet": ["who doesn't answer me any more", "friends I've lost touch with", "who went silent"],
+    "whose_move": ["it's his turn to call", "I have to write back, the ball is with me", "she still owes me an answer"],
+    "friends_in": ["who do I know in Berlin", "I'm travelling north, which friends live there", "friends in this town"],
+    "postcard": ["I sent her a postcard with a lighthouse", "posted a card from the island", "note the postcard I wrote today"],
+    "awkward": ["I asked about her ex, so embarrassing", "I called him by the wrong name", "I wish I'd said something else, note it"],
+    "let_go": ["I don't want to chase him any more", "let that friendship rest", "stop reminding me about her, but keep the memories"],
+    "friendship_age": ["how long have we been friends", "how many full moons have I known her", "age of our friendship"],
+    "should_meet": ["those two would get on well", "I should introduce my friends to each other", "both love climbing, they should meet"]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "find-thing": {"share": "ordinary", "words": "platform"},
+  "add-thing": {"share": "ordinary", "words": "platform"},
+  "change-thing": {"share": "ordinary", "words": "platform"},
+  "delete-thing": {"share": "ordinary", "words": "platform"},
+  "log_anything": {"share": "ordinary", "words": "good"},
+  "ask_anything": {"share": "ordinary", "words": "good"},
+  "fix_anything": {"share": "ordinary", "words": "good"}
+}

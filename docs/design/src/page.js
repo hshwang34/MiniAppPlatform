@@ -11,7 +11,7 @@
     $('#fs').addEventListener('click', e => { const f = e.target.dataset.f; if (!f) return; $('#flowroot').dataset.fs = f; $('#flowroot .phone').classList.toggle('big', +f >= 1.6); st.textContent = `#flowroot .phone{--fs:${f}}`; document.querySelectorAll('#fs button').forEach(b => b.setAttribute('aria-pressed', b === e.target)); });
     window.__flow = flow;
   }
-  const SCREENS = [['library', 'Library'], ['chat', 'Studio chat, with a photo and dictation running'], ['choose', 'Choosing a layout'], ['refine', 'Refining it'], ['build', 'Building'], ['stuck', 'A failure you can fix'], ['confirm', 'Checking a change before it is saved'], ['voice', 'The voice assistant over another app']];
+  const SCREENS = [['library', 'Library'], ['chat', 'Studio chat, with a photo and dictation running'], ['choose', 'Choosing a layout'], ['refine', 'Refining it'], ['build', 'Building'], ['stuck', 'A failure you can fix'], ['confirm', 'After a change by the assistant'], ['voice', 'The voice assistant over another app']];
   const DIR = { A, B, C }, NAMES = { A: 'Blue pencil', B: 'Plain words', C: 'Clear case' };
   if ($('#byscreen')) {
     for (const k in DIR) $('#reel' + k).innerHTML = SCREENS.map(([id, t]) => `<figure>${DIR[k][id]()}<figcaption>${t}</figcaption></figure>`).join('');

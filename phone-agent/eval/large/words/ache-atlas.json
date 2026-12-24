@@ -1,0 +1,28 @@
+{
+  "about": "A map of your aches: where it hurts, how much, what caused it and what helped",
+  "types": {
+    "ache": {"alsoCalled": ["pain", "sore spot", "hurting", "twinge"], "asks": {"find": ["where did it hurt last month", "is my knee pain still open", "which aches are on the left"], "add": ["my back hurts, six out of ten", "stabbing pain in the right knee since yesterday", "my neck is killing me"], "change": ["the shoulder pain is down to three", "it's the left hip, not the right", "it feels more like burning now"]}},
+    "headache": {"alsoCalled": ["head pain", "migraine", "sore head"], "asks": {"find": ["when did I last have a headache", "how many headaches this month", "what helped against my last headache"], "add": ["I have a headache, five out of ten", "headache at the front all afternoon", "bad head today, a nap helped"], "change": ["that headache lasted six hours", "it was on the left side", "the tablet helped, add it to the headache"], "delete": ["remove today's headache", "delete the headache I saved twice", "that wasn't a headache, take it out"]}},
+    "injury": {"alsoCalled": ["broken bone", "sprain", "old wound", "accident"], "asks": {"find": ["when did I break my wrist", "which injuries haven't healed", "show my old injuries"], "add": ["I sprained my ankle today", "I broke my arm in 2015, save it", "torn ligament last winter"], "change": ["the ankle has healed", "the accident was in May", "add a note to my knee injury"], "delete": ["remove that old injury", "delete the sprain", "that injury entry is wrong"]}},
+    "treatment": {"alsoCalled": ["physio appointment", "massage", "doctor's visit", "therapy"], "asks": {"find": ["when was my last physio", "what did the osteopath advise", "how much did I spend on massages"], "add": ["I had physio today", "massage yesterday for 60 euros", "saw the doctor about my knee"], "change": ["the massage cost 50", "the physio told me to do squats, add that", "it was acupuncture, not massage"], "delete": ["that appointment was cancelled", "remove the treatment", "delete last week's massage"]}}
+  },
+  "tools": {
+    "body_map": ["where do I hurt right now", "show all my current pains", "give me the body overview"],
+    "ache_over": ["my knee is fine again", "the back pain is gone", "close the shoulder ache"],
+    "forget_ache": ["I saved the hip pain by mistake", "delete the hand ache completely", "wipe everything about that jaw pain"],
+    "set_off": ["my back hurts from lifting boxes", "the neck pain came from the long drive", "running brought on the knee"],
+    "causes": ["what usually triggers my back pain", "why does my knee keep hurting", "what set off my neck before"],
+    "eased": ["a hot bath helped my back a lot", "ice made the knee a little better", "stretching fixed the neck completely"],
+    "relief_rank": ["what helps best against back pain", "my top remedies", "which thing eased the shoulder most"],
+    "for_doctor": ["write up my knee for the doctor", "summary of the back pain for my appointment", "what do I tell the doctor about my hip"],
+    "weather_joint": ["does my knee hurt before it rains", "is it the weather in my bones", "do my aches come with rainy days"],
+    "exact_spot": ["it's right under the shoulder blade", "describe the spot in the back as next to the spine", "save exactly where in the foot it is"],
+    "more_side": ["does it hurt more on the left or the right", "which side is worse in general", "compare my two sides"],
+    "pain_words": ["it's like an electric shock, how do I say that", "help me describe this pain", "better words for a pulling hot feeling"],
+    "blame_shoes": ["my feet hurt because of the new boots", "it's those heels again", "my knee pain comes from the running shoes"],
+    "crack": ["my neck cracked really loudly", "knuckles popped", "that was a loud crack in the knee"],
+    "wandered": ["the pain moved from my back to my hip", "it's in the knee now, not the foot", "it went from the neck into the shoulder"],
+    "spare_it": ["rest my knee until Friday", "no strain on the shoulder for two weeks", "I have to go easy on my wrist until the first"],
+    "pain_diary": ["how has my back been over the last weeks", "show the curve of the knee pain", "is my shoulder getting better"]
+  }
+}

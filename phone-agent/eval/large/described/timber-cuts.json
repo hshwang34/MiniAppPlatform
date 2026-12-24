@@ -1,0 +1,520 @@
+{
+ "types": {
+  "board": {
+   "find": {
+    "does": "Looks up the boards you have, with wood type, length, width, thickness and origin.",
+    "when": "For when you wonder what timber is in stock, whether a piece is big enough, or where it came from.",
+    "not_for": "Not for planning how parts fit onto boards, or listing parts still to cut.",
+    "tags": [
+     "my boards",
+     "timber stock",
+     "lumber",
+     "do I have",
+     "oak",
+     "pine",
+     "how long",
+     "thickness",
+     "offcuts",
+     "show wood"
+    ]
+   },
+   "add": {
+    "does": "Saves a new board to your stock with its wood, size and where it came from.",
+    "when": "For when you bought, found, salvaged or were given a piece of timber.",
+    "not_for": "Not for adding a part to a cut list, or shortening a board you already have.",
+    "tags": [
+     "new board",
+     "bought timber",
+     "lumber yard",
+     "salvaged wood",
+     "got a plank",
+     "add stock",
+     "reclaimed",
+     "offcut",
+     "hardwood"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved board's wood type, measurements or origin.",
+    "when": "For when a board was measured or named wrong, or you planed it thinner or narrower.",
+    "not_for": "Not for sawing a length off a board, or moving it to the firewood.",
+    "tags": [
+     "edit board",
+     "wrong size",
+     "planed down",
+     "new thickness",
+     "ripped narrower",
+     "fix wood type",
+     "remeasured",
+     "update plank",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a board from your stock.",
+    "when": "For when a board was used up entirely, sold, given away or saved by mistake.",
+    "not_for": "Not for cutting part of a board, or giving up on one as firewood.",
+    "tags": [
+     "delete board",
+     "used up",
+     "sold plank",
+     "gave away wood",
+     "remove timber",
+     "duplicate board",
+     "erase stock",
+     "none left",
+     "wrong entry"
+    ]
+   }
+  },
+  "build": {
+   "find": {
+    "does": "Looks up what you are building, with stage, room, wood and due date.",
+    "when": "For when you wonder which woodworking projects are open, how far one is, or what is due.",
+    "not_for": "Not for listing the parts to cut or builds whose glue has dried.",
+    "tags": [
+     "my builds",
+     "woodworking projects",
+     "what am I",
+     "shelf",
+     "table",
+     "unfinished",
+     "due soon",
+     "which room",
+     "ideas",
+     "show"
+    ]
+   },
+   "add": {
+    "does": "Saves a new thing you want to build, with its room, wood and due date.",
+    "when": "For when you have an idea for furniture or another wooden object, or are just starting one.",
+    "not_for": "Not for adding parts to an existing build, or putting boards into stock.",
+    "tags": [
+     "new build",
+     "want to make",
+     "project idea",
+     "bookshelf",
+     "table",
+     "bench",
+     "birdhouse",
+     "start building",
+     "add project",
+     "furniture"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved build's name, stage, room, wood or due date.",
+    "when": "For when a build has moved on to sanding or is finished, or your plans for it changed.",
+    "not_for": "Not for recording a glue-up, grit, coat of finish or crookedness.",
+    "tags": [
+     "update build",
+     "finished it",
+     "now sanding",
+     "cutting started",
+     "move deadline",
+     "change wood",
+     "rename",
+     "different room",
+     "mark done"
+    ]
+   },
+   "delete": {
+    "does": "Removes a build from your list.",
+    "when": "For when you dropped an idea, or a build was saved twice or by mistake.",
+    "not_for": "Not for ticking off a part, or throwing a board on the firewood.",
+    "tags": [
+     "delete build",
+     "scrap the project",
+     "abandon idea",
+     "remove table",
+     "cancel build",
+     "duplicate",
+     "erase project",
+     "not making it"
+    ]
+   }
+  },
+  "workshop_tool": {
+   "find": {
+    "does": "Looks up your workshop tools, their kind, whether they are sharp and where they hang.",
+    "when": "For when you cannot find a tool, wonder whether you own one, or which blades are dull.",
+    "not_for": "Not for searching your boards or builds.",
+    "tags": [
+     "where is",
+     "my tools",
+     "do I own",
+     "chisel",
+     "saw",
+     "drill bits",
+     "clamps",
+     "dull blades",
+     "hangs where",
+     "tool wall"
+    ]
+   },
+   "add": {
+    "does": "Saves a new tool with its kind, sharpness and where it hangs.",
+    "when": "For when you bought, inherited or were given a hand tool, power tool, blade, bit or clamp.",
+    "not_for": "Not for adding timber to stock, or noting that a tool was sharpened.",
+    "tags": [
+     "new tool",
+     "bought a saw",
+     "got clamps",
+     "chisel",
+     "plane",
+     "drill",
+     "router bit",
+     "add tool",
+     "hang it",
+     "inherited"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved tool, such as where it hangs, or that it has gone blunt.",
+    "when": "For when you moved a tool to a new spot, noticed it is dull, or recorded it wrong.",
+    "not_for": "Not for marking a blade or chisel as freshly sharpened.",
+    "tags": [
+     "moved tool",
+     "new spot",
+     "blunt now",
+     "gone dull",
+     "needs sharpening",
+     "rename tool",
+     "edit tool",
+     "keep it in",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a tool from your workshop list.",
+    "when": "For when a tool broke, was lost, sold, given away or saved by mistake.",
+    "not_for": "Not for marking a tool as dull, or moving it to another hanging spot.",
+    "tags": [
+     "delete tool",
+     "broke my drill",
+     "lost chisel",
+     "sold saw",
+     "gave away",
+     "remove tool",
+     "snapped bit",
+     "threw out",
+     "duplicate"
+    ]
+   }
+  },
+  "splinter": {
+   "find": {
+    "does": "Looks up your splinters by finger, wood and day, and whether they came out.",
+    "when": "For when you wonder which splinters are still in, or which wood keeps stabbing you.",
+    "not_for": "Not for searching boards or tools.",
+    "tags": [
+     "splinters",
+     "still in",
+     "which finger",
+     "sore hand",
+     "what wood",
+     "how often",
+     "splinter history",
+     "got out",
+     "show injuries"
+    ]
+   },
+   "add": {
+    "does": "Saves a new splinter with the finger, the wood and the day.",
+    "when": "For when a sliver of wood has just gone into your finger or palm.",
+    "not_for": "Not for noting that an old splinter has now come out.",
+    "tags": [
+     "got a splinter",
+     "sliver",
+     "stuck in thumb",
+     "hurt my finger",
+     "palm",
+     "ouch",
+     "wood in skin",
+     "stabbed",
+     "new splinter"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved splinter, usually to say it is out, or fixes its details.",
+    "when": "For when you finally pulled a splinter out, or recorded the wrong finger or wood.",
+    "not_for": "Not for reporting a fresh splinter.",
+    "tags": [
+     "splinter out",
+     "pulled it out",
+     "removed it",
+     "tweezers",
+     "healed",
+     "wrong finger",
+     "fix splinter",
+     "still stuck",
+     "finally gone"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "part_to_cut": {
+   "does": "Adds a part to a build's cut list with its length, width and number of pieces.",
+   "when": "For when you are designing a build and know the sizes of a piece you need to saw.",
+   "not_for": "Not for ticking off a finished part, or taking length off a stock board.",
+   "tags": [
+    "need a part",
+    "add to list",
+    "side panel",
+    "shelf piece",
+    "table legs",
+    "length by width",
+    "how many pieces",
+    "dimensions"
+   ]
+  },
+  "cut_list": {
+   "does": "Lists the parts of a build that still have to be cut.",
+   "when": "For when you are at the saw and wonder what is left to cut.",
+   "not_for": "Not for arranging parts on boards, or adding a new part.",
+   "tags": [
+    "cut list",
+    "still to cut",
+    "what's left",
+    "remaining parts",
+    "what to saw",
+    "parts list",
+    "next cut",
+    "show parts"
+   ]
+  },
+  "part_cut": {
+   "does": "Ticks a part off the cut list once it has been cut.",
+   "when": "For when you have just sawn one of the planned parts for a build.",
+   "not_for": "Not for shortening a stock board, or adding a part still to be cut.",
+   "tags": [
+    "cut it",
+    "part done",
+    "tick off",
+    "sawed the leg",
+    "side is cut",
+    "check off",
+    "finished cutting",
+    "crossed off"
+   ]
+  },
+  "lay_out": {
+   "does": "Works out how to fit a build's parts onto your boards with little waste.",
+   "when": "For when you want to know which board each part should come from, or whether stock is enough.",
+   "not_for": "Not for listing uncut parts, or suggesting projects for leftovers.",
+   "tags": [
+    "lay out",
+    "fit on boards",
+    "cutting plan",
+    "least waste",
+    "which board",
+    "enough wood",
+    "optimise cuts",
+    "nesting",
+    "arrange parts"
+   ]
+  },
+  "kerf": {
+   "does": "Sets the width in millimetres that your saw blade turns to dust with each cut.",
+   "when": "For when you changed blades or measured how much wood a cut eats.",
+   "not_for": "Not for recording how crooked a build is, or measuring a part.",
+   "tags": [
+    "kerf",
+    "blade width",
+    "saw thickness",
+    "cut width",
+    "lost to sawing",
+    "new blade",
+    "millimetres per cut",
+    "set kerf"
+   ]
+  },
+  "saw_off": {
+   "does": "Takes a length off a board in stock.",
+   "when": "For when you have sawn a piece from a plank and the rest is now shorter.",
+   "not_for": "Not for ticking a part off the cut list, or removing a whole board.",
+   "tags": [
+    "sawed off",
+    "cut a length",
+    "used some wood",
+    "shorter board",
+    "took off",
+    "crosscut plank",
+    "chopped",
+    "update stock length"
+   ]
+  },
+  "glue_clamped": {
+   "does": "Saves that something was just glued and how long it must stay clamped.",
+   "when": "For when you have finished a glue-up and tightened the clamps.",
+   "not_for": "Not for asking which glue has dried, or adding a coat of finish.",
+   "tags": [
+    "glued",
+    "clamped",
+    "glue up",
+    "wood glue",
+    "drying time",
+    "in the clamps",
+    "epoxy",
+    "set timer",
+    "just stuck together"
+   ]
+  },
+  "clamps_off": {
+   "does": "Lists the glued builds whose glue has dried.",
+   "when": "For when you wonder whether it is safe to take the clamps off yet.",
+   "not_for": "Not for recording a new glue-up, or finding a clamp you own.",
+   "tags": [
+    "clamps off",
+    "glue dried",
+    "is it set",
+    "unclamp",
+    "ready yet",
+    "still drying",
+    "safe to remove",
+    "glue check"
+   ]
+  },
+  "sanded_to": {
+   "does": "Saves the finest sandpaper grit a build has been sanded with.",
+   "when": "For when you have finished a round of sanding and want to remember how far you got.",
+   "not_for": "Not for recording a coat of oil or varnish, or sharpening a blade.",
+   "tags": [
+    "sanded",
+    "grit",
+    "sandpaper",
+    "sanding pass",
+    "smooth",
+    "fine grit",
+    "orbital sander",
+    "how far sanded"
+   ]
+  },
+  "coat": {
+   "does": "Saves a coat of oil, varnish or other finish on a build, with its number.",
+   "when": "For when you have just brushed or wiped a layer of finish onto your work.",
+   "not_for": "Not for recording glue, or the sanding grit.",
+   "tags": [
+    "oiled it",
+    "varnished",
+    "coat of finish",
+    "second coat",
+    "stain",
+    "wax",
+    "lacquer",
+    "paint layer",
+    "wiped on"
+   ]
+  },
+  "sharpened": {
+   "does": "Marks a blade or chisel as sharp again, with the angle.",
+   "when": "For when you have just honed, ground or stropped an edge tool.",
+   "not_for": "Not for adding a new tool, or saying a tool has gone dull.",
+   "tags": [
+    "sharpened",
+    "honed",
+    "whetstone",
+    "stropped",
+    "razor sharp",
+    "chisel edge",
+    "plane iron",
+    "bevel angle",
+    "ground it"
+   ]
+  },
+  "ring_count": {
+   "does": "Works out a tree's age and the year it began growing from a board's rings.",
+   "when": "For when you counted the growth rings and wonder how old the tree was.",
+   "not_for": "Not for saving a board, or noting how a wood smells.",
+   "tags": [
+    "tree rings",
+    "growth rings",
+    "how old",
+    "tree age",
+    "counted rings",
+    "felled year",
+    "started growing",
+    "annual rings"
+   ]
+  },
+  "wood_smell": {
+   "does": "Saves what a kind of wood smells like to you.",
+   "when": "For when you cut or sand a wood and notice its scent.",
+   "not_for": "Not for saving a board to stock, or counting tree rings.",
+   "tags": [
+    "smells like",
+    "scent",
+    "aroma",
+    "sniff",
+    "fragrance",
+    "cedar smell",
+    "stinks",
+    "vanilla smell",
+    "note the smell"
+   ]
+  },
+  "not_square": {
+   "does": "Saves how many millimetres a build is crooked and how you are hiding it.",
+   "when": "For when you find a joint or frame is out of true and you cover it up.",
+   "not_for": "Not for comparing two measurements of one part, or setting saw blade width.",
+   "tags": [
+    "not square",
+    "crooked",
+    "out of true",
+    "wonky",
+    "off by",
+    "hide the gap",
+    "wood filler",
+    "mistake",
+    "skewed frame"
+   ]
+  },
+  "scrap_idea": {
+   "does": "Suggests something small to make from leftover wood.",
+   "when": "For when you have offcuts lying around and want to use them for something.",
+   "not_for": "Not for fitting a planned build onto boards, or binning a board as firewood.",
+   "tags": [
+    "scrap ideas",
+    "offcuts",
+    "leftover wood",
+    "what to make",
+    "small project",
+    "use up",
+    "suggest something",
+    "short pieces"
+   ]
+  },
+  "measure_twice": {
+   "does": "Compares two measurements of one part and warns if they differ.",
+   "when": "For when you measured again to be sure before cutting and want the two checked.",
+   "not_for": "Not for saving a board's size, or noting that a build is crooked.",
+   "tags": [
+    "measure twice",
+    "double check",
+    "two measurements",
+    "do they match",
+    "different reading",
+    "before cutting",
+    "compare lengths",
+    "verify"
+   ]
+  },
+  "to_firewood": {
+   "does": "Gives up on a board and moves it to the firewood pile, with why.",
+   "when": "For when a board is too warped, split, rotten or small to be useful.",
+   "not_for": "Not for sawing a length off a usable board, or deleting a wrong entry.",
+   "tags": [
+    "firewood",
+    "burn it",
+    "warped board",
+    "split plank",
+    "rotten",
+    "useless wood",
+    "give up",
+    "too small",
+    "stove pile"
+   ]
+  }
+ }
+}

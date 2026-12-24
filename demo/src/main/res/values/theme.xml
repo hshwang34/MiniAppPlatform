@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Mini Apps</string>
+    <style name="Theme.Demo" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/board</item>
+        <item name="android:windowSplashScreenBackground">@color/board</item>
+    </style>
+</resources>

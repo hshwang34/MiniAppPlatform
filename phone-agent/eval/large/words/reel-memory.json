@@ -1,0 +1,28 @@
+{
+  "about": "Films and series: what you have watched, what you still want to see and your cinema tickets",
+  "types": {
+    "film": {"alsoCalled": ["movie", "film I watched", "cinema visit", "picture"], "asks": {"find": ["when did I see that movie", "which films did I give five stars", "what have we watched together this year"], "add": ["I watched a movie last night", "saw a film at the cinema, four stars", "log the film from the plane"], "change": ["that movie deserves three stars", "we saw it on Friday, not Saturday", "I had seen that film before"], "delete": ["remove the movie I logged twice", "delete that film", "I never watched that one, take it out"]}},
+    "ticket": {"alsoCalled": ["cinema ticket", "movie ticket", "seat booking"], "asks": {"find": ["what seat do I have at the cinema", "when is the film I have a ticket for", "what did the movie ticket cost"], "add": ["I bought a cinema ticket for tonight", "save my ticket, row G seat 7", "got a 3D ticket for Saturday"], "change": ["the cinema seat is different now", "my movie ticket is for Sunday", "fix the price of the cinema ticket"], "delete": ["I sold my cinema ticket", "the screening was cancelled, remove the ticket", "delete the old movie ticket"]}},
+    "to_watch": {"alsoCalled": ["watch list", "movie to see", "series to see", "recommendation"], "asks": {"find": ["what's on my watch list", "which documentaries do I still want to see", "who recommended that series"], "add": ["I want to see that movie", "put this series on my watch list", "a friend recommended a documentary"], "change": ["that one streams somewhere else now", "it's a series, not a film", "the movie on my list is 140 minutes long"], "delete": ["take that off my watch list", "I don't want to see it any more", "remove the short film from the list"]}},
+    "film_person": {"alsoCalled": ["actress", "film star", "screenwriter", "film composer"], "asks": {"find": ["which directors do I like", "what did I think of that actor", "show the composers I saved"], "add": ["remember this actress, she was great", "add a director I can't stand", "save the person who wrote that film"], "change": ["I like that actor better now", "she's a director as well, change it", "update my opinion of that composer"]}}
+  },
+  "tools": {
+    "watched_episode": ["I just watched episode 4 of season 2", "we're at season 3 episode 1", "mark that episode of the series as seen"],
+    "next_episode": ["which episode comes next", "where are we in the series", "what do I watch next in this show"],
+    "pick_tonight": ["what shall we watch tonight", "pick a movie under two hours", "choose something from the watch list for the two of us"],
+    "dozed_off": ["I fell asleep during the film", "slept from minute 50 on", "nodded off in the middle of the movie"],
+    "unfinished_films": ["which movies did I never finish", "what did I stop halfway", "films I still have to watch the end of"],
+    "double_bill": ["suggest two films for one evening", "which movies go well together", "a double feature for a rainy night"],
+    "vote_film": ["she votes for the comedy", "my vote for film night", "put in a vote for the next movie"],
+    "vote_result": ["which film won the vote", "what are we watching at film night", "count the votes"],
+    "clear_votes": ["reset the film night votes", "start the voting again", "delete all votes"],
+    "comfort_films": ["which movies do I keep watching", "my go-to feel-good films", "what have I seen over and over"],
+    "cast_note": ["save who plays in this movie", "note the actors of the series", "add the cast"],
+    "guess_twist": ["I think the butler did it", "save my guess about the ending", "I bet they're all dead, note that"],
+    "twist_was_right": ["I was right about the ending", "my theory about the film was wrong", "the twist was exactly what I guessed"],
+    "goof": ["I spotted a mistake in the movie", "there was a microphone in the picture at minute 30", "his watch changes hands, note that blunder"],
+    "goof_list": ["which film mistakes have I found", "show the bloopers I noticed", "what errors were in that movie"],
+    "rate_snack": ["the popcorn was five stars", "rate the nachos we had with the film", "that movie snack was awful"],
+    "leaves_streaming": ["that series disappears at the end of the month", "the film is only online until Friday", "note when it goes off the streaming service"]
+  }
+}

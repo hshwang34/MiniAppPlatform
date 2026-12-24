@@ -1,0 +1,397 @@
+{
+"about": {"plain": "Your compost heaps and worm bins: what goes in, how warm they are, how they smell and what comes out.", "when": "Use it when you empty the kitchen scraps, turn the heap, take its temperature, notice a smell, or sieve finished compost."},
+"types": {
+"heap": {
+"holds": "One compost heap: its name, start date, kind and size in litres.",
+"alsoCalled": ["heap", "compost heap", "compost bin", "worm box", "bokashi bucket", "pile"],
+"asks": {
+"find": [
+{"form":"direct","text":"show all my compost bins"},
+{"form":"casual","text":"I can't remember when I started the pile by the fence"},
+{"form":"question","text":"how many litres does the worm box hold?"},
+{"form":"indirect","text":"what have I got rotting down out there at the moment?"},
+{"form":"short","text":"bokashi start date?"},
+{"form":"direct","text":"list the heaps and what kind each one is"},
+{"form":"casual","text":"I'm wondering which container is the oldest"},
+{"form":"indirect","text":"a friend asked how big my black plastic setup is"}
+],
+"add": [
+{"form":"direct","text":"add a closed bin called Dalek, 300 litres"},
+{"form":"casual","text":"I just started a new pile behind the shed"},
+{"form":"question","text":"can you set up a worm box in the utility room?"},
+{"form":"indirect","text":"the pallets are nailed together so there's a second place for garden waste to rot"},
+{"form":"short","text":"new bokashi bucket"},
+{"form":"direct","text":"create an open heap named North, started today"},
+{"form":"casual","text":"the council delivered my plastic composter this morning, 220 litres"},
+{"form":"indirect","text":"the kitchen now has a sealed fermenting pail under the sink, log it"}
+],
+"change": [
+{"form":"direct","text":"change the Dalek's size to 330 litres"},
+{"form":"casual","text":"I actually started the fence pile in April, not May"},
+{"form":"question","text":"can you rename the open heap to Big Bertha?"},
+{"form":"indirect","text":"I put a lid and walls on the loose pile so it counts as closed now"},
+{"form":"short","text":"make it worm box"},
+{"form":"direct","text":"update the start date of the bokashi to June 1st"},
+{"form":"casual","text":"I measured the wooden one and it's more like 600"},
+{"form":"indirect","text":"the kids want the worm home to be called Wiggle Hotel"}
+],
+"delete": [
+{"form":"direct","text":"delete the heap behind the shed"},
+{"form":"casual","text":"I got rid of the old plastic composter at the tip"},
+{"form":"question","text":"can you remove the bokashi bucket from the list?"},
+{"form":"indirect","text":"the pallet frame has been dismantled and it's gone for good"},
+{"form":"short","text":"scrap the Dalek"},
+{"form":"direct","text":"erase the duplicate compost bin called North"},
+{"form":"casual","text":"I gave my worm box away to a neighbour"},
+{"form":"indirect","text":"there's a patio where the loose pile used to be, take it off"}
+]}},
+"scraps": {
+"holds": "One load put into a heap: what it was, green or brown, how many litres and which day.",
+"alsoCalled": ["scraps", "peelings", "coffee grounds", "grass clippings", "cardboard", "dead leaves", "kitchen waste"],
+"asks": {
+"find": [
+{"form":"direct","text":"show what went into the Dalek this week"},
+{"form":"casual","text":"I can't remember when I last fed it any cardboard"},
+{"form":"question","text":"how much grass have I put on the pile?"},
+{"form":"indirect","text":"I wonder whether the worms have had any banana skins lately"},
+{"form":"short","text":"last load in?"},
+{"form":"direct","text":"list the brown material added in October"},
+{"form":"casual","text":"I'm wondering if those eggshells ever got logged"},
+{"form":"indirect","text":"what has the heap been eating since Sunday?"}
+],
+"add": [
+{"form":"direct","text":"add 5 litres of potato peelings to the Dalek"},
+{"form":"casual","text":"I just chucked the grass clippings on the pile"},
+{"form":"question","text":"can you log two litres of coffee grounds in the worm box?"},
+{"form":"indirect","text":"all those delivery boxes are torn up and in the big one now"},
+{"form":"short","text":"leaves, 20 litres"},
+{"form":"direct","text":"record brown material, shredded paper, three litres, yesterday"},
+{"form":"casual","text":"the rotten apples from under the tree went in this afternoon"},
+{"form":"indirect","text":"last night's salad leftovers are feeding the North heap"}
+],
+"change": [
+{"form":"direct","text":"change today's peelings to 3 litres"},
+{"form":"casual","text":"I put that cardboard in the North heap, not the Dalek"},
+{"form":"question","text":"can you mark the straw load as brown?"},
+{"form":"indirect","text":"the grass went on yesterday rather than today"},
+{"form":"short","text":"make it 8 litres"},
+{"form":"direct","text":"correct the coffee grounds entry to say tea leaves"},
+{"form":"casual","text":"I overestimated those leaves, it was about half"},
+{"form":"indirect","text":"what I called green waste was really dry twigs"}
+],
+"delete": [
+{"form":"direct","text":"delete the last load of peelings"},
+{"form":"casual","text":"I logged the grass twice"},
+{"form":"question","text":"can you remove today's cardboard entry?"},
+{"form":"indirect","text":"the apples never made it into the bin, the dog had them"},
+{"form":"short","text":"undo those grounds"},
+{"form":"direct","text":"erase the record of shredded paper from Monday"},
+{"form":"casual","text":"that leaf delivery went in the council sack instead"},
+{"form":"indirect","text":"the line about salad leftovers is wrong, we ate them after all"}
+]}},
+"warmth": {
+"holds": "One temperature reading: which heap, on what day and how many degrees Celsius.",
+"alsoCalled": ["temperature", "reading", "heat", "degrees", "warmth", "thermometer reading"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the temperature readings for the Dalek"},
+{"form":"casual","text":"I can't remember what the pile read on Sunday"},
+{"form":"question","text":"how warm was the North heap last time?"},
+{"form":"indirect","text":"is the big one still cooking or has it cooled off lately?"},
+{"form":"short","text":"latest degrees?"},
+{"form":"direct","text":"list this week's thermometer readings"},
+{"form":"casual","text":"I'm wondering how the warmth has gone since I added the grass"},
+{"form":"indirect","text":"what did the probe say the last few times?"}
+],
+"add": [
+{"form":"direct","text":"log 55 degrees for the Dalek today"},
+{"form":"casual","text":"I just stuck the thermometer in and got 48"},
+{"form":"question","text":"can you note the North heap is at sixty?"},
+{"form":"indirect","text":"the pile is steaming, the probe says 63"},
+{"form":"short","text":"heap's at 35"},
+{"form":"direct","text":"record a temperature of 20 Celsius for the worm box"},
+{"form":"casual","text":"yesterday morning the middle of it measured 52"},
+{"form":"indirect","text":"it's gone stone cold in there, only 9"}
+]}},
+"worms": {
+"holds": "One worm crew: its name, how many worms and their mood.",
+"alsoCalled": ["worms", "worm crew", "wrigglers", "red wigglers", "tiger worms", "colony"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my worm crews"},
+{"form":"casual","text":"I can't remember how many wrigglers I started with"},
+{"form":"question","text":"what mood are the worms in?"},
+{"form":"indirect","text":"are any of the little workers trying to make a break for it?"},
+{"form":"short","text":"worm headcount?"},
+{"form":"direct","text":"look up the colony called The Night Shift"},
+{"form":"casual","text":"I'm wondering whether the tiger worms were busy last time I said"},
+{"form":"indirect","text":"how are my underground employees getting on?"}
+],
+"add": [
+{"form":"direct","text":"add a worm crew of 500 called The Night Shift"},
+{"form":"casual","text":"I just bought a tub of red wigglers"},
+{"form":"question","text":"can you register 200 tiger worms as the Dig Squad?"},
+{"form":"indirect","text":"a thousand new little recyclers arrived by post"},
+{"form":"short","text":"new worms, 300"},
+{"form":"direct","text":"create a colony named Wigglers, currently busy"},
+{"form":"casual","text":"my neighbour gave me a handful from his bin, about fifty"},
+{"form":"indirect","text":"there's a fresh team of composting volunteers, call them the Slimers"}
+],
+"change": [
+{"form":"direct","text":"change the Night Shift's mood to lazy"},
+{"form":"casual","text":"the worms are all climbing up the lid"},
+{"form":"question","text":"can you update the Dig Squad to about 800 now?"},
+{"form":"indirect","text":"my wrigglers have perked up and are munching like mad"},
+{"form":"short","text":"they're busy now"},
+{"form":"direct","text":"rename the Wigglers colony to The Union"},
+{"form":"casual","text":"loads of them have had babies, so double the count"},
+{"form":"indirect","text":"the little crew can't be bothered with their dinner this week"}
+],
+"delete": [
+{"form":"direct","text":"delete the worm crew called Wigglers"},
+{"form":"casual","text":"the whole colony died in the heat"},
+{"form":"question","text":"can you remove the Dig Squad?"},
+{"form":"indirect","text":"I handed all my wrigglers to the school, they're not mine now"},
+{"form":"short","text":"drop the Slimers"},
+{"form":"direct","text":"erase the duplicate Night Shift worm entry"},
+{"form":"casual","text":"they all escaped and there's not one left"},
+{"form":"indirect","text":"that team of recyclers never arrived, strike them"}
+]}}
+},
+"tools": {
+"turn": {
+"plain": "Saves that a heap was turned over with the fork.",
+"full": "Saves that a heap was turned over with the fork. Use when you have just mixed or forked a heap. Not for listing which heaps are due for turning.",
+"asks": [
+{"form":"direct","text":"log that I turned the Dalek today"},
+{"form":"casual","text":"I just gave the big pile a good forking"},
+{"form":"question","text":"can you note the North heap was turned yesterday?"},
+{"form":"indirect","text":"my back aches from heaving the whole pile over to get air in"},
+{"form":"short","text":"forked it over"},
+{"form":"direct","text":"record mixing the open heap on Saturday"},
+{"form":"casual","text":"the middle is now on the outside and the outside in the middle"},
+{"form":"indirect","text":"I've stirred up the bin with the aerator stick"}
+]},
+"turn_next": {
+"plain": "Lists the heaps that need turning soon.",
+"full": "Lists the heaps that need turning soon. Use when you have the fork out and wonder which one is due. Not for saving that you turned one.",
+"asks": [
+{"form":"direct","text":"show which heap to turn next"},
+{"form":"casual","text":"I've got energy for one pile and wonder which needs it"},
+{"form":"question","text":"is anything due for the fork?"},
+{"form":"indirect","text":"which one has been sitting without air the longest?"},
+{"form":"short","text":"turn which one?"},
+{"form":"direct","text":"list the bins that want mixing soon"},
+{"form":"casual","text":"I can't remember which I left alone for ages"},
+{"form":"indirect","text":"point me to where a bit of digging over would help this weekend"}
+]},
+"ready_when": {
+"plain": "Estimates when a heap will be finished compost.",
+"full": "Estimates when a heap will be finished compost. Use when you wonder how long until you can use it. Not for saving how much finished compost you took out.",
+"asks": [
+{"form":"direct","text":"estimate when the Dalek will be ready"},
+{"form":"casual","text":"I'm wondering if there'll be anything usable by spring"},
+{"form":"question","text":"how long until the North heap is finished?"},
+{"form":"indirect","text":"I want to feed the roses in May, will the big pile have turned into soil?"},
+{"form":"short","text":"ready by when?"},
+{"form":"direct","text":"predict the finish date for the bokashi"},
+{"form":"casual","text":"I can't tell how far along the worm box is"},
+{"form":"indirect","text":"when can I expect dark crumbly stuff from behind the shed?"}
+]},
+"mix_check": {
+"plain": "Says whether a heap needs more wet kitchen scraps or more dry material.",
+"full": "Says whether a heap needs more wet kitchen scraps or more dry material. Use when you wonder if the balance of green and brown is right. Not for saying whether one particular item may go in.",
+"asks": [
+{"form":"direct","text":"check the green and brown balance in the Dalek"},
+{"form":"casual","text":"I'm wondering whether I've piled in too much grass lately"},
+{"form":"question","text":"does the North heap need more cardboard?"},
+{"form":"indirect","text":"it's all peelings in there, should I be adding something dry?"},
+{"form":"short","text":"mix okay?"},
+{"form":"direct","text":"tell me what the big pile is short of"},
+{"form":"casual","text":"I can't judge if the worm box wants more wet or more paper"},
+{"form":"indirect","text":"what should my next bucketful be, kitchen stuff or dead leaves?"}
+]},
+"allowed": {
+"plain": "Says whether something may go into the compost.",
+"full": "Says whether something may go into the compost. Use when you are holding something and unsure it belongs. Not for saving an unwanted object you already found inside.",
+"asks": [
+{"form":"direct","text":"check if citrus peel may go in the worm box"},
+{"form":"casual","text":"I'm standing here with a greasy pizza box, wondering"},
+{"form":"question","text":"can cooked rice go on the heap?"},
+{"form":"indirect","text":"the cat litter is the wooden kind, is that safe to toss in?"},
+{"form":"short","text":"eggshells okay?"},
+{"form":"direct","text":"tell me whether meat scraps are permitted in bokashi"},
+{"form":"casual","text":"I don't know if these tea bags belong in there"},
+{"form":"indirect","text":"dog hair from the brush, compost or bin?"}
+]},
+"squeeze": {
+"plain": "Saves how damp a heap feels when squeezed: dusty, just right or dripping.",
+"full": "Saves how damp a heap feels when squeezed: dusty, just right or dripping. Use when you have felt a handful for moisture. Not for saving what the heap smells of.",
+"asks": [
+{"form":"direct","text":"log the squeeze test for the Dalek as dripping"},
+{"form":"casual","text":"I grabbed a handful and water ran down my wrist"},
+{"form":"question","text":"can you note the North heap feels just right?"},
+{"form":"indirect","text":"the big pile crumbles like dust in my fist"},
+{"form":"short","text":"too soggy inside"},
+{"form":"direct","text":"record the worm box as dry to the touch"},
+{"form":"casual","text":"squished some in my glove and it's like a wrung-out sponge"},
+{"form":"indirect","text":"it's bone dry in the middle when I feel it"}
+]},
+"smells": {
+"plain": "Saves what a heap smells of and says what to do about it.",
+"full": "Saves what a heap smells of and says what to do about it. Use when you notice an odour from a heap. Not for recording how wet it feels.",
+"asks": [
+{"form":"direct","text":"log that the Dalek smells of rotten eggs"},
+{"form":"casual","text":"the bin stinks of ammonia when I lift the lid"},
+{"form":"question","text":"why does my bokashi reek of vinegar?"},
+{"form":"indirect","text":"the neighbours are wrinkling their noses at the big pile, it's like bad eggs"},
+{"form":"short","text":"smells like forest"},
+{"form":"direct","text":"record a sour vinegar odour from the worm box"},
+{"form":"casual","text":"something eggy is wafting over from behind the shed"},
+{"form":"indirect","text":"my nose stings like cat wee near the North heap, what now?"}
+]},
+"bucket_out": {
+"plain": "Saves that the kitchen scrap bucket was carried out, and by whom.",
+"full": "Saves that the kitchen scrap bucket was carried out, and by whom. Use when someone has emptied the kitchen caddy. Not for guessing whether the bucket is full.",
+"asks": [
+{"form":"direct","text":"log that Sam emptied the bucket today"},
+{"form":"casual","text":"I just took the kitchen caddy out"},
+{"form":"question","text":"can you note that Mia carried the scrap pail out yesterday?"},
+{"form":"indirect","text":"for once it was Dad who did the smelly walk down the garden"},
+{"form":"short","text":"bucket's been done"},
+{"form":"direct","text":"credit Leo with taking out the peelings bin"},
+{"form":"casual","text":"my flatmate finally dumped the caddy this morning"},
+{"form":"indirect","text":"chalk one up for me, the tub under the sink is empty again"}
+]},
+"bucket_full": {
+"plain": "Guesses whether the kitchen scrap bucket is full yet.",
+"full": "Guesses whether the kitchen scrap bucket is full yet. Use when you wonder if it is time to carry it out. Not for saving that someone has emptied it.",
+"asks": [
+{"form":"direct","text":"guess if the kitchen bucket is full"},
+{"form":"casual","text":"I'm at work wondering whether the caddy needs doing tonight"},
+{"form":"question","text":"is it time to take the scraps out yet?"},
+{"form":"indirect","text":"will there be room under the sink for tonight's peelings?"},
+{"form":"short","text":"caddy full yet?"},
+{"form":"direct","text":"estimate how full the scrap pail is by now"},
+{"form":"casual","text":"I can't remember the last time anyone went out with it, is it brimming?"},
+{"form":"indirect","text":"should somebody be making the trip down the garden soon?"}
+]},
+"sieved": {
+"plain": "Saves how much finished compost came out of a heap.",
+"full": "Saves how much finished compost came out of a heap. Use when you have sieved or dug out ready compost. Not for saving where compost was spread.",
+"asks": [
+{"form":"direct","text":"log 40 litres sieved from the Dalek"},
+{"form":"casual","text":"I just riddled two barrowloads out of the big pile, about 120 litres"},
+{"form":"question","text":"can you note that the worm box gave 8 litres?"},
+{"form":"indirect","text":"we filled six ten-litre pots with lovely black crumbs from the North heap"},
+{"form":"short","text":"got 30 litres"},
+{"form":"direct","text":"record the finished yield of the bokashi, 15 litres"},
+{"form":"casual","text":"shaking it through the mesh this afternoon gave me 55"},
+{"form":"indirect","text":"the bottom of the bin handed over 25 litres of black gold"}
+]},
+"spread_on": {
+"plain": "Saves which bed or pot got compost, and how much.",
+"full": "Saves which bed or pot got compost, and how much. Use when you have put finished compost somewhere. Not for saving how much came out of a heap.",
+"asks": [
+{"form":"direct","text":"log 20 litres spread on the tomato bed"},
+{"form":"casual","text":"I just mulched the rose bed with compost from the Dalek"},
+{"form":"question","text":"can you note that the big terracotta pot got five litres?"},
+{"form":"indirect","text":"the raspberries have had their share of the black stuff"},
+{"form":"short","text":"some on strawberries"},
+{"form":"direct","text":"record where it went: the front border, 30 litres"},
+{"form":"casual","text":"two buckets ended up round the apple tree"},
+{"form":"indirect","text":"the pumpkin patch is tucked in with last year's rotted goodness"}
+]},
+"kick_start": {
+"plain": "Saves that you added nettles, old compost or another activator to wake a heap.",
+"full": "Saves that you added nettles, old compost or another activator to wake a heap. Use when you give a sluggish heap a boost. Not for recording shredded branches set aside for later.",
+"asks": [
+{"form":"direct","text":"log that I kick-started the Dalek with nettles"},
+{"form":"casual","text":"I threw a few shovels of old compost in to get it going"},
+{"form":"question","text":"can you note that the North heap got comfrey to wake it up?"},
+{"form":"indirect","text":"the big pile was doing nothing, so it had a bottle of beer poured in"},
+{"form":"short","text":"added activator"},
+{"form":"direct","text":"record chicken manure as a booster for the open heap"},
+{"form":"casual","text":"yes, I really did pee on it this morning to liven things up"},
+{"form":"indirect","text":"gave the sleepy bin a jolt with some yarrow"}
+]},
+"seed_killer": {
+"plain": "Says whether a heap stayed hot long enough to kill weed seeds.",
+"full": "Says whether a heap stayed hot long enough to kill weed seeds. Use when you worry the compost could sprout weeds. Not for finding the single hottest day.",
+"asks": [
+{"form":"direct","text":"check if the Dalek got hot enough for weeds"},
+{"form":"casual","text":"I threw dandelion heads in and now I'm wondering"},
+{"form":"question","text":"are the weed seeds in the North heap dead?"},
+{"form":"indirect","text":"I don't want bindweed popping up all over the beds when I use this"},
+{"form":"short","text":"weeds cooked yet?"},
+{"form":"direct","text":"tell me whether the big pile sterilised itself"},
+{"form":"casual","text":"I'm unsure whether those seedy grasses got properly baked"},
+{"form":"indirect","text":"is this stuff safe to spread without sowing thistles everywhere?"}
+]},
+"lost_spoon": {
+"plain": "Saves an object found in a heap that should not be there.",
+"full": "Saves an object found in a heap that should not be there. Use when you dig out cutlery, plastic or a toy. Not for checking beforehand whether something may go in.",
+"asks": [
+{"form":"direct","text":"log a teaspoon found in the Dalek"},
+{"form":"casual","text":"I just dug my missing peeler out of the pile"},
+{"form":"question","text":"can you note there was a toy car in the North heap?"},
+{"form":"indirect","text":"well, that's where the good scissors went, right in the middle of the rot"},
+{"form":"short","text":"found a fork"},
+{"form":"direct","text":"record plastic fruit stickers turning up in the worm box"},
+{"form":"casual","text":"a muddy wedding ring appeared while sieving"},
+{"form":"indirect","text":"something metal and not at all biodegradable surfaced today, a bottle cap"}
+]},
+"visitor": {
+"plain": "Saves an animal seen at or in a heap.",
+"full": "Saves an animal seen at or in a heap. Use when a hedgehog, rat, slow worm or other creature turns up there. Not for noting objects that don't belong in it.",
+"asks": [
+{"form":"direct","text":"log a hedgehog at the North heap"},
+{"form":"casual","text":"there's a slow worm curled up under the lid of the Dalek"},
+{"form":"question","text":"can you note that I saw a rat by the big pile?"},
+{"form":"indirect","text":"something spiky has moved in under the leaves and is snoring"},
+{"form":"short","text":"toad in there"},
+{"form":"direct","text":"record a fox sniffing around the open heap"},
+{"form":"casual","text":"a robin kept picking through it all morning"},
+{"form":"indirect","text":"we've got a little grass snake using it as a nursery"}
+]},
+"rest_heap": {
+"plain": "Closes a heap so nothing new goes in.",
+"full": "Closes a heap so nothing new goes in. Use when a heap is full and should be left to finish. Not for saving that you turned it.",
+"asks": [
+{"form":"direct","text":"close the Dalek to new scraps"},
+{"form":"casual","text":"the North heap is full, I'm leaving it be from today"},
+{"form":"question","text":"can you let the big pile rest now?"},
+{"form":"indirect","text":"nobody should add another thing to the one by the fence, it just needs time"},
+{"form":"short","text":"bin's full, seal"},
+{"form":"direct","text":"mark the open heap as no longer accepting material"},
+{"form":"casual","text":"I put the carpet over it for the last time until it's done"},
+{"form":"indirect","text":"that lot can sit and mature over winter without more feeding"}
+]},
+"hottest": {
+"plain": "Says when a heap was hottest and how hot it got.",
+"full": "Says when a heap was hottest and how hot it got. Use when you wonder about the peak temperature. Not for judging whether the heat killed weed seeds.",
+"asks": [
+{"form":"direct","text":"show the hottest day for the Dalek"},
+{"form":"casual","text":"I'm wondering what the record is for my big pile"},
+{"form":"question","text":"how hot did the North heap ever get?"},
+{"form":"indirect","text":"when was it really cooking at its peak?"},
+{"form":"short","text":"top temperature?"},
+{"form":"direct","text":"find the maximum heat reached in the open heap"},
+{"form":"casual","text":"I can't remember whether it was June when it steamed the most"},
+{"form":"indirect","text":"I want to boast about the highest number my thermometer has shown"}
+]},
+"shredded": {
+"plain": "Saves that branches were cut small as dry material for later.",
+"full": "Saves that branches were cut small as dry material for later. Use when you have shredded or chopped wood to keep in reserve. Not for adding something to wake a heap up.",
+"asks": [
+{"form":"direct","text":"log 60 litres of shredded branches"},
+{"form":"casual","text":"I ran the hedge prunings through the shredder this morning"},
+{"form":"question","text":"can you note that I chopped up 30 litres of twigs yesterday?"},
+{"form":"indirect","text":"there's a sack of woody bits in the shed now, waiting for the soggy season"},
+{"form":"short","text":"wood chips, 40 litres"},
+{"form":"direct","text":"record the chopped apple tree cuttings as dry stock"},
+{"form":"casual","text":"I borrowed a chipper and made a big stash of brown stuff"},
+{"form":"indirect","text":"the old Christmas tree is in tiny pieces, put by for later"}
+]}
+}
+}

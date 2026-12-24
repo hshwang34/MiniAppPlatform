@@ -1,0 +1,29 @@
+{
+  "about": "A place to put worries, so that they wait until your daily worry time",
+  "types": {
+    "worry": {"alsoCalled": ["fear", "concern", "anxiety", "something on my mind"], "asks": {"find": ["which worries do I have about money", "what are my biggest worries", "show what I worry about at work"], "add": ["I'm worried about the exam", "put this in the jar: the rent", "I'm scared of the results, five out of five"], "change": ["that worry is about health, not work", "the money worry is only a two", "reword my worry"]}},
+    "night_thought": {"alsoCalled": ["thought at three in the morning", "sleepless thinking", "night worry"], "asks": {"find": ["what kept me awake last week", "what did I think about at night", "on which nights did I sleep again"], "add": ["lying awake thinking about the move", "can't sleep, my head is full of work", "save this thought from last night"], "change": ["I did fall asleep again", "add more to last night's thought", "that thought was on Tuesday"], "delete": ["remove that night thought", "delete what I wrote at three", "the thought from last night can go"]}},
+    "comfort": {"alsoCalled": ["soothing words", "mantra", "comforting quote"], "asks": {"find": ["what calming sentences do I have", "something soothing about money", "which of these came from my grandmother"], "add": ["save this sentence: it will pass", "that line calms me, keep it", "a new mantra for health worries"], "change": ["this one is good for family worries", "fix the wording of that sentence", "add who said it"], "delete": ["that sentence doesn't calm me any more", "remove the mantra", "delete the quote about work"]}},
+    "helper": {"alsoCalled": ["friend to talk to", "support person", "someone who listens"], "asks": {"find": ["who can I talk to", "who is good with money questions", "list the people who listen"], "add": ["my aunt is good at listening", "add a friend I can call about work", "save my doctor as somebody to talk to"], "delete": ["he's no help, take him off", "remove that helper", "delete my old counsellor"]}}
+  },
+  "tools": {
+    "open_jar": ["open the worry jar", "it's worry time, what's in there", "let me look at my worries now"],
+    "worry_time": ["my worry time is at six", "give me 15 minutes for worries at five", "move the jar's hour to the evening"],
+    "let_go": ["I can let that worry go", "I don't need to worry about the car any more", "bye, exam worry"],
+    "came_true": ["it never happened", "the thing I feared did come true", "it ended up half as bad"],
+    "truth_rate": ["how many of my worries come true", "do my fears ever happen", "what percent was real in the end"],
+    "shrink": ["that worry feels smaller now", "make the flight worry a two", "it's not so bad after thinking about it"],
+    "split_up": ["this worry is too big, cut it up", "break the moving worry into parts", "make three small worries out of it"],
+    "small_step": ["I'll call the bank about it", "one thing I can do: book the appointment by Friday", "add a step for the job worry"],
+    "open_steps": ["which steps did I plan and not do", "what can I do against my worries", "my undone small steps"],
+    "not_mine": ["that's my brother's problem, not mine", "it isn't my job to worry about this", "this one belongs to my boss"],
+    "three_ends": ["what's the worst, best and likeliest that can happen", "play through the endings of the interview worry", "worst case I fail, best case I pass"],
+    "breathe": ["breathe with me", "five slow breaths", "I need to calm down, count my breath"],
+    "chewed": ["I thought about the money again", "that worry came round once more", "still chewing on the same thing"],
+    "hand_over": ["give this worry to my pebble", "let the teddy carry it until Monday", "the stone keeps the exam for me"],
+    "jar_weight": ["how heavy is my jar", "how much am I worrying in total", "is the jar getting lighter"],
+    "say_calm": ["calm me down", "say something nice about my work worries", "I need a soothing sentence"],
+    "who_helps": ["who could I call about this", "who knows about legal worries", "somebody to talk to about my mother"],
+    "burn_old": ["throw out worries older than a year", "burn the old stuff", "clear everything from more than six months ago"]
+  }
+}

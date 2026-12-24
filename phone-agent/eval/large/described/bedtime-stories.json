@@ -1,0 +1,494 @@
+{
+ "types": {
+  "story": {
+   "find": {
+    "does": "Shows your invented stories with their idea, age, length and ending.",
+    "when": "For when you want to remember a story, or find one that is short, silly, happy or fits an age.",
+    "not_for": "Not for having one picked for this evening.",
+    "tags": [
+     "find story",
+     "story list",
+     "which story",
+     "the one about",
+     "short story",
+     "silly ending",
+     "look up",
+     "our stories"
+    ]
+   },
+   "add": {
+    "does": "Saves a new story you invented, with its idea, length and ending.",
+    "when": "For when you have just made up a tale the children liked and want to keep it.",
+    "not_for": "Not for noting that a saved story was told, or inventing one for you.",
+    "tags": [
+     "save story",
+     "new story",
+     "made up one",
+     "keep this one",
+     "invented",
+     "write down",
+     "about a dragon",
+     "remember story"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved story's title, idea, age, length or ending.",
+    "when": "For when a tale has grown differently, ends another way now, or was noted wrongly.",
+    "not_for": "Not for starting a follow-up story.",
+    "tags": [
+     "edit story",
+     "change ending",
+     "rename",
+     "new title",
+     "fix",
+     "update",
+     "different now",
+     "make longer"
+    ]
+   },
+   "delete": {
+    "does": "Deletes a saved story for good.",
+    "when": "For when a story was saved by mistake or you never want to keep it.",
+    "not_for": "Not for only leaving a story out of evening picks.",
+    "tags": [
+     "delete story",
+     "remove",
+     "erase",
+     "get rid of",
+     "throw away",
+     "for good",
+     "saved twice",
+     "by mistake"
+    ]
+   }
+  },
+  "telling": {
+   "find": {
+    "does": "Shows past story evenings, with story, child, minutes and whether they fell asleep.",
+    "when": "For when you wonder what you told the other night, or when a story was last told.",
+    "not_for": "Not for ranking stories or counting how often one was told.",
+    "tags": [
+     "what did I",
+     "last night",
+     "last told",
+     "story nights",
+     "history",
+     "when did we",
+     "look up",
+     "fell asleep"
+    ]
+   },
+   "add": {
+    "does": "Saves that a story was told, to whom, how long, and whether they fell asleep.",
+    "when": "For when you have just finished telling a bedtime story and want to note how it went.",
+    "not_for": "Not for saving a new story or where you stopped.",
+    "tags": [
+     "told tonight",
+     "just read",
+     "told the story",
+     "fell asleep",
+     "stayed awake",
+     "took minutes",
+     "log evening",
+     "how it went"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved story evening, such as story, child, day, minutes or sleep.",
+    "when": "For when an evening was noted wrongly.",
+    "not_for": "Not for changing the story itself.",
+    "tags": [
+     "wrong night",
+     "fix entry",
+     "correct",
+     "edit",
+     "actually fell asleep",
+     "wrong child",
+     "wrong story",
+     "update evening"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved story evening.",
+    "when": "For when an evening was logged by mistake, twice, or no story was told after all.",
+    "not_for": "Not for deleting the story itself.",
+    "tags": [
+     "delete evening",
+     "remove entry",
+     "erase",
+     "logged twice",
+     "by mistake",
+     "didn't tell it",
+     "undo log",
+     "story night"
+    ]
+   }
+  },
+  "character": {
+   "find": {
+    "does": "Shows story characters, who they are, what they fear and what they always say.",
+    "when": "For when you have forgotten a figure's name, catchphrase or fear before telling about them again.",
+    "not_for": "Not for looking up whole stories.",
+    "tags": [
+     "character",
+     "who was",
+     "what's his name",
+     "catchphrase",
+     "always says",
+     "afraid of",
+     "look up",
+     "figures"
+    ]
+   },
+   "add": {
+    "does": "Saves a new story character with who they are, their fear and saying.",
+    "when": "For when a new figure has appeared in your tales and the children will expect it again.",
+    "not_for": "Not for saving a whole story or how to do a voice.",
+    "tags": [
+     "new character",
+     "invented a figure",
+     "add hero",
+     "new friend",
+     "villain",
+     "afraid of",
+     "catchphrase",
+     "remember him"
+    ]
+   },
+   "change": {
+    "does": "Changes a character's name, description, fear or saying.",
+    "when": "For when a figure has developed, got a new saying or fear, or was noted wrongly.",
+    "not_for": "Not for saving how their voice should sound.",
+    "tags": [
+     "edit character",
+     "rename",
+     "now afraid of",
+     "new catchphrase",
+     "update",
+     "fix",
+     "correct",
+     "changed personality"
+    ]
+   },
+   "delete": {
+    "does": "Removes a story character.",
+    "when": "For when a figure was saved by mistake, twice, or should be gone from your list.",
+    "not_for": "Not for deleting a story they appear in.",
+    "tags": [
+     "delete character",
+     "remove",
+     "erase",
+     "get rid of",
+     "saved twice",
+     "by mistake",
+     "write out",
+     "drop figure"
+    ]
+   }
+  },
+  "story_wish": {
+   "find": {
+    "does": "Shows what the children have asked to hear a story about.",
+    "when": "For when you need an idea for tonight and wonder what a child asked for.",
+    "not_for": "Not for searching stories you already have.",
+    "tags": [
+     "story wishes",
+     "what asked for",
+     "requested",
+     "wanted to hear",
+     "ideas",
+     "pending wishes",
+     "look up",
+     "wants a story"
+    ]
+   },
+   "add": {
+    "does": "Saves what a child wants a story to be about.",
+    "when": "For when a child asks for a story with something in it and you cannot or will not tell it now.",
+    "not_for": "Not for inventing the story right away.",
+    "tags": [
+     "wants a story",
+     "asked for",
+     "next time",
+     "story request",
+     "wishes for",
+     "about a",
+     "remember the wish",
+     "promised"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "tonight": {
+   "does": "Picks a saved story not told lately that fits the time you have.",
+   "when": "For when it is bedtime and you do not know which story to tell.",
+   "not_for": "Not for inventing a brand new story.",
+   "tags": [
+    "story for tonight",
+    "pick one",
+    "which tonight",
+    "choose",
+    "suggest",
+    "bedtime now",
+    "have few minutes",
+    "something not recent"
+   ]
+  },
+  "stopped_here": {
+   "does": "Saves where in a story you stopped, so you can continue there.",
+   "when": "For when the child fell asleep or time ran out in the middle of a story.",
+   "not_for": "Not for asking where you stopped last time.",
+   "tags": [
+    "stopped at",
+    "got to",
+    "bookmark",
+    "to be continued",
+    "paused",
+    "halfway",
+    "continue tomorrow",
+    "save the spot"
+   ]
+  },
+  "where_were_we": {
+   "does": "Tells where a story stopped last time and what had happened before.",
+   "when": "For when you are about to continue a story and have forgotten what happened.",
+   "not_for": "Not for saving a new stopping point.",
+   "tags": [
+    "where were we",
+    "what happened",
+    "recap",
+    "so far",
+    "continue story",
+    "last time",
+    "remind me",
+    "previously"
+   ]
+  },
+  "make_up": {
+   "does": "Invents a new story from a few things a child names.",
+   "when": "For when you are out of ideas and a child gives you things that should be in the story.",
+   "not_for": "Not for saving your own story or picking an old one.",
+   "tags": [
+    "make up",
+    "invent",
+    "new story",
+    "tell one about",
+    "with these things",
+    "idea for me",
+    "out of ideas",
+    "create story"
+   ]
+  },
+  "too_scary": {
+   "does": "Marks a story or part of it as too frightening for a child.",
+   "when": "For when a child got scared, cried or had bad dreams because of a story.",
+   "not_for": "Not for listing what a child should not hear.",
+   "tags": [
+    "too scary",
+    "frightened",
+    "got scared",
+    "nightmare",
+    "cried",
+    "careful",
+    "skip that part",
+    "monster was much"
+   ]
+  },
+  "not_for": {
+   "does": "Lists the stories and parts a child should not hear.",
+   "when": "For when you or a stand-in want to check what to avoid with a particular child.",
+   "not_for": "Not for marking a new scary part.",
+   "tags": [
+    "avoid",
+    "not suitable",
+    "scary list",
+    "don't tell her",
+    "don't tell him",
+    "which to skip",
+    "warnings",
+    "safe to tell"
+   ]
+  },
+  "character_voice": {
+   "does": "Saves how to do a character's voice.",
+   "when": "For when you have found a voice the children love and want to do it the same way again.",
+   "not_for": "Not for saving who the character is or what they say.",
+   "tags": [
+    "voice",
+    "how to sound",
+    "squeaky",
+    "deep voice",
+    "accent",
+    "do the voice",
+    "speaks like",
+    "remember voice"
+   ]
+  },
+  "short_version": {
+   "does": "Tells a story in a few sentences.",
+   "when": "For when it is very late or everyone is tired and a full telling would take too long.",
+   "not_for": "Not for suggesting only an ending, or picking a story.",
+   "tags": [
+    "short version",
+    "quick story",
+    "very late",
+    "five sentences",
+    "summarise",
+    "make it brief",
+    "speed through",
+    "in a hurry"
+   ]
+  },
+  "sequel": {
+   "does": "Starts a second story using the characters of an old one.",
+   "when": "For when the children want more of the same heroes after a story has ended.",
+   "not_for": "Not for continuing an unfinished story where you stopped.",
+   "tags": [
+    "sequel",
+    "part two",
+    "follow up",
+    "next adventure",
+    "same characters",
+    "more of them",
+    "another one",
+    "second story"
+   ]
+  },
+  "child_as_hero": {
+   "does": "Retells a story with a real child as the main character.",
+   "when": "For when a child wants to be in the story themselves.",
+   "not_for": "Not for inventing a new story from named things.",
+   "tags": [
+    "be the hero",
+    "put her in",
+    "put him in",
+    "starring",
+    "my child",
+    "with their name",
+    "main character",
+    "retell"
+   ]
+  },
+  "sleepy_ending": {
+   "does": "Suggests an ending where everybody slows down and yawns.",
+   "when": "For when the child is still wide awake and you want to wind the story down towards sleep.",
+   "not_for": "Not for shortening the whole story.",
+   "tags": [
+    "sleepy ending",
+    "wind down",
+    "end calmly",
+    "how to finish",
+    "yawning",
+    "make them sleepy",
+    "still awake",
+    "slow ending"
+   ]
+  },
+  "hard_question": {
+   "does": "Saves a difficult question a child asked during a story, with any answer.",
+   "when": "For when a child suddenly asks about death or another big thing and you want to remember it.",
+   "not_for": "Not for listing questions still unanswered.",
+   "tags": [
+    "hard question",
+    "asked about",
+    "big question",
+    "do dragons die",
+    "save question",
+    "didn't know answer",
+    "what I answered",
+    "asked why"
+   ]
+  },
+  "open_questions": {
+   "does": "Lists the children's hard questions that nobody has answered yet.",
+   "when": "For when you have time to think and want to see which questions you still owe an answer.",
+   "not_for": "Not for saving a new question.",
+   "tags": [
+    "open questions",
+    "unanswered",
+    "still to answer",
+    "owe an answer",
+    "pending questions",
+    "what they asked",
+    "not answered",
+    "list questions"
+   ]
+  },
+  "told_again": {
+   "does": "Counts how many times a story has been told.",
+   "when": "For when you wonder how often you have been through the same story.",
+   "not_for": "Not for listing the evenings or ranking by sleep.",
+   "tags": [
+    "how many times",
+    "how often",
+    "again",
+    "count tellings",
+    "times told",
+    "told it before",
+    "repeats",
+    "favourite one"
+   ]
+  },
+  "sleep_makers": {
+   "does": "Ranks stories by how soon the children fell asleep.",
+   "when": "For when you badly need a child to sleep and want the story that works fastest.",
+   "not_for": "Not for picking by time available or what was told lately.",
+   "tags": [
+    "sleep fastest",
+    "best for sleeping",
+    "knocks them out",
+    "ranking",
+    "which works",
+    "puts to sleep",
+    "most sleepy",
+    "won't sleep"
+   ]
+  },
+  "stand_in": {
+   "does": "Writes out a story with its voices for someone else to tell, without sending it.",
+   "when": "For when a babysitter, partner or grandparent will do bedtime instead of you.",
+   "not_for": "Not for giving yourself a quick short version.",
+   "tags": [
+    "babysitter",
+    "stand-in",
+    "for grandma",
+    "someone else tells",
+    "instruction sheet",
+    "write it out",
+    "I'm away",
+    "crib sheet"
+   ]
+  },
+  "retire_story": {
+   "does": "Leaves a story out of evening picks without deleting it.",
+   "when": "For when everyone is tired of a story or it is outgrown, but you want to keep it.",
+   "not_for": "Not for deleting a story for good.",
+   "tags": [
+    "retire",
+    "stop suggesting",
+    "sick of it",
+    "outgrown",
+    "give a rest",
+    "don't pick",
+    "pause story",
+    "no more of"
+   ]
+  },
+  "nights_left": {
+   "does": "Estimates how many more evenings an unfinished story will last.",
+   "when": "For when you wonder how much of a long story is left to tell.",
+   "not_for": "Not for recalling what happened so far.",
+   "tags": [
+    "nights left",
+    "how many evenings",
+    "how much longer",
+    "remaining",
+    "when finished",
+    "estimate",
+    "long story",
+    "until the end"
+   ]
+  }
+ }
+}

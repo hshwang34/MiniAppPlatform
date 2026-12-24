@@ -1,0 +1,27 @@
+{
+  "about": "Your vinyl collection: what you own, when you play it and what you are hunting for",
+  "types": {
+    "record": {"alsoCalled": ["vinyl", "LP", "album", "single", "disc"], "asks": {"find": ["do I own that album", "which records are in the blue crate", "my records from the seventies"], "add": ["I bought a new record", "add an LP from 1979 in good condition", "a single for three euros, put it in the crate"], "change": ["that record is scratched", "it's in the other crate now", "the album is from 1982"], "delete": ["I sold that album", "remove the record from my collection", "that LP is listed twice"]}},
+    "spin": {"alsoCalled": ["play", "listening to a record", "needle drop"], "asks": {"find": ["when did I last play this record", "what did I listen to on Sunday", "which side did I play"], "add": ["I'm playing a record right now", "put on side B tonight", "log a spin of the jazz LP"], "change": ["it was both sides", "I played that yesterday", "change the mood of that spin"], "delete": ["remove the last spin", "I didn't play it after all", "delete that listen"]}},
+    "wanted": {"alsoCalled": ["wish list", "want list", "record I'm hunting for"], "asks": {"find": ["which records am I looking for", "how much would I pay for that LP", "is that album on my wish list"], "add": ["I'm looking for this album", "put that pressing on my want list", "I'd pay up to 40 for it"], "change": ["I'd pay 60 for that one now", "it has to be the first pressing", "raise my limit for the album"], "delete": ["I don't want that record any more", "take it off my want list", "stop looking for that LP"]}},
+    "shop": {"alsoCalled": ["record store", "vinyl shop", "flea market"], "asks": {"find": ["where can I buy vinyl in this town", "when is the record store open", "which shops have a cheap bin"], "add": ["found a new record shop", "save this vinyl store", "a shop with a great selection, five of five"], "change": ["the record shop has new opening hours", "their choice got worse", "that store has a cheap bin now"], "delete": ["the record shop closed down", "remove that store", "delete the vinyl shop"]}}
+  },
+  "tools": {
+    "needle_hours": ["how old is my needle", "do I need a new stylus", "how many hours has the needle played"],
+    "new_needle": ["I changed the needle", "new stylus since today", "reset the needle hours"],
+    "cleaned": ["I washed this record", "cleaned the LP with the brush", "that album went through the machine"],
+    "needs_cleaning": ["which records are dirty", "what haven't I cleaned in ages", "which vinyl needs a wash"],
+    "pick_record": ["what should I put on", "choose a record for a lazy evening", "something I haven't played lately"],
+    "unplayed": ["which records do I never play", "albums I haven't put on for a year", "what's gathering dust in the crates"],
+    "skips_at": ["this record skips on track 3", "the needle jumps on side B", "note where the LP hangs"],
+    "coin_trick": ["a coin on the arm got it past the skip", "two grams extra helped", "save the weight that stops the jumping"],
+    "runout": ["there's something scratched in the runout groove", "save the letters near the label", "note the matrix number of side A"],
+    "press_flat": ["this record is warped, it's under the books now", "I'm flattening an LP for two weeks", "put the wavy album under weights"],
+    "flat_yet": ["are my warped records ready", "can I take the LP out from under the books", "is it flat now"],
+    "haggle": ["I got it down from 30 to 20", "bargained for this record", "they wanted 15 and I paid 10"],
+    "trade": ["I swapped this album for another one", "traded an LP with a friend at the fair", "gave my LP away and got a better one"],
+    "set_worth": ["this record goes for 80 now", "update the market price of the album", "what it sells for is 25, save that"],
+    "found_it": ["I finally found the one I was looking for", "got the wanted album for 35", "the hunt for that LP is over"],
+    "cover_wall": ["which covers look good on my wall", "pick four sleeves to hang up", "blue album covers for the living room"]
+  }
+}

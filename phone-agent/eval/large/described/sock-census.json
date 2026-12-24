@@ -1,0 +1,505 @@
+{
+  "types": {
+    "sock": {
+      "find": {
+        "does": "Shows the single socks that have no partner, with colour, pattern, owner and how long alone.",
+        "when": "For when you wonder which single socks are waiting, what one looks like, or whose it is.",
+        "not_for": "Not for checking a sock in your hand against the singles to find its partner.",
+        "tags": [
+          "single socks",
+          "odd socks",
+          "list",
+          "show",
+          "lonely sock",
+          "which socks",
+          "orphan sock",
+          "unmatched",
+          "without partner"
+        ]
+      },
+      "add": {
+        "does": "Saves a sock that has lost its partner, with its colour, pattern and owner.",
+        "when": "For when one sock turns up alone, its partner has vanished, or you start keeping track of a single.",
+        "not_for": "Not for saving a complete pair, or for marking a single as reunited.",
+        "tags": [
+          "single sock",
+          "odd sock",
+          "only one",
+          "partner missing",
+          "new single",
+          "add",
+          "save",
+          "lost its partner",
+          "one left over"
+        ]
+      },
+      "change": {
+        "does": "Corrects the details of a saved single sock, such as colour, pattern, wool or alone since.",
+        "when": "For when a saved single sock was described wrongly, or you notice something new about its look or material.",
+        "not_for": "Not for recording a hole, giving it a new use, or marking it reunited.",
+        "tags": [
+          "edit sock",
+          "correct",
+          "fix details",
+          "wrong colour",
+          "wrong pattern",
+          "update",
+          "actually wool",
+          "change description",
+          "rename colour"
+        ]
+      },
+      "delete": {
+        "does": "Removes a single sock entry from the list.",
+        "when": "For when a single sock was saved by mistake or twice, or you simply want the entry gone.",
+        "not_for": "Not for giving up on a sock with a solemn goodbye, or for one that found its partner.",
+        "tags": [
+          "delete sock",
+          "remove entry",
+          "erase",
+          "saved by mistake",
+          "duplicate sock",
+          "wrong entry",
+          "take off list",
+          "clear entry"
+        ]
+      }
+    },
+    "pair": {
+      "find": {
+        "does": "Shows the saved pairs of socks, with owner, warmth and where each was bought.",
+        "when": "For when you wonder which pairs you or someone else has, or which ones are warm enough.",
+        "not_for": "Not for single socks, or only asking where to buy one pair again.",
+        "tags": [
+          "pairs",
+          "sock pairs",
+          "show",
+          "list",
+          "which pairs",
+          "warm socks",
+          "my socks",
+          "sock collection",
+          "matching socks"
+        ]
+      },
+      "add": {
+        "does": "Saves a pair of socks with its name, owner, shop and warmth.",
+        "when": "For when you have bought or been given new socks, or want to start keeping track of a complete pair.",
+        "not_for": "Not for saving a single sock, or joining two unalike singles into a pair.",
+        "tags": [
+          "new pair",
+          "new socks",
+          "bought socks",
+          "got socks",
+          "add pair",
+          "save",
+          "gift socks",
+          "warm pair",
+          "fresh socks"
+        ]
+      },
+      "change": {
+        "does": "Corrects a saved pair, such as its name, owner, shop or warmth.",
+        "when": "For when a pair now belongs to someone else, feels warmer or colder than noted, or was saved wrongly.",
+        "not_for": "Not for changing the owner of a single sock.",
+        "tags": [
+          "edit pair",
+          "update pair",
+          "correct",
+          "rename",
+          "new owner",
+          "change warmth",
+          "wrong shop",
+          "fix pair",
+          "handed down"
+        ]
+      },
+      "delete": {
+        "does": "Removes a pair of socks from the list.",
+        "when": "For when a pair is worn out, thrown away or given away, or was saved by mistake.",
+        "not_for": "Not for removing one lonely sock left over from a pair.",
+        "tags": [
+          "delete pair",
+          "remove pair",
+          "threw away pair",
+          "worn out",
+          "gave away",
+          "erase",
+          "both gone",
+          "clear pair"
+        ]
+      }
+    },
+    "lost_thing": {
+      "find": {
+        "does": "Shows the things that went missing, where they were last seen and any reward.",
+        "when": "For when you wonder what is still missing, where something was last seen, or what you offered for it.",
+        "not_for": "Not for listing single socks that lost their partner.",
+        "tags": [
+          "lost things",
+          "missing items",
+          "where is it",
+          "last seen",
+          "look up",
+          "what is missing",
+          "reward",
+          "lost property",
+          "show list"
+        ]
+      },
+      "add": {
+        "does": "Saves a missing thing with where it was last seen, its owner and any reward.",
+        "when": "For when something other than a sock has gone missing and you want to note it, or offer a reward.",
+        "not_for": "Not for saving a sock that is left without its partner.",
+        "tags": [
+          "lost something",
+          "missing",
+          "cannot find",
+          "disappeared",
+          "report lost",
+          "last seen",
+          "offer reward",
+          "mislaid",
+          "gone missing"
+        ]
+      },
+      "change": {
+        "does": "Updates a lost thing, such as where it was last seen or the reward.",
+        "when": "For when you remember a later sighting of a missing item, raise the reward, or need to correct the entry.",
+        "not_for": "Not for reporting something newly lost, or changing details of a sock.",
+        "tags": [
+          "update lost item",
+          "new sighting",
+          "raise reward",
+          "change reward",
+          "correct",
+          "edit",
+          "last seen elsewhere",
+          "fix entry"
+        ]
+      },
+      "delete": {
+        "does": "Removes a lost thing from the missing list.",
+        "when": "For when a missing item has turned up, you stop searching for it, or it was entered by mistake.",
+        "not_for": "Not for reuniting a single sock with its partner.",
+        "tags": [
+          "found it",
+          "turned up",
+          "remove lost item",
+          "delete",
+          "stop looking",
+          "no longer missing",
+          "clear entry",
+          "mistake"
+        ]
+      }
+    },
+    "suspect": {
+      "find": {
+        "does": "Shows who is suspected of taking socks, with evidence, alibi and guilt score.",
+        "when": "For when you wonder who is on the suspect list, what speaks against someone, or what their alibi is.",
+        "not_for": "Not for naming the single most likely culprit.",
+        "tags": [
+          "suspects",
+          "who did it",
+          "evidence",
+          "alibi",
+          "guilt score",
+          "show suspects",
+          "culprit list",
+          "accused"
+        ]
+      },
+      "add": {
+        "does": "Saves a new suspect for the missing socks, with evidence and alibi.",
+        "when": "For when you catch someone or something near the laundry, have a new theory, or want to accuse somebody.",
+        "not_for": "Not for noting a lost item or a single sock.",
+        "tags": [
+          "new suspect",
+          "accuse",
+          "blame",
+          "caught them",
+          "sock thief",
+          "add suspect",
+          "culprit",
+          "suspicious",
+          "the dog did"
+        ]
+      },
+      "change": {
+        "does": "Updates a suspect's evidence, alibi or guilt score.",
+        "when": "For when new evidence appears against a suspect, their alibi holds or falls apart, or they seem more or less guilty.",
+        "not_for": "Not for adding somebody who is not yet a suspect.",
+        "tags": [
+          "new evidence",
+          "raise guilt",
+          "lower guilt",
+          "alibi",
+          "update suspect",
+          "more guilty",
+          "less guilty",
+          "correct"
+        ]
+      },
+      "delete": {
+        "does": "Removes someone from the sock suspect list.",
+        "when": "For when a suspect turns out to be innocent, the case is dropped, or they were added by mistake.",
+        "not_for": "Not for only lowering how guilty they seem.",
+        "tags": [
+          "clear suspect",
+          "innocent",
+          "remove suspect",
+          "delete",
+          "not guilty",
+          "drop charges",
+          "cleared name",
+          "mistake"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "reunite": {
+      "does": "Marks a lonely sock as back with its partner, noting where it was found.",
+      "when": "For when the missing partner of a single sock has turned up, behind, under or inside something.",
+      "not_for": "Not for pairing two socks that don't look alike, or only searching for a likely match.",
+      "tags": [
+        "found partner",
+        "found the other",
+        "reunited",
+        "together again",
+        "turned up",
+        "pair complete",
+        "matched",
+        "under the bed"
+      ]
+    },
+    "find_match": {
+      "does": "Searches the lonely socks for one that looks like the sock you are holding.",
+      "when": "For when you hold a sock, perhaps fresh from the laundry, and wonder whether its partner is already waiting.",
+      "not_for": "Not for marking two socks as reunited.",
+      "tags": [
+        "match",
+        "matching sock",
+        "is there another",
+        "partner for this",
+        "same colour",
+        "same pattern",
+        "holding a sock",
+        "check singles"
+      ]
+    },
+    "census": {
+      "does": "Counts the lonely socks, for everyone or for one owner.",
+      "when": "For when you wonder how many single socks there are, or who has the most without a partner.",
+      "not_for": "Not for showing each sock's details, or how many vanish per wash.",
+      "tags": [
+        "how many",
+        "count singles",
+        "number of socks",
+        "total",
+        "sock census",
+        "tally",
+        "odd sock count",
+        "per person"
+      ]
+    },
+    "longest_alone": {
+      "does": "Names the single sock that has waited longest for its partner.",
+      "when": "For when you wonder which sock has been alone the longest, or which to give up on first.",
+      "not_for": "Not for counting singles or listing all of them.",
+      "tags": [
+        "longest waiting",
+        "oldest single",
+        "alone longest",
+        "forever alone",
+        "which first",
+        "longest single",
+        "waiting ages",
+        "most patient"
+      ]
+    },
+    "into_wash": {
+      "does": "Saves how many socks go into the washing machine.",
+      "when": "For when you are loading laundry or starting the machine and want to count socks to check later.",
+      "not_for": "Not for counting socks as they come out.",
+      "tags": [
+        "into the wash",
+        "loading machine",
+        "washing now",
+        "putting in",
+        "laundry",
+        "count before",
+        "start wash",
+        "socks going in"
+      ]
+    },
+    "out_of_wash": {
+      "does": "Saves how many socks came out of the washing machine, for comparing with what went in.",
+      "when": "For when the machine has finished, you are unloading or hanging laundry, and you count the socks again.",
+      "not_for": "Not for counting socks as they go in.",
+      "tags": [
+        "out of wash",
+        "unloading",
+        "wash done",
+        "count again",
+        "came out",
+        "hanging laundry",
+        "fewer socks",
+        "after washing"
+      ]
+    },
+    "loss_rate": {
+      "does": "Shows how many socks disappear in every ten washes.",
+      "when": "For when you wonder how often the machine eats socks, or whether losses are getting worse.",
+      "not_for": "Not for saving a count, or counting the single socks you have.",
+      "tags": [
+        "loss rate",
+        "how many vanish",
+        "disappearing socks",
+        "washing machine eats",
+        "statistics",
+        "per ten washes",
+        "losses",
+        "getting worse"
+      ]
+    },
+    "hole": {
+      "does": "Saves a hole in a sock, where it is and whether it is darned.",
+      "when": "For when a toe pokes through, a heel wears thin or a sole tears, or you have just darned it.",
+      "not_for": "Not for listing socks that still need mending.",
+      "tags": [
+        "hole",
+        "torn sock",
+        "toe through",
+        "heel worn",
+        "sole",
+        "darned it",
+        "mended",
+        "ripped",
+        "worn through"
+      ]
+    },
+    "to_darn": {
+      "does": "Lists the socks with holes that nobody has darned yet.",
+      "when": "For when you feel like mending, or wonder which socks still have holes waiting for repair.",
+      "not_for": "Not for recording a new hole or a finished repair.",
+      "tags": [
+        "to darn",
+        "mending pile",
+        "needs repair",
+        "holes left",
+        "what to mend",
+        "sewing",
+        "darning list",
+        "unmended"
+      ]
+    },
+    "buy_again": {
+      "does": "Says where a pair was bought so you can get the same again.",
+      "when": "For when you love or have worn out a pair and wonder which shop it came from.",
+      "not_for": "Not for saving newly bought socks.",
+      "tags": [
+        "buy again",
+        "same socks",
+        "which shop",
+        "where from",
+        "bought where",
+        "replace pair",
+        "reorder",
+        "get another"
+      ]
+    },
+    "whose": {
+      "does": "Saves whose a sock is.",
+      "when": "For when you work out who a single sock belongs to, or someone claims it as theirs.",
+      "not_for": "Not for only asking who owns it, or changing the owner of a pair.",
+      "tags": [
+        "belongs to",
+        "whose sock",
+        "set owner",
+        "it's mine",
+        "claim",
+        "their sock",
+        "owner",
+        "assign"
+      ]
+    },
+    "new_job": {
+      "does": "Gives a lonely sock a new use as duster, puppet, dog toy or draught stopper.",
+      "when": "For when you stop waiting for a partner and put a single sock to another use.",
+      "not_for": "Not for removing a sock with a farewell.",
+      "tags": [
+        "new job",
+        "repurpose",
+        "reuse",
+        "duster",
+        "puppet",
+        "dog toy",
+        "draught stopper",
+        "upcycle",
+        "another use"
+      ]
+    },
+    "odd_couple": {
+      "does": "Declares two lonely socks that look different to be a pair from now on.",
+      "when": "For when you decide to wear two mismatched singles together, or give up on finding true partners.",
+      "not_for": "Not for a sock that found its original partner.",
+      "tags": [
+        "mismatched pair",
+        "odd couple",
+        "wear together",
+        "don't match",
+        "pair them up",
+        "new couple",
+        "mix and match",
+        "unalike"
+      ]
+    },
+    "lonely_ad": {
+      "does": "Writes a lonely hearts advert for a single sock, without posting it.",
+      "when": "For when you want a funny appeal for a sock seeking its partner, or something to read aloud.",
+      "not_for": "Not for actually searching the singles for a match.",
+      "tags": [
+        "advert",
+        "lonely hearts",
+        "write ad",
+        "seeking partner",
+        "personal ad",
+        "sock dating",
+        "appeal",
+        "funny text"
+      ]
+    },
+    "farewell": {
+      "does": "Removes a lonely sock you have given up on and says solemn words.",
+      "when": "For when you give up hope for a partner and want to throw the sock out with a goodbye.",
+      "not_for": "Not for reusing the sock as something else, or deleting a mistaken entry.",
+      "tags": [
+        "farewell",
+        "goodbye sock",
+        "give up",
+        "throw out",
+        "sock funeral",
+        "rest in peace",
+        "last words",
+        "bin it"
+      ]
+    },
+    "prime_suspect": {
+      "does": "Names who is most likely to blame for the missing socks.",
+      "when": "For when another sock vanishes and you wonder who the main culprit is.",
+      "not_for": "Not for showing all suspects or adding evidence.",
+      "tags": [
+        "prime suspect",
+        "who's to blame",
+        "most likely",
+        "culprit",
+        "who took them",
+        "main suspect",
+        "sock thief",
+        "guilty one"
+      ]
+    }
+  }
+}

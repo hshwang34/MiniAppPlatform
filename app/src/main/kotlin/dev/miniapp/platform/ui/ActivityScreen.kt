@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,7 +43,8 @@ import kotlinx.coroutines.flow.onEach
 @HiltViewModel
 class ActivityViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
     val apps = MutableStateFlow<List<InstalledApp>>(emptyList())
-    val receipts = MutableStateFlow<List<ReceiptSummary>?>(null)
+    /** Changes that are undone together are listed together. */
+    val requests = MutableStateFlow<List<List<ReceiptSummary>>?>(null)
 
     /**
      * Null shows every app, newest first. Showing one app always lists its whole history, so another app
@@ -54,8 +56,8 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
         combine(gateway.version, shownApp) { _, appId -> appId }.onEach { appId ->
             attempt {
                 apps.value = gateway.apps()
-                val latest = gateway.activity(appId)
-                if (shownApp.value == appId) receipts.value = latest
+                val latest = gateway.activityByRequest(appId)
+                if (shownApp.value == appId) requests.value = latest
             }
         }.launchIn(viewModelScope)
     }
@@ -72,7 +74,7 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
 
 @Composable
 fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltViewModel()) {
-    val receipts by model.receipts.collectAsStateWithLifecycle()
+    val requests by model.requests.collectAsStateWithLifecycle()
     val apps by model.apps.collectAsStateWithLifecycle()
     val shownApp by model.shownApp.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -90,39 +92,52 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
             }
         }
         LazyColumn(contentPadding = padding) {
-            if (receipts?.isEmpty() == true) item {
+            if (requests?.isEmpty() == true) item {
                 Text("No changes yet. Anything you or the assistant saves shows up here, with Undo.")
             }
-            items(receipts.orEmpty(), key = { it.changeId }) { receipt ->
+            items(requests.orEmpty(), key = { it.first().changeId }) { request ->
                 val time = DateUtils.formatDateTime(
-                    context, receipt.savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
+                    context, request.first().savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                 )
-                Entry(receipt, time) { model.undo(receipt) }
+                Entry(request, time) { model.undo(it) }
                 HorizontalDivider()
             }
-            if (shownApp == null && receipts.orEmpty().size >= Gateway.MAX_HISTORY) {
+            if (shownApp == null && requests.orEmpty().sumOf { it.size } >= Gateway.MAX_HISTORY) {
                 item { Text("Older changes are not shown here. Choose an app to see all of its changes.") }
             }
         }
     }
 }
 
+/** @param request everything that is undone together, newest first. */
 @Composable
-private fun Entry(receipt: ReceiptSummary, time: String, onUndo: () -> Unit) = Column(
+private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptSummary) -> Unit) = Column(
     Modifier.fillMaxWidth().padding(vertical = Space.M.dp),
     verticalArrangement = Arrangement.spacedBy(Space.XS.dp),
 ) {
-    val changes = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
-    Column(Modifier.semantics(mergeDescendants = true) {}) {
-        for (change in changes) Text(change, style = MaterialTheme.typography.titleSmall)
+    fun changes(receipt: ReceiptSummary) = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
+    val newest = request.first()
+    val left = request.filter { it.undoneAt == null }
+    for (receipt in request) Column(Modifier.semantics(mergeDescendants = true) {}) {
+        for (change in changes(receipt)) Text(
+            change, style = MaterialTheme.typography.titleSmall,
+            textDecoration = if (receipt.undoneAt != null) TextDecoration.LineThrough else null,
+        )
         Text(receipt.appName)
-        val who = when (receipt.actor) {
-            Actor.TOUCH -> "By you, in the app"
-            Actor.ASSISTANT -> "By the assistant. You approved it"
-        }
-        Support("$who · $time")
         receipt.tool?.let { Support(it.describe(receipt.appName)) }
+        if (receipt.undoneAt != null) Text("Undone")
     }
-    if (receipt.undoneAt != null) Text("Undone")
-    else SmallButton("Undo", onUndo, "Undo. ${changes.first()}, ${receipt.appName}")
+    val who = when {
+        newest.actor == Actor.TOUCH -> "By you, in the app"
+        newest.requestId != null -> "By the assistant"
+        // Run by hand in Command, or saved before requests were recorded.
+        else -> "With the assistant's tools"
+    }
+    Support("$who · $time")
+    if (left.isNotEmpty()) SmallButton(
+        if (left.size == 1) "Undo" else "Undo all ${left.size}",
+        { onUndo(left.first()) },
+        "Undo. ${changes(left.first()).first()}, ${left.first().appName}" +
+            if (left.size == 1) "" else ", and ${left.size - 1} more from the same request",
+    )
 }

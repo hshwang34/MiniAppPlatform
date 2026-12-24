@@ -1,0 +1,504 @@
+{
+ "types": {
+  "word": {
+   "find": {
+    "does": "Looks up saved Korean vocabulary with meanings, topics and levels.",
+    "when": "For when you want to remember a Korean word or its meaning, or review words on a topic or level.",
+    "not_for": "Not for looking up letters, grammar patterns or how to conjugate a verb.",
+    "tags": [
+     "Korean word",
+     "how to say",
+     "what meant",
+     "vocabulary list",
+     "my words",
+     "look up",
+     "review words",
+     "by topic",
+     "meaning"
+    ]
+   },
+   "add": {
+    "does": "Saves a new Korean word with its meaning, topic and level.",
+    "when": "For when you have just learned, heard or read a Korean word that you want to study later.",
+    "not_for": "Not for words that only look English but mean something else, or grammar patterns.",
+    "tags": [
+     "new Korean word",
+     "learned a word",
+     "save word",
+     "add vocabulary",
+     "heard a word",
+     "study later",
+     "meaning",
+     "new vocab"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved Korean word's spelling, meaning, topic or level.",
+    "when": "For when a saved word has a mistake, needs a better meaning, or belongs under another topic or level.",
+    "not_for": "Not for recording a mistake you made while speaking or writing Korean.",
+    "tags": [
+     "edit word",
+     "fix meaning",
+     "correct spelling",
+     "change topic",
+     "word level",
+     "update vocabulary",
+     "typo",
+     "move word"
+    ]
+   },
+   "delete": {
+    "does": "Removes a Korean word from your vocabulary.",
+    "when": "For when a word was saved by mistake, appears twice, or you no longer want to study it.",
+    "not_for": "Not for removing a letter, grammar point or lesson.",
+    "tags": [
+     "delete word",
+     "remove word",
+     "erase vocabulary",
+     "duplicate word",
+     "stop studying",
+     "saved by mistake",
+     "drop word",
+     "get rid of"
+    ]
+   }
+  },
+  "letter": {
+   "find": {
+    "does": "Shows Hangul letters with their sounds, memory tricks and whether you know them.",
+    "when": "For when you forget how a Korean letter sounds, or want to recall the trick you use to remember it.",
+    "not_for": "Not for listing only unread letters, or for looking up whole words.",
+    "tags": [
+     "Hangul letter",
+     "what sound",
+     "how it sounds",
+     "alphabet",
+     "consonant",
+     "vowel",
+     "memory trick",
+     "look up letter",
+     "jamo"
+    ]
+   },
+   "add": {
+    "does": "Saves a Hangul letter with its sound and a trick to remember it.",
+    "when": "For when you start learning a new Korean letter or think of a picture that helps it stick.",
+    "not_for": "Not for saving vocabulary words or pages of handwritten syllables.",
+    "tags": [
+     "new letter",
+     "learning letter",
+     "Hangul",
+     "alphabet",
+     "consonant",
+     "vowel",
+     "sound",
+     "mnemonic",
+     "add letter"
+    ]
+   },
+   "change": {
+    "does": "Updates a Hangul letter's sound, memory trick or whether you know it.",
+    "when": "For when you can now read a letter, find you cannot after all, or have a better memory trick.",
+    "not_for": "Not for changing your overall Korean level or editing vocabulary words.",
+    "tags": [
+     "know this letter",
+     "can read it",
+     "learned letter",
+     "mark known",
+     "new trick",
+     "fix sound",
+     "update letter",
+     "forgot letter"
+    ]
+   },
+   "delete": {
+    "does": "Removes a Hangul letter from your saved letters.",
+    "when": "For when a letter entry was added twice or by mistake.",
+    "not_for": "Not for marking a letter as learned, or removing a word.",
+    "tags": [
+     "delete letter",
+     "remove letter",
+     "erase entry",
+     "duplicate letter",
+     "added by mistake",
+     "drop letter",
+     "get rid of",
+     "clear entry"
+    ]
+   }
+  },
+  "grammar": {
+   "find": {
+    "does": "Looks up saved Korean grammar patterns with meanings, examples and levels.",
+    "when": "For when you wonder how to express something in a sentence, or want to review a pattern you studied.",
+    "not_for": "Not for conjugating a particular verb or choosing a politeness level for someone.",
+    "tags": [
+     "grammar",
+     "grammar pattern",
+     "sentence ending",
+     "particle",
+     "how to express",
+     "example sentence",
+     "review grammar",
+     "look up",
+     "structure"
+    ]
+   },
+   "add": {
+    "does": "Saves a new Korean grammar pattern with its meaning and an example.",
+    "when": "For when you have just learned a sentence ending, particle or structure and want to keep it.",
+    "not_for": "Not for saving single vocabulary words or your own mistakes.",
+    "tags": [
+     "new grammar",
+     "learned pattern",
+     "sentence ending",
+     "particle",
+     "structure",
+     "save grammar",
+     "example",
+     "add pattern"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved grammar point's pattern, meaning, example or level.",
+    "when": "For when your note on a pattern is wrong or unclear, or you found a better example.",
+    "not_for": "Not for correcting a vocabulary word or logging a speaking mistake.",
+    "tags": [
+     "edit grammar",
+     "fix explanation",
+     "better example",
+     "update pattern",
+     "grammar level",
+     "correct note",
+     "clarify",
+     "change meaning"
+    ]
+   },
+   "delete": {
+    "does": "Removes a grammar point from your notes.",
+    "when": "For when a grammar note is a duplicate, was saved by mistake, or is no longer wanted.",
+    "not_for": "Not for removing words or lessons.",
+    "tags": [
+     "delete grammar",
+     "remove pattern",
+     "erase note",
+     "duplicate grammar",
+     "drop pattern",
+     "saved by mistake",
+     "get rid of",
+     "clear grammar"
+    ]
+   }
+  },
+  "lesson": {
+   "find": {
+    "does": "Shows your past and planned Korean lessons with day, topic, length and teacher.",
+    "when": "For when you wonder what a lesson covered, when you last studied with a teacher, or how much you studied.",
+    "not_for": "Not for suggesting what to learn next.",
+    "tags": [
+     "my lessons",
+     "last lesson",
+     "Korean class",
+     "tutor",
+     "teacher",
+     "what we covered",
+     "study time",
+     "lesson history",
+     "when was"
+    ]
+   },
+   "add": {
+    "does": "Logs a Korean lesson with its day, topic, length and teacher.",
+    "when": "For when you have just finished a class or study session, or have one coming that you want noted.",
+    "not_for": "Not for saving the individual words or grammar learned in it.",
+    "tags": [
+     "had a lesson",
+     "Korean class",
+     "tutor session",
+     "studied today",
+     "log lesson",
+     "new lesson",
+     "teacher",
+     "minutes studied",
+     "booked class"
+    ]
+   },
+   "change": {
+    "does": "Edits a lesson's day, topic, length or teacher.",
+    "when": "For when a class was moved, ran longer or shorter, or was noted with the wrong details.",
+    "not_for": "Not for changing your Korean level or editing vocabulary.",
+    "tags": [
+     "reschedule lesson",
+     "moved class",
+     "edit lesson",
+     "wrong teacher",
+     "change topic",
+     "fix duration",
+     "ran longer",
+     "update class"
+    ]
+   },
+   "delete": {
+    "does": "Removes a lesson from your lesson log.",
+    "when": "For when a class was cancelled or a lesson was logged by mistake or twice.",
+    "not_for": "Not for removing words or grammar learned during the lesson.",
+    "tags": [
+     "delete lesson",
+     "cancelled class",
+     "remove lesson",
+     "didn't happen",
+     "logged twice",
+     "erase session",
+     "drop class",
+     "mistake entry"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "next_step": {
+   "does": "Suggests what to learn next in Korean based on what you already know.",
+   "when": "For when you are unsure what to study, feel stuck, or have finished something and want the next thing.",
+   "not_for": "Not for listing unread letters or starting a sound change drill.",
+   "tags": [
+    "what next",
+    "what to study",
+    "next step",
+    "suggest",
+    "recommend",
+    "where to go",
+    "study plan",
+    "feeling stuck"
+   ]
+  },
+  "batchim": {
+   "does": "Gives a practice drill on final consonants at the bottom of syllables.",
+   "when": "For when you want to practice reading or pronouncing syllables that end in a consonant.",
+   "not_for": "Not for listing letters you cannot read, or timing a text read aloud.",
+   "tags": [
+    "batchim",
+    "final consonant",
+    "bottom consonant",
+    "drill",
+    "practice",
+    "pronunciation practice",
+    "syllable endings",
+    "quiz me"
+   ]
+  },
+  "letters_left": {
+   "does": "Lists the Korean letters that you cannot read yet.",
+   "when": "For when you wonder how much of the alphabet remains, or which letters to work on.",
+   "not_for": "Not for looking up one letter's sound, or general advice on what to study.",
+   "tags": [
+    "letters left",
+    "not yet known",
+    "can't read",
+    "remaining letters",
+    "alphabet progress",
+    "still to learn",
+    "missing letters",
+    "how many left"
+   ]
+  },
+  "read_aloud": {
+   "does": "Saves a Korean text you read aloud and your reading speed.",
+   "when": "For when you have just practiced reading out loud and want to track how fast you are getting.",
+   "not_for": "Not for songs sung at karaoke or handwriting practice.",
+   "tags": [
+    "read aloud",
+    "reading speed",
+    "read out loud",
+    "syllables per minute",
+    "how fast",
+    "reading practice",
+    "fluency",
+    "timed reading"
+   ]
+  },
+  "speech_level": {
+   "does": "Tells you which level of Korean politeness suits a person and situation.",
+   "when": "For when you are about to talk to someone and do not know whether to be casual, polite or formal.",
+   "not_for": "Not for putting a specific verb into a form.",
+   "tags": [
+    "politeness",
+    "how polite",
+    "formal or casual",
+    "honorifics",
+    "speech level",
+    "address someone",
+    "meeting someone",
+    "respectful",
+    "rude"
+   ]
+  },
+  "conjugate": {
+   "does": "Puts a Korean verb into a chosen tense and politeness level.",
+   "when": "For when you know a verb but not how to say it in the past, present or future, casually or formally.",
+   "not_for": "Not for advice on which politeness suits a person, or saved grammar notes.",
+   "tags": [
+    "conjugate",
+    "verb form",
+    "past tense",
+    "future tense",
+    "present tense",
+    "how to say",
+    "polite form",
+    "casual form",
+    "verb ending"
+   ]
+  },
+  "counting_word": {
+   "does": "Tells which Korean counting word goes with a kind of thing.",
+   "when": "For when you want to count objects, people or animals, or order some of something.",
+   "not_for": "Not for choosing between the two number systems for time, age or money.",
+   "tags": [
+    "counting word",
+    "counter",
+    "how to count",
+    "count objects",
+    "classifier",
+    "order food",
+    "how many",
+    "measure word"
+   ]
+  },
+  "which_numbers": {
+   "does": "Tells whether native or Sino-Korean numbers are used for a purpose.",
+   "when": "For when you must say a time, age, price, date or floor and are unsure which numbers to use.",
+   "not_for": "Not for the counting word that goes with a thing.",
+   "tags": [
+    "which numbers",
+    "hana or il",
+    "native numbers",
+    "Sino numbers",
+    "telling time",
+    "saying age",
+    "prices",
+    "dates",
+    "floors"
+   ]
+  },
+  "handwriting": {
+   "does": "Saves Korean syllables you wrote by hand and how neat they look.",
+   "when": "For when you have just practiced writing Hangul with a pen and want to keep track of neatness.",
+   "not_for": "Not for reading aloud practice or saving new letters.",
+   "tags": [
+    "handwriting",
+    "wrote by hand",
+    "writing practice",
+    "neatness",
+    "penmanship",
+    "wrote syllables",
+    "copied letters",
+    "how neat"
+   ]
+  },
+  "my_mistake": {
+   "does": "Saves a Korean mistake you made together with the correct form.",
+   "when": "For when you were corrected, or noticed you said or wrote something wrong and learned the right way.",
+   "not_for": "Not for fixing a typo in a saved entry, or listing repeated mistakes.",
+   "tags": [
+    "my mistake",
+    "got corrected",
+    "said it wrong",
+    "should have been",
+    "correction",
+    "wrong and right",
+    "error",
+    "slip up"
+   ]
+  },
+  "same_mistakes": {
+   "does": "Lists the Korean mistakes you have made more than once.",
+   "when": "For when you want to know your recurring errors, or what you keep getting wrong.",
+   "not_for": "Not for logging a new mistake.",
+   "tags": [
+    "repeated mistakes",
+    "same mistakes",
+    "keep getting wrong",
+    "recurring errors",
+    "common errors",
+    "bad habits",
+    "again and again",
+    "review errors"
+   ]
+  },
+  "level_up": {
+   "does": "Saves your new Korean level.",
+   "when": "For when you have passed a stage, feel you have moved up, or want to set your current level.",
+   "not_for": "Not for changing the level of a single word or grammar point.",
+   "tags": [
+    "level up",
+    "my level",
+    "moved up",
+    "reached level",
+    "passed stage",
+    "promote me",
+    "set level",
+    "progress",
+    "advanced"
+   ]
+  },
+  "drama_line": {
+   "does": "Saves a sentence from a Korean series that you understood by ear.",
+   "when": "For when you catch and understand a line while watching a show and want to remember the moment.",
+   "not_for": "Not for how much of a whole episode you followed.",
+   "tags": [
+    "drama line",
+    "k-drama",
+    "understood a line",
+    "heard on show",
+    "series quote",
+    "caught a sentence",
+    "by ear",
+    "episode"
+   ]
+  },
+  "subtitles_off": {
+   "does": "Saves how much of an episode you understood without subtitles.",
+   "when": "For when you have just watched a Korean show with subtitles off and want to track your listening.",
+   "not_for": "Not for saving one particular sentence you understood.",
+   "tags": [
+    "subtitles off",
+    "without subtitles",
+    "listening practice",
+    "how much understood",
+    "watched episode",
+    "comprehension",
+    "percent",
+    "followed the show"
+   ]
+  },
+  "konglish": {
+   "does": "Saves a Korean word that looks English but means something else.",
+   "when": "For when you meet a borrowed English word in Korean whose meaning surprised or fooled you.",
+   "not_for": "Not for ordinary vocabulary or your own speaking mistakes.",
+   "tags": [
+    "konglish",
+    "loanword",
+    "English looking",
+    "sounds English",
+    "false friend",
+    "means something else",
+    "borrowed word",
+    "tricked me"
+   ]
+  },
+  "karaoke": {
+   "does": "Saves a Korean song you sang and how much of the lyrics you read in time.",
+   "when": "For when you have just sung in Korean at karaoke or along to a song.",
+   "not_for": "Not for timing the reading of a spoken text.",
+   "tags": [
+    "karaoke",
+    "sang a song",
+    "Korean song",
+    "lyrics",
+    "singing",
+    "noraebang",
+    "kept up",
+    "read in time"
+   ]
+  }
+ }
+}

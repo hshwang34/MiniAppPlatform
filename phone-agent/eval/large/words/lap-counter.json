@@ -1,0 +1,24 @@
+{
+  "about": "For swimmers: lengths, distances, races, gear and how the pools are",
+  "types": {
+    "swim": {"alsoCalled": ["swimming", "laps", "lengths in the pool"], "asks": {"find": ["when did I last go swimming", "how many lengths did I do on Monday", "show my breaststroke swims"], "add": ["I swam 40 lengths", "did 30 minutes of freestyle", "swam 20 lengths at the outdoor pool today"], "change": ["it was 44 lengths", "that was backstroke", "the swim took 35 minutes"], "delete": ["delete the last swim", "remove yesterday's lengths", "I saved that swim twice"]}},
+    "pool": {"alsoCalled": ["swimming pool", "lido", "baths"], "asks": {"find": ["how long is a lane at the city pool", "which pools are outdoors", "show the pools I know"], "add": ["new pool, 25 metres with six lanes", "save the lido, it's 50 metres", "add the hotel pool"], "change": ["that pool has eight lanes", "the lanes are 33 metres long", "it's an indoor pool"], "delete": ["the pool closed for good", "remove the hotel pool", "delete those baths"]}},
+    "workout": {"alsoCalled": ["training", "warm-up", "cool-down", "swim practice"], "asks": {"find": ["how long were my workouts last week", "when did I last warm up properly", "show my training in the water"], "add": ["did a ten minute warm-up", "45 minutes main part in the water", "cool-down for five minutes today"], "change": ["the warm-up was 15 minutes", "that session was on dry land", "it was a cool-down, not the main part"], "delete": ["remove that workout", "delete today's warm-up", "the session didn't happen"]}},
+    "race": {"alsoCalled": ["competition", "swim meet", "open water race"], "asks": {"find": ["how did I do at the last race", "when is my next competition", "show my times over 1000 metres"], "add": ["I swam a race today, came fourth", "signed up for the lake race on Sunday", "1500 metres in 26 minutes at the meet"], "change": ["I came third, not fourth", "the race is a week later", "correct my time at the competition"], "delete": ["the race was cancelled", "remove that competition", "delete the lake race"]}},
+    "gear": {"alsoCalled": ["goggles", "swimsuit", "swim cap", "fins"], "asks": {"find": ["which goggles are still good", "how old is my swimsuit", "what gear have I lost"], "add": ["bought new goggles", "add my fins", "new swimsuit since today"], "change": ["my goggles leak", "the cap is worn out", "I lost my nose clip"], "delete": ["threw the old goggles away", "remove that swimsuit", "delete the fins"]}}
+  },
+  "tools": {
+    "one_more": ["one more length", "count another lap", "plus one, breaststroke"],
+    "dive_in": ["I'm getting in the water", "start counting my swim", "new swim at the city pool now"],
+    "out": ["I'm out of the pool", "finished swimming, 40 minutes", "end this swim"],
+    "distance": ["how many metres did I swim this month", "total distance since January", "how far did I swim last week"],
+    "pace": ["I did 1000 metres in 22 minutes, what's my pace", "how fast am I per hundred", "time per 100 m for 800 in 18 minutes"],
+    "channel": ["would I be across the channel by now", "how far across the sea have I got", "compare my laps with the distance to an island"],
+    "breath_every": ["I breathe every three strokes", "breathing on both sides, every five", "change my breathing to the left every two strokes"],
+    "cold_water": ["I jumped in the lake at eight degrees", "two minutes in an ice tub", "cold dip in the sea, I was shivering"],
+    "lane_trouble": ["someone in my lane was far too slow", "I got kicked today", "people chatting at the wall again"],
+    "crowd": ["the pool was packed, eight in my lane", "only two people swimming", "how busy it was: five per lane"],
+    "flip_turns": ["seven of ten turns worked", "most of my flip turns failed", "practised tumble turns, 12 out of 20"],
+    "pool_card": ["five visits left on my card", "bought a new ten-visit pass", "one entry less on the swim card"]
+  }
+}

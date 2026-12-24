@@ -1,0 +1,140 @@
+{
+ "about": {
+  "plain": "Your gym sets, exercises, training sessions, personal bests, training plans and body weight.",
+  "when": "Use it when you lift weights, load a barbell, plan a training day, feel sore, or wait for a gym machine."
+ },
+ "types": {
+  "set": {
+   "holds": "One set: the exercise, the day, the kilos, the repetitions and how hard it felt.",
+   "alsoCalled": ["set", "working set", "reps", "lift", "round of reps", "heavy set"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my squat sets from Monday"},{"form":"casual","text":"I can't remember how many reps I got on bench yesterday"},{"form":"question","text":"which of my sets this week felt hardest?"},{"form":"indirect","text":"what numbers did I actually put up on deadlift in November?"},{"form":"short","text":"yesterday's rows?"},{"form":"direct","text":"look up every set of curls I logged"},{"form":"casual","text":"I keep wondering whether I ever did ten reps at 60 on press"},{"form":"indirect","text":"how much iron did I move for legs on Friday, round by round?"}],
+    "add": [{"form":"direct","text":"add a set of squats, 80 kilos for 5"},{"form":"casual","text":"just did eight reps of bench at 60, it was tough"},{"form":"question","text":"can you log twelve curls with 14 kilos?"},{"form":"indirect","text":"managed to pull 120 off the floor three times just now"},{"form":"short","text":"same again, six reps"},{"form":"direct","text":"record an overhead press set of 10 at 35 kilos"},{"form":"casual","text":"finished the leg press, 150 for fifteen, hardness nine"},{"form":"indirect","text":"that last round on the lat pulldown went 55 by 8"}],
+    "change": [{"form":"direct","text":"change my last squat set to 85 kilos"},{"form":"casual","text":"I said eight reps but I only got seven"},{"form":"question","text":"can you rate that bench set as a 9 for hardness?"},{"form":"indirect","text":"I read the dumbbells wrong, they were 16s not 14s"},{"form":"short","text":"make it five"},{"form":"direct","text":"correct yesterday's deadlift weight to 110"},{"form":"casual","text":"that round of rows was on Tuesday, not today"},{"form":"indirect","text":"the plates on that last one added up to 62.5, fix it"}],
+    "delete": [{"form":"direct","text":"delete my last set"},{"form":"casual","text":"I logged that bench round twice"},{"form":"question","text":"can you remove the curls set from this morning?"},{"form":"indirect","text":"I never actually got that 140 pull off the ground"},{"form":"short","text":"scrap that one"},{"form":"direct","text":"erase Friday's set of leg press"},{"form":"casual","text":"my mate typed in some silly squat numbers as a joke"},{"form":"indirect","text":"those reps were someone else's, take them out"}]
+   }
+  },
+  "exercise": {
+   "holds": "One exercise: its name, the muscle it works, whether it uses a machine and what to remember.",
+   "alsoCalled": ["exercise", "movement", "squat", "bench press", "deadlift", "curl", "machine exercise"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my back exercises"},{"form":"casual","text":"I can't remember the seat height note for the leg press"},{"form":"question","text":"which movements do I have for shoulders?"},{"form":"indirect","text":"what can I do for my chest without using a machine?"},{"form":"short","text":"hack squat notes?"},{"form":"direct","text":"look up what I wrote to remember on cable rows"},{"form":"casual","text":"I keep wondering what muscle that face pull thing is filed under"},{"form":"indirect","text":"what's in my list that works the abs?"}],
+    "add": [{"form":"direct","text":"add Romanian deadlift as a legs exercise"},{"form":"casual","text":"I tried a new chest press machine today, seat on four"},{"form":"question","text":"can you save hammer curls under arms?"},{"form":"indirect","text":"a trainer showed me a new move for my core called dead bug"},{"form":"short","text":"new one: face pulls"},{"form":"direct","text":"create a movement called lat pulldown, back, on a machine"},{"form":"casual","text":"started doing lateral raises for shoulders, remember to keep thumbs down"},{"form":"indirect","text":"put hip thrusts into my library of things to train with"}],
+    "change": [{"form":"direct","text":"change the leg press note to seat position five"},{"form":"casual","text":"I filed dips under chest but they belong in arms"},{"form":"question","text":"can you mark cable rows as a machine movement?"},{"form":"indirect","text":"next time on the chest press I want to be reminded to narrow the grip"},{"form":"short","text":"rename that movement"},{"form":"direct","text":"update the hip thrust entry to say pad the bar"},{"form":"casual","text":"goblet squats don't use a machine, I ticked it wrong"},{"form":"indirect","text":"my reminder for pulldowns is out of date, say lean back less"}],
+    "delete": [{"form":"direct","text":"delete the upright row exercise"},{"form":"casual","text":"behind the neck press hurts so I'm dropping it for good"},{"form":"question","text":"can you remove the smith machine squat?"},{"form":"indirect","text":"my new gym doesn't have a pec deck, so clear it from the library"},{"form":"short","text":"drop sit ups"},{"form":"direct","text":"erase the duplicate bench press entry"},{"form":"casual","text":"I'm never doing burpees again, get them out of my list"},{"form":"indirect","text":"that dead bug thing can go, I don't train it"}]
+   }
+  },
+  "session": {
+   "holds": "One training session: the day, how many minutes, which part it was and which gym.",
+   "alsoCalled": ["session", "workout", "gym visit", "training", "warm-up", "cool-down"],
+   "asks": {
+    "find": [{"form":"direct","text":"show my training sessions this month"},{"form":"casual","text":"I can't remember how long I was at the gym on Sunday"},{"form":"question","text":"how many times did I work out last week?"},{"form":"indirect","text":"have I been turning up regularly lately?"},{"form":"short","text":"last gym visit?"},{"form":"direct","text":"look up every workout at Iron House"},{"form":"casual","text":"I keep wondering whether I bothered to cool down on Thursday"},{"form":"indirect","text":"when was I last at the university weights room, time wise?"}],
+    "add": [{"form":"direct","text":"add a 60 minute session at Iron House"},{"form":"casual","text":"I just spent ten minutes warming up on the bike"},{"form":"question","text":"can you log tonight's workout, 45 minutes?"},{"form":"indirect","text":"got home from an hour and a quarter of pumping iron at FitClub"},{"form":"short","text":"gym, 50 minutes"},{"form":"direct","text":"record a cool-down of eight minutes today"},{"form":"casual","text":"squeezed in half an hour of training before breakfast"},{"form":"indirect","text":"the main part of my visit ran forty minutes on Wednesday"}],
+    "change": [{"form":"direct","text":"change today's session to 75 minutes"},{"form":"casual","text":"I put the wrong gym, I was at FitClub"},{"form":"question","text":"can you move that workout to yesterday?"},{"form":"indirect","text":"I left earlier than I told you, call it 40 minutes"},{"form":"short","text":"actually a warm-up"},{"form":"direct","text":"update Monday's gym visit to say cool-down"},{"form":"casual","text":"that training was mostly the main part, not warming up"},{"form":"indirect","text":"the time on my last visit is off by a quarter hour, add it"}],
+    "delete": [{"form":"direct","text":"delete today's training session"},{"form":"casual","text":"I saved the same gym visit twice"},{"form":"question","text":"can you remove Friday's workout?"},{"form":"indirect","text":"I drove there and turned straight round, so nothing should count"},{"form":"short","text":"scrap that session"},{"form":"direct","text":"erase the FitClub visit from last Tuesday"},{"form":"casual","text":"that hour was me chatting at reception, not training"},{"form":"indirect","text":"take out the cool-down I never did"}]
+   }
+  }
+ },
+ "tools": {
+  "plates": {
+   "plain": "Works out which plates to put on each side of the bar.",
+   "full": "Works out which plates to put on each side of the bar. Use when you want a total weight on the barbell. Not for working out the lighter sets before a heavy one.",
+   "asks": [{"form":"direct","text":"which plates for 100 kilos on a 20 kilo bar?"},{"form":"casual","text":"I'm stood at the barbell trying to make 72.5 and my maths is gone"},{"form":"question","text":"what goes on each side for 85?"},{"form":"indirect","text":"the bar weighs 15 and I want it to total 60, what do I slide on?"},{"form":"short","text":"load 140 kilos"},{"form":"direct","text":"work out the discs per end for 117.5"},{"form":"casual","text":"I wonder how to split 90 across both sleeves"},{"form":"indirect","text":"help me make the barbell come to 125 altogether"}]
+  },
+  "last_time": {
+   "plain": "Shows what you did the previous time you trained an exercise.",
+   "full": "Shows what you did the previous time you trained an exercise. Use when you wonder what weight and reps you used last. Not for your all-time best on it.",
+   "asks": [{"form":"direct","text":"show what I did last time on bench"},{"form":"casual","text":"I can't remember what I squatted the other day"},{"form":"question","text":"what weight did I use for rows previously?"},{"form":"indirect","text":"I'm at the cable station with no idea where I left off"},{"form":"short","text":"previous deadlift numbers?"},{"form":"direct","text":"remind me of my most recent overhead press"},{"form":"casual","text":"sat on the leg press wondering how much I had on before"},{"form":"indirect","text":"how did curls go when I did them most recently?"}]
+  },
+  "one_rep": {
+   "plain": "Estimates the most you could lift once, from a set with more reps.",
+   "full": "Estimates the most you could lift once, from a set with more reps. Use when you wonder about your max without testing it. Not for showing the best you have actually recorded.",
+   "asks": [{"form":"direct","text":"estimate my max from 80 kilos for 6"},{"form":"casual","text":"I did 100 for five and wonder what I could single"},{"form":"question","text":"what's my one rep max if I got 8 at 60?"},{"form":"indirect","text":"how heavy could I go just once, going by ten reps of 50?"},{"form":"short","text":"max from 90x3?"},{"form":"direct","text":"calculate my theoretical top single from 120 for 4"},{"form":"casual","text":"curious what 70 by twelve says about my strength for a single go"},{"form":"indirect","text":"without risking a maximal attempt, what would 140 for two predict?"}]
+  },
+  "next_weight": {
+   "plain": "Suggests how many kilos to try next time on an exercise.",
+   "full": "Suggests how many kilos to try next time on an exercise. Use when you wonder whether to go heavier. Not for showing what you lifted last time.",
+   "asks": [{"form":"direct","text":"suggest my next squat weight"},{"form":"casual","text":"bench felt easy and I wonder whether to go up"},{"form":"question","text":"how many kilos should I try on deadlift next?"},{"form":"indirect","text":"what's a sensible step up for me on overhead press?"},{"form":"short","text":"rows, what next?"},{"form":"direct","text":"recommend the load for my coming leg press"},{"form":"casual","text":"not sure if I'm ready to move past 14 kilos on curls"},{"form":"indirect","text":"tell me what to aim for on hip thrusts the next time round"}]
+  },
+  "best": {
+   "plain": "Shows your personal best on an exercise.",
+   "full": "Shows your personal best on an exercise. Use when you wonder what your record lift is. Not for estimating a max from a set with more reps.",
+   "asks": [{"form":"direct","text":"show my bench press personal best"},{"form":"casual","text":"I can't remember the most I've ever squatted"},{"form":"question","text":"what's my PB on deadlift?"},{"form":"indirect","text":"a friend claims 110 on press, have I ever beaten that?"},{"form":"short","text":"squat record?"},{"form":"direct","text":"look up the heaviest I've rowed"},{"form":"casual","text":"I wonder what my all time top is on leg press"},{"form":"indirect","text":"what number do I need to beat on hip thrusts to make history?"}]
+  },
+  "easy_week": {
+   "plain": "Lowers all planned weights for one week so you can recover.",
+   "full": "Lowers all planned weights for one week so you can recover. Use when you are worn out and need a lighter stretch. Not for noting how sore one muscle is.",
+   "asks": [{"form":"direct","text":"make next week a deload at 70 percent"},{"form":"casual","text":"I'm completely fried and need to back off for a few days"},{"form":"question","text":"can you drop all my planned weights by 20 percent from Monday?"},{"form":"indirect","text":"my whole body is asking for a breather, go gentle on the loads this week"},{"form":"short","text":"deload please"},{"form":"direct","text":"schedule a lighter week starting the 5th"},{"form":"casual","text":"slept badly for days and everything on the bar feels twice as heavy"},{"form":"indirect","text":"let me recover for seven days without skipping the gym"}]
+  },
+  "machine_taken": {
+   "plain": "Suggests another exercise for the same muscle when the machine is in use.",
+   "full": "Suggests another exercise for the same muscle when the machine is in use. Use when somebody else is on your equipment. Not for listing muscles you have neglected.",
+   "asks": [{"form":"direct","text":"give me a swap for leg press, it's taken"},{"form":"casual","text":"some guy has been camping on the cable row for ages"},{"form":"question","text":"what can I do instead of the chest press right now?"},{"form":"indirect","text":"there's a queue for the pulldown and I don't want to stand around"},{"form":"short","text":"machine's busy, alternative?"},{"form":"direct","text":"suggest a replacement for the leg curl while it's occupied"},{"form":"casual","text":"someone's doing about twenty sets on the hack squat"},{"form":"indirect","text":"the pec deck isn't free, how else can I hit the same spot?"}]
+  },
+  "skipped_part": {
+   "plain": "Lists the muscles you have gone longest without training.",
+   "full": "Lists the muscles you have gone longest without training. Use when you wonder what you have been neglecting. Not for showing the exercises planned for today.",
+   "asks": [{"form":"direct","text":"list my neglected muscles"},{"form":"casual","text":"I wonder if I've been skipping leg day"},{"form":"question","text":"which body part haven't I trained in ages?"},{"form":"indirect","text":"I suspect I'm lopsided, what have I been ignoring?"},{"form":"short","text":"what's overdue?"},{"form":"direct","text":"tell me the muscle groups I've left longest"},{"form":"casual","text":"feels like forever since I did anything for my back"},{"form":"indirect","text":"where am I falling behind across my body?"}]
+  },
+  "form": {
+   "plain": "Saves a technique note on an exercise.",
+   "full": "Saves a technique note on an exercise. Use when you notice something about how you should perform a lift. Not for saving who helped you with reps.",
+   "asks": [{"form":"direct","text":"save a form note on squats, knees out"},{"form":"casual","text":"my elbows kept flaring on bench today"},{"form":"question","text":"can you note that I should brace harder on deadlifts?"},{"form":"indirect","text":"the trainer said my back rounds when I row, don't let me forget"},{"form":"short","text":"curls: no swinging"},{"form":"direct","text":"add a technique tip for overhead press, squeeze glutes"},{"form":"casual","text":"noticed my heels lift at the bottom of goblet squats"},{"form":"indirect","text":"I was doing pulldowns all wrong, pulling with my hands instead of elbows"}]
+  },
+  "spotter": {
+   "plain": "Saves who stood by and helped you with your last reps.",
+   "full": "Saves who stood by and helped you with your last reps. Use when someone spotted you. Not for saving a note about your technique.",
+   "asks": [{"form":"direct","text":"save that Jordan spotted me on bench for 2 reps"},{"form":"casual","text":"Lena had to help me get the last one up"},{"form":"question","text":"can you note Marcus as my spotter on squats?"},{"form":"indirect","text":"I'd have been pinned under the bar if a stranger hadn't stepped in"},{"form":"short","text":"Sam assisted, three"},{"form":"direct","text":"record help from Priya on the incline press"},{"form":"casual","text":"the big guy from reception lifted a bit for me at the end"},{"form":"indirect","text":"I owe Tom for two of those reps on shoulder press"}]
+  },
+  "record_song": {
+   "plain": "Saves the song that was playing while you broke a record.",
+   "full": "Saves the song that was playing while you broke a record. Use when a track carried you to a new best. Not for looking up what your best is.",
+   "asks": [{"form":"direct","text":"save Thunderstruck as my deadlift record song"},{"form":"casual","text":"Eye of the Tiger was on when I hit that new squat"},{"form":"question","text":"can you remember which track was blasting, it was Levels?"},{"form":"indirect","text":"that tune in my ears got me to a new bench high, Till I Collapse"},{"form":"short","text":"PB anthem: Titanium"},{"form":"direct","text":"attach the song Stronger to my press record"},{"form":"casual","text":"some Queen number came on and I smashed my hip thrust best"},{"form":"indirect","text":"I want to know later what I was listening to, Numb, during that lift"}]
+  },
+  "bar_hang": {
+   "plain": "Saves how many seconds you could hang from a bar.",
+   "full": "Saves how many seconds you could hang from a bar. Use when you timed a dead hang, with two hands or one. Not for saving a heavy object you lifted.",
+   "asks": [{"form":"direct","text":"save a 60 second dead hang"},{"form":"casual","text":"I just dangled off the pull-up rail for 45 seconds"},{"form":"question","text":"can you log 12 seconds one handed?"},{"form":"indirect","text":"my grip gave out after a minute and a half up there"},{"form":"short","text":"hung 50 seconds"},{"form":"direct","text":"record my grip hold of 75 seconds on the bar"},{"form":"casual","text":"managed to stay up by my left arm for eight seconds"},{"form":"indirect","text":"feet off the ground, holding on for dear life, 38 on the clock"}]
+  },
+  "odd_weight": {
+   "plain": "Saves something heavy you lifted that is not a gym weight.",
+   "full": "Saves something heavy you lifted that is not a gym weight. Use when you picked up an animal, person or object. Not for adding a normal set with barbells or dumbbells.",
+   "asks": [{"form":"direct","text":"save that I lifted a 40 kilo goat"},{"form":"casual","text":"I picked my friend up and carried him, about 75 kilos"},{"form":"question","text":"can you note the bag of cement, 25 kilos?"},{"form":"indirect","text":"the neighbour's huge dog ended up in my arms, roughly 50 kg"},{"form":"short","text":"lifted a fridge"},{"form":"direct","text":"log an unusual lift: a tree stump, 60 kilos"},{"form":"casual","text":"hoisted my grandad's old anvil off the ground today"},{"form":"indirect","text":"helped a calf over the fence and it weighed a ton, say 45"}]
+  },
+  "plan_day": {
+   "plain": "Puts exercises in order for one kind of training day and names it.",
+   "full": "Puts exercises in order for one kind of training day and names it. Use when you are designing a routine. Not for showing what is planned for today.",
+   "asks": [{"form":"direct","text":"make a push day with bench, overhead press and dips"},{"form":"casual","text":"I've decided leg day goes squats first, then lunges and curls"},{"form":"question","text":"can you set up a pull day with rows and pulldowns?"},{"form":"indirect","text":"I want a fixed running order for when I do upper body"},{"form":"short","text":"new routine: Legs"},{"form":"direct","text":"build a full body template of deadlift, press and chin-ups"},{"form":"casual","text":"my trainer gave me an order for back day and I want it kept"},{"form":"indirect","text":"arrange curls before tricep work whenever it's arms"}]
+  },
+  "todays_plan": {
+   "plain": "Shows which exercises are planned for today.",
+   "full": "Shows which exercises are planned for today. Use when you wonder what you are meant to train now. Not for creating or reordering a training day.",
+   "asks": [{"form":"direct","text":"show today's plan"},{"form":"casual","text":"I just walked into the gym and have no clue what I'm doing"},{"form":"question","text":"what am I supposed to train today?"},{"form":"indirect","text":"is it legs or chest this afternoon?"},{"form":"short","text":"what's first?"},{"form":"direct","text":"tell me the exercises scheduled for this session"},{"form":"casual","text":"I wonder what's on the agenda before I change"},{"form":"indirect","text":"give me the running order for right now"}]
+  },
+  "sore": {
+   "plain": "Saves how sore a muscle is, from 1 to 5.",
+   "full": "Saves how sore a muscle is, from 1 to 5. Use when something aches after training. Not for lowering the planned weights for a week.",
+   "asks": [{"form":"direct","text":"log my legs as sore, level 4"},{"form":"casual","text":"I can barely lift my arms after yesterday"},{"form":"question","text":"can you note my chest soreness as a 2?"},{"form":"indirect","text":"sitting down on the toilet is agony today"},{"form":"short","text":"back aches, three"},{"form":"direct","text":"rate my shoulder stiffness five out of five"},{"form":"casual","text":"laughing hurts my abs after all those planks"},{"form":"indirect","text":"my thighs are screaming on every stair"}]
+  },
+  "weigh_in": {
+   "plain": "Saves your own body weight for a day.",
+   "full": "Saves your own body weight for a day. Use when you have stepped on the scales. Not for saving a weight you lifted.",
+   "asks": [{"form":"direct","text":"save my weight as 78 kilos"},{"form":"casual","text":"I stepped on the scales this morning and got 64.3"},{"form":"question","text":"can you log that I weighed 82 yesterday?"},{"form":"indirect","text":"the bathroom scale says I've crept up to 91"},{"form":"short","text":"weigh-in, 70.5"},{"form":"direct","text":"record my body mass at 85.2 for today"},{"form":"casual","text":"finally dropped to 76 after all that cardio"},{"form":"indirect","text":"there's less of me now, 68 on the dot"}]
+  },
+  "lead_up": {
+   "plain": "Works out the lighter warm-up sets to do before one heavy set.",
+   "full": "Works out the lighter warm-up sets to do before one heavy set. Use when you are building up to a big weight. Not for which plates go on the bar.",
+   "asks": [{"form":"direct","text":"work out three lighter sets before 120 kilos"},{"form":"casual","text":"I'm going for 100 on squat and don't want to jump straight in"},{"form":"question","text":"how should I ramp up to 140?"},{"form":"indirect","text":"what steps get me safely to a 90 kilo bench?"},{"form":"short","text":"warm-ups for 160?"},{"form":"direct","text":"plan four build-up rounds to a heavy 110"},{"form":"casual","text":"big deadlift coming and my body is still cold"},{"form":"indirect","text":"give me the ladder leading to my top weight of 80"}]
+  },
+  "gym_busy": {
+   "plain": "Saves how crowded the gym was at a certain hour.",
+   "full": "Saves how crowded the gym was at a certain hour. Use when you want to remember whether it was empty, okay or packed. Not for swapping an exercise because a machine is taken.",
+   "asks": [{"form":"direct","text":"save that Iron House was packed at 6 pm"},{"form":"casual","text":"I had the whole place to myself at seven this morning"},{"form":"question","text":"can you note that FitClub was okay at noon?"},{"form":"indirect","text":"you couldn't move for people at five o'clock tonight"},{"form":"short","text":"empty at nine"},{"form":"direct","text":"record the crowd level as packed, hour 18"},{"form":"casual","text":"lunchtime at the weights room was surprisingly quiet"},{"form":"indirect","text":"every rack and bench had someone on it around eight"}]
+  },
+  "tonnes": {
+   "plain": "Adds up everything you lifted in one week.",
+   "full": "Adds up everything you lifted in one week. Use when you wonder about your total training volume. Not for your best single lift on an exercise.",
+   "asks": [{"form":"direct","text":"total up what I lifted this week"},{"form":"casual","text":"I wonder how many tonnes I shifted last week"},{"form":"question","text":"what was my volume for the week of the 7th?"},{"form":"indirect","text":"if you stacked everything I moved over seven days, how heavy is it?"},{"form":"short","text":"weekly tonnage?"},{"form":"direct","text":"sum all the kilos from last week's training"},{"form":"casual","text":"feels like I moved a truck since Monday, did I"},{"form":"indirect","text":"was this a bigger or smaller week in sheer load, give me the figure"}]
+  }
+ }
+}

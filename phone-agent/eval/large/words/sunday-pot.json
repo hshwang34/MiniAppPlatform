@@ -1,0 +1,27 @@
+{
+  "about": "For batch cooking: big pots, freezer boxes, the meal plan and the shopping list",
+  "types": {
+    "pot": {"alsoCalled": ["batch cooking", "large pot", "meal prep", "big cook"], "asks": {"find": ["what did I cook in bulk last month", "how many portions did the goulash make", "which batch cost the most"], "add": ["made a huge pot of chili today, 12 portions", "I batch cooked bolognese", "save Sunday's soup, ten servings"], "change": ["that pot gave nine portions", "the stew cost 14 euros", "add a note to the last batch"], "delete": ["remove that batch", "delete the chili I saved twice", "that big pot never happened"]}},
+    "portion": {"alsoCalled": ["freezer box", "frozen meal", "frozen dish"], "asks": {"find": ["what frozen meals have I got", "how do I reheat the frozen curry", "how many boxes of soup are frozen"], "add": ["six portions of bolognese into the freezer", "I froze the stew today in blue boxes", "save four frozen lasagnes"], "change": ["the frozen soup needs ten minutes in the pot", "there are three boxes of curry, not four", "fix the freezing date"], "delete": ["remove the frozen dumplings", "those boxes were thrown away", "delete that freezer entry"]}},
+    "shopping": {"alsoCalled": ["shopping list", "groceries", "things to buy"], "asks": {"find": ["what's on the shopping list", "do we still need onions", "what do I have to get in the dairy aisle"], "add": ["put tomatoes on the list", "we're out of rice", "I need two kilos of carrots for the soup"], "change": ["make it three cans of beans", "onions are in the vegetable aisle", "change the amount of mince"], "delete": ["take the cream off the list", "we have enough rice after all", "remove that from the groceries"]}},
+    "meal": {"alsoCalled": ["meal plan", "dinner plan", "menu for the week"], "asks": {"find": ["what's for dinner on Wednesday", "show this week's meals", "when are we having curry"], "add": ["tacos on Friday", "plan chili for six people tomorrow", "soup for dinner on Monday"], "change": ["move the pasta to Thursday", "we'll be eight on Saturday", "have pizza instead of fish on Friday"], "delete": ["no dinner at home on Tuesday, remove it", "cancel Friday's meal", "scrap the plan for tonight"]}}
+  },
+  "tools": {
+    "cooking_day": ["I'm cooking three dishes on Sunday, in which order", "plan my batch cooking with two burners", "organise the steps for soup, stew and rice"],
+    "take_out": ["what do I need to defrost tonight", "anything to take out of the freezer for tomorrow", "which boxes go in the fridge now"],
+    "ate_box": ["we ate two boxes of chili from the freezer", "one frozen lasagne less", "had the frozen soup for lunch"],
+    "fits_pot": ["do 20 portions fit in my ten litre pot", "is a five litre pot big enough for 12", "will it all fit in the pot"],
+    "scale_up": ["the goulash for 15 people", "how much do I need for 30 portions of the soup", "amounts for a bigger bolognese"],
+    "cost_each": ["what does one portion of the chili cost", "price per serving of the stew", "is the curry cheap per plate"],
+    "got_it": ["milk is in the trolley", "I've got the onions", "tick off the rice"],
+    "clear_bought": ["clean up the shopping list", "remove what I've already bought", "delete all ticked things"],
+    "walk_order": ["sort my groceries by aisle", "what's the best way round the supermarket", "put the list in shop order"],
+    "box_label": ["write a label for the frozen curry", "what do I put on the sticker", "label with reheating for the soup boxes"],
+    "give_box": ["I gave two boxes of stew to my neighbour", "took soup to a sick friend", "the new parents got four portions"],
+    "soup_swap": ["came home from the soup swap with pumpkin and lentil", "swapped my minestrone for a pea soup", "save what I got at the swap evening"],
+    "freezer_burn": ["the peas are full of ice", "that frozen fish has freezer burn", "the stew is icy but still edible"],
+    "power_cut": ["the power was out for ten hours, what about the freezer", "freezer was off overnight, what must I cook", "is the frozen food still safe after the outage"],
+    "same_week": ["repeat last week's meals", "copy this menu to next week", "same dinners again next week"],
+    "empty_days": ["which days have no dinner yet", "where are the holes in the meal plan", "what's still unplanned this week"]
+  }
+}

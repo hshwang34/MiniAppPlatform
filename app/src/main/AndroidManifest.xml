@@ -2,7 +2,10 @@
 <!-- INTERNET is left out on purpose: without it no mini-app can open a network connection. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Lets the approval screen hide windows that other apps draw on top. -->
+    <!-- Only for the notice about what the assistant saved, with Undo. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Lets the install screen hide windows that other apps draw on top. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
     <!-- Only the companion app, signed with the same key, gets this. CallerCheck tests the caller again. -->
@@ -54,15 +57,10 @@
             android:exported="true"
             android:permission="${applicationId}.permission.USE_ASSISTANT_DOOR" />
 
-        <!-- A task of its own, so that it opens over any app and leaves nothing in the list of recent apps. -->
-        <activity
-            android:name=".assistant.ApprovalActivity"
-            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:launchMode="singleInstance"
-            android:taskAffinity=""
-            android:theme="@style/Theme.Platform.Approval" />
+        <!-- Undo on the notice about a change. -->
+        <receiver
+            android:name=".assistant.UndoReceiver"
+            android:exported="false" />
 
         <service
             android:name=".install.StudioDoorService"
@@ -75,6 +73,6 @@
             android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
             android:exported="true"
             android:permission="${applicationId}.permission.USE_STUDIO_DOOR"
-            android:theme="@style/Theme.Platform.Approval" />
+            android:theme="@style/Theme.Platform.Question" />
     </application>
 </manifest>

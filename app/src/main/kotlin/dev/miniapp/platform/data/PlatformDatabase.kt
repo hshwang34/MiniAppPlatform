@@ -1,6 +1,7 @@
 package dev.miniapp.platform.data
 
 import androidx.room3.AutoMigration
+import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Entity
@@ -10,6 +11,9 @@ import androidx.room3.Insert
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.migration.AutoMigrationSpec
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.execSQL
 import androidx.room3.Upsert
 
 @Entity(tableName = "apps", indices = [Index("packageId", unique = true)])
@@ -29,7 +33,13 @@ data class AppRow(
     tableName = "access",
     foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
 )
-data class AccessRow(@PrimaryKey val appId: String, val assistantRead: Boolean, val assistantChange: Boolean)
+data class AccessRow(
+    @PrimaryKey val appId: String,
+    val assistantRead: Boolean,
+    val assistantChange: Boolean,
+    /** Since version 4. The upgrade turned changes off here, and the person has not decided since. */
+    @ColumnInfo(defaultValue = "0") val askAgain: Boolean = false,
+)
 
 @Entity(
     tableName = "tiles",
@@ -57,7 +67,7 @@ data class RecordRow(
 @Entity(
     tableName = "receipts",
     foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
-    indices = [Index("changeId", unique = true), Index("appId", "sizeBytes")],
+    indices = [Index("changeId", unique = true), Index("appId", "sizeBytes"), Index("requestId", "savedAt")],
 )
 data class ReceiptRow(
     /** Order of saving, which clock changes can't disturb. */
@@ -74,6 +84,12 @@ data class ReceiptRow(
     val savedAt: Long,
     val undoneAt: Long?,
     val sizeBytes: Int,
+    /** Since version 4. Null for changes that no request to the assistant saved by itself. */
+    val requestId: String? = null,
+    /** Since version 4. */
+    @ColumnInfo(defaultValue = "0") val incomplete: Boolean = false,
+    /** Since version 4. Null if it was undone in the platform itself, or not at all. */
+    val undoneBy: String? = null,
 )
 
 /** A [ReceiptRow] without the saved contents. */
@@ -87,6 +103,7 @@ data class ReceiptSummaryRow(
     val labels: String,
     val savedAt: Long,
     val undoneAt: Long?,
+    val requestId: String?,
 )
 
 data class UsageRow(val count: Int, val bytes: Long)
@@ -108,6 +125,9 @@ interface PlatformDao {
 
     @Query("SELECT * FROM access WHERE appId = :appId")
     suspend fun access(appId: String): AccessRow?
+
+    @Query("SELECT appId FROM access WHERE askAgain ORDER BY appId")
+    suspend fun changesTurnedOff(): List<String>
 
     @Upsert
     suspend fun putAccess(access: AccessRow)
@@ -151,29 +171,73 @@ interface PlatformDao {
     suspend fun receipt(changeId: String): ReceiptRow?
 
     @Query(
-        "SELECT changeId, appId, appName, actor, toolLabel, toolProvider, labels, savedAt, undoneAt " +
-            "FROM receipts WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
+        "SELECT changeId, appId, appName, actor, toolLabel, toolProvider, labels, savedAt, undoneAt, " +
+            "requestId FROM receipts WHERE :appId IS NULL OR appId = :appId ORDER BY position DESC LIMIT :limit",
     )
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummaryRow>
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts WHERE appId = :appId")
     suspend fun receiptUsage(appId: String): UsageRow
 
+    @Query("SELECT * FROM receipts WHERE requestId = :requestId ORDER BY position")
+    suspend fun receiptsOf(requestId: String): List<ReceiptRow>
+
+    @Query("SELECT * FROM receipts WHERE appId = :appId AND undoneAt IS NULL ORDER BY position")
+    suspend fun receiptsNotUndone(appId: String): List<ReceiptRow>
+
+    @Query("UPDATE receipts SET changes = :changes, sizeBytes = :sizeBytes WHERE changeId = :changeId")
+    suspend fun putChanges(changeId: String, changes: String, sizeBytes: Int)
+
+    @Query("SELECT * FROM receipts WHERE requestId IS NOT NULL AND undoneAt IS NULL ORDER BY position DESC LIMIT 1")
+    suspend fun lastRequested(): ReceiptRow?
+
+    @Query(
+        "SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS bytes FROM receipts " +
+            "WHERE requestId IS NOT NULL AND savedAt >= :since",
+    )
+    suspend fun requestedSince(since: Long): UsageRow
+
     // A plain insert, so saving one change twice fails even if every other check were wrong.
     @Insert
     suspend fun addReceipt(receipt: ReceiptRow)
 
+    /** For the oldest receipt of [appId], just before it is deleted. */
+    @Query(
+        "UPDATE receipts SET incomplete = 1 WHERE requestId = (SELECT requestId FROM receipts " +
+            "WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId) AND undoneAt IS NULL)",
+    )
+    suspend fun markOldestRequestIncomplete(appId: String)
+
     @Query("DELETE FROM receipts WHERE position = (SELECT MIN(position) FROM receipts WHERE appId = :appId)")
     suspend fun deleteOldestReceipt(appId: String)
 
-    @Query("UPDATE receipts SET undoneAt = :undoneAt WHERE changeId = :changeId")
-    suspend fun markUndone(changeId: String, undoneAt: Long)
+    @Query("UPDATE receipts SET undoneAt = :undoneAt, undoneBy = :by WHERE changeId = :changeId")
+    suspend fun markUndone(changeId: String, undoneAt: Long, by: String?)
+
+    @Query("SELECT COUNT(DISTINCT requestId) FROM receipts WHERE undoneBy = :by AND undoneAt >= :since")
+    suspend fun undoneSince(by: String, since: Long): Int
+
+    @Query("SELECT labels FROM receipts WHERE requestId IS NOT NULL AND savedAt >= :since")
+    suspend fun requestedLabelsSince(since: Long): List<String>
+}
+
+/**
+ * Until version 3, change access meant that the person approved every change. From version 4 on changes are saved
+ * at once, which nobody has agreed to yet. So it is off until the person turns it on again.
+ */
+class AskAgainForChanges : AutoMigrationSpec {
+    override suspend fun onPostMigrate(connection: SQLiteConnection) =
+        connection.execSQL("UPDATE access SET askAgain = assistantChange, assistantChange = 0")
 }
 
 @Database(
     entities = [AppRow::class, AccessRow::class, TileRow::class, RecordRow::class, ReceiptRow::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4, spec = AskAgainForChanges::class),
+    ],
 )
 abstract class PlatformDatabase : RoomDatabase() {
     abstract fun dao(): PlatformDao

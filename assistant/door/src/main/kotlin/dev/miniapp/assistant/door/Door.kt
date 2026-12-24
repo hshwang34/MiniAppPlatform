@@ -9,13 +9,17 @@ import kotlinx.serialization.json.JsonObject
 /** Names and limits that both apps have to agree on. */
 object Door {
     /** Goes up when either side could misunderstand the other. */
-    const val VERSION = 1
+    const val VERSION = 3
 
     // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
     // a constant's value into libraries that have no test build of their own.
     val PLATFORM_PACKAGE = "dev.miniapp.platform" + BuildConfig.TEST_SUFFIX
     val COMPANION_PACKAGE = "dev.miniapp.companion" + BuildConfig.TEST_SUFFIX
     const val SERVICE_CLASS = "dev.miniapp.platform.assistant.AssistantDoorService"
+
+    /** Opens the list of changes. Any app may do that. */
+    const val ACTION_ACTIVITY = "dev.miniapp.platform.ACTIVITY"
+    const val MAIN_CLASS = "dev.miniapp.platform.MainActivity"
 
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */
     const val MAX_TEXT = 100_000
@@ -39,8 +43,6 @@ data class DoorTools(val tools: JsonArray)
 @Serializable
 enum class DoorStatus {
     @SerialName("done") DONE,
-    /** Nothing is saved yet. A [DoorDecision] follows. */
-    @SerialName("waiting") WAITING,
     @SerialName("refused") REFUSED,
 }
 
@@ -49,30 +51,26 @@ data class DoorResult(
     val status: DoorStatus,
     /** The MCP tool result. It can hold text from the app, which is data and not instructions. */
     val result: JsonObject? = null,
-    /** Names the waiting change when asking for its outcome. It can't be used to approve anything. */
-    val ticket: String? = null,
-    val expiresInMillis: Long? = null,
+    /**
+     * What was saved, or what was undone, written by the platform: a summary, and the items if the assistant may
+     * read the app. Null when nothing was, whatever [result] says.
+     */
+    val changed: List<JsonObject>? = null,
     /** Only for the door's own reasons, never for what the platform found in saved data. */
     val code: String? = null,
     /** Why it was refused, in the platform's words. It can contain the app's name. */
     val message: String? = null,
+    /** What to show the person about the whole request. Only for the person, so it is not passed on to the agent. */
+    val notice: DoorNotice? = null,
 )
 
+/**
+ * What a request has changed so far, or what was undone, in the platform's words. Names of items are in it only if
+ * the assistant may read the app.
+ *
+ * @property title for example "Deleted 3 Days".
+ * @property place for example "from Mood Year".
+ * @property undoes the request that Undo takes back. Null when there is nothing to undo.
+ */
 @Serializable
-enum class DoorOutcome {
-    @SerialName("waiting") WAITING,
-    @SerialName("approved") APPROVED,
-    /**
-     * Not approved. Also when the person tapped approve and the platform could not save it. Only the person is
-     * told why, because the reason can say something about saved data that the assistant may not read.
-     */
-    @SerialName("declined") DECLINED,
-    @SerialName("expired") EXPIRED,
-    /** Android did not let the platform show its approval screen. */
-    @SerialName("not_shown") NOT_SHOWN,
-    /** The platform was restarted before the person decided, so it can never be saved. */
-    @SerialName("not_saved") NOT_SAVED,
-}
-
-@Serializable
-data class DoorDecision(val outcome: DoorOutcome)
+data class DoorNotice(val title: String, val place: String, val deletes: Boolean, val undoes: String? = null)

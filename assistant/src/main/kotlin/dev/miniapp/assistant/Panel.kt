@@ -54,6 +54,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -76,9 +77,19 @@ interface PanelActions {
     fun openPlatform()
 }
 
-/** The whole panel, at the bottom of the screen. */
+/**
+ * The whole panel, at the bottom of the screen.
+ *
+ * @param opened goes up each time the panel opens.
+ */
 @Composable
-internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modifier = Modifier) = Surface(
+internal fun PanelSheet(
+    state: PanelState,
+    actions: PanelActions,
+    modifier: Modifier = Modifier,
+    opened: Int = 1,
+    notice: @Composable () -> Unit = {},
+) = Surface(
     modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.extraLarge,
     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -90,39 +101,18 @@ internal fun PanelSheet(state: PanelState, actions: PanelActions, modifier: Modi
                 Icon(painterResource(R.drawable.ic_close), "Close")
             }
         }
-        if (state.words.isNotEmpty()) Said(state.words)
+        // Measured after everything below it, so the text box always has its full height. In here the notice comes
+        // first, and the conversation gets what is left. Only a notice with very large text scrolls.
+        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (state.words.isNotEmpty()) Said(state.words, Modifier.weight(1f, fill = false))
+            Box(Modifier.verticalScroll(rememberScrollState())) { notice() }
+        }
         val problem = state.problem
         if (problem != null) {
             ProblemHelp(problem, actions)
         } else {
             if (state.hears && !state.microphone) MicrophoneOff(actions)
-            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, onSend = actions::type)
-        }
-    }
-}
-
-/** All that is left of the panel while the platform's approval screen is open: one line at the top. */
-@Composable
-internal fun WaitingStrip(modifier: Modifier = Modifier) = Surface(
-    modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.large,
-    color = MaterialTheme.colorScheme.surfaceContainer,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-) {
-    Row(
-        Modifier.padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {
-            liveRegion = LiveRegionMode.Polite
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        StageMark(Stage.WAITING, null)
-        Column {
-            Text(stageName(Stage.WAITING, null), style = MaterialTheme.typography.labelLarge)
-            Text(
-                "Nothing is saved until you tap below.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Composer(enabled = state.stage != Stage.CONNECTING, typedOnly = !state.hears, opened, onSend = actions::type)
         }
     }
 }
@@ -134,7 +124,6 @@ internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true,
     Stage.SPEAKING -> if (hears) "Speaking" else "Answering"
     Stage.DONE -> "Done"
     Stage.FAILED -> "That didn't work"
-    Stage.WAITING -> "Waiting for you"
     Stage.STOPPED -> when (problem) {
         Problem.LOCKED -> "Unlock your phone first"
         Problem.NOT_SET_UP -> "Almost ready"
@@ -166,11 +155,10 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
 private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = true) {
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
-    val blue = LocalPlatformColors.current.draftLine
     val moving = when (stage) {
         Stage.CONNECTING, Stage.THINKING, Stage.SPEAKING -> true
         Stage.LISTENING -> microphone
-        Stage.DONE, Stage.FAILED, Stage.WAITING, Stage.STOPPED -> false
+        Stage.DONE, Stage.FAILED, Stage.STOPPED -> false
     }
     val beat = if (moving) {
         rememberInfiniteTransition("stage").animateFloat(
@@ -196,14 +184,6 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
                 bar(0.2f + i * 0.3f, h * if (i == 1) 1f - 0.5f * beat else 0.5f + 0.5f * beat, line * 2.5f)
             }
             Stage.THINKING, Stage.CONNECTING -> squares(soft, stage, beat, line)
-            Stage.WAITING -> {
-                val past = size.width * 0.12f
-                val near = past * 1.5f
-                for (at in listOf(near, size.width - near)) {
-                    drawLine(blue, Offset(at, 0f), Offset(at, size.height), line)
-                    drawLine(blue, Offset(0f, at), Offset(size.width, at), line)
-                }
-            }
             Stage.DONE -> {
                 drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
                 drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)
@@ -238,11 +218,11 @@ private fun DrawScope.squares(color: Color, stage: Stage, beat: Float, line: Flo
 }
 
 @Composable
-private fun Said(words: List<Words>) {
+private fun Said(words: List<Words>, modifier: Modifier) {
     val scroll = rememberScrollState()
     LaunchedEffect(words, scroll.maxValue) { scroll.animateScrollTo(scroll.maxValue) }
     Column(
-        Modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(scroll),
+        modifier.fillMaxWidth().heightIn(max = 280.dp).verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         for (one in words) {
@@ -281,7 +261,7 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
         Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
         Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
         Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)
-        Problem.NO_APPS -> Triple("Choose what I may read and suggest, under Access.", "Open MiniApps", actions::openPlatform)
+        Problem.NO_APPS -> Triple("Choose what I may read and change, under Access.", "Open MiniApps", actions::openPlatform)
         Problem.NO_CONNECTION -> Triple("I can't reach the agent. Check that it is running and that you are online.", "Try again", actions::retry)
         Problem.CONNECTION_LOST -> Triple("The agent went away. Nothing changes by itself.", "Try again", actions::retry)
     }
@@ -290,13 +270,16 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
 }
 
 @Composable
-private fun Composer(enabled: Boolean, typedOnly: Boolean, onSend: (String) -> Unit) {
+private fun Composer(enabled: Boolean, typedOnly: Boolean, opened: Int, onSend: (String) -> Unit) {
     var text by rememberSaveable { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Typing is all there is, so it can start at once, even while still connecting.
-    LaunchedEffect(typedOnly) {
-        if (typedOnly) {
+    // Android keeps the panel between two openings, so each opening counts. Without the window's focus, the keyboard
+    // would not come and the words would go to the app behind.
+    val focused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(typedOnly, opened, focused) {
+        if (typedOnly && focused) {
             focus.requestFocus()
             keyboard?.show()
         }

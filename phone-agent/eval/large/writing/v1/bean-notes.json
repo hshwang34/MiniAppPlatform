@@ -1,0 +1,399 @@
+{
+"about": {"plain": "Your coffee beans at home, how you brewed them, the coffees you drink, what they cost and the cafes you like.", "when": "Use it when you open a new bag, make coffee at home, buy one out, try a cafe or clean the coffee machine."},
+"types": {
+"bean": {
+"holds": "One bag of coffee beans: its name, roaster, roast, grams left and when it was opened.",
+"alsoCalled": ["beans", "coffee beans", "bag of coffee", "coffee bag", "roast", "single origin"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me my coffee beans"},
+{"form":"casual","text":"I can't remember who roasted the Ethiopian one"},
+{"form":"question","text":"how much of the dark roast is left?"},
+{"form":"indirect","text":"I want something fruity and pale to grind tomorrow, what's in the cupboard"},
+{"form":"short","text":"any light roasts?"},
+{"form":"direct","text":"look up the Kenya bag"},
+{"form":"casual","text":"trying to work out when I cracked open the Colombian"},
+{"form":"indirect","text":"what have I got at home to put in the grinder"}
+],
+"add": [
+{"form":"direct","text":"add a medium roast from Square Mile, 250 grams"},
+{"form":"casual","text":"I just picked up a kilo of Brazilian from the market"},
+{"form":"question","text":"can you save this new bag of Sumatra?"},
+{"form":"indirect","text":"the subscription box arrived with a light one from Onyx"},
+{"form":"short","text":"new beans, Guatemala"},
+{"form":"direct","text":"register a dark single origin called Night Owl"},
+{"form":"casual","text":"my friend brought me some coffee from her trip to Peru"},
+{"form":"indirect","text":"there's a fresh 340 gram arrival on the kitchen shelf, roasted pale"}
+],
+"change": [
+{"form":"direct","text":"change the Kenya bag to 120 grams left"},
+{"form":"casual","text":"turns out that Colombian is a dark roast, not medium"},
+{"form":"question","text":"can you set the opened date on the Ethiopia to Sunday?"},
+{"form":"indirect","text":"I weighed what's in the tin and there's only 80 of the Brazil"},
+{"form":"short","text":"opened it today"},
+{"form":"direct","text":"fix the roaster on Night Owl to Monmouth"},
+{"form":"casual","text":"I typed the name of the Guatemalan coffee wrong"},
+{"form":"indirect","text":"the number for what remains of the Sumatra is way off, it's 200"}
+],
+"delete": [
+{"form":"direct","text":"delete the Brazil beans"},
+{"form":"casual","text":"I threw out that old bag of decaf"},
+{"form":"question","text":"can you remove the Peru coffee from my shelf?"},
+{"form":"indirect","text":"the moths got into the Sumatran and it all went in the bin"},
+{"form":"short","text":"drop Night Owl"},
+{"form":"direct","text":"erase the Onyx bag entry"},
+{"form":"casual","text":"I gave the whole Kenyan packet to my neighbour"},
+{"form":"indirect","text":"that roast was added by mistake, I never bought it"}
+]
+}
+},
+"brew": {
+"holds": "One brew: the beans, method, grams of coffee, water, time and star rating.",
+"alsoCalled": ["brew", "pour over", "shot", "french press", "moka pot", "cold brew", "recipe attempt"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my espresso brews"},
+{"form":"casual","text":"I can't remember how long I steeped that last french press"},
+{"form":"question","text":"what did I rate yesterday's pour over?"},
+{"form":"indirect","text":"that terrible cup from the moka pot, how much water did I use"},
+{"form":"short","text":"past cold brews"},
+{"form":"direct","text":"list the shots I made with the Ethiopia"},
+{"form":"casual","text":"trying to recall what I did differently on Sunday's filter"},
+{"form":"indirect","text":"let me look back at my home attempts that got five stars"}
+],
+"add": [
+{"form":"direct","text":"add a filter brew, 18 grams, 300 ml, three minutes"},
+{"form":"casual","text":"just pulled a shot of the Brazil in 28 seconds"},
+{"form":"question","text":"can you record the press I made with 30 grams?"},
+{"form":"indirect","text":"the moka pot on the stove gave me a solid four out of five"},
+{"form":"short","text":"cold brew tonight"},
+{"form":"direct","text":"log a pour over with Kenya beans, three stars"},
+{"form":"casual","text":"I made a really nice one this morning with 15 grams and 250 of water"},
+{"form":"indirect","text":"write down how I did that cup with the plunger just now"}
+],
+"change": [
+{"form":"direct","text":"change the last brew to four stars"},
+{"form":"casual","text":"that shot actually ran for 32 seconds, not 25"},
+{"form":"question","text":"can you fix the water on this morning's filter to 280?"},
+{"form":"indirect","text":"on second thought that cup I made deserves only two"},
+{"form":"short","text":"it was 17 grams"},
+{"form":"direct","text":"update yesterday's pour over method to press"},
+{"form":"casual","text":"I put the wrong beans on my last espresso, it was the Colombia"},
+{"form":"indirect","text":"the dose you have for the moka attempt is too high"}
+],
+"delete": [
+{"form":"direct","text":"delete the last brew"},
+{"form":"casual","text":"that press I logged was only a test run"},
+{"form":"question","text":"can you remove Tuesday's cold brew record?"},
+{"form":"indirect","text":"the botched shot where everything sprayed everywhere shouldn't stay in my notes"},
+{"form":"short","text":"scrap that shot"},
+{"form":"direct","text":"erase the one star pour over from Friday"},
+{"form":"casual","text":"I accidentally saved the same filter twice"},
+{"form":"indirect","text":"get that moka mistake out of my home recipes"}
+]
+}
+},
+"cup": {
+"holds": "One cup of coffee you drank: the day, size, kind, where you had it and the price.",
+"alsoCalled": ["coffee", "cup", "latte", "espresso", "cappuccino", "iced coffee", "flat white"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the coffees I drank this week"},
+{"form":"casual","text":"I can't remember where I had that lovely cappuccino"},
+{"form":"question","text":"how much was the latte on Monday?"},
+{"form":"indirect","text":"what did I pay the last time I bought a takeaway near the station"},
+{"form":"short","text":"yesterday's cups?"},
+{"form":"direct","text":"list my iced drinks from July"},
+{"form":"casual","text":"trying to work out if I had an espresso after lunch on Friday"},
+{"form":"indirect","text":"how often did I treat myself at Bluebird lately"}
+],
+"add": [
+{"form":"direct","text":"add a large latte at Bluebird for 4.50"},
+{"form":"casual","text":"just had an espresso standing at the counter"},
+{"form":"question","text":"can you log the iced coffee I got at work?"},
+{"form":"indirect","text":"spent 3.80 on a small foamy one near the office"},
+{"form":"short","text":"another filter coffee"},
+{"form":"direct","text":"record a medium cappuccino from yesterday"},
+{"form":"casual","text":"I'm sipping my second mug at home this morning"},
+{"form":"indirect","text":"treated myself to something milky and cold by the river"}
+],
+"change": [
+{"form":"direct","text":"change today's latte price to 5.20"},
+{"form":"casual","text":"that coffee was at Fern Street, not Bluebird"},
+{"form":"question","text":"can you make the last cup a large?"},
+{"form":"indirect","text":"the receipt says I paid less than what you wrote for that cappuccino"},
+{"form":"short","text":"it was iced"},
+{"form":"direct","text":"move the espresso entry to yesterday"},
+{"form":"casual","text":"I put latte but I actually ordered filter"},
+{"form":"indirect","text":"the size on my morning order is wrong, it was the small one"}
+],
+"delete": [
+{"form":"direct","text":"delete the last coffee"},
+{"form":"casual","text":"I logged that latte but cancelled the order"},
+{"form":"question","text":"can you remove Tuesday's espresso from what I drank?"},
+{"form":"indirect","text":"that takeaway you saved was for my boss, not me"},
+{"form":"short","text":"scratch that cappuccino"},
+{"form":"direct","text":"erase the duplicate iced coffee"},
+{"form":"casual","text":"I never actually drank that second mug"},
+{"form":"indirect","text":"the 4 dollar purchase from this morning shouldn't be counted"}
+]
+}
+},
+"cafe": {
+"holds": "One cafe: its name, street, star rating and whether it suits laptop work.",
+"alsoCalled": ["cafe", "coffee shop", "coffee place", "coffee bar", "coffee house"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the cafes where I can use a laptop"},
+{"form":"casual","text":"I can't remember which place had the good flat white"},
+{"form":"question","text":"what street is Bluebird on?"},
+{"form":"indirect","text":"I need somewhere with coffee to sit and work this afternoon"},
+{"form":"short","text":"five star places?"},
+{"form":"direct","text":"look up the coffee shop on Mill Road"},
+{"form":"casual","text":"wondering how I rated that little bar near the park"},
+{"form":"indirect","text":"where should I meet a client if I want to open my computer"}
+],
+"add": [
+{"form":"direct","text":"add a cafe called Fern on Baker Street, four stars"},
+{"form":"casual","text":"I found a great little coffee house by the library"},
+{"form":"question","text":"can you save Grind House as a laptop friendly spot?"},
+{"form":"indirect","text":"the place on Oak Lane has plugs and big tables, I want to remember it"},
+{"form":"short","text":"new coffee shop"},
+{"form":"direct","text":"record Moss and Co on High Street with five stars"},
+{"form":"casual","text":"just discovered a tiny espresso bar that bans computers"},
+{"form":"indirect","text":"keep a note of that corner spot with the lovely baristas, three out of five"}
+],
+"change": [
+{"form":"direct","text":"change Bluebird's rating to five stars"},
+{"form":"casual","text":"Fern stopped allowing laptops at weekends"},
+{"form":"question","text":"can you update the street for Grind House to Park Row?"},
+{"form":"indirect","text":"the service at Moss has gone downhill, knock it to two"},
+{"form":"short","text":"laptops fine there"},
+{"form":"direct","text":"rename the coffee shop Corner Cup to Corner Roasters"},
+{"form":"casual","text":"I went back to that bar and it deserves another star"},
+{"form":"indirect","text":"they've moved to a new address on Ivy Street, the Fern folks"}
+],
+"delete": [
+{"form":"direct","text":"delete the cafe on Mill Road"},
+{"form":"casual","text":"Grind House has shut down for good"},
+{"form":"question","text":"can you remove Moss and Co from my places?"},
+{"form":"indirect","text":"I'm never going back to that rude spot by the station"},
+{"form":"short","text":"forget Bluebird"},
+{"form":"direct","text":"erase the Fern coffee shop entry"},
+{"form":"casual","text":"that little bar turned into a phone store"},
+{"form":"indirect","text":"the corner place was saved twice, get one out"}
+]
+}
+}
+},
+"tools": {
+"best_recipe": {
+"plain": "Finds your highest rated brew for a bean and gives grams, water and time.",
+"full": "Finds your highest rated brew for a bean and gives grams, water and time. Use when you want to repeat the best cup you made with a coffee. Not for working out water from a coffee amount and strength.",
+"asks": [
+{"form":"direct","text":"get my best recipe for the Kenya"},
+{"form":"casual","text":"I want to know how I nailed that Ethiopian last time"},
+{"form":"question","text":"what settings gave me the tastiest cup of the Brazil?"},
+{"form":"indirect","text":"guests are coming and I want the Colombian to come out as good as it ever has"},
+{"form":"short","text":"winning Sumatra brew?"},
+{"form":"direct","text":"tell me the top rated method numbers for Night Owl"},
+{"form":"casual","text":"wondering what dose and timing worked nicest with the Guatemala"},
+{"form":"indirect","text":"how do I recreate that five star morning with the Peru"}
+]},
+"use_beans": {
+"plain": "Takes an amount of coffee off what is left in a bag of beans.",
+"full": "Takes an amount of coffee off what is left in a bag of beans. Use when you have used some grams from a bag. Not for listing which bags are nearly empty.",
+"asks": [
+{"form":"direct","text":"use 18 grams of the Kenya beans"},
+{"form":"casual","text":"I just scooped out 30 grams of the Brazil"},
+{"form":"question","text":"can you take 20 grams off the Ethiopia bag?"},
+{"form":"indirect","text":"the grinder just swallowed 15 grams of Night Owl"},
+{"form":"short","text":"minus 22 grams Colombia"},
+{"form":"direct","text":"subtract 60 grams from the Sumatra"},
+{"form":"casual","text":"gave my sister about 100 grams of the Peru to take home"},
+{"form":"indirect","text":"there's now 40 grams less Guatemalan in the jar than before"}
+]},
+"low_beans": {
+"plain": "Lists the bean bags with less than 50 grams left.",
+"full": "Lists the bean bags with less than 50 grams left. Use when you wonder what is about to run out before shopping. Not for finding bags that have been open too long.",
+"asks": [
+{"form":"direct","text":"show what's running low"},
+{"form":"casual","text":"I wonder if I'm about to run out of coffee at home"},
+{"form":"question","text":"which bags are nearly empty?"},
+{"form":"indirect","text":"I'm heading past the roastery, should I restock anything"},
+{"form":"short","text":"almost out of?"},
+{"form":"direct","text":"list beans under 50 grams"},
+{"form":"casual","text":"trying to figure out what needs replacing before the weekend"},
+{"form":"indirect","text":"is there anything with only a few scoops remaining"}
+]},
+"grinder_clicks": {
+"plain": "Saves the grinder click setting to use for a bean.",
+"full": "Saves the grinder click setting to use for a bean. Use when you found the right grind for a coffee. Not for saving taste words on a brew.",
+"asks": [
+{"form":"direct","text":"set grinder clicks for the Kenya to 22"},
+{"form":"casual","text":"I dialled in the Brazil at 18 clicks"},
+{"form":"question","text":"can you save 25 as the grind for the Ethiopia?"},
+{"form":"indirect","text":"the Colombian tastes right when I turn the dial to 20 notches"},
+{"form":"short","text":"Sumatra, 15 clicks"},
+{"form":"direct","text":"record a grind setting of 30 for Night Owl"},
+{"form":"casual","text":"went two steps finer on the Peru, so it's 16 now"},
+{"form":"indirect","text":"remember where my burr wheel should sit for the Guatemala, at 24"}
+]},
+"ratio": {
+"plain": "Works out how much water to use for an amount of coffee.",
+"full": "Works out how much water to use for an amount of coffee. Use when you have weighed coffee and want a mild, normal or strong cup. Not for recalling your best rated recipe for a particular bean.",
+"asks": [
+{"form":"direct","text":"work out the water for 20 grams, strong"},
+{"form":"casual","text":"I wonder how much to pour over these 15 grams"},
+{"form":"question","text":"how much water goes with 30 grams of coffee?"},
+{"form":"indirect","text":"I've weighed 45 grams into the big pot and want it gentle"},
+{"form":"short","text":"ratio for 18"},
+{"form":"direct","text":"calculate the liquid for a mild cup with 12 grams"},
+{"form":"casual","text":"trying to get the proportions right for 60 grams for the family"},
+{"form":"indirect","text":"how far should I fill the kettle if I've ground 25 grams"}
+]},
+"stale_beans": {
+"plain": "Lists beans that were opened more than a number of days ago.",
+"full": "Lists beans that were opened more than a number of days ago. Use when you wonder which bags are getting old. Not for listing bags that are nearly empty.",
+"asks": [
+{"form":"direct","text":"list stale beans older than 30 days"},
+{"form":"casual","text":"I wonder if any of my coffee has been sitting around too long"},
+{"form":"question","text":"which bags were opened over three weeks ago?"},
+{"form":"indirect","text":"my cups taste flat and I suspect something's been open for ages"},
+{"form":"short","text":"anything gone old?"},
+{"form":"direct","text":"check for coffee opened more than 45 days back"},
+{"form":"casual","text":"trying to decide what to finish first before it loses its flavour"},
+{"form":"indirect","text":"is something in the cupboard past its prime, say two weeks unsealed"}
+]},
+"freeze_bean": {
+"plain": "Marks a bag of beans as frozen so its age stops counting.",
+"full": "Marks a bag of beans as frozen so its age stops counting. Use when you put coffee in the freezer. Not for marking a frozen bag as taken out again.",
+"asks": [
+{"form":"direct","text":"freeze the Kenya bag"},
+{"form":"casual","text":"I just stuck the Ethiopian in the freezer"},
+{"form":"question","text":"can you mark the Brazil as frozen since Monday?"},
+{"form":"indirect","text":"the Colombian is going on ice until after my holiday"},
+{"form":"short","text":"Peru's in freezer"},
+{"form":"direct","text":"pause the age on Night Owl, it's frozen now"},
+{"form":"casual","text":"vacuum sealed the Sumatra and put it next to the peas"},
+{"form":"indirect","text":"I want the Guatemala to stop getting older while it sits at minus eighteen"}
+]},
+"thaw_bean": {
+"plain": "Unfreezes a bag of beans so its age counts again.",
+"full": "Unfreezes a bag of beans so its age counts again. Use when you take coffee out of the freezer. Not for putting a bag into the freezer.",
+"asks": [
+{"form":"direct","text":"thaw the Kenya beans"},
+{"form":"casual","text":"I took the Ethiopian out of the freezer this morning"},
+{"form":"question","text":"can you mark the Brazil as no longer frozen?"},
+{"form":"indirect","text":"the Colombian is coming to room temperature on the counter"},
+{"form":"short","text":"defrosting the Peru"},
+{"form":"direct","text":"unfreeze Night Owl"},
+{"form":"casual","text":"pulled the Sumatra from beside the ice cream to start using it"},
+{"form":"indirect","text":"the Guatemala's clock should start ticking again"}
+]},
+"blend": {
+"plain": "Mixes two beans into a new one with a share of each.",
+"full": "Mixes two beans into a new one with a share of each. Use when you combine two coffees into your own mix. Not for taking grams off a single bag.",
+"asks": [
+{"form":"direct","text":"make a blend of Kenya and Brazil, 60 percent Kenya"},
+{"form":"casual","text":"I tipped the Ethiopian and Colombian together half and half"},
+{"form":"question","text":"can you combine Sumatra with Peru into House Mix?"},
+{"form":"indirect","text":"I'm inventing my own morning mix, 70 parts Guatemala and 30 Night Owl"},
+{"form":"short","text":"mix Kenya, Sumatra"},
+{"form":"direct","text":"create Sunday Special from 80 percent Brazil and 20 percent Ethiopia"},
+{"form":"casual","text":"had two leftover bags so I poured them into one jar, mostly Colombian"},
+{"form":"indirect","text":"I want a new coffee of my own, a quarter Peru and the rest Kenya"}
+]},
+"taste_words": {
+"plain": "Adds taste words like nutty or sour to your newest brew.",
+"full": "Adds taste words like nutty or sour to your newest brew. Use when you want to describe the flavour of the coffee you just made. Not for saving a grinder setting.",
+"asks": [
+{"form":"direct","text":"add taste words nutty and chocolatey"},
+{"form":"casual","text":"this one came out really sour and a bit thin"},
+{"form":"question","text":"can you tag that last brew as fruity?"},
+{"form":"indirect","text":"I'm getting hints of caramel and orange in what I just made"},
+{"form":"short","text":"tastes kind of smoky"},
+{"form":"direct","text":"describe my latest cup as floral and sweet"},
+{"form":"casual","text":"mmm, there's blackberry and cocoa coming through"},
+{"form":"indirect","text":"the flavour of the one in my mug is like burnt toast"}
+]},
+"cafes_rank": {
+"plain": "Lists your saved cafes from best to worst.",
+"full": "Lists your saved cafes from best to worst. Use when you want to see which coffee places you like most. Not for adding up what you spent on coffee.",
+"asks": [
+{"form":"direct","text":"show my cafe ranking"},
+{"form":"casual","text":"I wonder which coffee shop comes out on top for me"},
+{"form":"question","text":"what are my favourite places, best first?"},
+{"form":"indirect","text":"a friend is visiting and I want to take them to the finest spot I know"},
+{"form":"short","text":"best coffee shops?"},
+{"form":"direct","text":"order my cafes by stars"},
+{"form":"casual","text":"trying to decide whether Bluebird or Fern is higher on my list"},
+{"form":"indirect","text":"where do I go for the nicest experience, ranked"}
+]},
+"caffeine_now": {
+"plain": "Estimates how much caffeine is still in your body from today's coffee.",
+"full": "Estimates how much caffeine is still in your body from today's coffee. Use when you feel jittery or wonder if you can have another. Not for adding up what a month of coffee cost.",
+"asks": [
+{"form":"direct","text":"check my caffeine now"},
+{"form":"casual","text":"I wonder if I'll be able to sleep after all those coffees"},
+{"form":"question","text":"how much caffeine is still in my system?"},
+{"form":"indirect","text":"my hands are shaking and I want to know how wired I am"},
+{"form":"short","text":"still buzzing?"},
+{"form":"direct","text":"estimate the stimulant left in my body from today"},
+{"form":"casual","text":"trying to decide if one more espresso tonight is a bad idea"},
+{"form":"indirect","text":"is today's intake going to keep me staring at the ceiling"}
+]},
+"month_cost": {
+"plain": "Adds up what your coffees cost in one month.",
+"full": "Adds up what your coffees cost in one month. Use when you wonder how much money goes on coffee. Not for estimating the caffeine in your body.",
+"asks": [
+{"form":"direct","text":"work out the month cost for May"},
+{"form":"casual","text":"I wonder how much of my paycheck went on lattes"},
+{"form":"question","text":"what did I spend on coffee this month?"},
+{"form":"indirect","text":"I'm budgeting and need to see where the cafe money went in June"},
+{"form":"short","text":"April's coffee bill?"},
+{"form":"direct","text":"total the prices of my cups in March"},
+{"form":"casual","text":"trying to figure out if my takeaway habit got pricier in October"},
+{"form":"indirect","text":"how big a dent did my daily drinks make in my wallet last month"}
+]},
+"descale": {
+"plain": "Records the day you descaled the coffee machine.",
+"full": "Records the day you descaled the coffee machine. Use when you have just cleaned limescale out of the machine. Not for asking when the next descaling is due.",
+"asks": [
+{"form":"direct","text":"log a descale for today"},
+{"form":"casual","text":"I just ran vinegar through the coffee machine"},
+{"form":"question","text":"can you note that I flushed out the limescale on Sunday?"},
+{"form":"indirect","text":"all the chalky buildup is finally flushed out of my espresso maker"},
+{"form":"short","text":"limescale sorted"},
+{"form":"direct","text":"record that the limescale cleaning was done yesterday"},
+{"form":"casual","text":"spent the evening running that cleaning solution through it"},
+{"form":"indirect","text":"the hard water crust in the machine is gone as of this morning"}
+]},
+"next_descale": {
+"plain": "Says when the coffee machine needs descaling again.",
+"full": "Says when the coffee machine needs descaling again. Use when you wonder whether the machine is due for cleaning. Not for recording that you just cleaned it.",
+"asks": [
+{"form":"direct","text":"tell me the next descaling date"},
+{"form":"casual","text":"I wonder if the coffee machine is due for a clean"},
+{"form":"question","text":"when do I have to descale again?"},
+{"form":"indirect","text":"the water is coming through slowly, was I supposed to deal with limescale by now"},
+{"form":"short","text":"descale due when?"},
+{"form":"direct","text":"check how soon the machine needs its limescale treatment"},
+{"form":"casual","text":"can't remember how long until my espresso maker needs flushing"},
+{"form":"indirect","text":"should I buy cleaning solution this week or can it wait"}
+]},
+"forget_brews": {
+"plain": "Deletes all your brews made with one method.",
+"full": "Deletes all your brews made with one method. Use when you want to wipe every record of one way of brewing. Not for removing just one brew.",
+"asks": [
+{"form":"direct","text":"forget all my moka brews"},
+{"form":"casual","text":"I sold the french press and don't want any of those records"},
+{"form":"question","text":"can you wipe every cold brew I've logged?"},
+{"form":"indirect","text":"my espresso notes were all done on a broken machine, none of them count"},
+{"form":"short","text":"clear all filter"},
+{"form":"direct","text":"delete the whole history of press brewing"},
+{"form":"casual","text":"I'm done with the stovetop pot, get rid of everything I made in it"},
+{"form":"indirect","text":"start my pour over experiments from a clean page"}
+]}
+}
+}

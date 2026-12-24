@@ -1,0 +1,27 @@
+{
+  "about": "Your trips and the countries you have been to, with passport stamps, visas and postcards",
+  "types": {
+    "trip": {"alsoCalled": ["journey", "holiday", "vacation", "travel"], "asks": {"find": ["when were we in Spain", "which trips got five stars", "who came along on that holiday"], "add": ["I'm travelling to Norway in June", "add last summer's holiday", "save a trip with three cities"], "change": ["we come back a day later", "add another place to that journey", "give the holiday four stars"], "delete": ["the trip is off, remove it", "delete that journey", "that vacation is in there twice"]}},
+    "country": {"alsoCalled": ["land", "nation", "place I've been to"], "asks": {"find": ["have I been to Portugal", "which countries do I want to go back to", "what did I like most in Greece"], "add": ["I've been to a new country", "add Iceland to my countries", "first time in Japan, save it"], "change": ["I've been there four times now", "I'd love to go back, note that", "correct my first visit to Italy"], "delete": ["I never went there, remove that country", "delete the country I added by mistake", "take it off my countries"]}},
+    "stamp": {"alsoCalled": ["passport stamp", "entry stamp", "exit stamp"], "asks": {"find": ["which stamps are in my passport", "what page is the Thai stamp on", "do I have an exit stamp"], "add": ["I got a stamp in my passport", "entry stamp on page 12", "new stamp at the border today, a bit smudged"], "change": ["that stamp is on page 9", "it was the exit stamp, not the entry", "the stamp is smudged"], "delete": ["remove that passport stamp", "delete the stamp on page 4", "I entered the stamp twice"]}},
+    "document": {"alsoCalled": ["passport", "visa", "identity card", "driving licence"], "asks": {"find": ["when does my passport run out", "do I have a valid visa", "where did I put my driving permit"], "add": ["I got a new passport", "save my visa, valid until May", "add my identity card"], "change": ["the new passport is valid until 2034", "the id card is in the drawer now", "correct the date of my visa"], "delete": ["my old passport is gone, remove it", "delete the expired visa", "take that document out"]}}
+  },
+  "tools": {
+    "countries_count": ["how many countries have I visited", "my countries by continent", "how much of Europe have I seen"],
+    "someday": ["I want to go to Patagonia one day", "add this island to my dream places", "best in spring, save it for someday"],
+    "where_next": ["where should I travel next", "pick a dream place for ten days in May", "I need an idea for my next holiday"],
+    "days_in_country": ["how many days was I in the US this year", "am I close to the visa limit", "count my days in Spain"],
+    "passport_ok": ["is my passport valid long enough for this trip", "do I need a new passport before we go", "will they let me in with this passport"],
+    "empty_pages": ["how many free pages has my passport", "is there room for more stamps", "is my passport full"],
+    "postcard": ["I sent a postcard from Lisbon", "wrote a card to my gran", "note who gets a card from this trip"],
+    "postcard_arrived": ["my postcard has arrived", "the card was there today", "how long did the postcard take"],
+    "border_story": ["they searched our whole car at the border", "the officer asked a weird question", "save what happened at the crossing"],
+    "two_at_once": ["I stood in two countries at the same time", "one foot here and one over there", "save the spot where three borders meet"],
+    "does_it_count": ["I only changed trains there, does that count", "two hours at the airport, have I been to that country", "am I allowed to count this one"],
+    "counting_rule": ["a country only counts if I ate there", "set my own rule for counting countries", "airports don't count, make that the rule"],
+    "leftover_coins": ["I still have 12 Swiss francs", "put away some foreign coins", "money left over from the trip"],
+    "coins_for": ["do I have any Danish money at home", "which coins can I take to Poland", "is there cash left from last time"],
+    "first_bite": ["the first thing I ate there was a bun", "my first meal in Vietnam", "save what I ate right after landing"],
+    "trips_of_year": ["where did I travel in 2024", "how many days was I away this year", "list last year's trips"]
+  }
+}

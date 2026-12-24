@@ -1,0 +1,391 @@
+{
+"about": {"plain": "Your vegetable garden: the beds, what you sow and grow in them, what you pick, and the animals that eat it.", "when": "Use it when you sow seeds, plant out seedlings, pick vegetables, fight slugs, or plan next year's beds."},
+"types": {
+"bed": {
+"holds": "One vegetable bed: its name, length, width, how much sun it gets and its soil.",
+"alsoCalled": ["bed", "vegetable bed", "raised bed", "plot", "patch", "planter box"],
+"asks": {
+"find": [
+{"form":"direct","text":"show me all my vegetable beds"},
+{"form":"casual","text":"I can't remember how wide the back raised bed is"},
+{"form":"question","text":"which of the plots gets full sun?"},
+{"form":"indirect","text":"I need the measurements before I buy edging for the one by the shed"},
+{"form":"short","text":"shady patches?"},
+{"form":"direct","text":"look up the soil in the north bed"},
+{"form":"casual","text":"I'm wondering how many growing areas I've actually got out there"},
+{"form":"indirect","text":"how long is the strip along the fence again?"}
+],
+"add": [
+{"form":"direct","text":"add a bed called South, 200 by 80 centimetres, full sun"},
+{"form":"casual","text":"I just built a new raised bed by the shed"},
+{"form":"question","text":"can you put a half-shade patch behind the garage on the plan?"},
+{"form":"indirect","text":"we dug over a bit of lawn, three metres by one, for more veg"},
+{"form":"short","text":"new plot, herbs"},
+{"form":"direct","text":"create a planter box, 100 by 40, sandy soil"},
+{"form":"casual","text":"my neighbour let me take over a strip along his fence"},
+{"form":"indirect","text":"there's now a second spot to grow things, clay ground, next to the pond"}
+],
+"change": [
+{"form":"direct","text":"change the South bed's width to 120 centimetres"},
+{"form":"casual","text":"the tree has grown so the back bed is only half sun now"},
+{"form":"question","text":"can you rename the north plot to Tomato Corner?"},
+{"form":"indirect","text":"I mixed lots of compost into the clay one, so update what it's made of"},
+{"form":"short","text":"make it shade"},
+{"form":"direct","text":"update the length of the raised bed to 240"},
+{"form":"casual","text":"I measured the fence strip properly and it's longer than I said"},
+{"form":"indirect","text":"the ground by the pond is really loam, not sand as I have it"}
+],
+"delete": [
+{"form":"direct","text":"delete the bed by the garage"},
+{"form":"casual","text":"we paved over the little herb patch"},
+{"form":"question","text":"can you remove the planter box from my garden plan?"},
+{"form":"indirect","text":"the neighbour wants his strip back so it's no longer mine"},
+{"form":"short","text":"scrap the north plot"},
+{"form":"direct","text":"erase the raised bed I entered twice"},
+{"form":"casual","text":"the old wooden frame rotted and went to the tip, so take it off"},
+{"form":"indirect","text":"that corner is going back to lawn for good"}
+]}},
+"crop": {
+"holds": "One crop in a bed: which vegetable, which bed, when it was planted and how many rows.",
+"alsoCalled": ["crop", "vegetable", "seedlings", "tomatoes", "lettuce", "plants in the bed", "row"],
+"asks": {
+"find": [
+{"form":"direct","text":"show what's growing in the South bed"},
+{"form":"casual","text":"I can't remember when the leeks went in"},
+{"form":"question","text":"where are the tomatoes this year?"},
+{"form":"indirect","text":"what should I expect to see coming up by the shed right now?"},
+{"form":"short","text":"current crops?"},
+{"form":"direct","text":"list every vegetable I have in the ground"},
+{"form":"casual","text":"I'm wondering how many rows of onions I put out"},
+{"form":"indirect","text":"the label washed off, what did I stick in the raised bed?"}
+],
+"add": [
+{"form":"direct","text":"add two rows of lettuce to the South bed"},
+{"form":"casual","text":"I just planted out the tomato seedlings by the shed"},
+{"form":"question","text":"can you note that courgettes are in the back bed since Saturday?"},
+{"form":"indirect","text":"the young leeks from the market are in the ground now, three rows"},
+{"form":"short","text":"peppers in planter"},
+{"form":"direct","text":"record strawberries as a crop in the raised bed"},
+{"form":"casual","text":"we set the cabbage plugs into the north plot this afternoon"},
+{"form":"indirect","text":"the pumpkin that was on the windowsill lives in the corner patch now"}
+],
+"change": [
+{"form":"direct","text":"change the lettuce crop to three rows"},
+{"form":"casual","text":"I put the tomatoes in the back bed, not the South one"},
+{"form":"question","text":"can you fix the planting date of the leeks to May 4th?"},
+{"form":"indirect","text":"those aren't courgettes by the shed after all, they're cucumbers"},
+{"form":"short","text":"onions: four rows"},
+{"form":"direct","text":"update the cabbages so they're listed in the north plot"},
+{"form":"casual","text":"I dug up the strawberries and moved them to the planter"},
+{"form":"indirect","text":"there was only room for one line of peppers, not two"}
+],
+"delete": [
+{"form":"direct","text":"delete the lettuce from the South bed"},
+{"form":"casual","text":"the courgettes died so I pulled them out"},
+{"form":"question","text":"can you take the leeks off the plan?"},
+{"form":"indirect","text":"I never did get the cabbages into the soil, though I logged them"},
+{"form":"short","text":"spinach is gone"},
+{"form":"direct","text":"remove the tomato crop that was entered twice"},
+{"form":"casual","text":"all the peas have been ripped up and composted"},
+{"form":"indirect","text":"nothing is left of the radishes, strike just those"}
+]}},
+"sowing": {
+"holds": "One sowing: which seed, on what day, in which bed and how deep.",
+"alsoCalled": ["sowing", "seeds in", "direct sowing", "seed row", "batch of seeds", "carrot seed"],
+"asks": {
+"find": [
+{"form":"direct","text":"show when I sowed the carrots"},
+{"form":"casual","text":"I can't remember how deep I put the beans"},
+{"form":"question","text":"what have I sown since the first of April?"},
+{"form":"indirect","text":"nothing's come up by the fence yet, how long has that seed been in?"},
+{"form":"short","text":"radish sowing date?"},
+{"form":"direct","text":"list all sowings in the north plot"},
+{"form":"casual","text":"I'm wondering whether I ever did a second round of lettuce seed"},
+{"form":"indirect","text":"which day did the spinach go into the earth as seed?"}
+],
+"add": [
+{"form":"direct","text":"log a sowing of carrots in the South bed, 1 centimetre deep"},
+{"form":"casual","text":"I just scattered radish seeds by the shed"},
+{"form":"question","text":"can you note that I sowed beans yesterday, five centimetres down?"},
+{"form":"indirect","text":"the whole packet of spinach is now under the soil of the back bed"},
+{"form":"short","text":"sowed peas today"},
+{"form":"direct","text":"record beetroot seed going into the raised bed on Sunday"},
+{"form":"casual","text":"we drilled a line of parsnips in the north plot this morning"},
+{"form":"indirect","text":"there are tiny rocket seeds in the planter as of just now"}
+],
+"change": [
+{"form":"direct","text":"change the carrot sowing date to April 12th"},
+{"form":"casual","text":"I sowed the beans three centimetres deep, not five"},
+{"form":"question","text":"can you move the radish sowing to the South bed on record?"},
+{"form":"indirect","text":"that seed I logged as spinach was actually chard"},
+{"form":"short","text":"depth was 2"},
+{"form":"direct","text":"correct the peas entry to say Saturday"},
+{"form":"casual","text":"the beetroot seed went in the planter box, I wrote the wrong spot"},
+{"form":"indirect","text":"I pushed the parsnips down only half a centimetre, amend that"}
+],
+"delete": [
+{"form":"direct","text":"delete today's carrot sowing"},
+{"form":"casual","text":"I logged the radish seeds twice"},
+{"form":"question","text":"can you remove the bean sowing I added?"},
+{"form":"indirect","text":"the peas never left the packet, though I noted them as in"},
+{"form":"short","text":"undo those seeds"},
+{"form":"direct","text":"erase the record of beetroot seed from March"},
+{"form":"casual","text":"I only planned to do the parsnips, so that entry is wrong"},
+{"form":"indirect","text":"that line about rocket seed going into the planter never happened"}
+]}},
+"harvest": {
+"holds": "One harvest: what you picked, on what day, how many grams and from which bed.",
+"alsoCalled": ["harvest", "picking", "crop picked", "yield", "basket", "haul", "pull"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my tomato harvests from August"},
+{"form":"casual","text":"I can't remember when I last picked courgettes"},
+{"form":"question","text":"what did I bring in from the South bed this week?"},
+{"form":"indirect","text":"how heavy was that basket of beans on Sunday?"},
+{"form":"short","text":"yesterday's picking?"},
+{"form":"direct","text":"list the individual pickings of strawberries"},
+{"form":"casual","text":"I'm wondering which days the cucumbers gave anything"},
+{"form":"indirect","text":"did I already write down the potatoes we dug up?"}
+],
+"add": [
+{"form":"direct","text":"log 600 grams of tomatoes from the South bed"},
+{"form":"casual","text":"I just picked a big bowl of beans, about 400 grams"},
+{"form":"question","text":"can you note two kilos of potatoes dug up today?"},
+{"form":"indirect","text":"tonight's salad came straight out of the planter, 150 grams of rocket"},
+{"form":"short","text":"300 grams strawberries"},
+{"form":"direct","text":"record a harvest of carrots, 750 g, yesterday"},
+{"form":"casual","text":"we pulled three leeks weighing half a kilo"},
+{"form":"indirect","text":"my basket from the back bed had a kilo of courgette in it"}
+],
+"change": [
+{"form":"direct","text":"change the tomato harvest to 800 grams"},
+{"form":"casual","text":"I weighed the beans again and it's only 350"},
+{"form":"question","text":"can you fix yesterday's carrots to say they came from the north plot?"},
+{"form":"indirect","text":"those potatoes were dug on Saturday, not today"},
+{"form":"short","text":"make it 500"},
+{"form":"direct","text":"update the strawberry picking to the raised bed"},
+{"form":"casual","text":"I logged courgettes when it was really cucumbers I picked"},
+{"form":"indirect","text":"the scales were off for that leek haul, add 100 grams"}
+],
+"delete": [
+{"form":"direct","text":"delete the last tomato harvest"},
+{"form":"casual","text":"I entered the beans twice"},
+{"form":"question","text":"can you remove the potato picking from today?"},
+{"form":"indirect","text":"those strawberries were from the shop, they shouldn't count"},
+{"form":"short","text":"scrap that haul"},
+{"form":"direct","text":"erase the 750 gram carrot yield"},
+{"form":"casual","text":"my son made up that pumpkin weight, so it has to go"},
+{"form":"indirect","text":"nothing actually came out of the planter on Tuesday, drop that line"}
+]}}
+},
+"tools": {
+"good_neighbours": {
+"plain": "Says which vegetables like to grow next to each other.",
+"full": "Says which vegetables like to grow next to each other. Use when you wonder what to put beside what. Not for suggesting where each vegetable moves next year.",
+"asks": [
+{"form":"direct","text":"tell me good neighbours for tomatoes"},
+{"form":"casual","text":"I'm wondering whether onions and beans get along"},
+{"form":"question","text":"what can I plant next to carrots?"},
+{"form":"indirect","text":"there's a gap beside the lettuce and I don't want anything that bothers it"},
+{"form":"short","text":"cucumber companions?"},
+{"form":"direct","text":"check which vegetables pair well with leeks"},
+{"form":"casual","text":"I can't remember if fennel fights with everything else"},
+{"form":"indirect","text":"my cabbages could use a friend alongside to keep them happy"}
+]},
+"grew_here": {
+"plain": "Shows what grew in a bed in an earlier year.",
+"full": "Shows what grew in a bed in an earlier year. Use when you wonder what was in that spot before. Not for suggesting where vegetables should go next year.",
+"asks": [
+{"form":"direct","text":"show what grew in the South bed last year"},
+{"form":"casual","text":"I can't remember where the potatoes were before"},
+{"form":"question","text":"what was in the back bed in 2024?"},
+{"form":"indirect","text":"I don't want to put tomatoes where they've already been, check the north plot's past"},
+{"form":"short","text":"raised bed's history?"},
+{"form":"direct","text":"look up previous years for the planter box"},
+{"form":"casual","text":"I'm wondering if cabbage has ever been by the shed"},
+{"form":"indirect","text":"the soil by the fence seems tired, what has it been feeding all these seasons?"}
+]},
+"rotation": {
+"plain": "Suggests a new bed for each vegetable next year, so nothing repeats its spot.",
+"full": "Suggests a new bed for each vegetable next year, so nothing repeats its spot. Use when you are planning the coming season. Not for showing what grew somewhere in the past.",
+"asks": [
+{"form":"direct","text":"suggest where everything should go next year"},
+{"form":"casual","text":"I'm sitting down to plan the coming season's layout"},
+{"form":"question","text":"where do the tomatoes move to next spring?"},
+{"form":"indirect","text":"I don't want the same stuff wearing out the same soil again"},
+{"form":"short","text":"rotation plan, please"},
+{"form":"direct","text":"draw up a crop rotation for all my beds"},
+{"form":"casual","text":"winter evening, seed catalogue out, time to shuffle the garden around"},
+{"form":"indirect","text":"give each veg a fresh home for the next round"}
+]},
+"how_many_fit": {
+"plain": "Works out how many plants fit in a bed at a given spacing.",
+"full": "Works out how many plants fit in a bed at a given spacing. Use when you are about to buy or plant and need a number. Not for showing which beds still have free room.",
+"asks": [
+{"form":"direct","text":"work out how many lettuces fit in the South bed at 30 centimetres"},
+{"form":"casual","text":"I'm at the nursery wondering how many cabbages to buy for the north plot"},
+{"form":"question","text":"can I get twenty strawberry plants into the raised bed at 25 apart?"},
+{"form":"indirect","text":"the peppers want 40 centimetres between them, what number goes in the planter?"},
+{"form":"short","text":"spacing 15, how many?"},
+{"form":"direct","text":"calculate the plant count for the back bed, 50 cm apart"},
+{"form":"casual","text":"I've got a tray of leek plugs and wonder whether the fence strip takes them all"},
+{"form":"indirect","text":"I don't want to overcrowd the shed patch with onions every 10 centimetres"}
+]},
+"total": {
+"plain": "Adds up how many kilos you harvested, by vegetable or year.",
+"full": "Adds up how many kilos you harvested, by vegetable or year. Use when you want the sum of everything picked. Not for working out whether the garden saved you money.",
+"asks": [
+{"form":"direct","text":"total up my tomato harvest for this year"},
+{"form":"casual","text":"I'm wondering how many kilos of potatoes we ended up with"},
+{"form":"question","text":"how much courgette have I grown altogether?"},
+{"form":"indirect","text":"I want to brag to my brother about the weight of everything from 2025"},
+{"form":"short","text":"kilos of beans?"},
+{"form":"direct","text":"add up the whole yield for last season"},
+{"form":"casual","text":"I can't tell if the carrots did better overall this time"},
+{"form":"indirect","text":"give me the grand sum of what the strawberries produced"}
+]},
+"slug_patrol": {
+"plain": "Saves how many slugs you collected on one evening.",
+"full": "Saves how many slugs you collected on one evening. Use when you come in from picking slugs off the beds. Not for noting which animal ate your vegetables.",
+"asks": [
+{"form":"direct","text":"log 23 slugs from the South bed tonight"},
+{"form":"casual","text":"I just went out with the torch and got fifteen of the slimy things"},
+{"form":"question","text":"can you note yesterday's slug count as forty?"},
+{"form":"indirect","text":"my bucket has thirty one slimers in it after the rain"},
+{"form":"short","text":"eight slugs tonight"},
+{"form":"direct","text":"record a slug patrol of 12 by the shed"},
+{"form":"casual","text":"only two of them crawling about this evening"},
+{"form":"indirect","text":"picked fifty of those slippery pests off the lettuce just now"}
+]},
+"sow_now": {
+"plain": "Lists vegetables that can be sown outdoors this month.",
+"full": "Lists vegetables that can be sown outdoors this month. Use when you want to get seed in and wonder what suits the time of year. Not for checking whether today is a root or leaf day.",
+"asks": [
+{"form":"direct","text":"list what I can sow now"},
+{"form":"casual","text":"I've got a free Saturday and wonder what could go in the ground"},
+{"form":"question","text":"which vegetables can I start outside in March?"},
+{"form":"indirect","text":"is it too late in the year for anything from seed?"},
+{"form":"short","text":"July sowing options?"},
+{"form":"direct","text":"show this month's suitable seeds for outdoors"},
+{"form":"casual","text":"the frost seems over and I'm itching to put something in"},
+{"form":"indirect","text":"give me ideas for what would take in April"}
+]},
+"gaps": {
+"plain": "Shows where there is still free space in the beds.",
+"full": "Shows where there is still free space in the beds. Use when you have something to plant and nowhere obvious to put it. Not for counting how many plants fit at a spacing.",
+"asks": [
+{"form":"direct","text":"show me the free space in my beds"},
+{"form":"casual","text":"I've been given some chard plants and wonder where they could squeeze in"},
+{"form":"question","text":"is any bed still empty?"},
+{"form":"indirect","text":"there must be a bare patch somewhere for this extra pumpkin"},
+{"form":"short","text":"any room left?"},
+{"form":"direct","text":"find unused gaps across the garden"},
+{"form":"casual","text":"I can't think where there's still bare soil"},
+{"form":"indirect","text":"what's sitting idle out there at the moment?"}
+]},
+"mulch": {
+"plain": "Saves that a bed was covered with straw, leaves or grass.",
+"full": "Saves that a bed was covered with straw, leaves or grass. Use when you have spread a layer on the soil. Not for recording that a net is over a bed.",
+"asks": [
+{"form":"direct","text":"log that I mulched the South bed with straw"},
+{"form":"casual","text":"I just dumped all the grass clippings on the courgette bed"},
+{"form":"question","text":"can you note the raised bed got a layer of leaves yesterday?"},
+{"form":"indirect","text":"the strawberries are sitting on fresh straw now"},
+{"form":"short","text":"leaves on north"},
+{"form":"direct","text":"record a mulching of the back bed with wood chips"},
+{"form":"casual","text":"the soil by the shed has its blanket of cut grass for the dry spell"},
+{"form":"indirect","text":"I tucked the fence strip in under autumn leaves for winter"}
+]},
+"net": {
+"plain": "Saves whether a net is over a bed right now.",
+"full": "Saves whether a net is over a bed right now. Use when you have just put a net on or taken it off. Not for noting a layer of straw or leaves on the soil.",
+"asks": [
+{"form":"direct","text":"mark the net as on for the cabbage bed"},
+{"form":"casual","text":"I just pulled the netting off the strawberries"},
+{"form":"question","text":"can you note that the South bed is netted now?"},
+{"form":"indirect","text":"the pigeons can't get at the north plot any more, I've draped it over"},
+{"form":"short","text":"net off, raised"},
+{"form":"direct","text":"record that the insect mesh went over the carrots' bed"},
+{"form":"casual","text":"the back bed is uncovered again so the bees can get in"},
+{"form":"indirect","text":"I stretched that fine webbing across the leeks against the moths"}
+]},
+"giant": {
+"plain": "Saves a vegetable that grew huge or looks like something else.",
+"full": "Saves a vegetable that grew huge or looks like something else. Use when you pull up something enormous or comically shaped. Not for the first ripe fruit of the year.",
+"asks": [
+{"form":"direct","text":"save a giant courgette weighing 2400 grams"},
+{"form":"casual","text":"I just pulled a carrot with two legs that looks like a little man"},
+{"form":"question","text":"can you note the pumpkin that came in at nine kilos as a whopper?"},
+{"form":"indirect","text":"this potato is shaped exactly like a duck, we have to remember it"},
+{"form":"short","text":"monster radish, 300g"},
+{"form":"direct","text":"add a funny one: a tomato with a nose"},
+{"form":"casual","text":"there's a beetroot bigger than my head out here"},
+{"form":"indirect","text":"you won't believe the size of this marrow"}
+]},
+"thief": {
+"plain": "Saves which animal ate something from a bed.",
+"full": "Saves which animal ate something from a bed. Use when you catch a creature or find its damage. Not for tallying the slugs you collected in an evening.",
+"asks": [
+{"form":"direct","text":"log that pigeons ate the cabbage in the north plot"},
+{"form":"casual","text":"a rabbit has been at my lettuces again"},
+{"form":"question","text":"can you note that the blackbirds took the strawberries?"},
+{"form":"indirect","text":"half the sweetcorn is gnawed and those are badger prints"},
+{"form":"short","text":"mice got peas"},
+{"form":"direct","text":"record a deer as the culprit for the chewed beans"},
+{"form":"casual","text":"I caught the neighbour's chickens scoffing the chard"},
+{"form":"indirect","text":"something with whiskers helped itself to my carrots, I reckon a vole"}
+]},
+"clear_bed": {
+"plain": "Takes all crops out of a bed at the end of the season.",
+"full": "Takes all crops out of a bed at the end of the season. Use when a whole bed has been emptied. Not for showing which beds have free room.",
+"asks": [
+{"form":"direct","text":"clear the South bed"},
+{"form":"casual","text":"I've ripped everything out of the back bed for winter"},
+{"form":"question","text":"can you empty all the crops from the raised bed?"},
+{"form":"indirect","text":"the north plot is nothing but bare soil now, the season's over there"},
+{"form":"short","text":"shed patch, done"},
+{"form":"direct","text":"remove every vegetable listed in the planter box"},
+{"form":"casual","text":"we spent the afternoon stripping the fence strip completely"},
+{"form":"indirect","text":"autumn tidy-up finished in the corner one, nothing is left growing"}
+]},
+"worth_it": {
+"plain": "Compares the shop value of your harvest with what you spent on the garden.",
+"full": "Compares the shop value of your harvest with what you spent on the garden. Use when you wonder whether growing your own saves money. Not for just adding up the kilos picked.",
+"asks": [
+{"form":"direct","text":"check whether the garden was worth the money this year"},
+{"form":"casual","text":"I spent a fortune on compost and wonder if we got it back"},
+{"form":"question","text":"did growing our own save anything compared with the supermarket?"},
+{"form":"indirect","text":"my wife says these are the most expensive tomatoes in the world, is she right?"},
+{"form":"short","text":"profit or loss?"},
+{"form":"direct","text":"compare my 2025 harvest value against garden costs"},
+{"form":"casual","text":"I'm wondering what all that veg would have cost at the shop"},
+{"form":"indirect","text":"has this hobby paid for itself yet?"}
+]},
+"moon_day": {
+"plain": "Says whether a day is a root, leaf or fruit day by the moon.",
+"full": "Says whether a day is a root, leaf or fruit day by the moon. Use when you garden by the lunar calendar. Not for listing what can be sown this month.",
+"asks": [
+{"form":"direct","text":"tell me the moon day for tomorrow"},
+{"form":"casual","text":"gran always sowed by the moon and I wonder what today is good for"},
+{"form":"question","text":"is Saturday a root day?"},
+{"form":"indirect","text":"I want the lunar calendar on my side before I do the carrots"},
+{"form":"short","text":"leaf day today?"},
+{"form":"direct","text":"check whether May 9th counts as a fruit day"},
+{"form":"casual","text":"I'm wondering if the moon is right for lettuce this evening"},
+{"form":"indirect","text":"what do the stars and moon favour in the garden on Friday?"}
+]},
+"first_ripe": {
+"plain": "Saves the day of the first ripe fruit of the year, to compare with other years.",
+"full": "Saves the day of the first ripe fruit of the year, to compare with other years. Use when the first one of the season is ready. Not for saving an unusually big or odd vegetable.",
+"asks": [
+{"form":"direct","text":"log the first ripe tomato today"},
+{"form":"casual","text":"I just ate the very first strawberry of the summer"},
+{"form":"question","text":"can you mark that the first raspberry turned red yesterday?"},
+{"form":"indirect","text":"at last one of the peppers has coloured up, nothing before it this year"},
+{"form":"short","text":"first cucumber today"},
+{"form":"direct","text":"record the season's earliest ripe plum on July 2nd"},
+{"form":"casual","text":"there's one red cherry tomato, finally, the opener for this year"},
+{"form":"indirect","text":"the courgettes have produced their debut fruit"}
+]}
+}
+}

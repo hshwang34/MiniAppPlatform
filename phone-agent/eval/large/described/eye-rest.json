@@ -1,0 +1,493 @@
+{
+ "types": {
+  "headache": {
+   "find": {
+    "does": "Shows past migraines and headaches with strength, aura, light sensitivity and nausea.",
+    "when": "For when you wonder how often attacks come or what earlier ones were like.",
+    "not_for": "Not for a summary of only the last attack, or counting days without pain.",
+    "tags": [
+     "past migraines",
+     "headache history",
+     "how often",
+     "how bad",
+     "with aura",
+     "look up",
+     "attack record",
+     "earlier ones"
+    ]
+   },
+   "add": {
+    "does": "Records a headache with strength, aura, light sensitivity and nausea.",
+    "when": "For when your head is aching or an attack has struck and you want it noted.",
+    "not_for": "Not for early warning signs before any pain, or dry eyes.",
+    "tags": [
+     "headache",
+     "migraine attack",
+     "head pounding",
+     "light hurts",
+     "feel sick",
+     "throbbing",
+     "log attack",
+     "pain now"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved headache, such as its strength or symptoms.",
+    "when": "For when an attack has got worse, new symptoms appeared or details were noted wrongly.",
+    "not_for": "Not for marking that the attack has ended.",
+    "tags": [
+     "got worse",
+     "now nauseous",
+     "fix headache",
+     "edit attack",
+     "wrong strength",
+     "add aura",
+     "update symptoms",
+     "correct day"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved headache.",
+    "when": "For when a headache was entered by mistake or twice.",
+    "not_for": "Not for saying an attack is over.",
+    "tags": [
+     "delete headache",
+     "remove attack",
+     "erase entry",
+     "saved twice",
+     "false alarm",
+     "by mistake",
+     "undo",
+     "wrong entry"
+    ]
+   }
+  },
+  "sleep": {
+   "find": {
+    "does": "Shows saved nights with hours, screen use beforehand and whether the room was dark.",
+    "when": "For when you wonder how you slept before an attack or in recent nights.",
+    "not_for": "Not for screen time during the day.",
+    "tags": [
+     "past nights",
+     "how I slept",
+     "sleep history",
+     "hours slept",
+     "dark room",
+     "screen before bed",
+     "look up",
+     "recent sleep"
+    ]
+   },
+   "add": {
+    "does": "Records a night's sleep, screen use beforehand and darkness of the room.",
+    "when": "For when you have woken up and want to note how you slept.",
+    "not_for": "Not for daytime screen hours.",
+    "tags": [
+     "slept",
+     "log night",
+     "short night",
+     "slept badly",
+     "hours of sleep",
+     "curtains closed",
+     "phone in bed",
+     "record sleep"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved night of sleep.",
+    "when": "For when the hours or bedtime conditions of a night were noted wrongly.",
+    "not_for": "Not for recording another night.",
+    "tags": [
+     "fix sleep",
+     "wrong hours",
+     "edit night",
+     "actually slept longer",
+     "room was light",
+     "update night",
+     "correct entry",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved night of sleep.",
+    "when": "For when a night was entered by mistake or twice.",
+    "not_for": "Not for removing a headache or screen entry.",
+    "tags": [
+     "delete night",
+     "remove sleep",
+     "erase night",
+     "saved twice",
+     "by mistake",
+     "wrong date",
+     "undo",
+     "get rid of"
+    ]
+   }
+  },
+  "trigger": {
+   "find": {
+    "does": "Lists the things you suspect bring on your migraines and how sure you are.",
+    "when": "For when you wonder what to avoid or what you have already suspected.",
+    "not_for": "Not for testing a suspicion against the recorded days.",
+    "tags": [
+     "my triggers",
+     "what sets off",
+     "list suspects",
+     "what to avoid",
+     "known causes",
+     "how sure",
+     "look up",
+     "culprits"
+    ]
+   },
+   "add": {
+    "does": "Saves something you suspect brings on a migraine.",
+    "when": "For when you notice that a food, smell, light or situation came before an attack.",
+    "not_for": "Not for early warning signs of an attack that is starting.",
+    "tags": [
+     "new trigger",
+     "I think",
+     "red wine",
+     "bright light",
+     "stress",
+     "strong smell",
+     "suspect",
+     "set it off",
+     "add cause"
+    ]
+   },
+   "change": {
+    "does": "Updates how sure you are about a trigger, or its note.",
+    "when": "For when a suspicion has grown stronger or weaker, or needs more detail.",
+    "not_for": "Not for adding a new suspect, or analysing the data.",
+    "tags": [
+     "more certain",
+     "less sure",
+     "likely now",
+     "confirm trigger",
+     "update note",
+     "maybe only",
+     "edit suspicion",
+     "rename"
+    ]
+   },
+   "delete": {
+    "does": "Removes a suspected trigger from your list.",
+    "when": "For when you are convinced it has nothing to do with your attacks, or saved it twice.",
+    "not_for": "Not for lowering how sure you are.",
+    "tags": [
+     "not a trigger",
+     "remove suspect",
+     "delete cause",
+     "ruled out",
+     "harmless after all",
+     "cross off",
+     "saved twice",
+     "drop it"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "look_away": {
+   "does": "Starts a short pause in which you look into the distance.",
+   "when": "For when your eyes are tired right now and you want to rest them briefly.",
+   "not_for": "Not for setting how often pauses come.",
+   "tags": [
+    "look away",
+    "rest eyes",
+    "eyes tired",
+    "strained eyes",
+    "quick break",
+    "look far",
+    "start pause",
+    "screen break"
+   ]
+  },
+  "pause_rhythm": {
+   "does": "Sets how many minutes of screen time come before an eye pause.",
+   "when": "For when you want eye break reminders more or less often.",
+   "not_for": "Not for starting a pause right now.",
+   "tags": [
+    "remind me",
+    "every so often",
+    "break interval",
+    "set reminder",
+    "more often",
+    "less often",
+    "timing",
+    "pause schedule"
+   ]
+  },
+  "screen_hours": {
+   "does": "Saves how long you looked at a screen on one day.",
+   "when": "For when you want to log time spent on phone, computer, tablet or television.",
+   "not_for": "Not for asking for the day's total, or screen use noted with sleep.",
+   "tags": [
+    "log screen time",
+    "hours at computer",
+    "watched television",
+    "on phone",
+    "tablet time",
+    "long workday",
+    "binge",
+    "record hours"
+   ]
+  },
+  "screen_day": {
+   "does": "Totals your screen time across all devices for a day.",
+   "when": "For when you wonder how much you looked at screens.",
+   "not_for": "Not for entering new screen hours.",
+   "tags": [
+    "screen total",
+    "how much screen",
+    "all devices",
+    "today's screen time",
+    "yesterday",
+    "check usage",
+    "add up",
+    "overall"
+   ]
+  },
+  "it_starts": {
+   "does": "Saves the first warning signs of a migraine before the pain begins.",
+   "when": "For when you notice flickering, yawning, a stiff neck, cravings or irritability and sense an attack coming.",
+   "not_for": "Not for recording a headache that already hurts, or describing the flicker's shape.",
+   "tags": [
+    "it's starting",
+    "warning signs",
+    "coming on",
+    "yawning",
+    "stiff neck",
+    "cravings",
+    "irritable",
+    "feel one coming"
+   ]
+  },
+  "it_is_over": {
+   "does": "Marks that the current attack has ended.",
+   "when": "For when the pain has finally lifted and you feel yourself again.",
+   "not_for": "Not for deleting a headache record.",
+   "tags": [
+    "it's over",
+    "pain gone",
+    "attack ended",
+    "feel better",
+    "finally passed",
+    "migraine stopped",
+    "all clear",
+    "lifted"
+   ]
+  },
+  "risk_today": {
+   "does": "Judges how likely a migraine is today from sleep, screens and triggers.",
+   "when": "For when you wonder whether to expect an attack or take it easy.",
+   "not_for": "Not for testing whether one particular trigger is real.",
+   "tags": [
+    "risk today",
+    "will I get",
+    "likely today",
+    "forecast",
+    "take it easy",
+    "chance of migraine",
+    "safe to",
+    "warning level"
+   ]
+  },
+  "free_days": {
+   "does": "Counts your days without a headache.",
+   "when": "For when you want to know how long or how often you have been free of pain.",
+   "not_for": "Not for listing the attacks themselves, or a day without screens.",
+   "tags": [
+    "headache free",
+    "pain free days",
+    "good days",
+    "how many",
+    "streak",
+    "since last one",
+    "count",
+    "doing better"
+   ]
+  },
+  "kit_list": {
+   "does": "Lists what you keep ready for an attack and where it is.",
+   "when": "For when an attack is coming and you need to find your supplies.",
+   "not_for": "Not for putting a new item into the kit.",
+   "tags": [
+    "attack kit",
+    "where is",
+    "my supplies",
+    "ice pack",
+    "eye mask",
+    "what's ready",
+    "emergency things",
+    "find it"
+   ]
+  },
+  "kit_add": {
+   "does": "Saves an item to keep ready for an attack, and its place.",
+   "when": "For when you have put something aside for the next migraine, or moved it.",
+   "not_for": "Not for looking up what is already there.",
+   "tags": [
+    "add to kit",
+    "keep ready",
+    "ice pack",
+    "eye mask",
+    "earplugs",
+    "stored in",
+    "packed",
+    "put aside"
+   ]
+  },
+  "check_trigger": {
+   "does": "Compares days with and without a suspected trigger to see if it matters.",
+   "when": "For when you wonder whether something really brings on your headaches.",
+   "not_for": "Not for saving a new suspicion, or forecasting today.",
+   "tags": [
+    "check trigger",
+    "is it really",
+    "does it cause",
+    "test suspicion",
+    "evidence",
+    "compare days",
+    "correlation",
+    "prove it"
+   ]
+  },
+  "eye_test": {
+   "does": "Saves the eye test numbers from the optician.",
+   "when": "For when you have just had your eyes checked and got new values.",
+   "not_for": "Not for noting that you received new glasses.",
+   "tags": [
+    "eye test",
+    "optician",
+    "prescription values",
+    "left eye",
+    "right eye",
+    "vision checked",
+    "dioptres",
+    "results"
+   ]
+  },
+  "next_eye_test": {
+   "does": "Says when your next eye test is due.",
+   "when": "For when you wonder whether it is time to see the optician again.",
+   "not_for": "Not for saving results of a test.",
+   "tags": [
+    "next eye test",
+    "when due",
+    "check again",
+    "optician visit",
+    "overdue",
+    "eye check",
+    "how long since",
+    "book optician"
+   ]
+  },
+  "new_glasses": {
+   "does": "Saves that you got new glasses or lenses and their purpose.",
+   "when": "For when you have just started wearing a new pair.",
+   "not_for": "Not for the measured values from an eye test.",
+   "tags": [
+    "new glasses",
+    "new lenses",
+    "reading glasses",
+    "contacts",
+    "spectacles",
+    "tinted lenses",
+    "screen glasses",
+    "picked up"
+   ]
+  },
+  "dry_eyes": {
+   "does": "Saves how dry or itchy your eyes feel.",
+   "when": "For when your eyes are irritated, gritty or burning.",
+   "not_for": "Not for head pain, or starting an eye break.",
+   "tags": [
+    "dry eyes",
+    "itchy eyes",
+    "burning eyes",
+    "gritty",
+    "sore eyes",
+    "irritated",
+    "scratchy",
+    "watery"
+   ]
+  },
+  "aura_shape": {
+   "does": "Saves what the visual disturbance looked like, how long and on which side.",
+   "when": "For when you have seen zigzags, sparkles, waves or a blind spot and want to describe it.",
+   "not_for": "Not for other warning signs such as yawning or cravings.",
+   "tags": [
+    "zigzag lines",
+    "blind spot",
+    "sparkles",
+    "wavy vision",
+    "tunnel vision",
+    "flicker shape",
+    "aura",
+    "saw lights"
+   ]
+  },
+  "blink_count": {
+   "does": "Saves how many times you blinked during one minute at a screen.",
+   "when": "For when you have just counted your blinks to see whether you stare too much.",
+   "not_for": "Not for rating dryness of the eyes.",
+   "tags": [
+    "blinks",
+    "blink count",
+    "counted blinking",
+    "per minute",
+    "staring",
+    "blink rate",
+    "forget to blink",
+    "save number"
+   ]
+  },
+  "last_attack": {
+   "does": "Tells when your last migraine was, how long it took and what preceded it.",
+   "when": "For when you are asked or wonder about the most recent attack.",
+   "not_for": "Not for the full list of headaches, or a monthly table.",
+   "tags": [
+    "last migraine",
+    "most recent",
+    "when was it",
+    "how long lasted",
+    "what came before",
+    "last time",
+    "previous attack",
+    "recap"
+   ]
+  },
+  "paper_day": {
+   "does": "Plans a whole day without any screen and what to do instead.",
+   "when": "For when you want a break from all devices to spare your eyes and head.",
+   "not_for": "Not for a short pause, or counting screen hours.",
+   "tags": [
+    "screen free day",
+    "no screens",
+    "digital detox",
+    "offline day",
+    "plan it",
+    "instead go walking",
+    "unplug",
+    "rest day"
+   ]
+  },
+  "month_sheet": {
+   "does": "Puts one month's headaches into a table for the doctor.",
+   "when": "For when you have an appointment and need an overview of the month.",
+   "not_for": "Not for sending it, or looking at only the last attack.",
+   "tags": [
+    "for the doctor",
+    "monthly table",
+    "headache calendar",
+    "month summary",
+    "report",
+    "neurologist",
+    "appointment",
+    "print out"
+   ]
+  }
+ }
+}

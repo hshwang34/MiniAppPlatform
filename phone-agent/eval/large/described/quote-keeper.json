@@ -1,0 +1,496 @@
+{
+ "types": {
+  "saying": {
+   "find": {
+    "does": "Looks up saved quotes by their words, who said them or why you kept them.",
+    "when": "For when you half remember a line, or want what a certain person said or what you saved.",
+    "not_for": "Not for searching things overheard from strangers, or picking a quote for an occasion.",
+    "tags": [
+     "find quote",
+     "who said",
+     "that line about",
+     "my quotes",
+     "look up",
+     "search",
+     "show sayings",
+     "remember wording"
+    ]
+   },
+   "add": {
+    "does": "Saves a quote with who said it and why it matters to you.",
+    "when": "For when you have just read or heard words worth keeping from a book, film, speech or person.",
+    "not_for": "Not for remarks overheard from strangers, or sentences repeated at home.",
+    "tags": [
+     "save quote",
+     "new quote",
+     "great line",
+     "write down",
+     "read this",
+     "someone said",
+     "add saying",
+     "keep these words"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved quote's wording, speaker or reason for keeping it.",
+    "when": "For when you copied a line inaccurately or want to rewrite why you saved it.",
+    "not_for": "Not for correcting a famous misattribution while keeping the false name noted.",
+    "tags": [
+     "edit quote",
+     "fix wording",
+     "typo",
+     "change reason",
+     "update saying",
+     "correct text",
+     "misquoted",
+     "revise note"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved quote.",
+    "when": "For when a quote no longer speaks to you, is a duplicate, or was saved by mistake.",
+    "not_for": "Not for deleting a source or collection.",
+    "tags": [
+     "delete quote",
+     "remove saying",
+     "erase",
+     "get rid of",
+     "duplicate quote",
+     "saved by mistake",
+     "drop line",
+     "throw out"
+    ]
+   }
+  },
+  "source": {
+   "find": {
+    "does": "Looks up the books, films, speeches and other works your quotes come from.",
+    "when": "For when you want details of a work, such as its author or year, or see saved sources.",
+    "not_for": "Not for formatting a citation or finding the quotes themselves by wording.",
+    "tags": [
+     "source",
+     "which book",
+     "which film",
+     "author",
+     "year published",
+     "find work",
+     "saved books",
+     "where from"
+    ]
+   },
+   "add": {
+    "does": "Saves a work that quotes come from, with its kind, author and year.",
+    "when": "For when you start quoting from a new book, film, speech, song, letter or talk.",
+    "not_for": "Not for saving the quoted words or a page number.",
+    "tags": [
+     "new source",
+     "add book",
+     "add film",
+     "song",
+     "speech",
+     "letter",
+     "talk",
+     "author",
+     "register work"
+    ]
+   },
+   "change": {
+    "does": "Edits a source's title, kind, author or year.",
+    "when": "For when the details of a book, film or other work were entered wrongly or incompletely.",
+    "not_for": "Not for correcting who said an individual quote.",
+    "tags": [
+     "edit source",
+     "fix year",
+     "wrong title",
+     "change author",
+     "update book",
+     "correct details",
+     "wrong kind",
+     "amend work"
+    ]
+   },
+   "delete": {
+    "does": "Removes a source from your list of works.",
+    "when": "For when a work was added by mistake or twice.",
+    "not_for": "Not for deleting a single quote.",
+    "tags": [
+     "delete source",
+     "remove book",
+     "remove film",
+     "erase work",
+     "duplicate source",
+     "added by mistake",
+     "drop title",
+     "get rid of"
+    ]
+   }
+  },
+  "collection": {
+   "find": {
+    "does": "Shows your quote collections and what each one is about.",
+    "when": "For when you want to see how your quotes are grouped, or revisit a themed set.",
+    "not_for": "Not for finding one quote by its words.",
+    "tags": [
+     "my collections",
+     "show folder",
+     "themed set",
+     "groups",
+     "categories",
+     "what collections",
+     "browse theme",
+     "list of lists"
+    ]
+   },
+   "add": {
+    "does": "Creates a new quote collection with a name and theme.",
+    "when": "For when you want to start grouping quotes around a subject, mood or purpose.",
+    "not_for": "Not for putting a quote into an existing collection.",
+    "tags": [
+     "new collection",
+     "create folder",
+     "start a set",
+     "group quotes",
+     "theme",
+     "category",
+     "make list",
+     "organize"
+    ]
+   },
+   "change": {
+    "does": "Renames a collection or changes what it is about.",
+    "when": "For when a theme has shifted or the collection's name no longer fits.",
+    "not_for": "Not for moving a quote into a collection.",
+    "tags": [
+     "rename collection",
+     "edit collection",
+     "change theme",
+     "new name",
+     "update description",
+     "retitle folder",
+     "revise group",
+     "change category"
+    ]
+   },
+   "delete": {
+    "does": "Removes a quote collection.",
+    "when": "For when you no longer want a themed group or made it by mistake.",
+    "not_for": "Not for deleting individual quotes.",
+    "tags": [
+     "delete collection",
+     "remove folder",
+     "disband set",
+     "drop category",
+     "erase group",
+     "get rid of",
+     "made by mistake",
+     "clear theme"
+    ]
+   }
+  },
+  "overheard": {
+   "find": {
+    "does": "Looks up things you overheard, with where and on which day.",
+    "when": "For when you want to recall an odd or funny remark caught in public.",
+    "not_for": "Not for quotes from known people or works.",
+    "tags": [
+     "overheard",
+     "eavesdropped",
+     "what I heard",
+     "stranger said",
+     "funny remark",
+     "where was that",
+     "find snippet",
+     "public chatter"
+    ]
+   },
+   "add": {
+    "does": "Saves something you overheard, with the place and day.",
+    "when": "For when you have just caught a strange or funny remark from a stranger or passerby.",
+    "not_for": "Not for family catchphrases or published quotes.",
+    "tags": [
+     "overheard",
+     "just heard",
+     "stranger said",
+     "on the bus",
+     "in a cafe",
+     "eavesdropped",
+     "random remark",
+     "write down"
+    ]
+   },
+   "change": {
+    "does": "Edits an overheard remark, its place or its day.",
+    "when": "For when you wrote down the wording, location or date of something overheard wrongly.",
+    "not_for": "Not for editing a quote by a known author.",
+    "tags": [
+     "edit overheard",
+     "fix wording",
+     "wrong place",
+     "wrong day",
+     "update snippet",
+     "correct remark",
+     "add location",
+     "change date"
+    ]
+   },
+   "delete": {
+    "does": "Removes an overheard remark.",
+    "when": "For when an overheard snippet is not worth keeping or was saved by mistake.",
+    "not_for": "Not for deleting a saved quote from an author.",
+    "tags": [
+     "delete overheard",
+     "remove snippet",
+     "erase remark",
+     "not funny",
+     "drop it",
+     "get rid of",
+     "saved by mistake",
+     "forget that"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "quote_for": {
+   "does": "Finds a saved quote that suits a speech, card or toast.",
+   "when": "For when you have a wedding, farewell, birthday or other occasion and need fitting words.",
+   "not_for": "Not for a random daily quote or searching by exact wording.",
+   "tags": [
+    "quote for occasion",
+    "toast",
+    "speech",
+    "card message",
+    "wedding",
+    "birthday",
+    "fitting words",
+    "something to say"
+   ]
+  },
+  "put_in": {
+   "does": "Puts a saved quote into a collection.",
+   "when": "For when you want to file or sort a quote under a theme.",
+   "not_for": "Not for creating a new collection or saving a new quote.",
+   "tags": [
+    "put in",
+    "sort it",
+    "file under",
+    "add to collection",
+    "categorize",
+    "move to folder",
+    "group this",
+    "belongs in"
+   ]
+  },
+  "unchecked": {
+   "does": "Lists quotes whose speaker nobody has proven yet.",
+   "when": "For when you want to see which attributions are doubtful or still need verifying.",
+   "not_for": "Not for marking a quote as verified.",
+   "tags": [
+    "unchecked quotes",
+    "unverified",
+    "doubtful",
+    "needs proof",
+    "attribution unknown",
+    "did they say",
+    "to verify",
+    "questionable"
+   ]
+  },
+  "mark_checked": {
+   "does": "Marks a quote's attribution as proven, noting the proof.",
+   "when": "For when you have confirmed that the named person really said it.",
+   "not_for": "Not for replacing a wrong speaker with the right one.",
+   "tags": [
+    "checked",
+    "verified",
+    "confirmed",
+    "it's genuine",
+    "true",
+    "found proof",
+    "really said it",
+    "evidence"
+   ]
+  },
+  "wrong_author": {
+   "does": "Corrects who said a quote and keeps the false name as a note.",
+   "when": "For when you learn a quote is misattributed and someone else actually said it.",
+   "not_for": "Not for fixing typos in the quote or confirming the attribution.",
+   "tags": [
+    "wrong author",
+    "misattributed",
+    "actually said by",
+    "not them",
+    "real speaker",
+    "correct attribution",
+    "false name",
+    "really by"
+   ]
+  },
+  "quote_of_the_day": {
+   "does": "Picks a random saved quote for today.",
+   "when": "For when you want a bit of inspiration or a surprise from your collection.",
+   "not_for": "Not for a quote suited to a particular occasion.",
+   "tags": [
+    "quote of day",
+    "random quote",
+    "inspire me",
+    "surprise me",
+    "today's quote",
+    "give me one",
+    "daily wisdom",
+    "motivation"
+   ]
+  },
+  "page_number": {
+   "does": "Saves the page of its source where a quote appears.",
+   "when": "For when you have the book open and want to note where the line stands.",
+   "not_for": "Not for writing a formatted citation or adding the source itself.",
+   "tags": [
+    "page number",
+    "which page",
+    "on page",
+    "note location",
+    "where in book",
+    "save page",
+    "reference spot",
+    "found at"
+   ]
+  },
+  "citation": {
+   "does": "Writes a quote's source in the form a paper needs.",
+   "when": "For when you are writing an essay or paper and must reference a quote properly.",
+   "not_for": "Not for saving a page number or source details.",
+   "tags": [
+    "citation",
+    "cite",
+    "footnote",
+    "reference",
+    "bibliography",
+    "brackets style",
+    "essay",
+    "paper",
+    "academic format"
+   ]
+  },
+  "shorten": {
+   "does": "Cuts a long quote to fewer words without changing its meaning.",
+   "when": "For when a quote is too long for a card, slide, caption or post.",
+   "not_for": "Not for editing and overwriting the saved wording.",
+   "tags": [
+    "shorten quote",
+    "too long",
+    "trim",
+    "condense",
+    "fewer words",
+    "cut down",
+    "short version",
+    "fit on card"
+   ]
+  },
+  "translation": {
+   "does": "Adds a translation to a saved quote.",
+   "when": "For when you want to keep a quote in another language alongside the original.",
+   "not_for": "Not for correcting the original wording.",
+   "tags": [
+    "translation",
+    "translate",
+    "in another language",
+    "add version",
+    "foreign language",
+    "original and translated",
+    "bilingual",
+    "render"
+   ]
+  },
+  "pin": {
+   "does": "Pins a quote to the top until a chosen day.",
+   "when": "For when you want to keep certain words in front of you for a while.",
+   "not_for": "Not for putting a quote into a collection.",
+   "tags": [
+    "pin",
+    "to the top",
+    "keep visible",
+    "highlight",
+    "stick it",
+    "remind me daily",
+    "feature",
+    "until date"
+   ]
+  },
+  "disagree": {
+   "does": "Saves your objection to a quote.",
+   "when": "For when you think a quote is wrong, shallow or unfair and want to note why.",
+   "not_for": "Not for disputing who said it, or finding opposing quotes.",
+   "tags": [
+    "disagree",
+    "object",
+    "not true",
+    "argue back",
+    "my counterpoint",
+    "nonsense",
+    "critique",
+    "I think otherwise"
+   ]
+  },
+  "quotes_that_argue": {
+   "does": "Finds two saved quotes that say opposite things.",
+   "when": "For when you want to see both sides of a subject or set up a debate.",
+   "not_for": "Not for recording your own objection to a quote.",
+   "tags": [
+    "opposing quotes",
+    "contradict",
+    "both sides",
+    "debate",
+    "opposite views",
+    "clash",
+    "quotes argue",
+    "counter quote"
+   ]
+  },
+  "family_line": {
+   "does": "Saves a sentence that someone at home says all the time.",
+   "when": "For when you notice a household member's catchphrase that you want to remember.",
+   "not_for": "Not for counting a repeat of a saved line, or strangers' remarks.",
+   "tags": [
+    "family saying",
+    "catchphrase",
+    "always says",
+    "at home",
+    "mum says",
+    "dad says",
+    "household line",
+    "save phrase"
+   ]
+  },
+  "said_it_again": {
+   "does": "Counts one more time that a family line was said.",
+   "when": "For when a relative has just repeated their catchphrase yet again.",
+   "not_for": "Not for saving a new family line.",
+   "tags": [
+    "said it again",
+    "there it goes",
+    "another time",
+    "tally",
+    "count one",
+    "repeated",
+    "catchphrase counter",
+    "once more"
+   ]
+  },
+  "fridge_magnets": {
+   "does": "Picks a quote that can be spelled with a set number of magnetic letters.",
+   "when": "For when you want to lay out words on the fridge and only have so many letters.",
+   "not_for": "Not for trimming a particular quote to fewer words.",
+   "tags": [
+    "fridge magnets",
+    "magnetic letters",
+    "spell on fridge",
+    "short enough",
+    "letter count",
+    "letter board",
+    "fits letters",
+    "kitchen quote"
+   ]
+  }
+ }
+}

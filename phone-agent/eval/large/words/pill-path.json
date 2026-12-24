@@ -1,0 +1,28 @@
+{
+  "about": "Your medicines, when to take them, what you took and how much is left",
+  "types": {
+    "medicine": {"alsoCalled": ["drug", "pills", "tablets", "medication", "meds"], "asks": {"find": ["which medicines do I have", "what is this ointment for", "when do my eye drops expire"], "add": ["new medicine, tablets for blood pressure", "add a cough syrup", "I got a nasal spray for the allergy"], "change": ["there are 12 tablets left", "the cream expires in May", "it's 50 mg, not 20"], "delete": ["I don't take that medicine any more", "remove the old syrup", "delete those tablets"]}},
+    "schedule": {"alsoCalled": ["dosage", "dosing plan", "daily pills", "when to take"], "asks": {"find": ["when do I have to take my tablets", "what do I take in the evening", "which pills go with food"], "add": ["one tablet every morning", "I take the drops at night until Friday", "two capsules at noon with food"], "change": ["make it half a tablet", "take it in the evening instead", "the antibiotics go on until Sunday"], "delete": ["I'm done with the antibiotics, remove the plan", "no more evening dose", "delete that intake plan"]}},
+    "side_effect": {"alsoCalled": ["reaction to a drug", "dizziness", "nausea from pills"], "asks": {"find": ["what side effects did I have", "did the tablets make me dizzy before", "show the reactions to that medicine"], "add": ["the new pills make me dizzy", "I got a rash from the cream today", "slight nausea after the antibiotics"], "change": ["the dizziness was stronger, a four", "that side effect was yesterday", "it was a headache, not nausea"], "delete": ["that wasn't from the pills, delete it", "remove the side effect", "the rash had another cause, take it out"]}},
+    "prescription": {"alsoCalled": ["script", "repeat prescription", "doctor's slip"], "asks": {"find": ["is my prescription still valid", "how many repeats are left", "which doctor prescribed this"], "add": ["I got a new prescription, valid until June", "save the script with three repeats", "the doctor wrote me one for the inhaler"], "delete": ["that prescription has run out, remove it", "delete the old script", "I don't need that prescription"]}}
+  },
+  "tools": {
+    "took": ["I took my tablet", "just had my drops", "took two painkillers at eight"],
+    "skipped": ["I skipped the pill this morning", "left out tonight's dose because of a drink", "forgot my tablet yesterday"],
+    "still_today": ["what do I still have to take today", "any pills left for tonight", "am I done with my medicine for the day"],
+    "taken_yet": ["did I already take my blood pressure pill", "have I had the antibiotics today", "when did I take the vitamin"],
+    "runs_out": ["how long will my tablets last", "when am I out of the drops", "how many days of pills are left"],
+    "new_pack": ["I got a new box of 100 tablets", "add 30 capsules to what I have", "picked up another pack from the pharmacy"],
+    "order_by": ["when do I have to reorder", "by which day should I ask for a new prescription", "so I don't run out, when do I call the doctor"],
+    "used_repeat": ["I used one repeat of the prescription", "picked up a refill on the script", "one repeat less for the inhaler"],
+    "pause_med": ["stop the blood thinner until after the operation", "pause my tablets from Monday to Friday", "no vitamins for a week"],
+    "keep_apart": ["keep iron and coffee two hours apart", "no milk within four hours of the antibiotics", "the thyroid pill and calcium need some distance"],
+    "apart_from": ["what mustn't I take with the iron", "my notes on mixing this tablet", "can I have milk near that pill"],
+    "pill_look": ["the blood pressure pill is small and white", "my vitamin is a yellow capsule", "save what this tablet looks like"],
+    "which_pill": ["what's this round pink pill", "found a loose white tablet", "which of my meds is oval and blue"],
+    "patch_place": ["patch is on the left shoulder now", "injected into the right thigh", "needle went in the belly today"],
+    "next_place": ["where do I put the next patch", "which side is next for the injection", "where should the needle go this time"],
+    "clear_cabinet": ["remove everything that has expired", "clean out the old medicines", "throw out all meds past their date"],
+    "for_journey": ["how many pills for a ten day trip", "I'm away for two weeks, what medicine do I pack", "tablets for the holiday plus three spare days"]
+  }
+}

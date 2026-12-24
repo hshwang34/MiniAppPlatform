@@ -1,0 +1,25 @@
+{
+  "about": "Knows what leftovers are in your fridge and freezer, and what got eaten or thrown away",
+  "types": {
+    "leftover": {"alsoCalled": ["leftovers", "remains", "food from yesterday", "rest of dinner"], "asks": {"find": ["what leftovers do we have", "is there any curry left", "what's on the middle shelf of the fridge"], "add": ["we have three portions of pasta left", "put the rest of tonight's soup in the fridge list", "there's stew left over from yesterday"], "change": ["the lasagne is on the bottom shelf now", "it's only two portions, not three", "that rice was cooked on Monday"]}},
+    "frozen": {"alsoCalled": ["frozen food", "frozen meal", "freezer stock"], "asks": {"find": ["what's in the freezer", "do we still have frozen soup", "which frozen meals are spicy"], "add": ["I froze four portions of chili today", "two bags of stock went into the top drawer", "save the frozen lentils"], "change": ["there are only two portions of frozen soup", "the chili is in the bottom drawer", "mark the frozen curry as spicy"], "delete": ["the frozen stew is gone, remove it", "take the peas off the freezer list", "delete that frozen portion"]}},
+    "opened": {"alsoCalled": ["open jar", "open packet", "opened bottle", "open tin"], "asks": {"find": ["when did I open the pesto", "which jars are open", "is there an open packet of cream"], "add": ["I just opened the mayonnaise", "opened a jar of olives today, keeps ten days", "new tin of coconut milk is open"], "change": ["the pesto keeps only five days", "I opened that jar yesterday", "the ketchup stands in the door now"], "delete": ["the jam jar is empty", "remove the open mustard", "that open jar is finished"]}},
+    "remix": {"alsoCalled": ["leftover recipe", "way to use leftovers", "second meal"], "asks": {"find": ["what can I make from old bread", "show my leftover recipes", "which remix is quickest"], "add": ["fried rice from yesterday's rice, save that idea", "new idea for leftover potatoes", "keep this recipe for using up vegetables"], "change": ["give the fried rice remix five stars", "that remix takes 20 minutes", "add egg to the bread idea"], "delete": ["drop the remix nobody liked", "delete that leftover recipe", "remove the potato idea"]}},
+    "tub": {"alsoCalled": ["plastic box", "food container", "lunch box"], "asks": {"find": ["which tubs have no lid", "do we have a two litre container", "list my food boxes"], "add": ["new glass box, one litre", "add a container to my tubs", "save a tub whose lid is cracked"], "change": ["the lid of the blue tub is lost", "that container's lid fits again", "relabel the big tub"], "delete": ["I threw the cracked tub away", "remove that container", "the old box is gone from the cupboard"]}}
+  },
+  "tools": {
+    "spin": ["spin the fridge", "surprise me with a leftover for tonight", "pick something from the fridge we have to eat"],
+    "eat_first": ["what will spoil first", "what should we eat before it goes bad", "anything in the fridge that needs using soon"],
+    "use_up": ["I ate one portion of the curry", "we finished the soup", "two servings of pasta are gone"],
+    "binned": ["I had to throw the salad away, it was mouldy", "the rice went in the bin", "nobody liked the stew, tossed it"],
+    "waste_month": ["how much food did we throw away this month", "why do we bin so much", "food waste in January"],
+    "sniff_test": ["the soup still smells fine", "that yoghurt smells a bit doubtful", "the ham is definitely off"],
+    "to_freezer": ["freeze the rest of the stew", "move two portions of curry to the freezer", "the leftover sauce goes in the freezer"],
+    "disguise": ["how can I serve this chicken again without anybody noticing", "hide the leftover veg in something", "make yesterday's dinner look new"],
+    "claim": ["that slice of pizza is mine", "keep the lasagne for my son", "nobody else touches the curry"],
+    "keeps": ["how long does cooked rice last", "how many days can I keep soup", "does hummus keep for a week"],
+    "clear_shelf": ["I cleaned out the top shelf, clear it", "empty the drawer in the app", "everything in the door is gone"],
+    "match_up": ["what can I cook with rice and beans together", "combine two leftovers into one meal", "one dish out of the chicken and the potatoes"],
+    "house_score": ["do we eat or bin more", "what's our fridge score", "how good are we at finishing leftovers"]
+  }
+}

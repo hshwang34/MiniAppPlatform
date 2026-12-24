@@ -32,6 +32,8 @@ android {
         }
     }
     testBuildType = "isolation"
+    // So that a test build can talk to the agent on the computer, as a debug build can. Hand tests then never need the real app.
+    sourceSets["isolation"].res.srcDir("src/debug/res")
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

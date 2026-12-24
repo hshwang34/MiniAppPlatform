@@ -1,0 +1,26 @@
+{
+  "about": "Keeps track of the water and other drinks you have each day, your bottles and your daily goal",
+  "types": {
+    "drink": {"alsoCalled": ["water", "glass of water", "beverage", "juice", "soda"], "asks": {"find": ["what did I drink today", "show my drinks from yesterday", "when did I last have a soda"], "add": ["I just had a glass of water", "log two glasses of juice", "put down a cup of milk for this morning"], "change": ["that was three glasses, not two", "fix the last drink I logged", "change my juice from yesterday to one glass"], "delete": ["remove the last drink", "I didn't have that soda, take it out", "delete the water I logged twice"]}},
+    "bottle": {"alsoCalled": ["water bottle", "flask", "canteen"], "asks": {"find": ["which bottles do I have", "how much does my blue bottle hold", "which of my bottles are clean"], "add": ["I bought a new water bottle", "add my 750 ml flask", "save a green bottle that holds one litre"], "change": ["rename my steel bottle", "the big bottle holds 900 ml, not 1000", "change the colour of my gym bottle"], "delete": ["I lost my flask, remove it", "delete the old plastic bottle", "take that bottle off my list"]}},
+    "cup": {"alsoCalled": ["coffee", "cup of coffee", "mug", "decaf"], "asks": {"find": ["how many coffees did I have this week", "show my coffee cups", "did I have a coffee yesterday"], "add": ["I had a large coffee", "log a small decaf", "one more medium coffee for today"], "change": ["that coffee was decaf", "make this morning's coffee a small one", "the coffee was yesterday, not today"], "delete": ["remove the last coffee", "I didn't finish that coffee, delete it", "take one coffee off today"]}},
+    "thirst": {"alsoCalled": ["thirst level", "dry mouth", "dehydration"], "asks": {"find": ["how thirsty was I this week", "when did I last have a dry mouth", "show my thirst checks"], "add": ["I'm really thirsty, four out of five", "note that I have a headache and feel dry", "log a thirst check, feeling fine"]}},
+    "refill_spot": {"alsoCalled": ["water fountain", "tap", "refill station"], "asks": {"find": ["where can I fill my bottle", "which fountains are free", "where did the water taste good"], "add": ["save this fountain at the station", "there's a free tap in the park, remember it", "add a refill spot at the library"], "change": ["the water at the gym tastes of chlorine now", "the station fountain isn't free any more", "correct the place of that refill spot"], "delete": ["the fountain in the park is gone, remove it", "delete that refill spot", "forget the tap at the mall"]}}
+  },
+  "tools": {
+    "day_total": ["how much did I drink today", "how many glasses was that yesterday", "total for Monday"],
+    "week_chart": ["show my water for this week day by day", "how did my drinking go last week", "glasses per day this week"],
+    "set_goal": ["I want to drink eight glasses a day", "change my daily water goal to ten", "set my target to six glasses"],
+    "goal_left": ["how much more do I have to drink today", "have I reached my water goal", "how many glasses are left"],
+    "pause_goal": ["I'm ill, pause my water goal until Friday", "stop counting my goal while I travel", "take a break from the goal this weekend"],
+    "refill_bottle": ["I filled my bottle again", "log a refill of the blue bottle", "bottle is full again"],
+    "wash_bottle": ["I washed my bottle", "mark the flask as clean", "the gym bottle got washed today"],
+    "streak": ["how many days in a row did I reach my goal", "what's my water streak", "is my streak still going"],
+    "compare_weeks": ["did I drink more this week than last week", "compare these two weeks", "was last week better than the one before"],
+    "swap_drink": ["the sodas today were really juice", "turn yesterday's milk into water", "I logged juice but it was all broth today"],
+    "heat_extra": ["it's 34 degrees, how much more should I drink", "how much extra water for three hours in the sun", "do I need more water in this heat"],
+    "salty_meal": ["I had a very salty dinner", "add extra water for the pizza I ate", "lunch was salty, raise my goal today"],
+    "clear_day": ["wipe everything I drank yesterday", "clear today's drinks", "start today over from zero"],
+    "most_common": ["what do I drink the most", "my favourite drink this month", "which drink did I have most often in May"]
+  }
+}

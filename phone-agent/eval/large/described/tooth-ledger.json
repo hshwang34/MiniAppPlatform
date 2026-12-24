@@ -1,0 +1,503 @@
+{
+ "types": {
+  "tooth": {
+   "find": {
+    "does": "Shows a child's teeth and whether each is coming, in, wobbly, lost or pulled.",
+    "when": "For when you wonder about one tooth, which teeth are wobbly, or since when a tooth has been gone.",
+    "not_for": "Not for the whole mouth in order, or counting remaining baby teeth.",
+    "tags": [
+     "which tooth",
+     "wobbly teeth",
+     "loose tooth",
+     "lost teeth",
+     "when did",
+     "tooth status",
+     "look up",
+     "gap",
+     "coming through"
+    ]
+   },
+   "add": {
+    "does": "Saves a tooth for a child with its place and state.",
+    "when": "For when a new tooth is breaking through, or you notice one you have not noted yet.",
+    "not_for": "Not for marking a saved wobbly tooth as fallen out.",
+    "tags": [
+     "new tooth",
+     "teething",
+     "coming through",
+     "breaking through",
+     "popped up",
+     "first tooth",
+     "add tooth",
+     "started wobbling",
+     "molar"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved tooth, such as its state, position or since when.",
+    "when": "For when a tooth has come in or started to wobble, or was noted wrongly.",
+    "not_for": "Not for telling how a tooth fell out, or rating how loose it is.",
+    "tags": [
+     "update tooth",
+     "now wobbly",
+     "fully in",
+     "was pulled",
+     "wrong tooth",
+     "fix",
+     "correct",
+     "change state",
+     "edit"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved tooth entry.",
+    "when": "For when a tooth was entered by mistake, entered twice, or saved for the wrong child.",
+    "not_for": "Not for a tooth that fell out or was pulled.",
+    "tags": [
+     "delete tooth",
+     "remove entry",
+     "erase",
+     "by mistake",
+     "saved twice",
+     "wrong entry",
+     "take out record",
+     "wrong child"
+    ]
+   }
+  },
+  "dentist": {
+   "find": {
+    "does": "Shows past dentist visits with what was found and how brave the child was.",
+    "when": "For when you wonder when your child last saw the dentist, what was said, or how it went.",
+    "not_for": "Not for working out when the next visit is due.",
+    "tags": [
+     "last visit",
+     "dentist history",
+     "what did they",
+     "cavity",
+     "checkup results",
+     "when were we",
+     "look up",
+     "how brave"
+    ]
+   },
+   "add": {
+    "does": "Saves a dentist visit with what was found and a bravery score.",
+    "when": "For when you have just been to the dentist with your child and want to note how it went.",
+    "not_for": "Not for keeping a question to ask at a future visit.",
+    "tags": [
+     "went to dentist",
+     "visit today",
+     "checkup done",
+     "cavity found",
+     "filling",
+     "all fine",
+     "brave",
+     "record visit",
+     "appointment happened"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved dentist visit, such as the day, dentist, findings or bravery.",
+    "when": "For when a visit was noted wrongly or you want to add something the dentist said.",
+    "not_for": "Not for saving a new visit.",
+    "tags": [
+     "fix visit",
+     "correct",
+     "edit",
+     "wrong date",
+     "wrong dentist",
+     "add finding",
+     "update visit",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved dentist visit.",
+    "when": "For when a visit was saved by mistake, saved twice, or never actually took place.",
+    "not_for": "Not for correcting details of a visit that happened.",
+    "tags": [
+     "delete visit",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "never went",
+     "cancelled appointment",
+     "wrong entry"
+    ]
+   }
+  },
+  "milestone": {
+   "find": {
+    "does": "Shows a child's tooth milestones with day, age and whether a photo was taken.",
+    "when": "For when you wonder how old your child was for a first in their teeth, or whether you took a photo.",
+    "not_for": "Not for looking up the state of single teeth.",
+    "tags": [
+     "how old was",
+     "first tooth when",
+     "milestone",
+     "photo taken",
+     "gap smile",
+     "look up",
+     "memory",
+     "big moment"
+    ]
+   },
+   "add": {
+    "does": "Saves a tooth related first or big moment, with the age and photo.",
+    "when": "For when something memorable happened, like a first tooth or a first gap, and you want it remembered.",
+    "not_for": "Not for marking a wobbly tooth as fallen out with its story.",
+    "tags": [
+     "first tooth",
+     "first gap",
+     "big moment",
+     "milestone",
+     "remember this",
+     "took a photo",
+     "first time",
+     "adult tooth",
+     "keep memory"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved milestone, such as day, age, description or photo.",
+    "when": "For when a milestone has the wrong date or age, or you have now taken the photo.",
+    "not_for": "Not for adding a new milestone.",
+    "tags": [
+     "fix milestone",
+     "correct",
+     "edit",
+     "wrong age",
+     "wrong date",
+     "photo done",
+     "update",
+     "got a picture"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved milestone.",
+    "when": "For when a milestone was noted by mistake, twice, or for the wrong child.",
+    "not_for": "Not for correcting its date or details.",
+    "tags": [
+     "delete milestone",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "wrong child",
+     "scrap",
+     "take out"
+    ]
+   }
+  },
+  "payment": {
+   "find": {
+    "does": "Shows what the tooth fairy or you paid a child, when and what for.",
+    "when": "For when you wonder how much a child got last time, or whether a tooth was already paid.",
+    "not_for": "Not for setting how much each tooth is worth.",
+    "tags": [
+     "how much got",
+     "paid last time",
+     "fairy money",
+     "payments",
+     "coins given",
+     "already paid",
+     "history",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves money given to a child, with amount, reason and coins or note.",
+    "when": "For when the fairy has left money under the pillow, or a child was rewarded for a tooth.",
+    "not_for": "Not for changing the standard amount per tooth.",
+    "tags": [
+     "fairy paid",
+     "left money",
+     "under pillow",
+     "gave coins",
+     "reward",
+     "paid for tooth",
+     "record payment",
+     "note",
+     "foreign coin"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved payment, such as its amount, day, reason or form.",
+    "when": "For when a payment to a child was written down wrongly.",
+    "not_for": "Not for setting the fairy's amount for future teeth.",
+    "tags": [
+     "wrong amount",
+     "fix payment",
+     "correct",
+     "edit",
+     "actually gave",
+     "wrong child",
+     "update entry",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved payment to a child.",
+    "when": "For when a payment was recorded by mistake, twice, or never actually given.",
+    "not_for": "Not for correcting the amount of a real payment.",
+    "tags": [
+     "delete payment",
+     "remove",
+     "erase",
+     "saved twice",
+     "by mistake",
+     "never paid",
+     "wrong entry",
+     "undo payment"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "tooth_out": {
+   "does": "Marks a wobbly tooth as lost and keeps the story of how it happened.",
+   "when": "For when a tooth has just fallen out, got stuck in food, was pulled or knocked out in an accident.",
+   "not_for": "Not for noting how loose a tooth still is.",
+   "tags": [
+    "tooth fell out",
+    "lost a tooth",
+    "came out",
+    "in the apple",
+    "pulled it",
+    "knocked out",
+    "swallowed it",
+    "finally out",
+    "story"
+   ]
+  },
+  "baby_teeth_left": {
+   "does": "Counts how many baby teeth a child still has.",
+   "when": "For when you or your child wonder how many milk teeth are still to go.",
+   "not_for": "Not for listing every tooth or guessing the next one.",
+   "tags": [
+    "how many left",
+    "baby teeth",
+    "milk teeth",
+    "remaining",
+    "still has",
+    "count",
+    "to go",
+    "not yet lost"
+   ]
+  },
+  "wobble_check": {
+   "does": "Saves how loose a tooth is today, from firm to hanging by a thread.",
+   "when": "For when you have just felt a loose tooth and want to note how much it wiggles now.",
+   "not_for": "Not for marking a tooth as fallen out.",
+   "tags": [
+    "how loose",
+    "wiggle",
+    "wobbling more",
+    "hanging by thread",
+    "barely moving",
+    "rate wobble",
+    "loose today",
+    "almost out"
+   ]
+  },
+  "next_tooth": {
+   "does": "Guesses which tooth a child will lose next, from age and the usual order.",
+   "when": "For when your child asks which tooth goes next, or you wonder what to expect.",
+   "not_for": "Not for counting remaining teeth or showing their current state.",
+   "tags": [
+    "next tooth",
+    "which one next",
+    "lose next",
+    "what to expect",
+    "predict",
+    "guess",
+    "usual order",
+    "coming up"
+   ]
+  },
+  "fairy_letter": {
+   "does": "Writes a tiny letter from the tooth fairy to a child, as text only.",
+   "when": "For when you want a note under the pillow that is proud, funny or strict, maybe mentioning something special.",
+   "not_for": "Not for explaining that the fairy did not come.",
+   "tags": [
+    "fairy letter",
+    "note from fairy",
+    "write a letter",
+    "under pillow",
+    "message",
+    "tiny note",
+    "funny letter",
+    "surprise"
+   ]
+  },
+  "fairy_duty": {
+   "does": "Says whether the tooth fairy has to come tonight, and for which child.",
+   "when": "For when it is evening and you want to make sure no lost tooth is waiting for the fairy.",
+   "not_for": "Not for when the fairy already missed a night.",
+   "tags": [
+    "fairy tonight",
+    "on duty",
+    "anything tonight",
+    "do I need",
+    "under pillow tonight",
+    "remind me",
+    "fairy due",
+    "forgotten anyone"
+   ]
+  },
+  "fairy_rate": {
+   "does": "Sets how much the fairy leaves per tooth, plus any extra for the first one.",
+   "when": "For when you decide or change the going price for a tooth so all children get the same.",
+   "not_for": "Not for recording money actually given to a child.",
+   "tags": [
+    "fairy rate",
+    "price per tooth",
+    "set amount",
+    "how much fairy",
+    "from now on",
+    "first tooth bonus",
+    "same for all",
+    "raise"
+   ]
+  },
+  "fairy_forgot": {
+   "does": "Gives a story or note for the morning explaining why the fairy did not come.",
+   "when": "For when the child wakes up disappointed, or you realise the fairy missed one or more nights.",
+   "not_for": "Not for an ordinary letter when the fairy did come.",
+   "tags": [
+    "fairy forgot",
+    "didn't come",
+    "oops",
+    "excuse",
+    "tooth still there",
+    "missed it",
+    "morning",
+    "cover story",
+    "disappointed"
+   ]
+  },
+  "hide_tooth": {
+   "does": "Saves where you are keeping a lost tooth, away from the children.",
+   "when": "For when you have just taken a tooth from under the pillow and put it somewhere secret.",
+   "not_for": "Not for listing the teeth already kept.",
+   "tags": [
+    "hid the tooth",
+    "put it in",
+    "secret place",
+    "keeping it",
+    "stored",
+    "stash",
+    "where I put",
+    "save the spot"
+   ]
+  },
+  "kept_teeth": {
+   "does": "Lists the lost teeth you kept and where they are.",
+   "when": "For when you want to find a saved tooth or see which ones are in the little box.",
+   "not_for": "Not for saving a new hiding place.",
+   "tags": [
+    "kept teeth",
+    "little box",
+    "where is",
+    "find the tooth",
+    "saved teeth",
+    "collection",
+    "did we keep",
+    "hiding place"
+   ]
+  },
+  "brushed": {
+   "does": "Ticks off that a child brushed their teeth in the morning or evening.",
+   "when": "For when your child has just finished brushing, maybe with how long it took.",
+   "not_for": "Not for looking back over which days were missed.",
+   "tags": [
+    "brushed teeth",
+    "done brushing",
+    "tick off",
+    "this morning",
+    "tonight",
+    "toothbrush",
+    "minutes brushing",
+    "cleaned teeth"
+   ]
+  },
+  "brushing_week": {
+   "does": "Shows which mornings and evenings a child brushed over the last week.",
+   "when": "For when you wonder whether brushing has been regular or which times were skipped.",
+   "not_for": "Not for ticking off a brushing that just happened.",
+   "tags": [
+    "brushing week",
+    "this week",
+    "missed brushing",
+    "skipped",
+    "regularly",
+    "streak",
+    "how often",
+    "brushing record"
+   ]
+  },
+  "brace_hours": {
+   "does": "Saves how many hours a child wore their removable brace on a day.",
+   "when": "For when you want to note brace wearing time, after school, at night or at the end of the day.",
+   "not_for": "Not for tooth brushing or dentist visits.",
+   "tags": [
+    "brace",
+    "retainer",
+    "wore it",
+    "hours worn",
+    "braces time",
+    "orthodontic",
+    "plate",
+    "wearing time",
+    "log hours"
+   ]
+  },
+  "next_checkup": {
+   "does": "Says when a child should see the dentist again, based on the last visit.",
+   "when": "For when you wonder whether a check-up is due or overdue, or want to plan one.",
+   "not_for": "Not for looking at what happened at past visits.",
+   "tags": [
+    "next checkup",
+    "due",
+    "overdue",
+    "dentist again",
+    "when should",
+    "time to go",
+    "book appointment",
+    "plan visit"
+   ]
+  },
+  "tooth_chart": {
+   "does": "Lists all of a child's teeth in mouth order, each with its state.",
+   "when": "For when you want the whole picture of the mouth, for example to show the dentist or child.",
+   "not_for": "Not for one tooth, or just counting baby teeth left.",
+   "tags": [
+    "tooth chart",
+    "all teeth",
+    "whole mouth",
+    "overview",
+    "map of teeth",
+    "top and bottom",
+    "every tooth",
+    "show me"
+   ]
+  },
+  "ask_dentist": {
+   "does": "Keeps a question to ask at the next dentist visit.",
+   "when": "For when something about your child's teeth worries or puzzles you and you want to remember to ask.",
+   "not_for": "Not for noting what the dentist found at a visit.",
+   "tags": [
+    "ask the dentist",
+    "question",
+    "next visit",
+    "remember to ask",
+    "wondering about",
+    "worried about",
+    "spot on tooth",
+    "bring up"
+   ]
+  }
+ }
+}

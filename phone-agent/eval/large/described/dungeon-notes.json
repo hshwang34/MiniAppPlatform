@@ -1,0 +1,542 @@
+{
+ "types": {
+  "evening": {
+   "find": {
+    "does": "Looks up past and planned game evenings with their place, players, chapter and snack bringer.",
+    "when": "For when you wonder when the group played or meets next, who was there, or whose turn snacks are.",
+    "not_for": "Not for retelling what happened in the story, or finding quests and treasure.",
+    "tags": [
+     "game night",
+     "last session",
+     "next session",
+     "who played",
+     "where we play",
+     "snacks",
+     "chapter",
+     "find",
+     "look up",
+     "attendance"
+    ]
+   },
+   "add": {
+    "does": "Saves a new game evening with its day, place, players, chapter and who brings snacks.",
+    "when": "For when your group has arranged a session, or has just played one and you want it noted down.",
+    "not_for": "Not for writing down what happened inside the story, or editing an evening already saved.",
+    "tags": [
+     "new session",
+     "game night",
+     "schedule",
+     "plan evening",
+     "we played",
+     "hosting",
+     "snacks",
+     "add",
+     "players",
+     "meet up"
+    ]
+   },
+   "change": {
+    "does": "Changes the day, place, players, chapter or snack bringer of a saved game evening.",
+    "when": "For when a session is moved, someone joins or drops out, or another person takes over the snacks.",
+    "not_for": "Not for arranging an evening that is new, or moving the date inside the story world.",
+    "tags": [
+     "reschedule",
+     "move session",
+     "new date",
+     "change place",
+     "cancel player",
+     "joining",
+     "snacks swap",
+     "update",
+     "correct",
+     "game night"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved game evening from the list.",
+    "when": "For when a session is called off for good, or an evening was saved twice or by mistake.",
+    "not_for": "Not for moving an evening to another day, or taking a dead hero out of the party.",
+    "tags": [
+     "cancel session",
+     "called off",
+     "remove evening",
+     "delete",
+     "game night",
+     "duplicate",
+     "wrong entry",
+     "scrap",
+     "not happening"
+    ]
+   }
+  },
+  "npc": {
+   "find": {
+    "does": "Looks up people in the story with their role, home, attitude and secret.",
+    "when": "For when you meet someone again and wonder who they are, whose side they are on, or where they live.",
+    "not_for": "Not for listing which heroes know a secret, or looking up player heroes' health.",
+    "tags": [
+     "who is",
+     "character",
+     "npc",
+     "villain",
+     "ally",
+     "enemy",
+     "where they live",
+     "role",
+     "secret",
+     "look up",
+     "remember them"
+    ]
+   },
+   "add": {
+    "does": "Saves a new person in the story with their role, home, attitude and secret.",
+    "when": "For when the party meets someone new, or the game master invents a character worth remembering.",
+    "not_for": "Not for saving a rumour or a place on the map, or changing a known person.",
+    "tags": [
+     "new character",
+     "met someone",
+     "npc",
+     "villain",
+     "ally",
+     "innkeeper",
+     "stranger",
+     "add",
+     "remember",
+     "introduce"
+    ]
+   },
+   "change": {
+    "does": "Changes a story person's attitude, role, home or secret.",
+    "when": "For when someone turns friend or enemy, dies, moves away, or you learn something new about them.",
+    "not_for": "Not for a player's hero dying, or saving a person nobody has met before.",
+    "tags": [
+     "turned against us",
+     "betrayed",
+     "now friendly",
+     "npc died",
+     "killed",
+     "moved",
+     "attitude",
+     "update",
+     "secret revealed",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a person from the list of story characters.",
+    "when": "For when a character was saved twice, by mistake, or has been cut from the story entirely.",
+    "not_for": "Not for marking someone as dead or hostile, or burying a player's hero.",
+    "tags": [
+     "remove character",
+     "delete npc",
+     "duplicate",
+     "wrong person",
+     "erase",
+     "cut",
+     "scrap",
+     "mistake",
+     "forget them"
+    ]
+   }
+  },
+  "loot": {
+   "find": {
+    "does": "Looks up treasure and gear, who carries it, its gold value and whether it is magic.",
+    "when": "For when you wonder who has an item, what the party owns, or what something is worth.",
+    "not_for": "Not for checking the coins in the shared purse, or splitting gold among heroes.",
+    "tags": [
+     "who carries",
+     "inventory",
+     "treasure",
+     "magic items",
+     "worth",
+     "gear",
+     "backpack",
+     "look up",
+     "do we have",
+     "artifacts"
+    ]
+   },
+   "add": {
+    "does": "Saves a new piece of loot with its carrier, value and whether it is magic.",
+    "when": "For when the party has found, won, bought or been given an item.",
+    "not_for": "Not for putting plain coins into the shared purse, or declaring an item cursed.",
+    "tags": [
+     "found item",
+     "picked up",
+     "treasure",
+     "new sword",
+     "reward",
+     "looted",
+     "magic item",
+     "add",
+     "bought gear",
+     "chest"
+    ]
+   },
+   "change": {
+    "does": "Changes who carries a piece of loot, what it is worth or whether it is magic.",
+    "when": "For when an item is handed to another hero, gets appraised, or turns out to be enchanted.",
+    "not_for": "Not for marking an item as cursed, or adding treasure that was just found.",
+    "tags": [
+     "hand over",
+     "gave item",
+     "now carries",
+     "swap gear",
+     "appraised",
+     "value",
+     "turns out magic",
+     "update",
+     "reassign",
+     "trade"
+    ]
+   },
+   "delete": {
+    "does": "Removes a piece of loot from the party's belongings.",
+    "when": "For when an item has been sold, used up, broken, lost or stolen, or was saved by mistake.",
+    "not_for": "Not for taking coins out of the shared purse, or passing an item to another hero.",
+    "tags": [
+     "sold item",
+     "used up",
+     "drank potion",
+     "broke",
+     "lost",
+     "stolen",
+     "threw away",
+     "remove",
+     "discard",
+     "delete"
+    ]
+   }
+  },
+  "quest": {
+   "find": {
+    "does": "Looks up quests with who gave them, their goal and whether they are open, done or failed.",
+    "when": "For when you wonder what the party promised to do, who asked for it, or how a job ended.",
+    "not_for": "Not for a wider overview of unresolved plot strands, or retelling past evenings.",
+    "tags": [
+     "quests",
+     "missions",
+     "what to do",
+     "who asked",
+     "goal",
+     "open quests",
+     "job",
+     "look up",
+     "promised",
+     "completed"
+    ]
+   },
+   "add": {
+    "does": "Saves a new quest with who gave it and what has to be done.",
+    "when": "For when someone in the story asks the party for help, offers a job or sets a task.",
+    "not_for": "Not for recording an event that merely happened, or saving a rumour heard.",
+    "tags": [
+     "new quest",
+     "mission",
+     "job offer",
+     "task",
+     "asked us",
+     "bounty",
+     "accepted",
+     "add",
+     "errand",
+     "goal"
+    ]
+   },
+   "change": {
+    "does": "Changes a quest's state, goal or giver.",
+    "when": "For when the party completes or fails a task, or learns the goal is different than thought.",
+    "not_for": "Not for saving a brand new task, or raising a hero's level.",
+    "tags": [
+     "quest done",
+     "completed",
+     "failed",
+     "finished mission",
+     "succeeded",
+     "gave up",
+     "new goal",
+     "update",
+     "mark",
+     "reopen"
+    ]
+   },
+   "delete": {
+    "does": "Removes a quest from the list.",
+    "when": "For when a task was saved by mistake, saved twice, or should no longer be tracked at all.",
+    "not_for": "Not for marking a quest as completed or failed.",
+    "tags": [
+     "remove quest",
+     "delete mission",
+     "drop task",
+     "duplicate",
+     "wrong quest",
+     "erase",
+     "scrap",
+     "mistake",
+     "stop tracking"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "recap": {
+   "does": "Writes a summary of what happened in recent evenings, ready to read aloud.",
+   "when": "For when a session is about to start and the group has forgotten where the story stood.",
+   "not_for": "Not for adding a new happening, or listing only the unresolved plot strands.",
+   "tags": [
+    "recap",
+    "story so far",
+    "previously on",
+    "last time",
+    "summary",
+    "what happened",
+    "catch up",
+    "read aloud",
+    "remind us"
+   ]
+  },
+  "story_event": {
+   "does": "Adds something that happened to the story's timeline, with the place.",
+   "when": "For when the party has just done or witnessed something important that should be remembered.",
+   "not_for": "Not for reading back a summary, saving rumours, or noting a game evening.",
+   "tags": [
+    "we just",
+    "happened",
+    "log event",
+    "timeline",
+    "chronicle",
+    "battle",
+    "discovery",
+    "write down",
+    "add to story",
+    "note"
+   ]
+  },
+  "party_purse": {
+   "does": "Puts gold into the party's shared purse or takes gold out, with the reason.",
+   "when": "For when the group earns a reward, finds coins, pays for something or buys supplies together.",
+   "not_for": "Not for working out each hero's share, or saving an item as loot.",
+   "tags": [
+    "shared gold",
+    "coins",
+    "we paid",
+    "we earned",
+    "reward money",
+    "spend",
+    "deposit",
+    "withdraw",
+    "party funds",
+    "bought supplies"
+   ]
+  },
+  "share_gold": {
+   "does": "Works out each hero's share of an amount of gold and what is left over.",
+   "when": "For when treasure must be divided fairly and you want to know what everyone gets.",
+   "not_for": "Not for actually paying money into or out of the shared purse.",
+   "tags": [
+    "split gold",
+    "divide",
+    "share",
+    "each gets",
+    "per hero",
+    "remainder",
+    "calculate",
+    "fair cut",
+    "loot split"
+   ]
+  },
+  "turn_order": {
+   "does": "Puts combatants in order from their rolls, so you know who acts first.",
+   "when": "For when a fight breaks out and everyone has rolled to see who goes when.",
+   "not_for": "Not for rolling dice, or tracking damage and healing.",
+   "tags": [
+    "initiative",
+    "turn order",
+    "who goes first",
+    "combat starts",
+    "fight",
+    "rolls",
+    "battle order",
+    "who is next",
+    "sort rolls"
+   ]
+  },
+  "hit_points": {
+   "does": "Takes health from a hero or gives some back.",
+   "when": "For when a hero is hit, burned, poisoned or healed during play.",
+   "not_for": "Not for healing the whole party overnight, or recording a hero's death.",
+   "tags": [
+    "damage",
+    "took a hit",
+    "hp",
+    "hit points",
+    "heal",
+    "healing potion",
+    "wounded",
+    "lose health",
+    "gain health"
+   ]
+  },
+  "long_rest": {
+   "does": "Restores all heroes to full health and returns their spells.",
+   "when": "For when the party sleeps, makes camp for the night or takes a proper rest.",
+   "not_for": "Not for healing one hero by some amount, or moving the story calendar forward.",
+   "tags": [
+    "long rest",
+    "sleep",
+    "make camp",
+    "overnight",
+    "full heal",
+    "restore spells",
+    "recover",
+    "spell slots",
+    "rest up"
+   ]
+  },
+  "level_up": {
+   "does": "Raises a hero by one level.",
+   "when": "For when a hero has gained enough experience and grows stronger.",
+   "not_for": "Not for changing health after a hit or rest, or completing a quest.",
+   "tags": [
+    "level up",
+    "leveled",
+    "new level",
+    "experience",
+    "xp",
+    "ding",
+    "advance hero",
+    "promotion",
+    "grew stronger"
+   ]
+  },
+  "loose_threads": {
+   "does": "Lists what is still unresolved in the plot.",
+   "when": "For when you wonder which mysteries and unfinished business remain, or are planning where to go next.",
+   "not_for": "Not for retelling past events, or changing the state of one quest.",
+   "tags": [
+    "loose ends",
+    "unresolved",
+    "still open",
+    "plot hooks",
+    "mysteries",
+    "unfinished business",
+    "what next",
+    "forgotten threads",
+    "dangling"
+   ]
+  },
+  "map_place": {
+   "does": "Saves a place in the story world with its direction from another place and danger.",
+   "when": "For when the party discovers or hears where a town, ruin or cave lies.",
+   "not_for": "Not for a person's home, or recording what happened at a place.",
+   "tags": [
+    "new place",
+    "map",
+    "location",
+    "town",
+    "ruins",
+    "cave",
+    "lies north",
+    "direction",
+    "dangerous area",
+    "discovered"
+   ]
+  },
+  "curse": {
+   "does": "Marks a piece of loot as cursed and records what it does to its carrier.",
+   "when": "For when an item turns out to be evil or starts harming whoever holds it.",
+   "not_for": "Not for saving an ordinary new item, or recording damage to a hero.",
+   "tags": [
+    "cursed",
+    "curse",
+    "evil item",
+    "hex",
+    "haunted",
+    "side effect",
+    "cannot drop",
+    "dark magic",
+    "jinxed item"
+   ]
+  },
+  "tavern_rumour": {
+   "does": "Saves a rumour the party heard and whether it is really true.",
+   "when": "For when someone at an inn or on the road passes on gossip or a hint.",
+   "not_for": "Not for the game master's deliberate deceptions, or events that actually happened.",
+   "tags": [
+    "rumour",
+    "rumor",
+    "gossip",
+    "heard that",
+    "overheard",
+    "tavern talk",
+    "hearsay",
+    "whispers",
+    "barkeep said"
+   ]
+  },
+  "fallen_hero": {
+   "does": "Takes a dead hero out of the party and keeps their killer and last words.",
+   "when": "For when a player's hero has died in battle or by accident.",
+   "not_for": "Not for a story character's death, or lost health that a hero survives.",
+   "tags": [
+    "hero died",
+    "character death",
+    "killed",
+    "fallen",
+    "last words",
+    "farewell",
+    "rip",
+    "slain",
+    "remove from party"
+   ]
+  },
+  "master_lies": {
+   "does": "Saves a deception the game master told the players, together with the truth.",
+   "when": "For when the game master has made the players believe something false and must stay consistent.",
+   "not_for": "Not for gossip heard in the story, or a story character's personal secret.",
+   "tags": [
+    "lie",
+    "bluff",
+    "deceived players",
+    "false clue",
+    "real truth",
+    "game master",
+    "keep consistent",
+    "trick",
+    "cover story"
+   ]
+  },
+  "who_knows": {
+   "does": "Lists which heroes know a particular secret and which do not.",
+   "when": "For when you must check who was let in on something before someone speaks or acts.",
+   "not_for": "Not for looking up a story person's secret itself, or open plot strands.",
+   "tags": [
+    "who knows",
+    "knows the secret",
+    "told",
+    "in the dark",
+    "found out",
+    "aware",
+    "spoiler check",
+    "which heroes"
+   ]
+  },
+  "world_calendar": {
+   "does": "Moves the date inside the story world forward by some days.",
+   "when": "For when the party travels, waits or time otherwise passes in the story.",
+   "not_for": "Not for scheduling a real game evening, or resting to restore health.",
+   "tags": [
+    "days pass",
+    "time passes",
+    "travel time",
+    "advance date",
+    "in game date",
+    "skip ahead",
+    "calendar",
+    "weeks later",
+    "journey"
+   ]
+  }
+ }
+}

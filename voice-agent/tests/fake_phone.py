@@ -1,4 +1,4 @@
-"""A phone with one app, that keeps the platform's promises about access and approval."""
+"""A phone with one app, that keeps the platform's promises about access, saving and undoing."""
 
 import json
 from datetime import date
@@ -50,10 +50,35 @@ ADD = {
 }
 
 # As in a mini-app that Claude made.
+FIND_DAY = {
+    "name": "find-day",
+    "description": "Basic tool from the platform. Finds saved Day items.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {
+            "day": {"type": "string", "format": "date"},
+            "note-contains": {"type": "string"},
+        },
+    },
+    "annotations": {"readOnlyHint": True},
+}
+DELETE_DAY = {
+    "name": "delete-day",
+    "description": "Basic tool from the platform. Deletes one saved Day.",
+    "inputSchema": {
+        "type": "object",
+        "properties": {"_id": {"type": "string"}, "_version": {"type": "integer"}},
+        "required": ["_id", "_version"],
+    },
+    "annotations": {"readOnlyHint": False, "destructiveHint": True},
+}
 COUNT = {
     "name": "count_moods",
     "description": "Counts how many days the person felt each mood.",
-    "inputSchema": {"type": "object", "properties": {"year": {"type": "integer"}}},
+    "inputSchema": {
+        "type": "object",
+        "properties": {"year": {"type": "integer"}, "month": {"type": "integer"}},
+    },
     "annotations": {"readOnlyHint": True},
 }
 SET = {
@@ -75,29 +100,34 @@ SET = {
 class FakePhone:
     def __init__(self, name: str = "Quick Log"):
         self.app = App("a1", name)
-        self.today: date | None = date(2026, 1, 5)
+        self.today: date | None = date(2026, 12, 22)
         self.offered = [FIND, CHANGE, ADD]
         self.records: list[dict[str, Any]] = [
             {"id": "r1", "version": 1, "data": {"note": "coffee", "value": 1}},
         ]
         self.calls: list[tuple[str, dict[str, Any]]] = []
-        self.waiting: list[str] = []
+        #: What each request changed.
+        self.saved: dict[str, list[str]] = {}
+        self.undone_in: list[str] = []
+        #: How often the agent asked which apps there are.
+        self.listed = 0
         self.answer: dict[str, Any] | None = None
 
         self.others: dict[App, list[dict[str, Any]]] = {}
 
     async def apps(self) -> list[App]:
+        self.listed += 1
         return [*([self.app] if self.offered else []), *self.others]
 
     async def tools(self, app: App) -> list[dict[str, Any]]:
         return self.others.get(app, self.offered)
 
-    async def call(self, call_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
+    async def call(self, request_id: str, app: App, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
         self.calls.append((tool, arguments))
         if self.answer is not None:
             return self.answer
-        if tool == "find-entry":
-            wanted = arguments.get("note-contains", "")
+        if tool.startswith("find-"):
+            wanted = arguments.get("note-contains", arguments.get("day", ""))
             found = [r for r in self.records if wanted in json.dumps(r["data"])]
             result = {
                 "content": [{"type": "text", "text": "Found."}],
@@ -106,5 +136,15 @@ class FakePhone:
             return {"status": "done", "result": result}
         if tool == "count_moods":
             return {"status": "done", "result": {"content": [{"type": "text", "text": "Good: 2 days."}]}}
-        self.waiting.append(call_id)
-        return {"status": "waiting", "expiresInMillis": 60_000}
+        summary = f"{tool} in {app.name}"
+        self.saved.setdefault(request_id, []).append(summary)
+        return {"status": "done", "changed": [{"summary": summary, "items": []}]}
+
+    async def undo_last(self, request_id: str) -> dict[str, Any]:
+        self.undone_in.append(request_id)
+        if self.answer is not None:
+            return self.answer
+        if not self.saved:
+            return {"status": "refused", "message": "There is nothing to undo."}
+        _, changes = self.saved.popitem()
+        return {"status": "done", "changed": [{"takenBack": summary} for summary in changes]}

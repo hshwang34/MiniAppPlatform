@@ -1,0 +1,27 @@
+{
+  "about": "For learning Korean: letters, vocabulary, grammar, lessons and listening",
+  "types": {
+    "word": {"alsoCalled": ["Korean word", "vocabulary", "Korean vocab"], "asks": {"find": ["how do you say water in Korean", "show my Korean words about food", "which level two words do I have"], "add": ["new Korean word, mul means water", "save this vocabulary from the lesson", "add a Korean word about travel"], "change": ["that Korean word means something else", "put it under food", "this word is level three"], "delete": ["remove that Korean word", "delete the vocab I typed wrong", "take the word out of my Korean list"]}},
+    "letter": {"alsoCalled": ["Hangul", "jamo", "Korean character", "vowel"], "asks": {"find": ["how is this Korean letter pronounced", "which letters do I know", "what was my trick for that vowel"], "add": ["learned a new Hangul letter today", "this letter sounds like g", "save a memory trick for a vowel"], "change": ["I know that letter now", "the sound is more like k", "better trick for this character"], "delete": ["remove that letter", "delete the jamo I entered twice", "take this Hangul character out"]}},
+    "grammar": {"alsoCalled": ["grammar rule", "sentence pattern", "ending", "particle"], "asks": {"find": ["how do I say because in Korean", "which grammar points are level two", "what was that ending for wanting something"], "add": ["new grammar, the ending for past tense", "save this sentence pattern", "note a particle with an example"], "change": ["add an example to that grammar point", "this pattern means but, not and", "it's a level three pattern"], "delete": ["remove that grammar rule", "delete this pattern", "I saved the particle twice"]}},
+    "lesson": {"alsoCalled": ["Korean class", "tutoring", "course"], "asks": {"find": ["when was my last Korean lesson", "what did we do in class", "how many minutes did I study with my teacher"], "add": ["Korean class today, 60 minutes, about ordering food", "had a lesson with my tutor", "log an hour of Korean"], "change": ["the lesson was 45 minutes", "the topic was numbers", "another teacher gave that class"], "delete": ["the class was cancelled, remove it", "delete that Korean lesson", "take out the lesson from Monday"]}}
+  },
+  "tools": {
+    "next_step": ["what should I learn next in Korean", "how do I go on with my Korean", "I finished this, what now"],
+    "batchim": ["practise final consonants with me", "drill the letters at the bottom of the syllable", "ten batchim exercises"],
+    "letters_left": ["which Korean letters can't I read yet", "how many Hangul characters are missing", "letters I still have to learn"],
+    "read_aloud": ["I read a Korean page aloud", "reading speed 90 syllables a minute", "log my reading practice"],
+    "speech_level": ["how polite must I be to my boss in Korean", "do I use casual speech with a friend's mother", "right politeness for a shop assistant"],
+    "conjugate": ["past tense of to go in Korean, polite", "conjugate this Korean verb", "how do I say it in the future, casually"],
+    "counting_word": ["how do I count three cats in Korean", "counting word for books", "which counter for bottles"],
+    "which_numbers": ["which Korean numbers do I use for the time", "native or Chinese numbers for age", "hana or il for floors"],
+    "handwriting": ["I wrote a page of Korean by hand", "my syllables look neat today, four", "log handwriting practice"],
+    "my_mistake": ["I said it wrong, this is the right way", "save my Korean mistake", "the teacher corrected my sentence"],
+    "same_mistakes": ["which Korean mistakes do I repeat", "what do I always get wrong", "errors I made more than once"],
+    "level_up": ["I'm at level three now", "I passed the level two test", "move me to the next Korean level"],
+    "drama_line": ["I understood a whole sentence in a Korean series", "save this line from episode four", "caught a sentence by ear"],
+    "subtitles_off": ["I watched without subtitles and got 40 percent", "how much I understood of the episode, about half", "Korean show with no subs today"],
+    "konglish": ["hand phone means mobile phone in Korean", "a Korean word that looks English but isn't", "save a funny false friend from Korean"],
+    "karaoke": ["I sang a Korean song at karaoke", "could read 70 percent of the lyrics", "log a song from the singing room"]
+  }
+}

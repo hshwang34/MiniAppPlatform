@@ -1,0 +1,425 @@
+{
+"about": {"plain": "Money in a shared flat: who paid what, who owes whom, regular bills, housemates, the common cash pot, fridge thefts and house bets.", "when": "Use it when you buy something for the flat, pay a housemate back, sort out rent and bills, or someone moves in or out."},
+"types": {
+"expense": {
+"holds": "One shared cost: the day, the amount, what it was, who paid and how it is split.",
+"alsoCalled": ["shared cost", "purchase for the flat", "household shopping", "toilet paper", "cleaning supplies", "takeaway"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the shared expenses Lena paid last month"},
+{"form": "casual", "text": "I can't remember what we paid for that vacuum cleaner"},
+{"form": "question", "text": "who bought the dish soap last time?"},
+{"form": "indirect", "text": "there was a big 80 euro thing for the flat in October, what was it?"},
+{"form": "short", "text": "Friday's pizza cost?"},
+{"form": "direct", "text": "look up household purchases from this week"},
+{"form": "casual", "text": "wondering whether the plumber's visit ever got written down"},
+{"form": "indirect", "text": "Jonas says he covered the party drinks, check if that's noted"}
+],
+"add": [
+{"form": "direct", "text": "add a shared expense of 24 for cleaning stuff, paid by me"},
+{"form": "casual", "text": "I just bought toilet paper for everyone, 9.50"},
+{"form": "question", "text": "can you put down that Mia paid 60 for the takeaway, split equally?"},
+{"form": "indirect", "text": "Tom fronted 45 for the new shower curtain"},
+{"form": "short", "text": "bin bags, 4 euros"},
+{"form": "direct", "text": "log the 130 plumber payment by Sara, split by income"},
+{"form": "casual", "text": "did the big flat shop at Aldi, 72 out of my pocket"},
+{"form": "indirect", "text": "everyone should chip in for the 18 I spent on light bulbs"}
+],
+"change": [
+{"form": "direct", "text": "change the takeaway expense to 54"},
+{"form": "casual", "text": "it was actually Ben who paid for the detergent, not me"},
+{"form": "question", "text": "can you split the sofa cover by income instead?"},
+{"form": "indirect", "text": "the amount on the Aldi shop is wrong, the receipt says 68"},
+{"form": "short", "text": "curtain was 40"},
+{"form": "direct", "text": "edit the date of the plumber cost to the 3rd"},
+{"form": "casual", "text": "that party drinks one needs a custom split after all"},
+{"form": "indirect", "text": "I mistyped what Mia laid out, it's 16 not 61"}
+],
+"delete": [
+{"form": "direct", "text": "delete the shared expense for dish soap"},
+{"form": "casual", "text": "the toilet paper got entered twice, bin one of them"},
+{"form": "question", "text": "can you remove the 45 euro curtain purchase?"},
+{"form": "indirect", "text": "we returned the kettle, so that flat cost shouldn't exist"},
+{"form": "short", "text": "remove pizza entry"},
+{"form": "direct", "text": "erase Tom's household purchase from yesterday"},
+{"form": "casual", "text": "that takeaway was just my own dinner, it shouldn't be in here at all"},
+{"form": "indirect", "text": "the test line I made for 1 euro has to disappear"}
+]
+}
+},
+"bill": {
+"holds": "One regular bill: its name, the amount, how often it comes, who pays it and on which day.",
+"alsoCalled": ["recurring bill", "rent", "electricity", "internet", "water bill", "broadcasting fee", "monthly payment"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the flat's regular bills"},
+{"form": "casual", "text": "I never know who's supposed to pay the internet"},
+{"form": "question", "text": "what day is the electricity due?"},
+{"form": "indirect", "text": "which fixed costs does Lena cover every month?"},
+{"form": "short", "text": "rent amount?"},
+{"form": "direct", "text": "look up the yearly house insurance payment"},
+{"form": "casual", "text": "forgot how much water costs us each quarter"},
+{"form": "indirect", "text": "what goes out on a schedule for keeping this place running?"}
+],
+"add": [
+{"form": "direct", "text": "add a monthly internet bill of 35, paid by Jonas, due on the 5th"},
+{"form": "casual", "text": "we just signed up for electricity, 70 a month from my account"},
+{"form": "question", "text": "can you set up the rent as 1400 every month?"},
+{"form": "indirect", "text": "there's now a cleaner who costs 40 weekly and Mia pays her"},
+{"form": "short", "text": "water, 90 quarterly"},
+{"form": "direct", "text": "create a recurring payment for the TV licence, 55 per quarter"},
+{"form": "casual", "text": "new contents insurance for the flat, 120 a year"},
+{"form": "indirect", "text": "Ben will be charged 25 each month for the shared streaming box"}
+],
+"change": [
+{"form": "direct", "text": "change the electricity bill to 85 a month"},
+{"form": "casual", "text": "the landlord raised our rent to 1480"},
+{"form": "question", "text": "can you make Sara the one who pays the internet?"},
+{"form": "indirect", "text": "the water people now take it on the 15th"},
+{"form": "short", "text": "rent due 3rd"},
+{"form": "direct", "text": "update the insurance to be paid yearly instead of quarterly"},
+{"form": "casual", "text": "our power company lowered the instalment to 62"},
+{"form": "indirect", "text": "the cleaner only comes monthly now, fix that fixed cost"}
+],
+"delete": [
+{"form": "direct", "text": "delete the regular bill for the cleaner"},
+{"form": "casual", "text": "we cancelled the newspaper, so it's gone from our costs"},
+{"form": "question", "text": "can you remove the TV licence from the bills?"},
+{"form": "indirect", "text": "the streaming box went back, we won't be charged again"},
+{"form": "short", "text": "drop internet bill"},
+{"form": "direct", "text": "erase the quarterly water payment entry"},
+{"form": "casual", "text": "the old gas contract ended when we moved to district heating"},
+{"form": "indirect", "text": "that parking space fee stops for good, take it off"}
+]
+}
+},
+"housemate": {
+"holds": "One housemate: their name, their share in percent, when they moved in and their room.",
+"alsoCalled": ["flatmate", "roommate", "person in the flat", "tenant", "new person", "lodger"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me the list of housemates"},
+{"form": "casual", "text": "I can't remember when Ben moved in"},
+{"form": "question", "text": "which room is Mia's?"},
+{"form": "indirect", "text": "what percentage is Jonas on?"},
+{"form": "short", "text": "who lives here?"},
+{"form": "direct", "text": "look up Sara's details as a flatmate"},
+{"form": "casual", "text": "wondering how long the newest roommate has been with us"},
+{"form": "indirect", "text": "who has the small room at the back?"}
+],
+"add": [
+{"form": "direct", "text": "add Paul as a housemate in room 3 with 25 percent"},
+{"form": "casual", "text": "Nina moved in today, she's got the balcony room"},
+{"form": "question", "text": "can you sign up our new flatmate Omar?"},
+{"form": "indirect", "text": "there's one more person sharing this place from the first, Clara"},
+{"form": "short", "text": "new roommate, Felix"},
+{"form": "direct", "text": "register Julia as a tenant with a 30 percent share"},
+{"form": "casual", "text": "Sam just took over the empty attic room"},
+{"form": "indirect", "text": "we finally found someone for the spare bedroom, she's called Eva"}
+],
+"change": [
+{"form": "direct", "text": "change Ben's share to 35 percent"},
+{"form": "casual", "text": "Mia swapped into the big room"},
+{"form": "question", "text": "can you correct Paul's move in date to March 1st?"},
+{"form": "indirect", "text": "Jonas should carry a bit less from now, say 20"},
+{"form": "short", "text": "Sara, room 2"},
+{"form": "direct", "text": "update the flatmate Nina to a 28 percent share"},
+{"form": "casual", "text": "I spelled Omar's name wrong when I put him in"},
+{"form": "indirect", "text": "Clara now sleeps where the office used to be"}
+],
+"delete": [
+{"form": "direct", "text": "delete Felix from the housemates"},
+{"form": "casual", "text": "Tom's gone for good, take him off the list"},
+{"form": "question", "text": "can you remove Julia as a flatmate?"},
+{"form": "indirect", "text": "Sam never actually took the room, so he shouldn't be in here"},
+{"form": "short", "text": "remove roommate Paul"},
+{"form": "direct", "text": "erase Eva's tenant entry"},
+{"form": "casual", "text": "I added my visiting cousin by mistake"},
+{"form": "indirect", "text": "Ben no longer lives with us, drop his record"}
+]
+}
+}
+},
+"tools": {
+"who_owes": {
+"plain": "Shows what each person in the flat owes or gets back right now.",
+"full": "Shows what each person in the flat owes or gets back right now. Use when you want to know the current debts between housemates. Not for saving that somebody has paid a debt.",
+"asks": [
+{"form": "direct", "text": "show who owes whom"},
+{"form": "casual", "text": "I feel like I've been paying for everything and wonder where we stand"},
+{"form": "question", "text": "how much do I owe Lena?"},
+{"form": "indirect", "text": "am I due any money back from the others?"},
+{"form": "short", "text": "current balances?"},
+{"form": "direct", "text": "give me everyone's debts in the flat right now"},
+{"form": "casual", "text": "not sure whether Jonas is square with the rest of us"},
+{"form": "indirect", "text": "before payday I want to know what I'm in the red with my flatmates"}
+]
+},
+"settle_up": {
+"plain": "Saves that one person paid another back.",
+"full": "Saves that one person paid another back. Use when a debt between housemates is paid with money. Not for turning a debt into chores.",
+"asks": [
+{"form": "direct", "text": "settle up, I paid Mia 20"},
+{"form": "casual", "text": "Ben just sent me the 35 he owed"},
+{"form": "question", "text": "can you note that Sara paid Tom back 12 euros?"},
+{"form": "indirect", "text": "I handed Jonas cash so we're even on the 50"},
+{"form": "short", "text": "Lena repaid 15"},
+{"form": "direct", "text": "record a repayment of 80 from Paul to Nina"},
+{"form": "casual", "text": "transferred Omar his money this morning, 27.50"},
+{"form": "indirect", "text": "my debt to Clara of 40 is cleared, I sent it over"}
+]
+},
+"quick_split": {
+"plain": "Divides an amount among some people, with tip, without saving it.",
+"full": "Divides an amount among some people, with tip, without saving it. Use when you just need each person's part on the spot. Not for recording a shared flat cost.",
+"asks": [
+{"form": "direct", "text": "split 96 euros between four with 10 percent tip"},
+{"form": "casual", "text": "we're at the restaurant, five of us and the bill is 140"},
+{"form": "question", "text": "what's each person's part of 63 split three ways?"},
+{"form": "indirect", "text": "six friends, one 210 tab, I just need the number per head"},
+{"form": "short", "text": "45 by three"},
+{"form": "direct", "text": "divide a 72 taxi fare among 4 people, don't save it"},
+{"form": "casual", "text": "curious what we'd each pay if the 300 cabin were shared by seven"},
+{"form": "indirect", "text": "help me work out everyone's bit of this 58 bar round plus tip"}
+]
+},
+"away_days": {
+"plain": "Saves that a housemate was away, so they pay less for food and power.",
+"full": "Saves that a housemate was away, so they pay less for food and power. Use when somebody is gone for some days. Not for taking a person out of one particular expense.",
+"asks": [
+{"form": "direct", "text": "mark Lena as away from the 3rd to the 17th"},
+{"form": "casual", "text": "I'm going to my parents' for two weeks from Monday"},
+{"form": "question", "text": "can you note that Ben was gone all of August?"},
+{"form": "indirect", "text": "Mia won't be using the fridge or lights while she's in Spain next week"},
+{"form": "short", "text": "Tom on holiday"},
+{"form": "direct", "text": "record Sara's absence from July 1 to July 10"},
+{"form": "casual", "text": "Jonas was on a work trip the whole of last week"},
+{"form": "indirect", "text": "Paul shouldn't pay full electricity for the month he spent in hospital"}
+]
+},
+"leave_out": {
+"plain": "Takes a housemate out of one expense they had no part in.",
+"full": "Takes a housemate out of one expense they had no part in. Use when someone shouldn't pay for a particular thing. Not for noting that someone was away for some days.",
+"asks": [
+{"form": "direct", "text": "leave Ben out of the pizza expense"},
+{"form": "casual", "text": "Mia didn't drink any of that wine we bought"},
+{"form": "question", "text": "can you take me off the meat from Saturday's shop?"},
+{"form": "indirect", "text": "Jonas has his own shampoo, he shouldn't pay for ours"},
+{"form": "short", "text": "not Sara, beer"},
+{"form": "direct", "text": "remove Tom from the split of the cat food"},
+{"form": "casual", "text": "Lena skipped the takeaway but it's counting her in"},
+{"form": "indirect", "text": "why should Paul cover the party snacks when he never showed up?"}
+]
+},
+"rent_by_room": {
+"plain": "Works out each room's share of the rent by its size.",
+"full": "Works out each room's share of the rent by its size. Use when you want a fair rent split based on square metres. Not for changing the saved rent bill.",
+"asks": [
+{"form": "direct", "text": "split 1500 rent by room size, 18, 14 and 12 square metres"},
+{"form": "casual", "text": "my room is tiny and I wonder what I should really be paying of 1200"},
+{"form": "question", "text": "what would each room cost if we go by floor space?"},
+{"form": "indirect", "text": "it's unfair the 22 metre bedroom pays the same as the 10 metre one, total is 1100"},
+{"form": "short", "text": "rent per room?"},
+{"form": "direct", "text": "calculate a size based share of 980 for rooms of 16 and 11"},
+{"form": "casual", "text": "we're arguing whether the big room should pay more out of 1800"},
+{"form": "indirect", "text": "square metres differ a lot here, work out a fair amount for each bedroom"}
+]
+},
+"who_buys_next": {
+"plain": "Names the housemate who has paid the least lately.",
+"full": "Names the housemate who has paid the least lately. Use when you wonder whose turn it is to buy. Not for showing everyone's debts.",
+"asks": [
+{"form": "direct", "text": "tell me who buys next"},
+{"form": "casual", "text": "we're out of dish soap and nobody wants to go"},
+{"form": "question", "text": "whose turn is it to pay for the shopping?"},
+{"form": "indirect", "text": "somebody has been coasting lately, who should get the toilet paper?"},
+{"form": "short", "text": "next buyer?"},
+{"form": "direct", "text": "name the flatmate who's contributed least recently"},
+{"form": "casual", "text": "I did the last three runs, wondering who's up now"},
+{"form": "indirect", "text": "fairness says one of us owes the next supply run, which one?"}
+]
+},
+"kitty_in": {
+"plain": "Puts money into the shared cash kitty.",
+"full": "Puts money into the shared cash kitty. Use when somebody adds money to the common pot. Not for taking money out of the pot or paying a person back.",
+"asks": [
+{"form": "direct", "text": "put 20 in the kitty from Mia"},
+{"form": "casual", "text": "I just dropped a tenner into the house jar"},
+{"form": "question", "text": "can you add Ben's 30 to the common pot?"},
+{"form": "indirect", "text": "Sara chipped in 15 for the shared cash box"},
+{"form": "short", "text": "kitty, plus 50"},
+{"form": "direct", "text": "deposit 25 into the flat fund from Jonas"},
+{"form": "casual", "text": "everyone paid up and Tom threw in 40 for the pot"},
+{"form": "indirect", "text": "my monthly contribution of 20 is now in the tin"}
+]
+},
+"kitty_out": {
+"plain": "Takes money from the shared kitty for something.",
+"full": "Takes money from the shared kitty for something. Use when the common pot pays for a thing. Not for putting money into the pot.",
+"asks": [
+{"form": "direct", "text": "take 12 from the kitty for sponges"},
+{"form": "casual", "text": "I used the house jar to pay for the window cleaner, 25"},
+{"form": "question", "text": "can you book 8 euros of coffee filters out of the common pot?"},
+{"form": "indirect", "text": "the shared cash covered tonight's snacks, 17 in all"},
+{"form": "short", "text": "kitty paid milk"},
+{"form": "direct", "text": "withdraw 30 from the flat fund for a new broom"},
+{"form": "casual", "text": "grabbed 6 out of the tin for bin bags"},
+{"form": "indirect", "text": "the delivery guy got his 3 euro tip from our common money"}
+]
+},
+"kitty_level": {
+"plain": "Says how much money is in the shared kitty.",
+"full": "Says how much money is in the shared kitty. Use when you want to know what the common pot holds. Not for adding to it or taking from it.",
+"asks": [
+{"form": "direct", "text": "check the kitty level"},
+{"form": "casual", "text": "I wonder if the house jar can cover a new mop"},
+{"form": "question", "text": "how much is left in the common pot?"},
+{"form": "indirect", "text": "do we have enough shared cash for cleaning supplies?"},
+{"form": "short", "text": "kitty balance?"},
+{"form": "direct", "text": "tell me what the flat fund holds right now"},
+{"form": "casual", "text": "not sure there's anything in the tin after last week"},
+{"form": "indirect", "text": "before I shop, is our joint money nearly gone?"}
+]
+},
+"doubt_expense": {
+"plain": "Flags a shared expense as unclear and saves a question about it.",
+"full": "Flags a shared expense as unclear and saves a question about it. Use when a cost looks odd and should be discussed at the house meeting. Not for listing the points already open.",
+"asks": [
+{"form": "direct", "text": "question the 90 euro expense and ask what it was for"},
+{"form": "casual", "text": "that 45 for decorations from Ben looks really fishy to me"},
+{"form": "question", "text": "can you flag the last takeaway and ask who ordered extra?"},
+{"form": "indirect", "text": "why are we all paying 30 for candles? bring it up at the meeting"},
+{"form": "short", "text": "query that receipt"},
+{"form": "direct", "text": "mark Tom's blender purchase as unclear for the house meeting"},
+{"form": "casual", "text": "I don't get why the Aldi shop was so high, we should talk about it"},
+{"form": "indirect", "text": "something about Mia's taxi charge doesn't add up, note my doubt"}
+]
+},
+"money_talk": {
+"plain": "Lists the open money points to discuss in the flat.",
+"full": "Lists the open money points to discuss in the flat. Use when you prepare the house meeting. Not for flagging a new expense as unclear.",
+"asks": [
+{"form": "direct", "text": "show the open points for the money talk"},
+{"form": "casual", "text": "house meeting is tonight and I wonder what needs sorting"},
+{"form": "question", "text": "what money issues are still unresolved between us?"},
+{"form": "indirect", "text": "give me the agenda of things we've been grumbling about paying"},
+{"form": "short", "text": "open questions?"},
+{"form": "direct", "text": "list everything waiting to be discussed about flat finances"},
+{"form": "casual", "text": "we're sitting down with the others, can't recall what was queried"},
+{"form": "indirect", "text": "which disputes do we have to clear up on Sunday?"}
+]
+},
+"month_sheet": {
+"plain": "Writes a one month overview for all housemates, without sending it.",
+"full": "Writes a one month overview for all housemates, without sending it. Use when you want a summary of a month to show everyone. Not for showing who owes what right now.",
+"asks": [
+{"form": "direct", "text": "write the month sheet for November"},
+{"form": "casual", "text": "the others keep asking what October looked like money wise"},
+{"form": "question", "text": "can you draft a summary of last month for everyone?"},
+{"form": "indirect", "text": "I need something to pin on the fridge showing June's flat costs"},
+{"form": "short", "text": "March overview, please"},
+{"form": "direct", "text": "prepare a report of September's shared spending for the flatmates"},
+{"form": "casual", "text": "it's the 1st, time to recap December for the group"},
+{"form": "indirect", "text": "put last April's household money on one page for all of us"}
+]
+},
+"moving_out": {
+"plain": "Works out a leaving housemate's final amount, including the deposit.",
+"full": "Works out a leaving housemate's final amount, including the deposit. Use when someone is leaving and you need the last sum. Not for removing them from the housemate list.",
+"asks": [
+{"form": "direct", "text": "work out Ben's final sum with a 600 deposit"},
+{"form": "casual", "text": "Lena is leaving at the end of the month, her deposit was 450"},
+{"form": "question", "text": "what do we pay Jonas when he goes, given his 500 deposit?"},
+{"form": "indirect", "text": "Mia's packing her boxes, how much is still between her and us?"},
+{"form": "short", "text": "Tom's final bill?"},
+{"form": "direct", "text": "calculate the move out settlement for Sara, deposit 700"},
+{"form": "casual", "text": "Paul gave notice and wonders what he'll get back of his 550"},
+{"form": "indirect", "text": "before Nina hands in her keys we need the closing figure"}
+]
+},
+"clear_settled": {
+"plain": "Deletes settled shared expenses from before a chosen date.",
+"full": "Deletes settled shared expenses from before a chosen date. Use when you want to tidy away old costs that are paid off. Not for deleting one particular expense.",
+"asks": [
+{"form": "direct", "text": "clear settled expenses before January 1st"},
+{"form": "casual", "text": "the list is clogged with last year's stuff we've already paid off"},
+{"form": "question", "text": "can you wipe all the squared costs older than June?"},
+{"form": "indirect", "text": "everything we evened out before summer can go"},
+{"form": "short", "text": "purge old ones"},
+{"form": "direct", "text": "remove all paid off items dated before March 2026"},
+{"form": "casual", "text": "spring cleaning, get rid of the finished business from before October"},
+{"form": "indirect", "text": "no need to keep debts we closed ages ago, anything before May"}
+]
+},
+"stolen_yoghurt": {
+"plain": "Records food that vanished from the fridge, with a suspect and its worth.",
+"full": "Records food that vanished from the fridge, with a suspect and its worth. Use when someone's food disappears. Not for ranking who takes the most.",
+"asks": [
+{"form": "direct", "text": "report my yoghurt stolen, suspect Ben, worth 1 euro"},
+{"form": "casual", "text": "someone ate my leftover lasagne again"},
+{"form": "question", "text": "can you note that my oat milk disappeared, probably Jonas?"},
+{"form": "indirect", "text": "I had four eggs this morning and now there are none"},
+{"form": "short", "text": "cheese vanished, Tom?"},
+{"form": "direct", "text": "log missing chocolate worth 2.50 from the fridge"},
+{"form": "casual", "text": "came home and my hummus is gone, I bet it was Mia"},
+{"form": "indirect", "text": "somebody helped themselves to the beer with my name on it"}
+]
+},
+"fridge_suspects": {
+"plain": "Ranks housemates by how much food vanished on their account.",
+"full": "Ranks housemates by how much food vanished on their account. Use when you want to know who is the worst food thief. Not for reporting something that just went missing.",
+"asks": [
+{"form": "direct", "text": "show the fridge suspects ranking"},
+{"form": "casual", "text": "my food keeps disappearing and I wonder who's behind most of it"},
+{"form": "question", "text": "who is the biggest food thief in the flat?"},
+{"form": "indirect", "text": "which of us gets accused most when snacks go missing?"},
+{"form": "short", "text": "top yoghurt thief?"},
+{"form": "direct", "text": "rank the flatmates by vanished food"},
+{"form": "casual", "text": "curious whether Ben still leads the list of fridge raiders"},
+{"form": "indirect", "text": "before I label my things, whom should I keep an eye on?"}
+]
+},
+"pay_in_chores": {
+"plain": "Turns a debt between housemates into work, like cooking or washing up.",
+"full": "Turns a debt between housemates into work, like cooking or washing up. Use when someone pays off what they owe by doing something. Not for a repayment with money.",
+"asks": [
+{"form": "direct", "text": "let Ben pay Mia 15 in washing up"},
+{"form": "casual", "text": "I'm broke so I'll cook for Lena instead of the 20 I owe"},
+{"form": "question", "text": "can Jonas clean the bathroom to cover his 25 to Sara?"},
+{"form": "indirect", "text": "Tom will hoover for a month rather than hand me cash, worth 30"},
+{"form": "short", "text": "debt for dinner"},
+{"form": "direct", "text": "convert Paul's 10 euro debt to Nina into taking out the bins"},
+{"form": "casual", "text": "Omar agreed to do my laundry and we call the 12 even"},
+{"form": "indirect", "text": "no money this month, but I can mop the hall to make it up to Clara"}
+]
+},
+"flat_bet": {
+"plain": "Saves a new bet between housemates and what is at stake.",
+"full": "Saves a new bet between housemates and what is at stake. Use when people in the flat wager on something. Not for saying who lost a bet.",
+"asks": [
+{"form": "direct", "text": "save a bet between Ben and Mia for 10 euros that it snows"},
+{"form": "casual", "text": "Jonas and I just shook on it, 5 euros he can't quit coffee"},
+{"form": "question", "text": "can you write down our wager on the football, 20 between me and Tom?"},
+{"form": "indirect", "text": "Lena swears the landlord won't reply this week and Sara says he will, 15 riding on it"},
+{"form": "short", "text": "new bet, 2 euros"},
+{"form": "direct", "text": "record a wager of 8 among Paul, Nina and Omar on the election"},
+{"form": "casual", "text": "we've got money on whether the plant survives January"},
+{"form": "indirect", "text": "I'll give Clara 25 if she actually runs that marathon, and she owes me if not"}
+]
+},
+"bet_lost": {
+"plain": "Names who lost a bet and charges them the stake.",
+"full": "Names who lost a bet and charges them the stake. Use when a wager is decided. Not for starting a new bet.",
+"asks": [
+{"form": "direct", "text": "Ben lost the snow bet"},
+{"form": "casual", "text": "it rained all day, so Mia has to cough up"},
+{"form": "question", "text": "can you mark Jonas as the loser of the coffee wager?"},
+{"form": "indirect", "text": "Tom's team went down 3 to nil, the stake is on him"},
+{"form": "short", "text": "Sara lost it"},
+{"form": "direct", "text": "settle the plant bet with Paul as the loser"},
+{"form": "casual", "text": "Nina gave up halfway through the marathon, guess who pays"},
+{"form": "indirect", "text": "the landlord answered after all, which means Lena was wrong"}
+]
+}
+}
+}

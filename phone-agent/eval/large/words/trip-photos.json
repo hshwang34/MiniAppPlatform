@@ -1,0 +1,10 @@
+{
+  "about": "Captions for the photos of your trips.",
+  "types": {
+    "caption": {"alsoCalled": ["photo text", "picture", "trip"], "asks": {"find": ["what did I write under the photo", "captions from the trip", "find the photo of the beach"], "add": ["caption for this photo", "write under the picture", "new photo text"], "change": ["change the caption", "that was another place", "fix the photo text"], "delete": ["remove the caption", "no text under that photo", "delete it"]}}
+  },
+  "tools": {
+    "add_caption": ["write something under my trip photo", "a caption for the beach", "name this picture"],
+    "share_album": ["share my album", "show the trip photos to others", "make the album public"]
+  }
+}

@@ -1,0 +1,500 @@
+{
+ "types": {
+  "cloud": {
+   "find": {
+    "does": "Shows the clouds you have recorded, with kind, day, sky cover and notes.",
+    "when": "For when you wonder whether or when you saw a kind of cloud, or what the sky held before.",
+    "not_for": "Not for identifying a cloud now, or listing kinds still unseen.",
+    "tags": [
+     "seen before",
+     "past clouds",
+     "cloud log",
+     "when was that",
+     "which I saw",
+     "my notes",
+     "earlier sky",
+     "recorded kinds"
+    ]
+   },
+   "add": {
+    "does": "Saves a cloud you saw, with its kind, day, sky cover and a note.",
+    "when": "For when you have looked up and noticed a cloud, fog or a covered sky that you want recorded.",
+    "not_for": "Not for pictures you see in clouds, or naming one single cloud.",
+    "tags": [
+     "I see clouds",
+     "log cloud",
+     "spotted cumulus",
+     "fluffy ones",
+     "foggy today",
+     "wispy clouds",
+     "thundercloud",
+     "sky covered",
+     "record sky"
+    ]
+   },
+   "change": {
+    "does": "Corrects the kind, day, cover or note of a saved cloud.",
+    "when": "For when a cloud was identified wrongly, or you want to add or fix a detail of the entry.",
+    "not_for": "Not for saving another cloud, or changing a sunset or weather reading.",
+    "tags": [
+     "fix cloud",
+     "was actually",
+     "wrong kind",
+     "edit note",
+     "correct cover",
+     "misidentified",
+     "update entry",
+     "wrong day"
+    ]
+   },
+   "delete": {
+    "does": "Removes a cloud from your record.",
+    "when": "For when a cloud was logged twice, by mistake or should not be kept.",
+    "not_for": "Not for removing a cloud shape or a weather reading.",
+    "tags": [
+     "delete cloud",
+     "remove entry",
+     "logged twice",
+     "wrong entry",
+     "erase cloud",
+     "undo log",
+     "duplicate cloud",
+     "was no cloud"
+    ]
+   }
+  },
+  "reading": {
+   "find": {
+    "does": "Shows your weather readings of temperature, wind and air pressure by day.",
+    "when": "For when you wonder how warm or windy it was, or how the pressure has moved.",
+    "not_for": "Not for clouds seen, or how covered each day of a week was.",
+    "tags": [
+     "past temperature",
+     "how warm",
+     "how windy",
+     "air pressure",
+     "weather history",
+     "barometer log",
+     "earlier readings",
+     "how cold"
+    ]
+   },
+   "add": {
+    "does": "Saves a weather reading with temperature, wind and air pressure.",
+    "when": "For when you have checked a thermometer or barometer, or felt the wind, and want the values kept.",
+    "not_for": "Not for guessing tomorrow's weather, or how blue the sky is.",
+    "tags": [
+     "temperature now",
+     "degrees",
+     "windy",
+     "calm today",
+     "pressure",
+     "barometer",
+     "thermometer",
+     "log weather",
+     "stormy"
+    ]
+   },
+   "change": {
+    "does": "Corrects the temperature, wind, pressure or day of a saved weather reading.",
+    "when": "For when a value was typed or read wrongly, or part of a reading is missing.",
+    "not_for": "Not for taking a new reading, or marking your forecast right.",
+    "tags": [
+     "fix reading",
+     "wrong temperature",
+     "correct pressure",
+     "edit wind",
+     "misread thermometer",
+     "typo",
+     "update values",
+     "wrong day"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved weather reading.",
+    "when": "For when a reading was entered twice or came out so wrong that it should not count.",
+    "not_for": "Not for removing a cloud or sunset entry.",
+    "tags": [
+     "delete reading",
+     "remove values",
+     "bad measurement",
+     "entered twice",
+     "faulty thermometer",
+     "erase reading",
+     "discard",
+     "wrong entry"
+    ]
+   }
+  },
+  "sunset": {
+   "find": {
+    "does": "Shows the sunsets you rated, with stars, colours and where you watched.",
+    "when": "For when you want to remember a lovely evening sky, your best ones or where you saw them.",
+    "not_for": "Not for the time the sun sets today.",
+    "tags": [
+     "past sunsets",
+     "best sunset",
+     "evening colours",
+     "how many stars",
+     "where we watched",
+     "remember that sky",
+     "pink skies",
+     "sunset ratings"
+    ]
+   },
+   "add": {
+    "does": "Saves a sunset with your star rating, its colours and where you watched it.",
+    "when": "For when you have just watched the sun go down and want to keep how it looked.",
+    "not_for": "Not for asking when the sun sets or whether it will glow.",
+    "tags": [
+     "beautiful sunset",
+     "sun went down",
+     "rate it",
+     "orange sky",
+     "pink sky",
+     "evening glow",
+     "give stars",
+     "watched from",
+     "gorgeous colours"
+    ]
+   },
+   "change": {
+    "does": "Changes the rating, colours, viewpoint or day of a saved sunset.",
+    "when": "For when you want to rate an evening differently or fix what was noted about it.",
+    "not_for": "Not for saving tonight's new sunset.",
+    "tags": [
+     "fix sunset",
+     "change rating",
+     "more stars",
+     "fewer stars",
+     "add colour",
+     "wrong viewpoint",
+     "edit evening sky",
+     "rerate"
+    ]
+   },
+   "delete": {
+    "does": "Removes a sunset from your collection.",
+    "when": "For when a sunset was saved twice, by mistake or is not worth keeping.",
+    "not_for": "Not for removing a cloud or a weather reading.",
+    "tags": [
+     "delete sunset",
+     "remove rating",
+     "saved twice",
+     "erase evening",
+     "not worth keeping",
+     "wrong sunset",
+     "drop entry",
+     "undo sunset"
+    ]
+   }
+  },
+  "shape": {
+   "find": {
+    "does": "Shows the pictures people saw in clouds, what they became and who spotted them.",
+    "when": "For when you want to remember an animal or thing someone saw in the clouds.",
+    "not_for": "Not for scientific cloud kinds, or clouds you christened by name.",
+    "tags": [
+     "cloud pictures",
+     "looked like",
+     "who saw it",
+     "shapes we saw",
+     "dragon in sky",
+     "funny shapes",
+     "turned into",
+     "past shapes"
+    ]
+   },
+   "add": {
+    "does": "Saves a picture seen in a cloud, what it turned into and who spotted it.",
+    "when": "For when a cloud looks like an animal, face or object and someone wants it kept.",
+    "not_for": "Not for the scientific kind of cloud, or giving it a name.",
+    "tags": [
+     "looks like a",
+     "cloud animal",
+     "I can see",
+     "a face",
+     "a dragon",
+     "shape spotted",
+     "turning into",
+     "kids saw",
+     "funny cloud"
+    ]
+   },
+   "change": {
+    "does": "Updates what a saved cloud shape looked like, turned into or who saw it.",
+    "when": "For when a picture has since become something else, or was noted wrongly.",
+    "not_for": "Not for saving a brand new shape.",
+    "tags": [
+     "now it's a",
+     "became something",
+     "fix shape",
+     "wrong spotter",
+     "edit picture",
+     "actually looked like",
+     "add transformation",
+     "who saw"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved cloud shape.",
+    "when": "For when a picture was entered by mistake, saved twice or no longer wanted.",
+    "not_for": "Not for removing a recorded cloud kind.",
+    "tags": [
+     "delete shape",
+     "remove picture",
+     "forget that dragon",
+     "saved twice",
+     "erase shape",
+     "wrong entry",
+     "scrap it",
+     "undo shape"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "which_cloud": {
+   "does": "Suggests which kind of cloud it is from its look and height.",
+   "when": "For when you see a cloud you cannot name and want help working out its type.",
+   "not_for": "Not for saving the cloud, or predicting weather from it.",
+   "tags": [
+    "which cloud",
+    "identify",
+    "what kind",
+    "what is that",
+    "high and wispy",
+    "looks fluffy",
+    "cloud type",
+    "help me tell"
+   ]
+  },
+  "sky_says": {
+   "does": "Tells what weather often follows after a kind of cloud.",
+   "when": "For when you see certain clouds and wonder whether rain or a change is coming.",
+   "not_for": "Not for saving your own guess, or identifying the cloud.",
+   "tags": [
+    "what follows",
+    "will it rain",
+    "weather coming",
+    "cloud meaning",
+    "sign of storm",
+    "what to expect",
+    "what sky says",
+    "cloud lore"
+   ]
+  },
+  "missing_kinds": {
+   "does": "Lists the kinds of cloud you have not yet seen.",
+   "when": "For when you wonder what is left to complete your collection.",
+   "not_for": "Not for listing clouds already recorded, or your rarest one.",
+   "tags": [
+    "still missing",
+    "not yet seen",
+    "left to spot",
+    "complete collection",
+    "unseen kinds",
+    "which remain",
+    "never seen",
+    "checklist"
+   ]
+  },
+  "rarest": {
+   "does": "Shows your rarest cloud catch.",
+   "when": "For when you want to brag or wonder which of your sightings is the most unusual.",
+   "not_for": "Not for kinds you have never seen.",
+   "tags": [
+    "rarest",
+    "most unusual",
+    "best catch",
+    "special find",
+    "proudest sighting",
+    "once only",
+    "uncommon cloud",
+    "wow"
+   ]
+  },
+  "halo": {
+   "does": "Saves a ring of light seen around the sun or moon.",
+   "when": "For when you notice a bright circle in thin cloud around the sun or the moon.",
+   "not_for": "Not for rainbows, or an ordinary cloud.",
+   "tags": [
+    "halo",
+    "ring around moon",
+    "ring around sun",
+    "circle of light",
+    "moon ring",
+    "sun dog ring",
+    "ice crystals",
+    "saw a ring"
+   ]
+  },
+  "rainbow": {
+   "does": "Saves a rainbow you saw, whether double, and where it ended.",
+   "when": "For when a rainbow has appeared and you want it remembered.",
+   "not_for": "Not for halos around the sun or moon, or sunsets.",
+   "tags": [
+    "rainbow",
+    "double rainbow",
+    "colourful arc",
+    "after rain",
+    "two bows",
+    "where it ended",
+    "pot of gold",
+    "saw one"
+   ]
+  },
+  "my_forecast": {
+   "does": "Saves your own guess of tomorrow's weather and how sure you are.",
+   "when": "For when you read the sky and want to predict tomorrow so you can check it later.",
+   "not_for": "Not for judging an earlier guess, or general weather lore.",
+   "tags": [
+    "I predict",
+    "my guess",
+    "tomorrow's weather",
+    "I bet",
+    "it will rain",
+    "sunny tomorrow",
+    "how sure",
+    "make forecast",
+    "snow coming"
+   ]
+  },
+  "forecast_result": {
+   "does": "Marks your own forecast for a day as right or wrong.",
+   "when": "For when the weather has happened and you know whether your guess came true.",
+   "not_for": "Not for making a new guess, or your overall tally.",
+   "tags": [
+    "I was right",
+    "I was wrong",
+    "guess came true",
+    "called it",
+    "missed it",
+    "check prediction",
+    "mark result",
+    "verdict"
+   ]
+  },
+  "forecast_score": {
+   "does": "Shows how often your own forecasts have been right against the sky.",
+   "when": "For when you wonder how good a weather prophet you are.",
+   "not_for": "Not for marking one day's guess right or wrong.",
+   "tags": [
+    "my score",
+    "how accurate",
+    "hit rate",
+    "me vs sky",
+    "prediction record",
+    "how often right",
+    "am I good",
+    "tally"
+   ]
+  },
+  "thunder_distance": {
+   "does": "Works out how far away a storm is from the seconds between lightning and thunder.",
+   "when": "For when you see a flash, count until the rumble and wonder how close the storm is.",
+   "not_for": "Not for measuring cloud speed, or recording a thundercloud.",
+   "tags": [
+    "how far",
+    "thunder",
+    "lightning",
+    "counted seconds",
+    "storm distance",
+    "is it close",
+    "flash then rumble",
+    "coming nearer"
+   ]
+  },
+  "sunset_time": {
+   "does": "Says when the sun sets today and whether clouds could make it colourful.",
+   "when": "For when you wonder when to head out for the evening sky or whether it is worth watching.",
+   "not_for": "Not for saving or rating a sunset you watched.",
+   "tags": [
+    "sunset time",
+    "when sun sets",
+    "tonight's sunset",
+    "will it glow",
+    "worth watching",
+    "colourful evening",
+    "dusk",
+    "sun goes down"
+   ]
+  },
+  "grey_week": {
+   "does": "Shows for each day of a week how much of the sky was covered.",
+   "when": "For when a week has felt dull and you want to compare how cloudy each day was.",
+   "not_for": "Not for single cloud entries, or temperature readings.",
+   "tags": [
+    "grey week",
+    "cloud cover",
+    "how overcast",
+    "each day",
+    "dull days",
+    "any sunshine",
+    "weekly overview",
+    "how cloudy"
+   ]
+  },
+  "plane_trails": {
+   "does": "Saves how many plane trails you counted and whether they stayed short or long.",
+   "when": "For when you notice streaks left by aircraft and want to note them.",
+   "not_for": "Not for natural clouds, or a cloud's speed.",
+   "tags": [
+    "plane trails",
+    "contrails",
+    "jet streaks",
+    "aircraft lines",
+    "count trails",
+    "lines in sky",
+    "lingering trails",
+    "fading fast"
+   ]
+  },
+  "cloud_speed": {
+   "does": "Works out how fast a cloud moves from its shadow's travel time between two points.",
+   "when": "For when you have timed a cloud shadow crossing a known distance and wonder how fast it goes.",
+   "not_for": "Not for how far away a thunderstorm is.",
+   "tags": [
+    "cloud speed",
+    "how fast",
+    "shadow timing",
+    "drifting quickly",
+    "calculate speed",
+    "metres and seconds",
+    "moving shadow",
+    "racing clouds"
+   ]
+  },
+  "name_a_cloud": {
+   "does": "Gives one particular cloud a name and keeps a short obituary for it.",
+   "when": "For when you grow fond of a cloud, want to christen it, or mourn it as it fades away.",
+   "not_for": "Not for what a cloud looks like, or its scientific kind.",
+   "tags": [
+    "name this cloud",
+    "christen it",
+    "call it",
+    "farewell",
+    "obituary",
+    "it dissolved",
+    "goodbye cloud",
+    "in memory",
+    "my cloud friend"
+   ]
+  },
+  "how_blue": {
+   "does": "Saves how blue the sky is as a number on a colour card.",
+   "when": "For when you compare the sky with your blue card, or want to note an unusually deep or pale sky.",
+   "not_for": "Not for sunset colours, or temperature readings.",
+   "tags": [
+    "how blue",
+    "blue sky",
+    "colour card",
+    "sky colour",
+    "deep blue",
+    "pale sky",
+    "blueness number",
+    "cyanometer"
+   ]
+  }
+ }
+}

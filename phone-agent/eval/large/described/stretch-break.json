@@ -1,0 +1,496 @@
+{
+ "types": {
+  "stretch": {
+   "find": {
+    "does": "Shows saved stretches by body part, duration and equipment needed.",
+    "when": "For when you wonder which exercises you have, or how a certain one is set up.",
+    "not_for": "Not for getting a single suggestion for right now, or whole routines.",
+    "tags": [
+     "my stretches",
+     "list exercises",
+     "for hips",
+     "for neck",
+     "how long hold",
+     "what equipment",
+     "look up",
+     "stretch library"
+    ]
+   },
+   "add": {
+    "does": "Saves a new stretch with its body part, hold time and equipment.",
+    "when": "For when you have learned an exercise from a video, class or therapist and want to keep it.",
+    "not_for": "Not for grouping several into a routine, or logging a break you did.",
+    "tags": [
+     "new stretch",
+     "learned one",
+     "add exercise",
+     "save move",
+     "hamstring stretch",
+     "hold seconds",
+     "with a band",
+     "physio showed"
+    ]
+   },
+   "change": {
+    "does": "Edits the name, body part, hold time or equipment of a saved stretch.",
+    "when": "For when a saved exercise is described wrongly or you now do it differently.",
+    "not_for": "Not for simply holding it longer, or banning it from suggestions.",
+    "tags": [
+     "edit stretch",
+     "rename",
+     "shorter hold",
+     "other body part",
+     "needs a towel",
+     "fix details",
+     "update exercise",
+     "correct it"
+    ]
+   },
+   "delete": {
+    "does": "Removes a stretch from your collection.",
+    "when": "For when you never want to keep an exercise, or saved it twice.",
+    "not_for": "Not for only hiding one from suggestions because it hurts.",
+    "tags": [
+     "delete stretch",
+     "remove exercise",
+     "erase",
+     "saved twice",
+     "drop it",
+     "get rid of",
+     "clean up list",
+     "throw out"
+    ]
+   }
+  },
+  "routine": {
+   "find": {
+    "does": "Shows saved stretch routines, their exercises and length.",
+    "when": "For when you want to follow one of your set sequences, or see what is in it.",
+    "not_for": "Not for the record of breaks already done.",
+    "tags": [
+     "my routines",
+     "morning routine",
+     "which sequence",
+     "routine contents",
+     "how long",
+     "show program",
+     "desk set",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Puts several stretches together into a named routine.",
+    "when": "For when you want a fixed sequence for a time of day or a purpose.",
+    "not_for": "Not for saving one single exercise.",
+    "tags": [
+     "new routine",
+     "make sequence",
+     "combine stretches",
+     "build program",
+     "morning set",
+     "before bed set",
+     "group them",
+     "playlist"
+    ]
+   },
+   "change": {
+    "does": "Changes the stretches, name or length of a saved routine.",
+    "when": "For when a sequence is too long or short, or you want to swap an exercise.",
+    "not_for": "Not for editing a single stretch itself.",
+    "tags": [
+     "swap stretch",
+     "add to routine",
+     "take out",
+     "shorten routine",
+     "longer routine",
+     "reorder",
+     "rename program",
+     "update sequence"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved routine.",
+    "when": "For when you no longer use a sequence or made it by mistake.",
+    "not_for": "Not for removing individual stretches from the collection.",
+    "tags": [
+     "delete routine",
+     "remove program",
+     "scrap sequence",
+     "stop using",
+     "old set",
+     "erase routine",
+     "by mistake",
+     "get rid of"
+    ]
+   }
+  },
+  "pause": {
+   "find": {
+    "does": "Shows past loosening breaks, their length, exercises and how you felt.",
+    "when": "For when you wonder how often you took a break lately or whether they helped.",
+    "not_for": "Not for a weekly total of minutes, or reach measurements.",
+    "tags": [
+     "past breaks",
+     "history",
+     "did I stretch",
+     "last pause",
+     "how I felt",
+     "stretching log",
+     "how often",
+     "look back"
+    ]
+   },
+   "add": {
+    "does": "Records a loosening break you took and how you felt afterwards.",
+    "when": "For when you have just finished stretching or moving around to loosen up.",
+    "not_for": "Not for noting that you sat down, or saving a new exercise.",
+    "tags": [
+     "just stretched",
+     "took a break",
+     "done stretching",
+     "loosened up",
+     "log session",
+     "felt better",
+     "felt worse",
+     "moved a bit"
+    ]
+   },
+   "change": {
+    "does": "Corrects the minutes, stretches or feeling of a recorded break.",
+    "when": "For when a break was logged wrongly, or you now notice how it affected you.",
+    "not_for": "Not for logging a further break.",
+    "tags": [
+     "fix break",
+     "edit session",
+     "wrong minutes",
+     "felt same",
+     "actually longer",
+     "update log",
+     "add exercise done",
+     "correct entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a recorded break.",
+    "when": "For when a session was logged by mistake or twice.",
+    "not_for": "Not for removing a routine or an exercise.",
+    "tags": [
+     "delete break",
+     "remove session",
+     "undo log",
+     "did not happen",
+     "saved twice",
+     "erase pause",
+     "wrong entry",
+     "take back"
+    ]
+   }
+  },
+  "reach": {
+   "find": {
+    "does": "Shows past reach test results in centimetres.",
+    "when": "For when you wonder whether you are getting more flexible or what you reached before.",
+    "not_for": "Not for setting a target, or the history of breaks.",
+    "tags": [
+     "flexibility progress",
+     "toe touch results",
+     "squat depth",
+     "how bendy",
+     "past measurements",
+     "shoulder reach",
+     "getting better",
+     "compare"
+    ]
+   },
+   "add": {
+    "does": "Records a flexibility measurement such as toe touch or splits.",
+    "when": "For when you have just tested how far you can reach and measured the distance.",
+    "not_for": "Not for setting a goal to aim for.",
+    "tags": [
+     "measured",
+     "toe touch",
+     "centimetres",
+     "deep squat",
+     "splits today",
+     "reach test",
+     "how far",
+     "new result"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved reach measurement.",
+    "when": "For when a result was entered with the wrong distance, test or day.",
+    "not_for": "Not for recording a new test.",
+    "tags": [
+     "wrong measurement",
+     "fix result",
+     "edit cm",
+     "mistyped",
+     "correct test",
+     "other day",
+     "remeasured",
+     "update entry"
+    ]
+   },
+   "delete": {
+    "does": "Removes a reach measurement.",
+    "when": "For when a result was saved by mistake or the test was not done properly.",
+    "not_for": "Not for removing a logged break.",
+    "tags": [
+     "delete result",
+     "remove measurement",
+     "bad test",
+     "cheated",
+     "saved twice",
+     "erase score",
+     "undo",
+     "discard"
+    ]
+   }
+  },
+  "buddy": {
+   "find": {
+    "does": "Shows who you stretch with and on which weekday.",
+    "when": "For when you wonder who your partner is on a given day.",
+    "not_for": "Not for suggesting a stretch.",
+    "tags": [
+     "stretch partner",
+     "who with",
+     "buddy day",
+     "which weekday",
+     "my buddies",
+     "do it together",
+     "training mate",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a person you stretch with and the weekday.",
+    "when": "For when you have agreed with a friend or colleague to stretch together.",
+    "not_for": "Not for logging a break you have taken.",
+    "tags": [
+     "new buddy",
+     "join me",
+     "partner up",
+     "colleague",
+     "friend",
+     "every week",
+     "stretch together",
+     "add person"
+    ]
+   },
+   "delete": {
+    "does": "Removes a stretch partner.",
+    "when": "For when someone no longer joins you or the arrangement has ended.",
+    "not_for": "Not for removing a routine.",
+    "tags": [
+     "remove buddy",
+     "partner quit",
+     "no longer together",
+     "stopped coming",
+     "delete partner",
+     "cancel arrangement",
+     "moved away",
+     "take off"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "pick_one": {
+   "does": "Picks one stretch for a body part that fits the time you have.",
+   "when": "For when something feels tight and you want a suggestion for right now.",
+   "not_for": "Not for listing your whole collection, or loosening after sport.",
+   "tags": [
+    "suggest a stretch",
+    "give me one",
+    "tight back",
+    "stiff neck",
+    "few minutes",
+    "what should I",
+    "quick fix",
+    "pick one"
+   ]
+  },
+  "chair_only": {
+   "does": "Lists stretches you can do sitting down.",
+   "when": "For when you are at a desk or cannot stand up or get on the floor.",
+   "not_for": "Not for hidden moves while waiting in public.",
+   "tags": [
+    "seated stretches",
+    "at my desk",
+    "in office",
+    "on chair",
+    "sitting down",
+    "without standing",
+    "during meeting",
+    "no floor"
+   ]
+  },
+  "hold_longer": {
+   "does": "Raises the number of seconds you hold a stretch.",
+   "when": "For when an exercise has become easy and you want to stay in it longer.",
+   "not_for": "Not for changing other details of a stretch.",
+   "tags": [
+    "hold longer",
+    "more seconds",
+    "too easy",
+    "increase time",
+    "extend hold",
+    "progress it",
+    "harder",
+    "level up"
+   ]
+  },
+  "nudge_every": {
+   "does": "Sets how long you may sit before a break is suggested.",
+   "when": "For when you want to be reminded to get up more or less often.",
+   "not_for": "Not for recording that you sat down now.",
+   "tags": [
+    "remind me",
+    "nudge",
+    "every so often",
+    "break interval",
+    "sitting limit",
+    "prompt me",
+    "less often",
+    "more often"
+   ]
+  },
+  "sat_down": {
+   "does": "Saves that you have just sat down, to time your sitting.",
+   "when": "For when you are settling at your desk or on a chair for a while.",
+   "not_for": "Not for asking how long you have been sitting.",
+   "tags": [
+    "sat down",
+    "sitting now",
+    "back at desk",
+    "start working",
+    "on the chair",
+    "start timer",
+    "settled in",
+    "in my seat"
+   ]
+  },
+  "sat_how_long": {
+   "does": "Says how long you have been sitting.",
+   "when": "For when you wonder how much time has passed since you sat down.",
+   "not_for": "Not for marking that you sat down, or counting stretching minutes.",
+   "tags": [
+    "how long sitting",
+    "chair time",
+    "sitting time",
+    "been at desk",
+    "since I sat",
+    "too long seated",
+    "glued to chair",
+    "check timer"
+   ]
+  },
+  "not_this_one": {
+   "does": "Takes a stretch out of all suggestions because it hurts or feels wrong.",
+   "when": "For when an exercise causes pain or discomfort and you do not want it offered again.",
+   "not_for": "Not for deleting a stretch from your collection.",
+   "tags": [
+    "that hurts",
+    "never suggest",
+    "skip this one",
+    "feels wrong",
+    "avoid it",
+    "stop offering",
+    "bad for knee",
+    "hate it"
+   ]
+  },
+  "stiffest": {
+   "does": "Lists the body parts you have neglected the longest.",
+   "when": "For when you wonder what you have not stretched in ages.",
+   "not_for": "Not for measuring how flexible you are.",
+   "tags": [
+    "neglected parts",
+    "forgotten",
+    "not stretched lately",
+    "overdue",
+    "what needs attention",
+    "longest ago",
+    "ignoring",
+    "where next"
+   ]
+  },
+  "after_sport": {
+   "does": "Suggests what to loosen after a sport or physical work.",
+   "when": "For when you have just exercised or done heavy work and want to cool down.",
+   "not_for": "Not for one suggestion by body part with no activity involved.",
+   "tags": [
+    "after running",
+    "after cycling",
+    "cool down",
+    "after gym",
+    "gardening",
+    "moving boxes",
+    "post workout",
+    "sore from"
+   ]
+  },
+  "be_an_animal": {
+   "does": "Names an animal to imitate for a minute, with instructions.",
+   "when": "For when you want a silly, playful way to move, perhaps with children.",
+   "not_for": "Not for serious or discreet exercises.",
+   "tags": [
+    "be an animal",
+    "something silly",
+    "playful break",
+    "fun move",
+    "with kids",
+    "cat cow",
+    "make noise",
+    "goofy"
+   ]
+  },
+  "in_the_queue": {
+   "does": "Suggests small moves nobody notices while you wait or travel.",
+   "when": "For when you are standing in line, riding a lift or train, or stopped at a light.",
+   "not_for": "Not for seated office exercises.",
+   "tags": [
+    "waiting in line",
+    "on the train",
+    "in the lift",
+    "red light",
+    "discreet",
+    "secret stretches",
+    "unnoticed",
+    "killing time"
+   ]
+  },
+  "splits_goal": {
+   "does": "Sets a target distance to the floor for the splits and a date.",
+   "when": "For when you want to aim for getting lower by a certain day.",
+   "not_for": "Not for recording a measurement you took today.",
+   "tags": [
+    "splits goal",
+    "set target",
+    "aim for",
+    "cm to floor",
+    "by summer",
+    "challenge",
+    "get lower",
+    "deadline"
+   ]
+  },
+  "minutes_week": {
+   "does": "Adds up the minutes you stretched in a week.",
+   "when": "For when you want to know how much time you put in.",
+   "not_for": "Not for listing each break, or time spent sitting.",
+   "tags": [
+    "weekly total",
+    "total minutes",
+    "this week",
+    "last week",
+    "how much stretching",
+    "sum",
+    "time spent",
+    "add up"
+   ]
+  }
+ }
+}

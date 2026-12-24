@@ -1,0 +1,27 @@
+{
+  "about": "Remembers presents you gave and got, gift ideas, sizes and hiding places",
+  "types": {
+    "given": {"alsoCalled": ["present given", "gift for somebody", "birthday present"], "asks": {"find": ["what did I give my sister last year", "which presents did I give for Christmas", "how much was the wedding gift"], "add": ["I gave my mother a scarf for her birthday", "wedding present, a vase for 60", "brought them wine as a gift"], "change": ["the scarf cost 35", "it was for Christmas, not a birthday", "correct what I gave him"], "delete": ["remove that present", "I never gave her the vase, delete it", "that gift was saved twice"]}},
+    "received": {"alsoCalled": ["present I got", "gift from somebody"], "asks": {"find": ["who gave me this bowl", "what did I get for my birthday", "which presents came from my aunt"], "add": ["I got a book from my colleague", "my aunt gave me socks", "save the gifts from today"], "change": ["the bowl was from someone else", "I got it on Sunday", "it was a plate, not a bowl"], "delete": ["delete that received gift", "remove the socks", "that wasn't a present, take it out"]}},
+    "idea": {"alsoCalled": ["gift suggestion", "present idea", "wish of somebody"], "asks": {"find": ["what could I give my father", "which gift ideas do I have under 20", "ideas for my best friend"], "add": ["he'd love a telescope, save that", "gift idea for mum, a cooking class", "she admired those earrings, about 40"], "change": ["that idea costs 50", "it's from another shop", "the telescope is an idea for my nephew"], "delete": ["she bought the earrings herself, remove the idea", "delete that gift idea", "he has a telescope already, take it off"]}},
+    "hidden": {"alsoCalled": ["hiding place", "secret present", "stashed gift"], "asks": {"find": ["where did I hide the present for my son", "which gifts are hidden", "who must not look in the wardrobe"], "add": ["I hid the skates behind the boiler", "the ring is in my sock drawer, don't let her look", "stash the Christmas gifts in the attic"], "change": ["I moved the hidden present to the car", "the puzzle is under the bed now", "he's snooping too, add him"], "delete": ["the hidden skates were given, remove them", "delete that hiding place", "nothing is hidden in the attic any more"]}}
+  },
+  "tools": {
+    "thanks_to_say": ["who do I still have to thank", "did I forget a thank you", "presents without thanks"],
+    "thanked": ["I called my aunt to say thanks", "sent a thank you card", "thanked him in person"],
+    "thank_you_note": ["write a thank you for the socks", "funny thanks for the book", "help me thank my boss formally"],
+    "had_before": ["did I give her a scarf already", "has he got a book like this from me", "I don't want to give the same thing twice"],
+    "gift_limit": ["spend at most 30 on my brother", "set a limit for the office gift", "no more than 50 for her"],
+    "spent_on": ["how much have I spent on presents for my niece", "gift costs for him in 2025", "what did all her presents cost"],
+    "give_and_take": ["do I give her more than I get", "compare our presents", "is it balanced between us"],
+    "wrapped": ["the vase is wrapped", "I packed the book in gift paper", "the bow is on, done"],
+    "to_wrap": ["what do I still have to wrap", "which presents need paper", "how many gifts aren't packed yet"],
+    "idea_bought": ["I bought the telescope", "got the earrings, 38 euros, they're in my desk", "that gift idea is in the house now"],
+    "pass_on": ["I'll give the candle to my neighbour", "regift the bowl", "this present goes to somebody else"],
+    "pass_on_check": ["can I give this vase to her without trouble", "who gave me this, is it safe to regift", "would he recognise the bowl"],
+    "save_fit": ["her shoe size is 38", "he wears a large", "my mother's ring size is 54"],
+    "sizes_of": ["what shoe size does my son have", "which ring size does she wear", "does he take medium or large"],
+    "joint_gift": ["four of us chip in for a grill", "everybody pays 15 for the farewell present", "collect money for a shared gift"],
+    "happy_face": ["I got an ugly vase and smiled, nine out of ten", "I said I always wanted one", "I pretended to like the sweater"]
+  }
+}

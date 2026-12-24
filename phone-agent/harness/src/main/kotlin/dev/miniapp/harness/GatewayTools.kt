@@ -1,0 +1,332 @@
+package dev.miniapp.harness
+
+import dev.miniapp.core.FoundItems
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Manifest
+import dev.miniapp.core.PendingChange
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.SavedChanges
+import dev.miniapp.core.Tool
+import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.visibleText
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+
+/**
+ * The tools of the installed apps, for the assistant on the phone. The [Gateway] keeps the rules about access, limits,
+ * saving and undoing, and decides again on every call.
+ *
+ * @param mayChange false on a locked phone, because nobody could see what was changed.
+ * @param show tells the person at once what a request has changed so far, with Undo.
+ */
+class GatewayTools(
+    private val gateway: Gateway,
+    private val mayChange: () -> Boolean,
+    private val show: suspend (requestId: String, changes: List<SavedChanges>) -> Unit,
+) : ToolRunner {
+    /** The short name of each app, by its id. Once given it stays, so a call can't reach another app after an update. */
+    private val names = LinkedHashMap<String, String>()
+    private val naming = Mutex()
+
+    private class Offered(val app: InstalledApp, val name: String, val tool: Tool, val agentTool: AgentTool)
+
+    /** All that the assistant may use now, for the search. */
+    suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
+
+    /**
+     * The first tools of a search result, best first. Changing and deleting need a saved item, so until one was shown
+     * the find tool for it stands in their place. A search that found something then offers them.
+     */
+    suspend fun listed(ranked: List<String>, limit: Int = 8): List<AgentTool> {
+        val offered = offered().associateBy { it.agentTool.name }
+        return ranked.flatMap { name ->
+            val tool = offered[name]
+            // "Three stars was mean, it deserves five" sounds like something new, so a search comes with every add.
+            val find = tool?.takeIf { it.tool.provider == ToolProvider.PLATFORM }
+                ?.let { offered["${it.name}/find-${it.tool.name.substringAfter('-')}"] }
+            listOfNotNull(find, tool?.takeUnless { it.tool.needsItem })
+        }.map { it.agentTool }.distinct().take(limit).map {
+            if (it.name.substringAfter('/').startsWith("find-")) it.copy(description = "${it.description} $FIND_FIRST") else it
+        } + UNDO
+    }
+
+    private suspend fun offered(): List<Offered> {
+        val apps = gateway.apps()
+        val named = naming.withLock {
+            for (app in apps.sortedWith(compareBy({ it.installedAt }, { it.appId }))) names.getOrPut(app.appId) {
+                val short = app.packageId.substringAfterLast('.')
+                generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { it != OWN && it !in names.values }
+            }
+            names.toMap()
+        }
+        return apps.flatMap { app ->
+            val name = named.getValue(app.appId)
+            val access = gateway.assistantAccess(app.appId)
+            Manifest.parse(app.manifestText).offeredTools.filter { tool ->
+                when {
+                    tool.readOnly -> access.read
+                    tool.needsItem -> access.read && access.change
+                    else -> access.change
+                }
+            }.map { Offered(app, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
+        }
+    }
+
+    override suspend fun run(requestId: String, call: Call, situation: Situation): Ran {
+        val offered = offered()
+        val used = offered.find { it.agentTool.name == call.tool }
+        val changes = call.tool == UNDO.name || used?.agentTool?.changes == true
+        return try {
+            when {
+                changes && !mayChange() -> Ran.Refused("The phone is locked, so nothing was changed.")
+                call.tool == UNDO.name -> undo(requestId)
+                used == null -> Ran.Refused("There is no such tool, or it may not be used.")
+                else -> when (val outcome = gateway.callTool(used.app.appId, used.tool.name, call.values)) {
+                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change)
+                    is ToolOutcome.NothingToChange -> Ran.Refused("There was nothing to change.")
+                    is ToolOutcome.Completed -> when {
+                        // An app's own changing tool can finish without changing anything. That must not look saved.
+                        changes -> Ran.Refused("Nothing was changed.")
+                        outcome.found == null -> Ran.Done(outcome.result)
+                        else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation)
+                    }
+                }
+            }
+        } catch (e: Refusal) {
+            // Only the part that an assistant may be given. The rest can reveal saved data.
+            Ran.Refused(e.forAssistant)
+        }
+    }
+
+    private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject,
+        situation: Situation): Ran {
+        val page = result.getValue("structuredContent").jsonObject
+        val items = page.recordItems()
+        if (items.isEmpty()) {
+            // A small model puts a name into the wrong field, searches for the new value instead of the old one, or
+            // looks among the wrong kind of items. So look at everything in this app, first the same kind, and tell the
+            // model that these are only close.
+            val finds = listOf(used) + offered.filter {
+                it != used && it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-")
+            }
+            val everything = finds.mapNotNull { find ->
+                val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+                    as? ToolOutcome.Completed
+                val kind = all?.found ?: return@mapNotNull null
+                Triple(find, kind, (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty())
+            }
+            // "Moved to the bedroom" says where it is now, so the item isn't found by that.
+            val targets = with(MeantItem) { situation.targets() }
+            val where = JsonObject(asked.filterValues { value ->
+                val words = (value as? JsonPrimitive)?.content.orEmpty().words()
+                words.isEmpty() || !targets.containsAll(words)
+            })
+            // What was searched for, in any list, before what only shares some other word with the sentence.
+            val strong = everything.firstNotNullOfOrNull { (find, kind, items) ->
+                items.closeTo(where, used.tool.inputSchema).ifEmpty { null }?.let { Triple(find, kind, it) }
+            }
+            val shown = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>().flatMap { it.result?.items().orEmpty() }
+            val close = strong ?: everything.firstNotNullOfOrNull { (find, kind, items) ->
+                situation.closest(items, find.about()).ifEmpty { null }?.let { Triple(find, kind, it) }
+            }
+            // "found: 0" alone made LFM3 give up, also when the person had told it something new.
+            val isThere = away.containsMatchIn(situation.said) || Checks.changing.containsMatchIn(situation.said)
+            val add = if (isThere) emptyList() else used.add(offered)
+            // The same doubtful items again would only be another push to use them.
+            if (close != null && (strong != null || !shown.containsAll(close.third))) {
+                val (find, kind, items) = close
+                val sort = find.tool.name.substringAfter('-').replace('_', ' ')
+                val note = if (strong != null) CLOSE else "$MAYBE_NOT Only this $sort shares a word with it. $SAY_SO"
+                return Ran.Done(
+                    JsonObject(mapOf("note" to JsonPrimitive(if (add.isEmpty()) note else "$note $OR_ADD"), "items" to JsonArray(items))),
+                    // Something of another kind that only shares a word is hardly what should be deleted.
+                    next = offered.of(find, kind.changeTool, kind.deleteTool.takeIf { strong != null || find == used }) + add,
+                    // With a good match the whole app was looked through.
+                    finished = if (strong != null) finds.map { it.agentTool.name }.toSet() else setOf(used.agentTool.name, find.agentTool.name),
+                )
+            }
+            val note = if (add.isEmpty()) NOTHING else "$NOTHING $OR_ADD"
+            return Ran.Done(JsonObject(mapOf("found" to JsonPrimitive(0), "note" to JsonPrimitive(note))), next = add,
+                // The whole app was looked through.
+                finished = finds.map { it.agentTool.name }.toSet())
+        }
+        val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
+        return Ran.Done(
+            JsonObject(mapOf("found" to JsonPrimitive(items.size), "items" to JsonArray(items)) + more),
+            next = offered.of(used, found.changeTool, found.deleteTool),
+            finished = if (more.isEmpty()) setOf(used.agentTool.name) else emptySet(),
+        )
+    }
+
+    /**
+     * "The big jar is finished" sounds like something new to a small model. So before the first add of a request, it
+     * sees what is already saved under such a name.
+     */
+    override suspend fun lookBefore(call: Call, situation: Situation): Looked? {
+        val offered = offered()
+        val used = offered.find { it.agentTool.name == call.tool } ?: return null
+        if (used.tool.provider != ToolProvider.PLATFORM || !used.tool.name.startsWith("add-")) return null
+        val find = offered.find {
+            it.app.appId == used.app.appId && it.tool.name == "find-${used.tool.name.substringAfter('-')}"
+        } ?: return null
+        val sinceSaid = situation.talk.takeLastWhile { it !is Turn.Person }.filterIsInstance<Turn.Used>()
+        if (sinceSaid.isEmpty()) lookForNamed(call, used, offered, situation)?.let { return it }
+        if (sinceSaid.any { it.call.tool == find.agentTool.name }) return null
+        return try {
+            val all = gateway.callTool(used.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: return null
+            val similar = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().closeTo(call.values, used.tool.inputSchema)
+                .filterNot { it.onAnotherDay(call, used, situation) }
+            if (similar.isEmpty()) return null
+            Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            null
+        }
+    }
+
+    /**
+     * The person named a saved item in full, but the new item has nothing of that name in it. "The Earl Grey is on the top
+     * shelf" is then about the Earl Grey, whatever a small model wants to add.
+     */
+    private suspend fun lookForNamed(call: Call, used: Offered, offered: List<Offered>, situation: Situation): Looked? {
+        val said = situation.said.words()
+        val written = call.values.values.flatMap { (it as? JsonPrimitive)?.content.orEmpty().words() }.toSet()
+        val finds = offered.filter {
+            it.app.appId == used.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-")
+        }
+        for (find in finds) try {
+            val title = find.tool.inputSchema.titleField()?.removeSuffix("-contains") ?: continue
+            val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: continue
+            val about = find.about().words()
+            val named = (all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty().filter { item ->
+                val words = (item[title] as? JsonPrimitive)?.content.orEmpty().words() - about
+                words.isNotEmpty() && said.containsAll(words) && words.none { it in written }
+            }
+            if (named.isEmpty()) continue
+            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(named.take(5)))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            continue
+        }
+        return null
+    }
+
+    override suspend fun lookBeforeAsking(situation: Situation): Looked? {
+        val offered = offered()
+        // Only the likeliest app, which is the first one, because the question may be about nothing that is saved.
+        val first = situation.tools.firstNotNullOfOrNull { tool -> offered.find { it.agentTool.name == tool.name } } ?: return null
+        val finds = situation.tools.mapNotNull { tool -> offered.find { it.agentTool.name == tool.name } }
+            .filter { it.app.appId == first.app.appId && it.tool.provider == ToolProvider.PLATFORM && it.tool.name.startsWith("find-") }
+        for (find in finds) try {
+            val all = gateway.callTool(find.app.appId, find.tool.name, JsonObject(mapOf("_limit" to JsonPrimitive(50))))
+            val kind = (all as? ToolOutcome.Completed)?.found ?: continue
+            val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty(), find.about())
+            if (close.isEmpty()) continue
+            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+                JsonObject(mapOf("items" to JsonArray(close))),
+                next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
+            ))
+        } catch (_: Refusal) {
+            continue
+        }
+        return null
+    }
+
+    /** A walk at the same place on another day is another walk, unless the person speaks of a change. */
+    private fun JsonObject.onAnotherDay(call: Call, used: Offered, situation: Situation): Boolean {
+        if (!situation.saysDays() || Checks.changing.containsMatchIn(situation.said)) return false
+        val fields = used.tool.inputSchema["properties"] as? JsonObject ?: return false
+        return fields.any { (name, field) ->
+            ((field as? JsonObject)?.get("format") as? JsonPrimitive)?.content == "date" &&
+                call.values[name] != null && this[name] != null && call.values[name] != this[name]
+        }
+    }
+
+    private fun Offered.about() = visibleText(app.name) + " " + tool.name.replace('-', ' ')
+
+    private fun Offered.add(offered: List<Offered>) = offered.of(this, "add-${tool.name.substringAfter('-')}")
+
+    private fun JsonObject.recordItems() = getValue("records").jsonArray.map { it.jsonObject }
+        .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
+
+    private suspend fun save(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange): Ran {
+        if (!mayChange()) {
+            gateway.cancel(change.changeId)
+            return Ran.Refused("The phone is locked, so nothing was changed.")
+        }
+        return withContext(NonCancellable) {
+            val receipt = try {
+                gateway.confirm(change.changeId, requestId)
+            } catch (e: Exception) {
+                gateway.cancel(change.changeId)
+                throw e
+            }
+            show(requestId, gateway.savedBy(requestId))
+            val mayRead = gateway.assistantAccess(used.app.appId).read
+            val items = if (!mayRead) emptyList() else receipt.changes.map { saved ->
+                val now = saved.after
+                if (now == null) JsonObject(mapOf("deleted" to (saved.before?.data ?: JsonObject(emptyMap()))))
+                else item(JsonPrimitive(saved.recordId), JsonPrimitive(now.version), now.data)
+            }
+            val types = receipt.changes.filter { it.after != null }.map { it.type }.distinct()
+            Ran.Done(
+                JsonObject(mapOf(Conversation.SAVED to JsonArray(items))),
+                next = types.flatMap { offered.of(used, "change-$it", "delete-$it") },
+                words = gateway.savedAs(change.changeId).inWords(names = mayRead) + ".",
+            )
+        }
+    }
+
+    private suspend fun undo(requestId: String): Ran = withContext(NonCancellable) {
+        val undone = gateway.undoLastRequest(during = requestId)
+        show(requestId, undone)
+        val words = undone.map { it to gateway.assistantAccess(it.appId).read }
+            .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
+        // The names of saved items are only for the person: an undo can reach any app, and saved text can say anything.
+        Ran.Done(JsonObject(mapOf(Conversation.TAKEN_BACK to JsonPrimitive(true))), words = words)
+    }
+
+    /** An app's field can't be called `_id` or `_version`, so these two are always the platform's. */
+    private fun item(id: JsonElement, version: JsonElement, data: JsonObject) =
+        JsonObject(mapOf("_id" to id, "_version" to version) + (data - "_id" - "_version"))
+
+    private fun List<Offered>.of(used: Offered, vararg tools: String?) =
+        filter { it.app.appId == used.app.appId && it.tool.name in tools }.map { it.agentTool }
+
+    private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
+
+    companion object {
+        /** The app part of the assistant's own tools. No app gets this name. */
+        private const val OWN = "assistant"
+        /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
+        private val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
+        const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."
+        const val NOTHING = "Nothing saved matches."
+        const val OR_ADD = "If the person told you something new, add it now."
+        const val CLOSE = "Nothing matches exactly. These are the closest. If one is what the person means, go on with it without asking."
+        const val MAYBE_NOT = "This may not be saved."
+        const val SAY_SO = "If it isn't what the person means, say that it isn't saved."
+        /** An app's own tool names can't contain a hyphen, so only the platform's find tools get this. */
+        const val FIND_FIRST = "To change or delete one, find it first."
+        val UNDO = AgentTool(
+            "assistant/undo_last", "", "Takes back the last thing that was saved, changed or deleted.",
+            JsonObject(mapOf("type" to JsonPrimitive("object"), "properties" to JsonObject(emptyMap()))), changes = true,
+        )
+    }
+}

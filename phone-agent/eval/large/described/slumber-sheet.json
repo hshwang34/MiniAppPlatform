@@ -1,0 +1,504 @@
+{
+ "types": {
+  "night": {
+   "find": {
+    "does": "Shows saved nights of sleep with hours, quality, wake-ups and notes.",
+    "when": "For when you wonder how you slept on an earlier night, or want to look back at your recent rest.",
+    "not_for": "Not for daytime naps, or working out how far behind on sleep you are.",
+    "tags": [
+     "how I slept",
+     "past nights",
+     "sleep history",
+     "hours slept",
+     "sleep quality",
+     "look up",
+     "last night",
+     "woke up often",
+     "night notes"
+    ]
+   },
+   "add": {
+    "does": "Records a whole night of sleep with its length, quality and times awake.",
+    "when": "For when you have woken up and want to write down how long and how well you slept.",
+    "not_for": "Not for marking the moment of going to bed, or saving one spell of lying awake.",
+    "tags": [
+     "slept well",
+     "slept badly",
+     "rough night",
+     "log sleep",
+     "hours slept",
+     "record night",
+     "rested",
+     "restless night",
+     "sleep quality"
+    ]
+   },
+   "change": {
+    "does": "Corrects the hours, quality, wake-ups or note of a night already saved.",
+    "when": "For when a saved night is wrong or incomplete, or you remember more about it afterwards.",
+    "not_for": "Not for writing down a new night, or keeping an unusual night out of the averages.",
+    "tags": [
+     "wrong hours",
+     "fix night",
+     "correct sleep",
+     "edit night",
+     "update quality",
+     "add a note",
+     "actually slept",
+     "mistake"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved night of sleep from the record.",
+    "when": "For when a night was entered by mistake or twice, or you do not want it kept at all.",
+    "not_for": "Not for keeping an unusual night but leaving it out of averages.",
+    "tags": [
+     "delete night",
+     "remove sleep",
+     "erase entry",
+     "wrong night",
+     "saved twice",
+     "duplicate",
+     "get rid of",
+     "undo night"
+    ]
+   }
+  },
+  "nap": {
+   "find": {
+    "does": "Shows saved naps with their length, place and whether you felt groggy.",
+    "when": "For when you wonder how often or how long you doze in the daytime, or how naps left you feeling.",
+    "not_for": "Not for sleep during the night.",
+    "tags": [
+     "my naps",
+     "past naps",
+     "daytime sleep",
+     "how often napping",
+     "nap length",
+     "groggy after",
+     "dozing history",
+     "siesta",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Records a daytime nap with its length, place and how groggy you felt.",
+    "when": "For when you have just dozed off during the day or woken from a short sleep.",
+    "not_for": "Not for a whole night of sleep.",
+    "tags": [
+     "took a nap",
+     "dozed off",
+     "nodded off",
+     "power nap",
+     "siesta",
+     "snooze",
+     "afternoon sleep",
+     "on the sofa",
+     "woke groggy"
+    ]
+   },
+   "change": {
+    "does": "Corrects the length, place or grogginess of a saved nap.",
+    "when": "For when a nap was written down wrongly, or you only later notice how it left you.",
+    "not_for": "Not for recording another nap, or correcting a night.",
+    "tags": [
+     "fix nap",
+     "edit nap",
+     "wrong length",
+     "longer nap",
+     "shorter nap",
+     "update snooze",
+     "felt groggy",
+     "correct place"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved nap.",
+    "when": "For when a nap was entered by mistake or twice, or you never actually slept.",
+    "not_for": "Not for removing a night of sleep.",
+    "tags": [
+     "delete nap",
+     "remove snooze",
+     "erase nap",
+     "never slept",
+     "wrong entry",
+     "saved twice",
+     "undo nap",
+     "get rid of"
+    ]
+   }
+  },
+  "bedding": {
+   "find": {
+    "does": "Shows your pillows, blankets, mattresses and toppers, how old they are and their rating.",
+    "when": "For when you wonder how long you have had something on the bed, or which one you liked.",
+    "not_for": "Not for the bedroom temperature or window.",
+    "tags": [
+     "my pillows",
+     "my blankets",
+     "mattress age",
+     "how old",
+     "since when",
+     "star rating",
+     "bed gear",
+     "topper",
+     "which pillow"
+    ]
+   },
+   "add": {
+    "does": "Saves a new pillow, blanket, mattress or topper with a star rating.",
+    "when": "For when you have bought or been given something to sleep on or under, or start keeping track of it.",
+    "not_for": "Not for rating or correcting something already saved.",
+    "tags": [
+     "new pillow",
+     "new mattress",
+     "new blanket",
+     "bought duvet",
+     "topper",
+     "got bedding",
+     "add",
+     "started using",
+     "weighted blanket"
+    ]
+   },
+   "change": {
+    "does": "Updates the rating or details of a saved pillow, blanket, mattress or topper.",
+    "when": "For when your opinion of something on the bed has changed, or its saved details are wrong.",
+    "not_for": "Not for adding a newly bought item.",
+    "tags": [
+     "rate pillow",
+     "change stars",
+     "mattress feels worse",
+     "pillow too flat",
+     "love this blanket",
+     "update rating",
+     "fix date",
+     "edit bedding"
+    ]
+   },
+   "delete": {
+    "does": "Removes a pillow, blanket, mattress or topper from your list.",
+    "when": "For when you have thrown it out, given it away or saved it by mistake.",
+    "not_for": "Not for removing an evening habit, or a night of sleep.",
+    "tags": [
+     "threw out pillow",
+     "got rid of",
+     "old mattress gone",
+     "gave away",
+     "remove blanket",
+     "delete topper",
+     "discard",
+     "no longer use"
+    ]
+   }
+  },
+  "habit": {
+   "find": {
+    "does": "Shows your evening habits, whether they help and how long before bed you do them.",
+    "when": "For when you wonder what you usually do before bed, or which routines seem to help you sleep.",
+    "not_for": "Not for comparing your best nights with the rest to find differences.",
+    "tags": [
+     "evening habits",
+     "bedtime routine",
+     "what helps sleep",
+     "before bed",
+     "wind down",
+     "my rituals",
+     "does it help",
+     "list habits"
+    ]
+   },
+   "add": {
+    "does": "Saves something you do in the evening, when, and whether it helps you sleep.",
+    "when": "For when you have started a new wind-down routine, or noticed something before bed that affects your sleep.",
+    "not_for": "Not for judging or correcting a habit already saved, or saying why you lay awake.",
+    "tags": [
+     "new habit",
+     "started reading",
+     "herbal tea",
+     "warm shower",
+     "meditation",
+     "no phone",
+     "wind down",
+     "before bed",
+     "try this"
+    ]
+   },
+   "change": {
+    "does": "Updates whether an evening habit helps, or how long before bed you do it.",
+    "when": "For when you have made up your mind about a routine, or now do it at another time.",
+    "not_for": "Not for starting to keep a new habit.",
+    "tags": [
+     "does help",
+     "does not help",
+     "not sure",
+     "do it earlier",
+     "do it later",
+     "update habit",
+     "change routine",
+     "verdict"
+    ]
+   },
+   "delete": {
+    "does": "Removes an evening habit from your list.",
+    "when": "For when you have given up a routine or no longer want it tracked.",
+    "not_for": "Not for removing bedding, or a night of sleep.",
+    "tags": [
+     "stopped doing",
+     "gave up",
+     "quit habit",
+     "remove routine",
+     "delete habit",
+     "drop it",
+     "no longer",
+     "cross off"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "lights_out": {
+   "does": "Saves the moment you go to bed.",
+   "when": "For when you are turning in now, switching the light off or settling down to sleep.",
+   "not_for": "Not for recording a finished night after waking, or working out when to go to bed.",
+   "tags": [
+    "going to bed",
+    "good night",
+    "lights off",
+    "turning in",
+    "off to sleep",
+    "bedtime now",
+    "hitting the sack",
+    "heading to bed"
+   ]
+  },
+  "got_up": {
+   "does": "Saves the moment you got out of bed in the morning.",
+   "when": "For when you have just woken and are getting up to start the day.",
+   "not_for": "Not for writing down how well you slept, or deciding how late you may sleep.",
+   "tags": [
+    "good morning",
+    "got up",
+    "I'm up",
+    "woke up",
+    "out of bed",
+    "rise",
+    "morning",
+    "wake time",
+    "start the day"
+   ]
+  },
+  "sleep_debt": {
+   "does": "Works out how many hours you are behind on sleep.",
+   "when": "For when you feel worn out after several short nights and wonder how much rest you are missing.",
+   "not_for": "Not for the weekly averages, or deciding when to go to bed.",
+   "tags": [
+    "behind on sleep",
+    "sleep debt",
+    "missing hours",
+    "catch up",
+    "not enough sleep",
+    "so tired",
+    "short nights",
+    "owe myself"
+   ]
+  },
+  "set_need": {
+   "does": "Sets how many hours of sleep you need to feel good.",
+   "when": "For when you have found out how much rest suits you, or want to change your target.",
+   "not_for": "Not for recording how long you actually slept.",
+   "tags": [
+    "sleep need",
+    "sleep goal",
+    "target hours",
+    "I need hours",
+    "set goal",
+    "enough sleep",
+    "change target",
+    "ideal amount"
+   ]
+  },
+  "bed_by": {
+   "does": "Works out what time to go to bed to wake rested at a given hour.",
+   "when": "For when you have to be up at a certain time and wonder when to turn in.",
+   "not_for": "Not for marking that you are going to bed now, or how late you may lie in.",
+   "tags": [
+    "when to bed",
+    "bedtime",
+    "early start",
+    "alarm tomorrow",
+    "be rested",
+    "get up early",
+    "how late tonight",
+    "turn in by"
+   ]
+  },
+  "sleep_week": {
+   "does": "Sums up one week of sleep with averages.",
+   "when": "For when you want an overview of how your week of nights went.",
+   "not_for": "Not for one single night, or the hours you are behind.",
+   "tags": [
+    "this week",
+    "last week",
+    "weekly summary",
+    "average sleep",
+    "sleep report",
+    "overall",
+    "week of nights",
+    "how was sleep"
+   ]
+  },
+  "lay_awake": {
+   "does": "Saves that you were awake in the night, how long and why.",
+   "when": "For when you could not fall asleep or woke in the small hours and want the reason noted.",
+   "not_for": "Not for recording the whole night, or listing your usual reasons for waking.",
+   "tags": [
+    "could not sleep",
+    "lay awake",
+    "woke at night",
+    "insomnia",
+    "tossing and turning",
+    "racing thoughts",
+    "noise woke me",
+    "wide awake"
+   ]
+  },
+  "why_awake": {
+   "does": "Lists your reasons for lying awake, the most common first.",
+   "when": "For when you wonder what usually keeps you up or wakes you.",
+   "not_for": "Not for noting that you were just awake.",
+   "tags": [
+    "why I wake",
+    "common reasons",
+    "keeps me up",
+    "sleep disruptors",
+    "insomnia causes",
+    "night waking",
+    "top reasons",
+    "usual culprit"
+   ]
+  },
+  "shift_clock": {
+   "does": "Plans step by step how to move your bedtime before travelling across time zones.",
+   "when": "For when you have a journey coming up to another time zone and want to adjust gradually.",
+   "not_for": "Not for an ordinary early start at home.",
+   "tags": [
+    "jet lag",
+    "time zones",
+    "long flight",
+    "travelling abroad",
+    "shift bedtime",
+    "body clock",
+    "adjust gradually",
+    "trip ahead"
+   ]
+  },
+  "snore_report": {
+   "does": "Saves what somebody said about your snoring and how loud it was.",
+   "when": "For when a partner, friend or roommate mentions that you snored.",
+   "not_for": "Not for why you lay awake, or how you rated the night.",
+   "tags": [
+    "snoring",
+    "I snored",
+    "loud snoring",
+    "partner heard",
+    "complained",
+    "sawing logs",
+    "kept them up",
+    "noisy sleeper"
+   ]
+  },
+  "dull_story": {
+   "does": "Tells a deliberately boring story so that you drop off.",
+   "when": "For when you are in bed, cannot fall asleep and want something dull to listen to.",
+   "not_for": "Not for writing down that you lay awake.",
+   "tags": [
+    "bore me",
+    "boring story",
+    "bedtime story",
+    "make me sleepy",
+    "help dropping off",
+    "tell me something",
+    "dull talk",
+    "drone on"
+   ]
+  },
+  "room": {
+   "does": "Saves the bedroom temperature and whether the window was open.",
+   "when": "For when you want to note how warm or cool the room is, or how it was aired overnight.",
+   "not_for": "Not for rating blankets or pillows.",
+   "tags": [
+    "bedroom temperature",
+    "degrees",
+    "window open",
+    "window closed",
+    "window tilted",
+    "stuffy room",
+    "too hot",
+    "too cold",
+    "fresh air"
+   ]
+  },
+  "best_nights": {
+   "does": "Compares your best nights with the others and names what was different.",
+   "when": "For when you wonder what your good sleep has in common, or what makes the difference.",
+   "not_for": "Not for listing the reasons you lie awake, or a plain weekly summary.",
+   "tags": [
+    "best sleep",
+    "what helps me",
+    "good nights",
+    "what was different",
+    "sleep well",
+    "patterns",
+    "compare nights",
+    "secret to sleep"
+   ]
+  },
+  "last_coffee": {
+   "does": "Works out the latest hour for coffee before your planned bedtime.",
+   "when": "For when you fancy a coffee late in the day and wonder whether it will keep you up.",
+   "not_for": "Not for working out your bedtime itself.",
+   "tags": [
+    "last coffee",
+    "too late",
+    "caffeine cutoff",
+    "espresso",
+    "another cup",
+    "afternoon coffee",
+    "keep me awake",
+    "latest time"
+   ]
+  },
+  "lie_in": {
+   "does": "Says how late you can sleep on a free day without spoiling the next night.",
+   "when": "For when you have a day off and want to stay in bed longer.",
+   "not_for": "Not for working out bedtime before an early start.",
+   "tags": [
+    "lie in",
+    "sleep late",
+    "sleep longer",
+    "weekend morning",
+    "day off",
+    "no alarm",
+    "stay in bed",
+    "how late"
+   ]
+  },
+  "skip_night": {
+   "does": "Keeps one unusual night out of all the averages.",
+   "when": "For when a party, flight, illness or other exception made a night not typical of you.",
+   "not_for": "Not for removing a night entirely, or correcting its hours.",
+   "tags": [
+    "ignore that night",
+    "leave it out",
+    "exclude",
+    "not typical",
+    "party night",
+    "red eye flight",
+    "one off",
+    "outlier",
+    "do not count"
+   ]
+  }
+ }
+}

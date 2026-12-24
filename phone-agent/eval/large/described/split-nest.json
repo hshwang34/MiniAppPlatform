@@ -1,0 +1,204 @@
+{
+  "types": {
+    "expense": {
+      "find": {
+        "does": "Shows shared household purchases, with who paid, how much and how each is split.",
+        "when": "For when you wonder who paid for something in the flat, what it cost, or what has been bought for everyone.",
+        "not_for": "Not for the balance of who owes whom, or regular bills.",
+        "tags": ["shared expenses", "who paid", "flat purchases", "house costs", "bought for everyone", "look up", "split costs", "paid what"]
+      },
+      "add": {
+        "does": "Records a purchase for the flat, who paid it and how to split it.",
+        "when": "For when a flatmate or you have paid for something everyone shares, such as supplies or a household purchase.",
+        "not_for": "Not for paying back a debt, money for the kitty, or a repeating bill.",
+        "tags": ["I paid", "bought for flat", "shared cost", "split this", "house supplies", "add expense", "for everyone", "new purchase", "chip in"]
+      },
+      "change": {
+        "does": "Corrects a shared purchase, such as its amount, payer, day or way of splitting.",
+        "when": "For when a shared cost was entered with the wrong sum or payer, or should be split differently.",
+        "not_for": "Not for just removing one person from a cost, or raising a question about it.",
+        "tags": ["fix expense", "wrong payer", "wrong amount", "change split", "correct", "edit shared cost", "by income", "split equally", "mistake"]
+      },
+      "delete": {
+        "does": "Removes one shared purchase from the flat's accounts.",
+        "when": "For when a shared cost was entered twice, by mistake, or should not be shared at all.",
+        "not_for": "Not for bulk removing settled ones, or leaving out one person.",
+        "tags": ["delete expense", "remove cost", "entered twice", "duplicate", "by mistake", "not shared", "erase purchase", "take off"]
+      }
+    },
+    "bill": {
+      "find": {
+        "does": "Shows the flat's repeating bills, with amounts, due days and who pays them.",
+        "when": "For when you wonder when a household bill is due, what it costs, or who takes care of it.",
+        "not_for": "Not for one-off shared purchases.",
+        "tags": ["household bills", "rent", "electricity", "internet", "due date", "who pays", "monthly costs", "utilities", "regular payments"]
+      },
+      "add": {
+        "does": "Saves a new repeating household bill, how often it comes and who pays.",
+        "when": "For when the flat has signed up for a new recurring cost, or you start tracking one that comes regularly.",
+        "not_for": "Not for a one-off purchase for the flat.",
+        "tags": ["new bill", "rent", "utility contract", "every month", "recurring cost", "add bill", "internet", "power", "regular payment"]
+      },
+      "change": {
+        "does": "Updates a repeating bill's amount, rhythm, due day or payer.",
+        "when": "For when a household bill has become dearer or cheaper, moves to another day, or someone else takes it over.",
+        "not_for": "Not for correcting a one-off shared purchase.",
+        "tags": ["rent went up", "bill changed", "new amount", "new due day", "switch payer", "update bill", "price increase", "now quarterly"]
+      },
+      "delete": {
+        "does": "Removes a repeating household bill.",
+        "when": "For when a household contract has ended or was cancelled and no more payments will come.",
+        "not_for": "Not for removing a single shared purchase.",
+        "tags": ["delete bill", "cancelled contract", "no longer pay", "stop bill", "remove utility", "ended", "drop payment", "got rid of"]
+      }
+    },
+    "housemate": {
+      "find": {
+        "does": "Shows who lives in the flat, with rooms, share percentages and move-in dates.",
+        "when": "For when you wonder who has which room, what share somebody carries, or since when they have lived there.",
+        "not_for": "Not for what somebody owes at the moment.",
+        "tags": ["housemates", "flatmates", "roommates", "who lives here", "rooms", "share percent", "moved in", "residents"]
+      },
+      "add": {
+        "does": "Adds a new person to the flat, with their room and share.",
+        "when": "For when someone new moves in or joins the household costs.",
+        "not_for": "Not for noting that somebody was away, or settling a departure.",
+        "tags": ["new housemate", "new flatmate", "moved in", "joins us", "new roommate", "add person", "takes the room", "subtenant"]
+      },
+      "change": {
+        "does": "Updates a housemate's name, room, share percentage or move-in date.",
+        "when": "For when somebody switches rooms, the shares are renegotiated, or a detail about a resident is wrong.",
+        "not_for": "Not for away days, or leaving someone out of one cost.",
+        "tags": ["switched rooms", "new share", "change percent", "update flatmate", "correct name", "swap rooms", "adjust share", "edit resident"]
+      },
+      "delete": {
+        "does": "Removes a person from the list of people living in the flat.",
+        "when": "For when somebody has left for good, or was added by mistake.",
+        "not_for": "Not for working out a leaver's final sum, or a short absence.",
+        "tags": ["remove housemate", "has left", "moved away", "delete flatmate", "no longer lives", "added by mistake", "take off list", "gone"]
+      }
+    }
+  },
+  "tools": {
+    "who_owes": {
+      "does": "Shows what everybody in the flat currently owes or is owed.",
+      "when": "For when you wonder where you stand, whether you are in debt, or who needs to pay whom.",
+      "not_for": "Not for recording that money was paid back.",
+      "tags": ["who owes whom", "balance", "debts", "do I owe", "owes me", "where we stand", "tab", "outstanding", "square up"]
+    },
+    "settle_up": {
+      "does": "Records that one person paid another back.",
+      "when": "For when a debt between flatmates has just been paid by cash or transfer.",
+      "not_for": "Not for showing balances, a new purchase, or paying through chores.",
+      "tags": ["paid back", "settle up", "repaid", "sent money", "transferred", "cleared debt", "gave cash", "we're even", "reimbursed"]
+    },
+    "quick_split": {
+      "does": "Divides a sum among a number of people, with optional tip, without saving it.",
+      "when": "For when you are out eating or buying something together and only need to know each person's share.",
+      "not_for": "Not for saving a cost to the flat's accounts, or sharing rent by room.",
+      "tags": ["quick split", "divide bill", "each pays", "with tip", "restaurant", "per person", "share of total", "calculator", "just calculate"]
+    },
+    "away_days": {
+      "does": "Records that a housemate was away, so they pay less for food and power.",
+      "when": "For when somebody was on holiday, travelling or staying elsewhere and should carry less of the daily costs.",
+      "not_for": "Not for removing someone from one purchase, or a permanent move out.",
+      "tags": ["was away", "holiday", "not home", "gone for weeks", "travelling", "pay less", "absence", "staying elsewhere", "food and power"]
+    },
+    "leave_out": {
+      "does": "Takes a housemate out of one shared cost they had no part in.",
+      "when": "For when somebody is being charged for something they did not eat, use or join.",
+      "not_for": "Not for longer absences, or deleting the whole cost.",
+      "tags": ["leave out", "wasn't part", "didn't eat", "didn't use", "exclude person", "not their share", "shouldn't pay", "remove from split"]
+    },
+    "rent_by_room": {
+      "does": "Works out how to share the rent according to the size of each room.",
+      "when": "For when rooms differ in size and an equal rent split feels unfair, or shares are being renegotiated.",
+      "not_for": "Not for splitting a restaurant bill, or saving a housemate's share.",
+      "tags": ["rent split", "room size", "square metres", "fair rent", "bigger room", "smaller room", "divide rent", "who pays more"]
+    },
+    "who_buys_next": {
+      "does": "Names the housemate who has paid the least lately.",
+      "when": "For when supplies are running out and you wonder whose turn it is to go shopping or pay.",
+      "not_for": "Not for the full list of debts and credits.",
+      "tags": ["whose turn", "buys next", "who should pay", "next shopping", "paid least", "toilet paper", "turn to buy", "fairness"]
+    },
+    "kitty_in": {
+      "does": "Records money somebody put into the shared kitty.",
+      "when": "For when a flatmate has added cash to the common pot or paid their contribution to the house jar.",
+      "not_for": "Not for spending from the pot, or paying back a person.",
+      "tags": ["into kitty", "put money in", "contribute", "common pot", "house jar", "top up", "paid in", "shared cash", "my contribution"]
+    },
+    "kitty_out": {
+      "does": "Records money taken from the shared kitty and what it was for.",
+      "when": "For when something for the flat was paid with cash from the common pot.",
+      "not_for": "Not for purchases paid from someone's own pocket, or adding to the pot.",
+      "tags": ["from kitty", "took money out", "common pot", "house jar", "paid with kitty", "spend shared cash", "withdraw", "used the pot"]
+    },
+    "kitty_level": {
+      "does": "Says how much money is in the shared kitty right now.",
+      "when": "For when you wonder whether the common pot can cover something or needs topping up.",
+      "not_for": "Not for putting money in, taking it out, or personal debts.",
+      "tags": ["kitty balance", "how much left", "common pot", "house jar", "is it empty", "shared cash", "check kitty", "enough money"]
+    },
+    "doubt_expense": {
+      "does": "Marks a shared cost as unclear and saves a question for the house meeting.",
+      "when": "For when a charge looks strange, too high or unfair and you want it discussed with everyone.",
+      "not_for": "Not for correcting the cost yourself, or listing open points.",
+      "tags": ["question expense", "looks wrong", "unclear", "why so expensive", "flag cost", "discuss later", "dispute", "house meeting", "what was that"]
+    },
+    "money_talk": {
+      "does": "Lists the open money points still to be discussed.",
+      "when": "For when a house meeting is coming up and you want to know what needs talking about.",
+      "not_for": "Not for raising a new question, or showing balances.",
+      "tags": ["open points", "house meeting", "agenda", "to discuss", "unresolved", "money talk", "questioned costs", "talking points"]
+    },
+    "month_sheet": {
+      "does": "Writes an overview of one month of costs for all housemates, without sending it.",
+      "when": "For when a month has ended and you want a summary to show or share with the others.",
+      "not_for": "Not for current debts only, or finding one purchase.",
+      "tags": ["month summary", "overview", "report", "statement", "monthly sheet", "recap", "for everyone", "write up", "flat accounts"]
+    },
+    "moving_out": {
+      "does": "Works out the final sum for a leaving housemate, including the deposit.",
+      "when": "For when someone is moving out and you need to know what they get back or still owe.",
+      "not_for": "Not for removing the person, or everyday balances.",
+      "tags": ["moving out", "final settlement", "deposit back", "leaving flat", "last sum", "final bill", "closing account", "what they get"]
+    },
+    "clear_settled": {
+      "does": "Deletes shared costs that were settled before a chosen day.",
+      "when": "For when the records are cluttered with old paid-off items and you want to tidy them away.",
+      "not_for": "Not for removing one cost, or recording a repayment.",
+      "tags": ["clear settled", "delete old", "tidy up", "clean history", "paid off items", "archive away", "bulk delete", "fresh start"]
+    },
+    "stolen_yoghurt": {
+      "does": "Records food that vanished from the fridge, its worth and who is suspected.",
+      "when": "For when your food has disappeared, someone ate what was not theirs, or you have a hunch who did it.",
+      "not_for": "Not for ranking suspects, or ordinary shared purchases.",
+      "tags": ["stolen food", "someone ate", "fridge thief", "missing yoghurt", "my leftovers", "disappeared", "took my food", "suspect", "vanished"]
+    },
+    "fridge_suspects": {
+      "does": "Ranks the housemates by the food that has vanished.",
+      "when": "For when you wonder who the biggest fridge thief is.",
+      "not_for": "Not for reporting a newly missing item.",
+      "tags": ["fridge suspects", "biggest thief", "who eats ours", "ranking", "food theft", "culprit", "most suspected", "leaderboard"]
+    },
+    "pay_in_chores": {
+      "does": "Turns a debt into work, such as cooking or washing up.",
+      "when": "For when somebody cannot or would rather not pay money back and offers to do a job instead.",
+      "not_for": "Not for money repaid, or betting.",
+      "tags": ["pay in chores", "cook instead", "washing up", "work it off", "cleaning", "instead of money", "trade debt", "favour", "do dishes"]
+    },
+    "flat_bet": {
+      "does": "Saves a new bet between housemates and what is at stake.",
+      "when": "For when flatmates disagree about an outcome and agree to wager on it.",
+      "not_for": "Not for naming the loser of an existing bet.",
+      "tags": ["new bet", "wager", "I bet you", "stake", "we'll see", "gamble between us", "dare", "who is right"]
+    },
+    "bet_lost": {
+      "does": "Names who lost a bet and puts the stake on their account.",
+      "when": "For when a wager between flatmates has been decided and the loser must pay.",
+      "not_for": "Not for starting a new bet.",
+      "tags": ["bet lost", "lost the wager", "loser pays", "I won", "bet decided", "resolve bet", "charge the stake", "result is in"]
+    }
+  }
+}

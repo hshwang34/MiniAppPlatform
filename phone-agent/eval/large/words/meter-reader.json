@@ -1,0 +1,30 @@
+{
+  "about": "Your power, gas and water meters: readings, costs, power hogs and saving",
+  "types": {
+    "reading": {"alsoCalled": ["meter value", "counter", "electricity reading", "meter number"], "asks": {"find": ["what did the gas meter show last month", "show my water readings", "when did I last read the power meter"], "add": ["power meter is at 45120", "reading the water meter, 312", "note today's gas value"], "change": ["the last power reading was wrong, it's 45210", "fix the day of that reading", "I mixed up gas and water in the last reading"], "delete": ["remove the last meter reading", "delete that wrong gas value", "take out the reading I typed twice"]}},
+    "appliance": {"alsoCalled": ["device", "power user", "household machine"], "asks": {"find": ["how many watts does the kettle have", "which devices are in the kitchen", "how long does the heater run each day"], "add": ["new heater, 2000 watts, three hours a day", "add the dryer with its watts", "save the gaming computer, 400 watts"], "change": ["the freezer uses 90 watts", "the television runs only two hours a day", "correct the watts of the heater"], "delete": ["we don't use the heater any more, remove it", "delete the old dryer from the power list", "take that device out"]}},
+    "tariff": {"alsoCalled": ["electricity price", "price per kilowatt hour", "energy contract", "supplier"], "asks": {"find": ["what do I pay for a kilowatt hour", "who is our gas supplier", "what was the old power price"], "add": ["from January power costs 0.32", "new gas contract with another supplier", "save the new water price"], "change": ["the base fee is 12 a month", "correct the price per unit", "the tariff starts in February"], "delete": ["delete the old power tariff", "remove that contract", "I never signed that tariff, take it out"]}}
+  },
+  "tools": {
+    "used_between": ["how much power did we use between two dates", "water used from May to June", "gas since the first of the month until today"],
+    "cost_this_year": ["what has electricity cost so far this year", "heating costs since January", "how much have we paid for water this year"],
+    "next_bill": ["how high will the power bill be", "what do I have to expect for gas", "estimate the next water bill"],
+    "readings_due": ["which meters do I still have to read", "did I forget a meter this month", "meters without a value"],
+    "against_last_year": ["did we use less gas than last October", "compare this month with a year ago", "more power than last year or less"],
+    "appliance_cost": ["what does the freezer cost per year", "how expensive is the dryer to run", "yearly cost of the television"],
+    "power_hogs": ["what uses the most electricity", "our worst power eaters", "rank my devices by consumption"],
+    "standby_hunt": ["the television draws 6 watts when it's off", "standby of the stereo is 4 watts", "note what this charger uses while idle"],
+    "meter_replaced": ["we got a new water meter", "the power meter was swapped, old value and new value", "the gas company changed the meter"],
+    "night_leak_test": ["the water meter went up overnight, is there a leak", "test for a hidden leak", "312.4 last night and 312.9 this morning"],
+    "saving_goal": ["I want to use 10 percent less power", "set a target to save gas", "let's cut our water by a fifth"],
+    "goal_check": ["are we saving enough", "will I reach my power saving goal", "are we on track with the gas"],
+    "solar_day": ["the panels made 14 kilowatt hours today", "log the solar output", "sunny day, 21 kWh from the roof"],
+    "solar_share": ["how much of our power came from the roof", "share of solar in June", "how independent are we from the grid"],
+    "meter_place": ["the gas meter is in the cellar behind the door", "note where the water meter is", "the key for the meter cupboard hangs in the hall"],
+    "reading_sheet": ["write the values for the supplier", "I have to report my meter readings", "list the newest numbers to send off"],
+    "shower": ["I showered for eight minutes", "log a shower", "long shower, 15 minutes"],
+    "shower_ranking": ["who showers the longest", "who wastes the most hot water", "shower champions of the family"],
+    "in_kettles": ["how much is 5 kilowatt hours really", "turn my power use into baths", "how many kettles is that"],
+    "dark_evening": ["we spent the evening by candlelight", "no lights tonight, we told stories", "save an evening without power"]
+  }
+}

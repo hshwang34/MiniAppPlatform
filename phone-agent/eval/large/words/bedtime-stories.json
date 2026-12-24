@@ -1,0 +1,29 @@
+{
+  "about": "Stories you invent for the children at bedtime, their characters and how the evenings went",
+  "types": {
+    "story": {"alsoCalled": ["tale", "goodnight story", "fairy tale", "made-up story"], "asks": {"find": ["which short stories do we have", "the one with a silly ending", "stories for a four year old"], "add": ["save a new story about a lost moon", "I made up a tale tonight, write it down", "add a long story with a happy ending"], "change": ["that story is for older kids", "give it a happy ending instead", "rename the dragon story"], "delete": ["delete that boring story", "remove the story about the well", "throw this tale away"]}},
+    "telling": {"alsoCalled": ["story evening", "reading aloud", "bedtime"], "asks": {"find": ["what did I tell last night", "when did we last have the pirate story", "how long did the story take on Sunday"], "add": ["I told the bear story tonight, 15 minutes", "she fell asleep before the end", "save tonight's story time"], "change": ["it took 20 minutes, not 10", "he was still awake at the end", "that was yesterday's story, fix the day"], "delete": ["remove last night's story time", "we didn't read yesterday, delete it", "take out the evening I saved twice"]}},
+    "character": {"alsoCalled": ["hero", "figure", "creature", "story person"], "asks": {"find": ["who are the characters in our stories", "what does the snail always say", "which character is afraid of water"], "add": ["new character, a mouse who paints", "save a robot who is scared of rain", "add a grumpy wizard to the stories"], "change": ["the fox isn't afraid of the dark any more", "rename the giant", "change what the owl always says"], "delete": ["get rid of the wolf", "delete that character", "the talking spoon can go"]}},
+    "story_wish": {"alsoCalled": ["story request", "wanted story"], "asks": {"find": ["what stories did the kids ask for", "which story wishes are there", "did she want something with horses"], "add": ["she wants a story about a submarine", "he asked for one with dinosaurs tomorrow", "remember the kids want a pirate princess"]}}
+  },
+  "tools": {
+    "tonight": ["what should I tell them tonight", "a story for ten minutes please", "pick a bedtime story we haven't had for a while"],
+    "stopped_here": ["we stopped where the boat sinks", "save where we are in the story", "they fell asleep when the door opened"],
+    "where_were_we": ["how far did we get in the story last night", "what happened before we stopped", "where do I go on with the castle story"],
+    "make_up": ["invent a story with a cat, a bus and a storm", "they want something with a potato and a queen", "make up a new tale from these three things"],
+    "too_scary": ["the witch part frightened her", "mark this story as too creepy", "careful, he had bad dreams after that one"],
+    "not_for": ["which stories shouldn't I tell him", "what is too scary for my daughter", "stories to avoid with the little one"],
+    "character_voice": ["the troll talks slow and deep", "I do the mouse with a squeaky voice", "remember how I speak the captain"],
+    "short_version": ["it's late, give me the quick version", "tell it in five sentences", "shorten the story for tonight"],
+    "sequel": ["they want to know what happens next, start part two", "a second story with the same characters", "make a follow-up to the whale tale"],
+    "child_as_hero": ["put my son in the story as the knight", "tell it with my daughter as the main character", "make him the hero tonight"],
+    "sleepy_ending": ["I need an end that makes them yawn", "let everybody in the story get tired", "a slow, drowsy finish please"],
+    "hard_question": ["she asked whether giants have mothers", "he wanted to know if dragons die", "save this question from story time"],
+    "open_questions": ["what do I still have to explain to the kids", "which of their questions have no answer yet", "show the tricky questions from bedtime"],
+    "told_again": ["how many times have I told this one", "have we had the bear story often", "count how often I told it"],
+    "sleep_makers": ["which story puts them to sleep fastest", "what works best to make her fall asleep", "the most sleepy stories first"],
+    "stand_in": ["grandma is telling the story tonight, write it down", "make a sheet for the babysitter", "put the story and voices on paper for someone else"],
+    "retire_story": ["don't suggest the frog story any more", "we've had enough of that one, set it aside", "put this tale into retirement"],
+    "nights_left": ["how many more evenings will this story last", "when will we be done at 15 minutes a night", "is there enough story for the week"]
+  }
+}

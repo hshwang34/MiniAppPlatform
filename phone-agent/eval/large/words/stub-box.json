@@ -1,0 +1,25 @@
+{
+  "about": "Plays, musicals and other shows you have been to, with tickets, theatres and good seats",
+  "types": {
+    "show": {"alsoCalled": ["play", "musical", "opera", "evening at the theatre", "performance"], "asks": {"find": ["which musicals have I seen", "when did we go to the ballet", "my best rated plays"], "add": ["we saw a play last night", "add the opera from Friday, five stars", "log a comedy show"], "change": ["that show was only three stars", "it was a dance evening, not a play", "add who came with me to the musical"], "delete": ["remove that show", "I left before it started, delete the play", "that opera is in there twice"]}},
+    "ticket": {"alsoCalled": ["theatre ticket", "seat", "stub", "booking"], "asks": {"find": ["where do I sit at the theatre", "which shows do I have tickets for", "what time does the play start"], "add": ["I booked theatre tickets for March", "save my ticket for the musical, stalls row 4", "bought a seat for 45"], "change": ["my theatre seat was changed", "the show starts at eight, not half past seven", "the ticket is for another evening"], "delete": ["I gave my theatre ticket away", "remove the ticket, the play is cancelled", "delete that booking"]}},
+    "theatre": {"alsoCalled": ["playhouse", "venue", "opera house", "stage"], "asks": {"find": ["which theatre has good legroom", "does that theatre have a bar", "best seats at the opera house"], "add": ["save a new theatre", "add the little playhouse in town", "remember this venue, no legroom at all"], "change": ["the theatre has a bar now", "legroom there is a four", "note other best seats for that house"], "delete": ["that theatre closed for good", "remove the venue", "delete the playhouse"]}},
+    "performer": {"alsoCalled": ["stage actor", "singer", "dancer", "comedian"], "asks": {"find": ["what did I see that actress in", "which performers did I love", "who played the lead that evening"], "add": ["remember this singer", "save the actor who played the king", "add a dancer I liked"], "change": ["I've seen him in another play too", "change what I think of that singer", "she played a different role"]}},
+    "mishap": {"alsoCalled": ["mistake on stage", "falling scenery", "forgotten line"], "asks": {"find": ["what went wrong on stage so far", "show the funniest stage accidents", "which show had the falling wall"], "add": ["the door wouldn't open on stage", "the lead forgot his lines", "the wig fell off tonight, save that"], "change": ["the prompter saved it, add that", "that accident was in another show", "correct the story of the stage mishap"], "delete": ["remove that stage accident", "delete the forgotten line", "take that mishap out"]}}
+  },
+  "tools": {
+    "seat_view": ["I sat behind a pillar", "the view from row K was great", "save how well I could see from that seat"],
+    "best_seat": ["where should I sit in this theatre", "which seat had the best view", "best place I ever had in that house"],
+    "leave_home": ["when do we have to leave for the theatre", "curtain is at 19:30 and it takes 40 minutes", "what time should we go to be there on time"],
+    "interval_drinks": ["two glasses of wine for the interval", "note what we want at the bar in the break", "save our drinks order for the intermission"],
+    "what_i_wore": ["I wore the green dress", "save my outfit for the opera", "note what I had on that evening"],
+    "cheap_tip": ["they sell day seats at ten", "a trick for cheap tickets at this theatre", "save the lottery for cheap seats"],
+    "cheap_tips": ["how do I get cheap theatre seats", "any tricks for inexpensive tickets", "where can I see a show for little money"],
+    "understudy": ["the lead was ill, somebody else played her", "the stand-in was on tonight", "note the understudy"],
+    "ovation": ["they clapped for eight minutes", "standing ovation tonight", "save how long the applause was"],
+    "longest_ovation": ["which show got the longest applause", "the biggest ovation I've seen", "record for clapping"],
+    "programmes": ["which programmes do I have at home", "list my printed theatre booklets", "do I own the programme of that show"],
+    "keep_programme": ["I bought the programme", "I kept the booklet of tonight's show", "got a programme, mark that"],
+    "season_cost": ["what did I spend on theatre this season", "total of my tickets for 2025 to 2026", "how expensive was my theatre year"]
+  }
+}

@@ -53,8 +53,8 @@ class Refusal(
     val forAssistant: String = message,
 ) : Exception(message, cause) {
     companion object {
-        /** All an assistant hears about a change that was not saved, whether the person declined it or could not approve it. */
-        const val NOT_APPROVED = "The change was not approved. Nothing was saved."
+        /** All an assistant hears when the reason would reveal saved data that it may not read. */
+        const val NOT_SAVED = "This could not be saved. The person can see why by doing it in the app."
     }
 }
 

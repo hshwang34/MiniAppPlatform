@@ -69,13 +69,20 @@ data class Receipt(
     val changes: List<RecordChange>,
     val savedAt: Long,
     val undoneAt: Long? = null,
+    /**
+     * The same for every change that one request to the assistant saved, in any app. They are undone together.
+     * Null for a change made in the app itself, and for one that the person approved by hand.
+     */
+    val requestId: String? = null,
+    /** Another change of the same request is no longer in the history, so the request can't be undone. */
+    val incomplete: Boolean = false,
 ) {
     val sizeBytes: Int get() = json.encodeToString(changes).encodeToByteArray().size
 
     val summary: ReceiptSummary
         get() = ReceiptSummary(
             changeId, appId, appName, actor, tool,
-            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt,
+            changes.map { ChangeLabel(it.kind, it.typeTitle) }, savedAt, undoneAt, requestId,
         )
 }
 
@@ -93,7 +100,17 @@ data class ReceiptSummary(
     val changes: List<ChangeLabel>,
     val savedAt: Long,
     val undoneAt: Long?,
+    val requestId: String? = null,
 )
+
+/** The ways to undo that go through the assistant's app. Each has its own limit. */
+enum class UndoneBy {
+    /** The assistant was asked to. */
+    ASSISTANT,
+
+    /** The button in the assistant's own notice. The platform can't tell a tap there from code in that app. */
+    NOTICE,
+}
 
 data class Usage(val count: Int, val bytes: Long)
 
@@ -103,6 +120,8 @@ interface ReadTransaction {
     suspend fun appByPackage(packageId: String): InstalledApp?
     suspend fun apps(): List<InstalledApp>
     suspend fun access(appId: String): AssistantAccess
+    /** Apps where an upgrade of the platform turned changes off, until the person decides about changes. */
+    suspend fun changesTurnedOff(): List<String>
     /** The saved tiles in order. An app from before the board existed has none until the next install. */
     suspend fun tiles(): List<Tile>
     suspend fun record(appId: String, id: String): Record?
@@ -118,6 +137,18 @@ interface ReadTransaction {
     suspend fun receipt(changeId: String): Receipt?
     /** Newest first, for one app or for all when [appId] is null. */
     suspend fun receiptSummaries(appId: String?, limit: Int): List<ReceiptSummary>
+    /** Everything one request saved, in the order of saving. */
+    suspend fun receiptsOf(requestId: String): List<Receipt>
+    /** Every change in one app that is not undone, in the order of saving. */
+    suspend fun receiptsNotUndone(appId: String): List<Receipt>
+    /** The newest change that a request saved and that is not undone. */
+    suspend fun lastRequested(): Receipt?
+    /** The size of what requests saved since [since], undone or not, in every app. */
+    suspend fun requestedSince(since: Long): Usage
+    /** What the same requests did, one entry for each item. */
+    suspend fun requestedKindsSince(since: Long): List<ChangeKind>
+    /** How many requests were undone through [by] since [since]. */
+    suspend fun undoneSince(by: UndoneBy, since: Long): Int
     /** Differs after every save and undo in this app. */
     suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
@@ -126,14 +157,18 @@ interface ReadTransaction {
 
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
-    suspend fun setAccess(appId: String, access: AssistantAccess)
+    /** @param decided whether the person decided about changes. If not, [changesTurnedOff] stays as it is. */
+    suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean = true)
     /** Replaces the whole board. */
     suspend fun setTiles(tiles: List<Tile>)
     suspend fun putRecord(record: Record)
     suspend fun deleteRecord(appId: String, id: String)
     suspend fun addReceipt(receipt: Receipt)
+    /** Replaces only [Receipt.changes]. */
+    suspend fun putChanges(receipt: Receipt)
+    /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
-    suspend fun markUndone(changeId: String, undoneAt: Long)
+    suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy? = null)
 }
 
 /** Data access without any way to write. */

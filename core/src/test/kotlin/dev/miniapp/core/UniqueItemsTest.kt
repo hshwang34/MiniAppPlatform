@@ -121,7 +121,7 @@ class UniqueItemsTest {
             assertTrue(listOf("already", id).none { it in taken.forAssistant.toString() })
 
             val refusal = assertRefused(RefusalCode.ITEM_EXISTS) { gateway.confirm(taken.change.changeId) }
-            assertEquals(Refusal.NOT_APPROVED, refusal.forAssistant)
+            assertEquals(Refusal.NOT_SAVED, refusal.forAssistant)
             gateway.cancel(taken.change.changeId)
         }
         assertEquals("The app's own code can't tell either", 1, appSaw.toSet().size)
@@ -212,7 +212,7 @@ class UniqueItemsTest {
         val id = save(app, "2026-01-01")
         val refusal = assertRefused(RefusalCode.ITEM_EXISTS) { gateway.confirm(waiting.changeId) }
         assertTrue("The person is told why", "already" in refusal.message)
-        assertEquals(Refusal.NOT_APPROVED, refusal.forAssistant)
+        assertEquals(Refusal.NOT_SAVED, refusal.forAssistant)
         assertEquals(listOf("2026-01-01"), days(app))
         assertEquals(1, gateway.activity().size)
 

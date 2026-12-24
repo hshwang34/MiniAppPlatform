@@ -1,0 +1,25 @@
+{
+  "about": "The way to school: who drives, what to bring, open forms and who may pick up the children",
+  "types": {
+    "ride": {"alsoCalled": ["school drive", "carpool ride", "drop-off", "pick-up"], "asks": {"find": ["who drove on Monday", "which rides are mine this week", "how do they get home on Friday"], "add": ["I'm driving to school tomorrow", "add a ride home by bus on Thursday", "put down that my neighbour takes them on Wednesday"], "change": ["we're going by bike, not by car", "someone else is driving home today", "there's one more child in tomorrow's ride"], "delete": ["cancel the ride on Friday", "remove tomorrow's trip to school", "delete that pick-up"]}},
+    "family": {"alsoCalled": ["carpool parents", "other parents", "driving group"], "asks": {"find": ["what's the phone number of that family", "who has a free seat in the car", "where do the carpool families live"], "add": ["a new family is joining the carpool", "add the parents from number twelve, three free seats", "save another carpool family"], "change": ["they have only two seats now", "that family moved to another street", "update their phone number"], "delete": ["they left the carpool, remove them", "delete that family", "take the neighbours out of the driving group"]}},
+    "bring": {"alsoCalled": ["school bag item", "gym clothes", "lunch money"], "asks": {"find": ["what does he need at school tomorrow", "is the swimming bag packed", "what has to go along on Friday"], "add": ["she needs rubber boots on Tuesday", "he has to bring a shoebox tomorrow", "put gym shoes on the list for Monday"], "change": ["the recorder is packed", "it's needed on Wednesday, not Tuesday", "change what she has to bring"], "delete": ["she doesn't need the paint box after all", "remove that thing to bring", "delete the shoebox"]}},
+    "form": {"alsoCalled": ["permission slip", "letter from school", "consent form"], "asks": {"find": ["which school forms are still open", "when is the trip form due", "what did the class trip cost"], "add": ["there's a permission slip due on Friday", "new form for the museum trip, 12 euros", "save the photo consent form"], "change": ["the form is due a week later", "the fee is 15, not 10", "correct the name of that slip"], "delete": ["that form isn't needed any more", "delete the old permission slip", "remove the form for the cancelled trip"]}},
+    "late": {"alsoCalled": ["tardy", "being late", "missed the bell"], "asks": {"find": ["how often were we late this month", "why were we late on Tuesday", "show all late arrivals"], "add": ["we were ten minutes late because of the snow", "late again today, five minutes", "he missed the bell by three minutes"], "delete": ["we weren't late on Monday, delete that", "remove the last late arrival", "take that delay out"]}}
+  },
+  "tools": {
+    "who_drives": ["whose turn is it to drive tomorrow", "who picks the kids up today", "is it my day for the school run"],
+    "swap_turns": ["trade my Tuesday for their Thursday", "I can't drive on Monday, they take it and I do Friday", "swap driving days with the other family"],
+    "fair_share": ["who has driven the most this term", "are we behind with driving", "is the carpool fair"],
+    "leave_home": ["when do we have to leave by bike", "what time should we go to catch the bell", "how early do I start with the car tomorrow"],
+    "bag_check": ["what has to be in the bag for tomorrow", "is everything packed for school", "check the school bags tonight"],
+    "sign_form": ["I signed the trip form and handed it in", "that permission slip is done", "tick off the consent form"],
+    "not_coming": ["she's ill and stays home today", "he won't be at school on Friday", "no school for my son tomorrow, fever"],
+    "may_collect": ["grandpa may pick her up until Friday", "our neighbour is allowed to collect the kids", "let the babysitter fetch him from school"],
+    "back_seat_vote": ["the dinosaur song won in the car today", "three votes for the bus song", "the kids voted for a song and one was against it"],
+    "seat_order": ["who sits in the middle today", "which seat does each child get", "settle the fight about seats"],
+    "overheard": ["you won't believe what they said in the car", "write down this funny line from the back seat", "save what my son just said on the way"],
+    "gate_talk": ["another mum said the pool is closed next week", "I heard at the gate that the teacher is leaving", "note this school rumour to check"],
+    "ride_game": ["what can we play for ten minutes in the car", "a game for three kids without toys", "they're bored on the way, any idea"]
+  }
+}

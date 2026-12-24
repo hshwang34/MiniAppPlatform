@@ -30,6 +30,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -58,8 +59,11 @@ import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PendingChange
 import dev.miniapp.core.PreviewField
 import dev.miniapp.core.PreviewValue
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.Tile
 import dev.miniapp.core.TileSize
+import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.ValueKind
@@ -78,7 +82,6 @@ import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -131,15 +134,33 @@ class ScreenTest {
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
     }
 
+    /** The only test that types into Command and goes the whole way. The others start at the confirmation. */
     @Test
-    fun aProposalIsPreviewedConfirmedAndUndone() = runBlocking<Unit> {
-        proposeEntry(note = "Walk\u200B")
+    fun aTypedEntryIsPreviewedDeclinedConfirmedAndUndone() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
+        launch()
+        click("Command")
+        click("Add entry")
+        typeInto("Note", "Walk\u200B")
+        typeInto("Number", "30")
+        clickRun()
+        waitFor("Add this to Quick Log?")
+        compose.waitUntil(TIMEOUT) { !keyboardVisible() }
+        compose.onNodeWithText("Add to Quick Log").assertIsDisplayed()
+        compose.onNodeWithText("Don't add").assertIsDisplayed()
         compose.onNodeWithTag("changes").performScrollToNode(hasText("Walk⟦U+200B⟧"))
         // The app's own titles, not its keys.
         compose.onNodeWithTag("changes").performScrollToNode(hasText("Number"))
+
+        click("Don't add")
+        waitFor("Not added. Nothing was saved.", scroll = true)
+        assertEquals(0, compose.onAllNodesWithText("Add to Quick Log").size())
         assertEquals(0, gateway.activity().size)
 
-        click("Add to Quick Log")
+        // What was typed is still there.
+        clickRun()
+        approve("Add to Quick Log")
         waitFor("Added to Quick Log. You can undo this in Activity.", scroll = true)
         assertEquals(1, gateway.activity().size)
 
@@ -148,7 +169,7 @@ class ScreenTest {
         waitFor("Tool from Quick Log: Add entry")
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
-        assertNotNull(gateway.activity().single().undoneAt)
+        waitFor("Undone")
     }
 
     @Test
@@ -181,17 +202,6 @@ class ScreenTest {
         waitFor("Found nothing.", scroll = true)
         assertEquals(3, gateway.activity(quickLog.appId).size)
     }
-
-    @Test
-    fun runHidesTheKeyboardAndShowsTheButtons() = runBlocking<Unit> {
-        proposeEntry(note = "Walk")
-        compose.onNodeWithText("Add to Quick Log").assertIsDisplayed()
-        compose.onNodeWithText("Don't add").assertIsDisplayed()
-        compose.waitUntil(TIMEOUT) { !keyboardVisible() }
-    }
-
-    @Test
-    fun decliningSavesNothing() = cancels { click("Don't add") }
 
     @Test
     fun goingBackCancels() = cancels { instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK) }
@@ -252,11 +262,13 @@ class ScreenTest {
     @Test
     fun quickTapsOnAccessEndWhereTheLastOneLeftIt() = runBlocking<Unit> {
         val quickLog = install("quick-log")
+        // Otherwise Android's own question would lie over the switches.
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         launch()
         click("Access for Quick Log")
         waitFor("Can read Quick Log")
         val read = compose.onNode(isToggleable() and hasText("Can read Quick Log"))
-        val change = compose.onNode(isToggleable() and hasText("Can suggest changes"))
+        val change = compose.onNode(isToggleable() and hasText("Can make changes"))
         repeat(5) { read.performClick() }
         repeat(4) { change.performClick() }
         withTimeout(10_000) {
@@ -264,6 +276,26 @@ class ScreenTest {
         }
         delay(500)
         assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess(quickLog.appId))
+    }
+
+    @Test
+    fun oneMessageTellsWhereChangesWereTurnedOff() = runBlocking<Unit> {
+        fillBoard()
+        // What the upgrade leaves behind. RoomStoreTest runs the upgrade itself.
+        for (name in BOARD.take(2)) app.database().useWriterConnection {
+            it.executeSQL("INSERT INTO access VALUES ('$name', 1, 0, 1)")
+        }
+        shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
+        launch()
+        waitForPart("changes are off in Life in Pixels and Sound Diary until you allow them again")
+        waitForPart("saves at once, deletions included")
+        compose.onNodeWithText("The assistant can't make changes now").assertIsDisplayed()
+        click("Allow changes")
+        withTimeout(TIMEOUT) { while (gateway.changesTurnedOff().isNotEmpty()) delay(50) }
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Allow changes").size() == 0 }
+        assertEquals(
+            listOf(true, true, false), BOARD.map { gateway.assistantAccess(it).change },
+        )
     }
 
     @Test
@@ -278,6 +310,91 @@ class ScreenTest {
         assertTrue(wide.bottom < left.top && left.right < right.left)
         val access = compose.onNode(hasContentDescription("Access for ${BOARD[0]}")).fetchSemanticsNode().boundsInRoot
         assertEquals("Access is not in the tile's corner", wide.bottom to wide.right, access.bottom to access.right)
+    }
+
+    @Test
+    fun holdingATileArrangesTheBoardWithoutDragging() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
+        waitFor("Sound Diary, 2 of 3, small")
+        // The app has not opened, and taps now select.
+        compose.onNodeWithText("Arrange").assertIsDisplayed()
+        click("Earlier")
+        waitFor("Sound Diary, 1 of 3, small")
+        compose.onNodeWithText("Earlier").assertIsNotEnabled()
+        click("Wide")
+        waitFor("Sound Diary, 1 of 3, wide")
+        assertEquals(listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL), tiles())
+        assertTrue(tile("Sound Diary").bottom < tile(BOARD[0]).top)
+
+        click(BOARD[2])
+        waitFor("${BOARD[2]}, 3 of 3, small")
+        compose.onNodeWithText("Later").assertIsNotEnabled()
+        click("Undo")
+        waitFor("Sound Diary")
+        click("Undo")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Undo").size() == 0 }
+        assertEquals(BOARD, tiles().map { it.first })
+        assertEquals(listOf(TileSize.WIDE, TileSize.SMALL, TileSize.SMALL), tiles().map { it.second })
+
+        // Back leaves arranging, not the platform.
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        waitFor("Your apps")
+        compose.onNodeWithText("Make an app").assertIsDisplayed()
+    }
+
+    @Test
+    fun aScreenReaderCanArrangeFromTheTileItself() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        waitFor("Sound Diary")
+        fun node() = compose.onNode(hasText("Sound Diary") and hasClickAction()).fetchSemanticsNode()
+        fun act(label: String) {
+            val actions = node().config[SemanticsActions.CustomActions]
+            compose.runOnUiThread { actions.single { it.label == label }.action() }
+        }
+        val id = node().id
+        act("Move later")
+        waitFor("Sound Diary, 3 of 3, small")
+        // The same node, so the screen reader is still on this tile and not on the one that took its place.
+        assertEquals(id, node().id)
+        assertEquals(listOf("Move earlier", "Make wide"), node().config[SemanticsActions.CustomActions].map { it.label })
+        act("Make wide")
+        waitFor("Sound Diary, 3 of 3, wide")
+        assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
+        assertEquals(id, node().id)
+    }
+
+    @Test
+    fun quickTapsMoveATileOnceEach() = runBlocking<Unit> {
+        fillBoard()
+        launch()
+        click("Arrange")
+        click(BOARD[0])
+        waitFor("${BOARD[0]}, 1 of 3, wide")
+        val later = compose.onNode(hasText("Later") and hasClickAction()).fetchSemanticsNode()
+        compose.runOnUiThread { repeat(2) { later.config[SemanticsActions.OnClick].action!!() } }
+        waitFor("${BOARD[0]}, 3 of 3, wide")
+        assertEquals(listOf("Sound Diary", BOARD[2], BOARD[0]), tiles().map { it.first })
+    }
+
+    @Test
+    fun aTileMovedFarStaysInViewAfterArranging() = runBlocking<Unit> {
+        val names = (1..14).map { "App $it" }
+        fillBoard(names)
+        launch()
+        click("Arrange")
+        click("App 1")
+        repeat(13) {
+            click("Later")
+            waitFor("App 1, ${it + 2} of 14, wide")
+        }
+        compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
+        click("Done")
+        waitFor("Make an app")
+        compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
     }
 
     @Test
@@ -304,6 +421,16 @@ class ScreenTest {
             val (first, second) = BOARD.map(::tile)
             assertEquals(first.left to first.right, second.left to second.right)
             assertTrue(first.bottom < second.top)
+
+            click("Arrange")
+            click(BOARD[0])
+            for (button in listOf("Earlier", "Later", "Done")) {
+                compose.onNodeWithText(button).assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            }
+            // Both sizes look the same here.
+            assertEquals(0, compose.onAllNodesWithText("Small").size())
+            click("Later")
+            waitFor("${BOARD[0]}, 2 of 3")
         }
     }
 
@@ -496,11 +623,28 @@ class ScreenTest {
         assertEquals(0, confirmed.get())
     }
 
+    /** Opens the confirmation for a real change of Quick Log, closes it with [close] and checks that it is gone. */
     private fun cancels(close: () -> Unit) = runBlocking<Unit> {
-        proposeEntry(note = "Walk")
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
+        val change = (gateway.callTool(quickLog.appId, "add_entry", arguments("note" to "Walk", "value" to 30))
+            as ToolOutcome.NeedsConfirmation).change
+        val cancelled = AtomicInteger()
+        show(
+            change,
+            onConfirm = { runBlocking { gateway.confirm(change.changeId) } },
+            onCancel = {
+                runBlocking { gateway.cancel(change.changeId) }
+                cancelled.incrementAndGet()
+            },
+        )
+        // The buttons work only once the sheet has come to rest.
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Quick Log") and isEnabled()).size() == 1 }
         close()
-        waitFor("Not added. Nothing was saved.", scroll = true)
-        assertEquals(0, compose.onAllNodesWithText("Add to Quick Log").size())
+        compose.waitUntil(TIMEOUT) { cancelled.get() == 1 }
+        // Nothing was saved, and nothing can save it later.
+        val refusal = runCatching { gateway.confirm(change.changeId) }.exceptionOrNull() as Refusal
+        assertEquals(RefusalCode.CHANGE_NOT_WAITING, refusal.code)
         assertEquals(0, gateway.activity().size)
     }
 
@@ -508,33 +652,20 @@ class ScreenTest {
         gateway.install(fixtures.reader.read(fixtures.packageOf(name).inputStream()))
 
     /** Only names, because the board shows an app without running it. */
-    private suspend fun fillBoard() = RoomStore(app.database()).transaction { tx ->
-        for (name in BOARD) {
+    private suspend fun fillBoard(names: List<String> = BOARD) = RoomStore(app.database()).transaction { tx ->
+        for (name in names) {
             tx.putApp(InstalledApp(name, "test.$name", name, "1", 1, "r1", "s", "{}", 0))
         }
-        tx.setTiles(BOARD.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
+        tx.setTiles(names.mapIndexed { i, name -> Tile(name, if (i == 0) TileSize.WIDE else TileSize.SMALL) })
     }
+
+    private suspend fun tiles() = gateway.board().map { it.app.name to it.size }
 
     private fun tile(name: String) =
         compose.onNode(hasText(name) and hasClickAction()).fetchSemanticsNode().boundsInRoot
 
     private fun launch(intent: Intent = Intent(context, MainActivity::class.java)) {
         scenario = ActivityScenario.launch(intent)
-    }
-
-    /** Fills in and runs Quick Log's changing tool, up to the open confirmation. */
-    private suspend fun proposeEntry(note: String) {
-        val quickLog = install("quick-log")
-        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(change = true))
-        launch()
-        click("Command")
-        click("Add entry")
-        typeInto("Note", note)
-        typeInto("Number", "30")
-        clickRun()
-        waitFor("Add this to Quick Log?")
-        // The buttons work only once the sheet has come to rest.
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Add to Quick Log") and isEnabled()).size() == 1 }
     }
 
     /** Shows only the confirmation, which allows changes that would take long to make through an app. */
@@ -552,15 +683,15 @@ class ScreenTest {
         }
         val preview = listOf(ChangePreview(ChangeKind.CREATE, "Entry", shown))
         val change = pending(preview, appName, expiresIn).copy(conflict = conflict)
+        show(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
+        waitFor(if (conflict == null) "Add to $appName" else "Close")
+    }
+
+    private fun show(change: PendingChange, onConfirm: () -> Unit, onCancel: () -> Unit) {
         launch()
         scenario!!.onActivity { activity ->
-            activity.setContent {
-                PlatformTheme {
-                    ConfirmSheet(change, { confirmed.incrementAndGet() }, { cancelled.incrementAndGet() })
-                }
-            }
+            activity.setContent { PlatformTheme { ConfirmSheet(change, onConfirm, onCancel) } }
         }
-        waitFor(if (conflict == null) "Add to $appName" else "Close")
     }
 
     private fun pending(preview: List<ChangePreview>, appName: String = "Test", expiresIn: Long = 60_000) =

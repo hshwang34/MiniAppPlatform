@@ -1,0 +1,425 @@
+{
+  "about": {"plain": "Storage boxes, what is inside them, and where each box stands in the attic, cellar, garage or elsewhere.", "when": "Use it when you pack things away, hunt for something stored, take something out, or swap winter and summer stuff."},
+  "types": {
+    "box": {
+      "holds": "One storage box: its label, place, lid colour and whether it is heavy.",
+      "alsoCalled": ["storage box", "box", "crate", "tub", "carton", "container", "bin"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show all boxes in the attic"},
+          {"form": "casual", "text": "I can't remember what colour lid the Christmas crate has"},
+          {"form": "question", "text": "which boxes are marked heavy?"},
+          {"form": "indirect", "text": "my friend's coming to carry stuff, which containers will hurt his back?"},
+          {"form": "short", "text": "red lid tubs?"},
+          {"form": "direct", "text": "list the cartons stored in the garage"},
+          {"form": "casual", "text": "wondering how many crates we have down in the cellar"},
+          {"form": "indirect", "text": "where did we stand the one labelled baby stuff?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a box labelled camping in the garage"},
+          {"form": "casual", "text": "I just packed a new crate with a blue lid for the attic"},
+          {"form": "question", "text": "can you register a heavy tub of books in the cellar?"},
+          {"form": "indirect", "text": "there's one more carton on the shed shelf now, marked old photos"},
+          {"form": "short", "text": "new box, tools"},
+          {"form": "direct", "text": "create a container called winter shoes with a green lid"},
+          {"form": "casual", "text": "started another bin for the kids' artwork under the stairs"},
+          {"form": "indirect", "text": "I've taped up the fancy dishes and put them in the loft, keep track of it"}
+        ],
+        "change": [
+          {"form": "direct", "text": "rename the camping box to camping and hiking"},
+          {"form": "casual", "text": "that crate has a yellow lid now, the old one broke"},
+          {"form": "question", "text": "can you mark the book tub as heavy?"},
+          {"form": "indirect", "text": "I nearly dropped the tools one, it needs a warning about weight"},
+          {"form": "short", "text": "lid's black now"},
+          {"form": "direct", "text": "change the label on the carton from misc to cables"},
+          {"form": "casual", "text": "after unpacking half, the kitchen bin isn't heavy anymore"},
+          {"form": "indirect", "text": "what we wrote on the side of the loft one is wrong, it should say curtains"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the box labelled old cables"},
+          {"form": "casual", "text": "I threw away that mouldy carton, stuff and all"},
+          {"form": "question", "text": "can you remove the broken blue lid crate?"},
+          {"form": "indirect", "text": "one tub went to the charity shop whole and won't return"},
+          {"form": "short", "text": "scrap that box"},
+          {"form": "direct", "text": "erase the paperwork container from the records"},
+          {"form": "casual", "text": "we recycled the shoe bin yesterday"},
+          {"form": "indirect", "text": "the crate we lent to the move is gone forever, stop listing it"}
+        ]
+      }
+    },
+    "thing": {
+      "holds": "One stored thing: its name, which box, how many and who it belongs to.",
+      "alsoCalled": ["stored thing", "item", "belongings", "stuff", "object"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "list the things that belong to Mia"},
+          {"form": "casual", "text": "I wonder how many fairy light strings we have stored"},
+          {"form": "question", "text": "whose are the ski boots we packed?"},
+          {"form": "indirect", "text": "my brother wants to know what of his is still at our place in storage"},
+          {"form": "short", "text": "how many candles?"},
+          {"form": "direct", "text": "show items with a count above ten"},
+          {"form": "casual", "text": "can't recall whether we ever listed the sewing machine"},
+          {"form": "indirect", "text": "are we holding on to any of Grandpa's belongings?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add 4 sleeping bags to the camping box"},
+          {"form": "casual", "text": "I just put Leo's old skates in the blue crate"},
+          {"form": "question", "text": "can you note that the photo albums are in box 3?"},
+          {"form": "indirect", "text": "six strings of lights went into the Christmas tub just now"},
+          {"form": "short", "text": "tent, camping box"},
+          {"form": "direct", "text": "pack two blankets into the winter carton in the records"},
+          {"form": "casual", "text": "Ana's school reports are now with the paperwork"},
+          {"form": "indirect", "text": "I've tucked the spare chargers in with the cables so remember that"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the candle count to 12"},
+          {"form": "casual", "text": "those skates are Mia's now, not Leo's"},
+          {"form": "question", "text": "can you move the tent listing to the holiday box?"},
+          {"form": "indirect", "text": "two of the wine glasses broke so only four remain in there"},
+          {"form": "short", "text": "make it five"},
+          {"form": "direct", "text": "update the item name from lamp to desk lamp"},
+          {"form": "casual", "text": "I shifted the sewing machine into the big crate"},
+          {"form": "indirect", "text": "the albums are actually Grandma's, fix whose they are"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the VHS tapes from the stored items"},
+          {"form": "casual", "text": "I gave the baby clothes to my sister for good"},
+          {"form": "question", "text": "can you remove the broken toaster from the list of stuff?"},
+          {"form": "indirect", "text": "we sold the old skis so they aren't in storage anymore"},
+          {"form": "short", "text": "bin the tapes"},
+          {"form": "direct", "text": "erase the rusty tools entry"},
+          {"form": "casual", "text": "the moths ate that rug and it's in the trash"},
+          {"form": "indirect", "text": "Dad collected his record player and it's never coming back to our shelves"}
+        ]
+      }
+    },
+    "place": {
+      "holds": "One storage place: its name, whether it is damp and who has the key.",
+      "alsoCalled": ["storage place", "attic", "cellar", "garage", "shed", "storage unit", "loft"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show our storage places"},
+          {"form": "casual", "text": "I can't remember who has the shed key"},
+          {"form": "question", "text": "is the cellar damp?"},
+          {"form": "indirect", "text": "where could I put paper without it going mouldy?"},
+          {"form": "short", "text": "garage key?"},
+          {"form": "direct", "text": "list the spots marked as damp"},
+          {"form": "casual", "text": "wondering whether the neighbour still holds the key to the loft"},
+          {"form": "indirect", "text": "I'm locked out of the storage unit, whom do I ring?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add the shed as a storage place"},
+          {"form": "casual", "text": "we rented a storage unit and Tom has the key"},
+          {"form": "question", "text": "can you set up the loft as a place, not damp?"},
+          {"form": "indirect", "text": "Mum is letting us keep things in her damp basement from now on"},
+          {"form": "short", "text": "new place: garage"},
+          {"form": "direct", "text": "create a location called under the stairs"},
+          {"form": "casual", "text": "cleared out a corner of the hallway cupboard we can use for storing"},
+          {"form": "indirect", "text": "we now have somewhere extra behind the bike room, neighbour holds the key"}
+        ],
+        "change": [
+          {"form": "direct", "text": "mark the cellar as damp"},
+          {"form": "casual", "text": "I gave the shed key to Ana"},
+          {"form": "question", "text": "can you rename the loft to upper attic?"},
+          {"form": "indirect", "text": "after fitting the dehumidifier the basement is bone dry now"},
+          {"form": "short", "text": "Ben has the key"},
+          {"form": "direct", "text": "update the keyholder of the storage unit to Mia"},
+          {"form": "casual", "text": "found water on the garage floor, it's not dry anymore"},
+          {"form": "indirect", "text": "whoever wants into the attic now has to ask Grandpa"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the storage unit place"},
+          {"form": "casual", "text": "we ended the rental and handed the unit back"},
+          {"form": "question", "text": "can you remove the shed from our places?"},
+          {"form": "indirect", "text": "Mum sold her house so we can't keep anything in that basement"},
+          {"form": "short", "text": "drop the loft"},
+          {"form": "direct", "text": "erase the hallway cupboard as a location"},
+          {"form": "casual", "text": "the old lean-to was torn down today"},
+          {"form": "indirect", "text": "that space behind the bike room isn't ours to use anymore"}
+        ]
+      }
+    }
+  },
+  "tools": {
+    "where_is": {
+      "plain": "Says which box and place a stored thing is in.",
+      "full": "Says which box and place a stored thing is in. Use when you are looking for something you packed away. Not for listing everything inside one box.",
+      "asks": [
+        {"form": "direct", "text": "find the sleeping bags"},
+        {"form": "casual", "text": "I can't find the passport photos we packed away"},
+        {"form": "question", "text": "where are the Christmas lights?"},
+        {"form": "indirect", "text": "it's going to snow and the things for sledding have vanished somewhere in storage"},
+        {"form": "short", "text": "the tent, where?"},
+        {"form": "direct", "text": "locate my sewing machine"},
+        {"form": "casual", "text": "no clue which crate swallowed the spare phone charger"},
+        {"form": "indirect", "text": "I need something to blow out on a birthday cake's worth of candles, where did we put them?"}
+      ]
+    },
+    "whats_in": {
+      "plain": "Lists the contents of one box.",
+      "full": "Lists the contents of one box. Use when you have a box in mind and wonder what is inside. Not for searching for one particular thing.",
+      "asks": [
+        {"form": "direct", "text": "list what's in the camping box"},
+        {"form": "casual", "text": "I'm looking at the green lid crate and have no idea what we packed"},
+        {"form": "question", "text": "what's inside box 4?"},
+        {"form": "indirect", "text": "before lugging the attic tub down I'd like to know if it's worth it"},
+        {"form": "short", "text": "contents of misc?"},
+        {"form": "direct", "text": "tell me everything the winter carton holds"},
+        {"form": "casual", "text": "wondering what's hiding in that taped-up one marked kitchen"},
+        {"form": "indirect", "text": "save me from opening the big blue container, read it out"}
+      ]
+    },
+    "move_box": {
+      "plain": "Moves a box and everything in it to another place.",
+      "full": "Moves a box and everything in it to another place. Use when you carry a box somewhere else. Not for pouring its contents into a different box.",
+      "asks": [
+        {"form": "direct", "text": "move the camping box to the garage"},
+        {"form": "casual", "text": "I just carried the Christmas crate up to the attic"},
+        {"form": "question", "text": "can you put the book tub in the cellar now?"},
+        {"form": "indirect", "text": "the photos are too precious for the damp, I've taken their carton to the loft"},
+        {"form": "short", "text": "tools to shed"},
+        {"form": "direct", "text": "relocate the winter shoes container under the stairs"},
+        {"form": "casual", "text": "hauled box 7 over to the storage unit this morning"},
+        {"form": "indirect", "text": "the baby stuff now lives at Mum's basement, crate and all"}
+      ]
+    },
+    "took_out": {
+      "plain": "Records that a stored thing was taken out of its box, and why.",
+      "full": "Records that a stored thing was taken out of its box, and why. Use when you remove something to use or lend it. Not for putting it back.",
+      "asks": [
+        {"form": "direct", "text": "I took out the tent for the weekend trip"},
+        {"form": "casual", "text": "grabbed the drill from the tools crate to hang a shelf"},
+        {"form": "question", "text": "can you note that Leo borrowed the skates?"},
+        {"form": "indirect", "text": "the sleeping bag is coming with me to the festival"},
+        {"form": "short", "text": "got the lights"},
+        {"form": "direct", "text": "record removing the sewing machine for Ana's costume"},
+        {"form": "casual", "text": "dug the fondue set out because friends are coming"},
+        {"form": "indirect", "text": "the neighbour now has our folding chairs from storage for his party"}
+      ]
+    },
+    "put_back": {
+      "plain": "Records that a taken-out thing is back in its box.",
+      "full": "Records that a taken-out thing is back in its box. Use when you return something to storage. Not for packing a brand new item.",
+      "asks": [
+        {"form": "direct", "text": "put the tent back"},
+        {"form": "casual", "text": "I've returned the drill to where it lives"},
+        {"form": "question", "text": "can you mark the skates as back in storage?"},
+        {"form": "indirect", "text": "the festival is over and the sleeping bag is stowed away again"},
+        {"form": "short", "text": "lights are back"},
+        {"form": "direct", "text": "return the sewing machine to its crate"},
+        {"form": "casual", "text": "packed the fondue set away again after dinner"},
+        {"form": "indirect", "text": "the neighbour brought the chairs round and they're downstairs where they belong"}
+      ]
+    },
+    "still_out": {
+      "plain": "Lists things taken out of boxes and never returned.",
+      "full": "Lists things taken out of boxes and never returned. Use when you wonder what is still missing from storage. Not for finding which box a thing belongs in.",
+      "asks": [
+        {"form": "direct", "text": "list what's still out"},
+        {"form": "casual", "text": "I wonder if we forgot to put anything away after the holiday"},
+        {"form": "question", "text": "what have we not returned to the boxes?"},
+        {"form": "indirect", "text": "there's probably stuff lying around the house that should be in storage"},
+        {"form": "short", "text": "anything unreturned?"},
+        {"form": "direct", "text": "show borrowed items that haven't come home"},
+        {"form": "casual", "text": "can't remember who still has things from our crates"},
+        {"form": "indirect", "text": "before the big tidy, what's wandered off from the attic and stayed gone?"}
+      ]
+    },
+    "merge_boxes": {
+      "plain": "Puts everything from one box into another and removes the empty one.",
+      "full": "Puts everything from one box into another and removes the empty one. Use when you combine two half-full boxes. Not for moving a box to a new place.",
+      "asks": [
+        {"form": "direct", "text": "merge the two cable boxes"},
+        {"form": "casual", "text": "I tipped everything from box 2 into box 5"},
+        {"form": "question", "text": "can you combine winter hats with winter shoes?"},
+        {"form": "indirect", "text": "two half-empty tubs became one and I binned the spare"},
+        {"form": "short", "text": "misc into tools"},
+        {"form": "direct", "text": "transfer all contents of the red crate to the blue one and drop the red"},
+        {"form": "casual", "text": "consolidated the old photo cartons this afternoon"},
+        {"form": "indirect", "text": "there's no need for two Christmas containers, it all fits in the first"}
+      ]
+    },
+    "empty_box": {
+      "plain": "Clears the list of a box's contents but keeps the box.",
+      "full": "Clears the list of a box's contents but keeps the box. Use when you unpack a box completely and keep it for later. Not for combining it with another box.",
+      "asks": [
+        {"form": "direct", "text": "empty the kitchen box"},
+        {"form": "casual", "text": "I unpacked the whole green crate and it's ready for new stuff"},
+        {"form": "question", "text": "can you clear everything listed in box 6 but keep the box?"},
+        {"form": "indirect", "text": "nothing is left inside the big tub now, though we're hanging on to it"},
+        {"form": "short", "text": "wipe contents, misc"},
+        {"form": "direct", "text": "clear out the inventory of the camping carton"},
+        {"form": "casual", "text": "we threw out all the junk that was in the blue container"},
+        {"form": "indirect", "text": "the moving crate is bare again, start it fresh"}
+      ]
+    },
+    "box_label": {
+      "plain": "Writes sticker text listing what is in a box.",
+      "full": "Writes sticker text listing what is in a box. Use when you want to label the outside of a box. Not for renaming the box in the records.",
+      "asks": [
+        {"form": "direct", "text": "write a sticker for the camping box"},
+        {"form": "casual", "text": "I've got the marker out and want the contents on the lid"},
+        {"form": "question", "text": "can you make a large print label for box 3?"},
+        {"form": "indirect", "text": "Grandma can't read small writing and needs to see what's in the crate from outside"},
+        {"form": "short", "text": "label for tools"},
+        {"form": "direct", "text": "compose text to tape on the winter carton, big letters"},
+        {"form": "casual", "text": "the old sticker fell off the Christmas tub"},
+        {"form": "indirect", "text": "I want anyone glancing at the side to know what we crammed in there"}
+      ]
+    },
+    "set_season": {
+      "plain": "Saves which season a box belongs to.",
+      "full": "Saves which season a box belongs to. Use when you assign a box to spring, summer, autumn or winter. Not for listing what to get out this season.",
+      "asks": [
+        {"form": "direct", "text": "set the ski box to winter"},
+        {"form": "casual", "text": "the crate with swimsuits is a summer one"},
+        {"form": "question", "text": "can you tag the pumpkin decorations tub as autumn?"},
+        {"form": "indirect", "text": "we only ever need that garden cushion carton once the flowers come out"},
+        {"form": "short", "text": "box 4: spring"},
+        {"form": "direct", "text": "assign winter to the scarves container"},
+        {"form": "casual", "text": "those beach toys only come out when it's hot"},
+        {"form": "indirect", "text": "the fairy lights belong with the cold months, note that on their box"}
+      ]
+    },
+    "season_swap": {
+      "plain": "Lists which boxes to fetch and which to store for a season.",
+      "full": "Lists which boxes to fetch and which to store for a season. Use when the weather turns and you switch things over. Not for assigning a season to a box.",
+      "asks": [
+        {"form": "direct", "text": "show the season swap for winter"},
+        {"form": "casual", "text": "it's getting warm and I wonder what to bring down"},
+        {"form": "question", "text": "which boxes should I get out for autumn?"},
+        {"form": "indirect", "text": "first frost this morning, time to trade the shorts for jumpers"},
+        {"form": "short", "text": "summer changeover list"},
+        {"form": "direct", "text": "tell me what to stow and what to fetch for spring"},
+        {"form": "casual", "text": "not sure which crates go back up now that holidays by the pool are over"},
+        {"form": "indirect", "text": "the leaves are falling, what should I haul around this weekend?"}
+      ]
+    },
+    "box_opened": {
+      "plain": "Records the day a box was last opened.",
+      "full": "Records the day a box was last opened. Use when you have just looked inside a box. Not for finding boxes nobody has opened.",
+      "asks": [
+        {"form": "direct", "text": "mark the photo box as opened today"},
+        {"form": "casual", "text": "I had a rummage in the green crate this morning"},
+        {"form": "question", "text": "can you note that we unsealed box 9 on Sunday?"},
+        {"form": "indirect", "text": "the tape on the old school tub finally came off last night"},
+        {"form": "short", "text": "just peeked in misc"},
+        {"form": "direct", "text": "log an opening of the winter carton on 3 December"},
+        {"form": "casual", "text": "lifted the lid on Grandpa's container yesterday"},
+        {"form": "indirect", "text": "first time in ages anyone looked inside the loft one, keep the date"}
+      ]
+    },
+    "not_opened": {
+      "plain": "Lists boxes that nobody has opened for some years.",
+      "full": "Lists boxes that nobody has opened for some years. Use when you want to declutter what is never touched. Not for noting that you opened one.",
+      "asks": [
+        {"form": "direct", "text": "list boxes unopened for 3 years"},
+        {"form": "casual", "text": "I wonder which crates we never look into"},
+        {"form": "question", "text": "what hasn't been opened in five years?"},
+        {"form": "indirect", "text": "decluttering day, what could go since nobody has missed it?"},
+        {"form": "short", "text": "forgotten boxes?"},
+        {"form": "direct", "text": "show containers untouched since long ago"},
+        {"form": "casual", "text": "bet half the attic has been sealed since we moved in"},
+        {"form": "indirect", "text": "which dusty ones have sat with their lids shut for a decade?"}
+      ]
+    },
+    "how_full": {
+      "plain": "Saves how full a box is, as a percentage.",
+      "full": "Saves how full a box is, as a percentage. Use when you want to remember where there is still room. Not for adding the things inside.",
+      "asks": [
+        {"form": "direct", "text": "the camping box is 60 percent full"},
+        {"form": "casual", "text": "there's still loads of space in the green crate, maybe a third used"},
+        {"form": "question", "text": "can you note that box 2 is packed to the top?"},
+        {"form": "indirect", "text": "I could barely close the lid on the winter tub"},
+        {"form": "short", "text": "tools: half full"},
+        {"form": "direct", "text": "record the fill level of the misc carton as 20 percent"},
+        {"form": "casual", "text": "the Christmas container has room for a few more baubles, about 80"},
+        {"form": "indirect", "text": "not one more sock would fit in that blue one"}
+      ]
+    },
+    "stack": {
+      "plain": "Saves which boxes are stacked on each other, top to bottom.",
+      "full": "Saves which boxes are stacked on each other, top to bottom. Use when you pile boxes up. Not for working out what to lift to reach one.",
+      "asks": [
+        {"form": "direct", "text": "stack from top: lights, books, tools"},
+        {"form": "casual", "text": "I piled the camping crate on top of the winter one"},
+        {"form": "question", "text": "can you remember that photos sit under toys and curtains?"},
+        {"form": "indirect", "text": "there's a tower in the cellar now with box 1 above box 2 above box 3"},
+        {"form": "short", "text": "shoes on books"},
+        {"form": "direct", "text": "record the pile order in the attic corner"},
+        {"form": "casual", "text": "put the light tubs up high and the heavy ones at the bottom: cushions, then records"},
+        {"form": "indirect", "text": "the kitchen carton ended up squashed beneath the linen and the shoes"}
+      ]
+    },
+    "dig_out": {
+      "plain": "Says which boxes must be lifted off to reach one box.",
+      "full": "Says which boxes must be lifted off to reach one box. Use when a box is buried in a pile. Not for saving the order of a stack.",
+      "asks": [
+        {"form": "direct", "text": "how do I reach the photo box"},
+        {"form": "casual", "text": "I wonder how buried the Christmas crate is"},
+        {"form": "question", "text": "what do I have to lift off to get box 3?"},
+        {"form": "indirect", "text": "the tools tub is somewhere at the bottom of the tower and my back is sore"},
+        {"form": "short", "text": "what's on top?"},
+        {"form": "direct", "text": "list the boxes in the way of the winter carton"},
+        {"form": "casual", "text": "not sure how much shifting it takes to free the camping one"},
+        {"form": "indirect", "text": "before I start heaving, what stands between me and the records container?"}
+      ]
+    },
+    "mystery_object": {
+      "plain": "Saves an unidentified thing, what it looks like, a guess and its box.",
+      "full": "Saves an unidentified thing, what it looks like, a guess and its box. Use when nobody knows what something is. Not for saying what it turned out to be.",
+      "asks": [
+        {"form": "direct", "text": "save a mystery object: brass hook thing, maybe for curtains"},
+        {"form": "casual", "text": "found a weird wooden gadget in box 4 and nobody knows what it's for"},
+        {"form": "question", "text": "can you note this odd metal ring, possibly a kitchen tool?"},
+        {"form": "indirect", "text": "there's a plastic doodad in the tools crate that baffles the whole family"},
+        {"form": "short", "text": "unknown gizmo, attic"},
+        {"form": "direct", "text": "record an unidentified item shaped like a tiny rake"},
+        {"form": "casual", "text": "Dad and I stared at this springy contraption and guessed egg slicer"},
+        {"form": "indirect", "text": "what on earth is this leather strap with two bells, keep it until someone works it out"}
+      ]
+    },
+    "mystery_solved": {
+      "plain": "Records what a previously unidentified thing turned out to be.",
+      "full": "Records what a previously unidentified thing turned out to be. Use when someone finally recognises a mystery item. Not for logging a new unknown one.",
+      "asks": [
+        {"form": "direct", "text": "solve the mystery: the brass hook is a boot puller"},
+        {"form": "casual", "text": "Grandma says that wooden gadget is a sock darner"},
+        {"form": "question", "text": "can you note the metal ring turned out to be a napkin holder?"},
+        {"form": "indirect", "text": "we finally know what the springy contraption does, it pits cherries"},
+        {"form": "short", "text": "aha, butter curler"},
+        {"form": "direct", "text": "identify the tiny rake as a berry comb"},
+        {"form": "casual", "text": "the neighbour took one look at the strap with bells and said it's for a horse"},
+        {"form": "indirect", "text": "that puzzling plastic doodad was just a cable tidy all along"}
+      ]
+    },
+    "treasure_hunt": {
+      "plain": "Writes clues that lead a child to one of the boxes.",
+      "full": "Writes clues that lead a child to one of the boxes. Use when you want a game for a kid. Not for simply saying where something is.",
+      "asks": [
+        {"form": "direct", "text": "make a treasure hunt to the toy box with five clues"},
+        {"form": "casual", "text": "it's raining and my daughter is bored out of her mind"},
+        {"form": "question", "text": "can you write riddles leading to the costume crate?"},
+        {"form": "indirect", "text": "I hid birthday presents in box 8 and want him to work for them"},
+        {"form": "short", "text": "three clues, please"},
+        {"form": "direct", "text": "create a scavenger game ending at the Christmas tub"},
+        {"form": "casual", "text": "the kids are coming over and love playing pirates"},
+        {"form": "indirect", "text": "help a six year old sleuth her way to the surprise in the attic"}
+      ]
+    },
+    "time_capsule": {
+      "plain": "Marks a box as not to be opened before a certain day.",
+      "full": "Marks a box as not to be opened before a certain day. Use when you seal something for the future. Not for noting that a box was opened.",
+      "asks": [
+        {"form": "direct", "text": "seal the baby box until June 2040"},
+        {"form": "casual", "text": "we packed letters to our future selves, no peeking for ten years"},
+        {"form": "question", "text": "can you lock box 5 until my 30th birthday on 2 May 2031?"},
+        {"form": "indirect", "text": "nobody should lift that lid before Mia turns eighteen on 4 April 2036"},
+        {"form": "short", "text": "capsule until 2035"},
+        {"form": "direct", "text": "make the wedding crate off limits until our anniversary in 2030"},
+        {"form": "casual", "text": "I hid the presents in the blue tub and they must stay shut till Christmas"},
+        {"form": "indirect", "text": "these keepsakes are for the grandchildren, not to be touched before 2050"}
+      ]
+    }
+  }
+}

@@ -7,17 +7,21 @@ import androidx.sqlite.execSQL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.ChangeKind
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
+import dev.miniapp.core.RecordChange
 import dev.miniapp.core.RecordPosition
+import dev.miniapp.core.Snapshot
 import dev.miniapp.core.Store
 import dev.miniapp.core.Tile
 import dev.miniapp.core.TileSize
 import dev.miniapp.core.ToolOutcome
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.Transaction
+import dev.miniapp.core.UndoneBy
 import dev.miniapp.core.UsedTool
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
@@ -95,68 +99,148 @@ class RoomStoreTest {
     }
 
     @Test
-    fun receiptsFromVersionOneStillLoad() = runBlocking<Unit> {
+    fun everythingFromVersionOneIsKept() = everythingIsKept(1, VERSION_1)
+
+    @Test
+    fun everythingFromVersionTwoIsKept() = everythingIsKept(2, VERSION_2)
+
+    @Test
+    fun everythingFromVersionThreeIsKept() = everythingIsKept(3, VERSION_3)
+
+    private fun everythingIsKept(version: Int, identity: String) = runBlocking<Unit> {
         val name = "upgrade-test.db"
         platform.context.deleteDatabase(name)
-        val old = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add entry", null))
+        val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
+        val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
+        val added = RecordChange(
+            ChangeKind.CREATE, "1", item.type, "Note", after = Snapshot(item.version, item.createdAt, item.data),
+        )
+        // Version 1 did not know who provided the tool.
+        val tool = UsedTool("Add", ToolProvider.APP.takeIf { version > 1 })
+        val receipt = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = tool, changes = listOf(added))
+        val tiles = listOf(Tile("b", TileSize.WIDE), Tile("a", TileSize.SMALL))
         TestPlatform(name).use { current ->
             current.store.transaction {
-                it.putApp(InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0))
-                it.addReceipt(old)
+                it.putApp(app)
+                for (id in listOf("b", "c")) it.putApp(app.copy(appId = id, packageId = "package.$id", name = id))
+                it.putRecord(item)
+                it.addReceipt(receipt)
+                it.setAccess("a", AssistantAccess(read = true, change = true))
+                it.setAccess("b", AssistantAccess(read = true, change = false))
+                it.setTiles(tiles)
             }
         }
-        // Turns the file back into what version 1 made: the same tables without the new column, and no board.
+        // Turns the file back into what the old version made: the same tables without what came later.
         BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
-            file.execSQL("DROP TABLE tiles")
-            file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
-            file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_1'")
-            file.execSQL("PRAGMA user_version = 1")
+            file.execSQL("ALTER TABLE access DROP COLUMN askAgain")
+            file.execSQL("DROP INDEX index_receipts_requestId_savedAt")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN requestId")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN incomplete")
+            file.execSQL("ALTER TABLE receipts DROP COLUMN undoneBy")
+            if (version < 3) file.execSQL("DROP TABLE tiles")
+            if (version < 2) file.execSQL("ALTER TABLE receipts DROP COLUMN toolProvider")
+            file.execSQL("UPDATE room_master_table SET identity_hash = '$identity'")
+            file.execSQL("PRAGMA user_version = $version")
         }
         TestPlatform(name).use { upgraded ->
-            assertEquals(old, upgraded.store.read { it.receipt("a1") })
-            assertEquals(listOf(old.summary), upgraded.gateway.activity("a"))
-            assertEquals(listOf("a"), upgraded.gateway.board().map { it.app.appId })
+            val gateway = upgraded.gateway
+            assertEquals(app, upgraded.store.read { it.app("a") })
+            assertEquals(item, upgraded.store.read { it.record("a", "1") })
+            assertEquals(receipt, upgraded.store.read { it.receipt("a1") })
+            assertEquals(listOf(receipt.summary), gateway.activity("a"))
+            assertNull(upgraded.store.read { it.lastRequested() })
+            // Before version 3 there was no board, so the apps are put on it by name.
+            assertEquals(if (version < 3) emptyList() else tiles, upgraded.store.read { it.tiles() })
+            val board = if (version < 3) listOf("a", "b", "c") else listOf("b", "a", "c")
+            assertEquals(board, gateway.board().map { it.app.appId })
+            assertEquals(TileSize.WIDE, gateway.board().first().size)
+
+            // Changing meant "with approval" then, so it is asked again. Reading has not changed its meaning.
+            assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess("a"))
+            assertEquals(AssistantAccess(read = true, change = false), gateway.assistantAccess("b"))
+            assertEquals(AssistantAccess(), gateway.assistantAccess("c"))
+            assertEquals("only where it was on", listOf("a"), gateway.changesTurnedOff().map { it.appId })
+            gateway.updateAssistantAccess("a") { it.copy(read = false) }
+            gateway.updateAssistantAccess("a") { it.copy(read = true) }
+            assertEquals("reading decides nothing", listOf("a"), gateway.changesTurnedOff().map { it.appId })
+            gateway.answerAboutChanges(listOf("a"), allow = true)
+            assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess("a"))
+            assertEquals(emptyList<InstalledApp>(), gateway.changesTurnedOff())
+
+            // The new tables can be written too.
+            upgraded.store.transaction { it.setTiles(tiles.reversed()) }
+            assertEquals(tiles.reversed(), upgraded.store.read { it.tiles() })
         }
         platform.context.deleteDatabase(name)
     }
 
     @Test
-    fun everythingFromVersionTwoIsKeptAndPutOnTheBoard() = runBlocking<Unit> {
-        val name = "upgrade-test.db"
-        platform.context.deleteDatabase(name)
-        val app = InstalledApp("a", "package.a", "a", "1", 1, "r1", "s", "{}", 0)
-        val item = record("a", "1").copy(data = arguments("note" to "Kept", "value" to 5), version = 3)
-        val receipt = receipt("a", "a1").copy(actor = Actor.ASSISTANT, tool = UsedTool("Add", ToolProvider.APP))
-        val access = AssistantAccess(read = true, change = false)
-        TestPlatform(name).use { current ->
-            current.store.transaction {
-                it.putApp(app)
-                it.putApp(app.copy(appId = "b", packageId = "package.b", name = "b"))
-                it.putRecord(item)
-                it.addReceipt(receipt)
-                it.setAccess("a", access)
-            }
+    fun requestsAreFoundCountedAndMarkedWhenAPartIsForgotten() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val parts = listOf(receipt("a", "a1"), receipt("b", "b1"))
+            .map { it.copy(actor = Actor.ASSISTANT, requestId = "request-1", savedAt = 5) }
+        store.transaction { tx ->
+            for (part in parts) tx.addReceipt(part)
+            tx.addReceipt(receipt("a", "touch"))
         }
-        // Turns the file back into what version 2 made: the same tables, but no board.
-        BundledSQLiteDriver().open(platform.context.getDatabasePath(name).path).use { file ->
-            file.execSQL("DROP TABLE tiles")
-            file.execSQL("UPDATE room_master_table SET identity_hash = '$VERSION_2'")
-            file.execSQL("PRAGMA user_version = 2")
+        assertEquals(parts, store.read { it.receiptsOf("request-1") })
+        assertEquals("b1", store.read { it.lastRequested() }?.changeId)
+        assertEquals(2, store.read { it.requestedSince(5) }.count)
+        assertEquals(0, store.read { it.requestedSince(6) }.count)
+        assertEquals("request-1", store.read { it.receiptSummaries("a", 5) }.last().requestId)
+
+        store.transaction { it.deleteOldestReceipt("a") }
+        assertEquals(listOf(parts[1].copy(incomplete = true)), store.read { it.receiptsOf("request-1") })
+        store.transaction { it.markUndone("b1", 9) }
+        assertNull(store.read { it.lastRequested() })
+        assertEquals("undone or not", 1, store.read { it.requestedSince(5) }.count)
+        // One without a request marks nothing.
+        store.transaction { it.deleteOldestReceipt("a") }
+        assertEquals(1, store.read { it.receiptsOf("request-1") }.size)
+    }
+
+    @Test
+    fun requestsAreCountedOnceHoweverManyPartsTheyHave() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        fun part(app: String, id: String, request: String) =
+            receipt(app, id).copy(actor = Actor.ASSISTANT, requestId = request, savedAt = 5)
+        val parts = listOf(part("a", "a1", "request-1"), part("b", "b1", "request-1"), part("a", "a2", "request-2"))
+        store.transaction { tx ->
+            for (one in parts) tx.addReceipt(one)
+            tx.addReceipt(receipt("a", "touch"))
         }
-        TestPlatform(name).use { upgraded ->
-            assertEquals(app, upgraded.store.read { it.app("a") })
-            assertEquals(item, upgraded.store.read { it.record("a", "1") })
-            assertEquals(receipt, upgraded.store.read { it.receipt("a1") })
-            assertEquals(access, upgraded.gateway.assistantAccess("a"))
-            assertEquals(AssistantAccess(), upgraded.gateway.assistantAccess("b"))
-            val board = upgraded.gateway.board()
-            assertEquals(listOf("a" to TileSize.WIDE, "b" to TileSize.SMALL), board.map { it.app.appId to it.size })
-            assertEquals(listOf(1, 0), board.map { it.savedItems })
-            // The new table can be written too.
-            upgraded.store.transaction { it.setTiles(listOf(Tile("b", TileSize.WIDE), Tile("a", TileSize.SMALL))) }
-            assertEquals(listOf("b", "a"), upgraded.gateway.board().map { it.app.appId })
+        assertEquals(parts.flatMap { it.changes }.map { it.kind }, store.read { it.requestedKindsSince(5) })
+        assertEquals(emptyList<ChangeKind>(), store.read { it.requestedKindsSince(6) })
+        store.transaction { tx -> for (id in listOf("a1", "b1")) tx.markUndone(id, 9, UndoneBy.ASSISTANT) }
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.ASSISTANT, 9) })
+        store.transaction { it.markUndone("a2", 9, UndoneBy.NOTICE) }
+        store.transaction { it.markUndone("touch", 9) }
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.ASSISTANT, 9) })
+        assertEquals(1, store.read { it.undoneSince(UndoneBy.NOTICE, 9) })
+        assertEquals(0, store.read { it.undoneSince(UndoneBy.ASSISTANT, 10) })
+    }
+
+    @Test
+    fun onlyTheContentsOfAReceiptAreReplaced() = runBlocking<Unit> {
+        putApp("a")
+        putApp("b")
+        val item = record("a", "1")
+        fun added(version: Long) =
+            listOf(RecordChange(ChangeKind.CREATE, "1", item.type, "Note", after = Snapshot(version, 0, item.data)))
+        val first = receipt("a", "a1").copy(changes = added(1))
+        val second = receipt("a", "a2").copy(changes = added(1), undoneAt = 1)
+        store.transaction { tx ->
+            for (receipt in listOf(first, second, receipt("b", "b1"))) tx.addReceipt(receipt)
+            tx.putChanges(first.copy(changes = added(1_000_000)))
         }
-        platform.context.deleteDatabase(name)
+        val replaced = first.copy(changes = added(1_000_000))
+        assertEquals(listOf(replaced), store.read { it.receiptsNotUndone("a") })
+        assertEquals(second, store.read { it.receipt("a2") })
+        assertEquals(
+            replaced.sizeBytes.toLong() + second.sizeBytes, store.read { it.receiptUsage("a") }.bytes,
+        )
     }
 
     @Test
@@ -266,10 +350,11 @@ class RoomStoreTest {
         Receipt(changeId, appId, appId, Actor.TOUCH, null, emptyList(), savedAt = 0)
 
     private companion object {
-        /** The identity hash in schemas/dev.miniapp.platform.data.PlatformDatabase/1.json. */
+        /** The identity hashes in schemas/dev.miniapp.platform.data.PlatformDatabase. */
         const val VERSION_1 = "85681206bab3f9a14e72573aaa20ded3"
 
         /** The same for 2.json. */
         const val VERSION_2 = "b7a69a1eaa31a6ca9cfa46b0435bdb37"
+        const val VERSION_3 = "db7f7ac54d50d6946d2ad441d51fa9e1"
     }
 }

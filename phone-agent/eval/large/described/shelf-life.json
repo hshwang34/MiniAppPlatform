@@ -1,0 +1,512 @@
+{
+  "types": {
+    "book": {
+      "find": {
+        "does": "Looks up books in your collection, with their author, reading status, stars, shelf and finish date.",
+        "when": "For when you wonder whether you own or have read something, what you thought of it, or where it stands.",
+        "not_for": "Not for library loans and due dates, or for the bookmarked page of a book.",
+        "tags": [
+          "my books",
+          "do I own",
+          "have I read",
+          "look up",
+          "search",
+          "reading list",
+          "finished books",
+          "unread",
+          "my rating",
+          "which shelf",
+          "author"
+        ]
+      },
+      "add": {
+        "does": "Saves a new book with its author, pages, shelf and whether you want to read it.",
+        "when": "For when you have bought or been given a book, heard of one you want to read, or started keeping track of one.",
+        "not_for": "Not for borrowing from a library, or for logging time spent reading.",
+        "tags": [
+          "new book",
+          "bought a book",
+          "add",
+          "got a book",
+          "want to read",
+          "reading list",
+          "author",
+          "save title",
+          "gift"
+        ]
+      },
+      "change": {
+        "does": "Updates a saved book, such as its reading status, star rating, shelf or finish date.",
+        "when": "For when you have started or finished a book, want to rate it, moved it elsewhere, or saved a detail wrong.",
+        "not_for": "Not for stopping a book for good with a reason, or for saving your page.",
+        "tags": [
+          "finished it",
+          "started reading",
+          "rate book",
+          "give stars",
+          "mark as read",
+          "move shelf",
+          "update",
+          "fix",
+          "correct author"
+        ]
+      },
+      "delete": {
+        "does": "Removes a book from your collection altogether.",
+        "when": "For when a book was saved by mistake or twice, or you no longer want it in your records.",
+        "not_for": "Not for giving up on a book, returning a library book or deleting a reading session.",
+        "tags": [
+          "delete book",
+          "remove book",
+          "erase",
+          "added by mistake",
+          "duplicate entry",
+          "got rid of",
+          "gave it away",
+          "sold it",
+          "clear out"
+        ]
+      }
+    },
+    "reading": {
+      "find": {
+        "does": "Shows your past reading sessions, with the day, book, minutes, pages and place.",
+        "when": "For when you wonder how much or how often you have been reading lately, or when and where you last read.",
+        "not_for": "Not for the page your bookmark is on, or when you will finish.",
+        "tags": [
+          "reading history",
+          "how much read",
+          "reading time",
+          "pages read",
+          "minutes read",
+          "last read",
+          "reading habit",
+          "how often",
+          "sessions"
+        ]
+      },
+      "add": {
+        "does": "Logs a sitting of reading with the book, time spent, pages covered and where you were.",
+        "when": "For when you have just been reading for a while and want it counted towards your progress.",
+        "not_for": "Not for saving only the page you stopped on, or for adding a new book.",
+        "tags": [
+          "I read",
+          "just read",
+          "log reading",
+          "read a while",
+          "pages today",
+          "minutes reading",
+          "before bed",
+          "on the train",
+          "chapter done"
+        ]
+      },
+      "change": {
+        "does": "Corrects a logged reading session, such as its minutes, pages, day or place.",
+        "when": "For when a reading entry has the wrong time, page count, book or day.",
+        "not_for": "Not for changing a book's status or rating, or moving your bookmark.",
+        "tags": [
+          "fix session",
+          "wrong minutes",
+          "wrong pages",
+          "correct entry",
+          "edit reading",
+          "wrong day",
+          "update log",
+          "amend",
+          "mistake"
+        ]
+      },
+      "delete": {
+        "does": "Removes a logged reading session.",
+        "when": "For when a reading entry was logged twice, by mistake, or never really happened.",
+        "not_for": "Not for removing the book itself from your collection.",
+        "tags": [
+          "delete session",
+          "remove entry",
+          "undo reading",
+          "logged twice",
+          "wrong log",
+          "erase session",
+          "did not read",
+          "scrap entry"
+        ]
+      }
+    },
+    "library_book": {
+      "find": {
+        "does": "Looks up books borrowed from a library, with due date, renewals and whether they went back.",
+        "when": "For when you wonder what you have on loan, which library it came from, or when a particular one is due.",
+        "not_for": "Not for listing only what must go back within the next days, or books you own.",
+        "tags": [
+          "borrowed books",
+          "on loan",
+          "due date",
+          "which library",
+          "loans",
+          "what I borrowed",
+          "already returned",
+          "renewals",
+          "checked out"
+        ]
+      },
+      "add": {
+        "does": "Saves a book borrowed from a library with the date it must go back.",
+        "when": "For when you have just checked out or picked up a book from a library.",
+        "not_for": "Not for books you bought, or for extending a loan you already have.",
+        "tags": [
+          "borrowed",
+          "checked out",
+          "from the library",
+          "new loan",
+          "due date",
+          "took out",
+          "picked up hold",
+          "library visit"
+        ]
+      },
+      "change": {
+        "does": "Corrects the saved details of a library loan, such as title, library or due date.",
+        "when": "For when a loan was saved with the wrong date, place, title or renewal count.",
+        "not_for": "Not for renewing by some weeks, or for marking the book brought back.",
+        "tags": [
+          "fix loan",
+          "wrong due date",
+          "correct date",
+          "edit borrowed",
+          "wrong library",
+          "update loan",
+          "amend",
+          "mistake"
+        ]
+      },
+      "delete": {
+        "does": "Removes a library loan record.",
+        "when": "For when a borrowed book was entered by mistake or twice, or you want its record gone.",
+        "not_for": "Not for bringing a book back, which only marks it returned.",
+        "tags": [
+          "delete loan",
+          "remove record",
+          "entered by mistake",
+          "duplicate loan",
+          "erase",
+          "clear loan",
+          "never borrowed",
+          "wrong entry"
+        ]
+      }
+    },
+    "found_inside": {
+      "find": {
+        "does": "Looks up things you found between the pages of books, such as slips, tickets or pressed flowers.",
+        "when": "For when you wonder what turned up inside a book, in which one, or whether you kept it.",
+        "not_for": "Not for bookmarks you set or notes about characters.",
+        "tags": [
+          "found in book",
+          "between pages",
+          "old receipt",
+          "pressed flower",
+          "old note",
+          "what fell out",
+          "tucked inside",
+          "secondhand finds",
+          "did I keep"
+        ]
+      },
+      "add": {
+        "does": "Saves something you found between the pages of a book, the page, and whether you kept it.",
+        "when": "For when something falls out of a book or you discover an item tucked inside, especially in a secondhand copy.",
+        "not_for": "Not for saving your bookmark page or a line from the story.",
+        "tags": [
+          "found something",
+          "fell out",
+          "tucked inside",
+          "between pages",
+          "old photo",
+          "receipt",
+          "pressed flower",
+          "ticket stub",
+          "postcard",
+          "note inside"
+        ]
+      },
+      "delete": {
+        "does": "Removes the record of something found between the pages of a book.",
+        "when": "For when a find was recorded by mistake or twice, or you no longer want to remember it.",
+        "not_for": "Not for removing the book itself.",
+        "tags": [
+          "delete find",
+          "remove find",
+          "erase item",
+          "recorded by mistake",
+          "duplicate find",
+          "forget item",
+          "threw it away",
+          "wrong entry"
+        ]
+      }
+    }
+  },
+  "tools": {
+    "set_bookmark": {
+      "does": "Saves the page you are on in a book.",
+      "when": "For when you are putting a book down and want to remember the page you stopped at.",
+      "not_for": "Not for logging how long you read, or for quitting a book for good.",
+      "tags": [
+        "bookmark",
+        "I'm on page",
+        "stopped at",
+        "remember my page",
+        "save page",
+        "mark my place",
+        "got up to",
+        "putting it down"
+      ]
+    },
+    "where_was_i": {
+      "does": "Tells the page of your bookmark in a book.",
+      "when": "For when you pick a book up again and cannot remember which page you had reached.",
+      "not_for": "Not for saving a new page, or for a recap of the plot.",
+      "tags": [
+        "where was I",
+        "which page",
+        "find my page",
+        "lost my place",
+        "how far",
+        "bookmark",
+        "picking it up",
+        "got to"
+      ]
+    },
+    "story_so_far": {
+      "does": "Saves a short recap of the plot so far for your later self.",
+      "when": "For when you are pausing a book and fear you will forget what has happened by the time you return.",
+      "not_for": "Not for noting single characters or saving your page number.",
+      "tags": [
+        "recap",
+        "summary",
+        "what happened",
+        "plot so far",
+        "remind future me",
+        "before I forget",
+        "note the plot",
+        "story notes",
+        "catch me up"
+      ]
+    },
+    "done_by": {
+      "does": "Estimates the day you will finish a book at your usual reading pace.",
+      "when": "For when you wonder how long the rest of a book will take or whether you will finish it in time.",
+      "not_for": "Not for library due dates or looking back at past reading.",
+      "tags": [
+        "when finish",
+        "how long left",
+        "finish date",
+        "at my pace",
+        "reading speed",
+        "estimate",
+        "will I finish",
+        "days left",
+        "time to finish"
+      ]
+    },
+    "pick_next": {
+      "does": "Picks one of your unread books that fits a mood and a length limit.",
+      "when": "For when you have finished something, cannot decide what to read next, or want something short or a certain feel.",
+      "not_for": "Not for a mystery pick described without its title, or for searching your collection.",
+      "tags": [
+        "what to read",
+        "next book",
+        "recommend",
+        "choose for me",
+        "in the mood",
+        "something short",
+        "pick one",
+        "unread pile",
+        "suggestion"
+      ]
+    },
+    "who_is_who": {
+      "does": "Lists the characters you noted for a book and how they are connected.",
+      "when": "For when you have lost track of who someone in a story is or how people are related.",
+      "not_for": "Not for noting a new character, or for a recap of the plot.",
+      "tags": [
+        "who is",
+        "characters",
+        "cast of characters",
+        "how related",
+        "family tree",
+        "forgot who",
+        "names mixed up",
+        "relationships"
+      ]
+    },
+    "add_character": {
+      "does": "Saves a character from a book and who they are.",
+      "when": "For when a new person appears in a story and you want to remember their name and connection to others.",
+      "not_for": "Not for looking characters up, or for a recap of events.",
+      "tags": [
+        "new character",
+        "note a name",
+        "who they are",
+        "add person",
+        "remember character",
+        "is married to",
+        "brother of",
+        "villain",
+        "introduced"
+      ]
+    },
+    "give_up": {
+      "does": "Stops a book for good and saves the page and the reason.",
+      "when": "For when you decide not to finish a book because it bores, annoys or upsets you.",
+      "not_for": "Not for pausing with a bookmark, or deleting a book from your collection.",
+      "tags": [
+        "give up",
+        "quit book",
+        "did not finish",
+        "abandon",
+        "can't go on",
+        "stop reading it",
+        "boring",
+        "not for me",
+        "dropping it"
+      ]
+    },
+    "return_library": {
+      "does": "Marks a library book as brought back.",
+      "when": "For when you have handed a borrowed book in at the desk or dropped it in the return box.",
+      "not_for": "Not for extending a loan, or for finishing reading a book.",
+      "tags": [
+        "returned it",
+        "brought back",
+        "took it back",
+        "dropped off",
+        "handed in",
+        "return box",
+        "gave back",
+        "loan over"
+      ]
+    },
+    "renew": {
+      "does": "Extends the loan of a library book by some weeks.",
+      "when": "For when you need more time with a borrowed book or have just renewed it at the library.",
+      "not_for": "Not for marking it returned, or correcting a wrongly saved due date.",
+      "tags": [
+        "renew",
+        "extend loan",
+        "more weeks",
+        "keep longer",
+        "push due date",
+        "need more time",
+        "renewed it",
+        "postpone return"
+      ]
+    },
+    "due_soon": {
+      "does": "Lists the library books that have to go back within the next days.",
+      "when": "For when you are heading to the library or want to avoid late fees.",
+      "not_for": "Not for one book's loan details, or for guessing when you finish reading.",
+      "tags": [
+        "due soon",
+        "what's due",
+        "deadline",
+        "late fees",
+        "overdue",
+        "back this week",
+        "expiring loans",
+        "library run"
+      ]
+    },
+    "top_authors": {
+      "does": "Shows which authors appear most among your books.",
+      "when": "For when you are curious whose work you read or own the most, or about your favourite writers.",
+      "not_for": "Not for searching one author's books, or films and podcasts.",
+      "tags": [
+        "top authors",
+        "most read",
+        "favourite writers",
+        "author stats",
+        "who I read",
+        "ranking",
+        "reading statistics",
+        "most books by"
+      ]
+    },
+    "first_line": {
+      "does": "Saves a book's opening sentence and whether it pulled you in.",
+      "when": "For when you have just read the first line of a book and want to keep it with your verdict.",
+      "not_for": "Not for later quotes, star ratings or plot recaps.",
+      "tags": [
+        "first line",
+        "opening sentence",
+        "how it starts",
+        "hooked me",
+        "didn't grab me",
+        "great opener",
+        "beginning",
+        "first impression"
+      ]
+    },
+    "shelf_length": {
+      "does": "Estimates how many centimetres of shelf your books take up, based on their page counts.",
+      "when": "For when you are buying or planning a bookcase, moving, or curious how much room your books need.",
+      "not_for": "Not for listing which books are on a shelf.",
+      "tags": [
+        "shelf space",
+        "how wide",
+        "centimetres",
+        "bookcase",
+        "will they fit",
+        "moving house",
+        "how much room",
+        "shelf length"
+      ]
+    },
+    "blind_date": {
+      "does": "Describes one of your unread books in three words without revealing the title.",
+      "when": "For when you want a surprise choice and prefer not to judge a book by its cover or name.",
+      "not_for": "Not for choosing by mood and page limit with the title shown.",
+      "tags": [
+        "blind date",
+        "surprise me",
+        "mystery book",
+        "three words",
+        "hidden title",
+        "secret pick",
+        "don't tell title",
+        "lucky dip"
+      ]
+    },
+    "spoiler_lock": {
+      "does": "Hides your notes about a book until you have read past a chosen page.",
+      "when": "For when your notes give away what happens later, or you are rereading or lending and want surprises kept.",
+      "not_for": "Not for saving your bookmark or writing a recap.",
+      "tags": [
+        "spoiler",
+        "hide notes",
+        "lock notes",
+        "until page",
+        "no spoilers",
+        "keep secret",
+        "reveal later",
+        "protect ending"
+      ]
+    },
+    "cried_at": {
+      "does": "Saves the page where a book made you cry, and why.",
+      "when": "For when a passage has just moved you to tears or hit you hard.",
+      "not_for": "Not for rating the whole book, or for films that made you cry.",
+      "tags": [
+        "cried",
+        "tears",
+        "made me sob",
+        "sad part",
+        "emotional moment",
+        "broke my heart",
+        "this page",
+        "teared up"
+      ]
+    }
+  }
+}

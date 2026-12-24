@@ -1,0 +1,504 @@
+{
+ "types": {
+  "tank": {
+   "find": {
+    "does": "Shows your aquariums with their size, water type and where they stand.",
+    "when": "For when you want to know which tanks you have, how big one is or what water it holds.",
+    "not_for": "Not for listing the fish inside, or checking water test readings.",
+    "tags": [
+     "my tanks",
+     "how big",
+     "litres",
+     "fresh or salt",
+     "which aquarium",
+     "where stands",
+     "tank size",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Adds a new aquarium with its name, litres, water type and location.",
+    "when": "For when you have set up, bought or been given another aquarium.",
+    "not_for": "Not for adding fish to a tank you already have.",
+    "tags": [
+     "new tank",
+     "new aquarium",
+     "set up",
+     "got a tank",
+     "saltwater",
+     "freshwater",
+     "brackish",
+     "register",
+     "fish bowl"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved tank's name, size, water type or where it stands.",
+    "when": "For when you have moved or renamed an aquarium, or one of its details is wrong.",
+    "not_for": "Not for changing some of the water, or moving fish between tanks.",
+    "tags": [
+     "moved tank",
+     "rename",
+     "wrong litres",
+     "correct size",
+     "new spot",
+     "edit tank",
+     "switched to salt",
+     "update"
+    ]
+   },
+   "delete": {
+    "does": "Removes an aquarium from your list.",
+    "when": "For when a tank has been sold, broken, given away or taken down for good.",
+    "not_for": "Not for removing fish that died or moving them elsewhere.",
+    "tags": [
+     "delete tank",
+     "remove aquarium",
+     "sold tank",
+     "cracked",
+     "took down",
+     "got rid of",
+     "by mistake",
+     "gave away"
+    ]
+   }
+  },
+  "fish": {
+   "find": {
+    "does": "Shows which fish you keep, how many, in which tank and their nicknames.",
+    "when": "For when you wonder what lives in a tank, how many there are or where one is.",
+    "not_for": "Not for checking whether species can live together, or finding the bully.",
+    "tags": [
+     "my fish",
+     "how many",
+     "which tank",
+     "what species",
+     "nickname",
+     "who lives",
+     "stock list",
+     "inhabitants",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves new fish with their species, number, tank and nickname.",
+    "when": "For when you have just bought, been given or bred fish, or spotted babies.",
+    "not_for": "Not for moving fish between tanks, or asking whether more would fit.",
+    "tags": [
+     "new fish",
+     "bought fish",
+     "got some",
+     "added",
+     "babies",
+     "fry",
+     "stocked",
+     "named him",
+     "from shop"
+    ]
+   },
+   "change": {
+    "does": "Updates saved fish, such as their number, species, nickname or tank record.",
+    "when": "For when the count or a detail is wrong, or you have named a fish.",
+    "not_for": "Not for recording a death or physically moving fish to another tank.",
+    "tags": [
+     "fix count",
+     "rename fish",
+     "give nickname",
+     "wrong species",
+     "correct",
+     "update number",
+     "edit fish",
+     "recount"
+    ]
+   },
+   "delete": {
+    "does": "Removes fish from your list.",
+    "when": "For when fish were given away, sold, returned to the shop or entered by mistake.",
+    "not_for": "Not for fish that have died, or fish moved to another tank.",
+    "tags": [
+     "delete fish",
+     "remove",
+     "rehomed",
+     "gave away",
+     "sold fish",
+     "returned to shop",
+     "by mistake",
+     "duplicate"
+    ]
+   }
+  },
+  "feeding": {
+   "find": {
+    "does": "Shows past feedings with the day, food, tank and number of pinches.",
+    "when": "For when you wonder whether the fish have been fed, when, or with what.",
+    "not_for": "Not for saving a feeding you have just done.",
+    "tags": [
+     "did I feed",
+     "last fed",
+     "fed today",
+     "what food",
+     "how many pinches",
+     "feeding history",
+     "hungry",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves that you fed a tank, with the food and number of pinches.",
+    "when": "For when you have just given the fish flakes, pellets, frozen food or another meal.",
+    "not_for": "Not for medicine drops, or checking when they were last fed.",
+    "tags": [
+     "fed the fish",
+     "gave flakes",
+     "pellets",
+     "bloodworms",
+     "pinch",
+     "dinner",
+     "fish food",
+     "log feeding"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved feeding, such as the food, tank, pinches or day.",
+    "when": "For when a feeding was recorded with a wrong detail.",
+    "not_for": "Not for recording another meal.",
+    "tags": [
+     "fix feeding",
+     "wrong food",
+     "correct pinches",
+     "wrong tank",
+     "edit meal",
+     "update",
+     "wrong day",
+     "amend"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved feeding.",
+    "when": "For when a feeding was logged by mistake, twice, or never actually happened.",
+    "not_for": "Not for correcting what was fed at a real feeding.",
+    "tags": [
+     "delete feeding",
+     "remove meal",
+     "logged twice",
+     "by mistake",
+     "erase",
+     "duplicate",
+     "did not feed",
+     "wrong entry"
+    ]
+   }
+  },
+  "water_test": {
+   "find": {
+    "does": "Shows past water test readings for a tank, such as pH, nitrite, nitrate and hardness.",
+    "when": "For when you want to see the latest numbers or how water quality has been changing.",
+    "not_for": "Not for judging whether the readings suit the fish, or saving new ones.",
+    "tags": [
+     "last test",
+     "readings",
+     "nitrate level",
+     "nitrite",
+     "pH history",
+     "hardness",
+     "water numbers",
+     "results",
+     "trend"
+    ]
+   },
+   "add": {
+    "does": "Saves a new water test with pH, nitrite, nitrate and hardness.",
+    "when": "For when you have just tested a tank with strips or drops and have the readings.",
+    "not_for": "Not for recording a water change, or asking if the water is safe.",
+    "tags": [
+     "tested water",
+     "test strips",
+     "pH is",
+     "nitrite",
+     "nitrate",
+     "hardness",
+     "new readings",
+     "log test"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved water test reading, tank or date.",
+    "when": "For when a result was typed wrongly or noted against the wrong tank.",
+    "not_for": "Not for recording a fresh test.",
+    "tags": [
+     "fix reading",
+     "wrong pH",
+     "correct nitrate",
+     "edit test",
+     "wrong tank",
+     "typo",
+     "update result",
+     "misread"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved water test.",
+    "when": "For when a test was faulty, entered twice or recorded by mistake.",
+    "not_for": "Not for correcting a single reading in a good test.",
+    "tags": [
+     "delete test",
+     "remove reading",
+     "bad strip",
+     "duplicate",
+     "by mistake",
+     "erase result",
+     "expired kit",
+     "wrong entry"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "water_change": {
+   "does": "Records that you replaced a percentage of a tank's water.",
+   "when": "For when you have just swapped some old aquarium water for fresh.",
+   "not_for": "Not for asking when the next change is due, or testing the water.",
+   "tags": [
+    "water change",
+    "changed water",
+    "topped up fresh",
+    "siphoned",
+    "gravel vac",
+    "percent",
+    "partial change",
+    "did the water"
+   ]
+  },
+  "next_change": {
+   "does": "Says which tank needs fresh water next, and when.",
+   "when": "For when you are planning tank chores and wonder whether a water change is due.",
+   "not_for": "Not for saving a water change you have done.",
+   "tags": [
+    "when change water",
+    "next water change",
+    "due",
+    "overdue",
+    "which tank next",
+    "schedule",
+    "water chore",
+    "fresh water"
+   ]
+  },
+  "water_okay": {
+   "does": "Compares a tank's newest water test with what its fish need.",
+   "when": "For when you wonder whether the water is safe or why the fish may be unhappy.",
+   "not_for": "Not for saving new readings or listing old results.",
+   "tags": [
+    "water okay",
+    "is it safe",
+    "water quality",
+    "readings fine",
+    "too high",
+    "healthy water",
+    "suitable",
+    "worried",
+    "check levels"
+   ]
+  },
+  "will_fit": {
+   "does": "Works out whether a tank is big enough for some more fish.",
+   "when": "For when you are thinking of buying more fish and wonder whether there is room.",
+   "not_for": "Not for whether two species are friendly, or saving fish already bought.",
+   "tags": [
+    "room for more",
+    "will they fit",
+    "big enough",
+    "overstocked",
+    "stocking",
+    "more fish",
+    "too crowded",
+    "capacity"
+   ]
+  },
+  "get_along": {
+   "does": "Says whether two fish species can live in the same tank.",
+   "when": "For when you consider mixing species and wonder about fighting or being eaten.",
+   "not_for": "Not for checking tank space, or recording a chase you saw.",
+   "tags": [
+    "get along",
+    "live together",
+    "compatible",
+    "share a tank",
+    "will they fight",
+    "eat each other",
+    "mix species",
+    "safe together"
+   ]
+  },
+  "clean_filter": {
+   "does": "Records that a tank's filter was rinsed.",
+   "when": "For when you have just cleaned the filter or its sponge.",
+   "not_for": "Not for changing the water, or scrubbing algae off the glass.",
+   "tags": [
+    "cleaned filter",
+    "rinsed filter",
+    "washed sponge",
+    "filter maintenance",
+    "clogged",
+    "filter done",
+    "media",
+    "pump clean"
+   ]
+  },
+  "fish_died": {
+   "does": "Takes a dead fish off the list and notes the likely cause.",
+   "when": "For when you have found a fish dead.",
+   "not_for": "Not for a sick fish still alive, or one given away.",
+   "tags": [
+    "fish died",
+    "dead fish",
+    "floating",
+    "belly up",
+    "lost one",
+    "passed away",
+    "found dead",
+    "cause of death"
+   ]
+  },
+  "move_fish": {
+   "does": "Moves fish from where they are to another tank.",
+   "when": "For when you have netted fish and put them into a different aquarium, or want them recorded there.",
+   "not_for": "Not for a sick fish with a symptom to note, or newly bought fish.",
+   "tags": [
+    "move fish",
+    "moved to",
+    "transfer",
+    "netted",
+    "other tank",
+    "relocated",
+    "separate them",
+    "put into",
+    "switch tanks"
+   ]
+  },
+  "hospital": {
+   "does": "Puts a sick fish in the hospital tank and notes its symptom.",
+   "when": "For when a fish looks ill, hurt or strange and needs keeping apart.",
+   "not_for": "Not for working out medicine drops, or a fish that has died.",
+   "tags": [
+    "sick fish",
+    "ill",
+    "white spots",
+    "fin rot",
+    "quarantine",
+    "hospital tank",
+    "not eating",
+    "isolate",
+    "symptom",
+    "bloated"
+   ]
+  },
+  "medicine_dose": {
+   "does": "Works out how many drops of medicine a tank needs for its size.",
+   "when": "For when you are about to treat the water and need the right amount.",
+   "not_for": "Not for moving a sick fish out, or feeding.",
+   "tags": [
+    "medicine dose",
+    "how many drops",
+    "dosage",
+    "treat tank",
+    "medication",
+    "per litre",
+    "calculate",
+    "remedy"
+   ]
+  },
+  "light_hours": {
+   "does": "Sets how many hours a day a tank's lamp is on.",
+   "when": "For when you have changed the light timer or want to note the lighting time.",
+   "not_for": "Not for noting algae, or other tank details.",
+   "tags": [
+    "light hours",
+    "lamp",
+    "lights on",
+    "timer",
+    "per day",
+    "lighting",
+    "less light",
+    "longer light",
+    "daylight"
+   ]
+  },
+  "algae_war": {
+   "does": "Saves how green the glass is and what you tried against algae.",
+   "when": "For when you notice algae growing or have just fought it.",
+   "not_for": "Not for rinsing the filter, or counting snails.",
+   "tags": [
+    "algae",
+    "green glass",
+    "scrubbed glass",
+    "green water",
+    "slime",
+    "tried against",
+    "getting greener",
+    "algae battle"
+   ]
+  },
+  "snail_census": {
+   "does": "Saves how many snails you counted in a tank.",
+   "when": "For when you have just looked over an aquarium and counted the snails.",
+   "not_for": "Not for predicting future numbers, or adding fish.",
+   "tags": [
+    "counted snails",
+    "snail count",
+    "snails on glass",
+    "how many now",
+    "pest snails",
+    "census",
+    "more snails",
+    "hitchhikers"
+   ]
+  },
+  "snail_forecast": {
+   "does": "Guesses how many snails there will be in some weeks.",
+   "when": "For when you wonder how fast the snails are multiplying and how bad it will get.",
+   "not_for": "Not for saving a count you have just made.",
+   "tags": [
+    "snail forecast",
+    "how many later",
+    "multiplying",
+    "snail boom",
+    "prediction",
+    "taking over",
+    "in weeks",
+    "population growth"
+   ]
+  },
+  "fish_drama": {
+   "does": "Saves which fish chased or nipped which other fish.",
+   "when": "For when you have just seen fish chasing, nipping or fighting.",
+   "not_for": "Not for asking who the worst offender is, or species compatibility.",
+   "tags": [
+    "chased",
+    "nipped",
+    "fighting",
+    "picking on",
+    "attacked",
+    "bitten fins",
+    "saw a fight",
+    "squabble",
+    "being mean"
+   ]
+  },
+  "tank_bully": {
+   "does": "Names the fish that chases the others most often.",
+   "when": "For when you wonder who keeps causing trouble in a tank.",
+   "not_for": "Not for saving a chase you have just seen.",
+   "tags": [
+    "who is bully",
+    "worst bully",
+    "troublemaker",
+    "most aggressive",
+    "keeps chasing",
+    "who started it",
+    "terrorising",
+    "culprit"
+   ]
+  }
+ }
+}

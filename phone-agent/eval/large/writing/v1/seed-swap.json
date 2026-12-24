@@ -1,0 +1,399 @@
+{
+"about": {"plain": "Your box of seed packets, what you sow and what sprouts, and the people you trade seeds with.", "when": "Use it when you buy or collect seeds, sow a tray, check what sprouted, swap with someone, or clear out old packets."},
+"types": {
+"packet": {
+"holds": "One seed packet: its name, kind, number of seeds, best before year and who it came from.",
+"alsoCalled": ["packet", "seeds", "seed packet", "sachet", "tomato seeds", "flower seeds", "herb seeds"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my tomato seed packets"},
+{"form":"casual","text":"I can't remember whether I still have any basil seed"},
+{"form":"question","text":"how many seeds are left in the sunflower packet?"},
+{"form":"indirect","text":"what have I got tucked away that could make flowers for bees?"},
+{"form":"short","text":"any bean seeds?"},
+{"form":"direct","text":"search the seed box for herbs"},
+{"form":"casual","text":"I'm wondering who that packet of purple carrot came from"},
+{"form":"indirect","text":"before I go to the garden centre, what lettuce is already at home?"}
+],
+"add": [
+{"form":"direct","text":"add a packet of cherry tomato seeds, 30 seeds, best before 2028"},
+{"form":"casual","text":"I just bought some dill at the hardware shop"},
+{"form":"question","text":"can you put the marigold seeds from Aunt Rosa in the box?"},
+{"form":"indirect","text":"a free sachet of poppies came taped to my magazine"},
+{"form":"short","text":"new packet, chard"},
+{"form":"direct","text":"register pumpkin seeds, twelve of them, vegetable"},
+{"form":"casual","text":"the catalogue order arrived with the runner beans"},
+{"form":"indirect","text":"my colleague handed me a little bag of chilli pips, about twenty"}
+],
+"change": [
+{"form":"direct","text":"change the basil packet to 50 seeds"},
+{"form":"casual","text":"I counted the sunflowers again and there are only eight"},
+{"form":"question","text":"can you set the best before year on the dill to 2029?"},
+{"form":"indirect","text":"that marigold sachet was really from Jo, not Rosa"},
+{"form":"short","text":"chard: flower? vegetable"},
+{"form":"direct","text":"rename the tomato packet to Black Krim"},
+{"form":"casual","text":"I used up ten of the lettuce ones, adjust the count"},
+{"form":"indirect","text":"coriander got filed as a flower when it belongs with the herbs"}
+],
+"delete": [
+{"form":"direct","text":"delete the empty sunflower packet"},
+{"form":"casual","text":"I used the very last of the dill"},
+{"form":"question","text":"can you remove the marigolds from my seed box?"},
+{"form":"indirect","text":"the chard sachet got soaked and is now one mouldy lump, bin it"},
+{"form":"short","text":"poppy packet's gone"},
+{"form":"direct","text":"erase the duplicate entry for runner beans"},
+{"form":"casual","text":"mice chewed through the pumpkin bag and there's nothing in it"},
+{"form":"indirect","text":"take out that one chilli sachet, I lost it somewhere"}
+]}},
+"sowing": {
+"holds": "One sowing: which seed, on what day, how many and whether into a tray.",
+"alsoCalled": ["sowing", "tray", "batch sown", "seed tray", "pots sown", "planting of seed"],
+"asks": {
+"find": [
+{"form":"direct","text":"show when I sowed the chillies"},
+{"form":"casual","text":"I can't remember how many tomato seeds went in the tray"},
+{"form":"question","text":"what did I sow in March?"},
+{"form":"indirect","text":"the pots on the sill have no labels, what did I start last week?"},
+{"form":"short","text":"last tray sown?"},
+{"form":"direct","text":"list all my sowings this spring"},
+{"form":"casual","text":"I'm wondering whether the leeks went into a tray or straight out"},
+{"form":"indirect","text":"how long ago did the basil go into compost?"}
+],
+"add": [
+{"form":"direct","text":"log a sowing of 12 tomato seeds in a tray today"},
+{"form":"casual","text":"I just sowed the chillies on the windowsill"},
+{"form":"question","text":"can you note twenty lettuce seeds went in the ground yesterday?"},
+{"form":"indirect","text":"there are now six pumpkin pips in little pots"},
+{"form":"short","text":"sowed basil, 30"},
+{"form":"direct","text":"record a tray of marigolds started on Sunday"},
+{"form":"casual","text":"we pushed a row of beans straight into the soil this morning"},
+{"form":"indirect","text":"the propagator is full of forty leek seeds as of tonight"}
+],
+"change": [
+{"form":"direct","text":"change the tomato sowing to 18 seeds"},
+{"form":"casual","text":"the chillies were sown on Monday, not today"},
+{"form":"question","text":"can you mark the lettuce sowing as done in a tray?"},
+{"form":"indirect","text":"those pots hold squash, I called it pumpkin"},
+{"form":"short","text":"make it 25"},
+{"form":"direct","text":"correct the date on the basil tray to April 2nd"},
+{"form":"casual","text":"the beans went straight outside, so untick the tray bit"},
+{"form":"indirect","text":"I dropped more marigold seed in than I wrote, it was fifty"}
+],
+"delete": [
+{"form":"direct","text":"delete today's tomato sowing"},
+{"form":"casual","text":"I put the chilli tray in twice by mistake"},
+{"form":"question","text":"can you remove the lettuce sowing from yesterday?"},
+{"form":"indirect","text":"I never actually filled those pots with pumpkin, undo it"},
+{"form":"short","text":"scrap that tray"},
+{"form":"direct","text":"erase the basil tray record"},
+{"form":"casual","text":"that bean entry was only a plan, it hasn't happened"},
+{"form":"indirect","text":"the line about forty leeks in the propagator is wrong, take it away"}
+]}},
+"partner": {
+"holds": "One swap partner: their name, town and what they are looking for.",
+"alsoCalled": ["swap partner", "swapper", "trader", "seed friend", "contact", "gardener"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my swap partners in Bristol"},
+{"form":"casual","text":"I can't remember which town Marta lives in"},
+{"form":"question","text":"what is Jonas looking for?"},
+{"form":"indirect","text":"I have spare kale and wonder which of my contacts would want it"},
+{"form":"short","text":"Priya's wish?"},
+{"form":"direct","text":"list everyone I trade seeds with"},
+{"form":"casual","text":"I'm wondering who it was that wanted old bean varieties"},
+{"form":"indirect","text":"is there anybody near Leeds I could meet up with over seeds?"}
+],
+"add": [
+{"form":"direct","text":"add Marta from York as a swap partner"},
+{"form":"casual","text":"I met a lovely gardener called Jonas at the market who wants chillies"},
+{"form":"question","text":"can you save Priya in Bath to my seed contacts?"},
+{"form":"indirect","text":"the man two allotments over, Ken, is keen to trade from now on"},
+{"form":"short","text":"new swapper, Lou"},
+{"form":"direct","text":"register a trader named Sofia, Glasgow, after heirloom tomatoes"},
+{"form":"casual","text":"someone from the forum, Ben in Hull, got in touch about exchanging"},
+{"form":"indirect","text":"Aunt Rosa has joined the seed trading circle, she's after sweet peas"}
+],
+"change": [
+{"form":"direct","text":"change Marta's town to Sheffield"},
+{"form":"casual","text":"Jonas says he's after squash these days, not chillies"},
+{"form":"question","text":"can you update Priya's profile to say she moved to Wells?"},
+{"form":"indirect","text":"Ken has found his leeks so his wishes are now just onions"},
+{"form":"short","text":"Lou wants herbs"},
+{"form":"direct","text":"edit the contact name Sofia to Sofie"},
+{"form":"casual","text":"Ben has relocated down to Lincoln"},
+{"form":"indirect","text":"what Rosa hopes to get from me should read dahlias"}
+],
+"delete": [
+{"form":"direct","text":"delete Marta from my swap partners"},
+{"form":"casual","text":"Jonas has given up gardening altogether"},
+{"form":"question","text":"can you remove Priya from the contacts?"},
+{"form":"indirect","text":"Ken and I won't be trading any more, strike him off"},
+{"form":"short","text":"drop Lou"},
+{"form":"direct","text":"erase the duplicate trader entry for Sofia"},
+{"form":"casual","text":"Ben never replied again so I don't want him listed"},
+{"form":"indirect","text":"that person in Bath I added twice should only appear once, lose the second"}
+]}}
+},
+"tools": {
+"swapped": {
+"plain": "Saves which seeds you gave and got in a trade with someone.",
+"full": "Saves which seeds you gave and got in a trade with someone. Use when you have just exchanged seeds. Not for looking up trades you made before.",
+"asks": [
+{"form":"direct","text":"log a swap with Marta: gave basil, got chard"},
+{"form":"casual","text":"I just traded my spare beans for Jonas's chillies"},
+{"form":"question","text":"can you note that Priya took the dill and left me poppies?"},
+{"form":"indirect","text":"Ken walked off with my leeks and I came home with his onions"},
+{"form":"short","text":"swapped with Lou"},
+{"form":"direct","text":"record an exchange with Sofia from Saturday, two tomato varieties each way"},
+{"form":"casual","text":"an envelope from Ben arrived with squash, and mine with kale went to him"},
+{"form":"indirect","text":"at the fair Rosa got my marigolds in return for sweet peas"}
+]},
+"past_swaps": {
+"plain": "Lists what you have given to and got from somebody.",
+"full": "Lists what you have given to and got from somebody. Use when you wonder what you traded with a person before. Not for judging whether giving and getting are balanced.",
+"asks": [
+{"form":"direct","text":"show earlier swaps with Marta"},
+{"form":"casual","text":"I can't remember what Jonas sent me last year"},
+{"form":"question","text":"what have I given Priya so far?"},
+{"form":"indirect","text":"I don't want to offer Ken something he's already had from me"},
+{"form":"short","text":"history with Lou?"},
+{"form":"direct","text":"list all trades with Sofia"},
+{"form":"casual","text":"I'm wondering whether Ben ever got my pumpkin seeds"},
+{"form":"indirect","text":"Rosa is visiting, remind me what has passed between us"}
+]},
+"came_up": {
+"plain": "Saves how many of your sown seeds have sprouted.",
+"full": "Saves how many of your sown seeds have sprouted. Use when you count seedlings coming up. Not for working out the germination percentage.",
+"asks": [
+{"form":"direct","text":"log that 9 of 12 tomato seeds sprouted"},
+{"form":"casual","text":"I just counted seven chilli seedlings in the tray"},
+{"form":"question","text":"can you note that only three of the twenty parsley came up?"},
+{"form":"indirect","text":"little green loops everywhere, fifteen pumpkins out of sixteen"},
+{"form":"short","text":"basil: 22 up"},
+{"form":"direct","text":"record germination count for lettuce, 18 from 20"},
+{"form":"casual","text":"the beans have poked through, all ten of them"},
+{"form":"indirect","text":"half the marigold pots are still bare, I see six of twelve"}
+]},
+"rate": {
+"plain": "Shows what percentage of a seed usually sprouts for you.",
+"full": "Shows what percentage of a seed usually sprouts for you. Use when you wonder how well something germinates. Not for saving a fresh count of seedlings.",
+"asks": [
+{"form":"direct","text":"show the germination rate for my chillies"},
+{"form":"casual","text":"I'm wondering whether parsley ever comes up well for me"},
+{"form":"question","text":"what percentage of the tomato seeds usually sprout?"},
+{"form":"indirect","text":"should I sow extra leeks, given how they've done before?"},
+{"form":"short","text":"basil success rate?"},
+{"form":"direct","text":"calculate how reliable the bean seeds have been"},
+{"form":"casual","text":"I can't tell if the pumpkins were a good batch overall"},
+{"form":"indirect","text":"what are my chances with those marigolds actually taking?"}
+]},
+"old_seeds": {
+"plain": "Lists packets past their best before year or close to it.",
+"full": "Lists packets past their best before year or close to it. Use when you wonder what needs using up soon. Not for actually removing old packets.",
+"asks": [
+{"form":"direct","text":"list the seeds that are getting old"},
+{"form":"casual","text":"I'm wondering what in the box I should use this year or lose"},
+{"form":"question","text":"are any of my packets out of date?"},
+{"form":"indirect","text":"some of these sachets have been around forever, which ones are suspect?"},
+{"form":"short","text":"expiring soon?"},
+{"form":"direct","text":"show me packets past their best year"},
+{"form":"casual","text":"I can't remember how stale the parsnip seed is getting"},
+{"form":"indirect","text":"what should go into the ground first before it loses its spark?"}
+]},
+"paper_test": {
+"plain": "Starts a wet kitchen paper test to see whether old seeds still sprout.",
+"full": "Starts a wet kitchen paper test to see whether old seeds still sprout. Use when you doubt a packet is still alive. Not for noting that seeds are soaking before sowing.",
+"asks": [
+{"form":"direct","text":"start a paper towel test with 10 parsnip seeds"},
+{"form":"casual","text":"I just folded five old bean seeds into damp kitchen roll"},
+{"form":"question","text":"can you set up a check on whether the 2021 lettuce is still alive?"},
+{"form":"indirect","text":"I don't trust this ancient dill, ten are on a wet tissue now"},
+{"form":"short","text":"towel test, leeks"},
+{"form":"direct","text":"begin a viability trial for the old pumpkin seed, eight of them"},
+{"form":"casual","text":"there's a plate of moist paper with onion seed on the radiator shelf"},
+{"form":"indirect","text":"before wasting compost I want proof those carrot seeds can still wake up"}
+]},
+"offer_list": {
+"plain": "Writes a list of the seeds you can give away, without sending it.",
+"full": "Writes a list of the seeds you can give away, without sending it. Use when you want to show someone what you have to spare. Not for marking seeds in a packet as reserved for swapping.",
+"asks": [
+{"form":"direct","text":"write my offer list for Marta"},
+{"form":"casual","text":"Jonas asked what I've got going spare"},
+{"form":"question","text":"can you make a list of seeds I could give away?"},
+{"form":"indirect","text":"the swap meet is Sunday and I want something to show people what's up for grabs"},
+{"form":"short","text":"my giveaway list"},
+{"form":"direct","text":"draft what I offer for the allotment noticeboard"},
+{"form":"casual","text":"Priya messaged wanting to know my surplus before she picks"},
+{"form":"indirect","text":"I'd like Ken to see the menu of what he could have from me"}
+]},
+"set_aside": {
+"plain": "Marks how many seeds in a packet are reserved for swapping.",
+"full": "Marks how many seeds in a packet are reserved for swapping. Use when you keep part of a packet back to trade. Not for recording a trade that has happened.",
+"asks": [
+{"form":"direct","text":"set aside 10 tomato seeds for swapping"},
+{"form":"casual","text":"I've got way too much basil, fifty of those can go to others"},
+{"form":"question","text":"can you mark twenty of the chard as spare?"},
+{"form":"indirect","text":"I only need a few pumpkins myself, earmark the other eight for trading"},
+{"form":"short","text":"reserve 15 beans"},
+{"form":"direct","text":"flag 30 seeds from the dill packet as swap stock"},
+{"form":"casual","text":"half the marigolds are going in the trading pile, that's forty"},
+{"form":"indirect","text":"keep a dozen chillies back to give to people later"}
+]},
+"looking_for": {
+"plain": "Saves a seed you want, and why.",
+"full": "Saves a seed you want, and why. Use when you are on the hunt for a variety. Not for finding which partner can supply it.",
+"asks": [
+{"form":"direct","text":"add purple sprouting broccoli to my wanted seeds"},
+{"form":"casual","text":"I tasted an amazing yellow tomato and now I need to grow it"},
+{"form":"question","text":"can you note that I'm after black hollyhock for the front wall?"},
+{"form":"indirect","text":"grandpa grew a striped bean and I'd love to get my hands on it"},
+{"form":"short","text":"want: Thai basil"},
+{"form":"direct","text":"put lemon cucumber on my wish list because the kids like it"},
+{"form":"casual","text":"I've been hunting for white aubergine everywhere"},
+{"form":"indirect","text":"if anyone ever turns up with blue poppy seed, I'm interested"}
+]},
+"who_has": {
+"plain": "Matches the seeds you want with what your swap partners offer.",
+"full": "Matches the seeds you want with what your swap partners offer. Use when you wonder who could get you a wished-for seed. Not for adding something to your wish list.",
+"asks": [
+{"form":"direct","text":"show who has the seeds I want"},
+{"form":"casual","text":"I'm wondering if anybody in my circle can help with my wish list"},
+{"form":"question","text":"does any partner offer something I'm after?"},
+{"form":"indirect","text":"who should I write to for the things I've been hunting?"},
+{"form":"short","text":"any matches?"},
+{"form":"direct","text":"compare my wanted list with what others are giving away"},
+{"form":"casual","text":"I can't think who might have that striped bean"},
+{"form":"indirect","text":"is there a source among my seed friends for my dream varieties?"}
+]},
+"own_seed": {
+"plain": "Saves seeds you collected from your own plants.",
+"full": "Saves seeds you collected from your own plants. Use when you have gathered and dried seed from something you grew. Not for seeds taken from a seed library.",
+"asks": [
+{"form":"direct","text":"save 40 seeds collected from my sweet peas"},
+{"form":"casual","text":"I just shook a load of seed out of my own poppy heads"},
+{"form":"question","text":"can you note that I harvested seed from the best tomato plant?"},
+{"form":"indirect","text":"the dried pods from my beans gave me sixty to keep"},
+{"form":"short","text":"collected marigold seed"},
+{"form":"direct","text":"record home-saved coriander, about 100, today"},
+{"form":"casual","text":"the lettuce bolted and I've rubbed out its fluff for next year"},
+{"form":"indirect","text":"my sunflower heads finally gave up their goods, roughly two hundred"}
+]},
+"envelope": {
+"plain": "Writes the label text for a seed envelope, with year and sowing depth.",
+"full": "Writes the label text for a seed envelope, with year and sowing depth. Use when you are packing seeds up and need what to write on them. Not for listing everything you can give away.",
+"asks": [
+{"form":"direct","text":"write the envelope text for the sweet pea packet"},
+{"form":"casual","text":"I'm stuffing beans into a paper bag and need to label it"},
+{"form":"question","text":"what should I write on the front of the chard for Marta?"},
+{"form":"indirect","text":"whoever gets these pumpkins needs to know how deep they go"},
+{"form":"short","text":"label for dill"},
+{"form":"direct","text":"create a seed envelope caption for Black Krim"},
+{"form":"casual","text":"my pen is ready and the poppy pouch is still blank"},
+{"form":"indirect","text":"give me the wording with year and depth for the marigolds"}
+]},
+"fair": {
+"plain": "Shows whether you and a partner have given and got about equally.",
+"full": "Shows whether you and a partner have given and got about equally. Use when you wonder if you owe someone or they owe you. Not for listing the individual earlier trades.",
+"asks": [
+{"form":"direct","text":"check the swap balance with Marta"},
+{"form":"casual","text":"I have a feeling Jonas always gives me more than he gets"},
+{"form":"question","text":"do I owe Priya anything?"},
+{"form":"indirect","text":"I don't want Ken thinking I'm a freeloader, how do we stand?"},
+{"form":"short","text":"even with Lou?"},
+{"form":"direct","text":"tell me if trading with Sofia has been fair"},
+{"form":"casual","text":"I'm wondering whether Ben has come out ahead of me"},
+{"form":"indirect","text":"should I slip Rosa an extra packet to square things up?"}
+]},
+"mystery": {
+"plain": "Saves an unidentified seed, with how it looks and your guess.",
+"full": "Saves an unidentified seed, with how it looks and your guess. Use when you find seed nobody can name. Not for giving a mystery seed its real name later.",
+"asks": [
+{"form":"direct","text":"save a mystery seed: flat, black, maybe a leek"},
+{"form":"casual","text":"I found some loose brown beads in my coat pocket, no idea what they are"},
+{"form":"question","text":"can you note these striped ones, possibly squash?"},
+{"form":"indirect","text":"there's an unlabelled twist of paper with tiny red specks in the drawer"},
+{"form":"short","text":"unknown seed, spiky"},
+{"form":"direct","text":"log an unidentified seed that looks like a small grey pea"},
+{"form":"casual","text":"someone left a nameless bag at the swap and I reckon it's mallow"},
+{"form":"indirect","text":"these wrinkly things could be anything, my bet is beetroot"}
+]},
+"solved": {
+"plain": "Gives a mystery seed its real name once the plant shows what it is.",
+"full": "Gives a mystery seed its real name once the plant shows what it is. Use when an unknown seedling has finally revealed itself. Not for saving a new unidentified seed.",
+"asks": [
+{"form":"direct","text":"mark the flat black mystery seed as chive"},
+{"form":"casual","text":"those brown beads from my pocket turned out to be lupins"},
+{"form":"question","text":"can you rename the striped unknown to butternut squash?"},
+{"form":"indirect","text":"the red specks have flowered and they're clearly amaranth"},
+{"form":"short","text":"spiky one: carrot"},
+{"form":"direct","text":"resolve the grey pea puzzle, it is a sweet pea"},
+{"form":"casual","text":"the nameless bag has bloomed and it really is mallow"},
+{"form":"indirect","text":"now I finally know what that wrinkly guesswork was, spinach beet"}
+]},
+"journey": {
+"plain": "Shows through whose hands a seed reached you.",
+"full": "Shows through whose hands a seed reached you. Use when you wonder about the story and origin of a packet. Not for listing everything traded with one person.",
+"asks": [
+{"form":"direct","text":"show the journey of the Black Krim seeds"},
+{"form":"casual","text":"I'm wondering who had these beans before they got to me"},
+{"form":"question","text":"where did my sweet peas originally come from?"},
+{"form":"indirect","text":"there's a nice story behind this squash, trace it back for me"},
+{"form":"short","text":"chard's family line?"},
+{"form":"direct","text":"trace the path of the purple carrot packet"},
+{"form":"casual","text":"I can't remember the chain of people behind the poppies"},
+{"form":"indirect","text":"someone asked me how far back this dill goes among gardeners"}
+]},
+"soak": {
+"plain": "Saves that seeds are soaking in water before sowing.",
+"full": "Saves that seeds are soaking in water before sowing. Use when you drop seeds in water to wake them. Not for testing on wet paper whether old seeds are alive.",
+"asks": [
+{"form":"direct","text":"log that the peas are soaking for 12 hours"},
+{"form":"casual","text":"I just dropped the sweet peas in a glass of water"},
+{"form":"question","text":"can you note the beans went into a bowl at eight this morning?"},
+{"form":"indirect","text":"the parsley is having an overnight bath before it meets compost"},
+{"form":"short","text":"soaking okra now"},
+{"form":"direct","text":"record a 24 hour pre-soak for the nasturtiums"},
+{"form":"casual","text":"there's a jug on the counter with beetroot seed swelling up"},
+{"form":"indirect","text":"the sweetcorn is taking a dip until tomorrow"}
+]},
+"owe_library": {
+"plain": "Saves seeds taken from a seed library, and what to bring back and when.",
+"full": "Saves seeds taken from a seed library, and what to bring back and when. Use when you borrow from a library and owe seed after harvest. Not for a trade with a person.",
+"asks": [
+{"form":"direct","text":"log beans from the seed library, bring back 30 by October 1st"},
+{"form":"casual","text":"I just borrowed some kale seed from the shelf at the public library"},
+{"form":"question","text":"can you note that I owe the library fifty lettuce seeds in autumn?"},
+{"form":"indirect","text":"these peas are on loan, the deal is I return twenty after harvest"},
+{"form":"short","text":"borrowed library tomatoes"},
+{"form":"direct","text":"record a seed loan of squash, ten due back in November"},
+{"form":"casual","text":"the librarian let me take poppy seed as long as I repay it"},
+{"form":"indirect","text":"there's a debt of dill I need to settle by the end of September"}
+]},
+"sort_box": {
+"plain": "Suggests an order for the seed box by month, kind, name or age.",
+"full": "Suggests an order for the seed box by month, kind, name or age. Use when the box is a jumble and you want it arranged. Not for throwing old packets away.",
+"asks": [
+{"form":"direct","text":"sort the seed box by sowing month"},
+{"form":"casual","text":"my packets are in a total muddle"},
+{"form":"question","text":"how should I arrange these by kind?"},
+{"form":"indirect","text":"I can never find anything in that shoebox, put some system into it"},
+{"form":"short","text":"alphabetical order, please"},
+{"form":"direct","text":"suggest a filing order from oldest to newest"},
+{"form":"casual","text":"I tipped the whole tin over and want to put it back sensibly"},
+{"form":"indirect","text":"rainy afternoon, time to tidy the dividers in my collection"}
+]},
+"give_up_on": {
+"plain": "Removes all packets older than a year you name.",
+"full": "Removes all packets older than a year you name. Use when you are clearing out everything too old to bother with. Not for only listing which packets are getting old.",
+"asks": [
+{"form":"direct","text":"throw out all seeds older than 2022"},
+{"form":"casual","text":"I've binned everything from before 2023"},
+{"form":"question","text":"can you clear every packet dated earlier than 2021?"},
+{"form":"indirect","text":"nothing from before 2024 is worth the windowsill space, get rid of it"},
+{"form":"short","text":"ditch pre-2020"},
+{"form":"direct","text":"purge packets with a best year before 2025"},
+{"form":"casual","text":"big clear-out today, the antiques from before 2022 are going"},
+{"form":"indirect","text":"draw the line at 2023 and toss whatever is staler"}
+]}
+}
+}

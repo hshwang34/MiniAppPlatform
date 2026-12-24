@@ -1,0 +1,415 @@
+{
+"about": {"plain": "Your subscriptions and memberships: what they cost, when they renew, free trials, how much you use them and who shares them.", "when": "Use it when you sign up for something, start a free trial, want to cancel, see a price go up or find a strange charge."},
+"types": {
+"bill": {
+"holds": "One subscription: its name, the price, how often it is charged, when it renews and what pays it.",
+"alsoCalled": ["subscription", "membership", "streaming service", "gym", "phone plan", "app plan", "contract"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show my subscription for Netflix"},
+{"form": "casual", "text": "I forgot which card pays for the gym"},
+{"form": "question", "text": "how much is Spotify a month?"},
+{"form": "indirect", "text": "which things take money from my PayPal every month?"},
+{"form": "short", "text": "iCloud renewal date?"},
+{"form": "direct", "text": "list all my memberships"},
+{"form": "casual", "text": "can't remember if the newspaper is charged yearly or quarterly"},
+{"form": "indirect", "text": "what am I signed up for that costs money?"}
+],
+"add": [
+{"form": "direct", "text": "add Netflix, 13.99 a month, paid with my Visa"},
+{"form": "casual", "text": "I just joined a gym for 29 a month"},
+{"form": "question", "text": "can you track my new Audible plan at 9.95 monthly?"},
+{"form": "indirect", "text": "from the 5th a meal kit will charge me 45 every week"},
+{"form": "short", "text": "Disney, 8.99 monthly"},
+{"form": "direct", "text": "save a yearly membership for the climbing club, 180"},
+{"form": "casual", "text": "signed up for cloud storage, it's 2.99 and renews on the 12th"},
+{"form": "indirect", "text": "my bank will now pull 60 a quarter for that wine box"}
+],
+"change": [
+{"form": "direct", "text": "change the card on Spotify to my Mastercard"},
+{"form": "casual", "text": "my gym now bills on the 1st instead of the 15th"},
+{"form": "question", "text": "can you switch Dropbox to yearly billing?"},
+{"form": "indirect", "text": "I typed the wrong amount for the phone plan, it's 19 not 29"},
+{"form": "short", "text": "Netflix via PayPal"},
+{"form": "direct", "text": "update the renewal date of my Adobe contract to May 3rd"},
+{"form": "casual", "text": "the newspaper one is actually charged every quarter, I had it wrong"},
+{"form": "indirect", "text": "that storage thing comes out of my savings account these days"}
+],
+"delete": [
+{"form": "direct", "text": "delete the Audible entry"},
+{"form": "casual", "text": "I added Spotify twice, lose one"},
+{"form": "question", "text": "can you remove the meal kit from my records completely?"},
+{"form": "indirect", "text": "that wine box line was a mistake, I never signed up"},
+{"form": "short", "text": "erase Disney record"},
+{"form": "direct", "text": "wipe the gym membership entry from the list"},
+{"form": "casual", "text": "there's a made up test plan in here that needs to go"},
+{"form": "indirect", "text": "I don't want any trace of the dating app charge stored"}
+]
+}
+},
+"trial": {
+"holds": "One free trial: the service, the day it ends, what it costs after and whether a card was given.",
+"alsoCalled": ["trial", "trial period", "free month", "test week", "free offer", "introductory period"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show my running free trials"},
+{"form": "casual", "text": "I can't remember if I gave them my card for the yoga app test"},
+{"form": "question", "text": "when does the Apple TV free month end?"},
+{"form": "indirect", "text": "which things that cost nothing now will start charging me?"},
+{"form": "short", "text": "any trials ending?"},
+{"form": "direct", "text": "look up what Canva costs after the test period"},
+{"form": "casual", "text": "forgot when that free week for the language app runs out"},
+{"form": "indirect", "text": "how long can I still use the meditation app without paying?"}
+],
+"add": [
+{"form": "direct", "text": "add a free trial of Paramount ending January 10, then 7.99"},
+{"form": "casual", "text": "I just started a free month of Kindle Unlimited"},
+{"form": "question", "text": "can you note a 7 day test of Headspace, no card given?"},
+{"form": "indirect", "text": "Canva is free until the 3rd and after that it's 12, they have my card"},
+{"form": "short", "text": "new trial, Duolingo"},
+{"form": "direct", "text": "save a two week introductory offer for the sports channel"},
+{"form": "casual", "text": "signed up to try a dating app for nothing until Friday"},
+{"form": "indirect", "text": "the gym lets me come for free till the end of February"}
+],
+"change": [
+{"form": "direct", "text": "change the Paramount trial end to January 17"},
+{"form": "casual", "text": "they extended my free month of Kindle by another two weeks"},
+{"form": "question", "text": "can you mark that I did give a card for Headspace?"},
+{"form": "indirect", "text": "Canva will cost 15 afterwards, not 12"},
+{"form": "short", "text": "trial ends Sunday"},
+{"form": "direct", "text": "update the price after the test week for Duolingo to 6.99"},
+{"form": "casual", "text": "got the date wrong on that sports channel freebie"},
+{"form": "indirect", "text": "the free period for the gym actually stops on the 20th"}
+],
+"delete": [
+{"form": "direct", "text": "delete the Headspace trial"},
+{"form": "casual", "text": "I entered the free month twice by accident"},
+{"form": "question", "text": "can you remove the Canva test period from my list?"},
+{"form": "indirect", "text": "I never actually started that sports channel freebie"},
+{"form": "short", "text": "drop Duolingo trial"},
+{"form": "direct", "text": "erase the free week entry for the dating app"},
+{"form": "casual", "text": "that Kindle tryout is long over, clear it out"},
+{"form": "indirect", "text": "stop keeping the free offer from the meditation people"}
+]
+}
+},
+"use": {
+"holds": "One time used: which subscription, the day and how many minutes.",
+"alsoCalled": ["usage", "session", "visit", "workout", "watching", "listening time"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the times I used the gym this month"},
+{"form": "casual", "text": "I wonder when I last actually opened Audible"},
+{"form": "question", "text": "how many minutes did I watch Netflix on Sunday?"},
+{"form": "indirect", "text": "did I even go climbing in November?"},
+{"form": "short", "text": "last gym visit?"},
+{"form": "direct", "text": "list my logged Duolingo sessions"},
+{"form": "casual", "text": "trying to remember which days I did the yoga app"},
+{"form": "indirect", "text": "how long was I on Disney last week altogether?"}
+],
+"add": [
+{"form": "direct", "text": "log 45 minutes at the gym today"},
+{"form": "casual", "text": "just watched two hours of Netflix"},
+{"form": "question", "text": "can you note I used Headspace for 10 minutes?"},
+{"form": "indirect", "text": "I swam for half an hour on my pool pass this morning"},
+{"form": "short", "text": "Spotify, one hour"},
+{"form": "direct", "text": "record a 90 minute climbing session"},
+{"form": "casual", "text": "did my Spanish lesson on the train, quarter of an hour"},
+{"form": "indirect", "text": "finally got some value out of Audible, 40 minutes on the walk"}
+],
+"change": [
+{"form": "direct", "text": "change today's gym session to 60 minutes"},
+{"form": "casual", "text": "that Netflix night was more like three hours"},
+{"form": "question", "text": "can you move the climbing visit to Tuesday?"},
+{"form": "indirect", "text": "I put the minutes under Disney but it was Prime I watched"},
+{"form": "short", "text": "swim was 20"},
+{"form": "direct", "text": "edit yesterday's listening time to 25 minutes"},
+{"form": "casual", "text": "I forgot the cooldown, my workout ran 15 longer than logged"},
+{"form": "indirect", "text": "the date on that yoga practice is off by one day"}
+],
+"delete": [
+{"form": "direct", "text": "delete the gym visit from Monday"},
+{"form": "casual", "text": "I logged that movie but I actually fell asleep before it started"},
+{"form": "question", "text": "can you remove the 30 minute Headspace session?"},
+{"form": "indirect", "text": "my brother was on my account yesterday, so those minutes don't count"},
+{"form": "short", "text": "undo that workout"},
+{"form": "direct", "text": "erase the duplicate usage entry for Spotify"},
+{"form": "casual", "text": "never made it to the pool after all, scrap it"},
+{"form": "indirect", "text": "take out the time I wrongly noted on Sunday for Audible"}
+]
+}
+},
+"seat": {
+"holds": "One shared seat: which subscription, who uses it with you and what they pay back.",
+"alsoCalled": ["shared account", "family slot", "profile", "person sharing", "sharer", "split member"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show who shares my Netflix"},
+{"form": "casual", "text": "I forgot what Jana pays me back for Spotify"},
+{"form": "question", "text": "is my dad still on the family plan?"},
+{"form": "indirect", "text": "who's riding along on the things I pay for?"},
+{"form": "short", "text": "Disney sharers?"},
+{"form": "direct", "text": "list the shared seats and their contributions"},
+{"form": "casual", "text": "wondering whether anyone chips in for the cloud storage"},
+{"form": "indirect", "text": "which of my friends uses my YouTube account?"}
+],
+"add": [
+{"form": "direct", "text": "add Max to my Spotify, he pays back 3"},
+{"form": "casual", "text": "my sister is using my Netflix now and gives me 5"},
+{"form": "question", "text": "can you note that Ali joined the family plan for 4 a month?"},
+{"form": "indirect", "text": "Kim will send me 2 euros for borrowing my cloud storage"},
+{"form": "short", "text": "Leo joins Disney"},
+{"form": "direct", "text": "create a shared seat on YouTube for mum at zero"},
+{"form": "casual", "text": "gave my flatmate a profile on Prime, no money involved"},
+{"form": "indirect", "text": "Sofia is going halves on the newspaper with me, 7 her share"}
+],
+"change": [
+{"form": "direct", "text": "change Max's payback for Spotify to 4"},
+{"form": "casual", "text": "my sister gives me 6 now for Netflix"},
+{"form": "question", "text": "can you move Ali's seat from Apple One to Spotify?"},
+{"form": "indirect", "text": "Kim doesn't pay the 2 any more but still uses the storage"},
+{"form": "short", "text": "Leo pays 3.50"},
+{"form": "direct", "text": "update mum's share on YouTube to 2 euros"},
+{"form": "casual", "text": "I had the wrong name, it's Sofie not Sofia on the paper"},
+{"form": "indirect", "text": "what my flatmate contributes for Prime has gone up to 3"}
+],
+"delete": [
+{"form": "direct", "text": "remove Max from the Spotify sharing"},
+{"form": "casual", "text": "my ex shouldn't be on my Netflix any more"},
+{"form": "question", "text": "can you delete Ali's seat on the family plan?"},
+{"form": "indirect", "text": "Kim got their own storage, so they're off mine"},
+{"form": "short", "text": "kick Leo off"},
+{"form": "direct", "text": "erase the shared profile entry for my flatmate"},
+{"form": "casual", "text": "Sofia stopped splitting the paper with me"},
+{"form": "indirect", "text": "mum says she never watches on my account, take her off"}
+]
+}
+}
+},
+"tools": {
+"all_together": {
+"plain": "Adds up what all your subscriptions cost per month or per year.",
+"full": "Adds up what all your subscriptions cost per month or per year. Use when you want the overall total of your regular payments. Not for judging one subscription by how often you use it.",
+"asks": [
+{"form": "direct", "text": "add up all my subscriptions per month"},
+{"form": "casual", "text": "I dread to think what all these memberships cost me in a year"},
+{"form": "question", "text": "how much am I paying for subscriptions altogether?"},
+{"form": "indirect", "text": "what leaves my account automatically over twelve months?"},
+{"form": "short", "text": "yearly total?"},
+{"form": "direct", "text": "give me the combined monthly cost of every plan"},
+{"form": "casual", "text": "trying to budget and need the lump sum of all the recurring stuff"},
+{"form": "indirect", "text": "is it more than 100 a month, everything I'm signed up to?"}
+]
+},
+"renewing_soon": {
+"plain": "Lists the payments that renew within the next days.",
+"full": "Lists the payments that renew within the next days. Use when you want to see what will be charged soon. Not for working out the cancel deadline of one subscription.",
+"asks": [
+{"form": "direct", "text": "show what renews in the next 14 days"},
+{"form": "casual", "text": "my account is low and I wonder what's about to hit it"},
+{"form": "question", "text": "which subscriptions are renewing this week?"},
+{"form": "indirect", "text": "any charges coming my way before the end of the month?"},
+{"form": "short", "text": "due soon?"},
+{"form": "direct", "text": "list upcoming payments for the next 30 days"},
+{"form": "casual", "text": "getting paid Friday, curious what gets taken before then"},
+{"form": "indirect", "text": "will anything be debited over the next three days?"}
+]
+},
+"cost_per_use": {
+"plain": "Shows what each use of one subscription really costs you.",
+"full": "Shows what each use of one subscription really costs you. Use when you wonder if a subscription is worth the money. Not for listing everything that has gone unused.",
+"asks": [
+{"form": "direct", "text": "work out the cost per use of my gym"},
+{"form": "casual", "text": "I only go climbing now and then and wonder what each trip costs me"},
+{"form": "question", "text": "what am I paying per time I watch Netflix?"},
+{"form": "indirect", "text": "is Audible a rip off for how little I listen?"},
+{"form": "short", "text": "gym per visit?"},
+{"form": "direct", "text": "divide the Disney price by how often I've watched it"},
+{"form": "casual", "text": "not sure the pool pass pays for itself"},
+{"form": "indirect", "text": "would single tickets be cheaper than what each swim costs me now?"}
+]
+},
+"gathering_dust": {
+"plain": "Lists subscriptions nobody has used for some weeks.",
+"full": "Lists subscriptions nobody has used for some weeks. Use when you want to find what you pay for and ignore. Not for the price per use of one named subscription.",
+"asks": [
+{"form": "direct", "text": "show subscriptions unused for six weeks"},
+{"form": "casual", "text": "I'm sure I'm paying for stuff I never touch and wonder which"},
+{"form": "question", "text": "what haven't I used in a month?"},
+{"form": "indirect", "text": "find me the easy things to cut because they just sit there"},
+{"form": "short", "text": "anything neglected?"},
+{"form": "direct", "text": "list the memberships nobody has opened for 8 weeks"},
+{"form": "casual", "text": "money keeps going out for things that are collecting cobwebs"},
+{"form": "indirect", "text": "which services have I basically forgotten I have?"}
+]
+},
+"price_rise": {
+"plain": "Saves a subscription's new higher price and keeps the old one.",
+"full": "Saves a subscription's new higher price and keeps the old one. Use when a service announces it will charge more. Not for looking back at how a price has changed.",
+"asks": [
+{"form": "direct", "text": "note that Netflix goes up to 15.99 from March"},
+{"form": "casual", "text": "got an email, Spotify is raising my price to 12.99"},
+{"form": "question", "text": "can you save the gym's new rate of 34 starting January?"},
+{"form": "indirect", "text": "Disney will take 2 euros more, so 10.99 from next month"},
+{"form": "short", "text": "YouTube now 13.99"},
+{"form": "direct", "text": "record a price increase for Prime to 99 a year"},
+{"form": "casual", "text": "my phone company is charging more again, 24 from May"},
+{"form": "indirect", "text": "the newspaper wrote that they'll want 21 instead of 18"}
+]
+},
+"price_history": {
+"plain": "Shows how a subscription's price has changed, then and now.",
+"full": "Shows how a subscription's price has changed, then and now. Use when you wonder what it used to cost. Not for saving a newly announced price.",
+"asks": [
+{"form": "direct", "text": "show the price history of Netflix"},
+{"form": "casual", "text": "I swear Spotify used to be much cheaper"},
+{"form": "question", "text": "what did the gym cost when I first joined?"},
+{"form": "indirect", "text": "how much more is Disney taking from me than it once did?"},
+{"form": "short", "text": "old Prime price?"},
+{"form": "direct", "text": "compare what YouTube charged before with what it charges today"},
+{"form": "casual", "text": "trying to remember how many times my phone plan has gone up"},
+{"form": "indirect", "text": "has the newspaper crept up over the years?"}
+]
+},
+"cancelled": {
+"plain": "Marks a subscription as cancelled and saves its last working day.",
+"full": "Marks a subscription as cancelled and saves its last working day. Use when you have already ended a subscription. Not for writing the letter that ends it.",
+"asks": [
+{"form": "direct", "text": "mark Netflix as cancelled, last day January 31"},
+{"form": "casual", "text": "I finally quit the gym, I can still go until March"},
+{"form": "question", "text": "can you note that I ended Audible because it's too pricey?"},
+{"form": "indirect", "text": "I clicked unsubscribe on Disney just now, it runs till the 12th"},
+{"form": "short", "text": "Spotify is cancelled"},
+{"form": "direct", "text": "record the termination of my newspaper membership"},
+{"form": "casual", "text": "got the confirmation that my phone contract ends in June"},
+{"form": "indirect", "text": "I'm done with the meal kits, told them this morning"}
+]
+},
+"cancel_letter": {
+"plain": "Writes a letter to end a subscription, without sending it.",
+"full": "Writes a letter to end a subscription, without sending it. Use when you need wording to send to the company. Not for recording that it is already cancelled.",
+"asks": [
+{"form": "direct", "text": "write a cancellation letter for the gym"},
+{"form": "casual", "text": "my phone company only accepts it in writing and I don't know what to say"},
+{"form": "question", "text": "can you draft something to end my newspaper, customer number 48213?"},
+{"form": "indirect", "text": "I need the text to tell the climbing club I'm leaving"},
+{"form": "short", "text": "draft Sky goodbye"},
+{"form": "direct", "text": "compose a termination notice for the insurance plan"},
+{"form": "casual", "text": "the wine box people want a formal note before they'll stop"},
+{"form": "indirect", "text": "help me word it so the fitness studio stops charging me"}
+]
+},
+"hold": {
+"plain": "Puts a subscription on pause until a chosen day.",
+"full": "Puts a subscription on pause until a chosen day. Use when you take a break and will come back. Not for ending a subscription for good.",
+"asks": [
+{"form": "direct", "text": "put the gym on hold until April 1"},
+{"form": "casual", "text": "I broke my ankle, so I've frozen my membership till summer"},
+{"form": "question", "text": "can you pause Audible for two months?"},
+{"form": "indirect", "text": "no meal boxes while I'm travelling, back on the 20th"},
+{"form": "short", "text": "pause Netflix"},
+{"form": "direct", "text": "suspend the climbing membership until September"},
+{"form": "casual", "text": "taking a break from the language app during exams"},
+{"form": "indirect", "text": "I won't need the pool pass before May but I'll want it again"}
+]
+},
+"yearly_or_monthly": {
+"plain": "Compares a monthly price with a yearly one to see which is cheaper.",
+"full": "Compares a monthly price with a yearly one to see which is cheaper. Use when a service offers both ways to pay. Not for adding up what you already pay.",
+"asks": [
+{"form": "direct", "text": "compare 9.99 a month with 99 a year"},
+{"form": "casual", "text": "they offer me 60 annually or 6 monthly and I can't decide"},
+{"form": "question", "text": "is it cheaper to pay 120 up front or 12 each month?"},
+{"form": "indirect", "text": "how much would I save taking the twelve month deal at 79 over 8.99?"},
+{"form": "short", "text": "5 or 49?"},
+{"form": "direct", "text": "check which is better, the annual 180 or the monthly 17"},
+{"form": "casual", "text": "staring at two plans, one bills every month and one once"},
+{"form": "indirect", "text": "does paying 30 at a time beat 300 in one go?"}
+]
+},
+"notice_period": {
+"plain": "Saves how many weeks of notice a subscription needs to cancel.",
+"full": "Saves how many weeks of notice a subscription needs to cancel. Use when you learn how early you must give notice. Not for working out the actual deadline date.",
+"asks": [
+{"form": "direct", "text": "set the notice for the gym to 4 weeks"},
+{"form": "casual", "text": "read the small print, my phone contract needs 12 weeks warning"},
+{"form": "question", "text": "can you save that the newspaper wants six weeks' notice?"},
+{"form": "indirect", "text": "the climbing club must hear from me two weeks ahead, remember that"},
+{"form": "short", "text": "Sky, 8 weeks"},
+{"form": "direct", "text": "record a cancellation period of 3 weeks for the wine box"},
+{"form": "casual", "text": "turns out the insurance asks for three months, so 13 weeks"},
+{"form": "indirect", "text": "Audible only needs one week of heads up before they let me go"}
+]
+},
+"last_chance": {
+"plain": "Works out the latest day to cancel before the next payment.",
+"full": "Works out the latest day to cancel before the next payment. Use when you want to quit without being charged again. Not for listing everything that renews soon.",
+"asks": [
+{"form": "direct", "text": "tell me the last day to cancel the gym"},
+{"form": "casual", "text": "I want out of my phone contract but don't want to miss the window"},
+{"form": "question", "text": "by when do I have to cancel Netflix?"},
+{"form": "indirect", "text": "how long can I wait before the newspaper bills me again anyway?"},
+{"form": "short", "text": "Prime deadline?"},
+{"form": "direct", "text": "calculate the cancellation cutoff for the climbing club"},
+{"form": "casual", "text": "don't want another year of insurance, curious how much time I've got"},
+{"form": "indirect", "text": "what's my latest safe date to get rid of Audible?"}
+]
+},
+"graveyard": {
+"plain": "Lists the cancelled subscriptions and their epitaphs.",
+"full": "Lists the cancelled subscriptions and their epitaphs. Use when you want to look back at what you got rid of. Not for writing last words for one.",
+"asks": [
+{"form": "direct", "text": "show me the graveyard"},
+{"form": "casual", "text": "I'm feeling proud and want to see everything I've ditched"},
+{"form": "question", "text": "which subscriptions have I buried so far?"},
+{"form": "indirect", "text": "read me the last words of my dead memberships"},
+{"form": "short", "text": "who's buried?"},
+{"form": "direct", "text": "list all the cancelled plans with their epitaphs"},
+{"form": "casual", "text": "can't remember what I already got rid of this year"},
+{"form": "indirect", "text": "take me on a tour of the services that are no more"}
+]
+},
+"epitaph": {
+"plain": "Adds a few last words to a cancelled subscription.",
+"full": "Adds a few last words to a cancelled subscription. Use when you want to say goodbye to something you ended. Not for reading the list of buried ones.",
+"asks": [
+{"form": "direct", "text": "add an epitaph to Netflix: gone but not rewatched"},
+{"form": "casual", "text": "poor gym card, it deserves a farewell: we barely knew each other"},
+{"form": "question", "text": "can you write on Audible's headstone that it talked too much?"},
+{"form": "indirect", "text": "some parting words for the meal kit: you were always soggy"},
+{"form": "short", "text": "RIP Disney, magical"},
+{"form": "direct", "text": "give the dead newspaper plan the line: yesterday's news"},
+{"form": "casual", "text": "I want to mourn my dating app, say it never matched my hopes"},
+{"form": "indirect", "text": "carve something for the yoga app I ended: it stretched my wallet"}
+]
+},
+"guilt": {
+"plain": "Saves how guilty you feel about paying for something you don't use.",
+"full": "Saves how guilty you feel about paying for something you don't use. Use when you admit feeling bad about an unused subscription. Not for listing what has gone unused.",
+"asks": [
+{"form": "direct", "text": "set my guilt for the gym to 8"},
+{"form": "casual", "text": "I feel awful that I haven't opened the language app since spring"},
+{"form": "question", "text": "can you note that Audible makes me feel bad, a 6?"},
+{"form": "indirect", "text": "every time that yoga charge arrives I cringe, make it a 9"},
+{"form": "short", "text": "gym shame, ten"},
+{"form": "direct", "text": "record a guilt level of 3 for the unread newspaper"},
+{"form": "casual", "text": "paid the climbing fee again without going once, I'm so ashamed"},
+{"form": "indirect", "text": "my conscience is nagging about that meditation thing I ignore"}
+]
+},
+"mystery_charge": {
+"plain": "Saves an unexplained amount from your bank statement.",
+"full": "Saves an unexplained amount from your bank statement. Use when you see a charge you can't place. Not for adding a subscription you know about.",
+"asks": [
+{"form": "direct", "text": "save a mystery charge of 7.49 labelled DGTL SVC"},
+{"form": "casual", "text": "there's 19.99 on my statement and I have no clue what it is"},
+{"form": "question", "text": "can you note this weird 4 euro debit from yesterday?"},
+{"form": "indirect", "text": "something called XPay took 12 and nobody knows why"},
+{"form": "short", "text": "unknown 29 euros"},
+{"form": "direct", "text": "log an unexplained payment of 54.90 on the 3rd"},
+{"form": "casual", "text": "my bank shows money gone to some company I've never heard of"},
+{"form": "indirect", "text": "who on earth is billing me 2.99? keep it until I find out"}
+]
+}
+}
+}

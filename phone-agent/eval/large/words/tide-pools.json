@@ -1,0 +1,27 @@
+{
+  "about": "Walks at low tide: animals you find, rock pools you know and when the water comes back",
+  "types": {
+    "sighting": {"alsoCalled": ["sea animal", "creature", "beach find", "shell"], "asks": {"find": ["where did I see the starfish", "what have I found on that beach", "how many crabs did I see in May"], "add": ["I found two sea slugs in the rocks", "saw an octopus under water today", "save a find, five anemones"], "change": ["there were six, not four", "that was a shrimp, not a fish", "fix the place of that find"], "delete": ["delete that find", "it was only seaweed, remove it", "take out the crab I saved twice"]}},
+    "pool": {"alsoCalled": ["tide pool", "sea puddle", "pool in the rocks"], "asks": {"find": ["which pools do I know on this beach", "how deep is the big pool", "how do I get to the pond by the cliff"], "add": ["a new pool behind the big rock", "save this one, size of a bathtub", "add a deep rock pool, 80 centimetres"], "change": ["the way there is over the left rocks now", "it's deeper than I thought, 60", "that pool is more of a puddle"], "delete": ["the storm filled that pool with sand, remove it", "delete the little puddle", "I can't find that pool any more, take it off"]}},
+    "tide_walk": {"alsoCalled": ["beach walk", "mudflat walk", "rockpooling"], "asks": {"find": ["when did we last walk at low tide", "who came along to the beach walk", "which beaches did I walk this year"], "add": ["we walked the beach at low water today", "plan a low tide walk for Sunday", "save this morning's rockpooling trip"], "change": ["low water was at 9:40", "the walk was on another beach", "add my sister to that walk"], "delete": ["cancel Sunday's beach walk", "delete that walk", "remove the low tide walk, it rained"]}},
+    "resident": {"alsoCalled": ["pool pet", "crab I know", "regular animal"], "asks": {"find": ["who lives in the big pool", "what's the name of the crab with one claw", "which anemones have names"], "add": ["I named the starfish in this pool", "a crab with a white spot lives here now", "save a new resident, a snail"], "change": ["the crab lost a leg, note that", "it moved to the other pool", "rename the red anemone"], "delete": ["the fish is gone, remove him", "delete that resident", "I made up that shrimp, take it out"]}}
+  },
+  "tools": {
+    "low_tide": ["when is low tide on Saturday", "at what time is the water lowest today", "low water at the north beach tomorrow"],
+    "best_tides": ["which days in May have the lowest water", "when should I go rockpooling this month", "best tide days in daylight"],
+    "turn_back": ["when do I have to be off the beach", "how long until the water cuts us off", "is it time to go back"],
+    "which_creature": ["what's a small orange thing with many arms", "help me find out which sea animal this is", "it's flat and see-through, what could it be"],
+    "check_pool": ["looked into the deep pool, full of life", "pool check, only two out of five today", "save that I visited the big pool"],
+    "pool_history": ["how has this pool changed", "was there more life in it last year", "show the pool over the months"],
+    "species_so_far": ["how many kinds have I found", "count the species on this beach", "what's my number of different animals"],
+    "pool_warmth": ["the pool is 17 degrees", "measured the water in the puddle, 21", "save how warm the pool is"],
+    "beach_rubbish": ["I took two bags of rubbish off the beach", "collected litter today, a boot among it", "save my beach clean-up"],
+    "rename_pool": ["call the bathtub pool something else", "the big pool gets a new name", "change that pool's name everywhere"],
+    "beach_closed": ["the beach is closed until July for the birds", "you can't go there at the moment, note it", "mark the south beach as shut"],
+    "carried_back": ["I put a stranded fish back in the sea", "carried a starfish to the water", "saved a jellyfish from drying out"],
+    "shell_move": ["our hermit crab has a new shell", "he moved into a green snail shell", "the hermit crab changed house"],
+    "crab_race": ["the little one won the crab race", "we raced five crabs today", "save the winner of our race"],
+    "washed_up": ["found green sea glass today", "the sea brought a message in a bottle", "an old shoe washed up on the beach"],
+    "stung": ["a jellyfish got my foot", "ouch, a sea urchin in my heel", "I was stung on the arm today"]
+  }
+}

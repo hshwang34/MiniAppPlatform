@@ -1,0 +1,26 @@
+{
+  "about": "Everything about your dog: walks, tricks, dog friends, vet visits, food, and what got chewed",
+  "types": {
+    "vet_visit": {"alsoCalled": ["vet appointment", "check-up", "vaccination", "animal doctor"], "asks": {"find": ["when was the dog last at the vet", "what did the vet cost this year", "when is the next jab due"], "add": ["we were at the vet today for his ear", "log a vet visit, 80 euros", "vaccination done, next one in a year"], "change": ["the vet bill was 95, not 80", "change the reason of the last vet visit", "the next check-up is in May"], "delete": ["remove that vet visit", "delete the check-up I saved twice", "we never went to the vet that day, take it out"]}},
+    "outing": {"alsoCalled": ["dog walk", "walkies", "round with the dog"], "asks": {"find": ["how long did we walk yesterday", "show the dog walks of this week", "when did he last poo on a walk"], "add": ["just back from a 40 minute walk with the dog", "log walkies, two poos", "walked the dog in the woods off lead for an hour"], "change": ["that walk was 50 minutes", "he was on the lead, fix that", "change the route of this morning's dog walk"], "delete": ["delete the last dog walk", "remove yesterday's evening round", "I logged that walk twice, take one out"]}},
+    "trick": {"alsoCalled": ["command", "cue", "training"], "asks": {"find": ["which tricks does my dog know", "what's the cue for rolling over", "what are we still learning"], "add": ["we're learning to shake hands", "new trick, spin, for a bit of cheese", "save a command the dog now does"], "change": ["sit is solid now", "use another treat for that trick", "the cue for down is a flat hand"], "delete": ["remove that trick", "we gave up on play dead, delete it", "take the old command off"]}},
+    "dog_friend": {"alsoCalled": ["dog buddy", "playmate", "other dog"], "asks": {"find": ["which dogs does mine get along with", "who owns that poodle", "which dogs should we avoid"], "add": ["he made a new friend at the park, a beagle", "save a dog we have to be careful with", "add a playmate and its owner"], "change": ["those two don't get along any more", "that dog is a terrier, not a beagle", "change the owner of his dog friend"], "delete": ["that dog moved away, remove it", "delete a dog friend", "take this playmate off the list"]}},
+    "chewed": {"alsoCalled": ["destroyed thing", "damage", "bitten shoe"], "asks": {"find": ["what has the dog chewed up", "whose shoes did he destroy", "show the things he ruined"], "add": ["the dog ate my slipper", "he chewed up a cushion worth 30", "another shoe destroyed today"]}}
+  },
+  "tools": {
+    "weigh_in": ["the dog weighs 18 kilos today", "save the dog's weight", "put him on the scale, 7.4"],
+    "weight_trend": ["is my dog getting fatter", "how did his weight change this year", "show the dog's weight over six months"],
+    "open_food_bag": ["I opened a new bag of dog food", "new bag, 12 kilos, he gets 300 grams a day", "start a fresh sack of kibble"],
+    "food_left": ["how long will the dog food last", "do I need to buy kibble soon", "days until the food bag is empty"],
+    "tick_found": ["found a tick behind his ear", "pulled a tick out of the dog", "log a tick on the belly, all of it came out"],
+    "flea_dose": ["the dog got his flea drops today", "gave the worming tablet, next in 12 weeks", "log the tick treatment"],
+    "next_dose": ["when does the dog need flea drops again", "is the worming due", "date of the next tick treatment"],
+    "sitter_sheet": ["write something for the dog sitter", "instructions for whoever takes the dog for a week", "what should the sitter know about my dog"],
+    "hot_paws": ["is the pavement too hot for the dog", "can we walk at 31 degrees in the sun", "will he burn his paws today"],
+    "lost_poster": ["my dog ran away, write a poster", "text for a missing dog sign", "make a lost dog notice with a reward"],
+    "bark_note": ["he barked at the postman for ten minutes", "note what the dog was barking at", "barking again because of a cat"],
+    "bark_suspects": ["what does he bark at the most", "who sets the dog off", "top reasons for barking"],
+    "damage_total": ["how much has the dog destroyed in money", "what did all the chewing cost me", "sum of the damage since spring"],
+    "forgive": ["forget everything he chewed", "wipe the dog's record clean", "I forgive him, clear the list of crimes"]
+  }
+}

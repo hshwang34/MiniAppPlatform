@@ -2,6 +2,7 @@ package dev.miniapp.core
 
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,8 +41,8 @@ data class PendingChange(
     internal val revision: String,
     internal val blockedBy: Refusal? = null,
     /**
-     * Why this can't be saved as things are now, for the approval screen. Like the rest of this class, it is
-     * not for the assistant, which only hears that the change is waiting and later that it was not approved.
+     * Why this can't be saved as things are now, for the preview. Like the rest of this class, it is
+     * not for the assistant.
      */
     val conflict: String? = null,
 )
@@ -98,6 +99,12 @@ class Gateway(
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
     private val toolLock = Mutex()
+
+    /**
+     * When the assistant tried to save an item that exists already. These count like saved changes. Otherwise an
+     * assistant without read access could try out what is saved, without limit. Only used inside a store transaction.
+     */
+    private val duplicates = CopyOnWriteArrayList<Long>()
 
     /**
      * How often each kind of access was turned off, by app. A tool that ran across such a moment is
@@ -183,6 +190,20 @@ class Gateway(
         }
     }
 
+    /** For the person only. The assistant and mini-apps have no way to change the board. */
+    suspend fun moveTile(appId: String, to: Int) = updateBoard(appId) { move(it, appId, to) }
+
+    suspend fun resizeTile(appId: String, size: TileSize) = updateBoard(appId) { resize(it, appId, size) }
+
+    /** Starts from the board as it is saved now, so an app installed in the meantime keeps its tile. */
+    private suspend fun updateBoard(appId: String, update: (List<Tile>) -> List<Tile>) {
+        store.transaction { tx ->
+            tx.requireApp(appId)
+            tx.setTiles(update(arrange(tx.tiles(), tx.apps())))
+        }
+        changed()
+    }
+
     // Assistant access
 
     suspend fun assistantAccess(appId: String): AssistantAccess = store.read { it.access(appId) }
@@ -191,20 +212,45 @@ class Gateway(
 
     /** Changes access as one step, so two changes at the same time can't undo each other. */
     suspend fun updateAssistantAccess(appId: String, update: (AssistantAccess) -> AssistantAccess) {
+        store.transaction { it.updateAccess(appId, update = update) }
+        changed()
+    }
+
+    /** @param decided a yes or no to changes, also if it changes nothing. A switch for reading is neither. */
+    private suspend fun Transaction.updateAccess(
+        appId: String, decided: Boolean = false, update: (AssistantAccess) -> AssistantAccess,
+    ) {
+        requireApp(appId)
+        val before = access(appId)
+        val access = update(before)
+        setAccess(appId, access, decided || access.change != before.change)
+        val off = timesOff[appId] ?: TimesOff()
+        timesOff[appId] = TimesOff(
+            read = if (access.read) off.read else off.read + 1,
+            change = if (access.change) off.change else off.change + 1,
+        )
+        if (!access.change) {
+            // Turning access back on must not revive a change that was waiting when it went off.
+            for (change in waiting.values.filter { it.appId == appId }) {
+                waiting[change.changeId] = change.copy(blockedBy = assistantChangeOff(change.appName))
+            }
+        }
+    }
+
+    /** Apps where an upgrade turned changes by the assistant off, and the person has not decided since. */
+    suspend fun changesTurnedOff(): List<InstalledApp> = store.read { tx ->
+        val ids = tx.changesTurnedOff().toSet()
+        tx.apps().filter { it.appId in ids }
+    }
+
+    /**
+     * The person's answer for the apps in [appIds], as they were shown. An app that was decided on elsewhere
+     * in the meantime keeps that decision.
+     */
+    suspend fun answerAboutChanges(appIds: List<String>, allow: Boolean) {
         store.transaction { tx ->
-            tx.requireApp(appId)
-            val access = update(tx.access(appId))
-            tx.setAccess(appId, access)
-            val off = timesOff[appId] ?: TimesOff()
-            timesOff[appId] = TimesOff(
-                read = if (access.read) off.read else off.read + 1,
-                change = if (access.change) off.change else off.change + 1,
-            )
-            if (!access.change) {
-                // Turning access back on must not revive a change that was waiting when it went off.
-                for (change in waiting.values.filter { it.appId == appId }) {
-                    waiting[change.changeId] = change.copy(blockedBy = assistantChangeOff(change.appName))
-                }
+            for (id in tx.changesTurnedOff().filter { it in appIds }) {
+                tx.updateAccess(id, decided = true) { it.copy(change = allow) }
             }
         }
         changed()
@@ -323,8 +369,11 @@ class Gateway(
      *
      * Saving uses up the waiting entry, and entries are never stored or recreated, so a second save is
      * impossible even after the receipt has been dropped from the history.
+     *
+     * @param requestId names the request to the assistant that this belongs to, when nobody looks at the change
+     * before it is saved. Such changes are limited, so that they can't push good history out.
      */
-    suspend fun confirm(changeId: String): Receipt {
+    suspend fun confirm(changeId: String, requestId: String? = null): Receipt {
         var used: PendingChange? = null
         val receipt = try {
             store.transaction { tx ->
@@ -339,7 +388,7 @@ class Gateway(
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
                 val manifest = Manifest.parse(app.manifestText)
-                tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes).also {
+                tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -367,50 +416,180 @@ class Gateway(
     suspend fun activity(appId: String? = null, limit: Int = MAX_HISTORY): List<ReceiptSummary> =
         store.read { it.receiptSummaries(appId, limit) }
 
-    /** Reverses a saved change completely, or refuses and changes nothing. */
-    suspend fun undo(changeId: String) {
-        val appId = store.transaction { tx ->
-            val receipt = tx.receipt(changeId)
-                ?: refuse(
-                    RefusalCode.UNDO_NOT_POSSIBLE,
-                    "This change is no longer in the history, so it can't be undone.",
-                )
-            if (receipt.undoneAt != null) {
-                refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This change was already undone.")
-            }
-            val now = clock.wallMillis()
-            val usageBefore = tx.recordUsage(receipt.appId)
-            for (change in receipt.changes.asReversed()) {
-                val current = tx.record(receipt.appId, change.recordId)
-                if (current?.version != change.after?.version) refuse(
-                    RefusalCode.UNDO_NOT_POSSIBLE,
-                    "This can't be undone because the ${change.typeTitle} has changed since.",
-                )
-                val before = change.before
-                if (before == null) {
-                    tx.deleteRecord(receipt.appId, change.recordId)
-                } else {
-                    // The version keeps going up, so older receipts can't match the restored record.
-                    val version = maxOf(before.version, change.after?.version ?: 0) + 1
-                    tx.putRecord(
-                        Record(
-                            receipt.appId, change.recordId, change.type, version,
-                            before.data, before.createdAt, updatedAt = now,
-                        ),
-                    )
-                }
-            }
-            val manifest = Manifest.parse(tx.requireApp(receipt.appId).manifestText)
-            tx.findDuplicate(receipt.appId, manifest, receipt.changes.map { it.reversed() })?.let {
-                refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}")
-            }
-            tx.requireRoom(receipt.appId, receipt.appName, usageBefore)
-            tx.markUndone(changeId, now)
-            receipt.appId
+    /**
+     * The same as [activity], with the changes of one request together. Each group is complete, even when some
+     * of its changes are in another app than [appId].
+     */
+    suspend fun activityByRequest(appId: String? = null): List<List<ReceiptSummary>> = store.read { tx ->
+        tx.receiptSummaries(appId, MAX_HISTORY).groupBy { it.requestId ?: it.changeId }.values.map { group ->
+            group.first().requestId?.let { id -> tx.receiptsOf(id).asReversed().map { it.summary } } ?: group
         }
-        changedElsewhere(appId)
-        changed()
     }
+
+    /** What a request changed and nobody has undone, or nothing if it is not known. */
+    suspend fun savedBy(requestId: String): List<SavedChanges> = store.read { tx ->
+        tx.inWords(tx.receiptsOf(requestId).filter { it.undoneAt == null })
+    }
+
+    /** What one change saved. */
+    suspend fun savedAs(changeId: String): SavedChanges = store.read { tx ->
+        tx.inWords(listOf(tx.receipt(changeId) ?: throw goneFromHistory())).single()
+    }
+
+    /**
+     * Reverses a saved change completely, together with everything else that its request saved, or refuses and
+     * changes nothing.
+     */
+    suspend fun undo(changeId: String): List<SavedChanges> = undoing { tx ->
+        val receipt = tx.receipt(changeId) ?: throw goneFromHistory()
+        if (receipt.undoneAt != null) refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This change was already undone.")
+        tx.wholeRequest(receipt)
+    }
+
+    /** The same for the person who knows only the request, from its notice. */
+    suspend fun undoRequest(requestId: String): List<SavedChanges> = undoing { tx ->
+        val receipts = tx.receiptsOf(requestId).ifEmpty { throw goneFromHistory() }
+        receipts.filter { it.undoneAt == null }.ifEmpty {
+            refuse(RefusalCode.UNDO_NOT_POSSIBLE, "This change was already undone.")
+        }
+    }
+
+    /**
+     * Undoes the newest request that is not undone, for the assistant. It never reaches what the person did, and
+     * needs change access to every app that the request changed.
+     *
+     * @param only the request that the person sees in the assistant's notice. If another one is the newest by now,
+     * nothing is undone.
+     * @param during the request that asks for this. If it has saved something itself, nothing is undone, because the
+     * newest request would be this one and "the one before" would be a guess.
+     */
+    suspend fun undoLastRequest(
+        only: String? = null, during: String? = null,
+    ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
+        if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
+            RefusalCode.UNDO_NOT_POSSIBLE,
+            "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
+                "The person can ask for it again.",
+        )
+        val since = clock.wallMillis() - REQUESTED_WITHIN_MILLIS
+        if (only != null && tx.undoneSince(UndoneBy.NOTICE, since) >= MAX_NOTICE_UNDOS) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "Too many undos in a short time. Open Activity to undo more.",
+        )
+        if (only == null && tx.undoneSince(UndoneBy.ASSISTANT, since) >= MAX_ASSISTANT_UNDOS) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
+                "The person can undo more in Activity.",
+        )
+        val last = tx.lastRequested()?.takeIf { it.savedAt >= clock.wallMillis() - UNDO_WITHIN_MILLIS }
+            ?: refuse(
+                RefusalCode.UNDO_NOT_POSSIBLE,
+                "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
+            )
+        if (only != null && last.requestId != only) refuse(
+            RefusalCode.UNDO_NOT_POSSIBLE,
+            "This was already undone, or something newer was saved. Activity shows it.",
+        )
+        tx.wholeRequest(last).onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
+    }
+
+    private suspend fun ReadTransaction.wholeRequest(receipt: Receipt): List<Receipt> =
+        receipt.requestId?.let { id -> receiptsOf(id).filter { it.undoneAt == null } } ?: listOf(receipt)
+
+    private suspend fun undoing(
+        by: UndoneBy? = null, find: suspend (ReadTransaction) -> List<Receipt>,
+    ): List<SavedChanges> {
+        val undone = store.transaction { tx ->
+            val receipts = find(tx)
+            if (receipts.any { it.incomplete }) refuse(
+                RefusalCode.UNDO_NOT_POSSIBLE,
+                "Part of this is no longer in the history, so it can't be undone.",
+            )
+            val now = clock.wallMillis()
+            for (receipt in receipts) tx.markUndone(receipt.changeId, now, by)
+            for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
+            // Read back and not worked out, so that it is what is really saved.
+            tx.inWords(receipts).map { app ->
+                val items = receipts.filter { it.appId == app.appId }.flatMap { it.changes }.distinctBy { it.recordId }
+                app.copy(now = items.map { ItemNow(visibleText(it.typeTitle), tx.record(app.appId, it.recordId)?.data) })
+            }
+        }
+        for (app in undone) changedElsewhere(app.appId)
+        changed()
+        return undone
+    }
+
+    /** @param receipts what one request saved in one app, in the order of saving. */
+    private suspend fun Transaction.reverse(appId: String, receipts: List<Receipt>, now: Long) {
+        val app = requireApp(appId)
+        val manifest = Manifest.parse(app.manifestText)
+        val mayRead = access(appId).read
+        val usageBefore = recordUsage(appId)
+        // One request can change an item more than once. Only the first and the last state matter then.
+        val whole = receipts.flatMap { it.changes }.groupBy { it.recordId }.values.map { steps ->
+            val last = steps.last()
+            val untouched = steps.zipWithNext().all { (one, next) -> one.after?.version == next.before?.version }
+            if (!untouched || record(appId, last.recordId)?.version != last.after?.version) {
+                val name = last.name(manifest.dataType(last.type))?.let { " “$it”" }.orEmpty()
+                val what = visibleText(last.typeTitle)
+                fun message(name: String) = "This can't be undone because the $what$name has changed since."
+                throw Refusal(
+                    RefusalCode.UNDO_NOT_POSSIBLE, message(name),
+                    forAssistant = if (mayRead) message(name) else message(""),
+                )
+            }
+            val newest = steps.maxOf { maxOf(it.before?.version ?: 0, it.after?.version ?: 0) }
+            last.copy(before = steps.first().before) to newest
+        }
+        val restored = mutableMapOf<String, Restored>()
+        for ((change, newest) in whole) {
+            val before = change.before
+            if (before == null) {
+                deleteRecord(appId, change.recordId)
+            } else {
+                // The version keeps going up, so nobody who still has the item from earlier can write over it.
+                restored[change.recordId] = Restored(before.version, newest + 1)
+                putRecord(
+                    Record(
+                        appId, change.recordId, change.type, newest + 1,
+                        before.data, before.createdAt, updatedAt = now,
+                    ),
+                )
+            }
+        }
+        findDuplicate(appId, manifest, whole.map { (change) -> change.reversed() })?.let {
+            throw Refusal(
+                RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}",
+                forAssistant = if (mayRead) "This can't be undone. ${it.reason}" else "This can't be undone.",
+            )
+        }
+        requireRoom(appId, app.name, usageBefore)
+        followRestored(appId, restored)
+    }
+
+    private data class Restored(val from: Long, val to: Long)
+
+    /**
+     * A restored item is exactly what the change before left, only with a new version. So the receipt of that
+     * change gets the new version too. Otherwise it could never be undone after this.
+     */
+    private suspend fun Transaction.followRestored(appId: String, restored: Map<String, Restored>) {
+        if (restored.isEmpty()) return
+        for (receipt in receiptsNotUndone(appId)) {
+            val changes = receipt.changes.map { change ->
+                val version = restored[change.recordId]?.takeIf { it.from == change.after?.version }?.to
+                if (version == null) change else change.copy(after = change.after?.copy(version = version))
+            }
+            if (changes != receipt.changes) putChanges(receipt.copy(changes = changes))
+        }
+    }
+
+    private suspend fun ReadTransaction.inWords(receipts: List<Receipt>): List<SavedChanges> =
+        receipts.groupBy { it.appId }.map { (appId, ofApp) ->
+            val app = requireApp(appId)
+            val manifest = Manifest.parse(app.manifestText)
+            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(manifest) })
+        }
 
     private fun changedElsewhere(appId: String) =
         changesElsewhere.update { it + (appId to (it[appId] ?: 0) + 1) }
@@ -424,8 +603,12 @@ class Gateway(
         actor: Actor,
         tool: UsedTool?,
         changes: List<RecordChange>,
+        requestId: String? = null,
     ): Receipt {
         val now = clock.wallMillis()
+        val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now, requestId = requestId)
+        // Before anything that depends on saved data, so that past the limit every answer is the same.
+        if (requestId != null) requireCalm(requestId, receipt)
         val usageBefore = recordUsage(app.appId)
         for (change in changes) {
             val current = record(app.appId, change.recordId)
@@ -446,9 +629,9 @@ class Gateway(
             }
         }
         findDuplicate(app.appId, manifest, changes)?.let {
+            if (requestId != null) duplicates += now
             throw it.refusal(mayRead = access(app.appId).read)
         }
-        val receipt = Receipt(changeId, app.appId, app.name, actor, tool, changes, savedAt = now)
         if (receipt.sizeBytes > MAX_HISTORY_BYTES) {
             refuse(RefusalCode.LIMIT_REACHED, "This change is too large to save at once. Nothing was saved.")
         }
@@ -474,6 +657,31 @@ class Gateway(
         )
     }
 
+    /** Past these limits the assistant has to stop. A person's own changes don't count and are not limited. */
+    private suspend fun ReadTransaction.requireCalm(requestId: String, receipt: Receipt) {
+        require(REQUEST_ID.matches(requestId)) { "Not a request id" }
+        if (receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "This change is too large for the assistant to save at once. Nothing was saved.",
+        )
+        val since = receipt.savedAt - REQUESTED_WITHIN_MILLIS
+        val recent = requestedSince(since)
+        duplicates.removeAll { it < since }
+        val kinds = requestedKindsSince(since) + receipt.changes.map { it.kind }
+        val tooMany = recent.count + duplicates.size >= MAX_REQUESTED || kinds.size > MAX_REQUESTED_ITEMS ||
+            kinds.count { it == ChangeKind.DELETE } > MAX_REQUESTED_DELETIONS
+        if (tooMany || recent.bytes + receipt.sizeBytes > MAX_REQUESTED_BYTES) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "The assistant has changed a lot in a short time, so it has to stop. This change was not saved. " +
+                "It can go on in a few minutes.",
+        )
+        // Otherwise one request could grow for ever, until undoing it fails or reverses far too much.
+        if ((receiptsOf(requestId).firstOrNull()?.savedAt ?: since) < since) refuse(
+            RefusalCode.LIMIT_REACHED,
+            "This request has taken too long. This change was not saved.",
+        )
+    }
+
     companion object {
         const val CONFIRM_WITHIN_MILLIS = 60_000L
         const val TOOL_TIMEOUT_MILLIS = 10_000L
@@ -483,6 +691,26 @@ class Gateway(
         internal const val MAX_RECORDS_BYTES = 8L * 1024 * 1024
         const val MAX_HISTORY = 200
         internal const val MAX_HISTORY_BYTES = 2L * 1024 * 1024
+
+        // For what the assistant saves without anyone looking, in all apps together.
+        const val MAX_REQUESTED = 20
+        const val MAX_REQUESTED_ITEMS = 100
+        const val MAX_REQUESTED_DELETIONS = 40
+
+        /** Requests that the assistant can undo in the same time, because an undo can't be undone. */
+        const val MAX_ASSISTANT_UNDOS = 5
+
+        /**
+         * The same for Undo in the assistant's own notice. It is meant for the person, but the platform has only that
+         * app's word for it. Undo in the platform itself, in Activity and in its notification, is not limited.
+         */
+        const val MAX_NOTICE_UNDOS = 10
+        internal const val MAX_REQUESTED_BYTES = 512L * 1024
+        const val REQUESTED_WITHIN_MILLIS = 600_000L
+        private val REQUEST_ID = Regex("[A-Za-z0-9-]{8,64}")
+
+        /** After that, "undo that" more likely means something else. The person can still use the history. */
+        const val UNDO_WITHIN_MILLIS = 24 * 3_600_000L
 
         private const val MAX_WAITING = 20
 
@@ -526,6 +754,16 @@ internal fun changeNeedsRead(appName: String) = Refusal(
 internal fun assistantChangeOff(appName: String) = Refusal(
     RefusalCode.ASSISTANT_CHANGE_OFF,
     "The assistant isn't allowed to change $appName. You can turn this on in Access.",
+)
+
+private fun goneFromHistory() =
+    Refusal(RefusalCode.UNDO_NOT_POSSIBLE, "This change is no longer in the history, so it can't be undone.")
+
+private fun cannotUndoThere(appName: String) = Refusal(
+    RefusalCode.ASSISTANT_CHANGE_OFF,
+    "The assistant isn't allowed to change $appName, so it can't undo this. You can undo it in Activity.",
+    // The assistant may not even be allowed to know that the app exists.
+    forAssistant = "The last change is in an app that the assistant may not change now. It can be undone in Activity.",
 )
 
 private fun alreadySaved() = Refusal(RefusalCode.CHANGE_ALREADY_SAVED, "This change was already saved.")

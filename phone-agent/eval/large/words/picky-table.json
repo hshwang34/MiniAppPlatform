@@ -1,0 +1,28 @@
+{
+  "about": "Remembers what everybody at home likes, refuses and is allergic to, and finds a dinner that works",
+  "types": {
+    "eater": {"alsoCalled": ["family member", "person at the table", "diet"], "asks": {"find": ["who is vegetarian at home", "what diet does my daughter have", "who can't take hot food"], "add": ["my new flatmate is vegan", "add my son, he eats everything", "a new person at our table who eats no pork"], "change": ["my daughter is vegetarian now", "he can take medium hot food", "update the diet of my husband"], "delete": ["my flatmate moved out, remove her", "delete that eater", "he doesn't eat here any more"]}},
+    "opinion": {"alsoCalled": ["likes and dislikes", "favourite food", "hated food"], "asks": {"find": ["what does my son hate", "who loves mushrooms", "list the foods she leaves on the plate"], "add": ["my daughter hates olives", "he loves pancakes", "the kids leave the broccoli"], "delete": ["remove that food opinion", "forget what I said about olives", "delete the thing about spinach"]}},
+    "allergy": {"alsoCalled": ["food allergy", "intolerance", "reaction to food"], "asks": {"find": ["who is allergic to nuts", "which allergies do we have at home", "what medicine for the peanut allergy"], "add": ["my son is allergic to shellfish", "save a bad nut allergy", "she can't have milk, it's mild"], "change": ["the egg allergy is only mild now", "add the medicine to the nut allergy", "that allergy is an emergency"], "delete": ["he outgrew the milk allergy", "remove that allergy", "the test was negative, delete it"]}},
+    "dish": {"alsoCalled": ["family meal", "home recipe", "dinner idea"], "asks": {"find": ["which dishes take under 30 minutes", "what do we cook that has cheese in it", "show our family dishes"], "add": ["add pancakes to our dishes", "we can all eat noodle soup, save it", "new family dish with rice and beans"], "change": ["the casserole takes 50 minutes", "there's celery in that dish too", "rename the noodle dish"], "delete": ["we never cook that any more", "remove the fish pie", "delete this family dish"]}}
+  },
+  "tools": {
+    "dinner_for": ["what can I cook that everybody eats", "dinner for the kids and me", "a dish all four of us like in half an hour"],
+    "who_eats": ["who likes mushrooms here", "can anybody not have eggs", "does everyone eat fish"],
+    "safe_for": ["can my son eat the curry", "is this dish okay for her", "is the lasagne safe with a nut allergy"],
+    "changed_mind": ["he likes tomatoes now", "suddenly she hates cheese", "my daughter eats peas after all"],
+    "offer_again": ["try the peas again in four weeks", "put spinach on his plate again next month", "remind the plan to retry mushrooms"],
+    "due_again": ["which foods can we try again", "is it time to offer broccoli again", "what's due for another attempt"],
+    "brave_bite": ["she tried an olive", "he took one bite of fish, what a drama", "tasted the beetroot with a smile"],
+    "bite_count": ["how many brave bites so far", "who tasted the most new things", "count the bites she dared"],
+    "hide_veg": ["nobody noticed the courgette in the sauce", "I hid carrots in the meatballs", "save that spinach works in pancakes"],
+    "hiding_places": ["where can I hide cauliflower", "in which dishes did the vegetables go unnoticed", "my best places for secret veg"],
+    "texture": ["he can't stand slimy food", "she hates bits in yoghurt", "nothing mushy for my son"],
+    "no_touching": ["her peas mustn't touch the potatoes", "keep sauce and rice apart for him", "these foods can't lie next to each other"],
+    "lunchbox": ["what shall I pack for school", "lunchbox idea for tomorrow", "something for lunch she'll really eat"],
+    "came_back": ["the carrots came home again", "he didn't eat his sandwich at school", "the apple was still in the lunchbox"],
+    "host_card": ["what do I tell the parents about her food", "write a note on what he can't eat", "allergy text for a birthday party"],
+    "whose_choice": ["who gets to pick dinner", "whose turn is it to choose tonight", "is it my turn to decide on the food"],
+    "chose": ["my son chose dinner today", "she had her pick, next person", "I decided on dinner, move it on"]
+  }
+}

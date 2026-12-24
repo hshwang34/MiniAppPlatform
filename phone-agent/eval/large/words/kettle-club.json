@@ -1,0 +1,27 @@
+{
+  "about": "Your tea collection: tins, how you steeped each tea, teapots and evenings with guests",
+  "types": {
+    "tin": {"alsoCalled": ["tea", "tea box", "loose leaf tea", "tea bag", "caddy"], "asks": {"find": ["which green teas do I have", "where is my oolong", "how much black tea is left"], "add": ["I bought a tin of white tea", "add 100 grams of oolong", "save a new herbal tea on the top shelf"], "change": ["that tea is an oolong, not a green", "there are 40 grams left in this tin", "correct the date I bought this tea"], "delete": ["remove that tea from my tins", "delete the old herbal tin", "I threw that tea out, take it off"]}},
+    "steeping": {"alsoCalled": ["infusion", "brew of tea", "steep"], "asks": {"find": ["how long did I steep it last time", "show my steepings that were too bitter", "what temperature did I use for the white tea"], "add": ["I steeped green tea at 75 degrees for 2 minutes", "log this infusion, just right", "save a steeping of three minutes, too weak"], "change": ["that one was too bitter, not just right", "it was 80 degrees, not 90", "fix the minutes of my last steeping"], "delete": ["delete my last steeping", "remove that infusion", "take out the steeping I logged by mistake"]}},
+    "evening": {"alsoCalled": ["tea party", "tea night", "tea ceremony"], "asks": {"find": ["when was our last tea evening", "who came to the tea night", "which teas did we have that evening"], "add": ["plan a tea evening for Saturday", "add a tea night with four guests", "save tonight's tea party, theme Japan"], "change": ["move the tea evening to Sunday", "add another guest to the tea night", "change the theme of the tea evening"], "delete": ["cancel the tea evening", "delete Saturday's tea night", "remove that tea party"]}},
+    "teapot": {"alsoCalled": ["pot", "gaiwan", "tea kettle"], "asks": {"find": ["which teapots do I own", "which pot is only for oolong", "do I have a glass teapot"], "add": ["I got a new clay teapot", "add a cast iron pot", "save my porcelain teapot, only for white tea"], "change": ["the glass pot has a crack", "use the clay pot only for pu-erh", "rename my iron teapot"], "delete": ["the glass teapot broke, remove it", "delete that pot", "I sold the iron teapot, take it off"]}}
+  },
+  "tools": {
+    "how_to": ["how do I steep this tea", "what temperature is best for my green tea", "how long should the oolong sit"],
+    "pick_tea": ["what tea should I drink now", "pick a tea for a sleepy evening", "I feel stressed this morning, which tea"],
+    "next_round": ["second infusion now, 3 minutes", "I'm pouring the same leaves again", "how long for the next round of these leaves"],
+    "season_pot": ["I seasoned my clay teapot", "log that the new pot was seasoned today", "season the clay pot"],
+    "finish_tin": ["the green tea is finished", "I used up that tin", "no more white tea left, mark it empty"],
+    "buy_list": ["which teas do I need to buy", "show my tea shopping list", "what tea is on the buy list"],
+    "want_tea": ["put jasmine tea on my buy list", "I want to try a smoky black tea, note it for shopping", "remind me to buy more mint tea"],
+    "no_caffeine": ["which of my teas have no caffeine", "teas I can drink before bed without caffeine", "show the caffeine free ones"],
+    "read_leaves": ["I saw a bird in my tea leaves", "save a leaf reading, a ship, means a journey", "the leaves in my cup look like a heart"],
+    "past_leaves": ["what did I see in the tea leaves before", "show my old leaf readings", "have I seen a snake in the leaves already"],
+    "oldest_tin": ["which tea is the oldest", "what tea have I had the longest", "which tin should I use up first"],
+    "move_shelf": ["move all tea from the top shelf to the bottom one", "I put everything from the kitchen shelf in the cupboard", "the teas on shelf two are on shelf three now"],
+    "guest_likes": ["what tea does my guest like", "what should I serve my sister", "which teas can't my friend stand"],
+    "set_guest_taste": ["my mother loves oolong", "remember that my neighbour can't stand green tea", "note that my guest likes mint tea"],
+    "cold_brew_until": ["when is my cold brew tea ready if I start now", "I'm putting tea in the fridge for 8 hours, when is it done", "cold brew ready time"],
+    "swap_offer": ["set aside 20 grams of oolong to swap", "I want to trade some of my white tea", "offer 50 grams of black tea for a swap"]
+  }
+}

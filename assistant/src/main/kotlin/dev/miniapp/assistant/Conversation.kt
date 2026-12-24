@@ -1,10 +1,9 @@
 package dev.miniapp.assistant
 
 import dev.miniapp.assistant.door.Door
-import dev.miniapp.assistant.door.DoorDecision
-import dev.miniapp.assistant.door.DoorOutcome
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorStatus
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -19,19 +18,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
-import java.time.LocalDate
 
 data class Words(val id: String, val mine: Boolean, val text: String, val settled: Boolean)
 
-/** [DONE] and [FAILED] are how a typed request ended. */
-enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, DONE, FAILED, WAITING, STOPPED }
+/** How a typed request ended is [DONE] only if something was saved or undone, and [FAILED] without an answer. */
+enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, DONE, FAILED, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
 enum class Problem { LOCKED, NOT_SET_UP, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
@@ -59,6 +55,7 @@ data class Start(val microphone: Boolean, val locked: Boolean, val setUp: Boolea
  *
  * It must be used from one thread, and [scope] must run on it.
  *
+ * @param notices shows the person what was saved. It outlives the conversation.
  * @param onQuiet called after [QUIET_MILLIS] in which nobody said anything.
  */
 class Conversation(
@@ -66,6 +63,7 @@ class Conversation(
     private val openDoor: () -> PhoneDoor,
     private val lines: VoiceLines,
     private val askForPass: suspend () -> Pass,
+    private val notices: Notices,
     private val onQuiet: () -> Unit,
     private val today: () -> LocalDate = LocalDate::now,
 ) {
@@ -81,20 +79,18 @@ class Conversation(
     /** Null until the agent is there, and while the connection is interrupted. */
     private var agent: AgentState? = null
 
-    /** The agent's calls whose changes are on the approval screen. */
-    private val waiting = mutableSetOf<String>()
-    private val decidedEarly = mutableSetOf<String>()
     private var beforeInterruption: AgentState? = null
-    private var asked = false
+    /** Whether the last request saved or undid something. */
+    private var changed = false
     private var failed = false
     private var typed = 0
 
     /**
      * The person opened the panel, or asked for it again while it was open. A conversation that is under way goes
-     * on, and so does a change that is still on the approval screen. A locked phone ends both.
+     * on, except on a locked phone.
      */
     fun shown(with: Start) {
-        val underWay = talk != null && _state.value.problem == null || waiting.isNotEmpty()
+        val underWay = talk != null && _state.value.problem == null
         if (with.locked || !underWay) start(with) else restartQuiet()
     }
 
@@ -154,10 +150,8 @@ class Conversation(
         line = null
         door?.close()
         door = null
-        waiting.clear()
-        decidedEarly.clear()
         agent = null
-        asked = false
+        changed = false
         failed = false
         _state.value = PanelState()
     }
@@ -166,7 +160,6 @@ class Conversation(
         quiet?.cancel()
         line?.close()
         line = null
-        // The door stays open: a change that is still on the screen can be decided, and its outcome shown.
         _state.update { it.copy(problem = problem) }
         showStage()
     }
@@ -175,10 +168,11 @@ class Conversation(
         val said = text.trim().take(MAX_TYPED)
         val line = line ?: return
         if (said.isEmpty()) return
+        notices.newTask()
         show(Words("typed-${typed++}", mine = true, said, settled = true))
         // The agent says so itself only after it has read the tools.
         agent = AgentState.THINKING
-        asked = true
+        changed = false
         failed = false
         showStage()
         restartQuiet()
@@ -205,7 +199,10 @@ class Conversation(
                 failed = event.yes
                 showStage()
             }
-            is LineEvent.Said -> show(Words(event.id, event.mine, event.text, event.settled))
+            is LineEvent.Said -> {
+                if (event.mine && _state.value.words.none { it.id == event.id }) notices.newTask()
+                show(Words(event.id, event.mine, event.text, event.settled))
+            }
             LineEvent.Interrupted -> {
                 beforeInterruption = agent
                 agent = null
@@ -229,11 +226,9 @@ class Conversation(
     private fun showStage() = _state.update {
         it.copy(
             stage = when {
-                // First, because the approval screen needs the room, whatever else happens.
-                waiting.isNotEmpty() -> Stage.WAITING
                 it.problem != null -> Stage.STOPPED
                 agent == AgentState.LISTENING && failed -> Stage.FAILED
-                agent == AgentState.LISTENING && asked && !it.hears -> Stage.DONE
+                agent == AgentState.LISTENING && changed && !it.hears -> Stage.DONE
                 else -> agent?.let { doing -> Stage.valueOf(doing.name) } ?: Stage.CONNECTING
             },
         )
@@ -263,55 +258,28 @@ class Conversation(
                 })
             }.toString()
             LIST_TOOLS -> buildJsonObject { put("tools", door.tools(text("appId")).tools) }.toString()
-            CALL_TOOL -> call(door, text("callId"), text("appId"), text("tool"), input.getValue("arguments").jsonObject)
+            CALL_TOOL -> answer {
+                door.call(text("requestId"), text("appId"), text("tool"), input.getValue("arguments").jsonObject.toString())
+            }
+            UNDO_LAST -> answer { door.undoLast(text("requestId")) }
             else -> throw IllegalArgumentException("Unknown request.")
         }
     }
 
-    private suspend fun call(door: PhoneDoor, callId: String, appId: String, tool: String, arguments: JsonObject): String {
+    private suspend fun answer(ask: suspend () -> DoorResult): String {
         val result = try {
-            door.call(appId, tool, arguments.toString()) { scope.launch { decided(door, callId, it) } }
+            ask()
         } catch (_: DoorClosed) {
-            DoorResult(DoorStatus.REFUSED, code = "STOPPED", message = "MiniApps stopped, so nothing was saved.")
+            // It may have been saved just before. Saying "nothing was saved" could be wrong, and so could trying again.
+            DoorResult(
+                DoorStatus.REFUSED, code = "STOPPED",
+                message = "MiniApps stopped before it answered. If this was a change, it may or may not be saved. " +
+                    "Activity in MiniApps shows it.",
+            )
         }
-        if (result.status == DoorStatus.WAITING && !decidedEarly.remove(callId)) {
-            waiting += callId
-            showStage()
-        }
-        // The ticket stays here. The agent has no use for it.
-        return json.encodeToString(DoorResult.serializer(), result.copy(ticket = null))
-    }
-
-    private suspend fun decided(from: PhoneDoor, callId: String, decision: DoorDecision) {
-        // The panel was closed in the meantime, and perhaps opened again.
-        if (from !== door) return
-        if (!waiting.remove(callId)) decidedEarly += callId
-        showStage()
-        restartQuiet()
-        val told = line?.let {
-            try {
-                it.tell(DECISION, buildJsonObject {
-                    put("callId", callId)
-                    put("outcome", outcomeName(decision.outcome))
-                }.toString())
-                true
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-        } ?: false
-        // Whoever asked for it always learns what became of it, even without the agent.
-        if (!told) show(Words("decision-$callId", mine = false, inWords(decision), settled = true))
-    }
-
-    private fun outcomeName(outcome: DoorOutcome) =
-        (json.encodeToJsonElement(DoorOutcome.serializer(), outcome) as JsonPrimitive).content
-
-    private fun inWords(decision: DoorDecision) = when (decision.outcome) {
-        DoorOutcome.APPROVED -> "It was saved. You can undo it in Activity."
-        DoorOutcome.DECLINED, DoorOutcome.EXPIRED, DoorOutcome.NOT_SHOWN, DoorOutcome.NOT_SAVED -> "Nothing was saved."
-        DoorOutcome.WAITING -> "I can't tell whether that was saved. Please check Activity in MiniApps."
+        if (result.status == DoorStatus.DONE && !result.changed.isNullOrEmpty()) changed = true
+        result.notice?.let(notices::show)
+        return json.encodeToString(DoorResult.serializer(), result.copy(notice = null))
     }
 
     companion object {
@@ -324,7 +292,8 @@ class Conversation(
         const val LIST_APPS = "miniapps.list"
         const val LIST_TOOLS = "miniapps.tools"
         const val CALL_TOOL = "miniapps.call"
-        const val DECISION = "miniapps.decision"
+        const val UNDO_LAST = "miniapps.undo"
+        val METHODS = listOf(LIST_APPS, LIST_TOOLS, CALL_TOOL, UNDO_LAST)
         private val json = Door.json
     }
 }

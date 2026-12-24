@@ -1,14 +1,12 @@
 """Joins a room, connects the master agent to the phone in it, and leaves with the phone."""
 
-import json
 from collections.abc import Awaitable, Callable
 
-from livekit import rtc
 from livekit.agents import AgentSession, JobContext
 from livekit.agents.voice.room_io import RoomOptions, TextInputEvent, TextInputOptions
 
 from .master import MasterAgent, make_session
-from .phone import DECISION, RoomPhone
+from .phone import RoomPhone
 from .voices import Voices
 
 #: Set on the agent in the room, so that the phone can show that a request failed.
@@ -32,17 +30,9 @@ async def talk(ctx: JobContext, voices: Voices) -> None:
     agent = MasterAgent(RoomPhone(ctx.room, person.identity), failed, voices.budget)
     session = make_session(voices)
 
-    async def decided(data: rtc.RpcInvocationData) -> str:
-        if data.caller_identity != person.identity:
-            raise rtc.RpcError(403, "Only the phone can report a decision.")
-        decision = json.loads(data.payload)
-        await agent.decided(decision["callId"], decision["outcome"])
-        return ""
-
     async def typed(_session: AgentSession, event: TextInputEvent) -> None:
         await agent.typed(event.text)
 
-    ctx.room.local_participant.register_rpc_method(DECISION, decided)
     await session.start(
         agent,
         room=ctx.room,

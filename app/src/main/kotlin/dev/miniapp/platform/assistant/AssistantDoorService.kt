@@ -7,7 +7,6 @@ import android.os.IBinder
 import android.os.RemoteException
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.assistant.door.Door
-import dev.miniapp.assistant.door.DoorDecision
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
@@ -33,14 +32,19 @@ class AssistantDoorService : Service() {
             Door.json.encodeToString(runBlocking { door.tools(appId) })
         }
 
-        override fun callTool(appId: String, tool: String, argumentsJson: String, reply: IDoorReply): Unit = checked {
-            // Not tied to this service: a change that is on the screen can still be decided after the
-            // assistant has gone.
-            scope.launch { door.call(appId, tool, argumentsJson, BinderCaller(reply)) }
+        override fun callTool(
+            requestId: String, appId: String, tool: String, argumentsJson: String, reply: IDoorReply,
+        ): Unit = checked {
+            // Not tied to this service, so that a change is saved and shown whole even if the assistant goes.
+            scope.launch { door.call(requestId, appId, tool, argumentsJson, BinderCaller(reply)) }
         }
 
-        override fun outcome(ticket: String): String = checked {
-            Door.json.encodeToString(runBlocking { door.outcome(ticket) })
+        override fun undoLast(requestId: String, reply: IDoorReply): Unit = checked {
+            scope.launch { door.undoLast(requestId, BinderCaller(reply)) }
+        }
+
+        override fun undoShown(requestId: String, reply: IDoorReply): Unit = checked {
+            scope.launch { door.undoShown(requestId, BinderCaller(reply)) }
         }
     }
 
@@ -58,13 +62,10 @@ class AssistantDoorService : Service() {
 
     private class BinderCaller(private val reply: IDoorReply) : Caller {
         override val alive get() = reply.asBinder().isBinderAlive
-        override fun result(result: DoorResult) = send { reply.onResult(Door.json.encodeToString(result)) }
-        override fun decision(decision: DoorDecision) = send { reply.onDecision(Door.json.encodeToString(decision)) }
-
-        private fun send(block: () -> Unit) = try {
-            block()
+        override fun result(result: DoorResult) = try {
+            reply.onResult(Door.json.encodeToString(result))
         } catch (_: RemoteException) {
-            // The assistant has stopped. It asks for the outcome when it comes back.
+            // The assistant has stopped. The notice has told the person.
         }
     }
 }

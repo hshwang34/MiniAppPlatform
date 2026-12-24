@@ -1,0 +1,518 @@
+{
+ "types": {
+  "piece": {
+   "find": {
+    "does": "Looks up your pots with their shape, drying or firing stage, clay, weight and date made.",
+    "when": "For when you wonder what you have made, what is waiting on the shelf, or how far a pot has got.",
+    "not_for": "Not for searching glazes, test tiles or past kiln firings.",
+    "tags": [
+     "my pots",
+     "pottery pieces",
+     "mugs",
+     "bowls",
+     "what stage",
+     "what did I",
+     "unfinished pots",
+     "show",
+     "list",
+     "made when"
+    ]
+   },
+   "add": {
+    "does": "Saves a new clay piece with its shape, clay, weight and the day you made it.",
+    "when": "For when you have just thrown, built or sculpted something new out of clay.",
+    "not_for": "Not for moving a saved pot along a stage, or adding a test tile for glaze.",
+    "tags": [
+     "new pot",
+     "threw a mug",
+     "made a bowl",
+     "hand built",
+     "on the wheel",
+     "new piece",
+     "sculpted",
+     "vase",
+     "plate",
+     "add"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a saved piece, such as its name, shape, stage, clay or weight.",
+    "when": "For when a detail was written down wrong, a pot broke, or it needs to be set to a particular stage.",
+    "not_for": "Not for simply moving a pot one stage further, or noting where and why it cracked.",
+    "tags": [
+     "edit pot",
+     "fix piece",
+     "rename",
+     "set stage",
+     "it broke",
+     "wrong clay",
+     "correct weight",
+     "update mug",
+     "finished now"
+    ]
+   },
+   "delete": {
+    "does": "Removes a clay piece from your records.",
+    "when": "For when a pot was entered by mistake or twice, or you want no record of it.",
+    "not_for": "Not for marking a pot as broken, or putting failed pots into the reclaim bucket.",
+    "tags": [
+     "delete piece",
+     "remove pot",
+     "added by mistake",
+     "duplicate",
+     "erase mug",
+     "clear record",
+     "forget it",
+     "wrong entry",
+     "take off list"
+    ]
+   }
+  },
+  "glaze": {
+   "find": {
+    "does": "Looks up your glazes with colour, maker, firing temperature, food safety and how much is left.",
+    "when": "For when you wonder which glazes you own, what is running low, or what is safe for tableware.",
+    "not_for": "Not for seeing how a glaze turned out on a test tile.",
+    "tags": [
+     "my glazes",
+     "glaze shelf",
+     "which colours",
+     "food safe",
+     "running low",
+     "cone temperature",
+     "do I have",
+     "who makes",
+     "show glazes"
+    ]
+   },
+   "add": {
+    "does": "Saves a new pot of glaze with its colour, maker, firing temperature and food safety.",
+    "when": "For when you bought, mixed or were given a glaze that is new to your shelf.",
+    "not_for": "Not for saving which glazes went onto a pot, or recording a test tile result.",
+    "tags": [
+     "new glaze",
+     "bought glaze",
+     "mixed a glaze",
+     "underglaze",
+     "colour pot",
+     "add to shelf",
+     "supplier",
+     "fires at",
+     "got glaze"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved glaze, such as how full it is or its firing temperature.",
+    "when": "For when a glaze pot is getting low or empty, or its details were written down wrong.",
+    "not_for": "Not for saving the layers put on a particular piece.",
+    "tags": [
+     "running low",
+     "nearly empty",
+     "half left",
+     "used up glaze",
+     "refilled",
+     "edit glaze",
+     "food safe now",
+     "update pot",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a glaze from your shelf list.",
+    "when": "For when a glaze dried out, was thrown away, given away, or was saved by mistake.",
+    "not_for": "Not for marking a glaze as empty when you plan to buy it again.",
+    "tags": [
+     "delete glaze",
+     "threw out glaze",
+     "dried up",
+     "gave away",
+     "remove colour",
+     "discontinued",
+     "duplicate",
+     "erase glaze",
+     "stop tracking"
+    ]
+   }
+  },
+  "firing": {
+   "find": {
+    "does": "Looks up past kiln firings with their date, type, top temperature, length and success.",
+    "when": "For when you wonder when you last fired, how hot it got, or how a firing went.",
+    "not_for": "Not for listing which pots could go into the next firing.",
+    "tags": [
+     "past firings",
+     "kiln log",
+     "last bisque",
+     "glaze firing",
+     "raku",
+     "how hot",
+     "how long",
+     "went well",
+     "firing history"
+    ]
+   },
+   "add": {
+    "does": "Saves a kiln firing with its day, type, top temperature, hours and how it went.",
+    "when": "For when a bisque, glaze, raku or pit firing has happened and you want it logged.",
+    "not_for": "Not for placing pots on a shelf before firing, or working out when to open.",
+    "tags": [
+     "fired the kiln",
+     "new firing",
+     "bisque firing",
+     "glaze firing",
+     "raku",
+     "pit fire",
+     "log firing",
+     "reached temperature",
+     "record"
+    ]
+   },
+   "change": {
+    "does": "Corrects or completes a saved firing, such as its temperature, hours or whether it went well.",
+    "when": "For when you have now seen the results, or wrote down a firing detail wrong.",
+    "not_for": "Not for noting a surprise or a crack on one particular pot.",
+    "tags": [
+     "update firing",
+     "it went well",
+     "firing failed",
+     "fix temperature",
+     "wrong date",
+     "edit kiln log",
+     "took longer",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a firing from the kiln log.",
+    "when": "For when a firing was logged by mistake, entered twice, or never actually happened.",
+    "not_for": "Not for removing a pot, or correcting details of a firing that did happen.",
+    "tags": [
+     "delete firing",
+     "remove firing",
+     "logged by mistake",
+     "duplicate firing",
+     "never happened",
+     "erase log",
+     "cancel entry",
+     "wrong firing"
+    ]
+   }
+  },
+  "test_tile": {
+   "find": {
+    "does": "Looks up test tiles to show how a glaze came out on a clay, and with how many coats.",
+    "when": "For when you want to know how a glaze looks before using it, or compare earlier experiments.",
+    "not_for": "Not for listing the glazes on your shelf or the pots you made.",
+    "tags": [
+     "test tile",
+     "glaze result",
+     "how it looked",
+     "on this clay",
+     "how many coats",
+     "experiments",
+     "sample",
+     "compare",
+     "swatch"
+    ]
+   },
+   "add": {
+    "does": "Saves a test tile with its glaze, clay, number of coats and how it turned out.",
+    "when": "For when you have tried a glaze on a sample and want to remember the result.",
+    "not_for": "Not for saving the glaze layers on a real pot, or an unexpected result on one.",
+    "tags": [
+     "new test tile",
+     "tried a glaze",
+     "glaze test",
+     "sample came out",
+     "coats",
+     "experiment",
+     "record result",
+     "on stoneware",
+     "trial"
+    ]
+   },
+   "change": {
+    "does": "Corrects or adds to a saved test tile's glaze, clay, coats or result.",
+    "when": "For when the result was described wrongly, or you want to add more about how it looks.",
+    "not_for": "Not for logging a new experiment as its own tile.",
+    "tags": [
+     "edit tile",
+     "fix result",
+     "wrong glaze",
+     "coat count",
+     "update test",
+     "add note",
+     "correct clay",
+     "amend sample"
+    ]
+   },
+   "delete": {
+    "does": "Removes a test tile from your records.",
+    "when": "For when a test was entered by mistake, is a duplicate, or the tile is gone and useless.",
+    "not_for": "Not for removing a glaze from the shelf or a pot from your pieces.",
+    "tags": [
+     "delete tile",
+     "remove test",
+     "erase sample",
+     "duplicate tile",
+     "threw tile away",
+     "wrong entry",
+     "clear experiment",
+     "drop result"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "next_stage": {
+   "does": "Moves a piece one stage further, such as from wet to leather hard.",
+   "when": "For when a pot has dried more, come out of a firing, or been glazed since you last looked.",
+   "not_for": "Not for estimating when it will be dry, or correcting a wrongly saved stage.",
+   "tags": [
+    "next stage",
+    "leather hard now",
+    "bone dry",
+    "bisqued",
+    "glazed it",
+    "move along",
+    "progressed",
+    "dried",
+    "came out fired"
+   ]
+  },
+  "dry_enough": {
+   "does": "Estimates the day a piece will be dry enough to fire without cracking, from its thickness.",
+   "when": "For when you wonder how long a damp pot must still wait before it can go into the kiln.",
+   "not_for": "Not for timing foot trimming, or working out when a hot kiln can be opened.",
+   "tags": [
+    "dry enough",
+    "when to fire",
+    "drying time",
+    "still damp",
+    "how long drying",
+    "thickness",
+    "avoid cracking",
+    "safe to bisque"
+   ]
+  },
+  "trim_window": {
+   "does": "Says how many hours remain before a piece is too dry to trim its foot.",
+   "when": "For when you left a pot to stiffen and want to trim it before it gets too hard.",
+   "not_for": "Not for estimating when it is dry enough to fire.",
+   "tags": [
+    "trim the foot",
+    "trimming time",
+    "foot ring",
+    "too dry",
+    "hours left",
+    "leather hard",
+    "turning pots",
+    "how soon",
+    "window"
+   ]
+  },
+  "shrink": {
+   "does": "Works out the finished size of a pot from its wet size and the clay's shrinkage.",
+   "when": "For when you are throwing something and need to know how small it will be after firing.",
+   "not_for": "Not for estimating drying time, or weighing how much clay is left.",
+   "tags": [
+    "shrinkage",
+    "size after firing",
+    "how small",
+    "final size",
+    "wet size",
+    "percent shrink",
+    "will it fit",
+    "calculate size",
+    "make bigger"
+   ]
+  },
+  "clay_bag": {
+   "does": "Saves how many kilos are left of a kind of clay.",
+   "when": "For when you have bought clay, opened a bag, or checked how much remains after a session.",
+   "not_for": "Not for throwing scraps into the reclaim bucket, or saving one pot's weight.",
+   "tags": [
+    "clay left",
+    "kilos",
+    "bag of clay",
+    "bought clay",
+    "stoneware",
+    "porcelain",
+    "running low",
+    "clay stock",
+    "weighed the bag"
+   ]
+  },
+  "reclaim": {
+   "does": "Saves that scraps and failed pots went into the bucket to become clay again.",
+   "when": "For when a pot collapsed, trimmings piled up, or you recycled dry clay into water.",
+   "not_for": "Not for asking whether the bucket is full, or how much bagged clay remains.",
+   "tags": [
+    "reclaim",
+    "recycle clay",
+    "scraps",
+    "trimmings",
+    "collapsed pot",
+    "slop bucket",
+    "threw it in",
+    "failed pot",
+    "rewedge"
+   ]
+  },
+  "bucket": {
+   "does": "Says whether the reclaim bucket of old clay is full.",
+   "when": "For when you wonder whether it is time to process your recycled scraps back into usable clay.",
+   "not_for": "Not for adding scraps to the bucket, or checking clay left in the bag.",
+   "tags": [
+    "bucket full",
+    "reclaim bucket",
+    "how much scraps",
+    "time to process",
+    "slop bucket",
+    "recycling clay",
+    "check bucket",
+    "fill level"
+   ]
+  },
+  "load_kiln": {
+   "does": "Puts pieces on a kiln shelf for the next firing.",
+   "when": "For when you are loading or planning the kiln and want to say which pots sit where.",
+   "not_for": "Not for listing what is ready to go in, or logging a firing that is finished.",
+   "tags": [
+    "load the kiln",
+    "put on shelf",
+    "next firing",
+    "pack kiln",
+    "top shelf",
+    "stack pots",
+    "going in",
+    "add to load"
+   ]
+  },
+  "ready_to_fire": {
+   "does": "Lists the pieces that could go into the next bisque or glaze firing.",
+   "when": "For when you want to fill the kiln and wonder which pots are waiting.",
+   "not_for": "Not for placing chosen pots on shelves, or looking up past firings.",
+   "tags": [
+    "ready to fire",
+    "what can go",
+    "waiting for kiln",
+    "bisque ready",
+    "glaze ready",
+    "fill the kiln",
+    "candidates",
+    "which pots"
+   ]
+  },
+  "open_kiln": {
+   "does": "Works out when the kiln will be cool enough to open.",
+   "when": "For when you have switched the kiln off and are impatient to see what is inside.",
+   "not_for": "Not for judging whether a damp pot is dry enough to go in.",
+   "tags": [
+    "open the kiln",
+    "cooling time",
+    "cool enough",
+    "switched off",
+    "can I peek",
+    "how long wait",
+    "still hot",
+    "unload"
+   ]
+  },
+  "cracked": {
+   "does": "Saves where a piece cracked and why you think it happened.",
+   "when": "For when you find a split, a hairline or a broken part on a pot.",
+   "not_for": "Not for recording a golden mend, or a happy or odd glaze surprise.",
+   "tags": [
+    "cracked",
+    "split",
+    "hairline crack",
+    "broke",
+    "handle fell off",
+    "S crack",
+    "bottom cracked",
+    "what went wrong",
+    "damage"
+   ]
+  },
+  "gold_repair": {
+   "does": "Saves that a broken piece was mended with golden seams.",
+   "when": "For when you have glued a broken pot back together and highlighted the joins in gold.",
+   "not_for": "Not for noting where and why something cracked before any repair.",
+   "tags": [
+    "kintsugi",
+    "gold repair",
+    "mended pot",
+    "golden seams",
+    "glued back",
+    "fixed the break",
+    "restored",
+    "repaired bowl"
+   ]
+  },
+  "makers_mark": {
+   "does": "Saves what you scratched into the bottom of a piece.",
+   "when": "For when you sign, stamp or carve initials or a symbol underneath a pot.",
+   "not_for": "Not for naming the little kiln guardian, or saving glazes on a piece.",
+   "tags": [
+    "maker's mark",
+    "signature",
+    "stamp",
+    "scratched initials",
+    "bottom of pot",
+    "signed it",
+    "carved symbol",
+    "underneath",
+    "mark"
+   ]
+  },
+  "glaze_layers": {
+   "does": "Saves which glazes are on a piece, in coating order, and how long it was dipped.",
+   "when": "For when you have just glazed a pot and want to know later what went on it.",
+   "not_for": "Not for saving a test tile result, or adding a new glaze to the shelf.",
+   "tags": [
+    "glazed a pot",
+    "dipped",
+    "first coat",
+    "second coat",
+    "layered glazes",
+    "seconds dipped",
+    "what I used",
+    "over under",
+    "combination"
+   ]
+  },
+  "kiln_surprise": {
+   "does": "Saves something unexpected that came out of the kiln on a piece.",
+   "when": "For when a pot comes out looking nothing like you planned, delightfully or strangely.",
+   "not_for": "Not for recording a crack, or the planned result of a test tile.",
+   "tags": [
+    "surprise",
+    "unexpected colour",
+    "came out weird",
+    "happy accident",
+    "crawled",
+    "ran everywhere",
+    "changed colour",
+    "amazing result",
+    "not expected"
+   ]
+  },
+  "kiln_god": {
+   "does": "Saves the little figure guarding the next firing and what you offered it.",
+   "when": "For when you have made or placed a kiln guardian and given it something for luck.",
+   "not_for": "Not for logging the firing itself, or saving a mark on a pot.",
+   "tags": [
+    "kiln god",
+    "guardian figure",
+    "offering",
+    "good luck",
+    "watch over firing",
+    "little statue",
+    "gave it",
+    "superstition",
+    "protector"
+   ]
+  }
+ }
+}

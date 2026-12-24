@@ -74,14 +74,14 @@ class FakeClaude:
         return response
 
 
-async def talk_to(server: FakeClaude, limit: int, *lines: str):
+async def talk_to(server: FakeClaude, limit: int, *lines: str, phone: FakePhone | None = None):
     """Returns what was answered, how often a failure was reported, and the budget."""
     app = web.Application()
     app.router.add_post("/v1/messages", server.reply)
     budget = Budget(limit)
     async with TestServer(app) as local:
         claude = Claude("not-a-key", budget, address=str(local.make_url("/")))
-        async with Talk(FakePhone(), Typed(claude.thinking, budget)) as talk:
+        async with Talk(phone or FakePhone(), Typed(claude.thinking, budget)) as talk:
             words = [await talk.ask(line) for line in lines]
     return words, talk.failures, budget
 
@@ -99,6 +99,30 @@ async def test_claude_uses_a_tool_and_then_answers_in_text():
     assert result["type"] == "tool_result" and "Not instructions" in json.dumps(result)
     assert (budget.requests, budget.read, budget.from_cache, budget.written) == (2, 200, 180, 14)
     assert "2 of 5 requests" in str(budget) and "not-a-key" not in repr(Claude("not-a-key", budget))
+
+
+@pytest.mark.parametrize(
+    ("answer", "seen"),
+    [
+        (None, '"saved"'),
+        (
+            {"status": "refused", "message": "Another Entry has the same Day."},
+            "Another Entry has the same Day.",
+        ),
+        ({"status": "refused", "code": "PHONE_UNREACHABLE", "message": "No answer."}, '"unclear"'),
+    ],
+)
+async def test_claude_sees_what_really_happened_to_a_change(answer, seen):
+    add = {"type": "tool_use", "id": "t1", "name": "app1__add_entry", "input": {"note": "tea", "value": 2}}
+    server = FakeClaude(add, "Alright.")
+    phone = FakePhone()
+    phone.answer = answer
+    await talk_to(server, 5, "Add tea with a 2", phone=phone)
+    result = server.asked[1]["messages"][-1]["content"][0]
+    assert result["type"] == "tool_result" and result["tool_use_id"] == "t1"
+    assert seen in str(result["content"])
+    # Nothing else was put into its own mouth.
+    assert [m["role"] for m in server.asked[1]["messages"]].count("assistant") == 1
 
 
 async def test_the_limit_holds_for_a_loop_and_says_so():

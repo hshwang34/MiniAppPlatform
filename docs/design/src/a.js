@@ -15,15 +15,15 @@ const A = {
     <header class="bar"><button class="hit" aria-label="Back to your apps" ${s.live ? 'data-go="library"' : ''}>${icon('back')}</button><h2 class="b">New app</h2></header>
     ${s.sent ? `<div class="desk chatdesk"><div class="draft" style="width:150px;height:124px;padding:12px 12px 0;overflow:visible"><div style="height:112px;overflow:hidden">${yearColumns({ w: 126, h: 6, gap: 1.6, r: 0, mode: 'pencil', letters: false })}</div></div><p class="tn" style="width:112px;margin-left:26px;align-self:center;color:var(--pencil-text)">First sketch. It changes as you talk.</p></div>` : ''}
     <div class="thread" tabindex="0" aria-label="Conversation">
-      ${s.sent ? `<div class="me">${!s.live || s.photo ? `<div>${journalPhoto()}</div>` : ''}<p>${s.text || 'My whole year as one picture. One square a day, coloured by how I felt. Like my paper one.'}</p></div>
-      <div class="it"><p>${!s.live || s.photo ? 'I read five colours and one column per month from your page.' : "I'll start with five colours and a column per month."} What should each day hold?</p></div>
-      <div class="opts"><button class="opt" aria-pressed="${s.hold === 'colour'}" ${s.live ? 'data-act="hold" data-v="colour"' : ''}>Only a colour</button><button class="opt" aria-pressed="${s.hold === 'note'}" ${s.live ? 'data-act="hold" data-v="note"' : ''}>A colour and a note</button></div>`
+      ${s.sent ? `<div class="me">${!s.live || s.photo ? `<div>${journalPhoto()}</div>` : ''}<p>${s.text || 'My whole year as one picture. One square a day, colored by how I felt. Like my paper one.'}</p></div>
+      <div class="it"><p>${!s.live || s.photo ? 'I read five colors and one column per month from your page.' : "I'll start with five colors and a column per month."} What should each day hold?</p></div>
+      <div class="opts"><button class="opt" aria-pressed="${s.hold === 'colour'}" ${s.live ? 'data-act="hold" data-v="colour"' : ''}>Only a color</button><button class="opt" aria-pressed="${s.hold === 'note'}" ${s.live ? 'data-act="hold" data-v="note"' : ''}>A color and a note</button></div>`
       : `<div class="it" style="margin-bottom:auto;padding-top:10px"><h3 class="t1">What do you want<br>to make?</h3><p class="t3" style="margin-top:10px;font-size:calc(16px*var(--fs))">Describe it in your own words. A photo of something you already use helps.</p></div>`}
     </div>
     <div class="composer">
       ${s.live && s.photo && !s.sent ? `<div class="thumb">${journalPhoto()}</div>` : ''}
       ${s.live ? (s.dict ? `<div class="field" id="dictf" aria-live="polite">${s.typed || ''}<mark id="dictated"></mark></div>` : `<label class="sr" for="msg">Describe your app</label><textarea class="field" id="msg" rows="2" placeholder="${s.sent ? 'Reply or change something' : 'An app that…'}">${s.typed || ''}</textarea>`)
-      : `<div class="field">A colour and a note. <mark>And a way to see just one mood</mark></div>`}
+      : `<div class="field">A color and a note. <mark>And a way to see just one mood</mark></div>`}
       <div class="row" style="gap:4px;margin-top:6px"><button class="round" aria-label="Add a photo" ${s.live ? 'data-act="photo"' : ''}>${icon('photo')}</button>
       ${s.dict ? `<button class="dict" ${s.live ? 'data-act="dictstop"' : ''}><span>Stop</span>${meter(18)}${icon('stop')}</button>` : `<button class="round" aria-label="Dictate" data-act="dict">${icon('mic')}</button><span class="grow"></span>`}
       <button class="round send" aria-label="Send" ${s.live ? 'data-act="send"' : ''}>${icon('send')}</button></div>
@@ -74,19 +74,14 @@ const A = {
     return phone('A', `<div class="lip"><div class="top"><button class="hit" aria-label="Back to your apps" ${s.live ? 'data-go="library"' : ''}>${icon('back')}</button><h2 style="flex:1">2026</h2></div>
       <${s.live && !s.proposed ? 'button data-go="month" aria-label="Your year. Tap to open December"' : 'div'} class="yr" style="padding:6px 24px">${yearColumns({ w: 312, h: s.proposed ? 7.4 : 15, gap: 2.4, r: 2, today: t })}</${s.live && !s.proposed ? 'button' : 'div'}>${inner}</div>`); },
 
-  confirm: (s = {}) => A.app({ ...s, proposed: 1 }, `<div class="panel" role="dialog" aria-label="Check this change" style="margin-top:auto;color:var(--ink);font-family:var(--font)">
-      <h3 class="t2">Add this to Life in Pixels?</h3>
-      <div class="draft" style="margin:20px 9px 16px;padding:14px"><div class="change"><span class="sw" style="background:${MOODS[1].c}"></span><dl><dt>Tuesday 22 December</dt><dd><span class="b">Empty, becomes Calm</span><br>Note: Walked by the river</dd></dl></div></div>
-      <p class="t3" style="padding-bottom:12px">Nothing is saved until you tap Add.</p>
-      <div class="acts" style="display:grid;gap:8px"><button class="btn blue" ${s.live ? 'data-act="save"' : ''}>Add to Life in Pixels</button><button class="btn quiet" ${s.live ? 'data-act="cancel"' : ''}>Don't add</button></div></div>`),
+  confirm: (s = {}) => phone('A', `${messagesApp()}<div class="over in">${notice('calm')}</div>`),
 
   voice: (s = {}) => phone('A', `${messagesApp()}
     <div class="panel" role="dialog" aria-label="Assistant" style="margin-top:auto;box-shadow:0 -1px 0 var(--edge)">
-      <div class="row"><span class="grow" style="display:flex;align-items:center;gap:12px;color:var(--pencil-text)"><span style="width:64px">${meter(9)}</span><span class="b" style="color:var(--ink)" aria-live="polite">${s.state || 'Listening'}</span></span><button class="hit" aria-label="Close the assistant" ${s.live ? 'data-act="closevoice"' : ''} style="margin:-8px -8px -8px 0">${icon('close')}</button></div>
-      <p class="t2" style="margin:14px 0 0;font-weight:450;line-height:1.3">Log today as calm. We walked by the river.</p>
-      <p style="margin:14px 0 0" class="t3">Here's the entry. Tap Add if it's right.</p>
-      <div class="draft" style="margin:18px 9px 18px;padding:12px"><div class="change"><span class="sw" style="background:${MOODS[1].c}"></span><dl><dt>Life in Pixels, Tuesday 22 December</dt><dd><span class="b">Calm.</span> Walked by the river</dd></dl></div></div>
-      <div class="row acts" style="gap:8px"><button class="btn quiet" style="flex:1" ${s.live ? 'data-go="confirm"' : ''}>See it</button><button class="btn blue" style="flex:1.4" ${s.live ? 'data-act="save"' : ''}>Add</button></div></div>`, {}),
+      <div class="row"><span class="b grow" style="flex:1">Assistant</span><button class="hit" aria-label="Close the assistant" ${s.live ? 'data-act="closevoice"' : ''} style="margin:-8px -8px -8px 0">${icon('close')}</button></div>
+      <p style="margin:12px 0 0" class="t3">“Log today as calm. We walked by the river.”</p>
+      <p class="t2" style="margin:8px 0 18px" aria-live="polite">Done. Today is Calm, with your note.</p>
+      <div style="padding-bottom:30px">${notice('calm')}</div></div>`, {}),
 
   ready: (s) => phone('A', `
     <header class="bar"><button class="hit" aria-label="Back to your apps" data-go="library">${icon('back')}</button><h2 class="b">Life in Pixels</h2></header>
@@ -94,7 +89,7 @@ const A = {
     <div class="pad"><h3 class="t1">It's ready</h3><p style="padding:6px 0 14px">It works offline and keeps its days on this phone.</p>
       <h4 class="b" style="margin:0;font-size:1em">Assistant</h4>
       <button class="swrow" role="switch" aria-checked="${!!s.read}" data-act="read"><span>Can read your days</span><span class="toggle"></span></button><hr class="rule">
-      <button class="swrow" role="switch" aria-checked="${!!s.propose}" data-act="propose"><span>Can suggest changes<br><span class="t3">You tap to approve each one</span></span><span class="toggle"></span></button></div></div>
+      <button class="swrow" role="switch" aria-checked="${!!s.propose}" data-act="propose"><span>Can make changes<br><span class="t3">They save at once. You can undo the last task.</span></span><span class="toggle"></span></button></div></div>
     <div class="pad" style="display:grid;gap:8px;padding:10px 16px 6px"><button class="btn" data-go="app">Open Life in Pixels</button><button class="btn quiet" data-act="home">${s.home ? icon('check') + 'On your home screen' : 'Add to home screen'}</button></div>`),
   month: (s) => { const cells = Array.from({ length: 31 }, (_, d) => { const now = d === 21, fut = d > 21, m = now ? s.mood : YEAR[11][d]; const st = fut || !(m >= 0) ? 'box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor ' + (now ? '100%' : '25%') + ',transparent)' : `background:${MOODS[m].c};color:${m === 3 ? '#fff' : '#0F0C1E'}`; return `<button ${fut ? 'disabled' : ''} ${now ? 'data-act="today"' : ''} aria-label="${d + 1} December${m >= 0 && !fut ? ', ' + MOODS[m].name : ', empty'}" style="${d === 0 ? 'grid-column-start:2;' : ''}height:48px;border-radius:8px;text-align:center;font-size:14px;font-weight:600;${st}">${d + 1}</button>`; }).join('');
     return phone('A', `<div class="lip"><div class="top"><button class="hit" aria-label="Back to the year" data-go="app">${icon('back')}</button><h2 style="flex:1">December</h2></div>

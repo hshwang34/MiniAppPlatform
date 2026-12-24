@@ -1,0 +1,30 @@
+{
+  "about": "Writing a thesis or a long text: chapters, words, sources, comments and deadlines",
+  "types": {
+    "chapter": {"alsoCalled": ["section", "part of the thesis", "introduction", "draft"], "asks": {"find": ["how many words does the introduction have", "which chapters are still empty", "what's revised already"], "add": ["new chapter about methods", "add a section with a goal of 5000 words", "create the conclusion, still empty"], "change": ["the first chapter is revised", "raise the goal of the introduction", "chapter two is a draft now"], "delete": ["I'm dropping that chapter", "remove the appendix", "delete the section I don't need"]}},
+    "deadline": {"alsoCalled": ["due date", "hand-in date", "submission"], "asks": {"find": ["when do I have to hand in", "what's my next thesis deadline", "can that date be moved"], "add": ["the draft is due on 1 March", "feedback meeting on the 12th", "add a form I have to hand in"], "change": ["the hand-in was moved to April", "that deadline is fixed, it can't move", "it's a meeting, not a hand-in"], "delete": ["that due date is gone", "remove the meeting deadline", "delete the submission date"]}},
+    "source": {"alsoCalled": ["paper", "article", "book for the thesis", "literature", "citation"], "asks": {"find": ["which papers haven't I read", "what do I have by that author", "sources for chapter two"], "add": ["add a paper from 2019", "found an article that helps with methods", "save this book as a source"], "change": ["I've read that paper", "the article is from 2016", "that source is useful for the introduction"], "delete": ["that paper is useless, remove it", "delete the source", "take the article out of my literature"]}}
+  },
+  "tools": {
+    "words_written": ["I wrote 600 words today", "add 250 words to the introduction", "done writing, 1100 words"],
+    "bead_string": ["show me my beads", "how long is my string", "what does my progress look like in beads"],
+    "bead_colour": ["happy days get yellow beads", "choose a colour for tired writing", "frustration is red"],
+    "grey_bead": ["I didn't write today, I was ill", "no words today, give me a grey bead", "a day off from the thesis"],
+    "words_a_day": ["how much do I have to write per day to finish by June", "20000 words left, can I make it", "daily words until the hand-in"],
+    "cut_darling": ["I have to cut this paragraph but I love it", "keep this passage somewhere", "save what I deleted from chapter one"],
+    "darlings": ["show the passages I cut", "can I reuse something I took out", "what beautiful bits did I remove"],
+    "supervisor": ["my supervisor wants more examples", "note the feedback on chapter three", "she said the argument is weak"],
+    "open_comments": ["which feedback haven't I dealt with", "what does my supervisor still want", "remaining remarks on chapter two"],
+    "comment_handled": ["I fixed what my supervisor asked for", "tick off that remark", "that feedback is dealt with"],
+    "reference": ["write this source in APA", "how do I cite that book in Harvard style", "format the entry for the bibliography"],
+    "needs_source": ["I need proof for this sentence", "mark that claim, citation missing", "find a source for this later"],
+    "unproven": ["which claims have no source yet", "where are citations missing", "what do I still have to prove"],
+    "backup_made": ["I saved a copy on the stick", "backed up the thesis", "copy of my text is in the cloud"],
+    "last_backup": ["when did I last back up my thesis", "is my copy up to date", "how old is the backup"],
+    "working_title": ["new idea for the title", "another possible thesis title", "call it this for now"],
+    "stuck": ["I can't write, help", "I've been staring at chapter two for an hour", "give me something small to get going"],
+    "banned_word": ["I use however far too often", "stop me from writing very", "put that word on my avoid list"],
+    "check_text": ["are there any of my overused words in this paragraph", "check this text for words I avoid", "scan the passage"],
+    "to_thank": ["I want to thank my brother in the thesis", "add the librarian to the acknowledgements", "remember to mention her at the front"]
+  }
+}

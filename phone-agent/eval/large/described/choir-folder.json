@@ -1,0 +1,492 @@
+{
+ "types": {
+  "practice": {
+   "find": {
+    "does": "Shows your past singing practice, with minutes, material and use of recordings.",
+    "when": "For when you wonder how much you have rehearsed your part on your own lately.",
+    "not_for": "Not for the next choir rehearsal or your attendance.",
+    "tags": [
+     "practice history",
+     "part practice",
+     "how long",
+     "last practised",
+     "minutes sung",
+     "practice log",
+     "own practice",
+     "how often"
+    ]
+   },
+   "add": {
+    "does": "Saves time you practised your part, and whether with a recording.",
+    "when": "For when you have just finished going through your choir music by yourself.",
+    "not_for": "Not for setting a group rehearsal or checking your voice.",
+    "tags": [
+     "practised my part",
+     "sang at home",
+     "log practice",
+     "with recording",
+     "learning track",
+     "minutes",
+     "went through",
+     "just practised"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved singing practice, such as minutes or material.",
+    "when": "For when a logged practice has wrong details or missed something.",
+    "not_for": "Not for logging another practice or removing one.",
+    "tags": [
+     "fix practice",
+     "wrong minutes",
+     "edit log",
+     "wrong day",
+     "used a recording",
+     "update practice",
+     "correct entry",
+     "add piece"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved singing practice.",
+    "when": "For when a practice was logged by mistake or twice.",
+    "not_for": "Not for cancelling a rehearsal or saying you cannot come.",
+    "tags": [
+     "delete practice",
+     "remove log",
+     "logged twice",
+     "by mistake",
+     "erase practice",
+     "didn't practise",
+     "undo entry",
+     "wrong entry"
+    ]
+   }
+  },
+  "concert": {
+   "find": {
+    "does": "Shows your choir's concerts with place, day, arrival time, dress and programme.",
+    "when": "For when you wonder when or where you sing, what to wear or what is on the programme.",
+    "not_for": "Not for the next rehearsal, or your starting notes.",
+    "tags": [
+     "our concert",
+     "when we perform",
+     "where we sing",
+     "what to wear",
+     "arrival time",
+     "programme",
+     "performance date",
+     "gig details"
+    ]
+   },
+   "add": {
+    "does": "Saves a concert your choir will give or gave.",
+    "when": "For when a performance is announced, with its place, day, dress or programme.",
+    "not_for": "Not for setting a rehearsal time.",
+    "tags": [
+     "new concert",
+     "we're performing",
+     "add performance",
+     "concert announced",
+     "dress code",
+     "be there by",
+     "programme",
+     "venue"
+    ]
+   },
+   "change": {
+    "does": "Updates a concert, such as its time, dress or programme.",
+    "when": "For when the arrangements for a performance change or were noted wrongly.",
+    "not_for": "Not for only the order in which pieces are sung.",
+    "tags": [
+     "concert moved",
+     "new venue",
+     "change dress",
+     "arrival changed",
+     "update programme",
+     "edit concert",
+     "wrong date",
+     "added piece"
+    ]
+   },
+   "delete": {
+    "does": "Removes a concert.",
+    "when": "For when a performance is cancelled or was saved by mistake.",
+    "not_for": "Not for a rehearsal being called off.",
+    "tags": [
+     "delete concert",
+     "concert cancelled",
+     "performance off",
+     "remove gig",
+     "saved by mistake",
+     "not happening",
+     "erase concert",
+     "duplicate"
+    ]
+   }
+  },
+  "score": {
+   "find": {
+    "does": "Shows your sheet music with composer, your voice part, pages and borrowed status.",
+    "when": "For when you want to look up a piece in your folder or which part you sing.",
+    "not_for": "Not for only the borrowed scores due back.",
+    "tags": [
+     "my scores",
+     "sheet music",
+     "which voice",
+     "composer",
+     "what we sing",
+     "page count",
+     "look up piece",
+     "folder contents"
+    ]
+   },
+   "add": {
+    "does": "Adds sheet music with your voice part and whether it is borrowed.",
+    "when": "For when you are handed or buy new music for the choir.",
+    "not_for": "Not for adding a concert or marking a piece memorised.",
+    "tags": [
+     "new score",
+     "got sheet music",
+     "handed out",
+     "new piece",
+     "borrowed copy",
+     "add music",
+     "my part",
+     "soprano alto tenor"
+    ]
+   },
+   "change": {
+    "does": "Updates a score's details, such as your voice part or borrowed status.",
+    "when": "For when you switch voice part, return a copy or find a wrong detail.",
+    "not_for": "Not for marking a piece as known by heart.",
+    "tags": [
+     "edit score",
+     "switched voice",
+     "returned copy",
+     "gave it back",
+     "wrong composer",
+     "update music",
+     "now singing alto",
+     "fix title"
+    ]
+   },
+   "delete": {
+    "does": "Removes sheet music from your folder.",
+    "when": "For when you no longer keep a piece or added it by mistake.",
+    "not_for": "Not for listing borrowed music still to return.",
+    "tags": [
+     "delete score",
+     "remove music",
+     "drop piece",
+     "added by mistake",
+     "duplicate copy",
+     "clear folder",
+     "erase sheet",
+     "not singing it"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "singing_order": {
+   "does": "Saves the order of pieces for the next concert.",
+   "when": "For when the running order for a performance is decided or rearranged.",
+   "not_for": "Not for changing concert details, or listing your starting notes.",
+   "tags": [
+    "singing order",
+    "running order",
+    "set order",
+    "we open with",
+    "comes after",
+    "sequence",
+    "rearranged",
+    "last piece"
+   ]
+  },
+  "next_rehearsal": {
+   "does": "Says when and where the choir meets next and what to bring.",
+   "when": "For when you need to know about the upcoming rehearsal.",
+   "not_for": "Not for saving rehearsal details, or concert information.",
+   "tags": [
+    "next rehearsal",
+    "when's choir",
+    "where we meet",
+    "what to bring",
+    "upcoming practice",
+    "what time",
+    "this week",
+    "choir night"
+   ]
+  },
+  "set_rehearsal": {
+   "does": "Saves a rehearsal's time, place and what to bring.",
+   "when": "For when a rehearsal is announced or moved.",
+   "not_for": "Not for cancelling one, or asking when the next is.",
+   "tags": [
+    "set rehearsal",
+    "rehearsal moved",
+    "new time",
+    "meet at",
+    "extra rehearsal",
+    "bring along",
+    "schedule choir",
+    "new room"
+   ]
+  },
+  "rehearsal_off": {
+   "does": "Marks a rehearsal as cancelled for everyone.",
+   "when": "For when there is no choir on a certain day.",
+   "not_for": "Not for your own absence while the others still meet.",
+   "tags": [
+    "rehearsal cancelled",
+    "no choir",
+    "called off",
+    "not meeting",
+    "skipped week",
+    "holiday break",
+    "choir off",
+    "conductor ill"
+   ]
+  },
+  "cannot_come": {
+   "does": "Saves that you will miss a rehearsal, without telling the conductor.",
+   "when": "For when illness, work or travel keeps you away from choir.",
+   "not_for": "Not for the whole rehearsal being cancelled.",
+   "tags": [
+    "can't come",
+    "I'll miss",
+    "away that day",
+    "absent",
+    "won't make it",
+    "skipping rehearsal",
+    "on holiday",
+    "note absence"
+   ]
+  },
+  "attendance": {
+   "does": "Shows the percentage of rehearsals you have attended.",
+   "when": "For when you wonder how regular you have been or whether you missed too much.",
+   "not_for": "Not for saving an absence.",
+   "tags": [
+    "attendance",
+    "how often attended",
+    "percentage",
+    "missed rehearsals",
+    "turnout record",
+    "showed up",
+    "too many absences",
+    "my rate"
+   ]
+  },
+  "breath_mark": {
+   "does": "Saves a bar in a piece where you want to breathe.",
+   "when": "For when you run out of air in a phrase and decide where to take a breath.",
+   "not_for": "Not for noting a difficult entrance.",
+   "tags": [
+    "breath mark",
+    "breathe here",
+    "out of air",
+    "take a breath",
+    "bar number",
+    "long phrase",
+    "mark breathing",
+    "snatch breath"
+   ]
+  },
+  "first_note": {
+   "does": "Saves your starting note in a piece and which voice to take it from.",
+   "when": "For when you learn how to find your pitch before singing.",
+   "not_for": "Not for reading all starting notes, or a difficult later entry.",
+   "tags": [
+    "my first note",
+    "starting note",
+    "find my pitch",
+    "take note from",
+    "begin on",
+    "pick it up",
+    "opening pitch",
+    "save note"
+   ]
+  },
+  "starting_notes": {
+   "does": "Lists your first notes in concert order.",
+   "when": "For when you are about to perform and want every starting pitch at hand.",
+   "not_for": "Not for saving a starting note.",
+   "tags": [
+    "all starting notes",
+    "pitches list",
+    "cheat sheet",
+    "before we sing",
+    "concert order notes",
+    "my start pitches",
+    "first notes",
+    "review pitches"
+   ]
+  },
+  "tricky_entry": {
+   "does": "Saves a bar where coming in is hard, with a tip.",
+   "when": "For when you keep entering late, early or on the wrong pitch.",
+   "not_for": "Not for where to breathe, or your opening note.",
+   "tags": [
+    "tricky entry",
+    "hard entrance",
+    "came in wrong",
+    "missed entry",
+    "count rests",
+    "bar tip",
+    "watch out",
+    "come in"
+   ]
+  },
+  "how_to_say": {
+   "does": "Saves how a foreign word in a piece is pronounced.",
+   "when": "For when the conductor explains how to say a word you are singing.",
+   "not_for": "Not for the conductor's colourful images about tone.",
+   "tags": [
+    "pronunciation",
+    "how to say",
+    "Latin word",
+    "foreign word",
+    "diction",
+    "sounds like",
+    "vowel",
+    "say it right"
+   ]
+  },
+  "by_heart": {
+   "does": "Marks a piece as learned by heart.",
+   "when": "For when you can now sing something without looking at the music.",
+   "not_for": "Not for listing what still needs memorising.",
+   "tags": [
+    "by heart",
+    "memorised",
+    "know it now",
+    "without sheet",
+    "off book",
+    "learned it",
+    "from memory",
+    "mark learned"
+   ]
+  },
+  "not_by_heart": {
+   "does": "Lists concert pieces you still have to memorise.",
+   "when": "For when a performance approaches and you wonder what you cannot yet sing from memory.",
+   "not_for": "Not for marking a piece as memorised.",
+   "tags": [
+    "not memorised yet",
+    "still to learn",
+    "need the sheet",
+    "off book list",
+    "what's left",
+    "memorise",
+    "before concert",
+    "not by heart"
+   ]
+  },
+  "give_back": {
+   "does": "Lists borrowed sheet music that has to be returned to the choir.",
+   "when": "For when you want to know which copies are not yours to keep.",
+   "not_for": "Not for all your music, or lending a pencil.",
+   "tags": [
+    "give back",
+    "borrowed scores",
+    "return copies",
+    "hand in",
+    "choir's music",
+    "what I owe",
+    "due back",
+    "library copies"
+   ]
+  },
+  "pencil_debt": {
+   "does": "Saves who has your pencil.",
+   "when": "For when you lend someone a pencil at rehearsal and want to get it back.",
+   "not_for": "Not for borrowed sheet music.",
+   "tags": [
+    "pencil",
+    "lent my pencil",
+    "borrowed pencil",
+    "who has it",
+    "owes me",
+    "took my pencil",
+    "pencil loan",
+    "get it back"
+   ]
+  },
+  "stand_next_to": {
+   "does": "Saves whether a singer beside you helps your tuning or pulls you off.",
+   "when": "For when you notice how a neighbour in the choir affects your singing.",
+   "not_for": "Not for your own voice condition.",
+   "tags": [
+    "stand next to",
+    "singer beside me",
+    "holds my pitch",
+    "pulls me off",
+    "sings flat",
+    "good neighbour",
+    "avoid them",
+    "seating"
+   ]
+  },
+  "conductor_says": {
+   "does": "Collects a strange or vivid image your conductor used.",
+   "when": "For when the conductor describes a sound in a funny way you want to keep.",
+   "not_for": "Not for hearing back an old saying, or word pronunciation.",
+   "tags": [
+    "conductor said",
+    "funny quote",
+    "weird instruction",
+    "sing like",
+    "save the saying",
+    "metaphor",
+    "image",
+    "new gem"
+   ]
+  },
+  "conductor_wisdom": {
+   "does": "Shows one of the strange things your conductor once said.",
+   "when": "For when you want a laugh or a reminder of past conductor sayings.",
+   "not_for": "Not for saving a new saying.",
+   "tags": [
+    "conductor wisdom",
+    "old quote",
+    "random saying",
+    "make me laugh",
+    "show a gem",
+    "remember what said",
+    "inspiration",
+    "past quotes"
+   ]
+  },
+  "voice_check": {
+   "does": "Saves how your voice is today: clear, tired, hoarse or gone.",
+   "when": "For when you notice the state of your voice or throat.",
+   "not_for": "Not for asking whether you should sing.",
+   "tags": [
+    "voice check",
+    "hoarse",
+    "lost my voice",
+    "tired voice",
+    "sore throat",
+    "voice is clear",
+    "croaky",
+    "how I sound"
+   ]
+  },
+  "sing_or_rest": {
+   "does": "Advises from recent voice checks whether to sing out, mouth along or stay home.",
+   "when": "For when your throat is doubtful and you wonder whether to sing at rehearsal.",
+   "not_for": "Not for recording how your voice is.",
+   "tags": [
+    "sing or rest",
+    "should I sing",
+    "go or stay",
+    "mouth the words",
+    "save my voice",
+    "well enough",
+    "advice",
+    "rest voice"
+   ]
+  }
+ }
+}

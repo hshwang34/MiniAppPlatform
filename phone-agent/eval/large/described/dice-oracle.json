@@ -1,0 +1,495 @@
+{
+ "types": {
+  "decision": {
+   "find": {
+    "does": "Looks up past questions and the answers chance gave.",
+    "when": "For when you wonder what was decided earlier, or when a similar question came up.",
+    "not_for": "Not for drawing a new random answer, or how well decisions turned out.",
+    "tags": [
+     "past decisions",
+     "what did we",
+     "history",
+     "earlier answer",
+     "look up",
+     "decided",
+     "previous question",
+     "log"
+    ]
+   },
+   "add": {
+    "does": "Saves a question and its answer as a decision.",
+    "when": "For when something has been settled by chance or otherwise and you want it on record.",
+    "not_for": "Not for getting a random answer, or reporting how following it went.",
+    "tags": [
+     "save decision",
+     "record",
+     "note answer",
+     "decided",
+     "write down",
+     "keep",
+     "add",
+     "settled"
+    ]
+   },
+   "change": {
+    "does": "Changes a saved decision's question, answer, topic or day.",
+    "when": "For when a decision was noted wrong or filed under the wrong topic.",
+    "not_for": "Not for cancelling the latest result with a veto.",
+    "tags": [
+     "edit decision",
+     "correct answer",
+     "wrong topic",
+     "fix question",
+     "update",
+     "amend",
+     "recategorize",
+     "reword"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved decision from the history.",
+    "when": "For when an entry was a test, a duplicate or a mistake.",
+    "not_for": "Not for overruling the newest result with a veto.",
+    "tags": [
+     "delete decision",
+     "remove entry",
+     "clear history",
+     "duplicate",
+     "test entry",
+     "erase",
+     "mistake",
+     "forget"
+    ]
+   }
+  },
+  "choice_list": {
+   "find": {
+    "does": "Looks up your saved lists of options and when each is meant for.",
+    "when": "For when you wonder which lists you have or what options one contains.",
+    "not_for": "Not for drawing a random item from a list.",
+    "tags": [
+     "my lists",
+     "options",
+     "what's on",
+     "saved choices",
+     "show list",
+     "look up",
+     "ideas",
+     "contents"
+    ]
+   },
+   "add": {
+    "does": "Saves a new list of options and the occasion it is for.",
+    "when": "For when you keep facing the same kind of choice and want the options stored.",
+    "not_for": "Not for picking among things named just now.",
+    "tags": [
+     "new list",
+     "make list",
+     "save options",
+     "ideas",
+     "dinner options",
+     "add",
+     "collect choices",
+     "create"
+    ]
+   },
+   "change": {
+    "does": "Adds, removes or renames options in a saved list.",
+    "when": "For when you think of another option or grow tired of one.",
+    "not_for": "Not for creating a separate new list, or deleting a whole list.",
+    "tags": [
+     "add option",
+     "remove option",
+     "edit list",
+     "update choices",
+     "rename list",
+     "put on list",
+     "take off",
+     "modify"
+    ]
+   },
+   "delete": {
+    "does": "Removes a whole saved list of options.",
+    "when": "For when a list is outdated or no longer needed.",
+    "not_for": "Not for taking a single option out of a list.",
+    "tags": [
+     "delete list",
+     "remove list",
+     "throw away",
+     "outdated",
+     "erase options",
+     "discard",
+     "clear out",
+     "scrap"
+    ]
+   }
+  },
+  "own_die": {
+   "find": {
+    "does": "Looks up your custom dice, their faces and material.",
+    "when": "For when you wonder which special dice exist or what is written on one.",
+    "not_for": "Not for rolling ordinary numbered dice.",
+    "tags": [
+     "my dice",
+     "custom die",
+     "faces",
+     "what sides",
+     "made of",
+     "look up",
+     "special die",
+     "collection"
+    ]
+   },
+   "add": {
+    "does": "Saves a custom die with its own faces and material.",
+    "when": "For when you made, bought or invented a die with unusual sides.",
+    "not_for": "Not for rolling dice, or saving a plain list of options.",
+    "tags": [
+     "new die",
+     "custom die",
+     "create dice",
+     "my faces",
+     "wooden die",
+     "invented",
+     "add",
+     "symbols"
+    ]
+   },
+   "change": {
+    "does": "Changes a custom die's faces, name or material.",
+    "when": "For when you want different words or symbols on one of your dice.",
+    "not_for": "Not for making an entirely new die.",
+    "tags": [
+     "edit die",
+     "new face",
+     "swap side",
+     "rename die",
+     "update faces",
+     "modify dice",
+     "correct",
+     "material"
+    ]
+   },
+   "delete": {
+    "does": "Removes a custom die.",
+    "when": "For when a die is lost, broken or no longer wanted.",
+    "not_for": "Not for removing one face, or deleting a list of choices.",
+    "tags": [
+     "delete die",
+     "remove dice",
+     "lost die",
+     "broken",
+     "get rid",
+     "discard",
+     "erase",
+     "scrap"
+    ]
+   }
+  },
+  "omen": {
+   "find": {
+    "does": "Looks up recorded signs, their meaning and whether they came true.",
+    "when": "For when you wonder what a sign meant before or how often omens were right.",
+    "not_for": "Not for results of chance decisions.",
+    "tags": [
+     "omens",
+     "signs",
+     "what it means",
+     "came true",
+     "prophecy",
+     "superstition",
+     "look up",
+     "portent"
+    ]
+   },
+   "add": {
+    "does": "Saves a sign you noticed and what it is taken to mean.",
+    "when": "For when something odd happens that feels like a hint from fate.",
+    "not_for": "Not for saving an answer drawn by chance.",
+    "tags": [
+     "omen",
+     "saw a sign",
+     "black cat",
+     "means luck",
+     "portent",
+     "strange coincidence",
+     "add",
+     "fate",
+     "noticed"
+    ]
+   },
+   "change": {
+    "does": "Changes an omen's meaning or marks whether it came true.",
+    "when": "For when the predicted thing happened or failed to, or you reread the sign.",
+    "not_for": "Not for noting a new sign.",
+    "tags": [
+     "came true",
+     "did not happen",
+     "was right",
+     "update omen",
+     "new meaning",
+     "mark",
+     "correct",
+     "fulfilled"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved omen.",
+    "when": "For when a sign was noted by mistake or you no longer want it kept.",
+    "not_for": "Not for marking that it did not come true.",
+    "tags": [
+     "delete omen",
+     "remove sign",
+     "forget it",
+     "erase",
+     "duplicate",
+     "mistake",
+     "nonsense",
+     "discard"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "yes_or_no": {
+   "does": "Answers a question with a random yes or no.",
+   "when": "For when you are torn over whether to do something.",
+   "not_for": "Not for choosing between named alternatives, or calling heads or tails.",
+   "tags": [
+    "yes or no",
+    "should I",
+    "decide for me",
+    "oracle",
+    "will I",
+    "ask fate",
+    "do it",
+    "answer"
+   ]
+  },
+  "roll": {
+   "does": "Rolls numbered dice, adds them up and applies any bonus.",
+   "when": "For when a game needs a throw and no real dice are at hand.",
+   "not_for": "Not for drawing any number from a range, or defining custom dice.",
+   "tags": [
+    "roll dice",
+    "throw",
+    "d6",
+    "d20",
+    "die roll",
+    "sum",
+    "plus bonus",
+    "sides"
+   ]
+  },
+  "from_list": {
+   "does": "Draws one random item from a list you saved earlier.",
+   "when": "For when you want chance to choose from your stored options.",
+   "not_for": "Not for options you name on the spot, or planning several hours.",
+   "tags": [
+    "draw from list",
+    "pick from",
+    "saved list",
+    "random option",
+    "choose dinner",
+    "surprise me",
+    "my list",
+    "select"
+   ]
+  },
+  "one_of_these": {
+   "does": "Picks one at random from options you name right now.",
+   "when": "For when you cannot choose between a few alternatives in front of you.",
+   "not_for": "Not for drawing from a stored list, or unequal chances.",
+   "tags": [
+    "pick one",
+    "choose between",
+    "either or",
+    "which one",
+    "decide",
+    "these options",
+    "random choice",
+    "select"
+   ]
+  },
+  "shuffle": {
+   "does": "Puts the things you name into a random order.",
+   "when": "For when you need a fair sequence, such as who goes in which order.",
+   "not_for": "Not for picking just one winner, or splitting into teams.",
+   "tags": [
+    "shuffle",
+    "random order",
+    "mix up",
+    "reorder",
+    "sequence",
+    "who next",
+    "line up",
+    "randomize"
+   ]
+  },
+  "teams": {
+   "does": "Splits a group of people into random teams.",
+   "when": "For when players need dividing fairly before a game.",
+   "not_for": "Not for drawing only one person, or ordering everyone.",
+   "tags": [
+    "make teams",
+    "split up",
+    "divide",
+    "groups",
+    "pairs",
+    "sides",
+    "who's with who",
+    "random teams"
+   ]
+  },
+  "coin": {
+   "does": "Flips a coin for heads or tails.",
+   "when": "For when two people or two options need a quick fifty fifty call.",
+   "not_for": "Not for weighing hopes between two named things, or rolling dice.",
+   "tags": [
+    "flip coin",
+    "toss",
+    "heads",
+    "tails",
+    "heads or tails",
+    "fifty fifty",
+    "coin toss",
+    "call it"
+   ]
+  },
+  "card": {
+   "does": "Draws a random playing card, with or without putting it back.",
+   "when": "For when you need a card and have no deck handy.",
+   "not_for": "Not for dice throws, or drawing from your own lists.",
+   "tags": [
+    "draw card",
+    "playing card",
+    "deck",
+    "ace",
+    "suit",
+    "high card",
+    "pick a card",
+    "put back"
+   ]
+  },
+  "number_between": {
+   "does": "Gives a random number between a lowest and highest value.",
+   "when": "For when you need a number from a range, such as for a raffle.",
+   "not_for": "Not for adding up dice throws.",
+   "tags": [
+    "random number",
+    "between",
+    "range",
+    "raffle",
+    "lottery",
+    "pick a number",
+    "lucky number",
+    "generate"
+   ]
+  },
+  "uneven_draw": {
+   "does": "Draws one option using unequal percentage chances that you set.",
+   "when": "For when you want to leave it to chance but favour some options.",
+   "not_for": "Not for equal chances between alternatives.",
+   "tags": [
+    "weighted",
+    "percentages",
+    "odds",
+    "unequal chances",
+    "more likely",
+    "favour one",
+    "biased draw",
+    "probability"
+   ]
+  },
+  "luck_so_far": {
+   "does": "Shows how often decisions made by chance turned out well.",
+   "when": "For when you wonder whether trusting chance has paid off.",
+   "not_for": "Not for listing past questions, or reporting one outcome.",
+   "tags": [
+    "luck so far",
+    "success rate",
+    "statistics",
+    "track record",
+    "turned out well",
+    "how lucky",
+    "score",
+    "trust chance"
+   ]
+  },
+  "veto": {
+   "does": "Cancels the newest decision, using one of your limited monthly vetoes.",
+   "when": "For when you really dislike what chance just told you.",
+   "not_for": "Not for deleting old history entries, or drawing from scratch.",
+   "tags": [
+    "veto",
+    "cancel that",
+    "overrule",
+    "reject",
+    "undo decision",
+    "refuse",
+    "not doing that",
+    "override"
+   ]
+  },
+  "obeyed": {
+   "does": "Saves that you did what a decision said and how it went.",
+   "when": "For when you followed chance's answer and now know the result.",
+   "not_for": "Not for seeing your overall success rate, or omens coming true.",
+   "tags": [
+    "did it",
+    "followed",
+    "obeyed",
+    "went well",
+    "went badly",
+    "outcome",
+    "how it went",
+    "report back"
+   ]
+  },
+  "gut_check": {
+   "does": "Flips between two things, asking your hope before revealing the result.",
+   "when": "For when you suspect you already prefer one and want to find out.",
+   "not_for": "Not for a plain coin flip or an unweighted quick pick.",
+   "tags": [
+    "gut check",
+    "gut feeling",
+    "what I want",
+    "hoping for",
+    "secretly prefer",
+    "two options",
+    "torn",
+    "intuition"
+   ]
+  },
+  "small_dare": {
+   "does": "Draws a harmless dare at your chosen level of courage.",
+   "when": "For when you are bored or want a little challenge.",
+   "not_for": "Not for picking from your own lists, or answering yes or no.",
+   "tags": [
+    "dare",
+    "challenge me",
+    "bored",
+    "something brave",
+    "dare me",
+    "courage",
+    "little adventure",
+    "spice up"
+   ]
+  },
+  "day_by_dice": {
+   "does": "Fills the hours of a free day with random picks from a saved list.",
+   "when": "For when you have an empty day and want chance to plan it.",
+   "not_for": "Not for drawing just a single item from a list.",
+   "tags": [
+    "plan my day",
+    "free day",
+    "schedule",
+    "random itinerary",
+    "weekend plan",
+    "fill hours",
+    "nothing planned",
+    "surprise day"
+   ]
+  }
+ }
+}

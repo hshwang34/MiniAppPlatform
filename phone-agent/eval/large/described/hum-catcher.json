@@ -1,0 +1,495 @@
+{
+ "types": {
+  "idea": {
+   "find": {
+    "does": "Shows saved melody ideas with their notes, key, mood and where you hummed them.",
+    "when": "For when you want to find a tune you caught earlier, by name, mood or place.",
+    "not_for": "Not for lyric lines, whole songs, or ideas long neglected.",
+    "tags": [
+     "my melodies",
+     "find tune",
+     "hummed ideas",
+     "that melody",
+     "sad tune",
+     "which key",
+     "where hummed",
+     "idea list"
+    ]
+   },
+   "add": {
+    "does": "Saves a new melody idea with its notes, key, mood and place.",
+    "when": "For when a tune pops into your head or you have just hummed something worth keeping.",
+    "not_for": "Not for words for a song, or noises heard in the world.",
+    "tags": [
+     "new melody",
+     "hummed something",
+     "tune idea",
+     "catch this",
+     "got a riff",
+     "hook",
+     "save melody",
+     "in my head",
+     "la la"
+    ]
+   },
+   "change": {
+    "does": "Updates a melody idea, such as its name, notes, key or mood.",
+    "when": "For when you want to rename a tune, alter its notes or correct what was saved.",
+    "not_for": "Not for only viewing it in another key without saving.",
+    "tags": [
+     "edit melody",
+     "rename idea",
+     "change notes",
+     "fix key",
+     "different mood",
+     "update tune",
+     "rewrite hook",
+     "correct idea"
+    ]
+   },
+   "delete": {
+    "does": "Permanently removes a melody idea.",
+    "when": "For when a tune was saved by mistake or twice and should vanish entirely.",
+    "not_for": "Not for laying a bad idea to rest with last words.",
+    "tags": [
+     "delete melody",
+     "erase idea",
+     "saved twice",
+     "by mistake",
+     "remove for good",
+     "duplicate tune",
+     "wipe it",
+     "permanently"
+    ]
+   }
+  },
+  "lyric": {
+   "find": {
+    "does": "Shows saved lyric lines, their themes and which song they belong to.",
+    "when": "For when you are looking for words you wrote down, by theme or song.",
+    "not_for": "Not for melodies, rhyme suggestions or counting syllables.",
+    "tags": [
+     "my lyrics",
+     "find that line",
+     "words about",
+     "lyric list",
+     "theme",
+     "lines for song",
+     "what I wrote",
+     "verses saved"
+    ]
+   },
+   "add": {
+    "does": "Saves a new lyric line with its theme and song.",
+    "when": "For when a phrase or line comes to you that you might sing one day.",
+    "not_for": "Not for humming a tune, or asking for rhymes.",
+    "tags": [
+     "new lyric",
+     "write down",
+     "lyric line",
+     "phrase idea",
+     "words came",
+     "save line",
+     "for the song",
+     "theme"
+    ]
+   },
+   "change": {
+    "does": "Edits a saved lyric line, its theme or its song.",
+    "when": "For when you want to reword a line or move it to another song.",
+    "not_for": "Not for adding a fresh line or deleting one.",
+    "tags": [
+     "reword line",
+     "edit lyric",
+     "rewrite words",
+     "change theme",
+     "move to song",
+     "fix wording",
+     "better phrase",
+     "update line"
+    ]
+   },
+   "delete": {
+    "does": "Removes a lyric line.",
+    "when": "For when you dislike a line or saved it by mistake and want it gone.",
+    "not_for": "Not for rewording a line you want to keep.",
+    "tags": [
+     "delete lyric",
+     "remove line",
+     "scrap words",
+     "erase phrase",
+     "bad line",
+     "saved by mistake",
+     "throw out",
+     "cross out"
+    ]
+   }
+  },
+  "song": {
+   "find": {
+    "does": "Shows your songs in progress, with stage, speed and key.",
+    "when": "For when you want to know what you are working on or how far a song has got.",
+    "not_for": "Not for listing which parts a song lacks, or raw melody ideas.",
+    "tags": [
+     "my songs",
+     "unfinished songs",
+     "work in progress",
+     "song stage",
+     "demos",
+     "finished songs",
+     "what key",
+     "tempo of song"
+    ]
+   },
+   "add": {
+    "does": "Starts a new song with its title, stage, speed and key.",
+    "when": "For when you decide to begin a song and want it tracked.",
+    "not_for": "Not for saving a hummed fragment, or building it from two ideas.",
+    "tags": [
+     "new song",
+     "start writing",
+     "song title",
+     "sketch",
+     "begin track",
+     "add song",
+     "new project",
+     "working title"
+    ]
+   },
+   "change": {
+    "does": "Updates a song, such as its title, stage, speed or key.",
+    "when": "For when a song moves forward, gets finished or renamed, or changes speed or key.",
+    "not_for": "Not for assigning a melody to the verse or chorus.",
+    "tags": [
+     "song finished",
+     "now demo",
+     "rename song",
+     "change tempo",
+     "change key",
+     "half done",
+     "update stage",
+     "progress"
+    ]
+   },
+   "delete": {
+    "does": "Removes a song from your songs in progress.",
+    "when": "For when you abandon a song for good or created it by mistake.",
+    "not_for": "Not for burying a single melody idea.",
+    "tags": [
+     "delete song",
+     "scrap song",
+     "abandon track",
+     "remove project",
+     "give up song",
+     "created by mistake",
+     "erase song",
+     "trash draft"
+    ]
+   }
+  },
+  "found_sound": {
+   "find": {
+    "does": "Shows interesting noises you noted, where you heard them and their pitch.",
+    "when": "For when you want an unusual sound for a track or to recall one you heard.",
+    "not_for": "Not for melodies you hummed yourself.",
+    "tags": [
+     "found sounds",
+     "odd noises",
+     "sound collection",
+     "what I heard",
+     "sample ideas",
+     "noise list",
+     "where heard",
+     "which pitch"
+    ]
+   },
+   "add": {
+    "does": "Saves an odd noise you heard, where and what note it resembles.",
+    "when": "For when something around you makes a musical or curious sound worth remembering.",
+    "not_for": "Not for a tune from your own head.",
+    "tags": [
+     "heard a noise",
+     "weird sound",
+     "sounds like a",
+     "squeak",
+     "hum of machine",
+     "note pitch",
+     "field sound",
+     "sample idea"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved found sound, such as its place or note.",
+    "when": "For when a noted noise has the wrong description, location, pitch or day.",
+    "not_for": "Not for adding a newly heard noise.",
+    "tags": [
+     "edit sound",
+     "wrong note",
+     "wrong place",
+     "fix noise",
+     "update pitch",
+     "rename sound",
+     "correct entry",
+     "add detail"
+    ]
+   },
+   "delete": {
+    "does": "Removes a found sound.",
+    "when": "For when a noted noise is of no use or was saved by mistake.",
+    "not_for": "Not for removing a melody idea or lyric.",
+    "tags": [
+     "delete sound",
+     "remove noise",
+     "useless sample",
+     "saved by mistake",
+     "erase found sound",
+     "throw away",
+     "noted twice",
+     "clear entry"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "join_ideas": {
+   "does": "Makes a new song from two melody ideas, one as verse and one chorus.",
+   "when": "For when two tunes seem to belong together in one song.",
+   "not_for": "Not for placing one idea into a part of an existing song.",
+   "tags": [
+    "join ideas",
+    "combine melodies",
+    "merge tunes",
+    "verse and chorus",
+    "fit together",
+    "mash up",
+    "make a song",
+    "two ideas"
+   ]
+  },
+  "shift_key": {
+   "does": "Writes an idea's notes in another key, leaving the saved idea unchanged.",
+   "when": "For when you want to see a melody higher or lower, or to suit another instrument.",
+   "not_for": "Not for permanently changing the saved idea.",
+   "tags": [
+    "transpose",
+    "another key",
+    "shift key",
+    "move up",
+    "move down",
+    "notes in key",
+    "lower version",
+    "higher version"
+   ]
+  },
+  "chords_for": {
+   "does": "Suggests chords to go under a melody.",
+   "when": "For when you have a tune and need harmony or accompaniment, maybe in a certain style.",
+   "not_for": "Not for starting a new melody from random notes.",
+   "tags": [
+    "chords",
+    "harmonise",
+    "accompaniment",
+    "what goes under",
+    "chord progression",
+    "backing",
+    "harmony",
+    "on guitar"
+   ]
+  },
+  "rhymes": {
+   "does": "Finds words that rhyme with a given word.",
+   "when": "For when you are stuck ending a lyric line and need a matching sound.",
+   "not_for": "Not for counting syllables or saving a line.",
+   "tags": [
+    "rhymes",
+    "rhyme with",
+    "words that rhyme",
+    "line ending",
+    "matching word",
+    "stuck on word",
+    "rhyming",
+    "sounds the same"
+   ]
+  },
+  "syllables": {
+   "does": "Counts a line's syllables to check whether it fits the melody.",
+   "when": "For when words feel too long or short for the tune.",
+   "not_for": "Not for finding rhymes, or checking your vocal range.",
+   "tags": [
+    "count syllables",
+    "too many words",
+    "does it fit",
+    "line length",
+    "metre",
+    "singable",
+    "how many beats",
+    "too long"
+   ]
+  },
+  "sounds_like": {
+   "does": "Marks an idea as too close to an existing song.",
+   "when": "For when you realise your melody resembles something already released.",
+   "not_for": "Not for listing ideas already marked, or noting odd noises.",
+   "tags": [
+    "sounds like",
+    "too similar",
+    "already exists",
+    "copied tune",
+    "borrowed melody",
+    "flag idea",
+    "reminds me of",
+    "unoriginal"
+   ]
+  },
+  "maybe_stolen": {
+   "does": "Lists ideas you marked as too close to somebody else's song.",
+   "when": "For when you want to check which tunes might be unoriginal before using them.",
+   "not_for": "Not for marking a new resemblance.",
+   "tags": [
+    "maybe stolen",
+    "flagged ideas",
+    "too close list",
+    "possible copies",
+    "plagiarism check",
+    "which are copied",
+    "unoriginal ones",
+    "risky tunes"
+   ]
+  },
+  "tap_rhythm": {
+   "does": "Saves a rhythm pattern for a melody idea.",
+   "when": "For when you tap or sound out a beat that belongs to a tune.",
+   "not_for": "Not for setting a song's speed, or saving a new melody.",
+   "tags": [
+    "rhythm",
+    "tap it",
+    "dum da dum",
+    "beat pattern",
+    "groove",
+    "timing",
+    "clap pattern",
+    "syncopation"
+   ]
+  },
+  "three_notes": {
+   "does": "Gives three random notes to start a melody from.",
+   "when": "For when you are blocked and want a spark for a new tune.",
+   "not_for": "Not for chords for an existing melody, or saving an idea.",
+   "tags": [
+    "three notes",
+    "random notes",
+    "inspiration",
+    "writer's block",
+    "give me something",
+    "starting point",
+    "spark",
+    "prompt me"
+   ]
+  },
+  "forgotten_ideas": {
+   "does": "Lists ideas older than some weeks that never became a song.",
+   "when": "For when you want to revisit old tunes you have neglected.",
+   "not_for": "Not for buried ideas, or searching for one particular melody.",
+   "tags": [
+    "forgotten ideas",
+    "old melodies",
+    "never used",
+    "unused tunes",
+    "neglected",
+    "revisit",
+    "gathering dust",
+    "weeks old"
+   ]
+  },
+  "missing_parts": {
+   "does": "Says which parts a song still lacks, such as a bridge.",
+   "when": "For when you wonder what is left to write before a song is complete.",
+   "not_for": "Not for assigning a melody to a part.",
+   "tags": [
+    "missing parts",
+    "what's left",
+    "needs a bridge",
+    "incomplete song",
+    "still lacking",
+    "no outro",
+    "finish the song",
+    "structure check"
+   ]
+  },
+  "song_part": {
+   "does": "Sets a melody idea as a song's intro, verse, chorus, bridge or outro.",
+   "when": "For when you decide where a tune belongs within a song.",
+   "not_for": "Not for creating a new song from two ideas.",
+   "tags": [
+    "song part",
+    "use as chorus",
+    "as the verse",
+    "bridge melody",
+    "add intro",
+    "outro",
+    "arrange song",
+    "assign section"
+   ]
+  },
+  "fits_voice": {
+   "does": "Says whether a melody stays between your lowest and highest notes.",
+   "when": "For when you wonder if you can sing a tune comfortably.",
+   "not_for": "Not for saving your range, or transposing the melody.",
+   "tags": [
+    "fits my voice",
+    "can I sing",
+    "too high",
+    "too low",
+    "within range",
+    "singable melody",
+    "strain",
+    "comfortable"
+   ]
+  },
+  "my_range": {
+   "does": "Saves the lowest and highest notes you can sing.",
+   "when": "For when you have tested your voice and know how far down and up it goes.",
+   "not_for": "Not for checking whether a particular melody fits.",
+   "tags": [
+    "my range",
+    "vocal range",
+    "lowest note",
+    "highest note",
+    "I can sing",
+    "voice limits",
+    "set range",
+    "down to"
+   ]
+  },
+  "bury_idea": {
+   "does": "Lays a bad melody idea to rest with last words and unlists it.",
+   "when": "For when you give up on a weak tune but want a farewell rather than plain erasure.",
+   "not_for": "Not for deleting a mistaken entry, or bringing one back.",
+   "tags": [
+    "bury idea",
+    "rest in peace",
+    "kill this tune",
+    "last words",
+    "retire melody",
+    "it's terrible",
+    "farewell",
+    "shelve forever"
+   ]
+  },
+  "dig_up": {
+   "does": "Brings a buried melody idea back to the list.",
+   "when": "For when you regret giving up on a tune and want it again.",
+   "not_for": "Not for finding old ideas that were never buried.",
+   "tags": [
+    "dig up",
+    "unbury",
+    "bring back",
+    "revive idea",
+    "resurrect",
+    "restore tune",
+    "second chance",
+    "give another go"
+   ]
+  }
+ }
+}

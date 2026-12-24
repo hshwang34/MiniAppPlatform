@@ -1,0 +1,27 @@
+{
+  "about": "Children's teeth: which are wobbly or lost, dentist visits, brushing and the tooth fairy's duties",
+  "types": {
+    "tooth": {"alsoCalled": ["baby tooth", "milk tooth", "molar", "front tooth"], "asks": {"find": ["which teeth are wobbly", "show his lost teeth", "when did the lower front tooth come"], "add": ["a new molar is coming through", "her upper front tooth is loose", "save a tooth, bottom right, just came in"], "change": ["that tooth is wobbly now", "the dentist pulled it, it wasn't lost", "it's the left one, not the right"], "delete": ["delete that tooth, it's a double entry", "remove the wrong molar", "take that tooth out of the list"]}},
+    "dentist": {"alsoCalled": ["dental appointment", "dental check", "tooth doctor"], "asks": {"find": ["when were we last at the dentist", "what did the dentist find", "how brave was she at the last visit"], "add": ["we were at the dentist today, no holes", "save the dentist appointment on Tuesday", "he was very brave at the dentist, five out of five"], "change": ["the visit was on Wednesday", "add that they found a small hole", "change the name of the dentist for that visit"], "delete": ["remove that dental visit", "the appointment never happened, delete it", "delete the dentist entry from last week"]}},
+    "milestone": {"alsoCalled": ["first time", "big moment", "first tooth"], "asks": {"find": ["when did the first tooth come through", "show the big moments with photos", "what milestones have I saved"], "add": ["he brushed all by himself for the first time", "save a milestone, first lost tooth", "her first visit without tears, note that"], "change": ["that was in April, not May", "we did take a photo of that moment", "fix the age for the first tooth"], "delete": ["delete that milestone", "remove the moment I saved twice", "take the first tooth entry out"]}},
+    "payment": {"alsoCalled": ["fairy money", "tooth money", "coin under the pillow"], "asks": {"find": ["what did the fairy bring last time", "how much did he get for his teeth", "when did she get the foreign coin"], "add": ["the fairy left two euros", "I put a coin under the pillow last night", "she got five for the first tooth"], "change": ["it was a note, not coins", "the fairy paid three, not two", "fix the day of the tooth money"], "delete": ["remove that payment", "the fairy didn't come, delete it", "take out the money I entered twice"]}}
+  },
+  "tools": {
+    "tooth_out": ["the tooth fell out while eating an apple", "he finally lost the wobbly one", "her front tooth is out, here's how it happened"],
+    "baby_teeth_left": ["how many milk teeth does he still have", "count her remaining baby teeth", "are there many baby teeth left"],
+    "wobble_check": ["the tooth is really loose, eight out of ten", "just a little wobble today, two", "how loose it is today, save a six"],
+    "next_tooth": ["which one will fall out next", "what tooth should we expect to go now", "guess her next loose tooth"],
+    "fairy_letter": ["write a note from the tooth fairy", "I need a funny fairy letter for tonight", "let the fairy praise her for good brushing"],
+    "fairy_duty": ["does the tooth fairy have to come tonight", "is there a tooth under a pillow today", "do I have fairy work tonight"],
+    "fairy_rate": ["the fairy pays two euros per tooth from now on", "how about one coin per tooth and five for the first", "set the price of a tooth"],
+    "fairy_forgot": ["the fairy didn't come last night, help", "I need an excuse because the tooth is still there", "we forgot the tooth two nights in a row"],
+    "hide_tooth": ["I put the tooth in my jewellery box", "remember where I hid her tooth", "the lost tooth is behind the books"],
+    "kept_teeth": ["which teeth did we keep", "what's in the little tooth box", "do we still have his first tooth"],
+    "brushed": ["teeth are brushed for tonight", "she brushed for three minutes this morning", "tick off evening brushing"],
+    "brushing_week": ["did he brush every day this week", "show the brushing of the last seven days", "which evenings did she skip brushing"],
+    "brace_hours": ["she wore her brace for ten hours", "the brace was in all night, eight hours", "save today's hours with the retainer"],
+    "next_checkup": ["when is the next dentist visit due", "does he have to go to the dentist soon", "is it half a year already since the dentist"],
+    "tooth_chart": ["show me all her teeth", "what does his mouth look like at the moment", "a map of the teeth with their state"],
+    "ask_dentist": ["I want to ask the dentist about thumb sucking", "note a question for the next dental visit", "remind me to ask whether she needs a brace"]
+  }
+}

@@ -1,0 +1,497 @@
+{
+ "types": {
+  "shift": {
+   "find": {
+    "does": "Looks up shifts by day, with times, station and who works them.",
+    "when": "For when you wonder what you work on a day, where, with whom, or how your roster looks.",
+    "not_for": "Not for only the very next shift, or totalling worked hours.",
+    "tags": [
+     "my roster",
+     "schedule",
+     "when working",
+     "which shift",
+     "rota",
+     "nights this week",
+     "station",
+     "who with",
+     "day off"
+    ]
+   },
+   "add": {
+    "does": "Adds a shift to your roster with times, station and colleagues.",
+    "when": "For when you have been given or picked up a single extra shift.",
+    "not_for": "Not for filling several weeks with a repeating rota, or staying late.",
+    "tags": [
+     "add shift",
+     "new shift",
+     "picked up shift",
+     "called in",
+     "rostered",
+     "extra shift",
+     "put on roster",
+     "working then"
+    ]
+   },
+   "change": {
+    "does": "Updates a shift's day, times, kind, station or who is on it.",
+    "when": "For when the roster was altered, you were moved elsewhere, or an entry is wrong.",
+    "not_for": "Not for extra minutes worked beyond the end, or asking a colleague to swap.",
+    "tags": [
+     "shift changed",
+     "new start time",
+     "moved station",
+     "fix roster",
+     "edit shift",
+     "now a late",
+     "different day",
+     "correct"
+    ]
+   },
+   "delete": {
+    "does": "Removes a shift from your roster.",
+    "when": "For when a shift was cancelled, given away or entered by mistake.",
+    "not_for": "Not for booking holiday or sick leave.",
+    "tags": [
+     "delete shift",
+     "remove shift",
+     "cancelled",
+     "not working",
+     "gave it away",
+     "off the roster",
+     "wrong entry",
+     "erase"
+    ]
+   }
+  },
+  "colleague": {
+   "find": {
+    "does": "Looks up colleagues, their preferred shifts, skills and evening phone habits.",
+    "when": "For when you wonder what someone can do, likes working, or whether you may ring late.",
+    "not_for": "Not for who is free on a particular day.",
+    "tags": [
+     "colleague details",
+     "coworker",
+     "who likes nights",
+     "skills",
+     "can do",
+     "call after eight",
+     "preferences",
+     "staff list"
+    ]
+   },
+   "add": {
+    "does": "Saves a new colleague with preferred shift, skills and phone habits.",
+    "when": "For when someone has joined the team or you want to keep their details.",
+    "not_for": "Not for adding people to one shift, or a swap with them.",
+    "tags": [
+     "new colleague",
+     "new coworker",
+     "joined team",
+     "add person",
+     "new starter",
+     "save contact",
+     "staff member",
+     "remember them"
+    ]
+   },
+   "change": {
+    "does": "Updates a colleague's preferred shift, skills or phone habits.",
+    "when": "For when you learn something new about a workmate, or their details are wrong.",
+    "not_for": "Not for adding a person, or counting swaps owed.",
+    "tags": [
+     "update colleague",
+     "now prefers",
+     "newly trained",
+     "can do now",
+     "edit coworker",
+     "fix name",
+     "phone after eight",
+     "preference changed"
+    ]
+   },
+   "delete": {
+    "does": "Removes a colleague from your list.",
+    "when": "For when a workmate has left the team or was saved twice.",
+    "not_for": "Not for cancelling a swap with them.",
+    "tags": [
+     "remove colleague",
+     "delete coworker",
+     "left the job",
+     "transferred",
+     "no longer here",
+     "duplicate",
+     "erase person",
+     "drop them"
+    ]
+   }
+  },
+  "swap": {
+   "find": {
+    "does": "Looks up shift swaps and whether they are agreed, refused or done.",
+    "when": "For when you wonder where a request stands or what you arranged with someone.",
+    "not_for": "Not for the balance of favours, or finding who is free.",
+    "tags": [
+     "swap status",
+     "did they agree",
+     "pending swaps",
+     "past swaps",
+     "traded shifts",
+     "refused",
+     "arranged",
+     "show swaps"
+    ]
+   },
+   "add": {
+    "does": "Records a shift swap with a colleague and its status.",
+    "when": "For when you have asked, been asked or agreed to trade shifts.",
+    "not_for": "Not for writing the request message.",
+    "tags": [
+     "log swap",
+     "asked to swap",
+     "agreed to trade",
+     "trade shifts",
+     "cover for",
+     "new swap",
+     "record",
+     "they asked me"
+    ]
+   },
+   "change": {
+    "does": "Updates the status, days or partner of a saved swap.",
+    "when": "For when a colleague has answered, the swap has happened, or the days changed.",
+    "not_for": "Not for recording a new trade, or editing the roster.",
+    "tags": [
+     "they said yes",
+     "they said no",
+     "swap agreed",
+     "swap refused",
+     "swap done",
+     "update swap",
+     "change day",
+     "answered"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved swap.",
+    "when": "For when a trade was called off before it mattered, or recorded by mistake.",
+    "not_for": "Not for noting that a colleague refused.",
+    "tags": [
+     "delete swap",
+     "remove trade",
+     "called off",
+     "never mind",
+     "withdraw",
+     "by mistake",
+     "duplicate swap",
+     "erase"
+    ]
+   }
+  },
+  "time_off": {
+   "find": {
+    "does": "Looks up holidays, sick days, training and overtime leave, with approval.",
+    "when": "For when you wonder when you are off next, what was approved, or how often you were sick.",
+    "not_for": "Not for remaining overtime hours.",
+    "tags": [
+     "time off",
+     "my holidays",
+     "vacation",
+     "sick days",
+     "approved yet",
+     "leave",
+     "training days",
+     "next break",
+     "booked off"
+    ]
+   },
+   "add": {
+    "does": "Records new time off as holiday, sick, training or overtime leave.",
+    "when": "For when you fall ill, request a holiday, book a course or take hours back.",
+    "not_for": "Not for logging extra time worked, or a missed break.",
+    "tags": [
+     "book holiday",
+     "call in sick",
+     "request leave",
+     "vacation",
+     "training course",
+     "take hours off",
+     "days off",
+     "ill today"
+    ]
+   },
+   "change": {
+    "does": "Changes the dates, kind or approval of time off.",
+    "when": "For when leave has been approved, moved, extended or entered wrongly.",
+    "not_for": "Not for booking a separate absence, or editing shifts.",
+    "tags": [
+     "leave approved",
+     "holiday approved",
+     "extend sick leave",
+     "move holiday",
+     "change dates",
+     "edit leave",
+     "rejected",
+     "fix kind"
+    ]
+   },
+   "delete": {
+    "does": "Removes a time off entry.",
+    "when": "For when you cancel a holiday or an absence was recorded by mistake.",
+    "not_for": "Not for removing a shift.",
+    "tags": [
+     "cancel holiday",
+     "delete leave",
+     "withdraw request",
+     "not taking it",
+     "remove time off",
+     "by mistake",
+     "erase",
+     "back to work"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "next_shift": {
+   "does": "Tells when your next shift starts and who works with you.",
+   "when": "For when you wonder when you have to be at work again.",
+   "not_for": "Not for browsing the wider roster.",
+   "tags": [
+    "next shift",
+    "when am I",
+    "start time",
+    "work tomorrow",
+    "who with",
+    "upcoming",
+    "back at work",
+    "clock in"
+   ]
+  },
+  "ask_swap": {
+   "does": "Drafts a message asking a colleague to swap a shift, without sending it.",
+   "when": "For when you need to get out of a shift and want the wording for someone.",
+   "not_for": "Not for recording the swap or its answer.",
+   "tags": [
+    "swap request",
+    "write message",
+    "ask colleague",
+    "draft",
+    "cover my shift",
+    "can they swap",
+    "wording",
+    "text them"
+   ]
+  },
+  "who_could": {
+   "does": "Lists colleagues free on a day who could take your shift.",
+   "when": "For when you cannot work a day and need to find someone to cover.",
+   "not_for": "Not for writing the request, or colleague skills.",
+   "tags": [
+    "who is free",
+    "who can cover",
+    "take my shift",
+    "replacement",
+    "find cover",
+    "available",
+    "stand in",
+    "that day"
+   ]
+  },
+  "who_owes": {
+   "does": "Shows whether you are ahead or behind on swaps with colleagues.",
+   "when": "For when you wonder who owes you a favour or whom you should repay.",
+   "not_for": "Not for the status of a particular swap.",
+   "tags": [
+    "who owes me",
+    "owe them",
+    "favours",
+    "swap balance",
+    "ahead or behind",
+    "return favour",
+    "covered for",
+    "even"
+   ]
+  },
+  "hours": {
+   "does": "Totals the hours you worked in a month.",
+   "when": "For when you check your pay or wonder how much you have been working.",
+   "not_for": "Not for overtime still available to take.",
+   "tags": [
+    "total hours",
+    "hours worked",
+    "monthly sum",
+    "how many hours",
+    "payslip check",
+    "this month",
+    "worked so much",
+    "add up"
+   ]
+  },
+  "overtime": {
+   "does": "Records extra minutes you stayed past a shift, and why.",
+   "when": "For when you have just finished late because something kept you there.",
+   "not_for": "Not for taking overtime off, or checking the balance.",
+   "tags": [
+    "stayed late",
+    "overtime",
+    "finished late",
+    "stayed on",
+    "extra minutes",
+    "ran over",
+    "kept behind",
+    "log extra"
+   ]
+  },
+  "overtime_left": {
+   "does": "Tells how many overtime hours you can still take off.",
+   "when": "For when you consider leaving early or booking leave from banked hours.",
+   "not_for": "Not for recording extra time, or monthly worked totals.",
+   "tags": [
+    "overtime balance",
+    "banked hours",
+    "how much left",
+    "hours owed me",
+    "time in lieu",
+    "can take",
+    "accumulated",
+    "remaining"
+   ]
+  },
+  "enough_rest": {
+   "does": "Checks for eleven hours of rest between shifts on two days.",
+   "when": "For when shifts sit close together and you wonder whether the gap is legal or enough.",
+   "not_for": "Not for looking up shift times, or missed breaks.",
+   "tags": [
+    "enough rest",
+    "eleven hours",
+    "turnaround",
+    "late then early",
+    "rest period",
+    "too close",
+    "gap between",
+    "allowed",
+    "sleep time"
+   ]
+  },
+  "repeat_pattern": {
+   "does": "Fills several weeks of the roster with a repeating shift pattern.",
+   "when": "For when you know your rotation and want it entered all at once.",
+   "not_for": "Not for adding one single shift.",
+   "tags": [
+    "repeat pattern",
+    "rotation",
+    "rota cycle",
+    "fill weeks",
+    "copy roster",
+    "same every week",
+    "bulk add",
+    "set up schedule"
+   ]
+  },
+  "handover": {
+   "does": "Saves a note for whoever works after you, optionally urgent.",
+   "when": "For when you are finishing and something must be passed on to the next person.",
+   "not_for": "Not for reading notes left for you, or messaging about swaps.",
+   "tags": [
+    "handover",
+    "leave a note",
+    "tell next shift",
+    "pass on",
+    "urgent note",
+    "before leaving",
+    "heads up",
+    "write down"
+   ]
+  },
+  "read_handover": {
+   "does": "Shows the latest handover notes.",
+   "when": "For when you are starting work and want to know what happened before you.",
+   "not_for": "Not for writing a new note.",
+   "tags": [
+    "read handover",
+    "latest notes",
+    "what happened",
+    "previous shift",
+    "anything urgent",
+    "catch up",
+    "left for me",
+    "show notes"
+   ]
+  },
+  "no_break": {
+   "does": "Records that you missed your break on a day.",
+   "when": "For when you worked through without stopping or your pause was cut short.",
+   "not_for": "Not for staying after the shift ended, or rest between shifts.",
+   "tags": [
+    "no break",
+    "missed break",
+    "skipped lunch",
+    "worked through",
+    "short break",
+    "never sat down",
+    "again",
+    "log it"
+   ]
+  },
+  "staff_fridge": {
+   "does": "Records food that vanished from the staff fridge and your suspect.",
+   "when": "For when your lunch, drink or snack has gone missing at work.",
+   "not_for": "Not for handover notes about real work matters.",
+   "tags": [
+    "fridge thief",
+    "food stolen",
+    "lunch gone",
+    "missing yoghurt",
+    "someone took",
+    "suspect",
+    "staff fridge",
+    "who ate"
+   ]
+  },
+  "full_moon": {
+   "does": "Compares your wildest nights with the full moon.",
+   "when": "For when a chaotic night makes you wonder whether the moon is to blame.",
+   "not_for": "Not for listing night shifts, or noting who said quiet.",
+   "tags": [
+    "full moon",
+    "crazy nights",
+    "wild shift",
+    "moon check",
+    "lunar",
+    "chaos pattern",
+    "superstition",
+    "blame the moon"
+   ]
+  },
+  "q_word": {
+   "does": "Records who said it was quiet and what went wrong after.",
+   "when": "For when someone tempted fate by remarking on the calm and trouble followed.",
+   "not_for": "Not for a serious handover note, or moon comparisons.",
+   "tags": [
+    "Q word",
+    "said quiet",
+    "jinxed it",
+    "tempted fate",
+    "who said it",
+    "then chaos",
+    "cursed shift",
+    "all went wrong"
+   ]
+  },
+  "uniforms": {
+   "does": "Records how many clean uniforms you have.",
+   "when": "For when you have done laundry, used a set or wonder about washing before work.",
+   "not_for": "Not for food missing at work, or shift entries.",
+   "tags": [
+    "clean uniforms",
+    "scrubs",
+    "laundry done",
+    "washed",
+    "how many left",
+    "work clothes",
+    "run out",
+    "clean sets"
+   ]
+  }
+ }
+}

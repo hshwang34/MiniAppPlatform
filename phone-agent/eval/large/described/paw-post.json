@@ -1,0 +1,525 @@
+{
+ "types": {
+  "vet_visit": {
+   "find": {
+    "does": "Shows past vet visits for your dog, with reason, vet, cost and when the next is due.",
+    "when": "For when you want to know when the dog last saw the vet, what a visit cost, or when to return.",
+    "not_for": "Not for recording a new visit, or checking when the next flea or worm treatment is due.",
+    "tags": [
+     "vet history",
+     "last vet visit",
+     "when was",
+     "vet bill",
+     "how much",
+     "next due",
+     "booster",
+     "check up",
+     "look up",
+     "vaccination date"
+    ]
+   },
+   "add": {
+    "does": "Saves a new vet visit for your dog with the reason, vet, cost and next due date.",
+    "when": "For when your dog has just been to the vet for a check, a jab, an illness or an injury.",
+    "not_for": "Not for a flea or worm treatment given at home, or for editing a saved visit.",
+    "tags": [
+     "went to vet",
+     "took the dog",
+     "vaccination",
+     "jab",
+     "check up",
+     "vet bill",
+     "injury",
+     "record visit",
+     "vet appointment",
+     "log"
+    ]
+   },
+   "change": {
+    "does": "Corrects or updates a saved vet visit, such as its date, cost, reason or next due date.",
+    "when": "For when a saved vet visit has a wrong detail, or the next due date has moved.",
+    "not_for": "Not for recording another trip to the vet, or removing a visit altogether.",
+    "tags": [
+     "fix visit",
+     "wrong cost",
+     "update",
+     "correct",
+     "edit vet",
+     "moved date",
+     "change reason",
+     "new due date"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved vet visit from your dog's records.",
+    "when": "For when a vet visit was saved by mistake, twice, or never actually happened.",
+    "not_for": "Not for fixing a wrong detail on a visit that did happen.",
+    "tags": [
+     "delete visit",
+     "remove",
+     "vet entry",
+     "added by mistake",
+     "duplicate",
+     "erase",
+     "never happened",
+     "cancelled appointment"
+    ]
+   }
+  },
+  "outing": {
+   "find": {
+    "does": "Shows past dog walks with how long, which route, poos and whether off lead.",
+    "when": "For when you wonder when the dog was last walked, how long walks have been, or which routes you took.",
+    "not_for": "Not for saving a walk that has just finished.",
+    "tags": [
+     "last walk",
+     "walk history",
+     "how long",
+     "which route",
+     "did we walk",
+     "poo count",
+     "off lead",
+     "minutes walked",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves a dog walk with its length, route, number of poos and whether off lead.",
+    "when": "For when you have just come back from walking the dog, or want to note an earlier walk.",
+    "not_for": "Not for barking at something, or changing a walk already saved.",
+    "tags": [
+     "went for walk",
+     "walked the dog",
+     "just got back",
+     "log walk",
+     "poo",
+     "off lead",
+     "park",
+     "route",
+     "stroll",
+     "took him out"
+    ]
+   },
+   "change": {
+    "does": "Corrects a saved dog walk, such as its length, route, poo count or off lead mark.",
+    "when": "For when a saved walk has a wrong or missing detail that you want to put right.",
+    "not_for": "Not for saving another walk, or removing one entirely.",
+    "tags": [
+     "fix walk",
+     "wrong minutes",
+     "correct",
+     "edit walk",
+     "wrong route",
+     "add a poo",
+     "update",
+     "was longer"
+    ]
+   },
+   "delete": {
+    "does": "Removes a saved dog walk from the record.",
+    "when": "For when a walk was saved by mistake or twice, or it never happened.",
+    "not_for": "Not for fixing the length or route of a walk that did happen.",
+    "tags": [
+     "delete walk",
+     "remove",
+     "scrap entry",
+     "duplicate walk",
+     "logged twice",
+     "erase",
+     "by mistake",
+     "wrong entry"
+    ]
+   }
+  },
+  "trick": {
+   "find": {
+    "does": "Shows the tricks your dog knows, with the cue word, how solid each is and the treat.",
+    "when": "For when you want to check the cue for a trick, see what needs practice, or list what the dog can do.",
+    "not_for": "Not for teaching progress you want to save, or writing instructions for a sitter.",
+    "tags": [
+     "what tricks",
+     "cue word",
+     "command for",
+     "what can he",
+     "needs practice",
+     "still learning",
+     "solid",
+     "favourite treat",
+     "list tricks"
+    ]
+   },
+   "add": {
+    "does": "Saves a new trick your dog is learning or knows, with its cue, level and treat.",
+    "when": "For when you have started teaching the dog something new, or want to start tracking a trick it already does.",
+    "not_for": "Not for updating progress on a trick that is already on the list.",
+    "tags": [
+     "new trick",
+     "started teaching",
+     "training",
+     "learning to",
+     "command",
+     "cue",
+     "sit",
+     "paw",
+     "add trick",
+     "can now"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved trick, such as its progress level, cue word or treat.",
+    "when": "For when training went better or worse, or you now use a different cue or reward for a trick.",
+    "not_for": "Not for adding a trick that is not on the list yet.",
+    "tags": [
+     "getting better",
+     "now solid",
+     "shaky",
+     "mastered it",
+     "forgot",
+     "new cue",
+     "different treat",
+     "update progress",
+     "training"
+    ]
+   },
+   "delete": {
+    "does": "Removes a trick from your dog's list.",
+    "when": "For when you have given up on a trick, or it was added by mistake.",
+    "not_for": "Not for marking a trick as shaky or forgotten but still worth practising.",
+    "tags": [
+     "delete trick",
+     "remove",
+     "gave up",
+     "stop training",
+     "drop it",
+     "added by mistake",
+     "duplicate",
+     "off the list"
+    ]
+   }
+  },
+  "dog_friend": {
+   "find": {
+    "does": "Looks up dogs your dog knows, their breed, owner and how well they get along.",
+    "when": "For when you meet a dog and wonder whether it is safe, or forget its name or its owner's.",
+    "not_for": "Not for saving a newly met dog.",
+    "tags": [
+     "that dog",
+     "who owns",
+     "what breed",
+     "get along",
+     "friend or not",
+     "be careful",
+     "dog's name",
+     "playmates",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves another dog you have met, with breed, owner and how they get along.",
+    "when": "For when your dog has just met a new dog, whether they played happily or fought.",
+    "not_for": "Not for changing how things stand with a dog already saved.",
+    "tags": [
+     "met a dog",
+     "new friend",
+     "new dog",
+     "played with",
+     "growled at",
+     "owner's name",
+     "breed",
+     "remember them",
+     "avoid"
+    ]
+   },
+   "change": {
+    "does": "Updates a saved dog friend, such as how they get along, breed or owner.",
+    "when": "For when two dogs have fallen out or made up, or a detail about the other dog was wrong.",
+    "not_for": "Not for saving a dog you have never recorded before.",
+    "tags": [
+     "now be careful",
+     "fell out",
+     "friends now",
+     "had a fight",
+     "update friend",
+     "correct breed",
+     "wrong owner",
+     "get along"
+    ]
+   },
+   "delete": {
+    "does": "Removes a dog from your list of dog friends.",
+    "when": "For when a dog has moved away, you no longer see it, or it was added by mistake.",
+    "not_for": "Not for marking a dog as one to be careful with or never approach.",
+    "tags": [
+     "delete friend",
+     "remove dog",
+     "moved away",
+     "never see",
+     "by mistake",
+     "duplicate",
+     "off the list",
+     "erase"
+    ]
+   }
+  },
+  "chewed": {
+   "find": {
+    "does": "Shows the things your dog has chewed, whose they were, their worth and when.",
+    "when": "For when you want to remember what has been destroyed, whose it was, or when it happened.",
+    "not_for": "Not for adding up the total money the damage cost, or wiping the list.",
+    "tags": [
+     "what got chewed",
+     "destroyed things",
+     "whose was",
+     "list damage",
+     "victims",
+     "ruined",
+     "when did",
+     "shoes",
+     "look up"
+    ]
+   },
+   "add": {
+    "does": "Saves something your dog chewed up, with its worth, owner and the day.",
+    "when": "For when your dog has just ruined, bitten or eaten a belonging such as a shoe, toy or cable.",
+    "not_for": "Not for totalling the damage, or noting what the dog barked at.",
+    "tags": [
+     "chewed up",
+     "destroyed",
+     "ate my",
+     "ruined",
+     "bit through",
+     "shredded",
+     "shoe",
+     "remote",
+     "broke",
+     "record damage"
+    ]
+   }
+  }
+ },
+ "tools": {
+  "weigh_in": {
+   "does": "Saves your dog's weight in kilos for a day.",
+   "when": "For when you have just put the dog on the scales, at home or at the clinic.",
+   "not_for": "Not for seeing how weight has changed, or recording the size of a food bag.",
+   "tags": [
+    "weighs",
+    "weighed him",
+    "kilos",
+    "scales",
+    "new weight",
+    "log weight",
+    "weigh in",
+    "body weight",
+    "heavier"
+   ]
+  },
+  "weight_trend": {
+   "does": "Shows how your dog's weight has changed over recent months.",
+   "when": "For when you wonder whether the dog is getting fatter or thinner, or how its weight has been going.",
+   "not_for": "Not for saving a new weight reading.",
+   "tags": [
+    "gaining weight",
+    "losing weight",
+    "getting fat",
+    "too skinny",
+    "weight history",
+    "over time",
+    "trend",
+    "weight chart",
+    "heavier lately"
+   ]
+  },
+  "open_food_bag": {
+   "does": "Starts a new bag of dog food with its size and the daily portion.",
+   "when": "For when you have just opened or started feeding from a fresh sack of dog food, or changed brand.",
+   "not_for": "Not for checking how long the current bag will last.",
+   "tags": [
+    "new food bag",
+    "opened bag",
+    "dog food",
+    "kibble",
+    "new sack",
+    "brand",
+    "daily portion",
+    "grams a day",
+    "bought food"
+   ]
+  },
+  "food_left": {
+   "does": "Works out how many days the open bag of dog food will still last.",
+   "when": "For when you wonder whether there is enough dog food or when you need to buy more.",
+   "not_for": "Not for starting a new bag of food.",
+   "tags": [
+    "food left",
+    "running out",
+    "how long",
+    "buy more",
+    "kibble",
+    "days remaining",
+    "enough food",
+    "restock",
+    "nearly empty"
+   ]
+  },
+  "tick_found": {
+   "does": "Saves a tick found on your dog, where it sat and whether it came out whole.",
+   "when": "For when you have just found or pulled a tick off the dog.",
+   "not_for": "Not for recording a tick, flea or worm treatment that you gave.",
+   "tags": [
+    "found a tick",
+    "tick on",
+    "pulled out",
+    "removed tick",
+    "behind ear",
+    "head stuck",
+    "bite",
+    "parasite",
+    "came out whole"
+   ]
+  },
+  "flea_dose": {
+   "does": "Saves that a flea, tick or worm treatment was given, and when the next is due.",
+   "when": "For when you have just given the dog a tablet, spot-on or collar against fleas, ticks or worms.",
+   "not_for": "Not for a tick you found on the dog, or asking when the next dose is.",
+   "tags": [
+    "gave flea treatment",
+    "worming tablet",
+    "dewormed",
+    "spot on",
+    "tick medicine",
+    "dose given",
+    "applied",
+    "pipette",
+    "anti parasite"
+   ]
+  },
+  "next_dose": {
+   "does": "Says when your dog's next flea or worm treatment is due.",
+   "when": "For when you wonder whether a flea or worming treatment is due or overdue.",
+   "not_for": "Not for saving a treatment just given, or finding a vet appointment date.",
+   "tags": [
+    "next flea treatment",
+    "worming due",
+    "when again",
+    "overdue",
+    "next tablet",
+    "due date",
+    "flea reminder",
+    "is it time"
+   ]
+  },
+  "sitter_sheet": {
+   "does": "Writes a care page for a dog sitter covering food, cues and habits, without sending it.",
+   "when": "For when someone else is going to look after your dog while you are away and needs instructions.",
+   "not_for": "Not for a lost dog poster, or sending a message to anyone.",
+   "tags": [
+    "dog sitter",
+    "instructions",
+    "care sheet",
+    "going away",
+    "holiday",
+    "looking after",
+    "handover notes",
+    "feeding instructions",
+    "house sitter"
+   ]
+  },
+  "hot_paws": {
+   "does": "Says whether the pavement is too hot for your dog's paws at this air temperature.",
+   "when": "For when it is warm or sunny and you wonder whether it is safe to walk the dog outside.",
+   "not_for": "Not for saving a walk you have already taken.",
+   "tags": [
+    "too hot",
+    "hot pavement",
+    "burn paws",
+    "safe to walk",
+    "sunny",
+    "heatwave",
+    "asphalt",
+    "degrees",
+    "warm outside"
+   ]
+  },
+  "lost_poster": {
+   "does": "Writes the text for a lost dog poster, with last seen place and reward.",
+   "when": "For when your dog has run away or gone missing, or you want poster wording ready just in case.",
+   "not_for": "Not for instructions for a sitter, or printing and posting the poster.",
+   "tags": [
+    "lost dog",
+    "missing",
+    "ran away",
+    "poster",
+    "flyer",
+    "last seen",
+    "reward",
+    "escaped",
+    "can't find"
+   ]
+  },
+  "bark_note": {
+   "does": "Saves what your dog barked at and for how long.",
+   "when": "For when the dog has just been barking at someone or something.",
+   "not_for": "Not for asking what the dog barks at most, or noting something chewed.",
+   "tags": [
+    "barked at",
+    "barking",
+    "woofing",
+    "howled",
+    "going off",
+    "doorbell",
+    "postman",
+    "noisy",
+    "how long",
+    "growling"
+   ]
+  },
+  "bark_suspects": {
+   "does": "Lists the things your dog barks at most often.",
+   "when": "For when you wonder what usually sets the dog off or what the worst barking trigger is.",
+   "not_for": "Not for saving a barking episode that just happened.",
+   "tags": [
+    "barks most",
+    "top triggers",
+    "what sets off",
+    "usual suspects",
+    "why barking",
+    "worst offender",
+    "bark list",
+    "ranking"
+   ]
+  },
+  "damage_total": {
+   "does": "Adds up what all the chewed things were worth, optionally since a date.",
+   "when": "For when you wonder how much money your dog's chewing has cost you.",
+   "not_for": "Not for listing each chewed item, or adding up vet bills.",
+   "tags": [
+    "damage total",
+    "how much",
+    "chewing cost",
+    "add up",
+    "money lost",
+    "sum",
+    "destroyed worth",
+    "expensive dog",
+    "since"
+   ]
+  },
+  "forgive": {
+   "does": "Wipes the whole list of chewed things.",
+   "when": "For when you have forgiven the dog and want a clean slate with all its chewing cleared.",
+   "not_for": "Not for adding a chewed thing or just looking at the list.",
+   "tags": [
+    "forgive",
+    "all forgiven",
+    "clean slate",
+    "wipe list",
+    "clear damage",
+    "start over",
+    "erase chewed",
+    "reset",
+    "pardon"
+   ]
+  }
+ }
+}

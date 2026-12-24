@@ -1,0 +1,8 @@
+{
+  "find-expense": {"share": "ordinary", "words": "platform"},
+  "add-expense": {"share": "ordinary", "words": "platform"},
+  "change-expense": {"share": "ordinary", "words": "platform"},
+  "delete-expense": {"share": "ordinary", "words": "platform"},
+  "month_total": {"share": "ordinary", "words": "good"},
+  "link_card": {"share": "ordinary", "words": "good"}
+}

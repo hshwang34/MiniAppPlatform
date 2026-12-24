@@ -1,0 +1,399 @@
+{
+"about": {"plain": "Your home ferments like kombucha and ginger beer: batches, starters, tastings, flavourings and bottles.", "when": "Use it when you start a brew, feed a culture, taste or bottle a ferment, or a bottle bursts."},
+"types": {
+"batch": {
+"holds": "One batch: its name, kind of drink, start date, litres, sugar and stage.",
+"alsoCalled": ["batch", "brew", "ferment", "kombucha", "ginger beer", "water kefir", "mead", "tepache"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my kombucha batches"},
+{"form":"casual","text":"I can't remember when I started the mead"},
+{"form":"question","text":"how much sugar went into the last ginger beer?"},
+{"form":"indirect","text":"what do I have bubbling away on the counter right now"},
+{"form":"short","text":"anything in second?"},
+{"form":"direct","text":"look up the ferment called Pineapple Two"},
+{"form":"casual","text":"trying to recall how many litres the water kefir was"},
+{"form":"indirect","text":"list what I've got going that's already in the fridge"}
+],
+"add": [
+{"form":"direct","text":"add a kombucha batch, three litres, 200 grams sugar"},
+{"form":"casual","text":"I just started a tepache with last night's pineapple skins"},
+{"form":"question","text":"can you save the new ginger beer I set up today?"},
+{"form":"indirect","text":"honey and water went into the big jar this morning, five litres of mead"},
+{"form":"short","text":"new kefir batch"},
+{"form":"direct","text":"register a brew named Ginger Snap, two litres"},
+{"form":"casual","text":"mixed up sweet tea with the mother on Sunday, four litres"},
+{"form":"indirect","text":"there's a fresh jar fermenting under the stairs since yesterday, water kefir"}
+],
+"change": [
+{"form":"direct","text":"change Ginger Snap to 2.5 litres"},
+{"form":"casual","text":"I actually put 180 grams of sugar in the kombucha, not 150"},
+{"form":"question","text":"can you mark the mead as finished?"},
+{"form":"indirect","text":"the tepache really began on Friday, not the day you noted"},
+{"form":"short","text":"rename it Zinger"},
+{"form":"direct","text":"update the stage of the kefir brew to first"},
+{"form":"casual","text":"we drank the last of the ginger beer, so it's done"},
+{"form":"indirect","text":"that jar you listed as mead is really water kefir"}
+],
+"delete": [
+{"form":"direct","text":"delete the tepache batch"},
+{"form":"casual","text":"I entered that kombucha twice by mistake"},
+{"form":"question","text":"can you remove the Ginger Snap record?"},
+{"form":"indirect","text":"the mead I planned never actually got mixed, take it off"},
+{"form":"short","text":"drop that entry"},
+{"form":"direct","text":"erase the old water kefir brew from my list"},
+{"form":"casual","text":"that test ferment was only me trying the app, it isn't real"},
+{"form":"indirect","text":"clear out the line for the jar that never existed"}
+]
+}
+},
+"tasting": {
+"holds": "One tasting: the batch, day, how sour, how fizzy and a remark.",
+"alsoCalled": ["tasting", "taste test", "sip", "tasting note", "sample", "flavour check"],
+"asks": {
+"find": [
+{"form":"direct","text":"show the tastings for Pineapple Two"},
+{"form":"casual","text":"I can't remember what I said about the last kombucha sip"},
+{"form":"question","text":"how fizzy was the ginger beer on Tuesday?"},
+{"form":"indirect","text":"when did the mead start getting sharp according to my notes"},
+{"form":"short","text":"sourness so far?"},
+{"form":"direct","text":"look up my taste test remarks from last week"},
+{"form":"casual","text":"trying to see whether the kefir has been getting bubblier each time"},
+{"form":"indirect","text":"what did my tongue think of the jar on the first of May"}
+],
+"add": [
+{"form":"direct","text":"add a tasting for the kombucha, sour 3, fizz 4"},
+{"form":"casual","text":"just sipped the ginger beer and it's lively and barely tart"},
+{"form":"question","text":"can you note the mead is very sour today?"},
+{"form":"indirect","text":"that spoonful from the pineapple jar made me pucker, no bubbles yet"},
+{"form":"short","text":"flat, quite sweet"},
+{"form":"direct","text":"log a sample of the kefir with a remark about lemon"},
+{"form":"casual","text":"had a little glass of Zinger and wow it prickles the nose"},
+{"form":"indirect","text":"it's turned vinegary with hardly any sparkle, write that about the booch"}
+],
+"change": [
+{"form":"direct","text":"change today's tasting fizz to five"},
+{"form":"casual","text":"I rated that kombucha too sour, it's more of a two"},
+{"form":"question","text":"can you edit the remark on the mead sample?"},
+{"form":"indirect","text":"after another sip the bubbles were stronger than I scored them"},
+{"form":"short","text":"make sour four"},
+{"form":"direct","text":"update the flavour check from Monday to say peachy"},
+{"form":"casual","text":"I put that note under the wrong batch, it was the kefir"},
+{"form":"indirect","text":"the date on my last sip is off, it was yesterday"}
+],
+"delete": [
+{"form":"direct","text":"delete the last tasting"},
+{"form":"casual","text":"I wrote that taste note while I had a cold, it's useless"},
+{"form":"question","text":"can you remove Friday's kefir sample?"},
+{"form":"indirect","text":"those scores for the sip I never took should go"},
+{"form":"short","text":"scrap that note"},
+{"form":"direct","text":"erase the duplicate taste test for Zinger"},
+{"form":"casual","text":"my kid typed in a flavour check as a joke"},
+{"form":"indirect","text":"forget what I said about how the mead tasted on Sunday"}
+]
+}
+},
+"starter": {
+"holds": "One starter culture: its name, age in weeks, who gave it and its mood.",
+"alsoCalled": ["starter", "culture", "SCOBY", "mother", "ginger bug", "kefir grains"],
+"asks": {
+"find": [
+{"form":"direct","text":"show my starter cultures"},
+{"form":"casual","text":"I can't remember who gave me the SCOBY"},
+{"form":"question","text":"how old is my ginger bug?"},
+{"form":"indirect","text":"are any of my living jars looking mouldy"},
+{"form":"short","text":"sleepy ones?"},
+{"form":"direct","text":"look up the mother called Bertha"},
+{"form":"casual","text":"trying to recall whether the kefir grains were happy last time"},
+{"form":"indirect","text":"which of my pets in jars came from Rosa"}
+],
+"add": [
+{"form":"direct","text":"add a SCOBY called Bertha from Nina"},
+{"form":"casual","text":"my neighbour just handed me some kefir grains"},
+{"form":"question","text":"can you save the ginger bug I began last week?"},
+{"form":"indirect","text":"there's a new rubbery disc living in my cupboard, a present from Omar"},
+{"form":"short","text":"new mother, Gloop"},
+{"form":"direct","text":"register a culture named Fred, six weeks old"},
+{"form":"casual","text":"got a bubbly little jar of bug from the workshop"},
+{"form":"indirect","text":"I've adopted a living blob that Lee was keeping"}
+],
+"change": [
+{"form":"direct","text":"change Bertha's mood to sleepy"},
+{"form":"casual","text":"Fred has grown fuzzy green spots"},
+{"form":"question","text":"can you rename Gloop to Captain?"},
+{"form":"indirect","text":"the ginger bug is fizzing cheerfully again after its nap"},
+{"form":"short","text":"she's happy now"},
+{"form":"direct","text":"update the age of the SCOBY to ten weeks"},
+{"form":"casual","text":"turns out the grains came from Priya, not Omar"},
+{"form":"indirect","text":"my jar pet is sluggish and barely moving today"}
+],
+"delete": [
+{"form":"direct","text":"delete the starter called Fred"},
+{"form":"casual","text":"Bertha went mouldy so I composted her"},
+{"form":"question","text":"can you remove the ginger bug from my cultures?"},
+{"form":"indirect","text":"the blob in the cupboard died while I was away, take it off"},
+{"form":"short","text":"Gloop is gone"},
+{"form":"direct","text":"erase the old kefir grains entry"},
+{"form":"casual","text":"I gave my only spare mother away to a friend"},
+{"form":"indirect","text":"that second record of the same jar pet shouldn't be there"}
+]
+}
+},
+"flavour": {
+"holds": "One flavouring: its name, what it goes with and grams per litre.",
+"alsoCalled": ["flavour", "flavouring", "fruit", "spice", "herb", "add-in", "infusion ingredient"],
+"asks": {
+"find": [
+{"form":"direct","text":"show flavours that go with kombucha"},
+{"form":"casual","text":"I can't remember how much raspberry I use per litre"},
+{"form":"question","text":"what goes well with water kefir?"},
+{"form":"indirect","text":"I've got a punnet of strawberries, do they pair with anything I make"},
+{"form":"short","text":"ginger, how much?"},
+{"form":"direct","text":"look up the hibiscus add-in"},
+{"form":"casual","text":"trying to think of which fruit suits mead"},
+{"form":"indirect","text":"give me ideas from my saved list for jazzing up second ferment"}
+],
+"add": [
+{"form":"direct","text":"add mango as a flavour, 50 grams per litre"},
+{"form":"casual","text":"lavender turned out brilliant with the kefir"},
+{"form":"question","text":"can you save ginger and lemon as a pairing for booch?"},
+{"form":"indirect","text":"cinnamon sticks, five grams a litre, are lovely in mead, keep that"},
+{"form":"short","text":"new spice, cardamom"},
+{"form":"direct","text":"record blueberry for tepache at 40 grams"},
+{"form":"casual","text":"I tried a bit of mint in the ginger beer and want to remember it"},
+{"form":"indirect","text":"peach worked a treat, about sixty grams to each litre"}
+],
+"change": [
+{"form":"direct","text":"change raspberry to 70 grams per litre"},
+{"form":"casual","text":"hibiscus is better with kefir than with kombucha"},
+{"form":"question","text":"can you lower the amount of clove to two grams?"},
+{"form":"indirect","text":"the mango dose was way too much, halve it to 25"},
+{"form":"short","text":"less lavender, three"},
+{"form":"direct","text":"update what mint goes with to water kefir"},
+{"form":"casual","text":"I wrote lemon when I meant lime"},
+{"form":"indirect","text":"that cinnamon quantity was too timid, make it eight grams"}
+],
+"delete": [
+{"form":"direct","text":"delete the lavender flavour"},
+{"form":"casual","text":"the clove thing tasted like a dentist, I'm never doing it again"},
+{"form":"question","text":"can you remove banana from my flavourings?"},
+{"form":"indirect","text":"that pairing of beetroot with mead was a disaster, get it off my list"},
+{"form":"short","text":"drop the basil"},
+{"form":"direct","text":"erase the duplicate mango add-in"},
+{"form":"casual","text":"I saved rosemary but never actually used it, bin it"},
+{"form":"indirect","text":"I don't want chilli suggested for my jars anymore"}
+]
+}
+}
+},
+"tools": {
+"ready_when": {
+"plain": "Estimates the day a batch will be ready, using the room temperature.",
+"full": "Estimates the day a batch will be ready, using the room temperature. Use when you wonder how long until a ferment is done. Not for working out ingredients for another size.",
+"asks": [
+{"form":"direct","text":"tell me the ready date for the kombucha at 22 degrees"},
+{"form":"casual","text":"I wonder when the ginger beer will be done in this warm kitchen"},
+{"form":"question","text":"when can I drink the mead if the room is 19 degrees?"},
+{"form":"indirect","text":"guests come Saturday, will the tepache be there by then at 25 degrees"},
+{"form":"short","text":"kefir done when?"},
+{"form":"direct","text":"estimate the finishing day of Zinger at 20 celsius"},
+{"form":"casual","text":"curious how much longer Pineapple Two needs with the flat this cold"},
+{"form":"indirect","text":"how many more days of waiting for the jar on the counter at 24"}
+]},
+"burp": {
+"plain": "Records that you let the pressure out of a batch's bottles.",
+"full": "Records that you let the pressure out of a batch's bottles. Use when you have just opened the bottles to release gas. Not for listing which bottles still need it.",
+"asks": [
+{"form":"direct","text":"burp bottles of the ginger beer"},
+{"form":"casual","text":"I just hissed the gas out of all the kombucha ones"},
+{"form":"question","text":"can you log that I vented Zinger today?"},
+{"form":"indirect","text":"cracked every cap on the kefir so they wouldn't blow, noted please"},
+{"form":"short","text":"burped the tepache"},
+{"form":"direct","text":"record a pressure release for Pineapple Two yesterday"},
+{"form":"casual","text":"opened the mead tops for a second and they went pssht"},
+{"form":"indirect","text":"Ginger Snap's bottles have had their breather"}
+]},
+"needs_burping": {
+"plain": "Lists the bottles that need their pressure let out.",
+"full": "Lists the bottles that need their pressure let out. Use when you wonder whether any bottles are building up too much gas. Not for recording that you already opened them.",
+"asks": [
+{"form":"direct","text":"show what needs burping"},
+{"form":"casual","text":"I wonder if anything is about to pop in the cupboard"},
+{"form":"question","text":"which bottles should I vent today?"},
+{"form":"indirect","text":"I'm going away for three days, is any pressure building that I should deal with"},
+{"form":"short","text":"any caps due?"},
+{"form":"direct","text":"list the batches waiting for a gas release"},
+{"form":"casual","text":"trying to remember whose tops I haven't loosened lately"},
+{"form":"indirect","text":"is something on the shelf getting dangerously gassy"}
+]},
+"to_bottles": {
+"plain": "Moves a batch into second fermentation in bottles with a flavour.",
+"full": "Moves a batch into second fermentation in bottles with a flavour. Use when you bottle a ferment and add fruit or spice. Not for putting a batch in the fridge.",
+"asks": [
+{"form":"direct","text":"move the kombucha to bottles with raspberry, six bottles"},
+{"form":"casual","text":"I just bottled the ginger beer with a bit of lime, eight of them"},
+{"form":"question","text":"can you start second ferment on Zinger with mango?"},
+{"form":"indirect","text":"the kefir went into five swing tops with hibiscus this evening"},
+{"form":"short","text":"bottled tepache, cinnamon"},
+{"form":"direct","text":"send Pineapple Two to stage two with ginger in four flasks"},
+{"form":"casual","text":"funnelled the mead into glass and dropped some vanilla in each, ten total"},
+{"form":"indirect","text":"the booch has left the big jar and is sitting with peach in seven bottles"}
+]},
+"chill": {
+"plain": "Moves a batch to the fridge, which stops the fizz building.",
+"full": "Moves a batch to the fridge, which stops the fizz building. Use when the drink is fizzy enough and goes cold. Not for throwing a batch away.",
+"asks": [
+{"form":"direct","text":"chill the ginger beer"},
+{"form":"casual","text":"I've put all the kombucha in the fridge"},
+{"form":"question","text":"can you mark Zinger as refrigerated?"},
+{"form":"indirect","text":"the kefir is bubbly enough so it's gone somewhere cold"},
+{"form":"short","text":"tepache in fridge"},
+{"form":"direct","text":"move Pineapple Two into cold storage"},
+{"form":"casual","text":"stuck the mead bottles next to the milk to stop them going further"},
+{"form":"indirect","text":"time to halt Ginger Snap before it gets any livelier"}
+]},
+"feed_starter": {
+"plain": "Records feeding a starter culture with sugar or flour.",
+"full": "Records feeding a starter culture with sugar or flour. Use when you have just fed a culture. Not for listing the cultures that are overdue for food.",
+"asks": [
+{"form":"direct","text":"feed the starter Bertha 20 grams"},
+{"form":"casual","text":"I just gave the ginger bug a spoon of sugar, ten grams"},
+{"form":"question","text":"can you log that Fred got 50 grams today?"},
+{"form":"indirect","text":"Gloop had its dinner, fifteen grams of the sweet stuff"},
+{"form":"short","text":"bug fed, 8 grams"},
+{"form":"direct","text":"record a 30 gram feeding for the kefir grains"},
+{"form":"casual","text":"spooned some flour into Captain this morning, about 40 grams"},
+{"form":"indirect","text":"my jar pet has had 25 grams of breakfast"}
+]},
+"hungry_starters": {
+"plain": "Lists the cultures that haven't been fed for a week.",
+"full": "Lists the cultures that haven't been fed for a week. Use when you wonder which starters are being neglected. Not for recording a feeding.",
+"asks": [
+{"form":"direct","text":"list hungry starters"},
+{"form":"casual","text":"I wonder if I've been neglecting any of my cultures"},
+{"form":"question","text":"which ones haven't eaten in a week?"},
+{"form":"indirect","text":"I've been away, is anything in a jar starving"},
+{"form":"short","text":"who needs food?"},
+{"form":"direct","text":"check for cultures overdue a feed"},
+{"form":"casual","text":"can't remember whether the bug or the mother has gone without sugar too long"},
+{"form":"indirect","text":"are my little jar pets due some attention at mealtime"}
+]},
+"split_starter": {
+"plain": "Makes a second culture out of one, for example to give away.",
+"full": "Makes a second culture out of one, for example to give away. Use when you divide a starter into two. Not for feeding it.",
+"asks": [
+{"form":"direct","text":"split starter Bertha into Junior for Tom"},
+{"form":"casual","text":"I peeled a baby off the SCOBY to give my sister"},
+{"form":"question","text":"can you make a second culture from Fred called Ted?"},
+{"form":"indirect","text":"Maya wants to brew too, so half of Gloop is now hers, name it Blip"},
+{"form":"short","text":"halve the grains"},
+{"form":"direct","text":"divide the ginger bug and call the new one Spark"},
+{"form":"casual","text":"Captain had grown so thick I cut it in two, the spare is First Mate"},
+{"form":"indirect","text":"one mother has become two and the offspring is going to Raj"}
+]},
+"ph": {
+"plain": "Saves a pH reading for a batch.",
+"full": "Saves a pH reading for a batch. Use when you have just measured how acidic a ferment is. Not for listing the earlier readings.",
+"asks": [
+{"form":"direct","text":"log pH 3.2 for the kombucha"},
+{"form":"casual","text":"the strip on Zinger came out at 3.8"},
+{"form":"question","text":"can you save 4.1 as the acidity of the mead?"},
+{"form":"indirect","text":"my meter just read 3.5 in the tepache jar"},
+{"form":"short","text":"kefir reads 3.9"},
+{"form":"direct","text":"record an acidity value of 3.0 on Pineapple Two"},
+{"form":"casual","text":"dipped the ginger beer and got three point six"},
+{"form":"indirect","text":"the little paper turned the colour for 2.9 in Ginger Snap"}
+]},
+"ph_curve": {
+"plain": "Lists a batch's pH readings in order over time.",
+"full": "Lists a batch's pH readings in order over time. Use when you want to see how the acidity has changed. Not for saving a new reading.",
+"asks": [
+{"form":"direct","text":"show pH over time for the kombucha"},
+{"form":"casual","text":"I wonder whether the mead has been getting more acidic"},
+{"form":"question","text":"how has the acidity of Zinger changed?"},
+{"form":"indirect","text":"I want to see the trend of my strip results for the tepache"},
+{"form":"short","text":"kefir's readings so far?"},
+{"form":"direct","text":"list every acidity measurement of Pineapple Two in order"},
+{"form":"casual","text":"trying to tell if the ginger beer has dropped since day one"},
+{"form":"indirect","text":"has the sharpness in Ginger Snap been falling steadily by the numbers"}
+]},
+"scale_recipe": {
+"plain": "Works out the ingredients of a batch for a different number of litres.",
+"full": "Works out the ingredients of a batch for a different number of litres. Use when you want to make a recipe bigger or smaller. Not for estimating when a batch will be ready.",
+"asks": [
+{"form":"direct","text":"scale the kombucha recipe to five litres"},
+{"form":"casual","text":"I want to know what Zinger needs if I make double, eight litres"},
+{"form":"question","text":"how much sugar for the ginger beer at ten litres?"},
+{"form":"indirect","text":"I bought a bigger jar that holds seven, what goes in to repeat Pineapple Two"},
+{"form":"short","text":"mead for 12 litres?"},
+{"form":"direct","text":"convert the kefir ingredients down to 1.5 litres"},
+{"form":"casual","text":"trying to shrink that tepache to two litres for a small pot"},
+{"form":"indirect","text":"there's a party so I need quantities for three times the booch, fifteen litres"}
+]},
+"label_text": {
+"plain": "Writes the text for a bottle label of a batch.",
+"full": "Writes the text for a bottle label of a batch. Use when you want words to stick on bottles, with or without a joke. Not for saving notes on how it tastes.",
+"asks": [
+{"form":"direct","text":"write a bottle label for the ginger beer"},
+{"form":"casual","text":"I'm gifting some kombucha and it needs a funny sticker"},
+{"form":"question","text":"what should I put on the bottles of Zinger?"},
+{"form":"indirect","text":"the mead is a present for Dad and looks bare with nothing on the glass"},
+{"form":"short","text":"label, with joke"},
+{"form":"direct","text":"make up some tag wording for Pineapple Two"},
+{"form":"casual","text":"got my sticky paper out and I'm stuck for what the kefir ones should say"},
+{"form":"indirect","text":"people at the party need to know what's in the tepache from reading the side"}
+]},
+"dump_batch": {
+"plain": "Throws a batch away and notes what went wrong.",
+"full": "Throws a batch away and notes what went wrong. Use when a ferment has spoiled and you pour it out. Not for recording a burst bottle.",
+"asks": [
+{"form":"direct","text":"dump batch Zinger, it got mould"},
+{"form":"casual","text":"I poured the whole mead down the sink, it smelled like feet"},
+{"form":"question","text":"can you mark the kombucha as thrown out because of fruit flies?"},
+{"form":"indirect","text":"the pineapple jar turned slimy and went straight down the drain"},
+{"form":"short","text":"tossed the kefir"},
+{"form":"direct","text":"discard Ginger Snap and note it was too warm"},
+{"form":"casual","text":"that tepache was rancid so it's gone"},
+{"form":"indirect","text":"total failure on the booch, pink fuzz on top, I got rid of the lot"}
+]},
+"explosions": {
+"plain": "Counts the bottles that burst and says which batches they came from.",
+"full": "Counts the bottles that burst and says which batches they came from. Use when you wonder how many bottles you have lost. Not for saving a new burst.",
+"asks": [
+{"form":"direct","text":"show the explosions count"},
+{"form":"casual","text":"I wonder which brew keeps blowing up on me"},
+{"form":"question","text":"how many bottles have burst so far?"},
+{"form":"indirect","text":"my partner wants to know the tally of glass grenades I've made"},
+{"form":"short","text":"casualties to date?"},
+{"form":"direct","text":"total up broken bottles by batch"},
+{"form":"casual","text":"curious if the ginger beer is still the worst offender for popping"},
+{"form":"indirect","text":"what's my record of kitchen blasts so far"}
+]},
+"log_explosion": {
+"plain": "Records that bottles burst, from which batch and where.",
+"full": "Records that bottles burst, from which batch and where. Use when a bottle has just exploded. Not for counting past bursts.",
+"asks": [
+{"form":"direct","text":"log explosion, one ginger beer bottle in the pantry"},
+{"form":"casual","text":"a kombucha bottle just went bang under the sink"},
+{"form":"question","text":"can you note that two of Zinger blew up in the garage?"},
+{"form":"indirect","text":"there's glass and sticky mead all over the closet floor, three gone"},
+{"form":"short","text":"kefir bottle burst"},
+{"form":"direct","text":"record four shattered tepache bottles in the cellar"},
+{"form":"casual","text":"woke up to a loud pop and Pineapple Two on the kitchen ceiling"},
+{"form":"indirect","text":"another of the Ginger Snap ones turned into shrapnel on the balcony"}
+]},
+"best_batch": {
+"plain": "Names the batch with the best tastings.",
+"full": "Names the batch with the best tastings. Use when you wonder which ferment turned out nicest. Not for counting burst bottles.",
+"asks": [
+{"form":"direct","text":"name my best batch of kombucha"},
+{"form":"casual","text":"I wonder which ginger beer was the winner"},
+{"form":"question","text":"what's the tastiest thing I've fermented?"},
+{"form":"indirect","text":"I want to repeat whichever mead scored highest"},
+{"form":"short","text":"top rated kefir?"},
+{"form":"direct","text":"find the tepache with the strongest tasting scores"},
+{"form":"casual","text":"trying to decide which brew deserves to be made again"},
+{"form":"indirect","text":"which jar should I be bragging about to friends"}
+]}
+}
+}

@@ -1,8 +1,8 @@
 # The agent
 
 The master agent: one chat, or one voice, for every mini-app. It runs on a computer, joins a LiveKit room with the phone, and
-asks the phone for its tools. It has no access of its own: the phone decides which tools exist, and every change
-waits for a tap on the phone.
+asks the phone for its tools. It has no access of its own: the phone decides which tools exist, saves each
+change at once with a way back, and shows the person what was saved.
 
 By default everything is scripted. There is no key, no account and no cost.
 
@@ -34,7 +34,7 @@ supported yet, because that also needs encryption.
 
 In a typed conversation the phone never opens its microphone, and its pass would not let it send sound. In the others,
 typed text works too. The scripted mind knows a few patterns: *what did I log last, find tea, add tea with a 2,
-change tea to 3, delete tea, how many moods, set today to good*. Add *in Mood Year* to choose an app.
+change tea to 3, delete tea, how many moods, set today to good, add a note to today: snow, undo that*. Add *in Mood Year* to choose an app.
 
 ### Typed chat with Claude
 
@@ -65,8 +65,10 @@ Ctrl+C stops it and prints the requests and tokens used.
 | `passes.py` | Gives the phone a two-minute pass for one new room, against the pairing code |
 | `dev.py` | Starts the server, the passes and the agent together |
 
-Sentences about a change ("nothing is saved until you approve it", "added", "nothing was saved") are written in
-`toolbox.py` and spoken as they are. The model never gets to word them, and does not see the outcome as a tool result.
+A change is saved at once. All changes for one request of the person carry the same id, so one undo takes them all
+back. The phone reports what it saved in its own words, apart from what the app says, and `toolbox.py` passes that on
+as `saved`. The model words its answer itself. It is told to ask first when a request is unclear, but nothing
+enforces that: access, limits and undo on the phone are what protects the person.
 
 ## Libraries
 

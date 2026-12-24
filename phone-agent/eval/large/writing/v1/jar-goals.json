@@ -1,0 +1,425 @@
+{
+"about": {"plain": "Savings jars for things you want: how much each needs, what you put in or took out, and rules for saving by going without.", "when": "Use it when you start saving for something, put money aside, skip a treat, are tempted to raid your savings or reach a goal."},
+"types": {
+"jar": {
+"holds": "One savings jar: what you save for, how much you need, by when and why.",
+"alsoCalled": ["savings goal", "piggy bank", "fund", "pot", "holiday fund", "saving target"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show me my savings jars"},
+{"form": "casual", "text": "I can't remember what target I set for the Japan trip"},
+{"form": "question", "text": "what am I saving up for at the moment?"},
+{"form": "indirect", "text": "by which date did I want the new bike?"},
+{"form": "short", "text": "laptop goal details?"},
+{"form": "direct", "text": "look up why I started the wedding fund"},
+{"form": "casual", "text": "forgot whether I ever made a pot for car repairs"},
+{"form": "indirect", "text": "list the dreams I'm putting money towards"}
+],
+"add": [
+{"form": "direct", "text": "start a jar for a camera, 800 by June"},
+{"form": "casual", "text": "I've decided I'm going to Iceland next summer and need 2000"},
+{"form": "question", "text": "can you open a savings goal for a new sofa at 900?"},
+{"form": "indirect", "text": "I want to afford driving lessons by spring, roughly 1500"},
+{"form": "short", "text": "new jar, guitar"},
+{"form": "direct", "text": "create a fund called emergencies with a target of 3000"},
+{"form": "casual", "text": "the washing machine is dying, I should build up 450"},
+{"form": "indirect", "text": "mum turns sixty in May and I'd like 300 ready for a surprise"}
+],
+"change": [
+{"form": "direct", "text": "change the camera jar target to 950"},
+{"form": "casual", "text": "flights got pricier, Iceland will need 2400 now"},
+{"form": "question", "text": "can you push the sofa goal back to October?"},
+{"form": "indirect", "text": "my reason for the bike is now commuting, update it"},
+{"form": "short", "text": "guitar by August"},
+{"form": "direct", "text": "rename the holiday fund to Portugal"},
+{"form": "casual", "text": "found a cheaper laptop, so 600 is enough to aim for"},
+{"form": "indirect", "text": "I'd like a bit longer for the driving lessons, say until July"}
+],
+"delete": [
+{"form": "direct", "text": "delete the camera jar"},
+{"form": "casual", "text": "I'm not going to Iceland any more, scrap that goal"},
+{"form": "question", "text": "can you remove the sofa fund altogether?"},
+{"form": "indirect", "text": "I made a second bike pot by mistake"},
+{"form": "short", "text": "drop guitar goal"},
+{"form": "direct", "text": "erase the savings goal for the drone"},
+{"form": "casual", "text": "the wedding got called off, I don't need that pot"},
+{"form": "indirect", "text": "that dream of a boat was silly, wipe it from my plans"}
+]
+}
+},
+"deposit": {
+"holds": "One deposit: which jar, the amount, the day and where the money came from.",
+"alsoCalled": ["money put aside", "saving", "payment into a jar", "top up", "contribution"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show the deposits into the Japan jar"},
+{"form": "casual", "text": "I wonder when I last put anything aside"},
+{"form": "question", "text": "how much did I add to the bike fund in November?"},
+{"form": "indirect", "text": "did grandma's birthday money ever go into savings?"},
+{"form": "short", "text": "last top up?"},
+{"form": "direct", "text": "list what I've paid into my goals this month"},
+{"form": "casual", "text": "trying to remember where that 200 in the laptop pot came from"},
+{"form": "indirect", "text": "have I been feeding the sofa goal regularly?"}
+],
+"add": [
+{"form": "direct", "text": "put 50 into the camera jar"},
+{"form": "casual", "text": "got a tax refund, 120 of it goes to Iceland"},
+{"form": "question", "text": "can you add 20 from tips to the guitar fund?"},
+{"form": "indirect", "text": "I set aside 75 for the sofa today"},
+{"form": "short", "text": "bike, plus 30"},
+{"form": "direct", "text": "deposit 200 from my bonus into emergencies"},
+{"form": "casual", "text": "sold some old games and stashed the 45 for the drone"},
+{"form": "indirect", "text": "uncle gave me 100 and I want it saved towards the driving lessons"}
+],
+"change": [
+{"form": "direct", "text": "change today's camera deposit to 60"},
+{"form": "casual", "text": "I said 120 but only 110 actually went in"},
+{"form": "question", "text": "can you move the date of that bike payment to the 1st?"},
+{"form": "indirect", "text": "the 20 didn't come from tips, it was birthday money"},
+{"form": "short", "text": "that was 80"},
+{"form": "direct", "text": "correct the amount I paid into emergencies on Monday to 150"},
+{"form": "casual", "text": "typo in the sofa top up, one zero too many"},
+{"form": "indirect", "text": "the source noted for Friday's saving is wrong, it was a side job"}
+],
+"delete": [
+{"form": "direct", "text": "delete the 50 deposit in the camera jar"},
+{"form": "casual", "text": "I logged that top up twice"},
+{"form": "question", "text": "can you remove yesterday's payment into Iceland?"},
+{"form": "indirect", "text": "the transfer bounced, so that 75 never got saved"},
+{"form": "short", "text": "undo that saving"},
+{"form": "direct", "text": "erase the bonus contribution entry"},
+{"form": "casual", "text": "I never actually put the birthday cash aside"},
+{"form": "indirect", "text": "one line in the guitar history is fake, strike it"}
+]
+}
+},
+"skip_rule": {
+"holds": "One skip rule: what you go without, how much that saves and which jar gets it.",
+"alsoCalled": ["saving rule", "no spend rule", "habit rule", "coffee rule", "treat rule"],
+"asks": {
+"find": [
+{"form": "direct", "text": "show my skip rules"},
+{"form": "casual", "text": "I forgot how much skipping takeaway is worth"},
+{"form": "question", "text": "which jar does the no coffee rule feed?"},
+{"form": "indirect", "text": "what have I promised myself to give up and for how much?"},
+{"form": "short", "text": "my saving rules?"},
+{"form": "direct", "text": "look up the habit rule about cigarettes"},
+{"form": "casual", "text": "can't recall whether I made one for taxis"},
+{"form": "indirect", "text": "remind me which little sacrifices count towards Japan"}
+],
+"add": [
+{"form": "direct", "text": "add a skip rule: no coffee out, 4 into Japan"},
+{"form": "casual", "text": "I'm going to stop ordering pizza and want 15 saved each time I resist"},
+{"form": "question", "text": "can you make a rule that walking instead of a taxi puts 12 into the bike jar?"},
+{"form": "indirect", "text": "whenever I pass on a beer, 5 should go towards the camera"},
+{"form": "short", "text": "rule: no snacks"},
+{"form": "direct", "text": "create a saving rule of 8 for bringing lunch from home"},
+{"form": "casual", "text": "new resolution, every cinema trip I dodge is 10 for the sofa"},
+{"form": "indirect", "text": "I want my willpower against cigarettes to pay 7 into the holiday"}
+],
+"change": [
+{"form": "direct", "text": "change the coffee rule amount to 5"},
+{"form": "casual", "text": "takeaway got dearer, skipping it should count as 18"},
+{"form": "question", "text": "can you send the taxi rule money to Iceland instead?"},
+{"form": "indirect", "text": "my beer sacrifice ought to be worth 6, not 5"},
+{"form": "short", "text": "snack rule, 3"},
+{"form": "direct", "text": "update the lunch habit so it feeds the guitar jar"},
+{"form": "casual", "text": "I want the cinema one to say streaming rentals"},
+{"form": "indirect", "text": "raise the reward for not smoking to 9"}
+],
+"delete": [
+{"form": "direct", "text": "delete the no pizza rule"},
+{"form": "casual", "text": "I'm allowing myself coffee again, scrap that one"},
+{"form": "question", "text": "can you remove the rule about taxis?"},
+{"form": "indirect", "text": "giving up beer is over, don't keep that promise on file"},
+{"form": "short", "text": "drop snack rule"},
+{"form": "direct", "text": "erase the saving rule for bringing lunch"},
+{"form": "casual", "text": "the cinema thing never worked for me"},
+{"form": "indirect", "text": "I quit smoking for good, so that trade off can disappear"}
+]
+}
+}
+},
+"tools": {
+"take_out": {
+"plain": "Takes money out of a jar and saves the reason.",
+"full": "Takes money out of a jar and saves the reason. Use when you need some of your savings back. Not for moving money from one jar into another.",
+"asks": [
+{"form": "direct", "text": "take 40 out of the camera jar for a parking fine"},
+{"form": "casual", "text": "I had to dip into the Japan money, 100 for the dentist"},
+{"form": "question", "text": "can you pull 25 from the bike fund? I'm short on groceries"},
+{"form": "indirect", "text": "I borrowed 60 from my sofa savings to pay for concert tickets"},
+{"form": "short", "text": "withdraw 20, guitar"},
+{"form": "direct", "text": "remove 150 cash from emergencies because the boiler broke"},
+{"form": "casual", "text": "caved and used 30 of the holiday pot on takeaway"},
+{"form": "indirect", "text": "my car needs a tyre, so the drone has to give up 80"}
+]
+},
+"how_far": {
+"plain": "Says how full a jar is and how much is still missing.",
+"full": "Says how full a jar is and how much is still missing. Use when you want to check your progress now. Not for guessing the date it will be full.",
+"asks": [
+{"form": "direct", "text": "check how full the camera jar is"},
+{"form": "casual", "text": "I wonder if I'm anywhere near the Japan trip yet"},
+{"form": "question", "text": "how much do I still need for the bike?"},
+{"form": "indirect", "text": "what have I got so far towards the sofa?"},
+{"form": "short", "text": "guitar progress?"},
+{"form": "direct", "text": "tell me the balance and the gap on emergencies"},
+{"form": "casual", "text": "curious whether the laptop fund is past halfway"},
+{"form": "indirect", "text": "am I close to being able to book those driving lessons?"}
+]
+},
+"per_week": {
+"plain": "Works out how much to save each week to reach a goal in time.",
+"full": "Works out how much to save each week to reach a goal in time. Use when you have a deadline and need a weekly amount. Not for guessing when you will get there at your current pace.",
+"asks": [
+{"form": "direct", "text": "work out the weekly amount for the camera jar"},
+{"form": "casual", "text": "June is coming fast and I wonder what Japan needs from me every week"},
+{"form": "question", "text": "how much should I put aside weekly for the bike?"},
+{"form": "indirect", "text": "what pace gets me the sofa by the date I picked?"},
+{"form": "short", "text": "weekly for guitar?"},
+{"form": "direct", "text": "calculate my needed saving per week for the wedding fund"},
+{"form": "casual", "text": "not sure how tight I have to live to make the Iceland deadline"},
+{"form": "indirect", "text": "break the laptop goal into Monday sized chunks"}
+]
+},
+"when_full": {
+"plain": "Guesses the day a jar will be full at your current pace.",
+"full": "Guesses the day a jar will be full at your current pace. Use when you wonder when you will get there. Not for the weekly amount needed to hit a deadline.",
+"asks": [
+{"form": "direct", "text": "predict when the camera jar will be full"},
+{"form": "casual", "text": "at this rate I wonder if I'll ever see Japan"},
+{"form": "question", "text": "when will I have enough for the bike?"},
+{"form": "indirect", "text": "if I carry on like now, what month can I buy the sofa?"},
+{"form": "short", "text": "guitar date?"},
+{"form": "direct", "text": "estimate the finish day for my emergency fund"},
+{"form": "casual", "text": "saving feels slow, curious how long the laptop will take"},
+{"form": "indirect", "text": "give me a guess for the day I can finally book Iceland"}
+]
+},
+"between_jars": {
+"plain": "Moves money from one savings jar to another.",
+"full": "Moves money from one savings jar to another. Use when you want savings to count towards a different goal. Not for taking money out to spend it.",
+"asks": [
+{"form": "direct", "text": "move 100 from the sofa jar to the Japan jar"},
+{"form": "casual", "text": "the bike matters more now, shift 50 over from guitar"},
+{"form": "question", "text": "can you transfer 200 from emergencies to the car fund?"},
+{"form": "indirect", "text": "let the camera money, 80 of it, count towards the laptop instead"},
+{"form": "short", "text": "30, drone to bike"},
+{"form": "direct", "text": "reassign 45 of the holiday pot into the wedding pot"},
+{"form": "casual", "text": "I'm less excited about the console, put 60 of it on Iceland"},
+{"form": "indirect", "text": "rebalance by taking 25 off the shoes and giving it to the tent"}
+]
+},
+"break_jar": {
+"plain": "Closes a full jar and saves what you bought with it.",
+"full": "Closes a full jar and saves what you bought with it. Use when you reached a goal and spent the savings on it. Not for taking some money out early.",
+"asks": [
+{"form": "direct", "text": "break the camera jar, I bought a Sony"},
+{"form": "casual", "text": "I did it, the new bike is finally mine"},
+{"form": "question", "text": "can you close the sofa jar now that the couch arrived?"},
+{"form": "indirect", "text": "the flights to Japan are booked with everything I saved"},
+{"form": "short", "text": "smash guitar jar"},
+{"form": "direct", "text": "finish the laptop goal and note that I got a MacBook"},
+{"form": "casual", "text": "picked up the washing machine today using the full pot"},
+{"form": "indirect", "text": "mission complete, the drone is sitting on my desk"}
+]
+},
+"lock_jar": {
+"plain": "Locks a jar until a date so you can't touch it.",
+"full": "Locks a jar until a date so you can't touch it. Use when you want to protect savings from yourself. Not for opening a locked jar.",
+"asks": [
+{"form": "direct", "text": "lock the Japan jar until May 1st"},
+{"form": "casual", "text": "I keep raiding the bike money, make it untouchable till spring"},
+{"form": "question", "text": "can you seal the emergency fund until the end of the year?"},
+{"form": "indirect", "text": "hands off the sofa savings before August"},
+{"form": "short", "text": "lock guitar money"},
+{"form": "direct", "text": "freeze the wedding pot until June 15"},
+{"form": "casual", "text": "sales season is starting and I don't trust myself with the laptop fund"},
+{"form": "indirect", "text": "protect my Iceland cash from me for three months"}
+]
+},
+"unlock_early": {
+"plain": "Opens a locked jar before its date, with a reason.",
+"full": "Opens a locked jar before its date, with a reason. Use when you must get at protected savings sooner. Not for locking a jar.",
+"asks": [
+{"form": "direct", "text": "unlock the Japan jar early, the flights are on sale"},
+{"form": "casual", "text": "my car broke down and the money I sealed away is what I need"},
+{"form": "question", "text": "can you open the locked bike fund? I have a vet bill"},
+{"form": "indirect", "text": "I know I said not till August, but the rent is short"},
+{"form": "short", "text": "open guitar lock"},
+{"form": "direct", "text": "lift the freeze on emergencies because the roof leaks"},
+{"form": "casual", "text": "found the perfect sofa today and it can't wait for the lock date"},
+{"form": "indirect", "text": "break my own promise on the laptop money, my old one just died"}
+]
+},
+"round_up": {
+"plain": "Rounds a price up and puts the difference into a jar.",
+"full": "Rounds a price up and puts the difference into a jar. Use when you paid an odd amount and want to save the spare change. Not for putting a chosen sum into a jar.",
+"asks": [
+{"form": "direct", "text": "round up 3.60 to the next 5 for the camera"},
+{"form": "casual", "text": "my groceries came to 23.40, stick the change in Japan"},
+{"form": "question", "text": "can you round 47 up to the next 10 and save the rest for the bike?"},
+{"form": "indirect", "text": "paid 2.20 for a bun, let the leftover to 3 go to the sofa"},
+{"form": "short", "text": "round 8.75 up"},
+{"form": "direct", "text": "save the difference on a 14.30 lunch into the guitar jar"},
+{"form": "casual", "text": "that haircut was 26, the bit up to 30 can go to Iceland"},
+{"form": "indirect", "text": "collect the spare from my 6.10 coffee for the laptop"}
+]
+},
+"share_out": {
+"plain": "Suggests how to divide a sum among your jars, without moving money.",
+"full": "Suggests how to divide a sum among your jars, without moving money. Use when you have extra money and want advice. Not for actually putting money into a jar.",
+"asks": [
+{"form": "direct", "text": "suggest how to share 300 across my jars"},
+{"form": "casual", "text": "I got a 500 bonus and have no idea which goals should get it"},
+{"form": "question", "text": "how would you split 150 between my savings?"},
+{"form": "indirect", "text": "birthday cash of 80, what's the smartest way to spread it?"},
+{"form": "short", "text": "divide up 200?"},
+{"form": "direct", "text": "propose an allocation of 1000 among all goals, just an idea"},
+{"form": "casual", "text": "tax money came back, 420, curious where it'd help most"},
+{"form": "indirect", "text": "before I move anything, show me who'd get what out of 250"}
+]
+},
+"jar_order": {
+"plain": "Sets which jars come first, in order of importance.",
+"full": "Sets which jars come first, in order of importance. Use when you want to rank your goals. Not for moving money between them.",
+"asks": [
+{"form": "direct", "text": "set the jar order: Japan, bike, sofa"},
+{"form": "casual", "text": "the emergency fund has to come first now"},
+{"form": "question", "text": "can you rank the laptop above the guitar?"},
+{"form": "indirect", "text": "travel matters more to me than furniture, arrange my goals that way"},
+{"form": "short", "text": "bike goes first"},
+{"form": "direct", "text": "reprioritise my savings goals with the car at the top"},
+{"form": "casual", "text": "I've had a think and the drone can go to the bottom"},
+{"form": "indirect", "text": "what I care about most is the wedding, then the honeymoon"}
+]
+},
+"behind_plan": {
+"plain": "Lists the jars that won't be full in time.",
+"full": "Lists the jars that won't be full in time. Use when you want to see which goals are in trouble. Not for checking the progress of one jar.",
+"asks": [
+{"form": "direct", "text": "show the jars that are behind plan"},
+{"form": "casual", "text": "I've been slacking and wonder which deadlines are slipping"},
+{"form": "question", "text": "am I going to miss any of my savings dates?"},
+{"form": "indirect", "text": "which dreams are in danger at this rate?"},
+{"form": "short", "text": "what's lagging?"},
+{"form": "direct", "text": "list every goal that won't make its date"},
+{"form": "casual", "text": "worried some pots won't be ready when I need them"},
+{"form": "indirect", "text": "where do I need to step it up across all my savings?"}
+]
+},
+"somebody_adds": {
+"plain": "Saves that another person adds a percentage on top of each deposit.",
+"full": "Saves that another person adds a percentage on top of each deposit. Use when someone promises to match part of what you save. Not for noting one payment into a jar.",
+"asks": [
+{"form": "direct", "text": "set that dad adds 20 percent to the bike jar"},
+{"form": "casual", "text": "grandma promised to match half of whatever I put in for driving lessons"},
+{"form": "question", "text": "can you note my partner tops up Japan by 50 percent?"},
+{"form": "indirect", "text": "for every tenner I save towards the laptop, mum chips in one more"},
+{"form": "short", "text": "dad matches guitar"},
+{"form": "direct", "text": "record a 10 percent bonus from my boss on the course fund"},
+{"form": "casual", "text": "my aunt said she'll put a quarter extra on every saving for the camera"},
+{"form": "indirect", "text": "I've got a sponsor, Leo doubles what goes into the tent pot"}
+]
+},
+"old_jars": {
+"plain": "Shows your past jars that are finished and closed.",
+"full": "Shows your past jars that are finished and closed. Use when you want to look back at earlier goals. Not for listing the goals you are saving for now.",
+"asks": [
+{"form": "direct", "text": "show my old jars"},
+{"form": "casual", "text": "I wonder what I've managed to save for over the years"},
+{"form": "question", "text": "which savings goals have I already finished?"},
+{"form": "indirect", "text": "what did I end up buying with my earlier savings?"},
+{"form": "short", "text": "past goals?"},
+{"form": "direct", "text": "list the closed pots from before"},
+{"form": "casual", "text": "feeling discouraged, remind me that I've done this before"},
+{"form": "indirect", "text": "give me the history of things I once saved up and got"}
+]
+},
+"went_without": {
+"plain": "Records that you resisted something, so its rule's amount goes into the jar.",
+"full": "Records that you resisted something, so its rule's amount goes into the jar. Use when you skipped a treat you have a rule for. Not for creating a new rule.",
+"asks": [
+{"form": "direct", "text": "I went without coffee today"},
+{"form": "casual", "text": "walked straight past the bakery and didn't buy anything"},
+{"form": "question", "text": "can you count that I said no to takeaway tonight?"},
+{"form": "indirect", "text": "made my own dinner instead of ordering pizza"},
+{"form": "short", "text": "skipped the beer"},
+{"form": "direct", "text": "apply the no taxi rule, I took the night bus"},
+{"form": "casual", "text": "resisted the vending machine all afternoon"},
+{"form": "indirect", "text": "brought a packed lunch again, pay me for it"}
+]
+},
+"picture_it": {
+"plain": "Saves a sentence about how reaching a jar's goal will feel.",
+"full": "Saves a sentence about how reaching a jar's goal will feel. Use when you want to write down your motivation in your own words. Not for reading those words back.",
+"asks": [
+{"form": "direct", "text": "add to the Japan jar: ramen at midnight in Tokyo"},
+{"form": "casual", "text": "when the bike is mine I'll fly down the river path grinning"},
+{"form": "question", "text": "can you save how the sofa will feel: naps every Sunday?"},
+{"form": "indirect", "text": "remember this for the camera, I'll finally shoot my niece properly"},
+{"form": "short", "text": "Iceland: northern lights"},
+{"form": "direct", "text": "write a vision line for the guitar goal about campfire songs"},
+{"form": "casual", "text": "I can already see myself passing that driving test and waving at dad"},
+{"form": "indirect", "text": "note the feeling I'm after with the emergency money, sleeping soundly"}
+]
+},
+"pep_talk": {
+"plain": "Reads your own motivating words back when you're tempted to spend.",
+"full": "Reads your own motivating words back when you're tempted to spend. Use when you are about to give in and need a reminder of why. Not for saving new words about a goal.",
+"asks": [
+{"form": "direct", "text": "give me a pep talk for the Japan jar"},
+{"form": "casual", "text": "I'm standing in the shop holding shoes I don't need"},
+{"form": "question", "text": "why am I not buying this again?"},
+{"form": "indirect", "text": "talk me out of blowing the bike money on a gadget"},
+{"form": "short", "text": "I'm wavering"},
+{"form": "direct", "text": "read me what I wrote about the sofa dream"},
+{"form": "casual", "text": "there's a flash sale and my finger is on the buy button"},
+{"form": "indirect", "text": "remind me how good Iceland is supposed to feel, I'm weakening"}
+]
+},
+"jar_raids": {
+"plain": "Lists every time money was taken from a jar, with the excuse.",
+"full": "Lists every time money was taken from a jar, with the excuse. Use when you want to see your past withdrawals and why. Not for taking money out now.",
+"asks": [
+{"form": "direct", "text": "show the raids on the Japan jar"},
+{"form": "casual", "text": "my savings keep shrinking and I wonder what excuses I gave"},
+{"form": "question", "text": "how often have I dipped into the bike fund?"},
+{"form": "indirect", "text": "confront me with all the times I robbed myself on the sofa money"},
+{"form": "short", "text": "my excuses?"},
+{"form": "direct", "text": "list each withdrawal from emergencies and its reason"},
+{"form": "casual", "text": "can't remember why the guitar pot lost 40 last month"},
+{"form": "indirect", "text": "where did the cash leak out of my holiday savings?"}
+]
+},
+"rain_money": {
+"plain": "Puts money into a jar for each rainy day of the past week.",
+"full": "Puts money into a jar for each rainy day of the past week. Use when you save by how often it rained. Not for adding an ordinary deposit.",
+"asks": [
+{"form": "direct", "text": "add rain money, 3 rainy days at 2 euros to Japan"},
+{"form": "casual", "text": "it poured four days this week, pay the bike jar 5 for each"},
+{"form": "question", "text": "can you put 1 euro per wet day into the sofa, there were six?"},
+{"form": "indirect", "text": "the sky was grey and dripping twice, my umbrella rule says 3 each for the camera"},
+{"form": "short", "text": "five rainy days"},
+{"form": "direct", "text": "run the weather saving for last week with 2.50 a shower day"},
+{"form": "casual", "text": "miserable week, rained every single day, at least Iceland benefits"},
+{"form": "indirect", "text": "I got soaked on Monday and Friday, turn that into savings for the guitar"}
+]
+},
+"weigh_coins": {
+"plain": "Estimates what a pile of coins is worth from its weight.",
+"full": "Estimates what a pile of coins is worth from its weight. Use when you have weighed coins and want a rough value. Not for putting money into a jar.",
+"asks": [
+{"form": "direct", "text": "weigh the coins, 750 grams of 1 euro pieces"},
+{"form": "casual", "text": "my change tin is heavy and I wonder what's in it, 1.2 kilos of 50 cents"},
+{"form": "question", "text": "what are 300 grams of 2 euro coins worth?"},
+{"form": "indirect", "text": "the kitchen scale says 500 g of quarters, roughly how much cash is that?"},
+{"form": "short", "text": "400 grams, dimes?"},
+{"form": "direct", "text": "estimate the value of a 2 kilo heap of 20 cent pieces"},
+{"form": "casual", "text": "too lazy to count this pile, it's 900 grams of pennies"},
+{"form": "indirect", "text": "guess my loose change from the scales, 650 grams of ten cents"}
+]
+}
+}
+}

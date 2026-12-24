@@ -4,8 +4,9 @@ MiniApps Assistant: the panel that opens over any app. It has the internet and m
 does not have, and it holds no mini-app data. It talks to the platform only through [the door](../assistant/door/), and to the
 [voice agent](../voice-agent/README.md) through LiveKit.
 
-It can list the mini-apps that you allowed, list their tools and call one. It cannot approve, decline or undo a
-change. Those happen on the platform's own screen.
+It can list the mini-apps that you allowed, list their tools and call one. A change is
+saved at once by the platform, which keeps the history and limits how much can change in a short time. The assistant
+can undo only its own last request, as a whole.
 
 ## Try it on the emulator
 
@@ -30,5 +31,6 @@ open an app. The test goes through both apps on a running phone or emulator. It 
 installed beside the real ones and never touch your library:
 
 ```sh
-./gradlew :app:installIsolation :companion:connectedIsolationAndroidTest
+./gradlew :app:installIsolation
+./gradlew :companion:connectedIsolationAndroidTest
 ```

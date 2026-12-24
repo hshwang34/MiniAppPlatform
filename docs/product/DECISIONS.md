@@ -434,7 +434,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Save simple changes, ask before deletions and several items: Catches the bigger mistakes first, but still interrupts
 - Ask before every change: Safest, but slow, and it interrupts whatever is on screen
 
-**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Not built yet.
+**Why:** The owner decided on 2026-12-22 that the assistant should just make the change it was asked for, deletions included, because the last task is easy to undo. Undo therefore has to cover a whole request, by voice, from a notice or from the history. App access stays off until the person turns it on, and a limit stops the assistant after many changes in a short time. For assistant changes this replaces the approvals in D-021 and D-023. Installing an app and giving access still ask. Built on 2026-12-23, and tried by typing with real Claude in the emulator.
 
 ## D-037: Use the Board as the homepage
 
@@ -471,3 +471,75 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
 
 **Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.
+
+## D-040: Try LFM3 1.7B first for the assistant on the phone, with MiniCPM5 2B as the backup
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** The assistant should work with a small model on the phone, inside an agent loop of our own. With 100 apps there may be 2,000 tools. The model has to pick the right one from a few, fill it in, and do nothing when none fits.
+
+- **LFM3 1.7B first, MiniCPM5 2B as the backup** (chosen): The two highest published tool scores of the models we compared (71 and 63 to 67 on BFCL v4). LFM3 is trained to search for tools. Both need about 2 GB of memory
+- Only models with an open license, so MiniCPM5 2B first: Nobody is excluded, but it lists only English and Chinese, and has no training for searching tools that we know of
+- Gemma 4 E2B: Needs the least memory, about 1.7 GB, but in an outside study it acted on 87% of the requests that it should have refused
+- Qwen3.5 2B: Open license, but a lower tool score (44) and about 3.2 GB of memory
+
+**Why:** The owner chose these two candidates on 2026-12-23, after a comparison of published results. Most scores come from the makers of the models, and an outside, partial run of the same test gave LFM3 54. In our own first test of 30 requests, on a laptop, LFM3 got 23 right and 28 with thinking, and MiniCPM5 got 20 and 22. Thinking took about three times as long. A larger test comes next, and nothing has run on a phone yet. LFM3 has a license of its own that excludes commercial use by companies with 10 million dollars or more in yearly revenue. So the model stays a separate download that can be replaced, and is never part of this repository.
+
+**Evidence:** [LFM3 1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B), [Outside test of LFM3](https://huggingface.co/fabriciocarraro/LFM3-1.7B-BR), [MiniCPM5 2B](https://huggingface.co/openbmb/MiniCPM5-2B), [Study of small models in a home](https://arxiv.org/abs/2610.09021), [Study of choosing among 70 tools](https://arxiv.org/abs/2609.18672)
+
+## D-041: When two apps fit a request, use the likelier one and offer Undo
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** On a phone with many apps, some requests fit two of them. "Slept seven hours last night" fits a sleep app, and also an app for resting the eyes that keeps sleep as well. The assistant can ask, or decide by itself.
+
+- **Use the likelier app, and ask only when it is a real tie** (chosen): Fewer questions, and it fits saving at once with an easy undo. Now and then something lands in the wrong app, so the answer has to name the app
+- Always ask: Nothing lands in the wrong app, but it interrupts often on a phone with many apps
+
+**Why:** The owner chose this on 2026-12-23. An app is likelier when its main purpose fits, while the other app keeps such a thing only on the side. When both fit equally, the assistant asks before it saves. To answer a question it may look in both, because looking changes nothing. How the assistant tells the two cases apart is still open.
+
+## D-042: Undo is made by code for every change, and never depends on the model
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** The assistant runs on a small model on the phone. It makes mistakes, and it can't be trusted to know when it is wrong.
+
+- **Code shows Undo after every change that the assistant saves** (chosen): Every change can be taken back, also when the model is sure and wrong. Somebody still has to notice a wrong change
+- Ask "Save this?" first when the model is unsure: Fewer unwanted entries, but it relies on the model to judge itself, and it interrupts
+
+**Why:** The owner chose this on 2026-12-23. The gateway already keeps a receipt of each change, and the notice with Undo is made from that receipt and names the app. The model isn't asked how sure it is. The same holds for the rest of the harness: what code can do isn't left to the model.
+
+## D-043: We build the assistant's harness ourselves, with Google's ADK as a model for the design
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** Ready-made agent frameworks exist for small models on a phone. The best fit is Google's Agent Development Kit for Kotlin, which uses the same LiteRT-LM runtime.
+
+- **Our own small harness, with ideas from ADK** (chosen): Little code, made for a small model, and the owner learns how it works. We maintain it ourselves
+- ADK as a dependency: The loop, retries and storage are ready. It has no setting for thinking, wasn't tried with LFM3, and its retry shows the model the failed call again
+- JetBrains Koog: Good graphs and tests. Its LiteRT part is a beta and seems to be for Android only
+
+**Why:** The owner chose this on 2026-12-23. No framework solves the mistakes of a small model, such as wrong dates, values that nobody said, or acting on a remark. That is the part we have to build in any case. Tools that differ for each request, code that can stop a call, and hard limits come from ADK's design. No code was copied.
+
+## D-044: Stay with LFM3 1.7B for the assistant, and improve the harness instead
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** Qwen3 4B was tried on the same 110 hard requests as LFM3, on a laptop and without the harness.
+
+- **LFM3 1.7B** (chosen): 48% right, 16% harmful, about 6 seconds a request. With thinking 61% right and 7% harmful, but 27 seconds
+- Qwen3 4B: 48% right, 10% harmful, about 26 seconds. It asks more often. It took up to 7.8 GB of memory in this test
+- Gemma 4 E4B: Its test was stopped early
+
+**Why:** The owner chose this on 2026-12-23. The larger model didn't get more right and is about four times slower. The harness takes any model, so this can be changed later.
+
+## D-045: Design and build apps with cloud AI, never with on-device AI
+
+**Status:** Accepted · **Date:** 2026-12-23
+
+**Context:** The project has two kinds of agents: one designs and builds the mini-apps, the other uses the finished ones. Work on small on-device models could be mistaken for a plan for both.
+
+- **Cloud AI for design and building, on-device AI only for the assistant** (chosen): Strong design and coding, but making or changing an app needs a connection and costs money
+- On-device AI for both: Private and offline, but small models are unlikely to design, write and repair whole apps
+
+**Why:** The owner chose this on 2026-12-23. It settles the first half of D-013. The assistant stays on the device, as in D-044.

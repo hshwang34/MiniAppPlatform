@@ -1,0 +1,425 @@
+{
+  "about": {"plain": "Power, gas, water and heat meter readings, prices, power-hungry appliances, showers, solar yield and saving goals.", "when": "Use it when you read a meter, worry about a bill, suspect a water leak, check your solar panels or try to use less."},
+  "types": {
+    "reading": {
+      "holds": "One meter reading: which meter, the day, the number shown and a note.",
+      "alsoCalled": ["meter reading", "reading", "meter number", "count", "dial value"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show my last gas reading"},
+          {"form": "casual", "text": "I can't remember what the water meter said last month"},
+          {"form": "question", "text": "when did we last read the power meter?"},
+          {"form": "indirect", "text": "the landlord asks what number the heating dial showed in October"},
+          {"form": "short", "text": "latest electricity number?"},
+          {"form": "direct", "text": "list all the water counts since summer"},
+          {"form": "casual", "text": "wondering what the gas meter was at when we moved in"},
+          {"form": "indirect", "text": "I need the figures I jotted down in the cellar this year"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a power reading of 45210"},
+          {"form": "casual", "text": "I'm in the cellar and the gas meter says 3872"},
+          {"form": "question", "text": "can you note water at 512 for today?"},
+          {"form": "indirect", "text": "the little wheels on the electricity box show 18044 right now"},
+          {"form": "short", "text": "gas, 3900"},
+          {"form": "direct", "text": "record the heat counter at 7615, estimated"},
+          {"form": "casual", "text": "just checked the water dial, 498 point 3"},
+          {"form": "indirect", "text": "before I forget the numbers from downstairs: the warmth one is at 6020"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change today's gas reading to 3827"},
+          {"form": "casual", "text": "I typed the water number wrong, it was 521"},
+          {"form": "question", "text": "can you correct the date of the last power reading to Monday?"},
+          {"form": "indirect", "text": "I swapped two digits when I wrote down the electricity figure"},
+          {"form": "short", "text": "make that 45120"},
+          {"form": "direct", "text": "add the note estimated to the March heat entry"},
+          {"form": "casual", "text": "that November gas count was actually taken on the second"},
+          {"form": "indirect", "text": "yesterday's figure from the cellar can't be right, the last part is 77 not 71"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the last water reading"},
+          {"form": "casual", "text": "I entered the power number twice"},
+          {"form": "question", "text": "can you remove the gas entry from 3 May?"},
+          {"form": "indirect", "text": "the figure I gave you this morning was from the neighbour's box"},
+          {"form": "short", "text": "scrap that reading"},
+          {"form": "direct", "text": "erase the heat count I saved on Sunday"},
+          {"form": "casual", "text": "that electricity value was just me testing"},
+          {"form": "indirect", "text": "one of the cellar numbers is nonsense, throw out the 99999"}
+        ]
+      }
+    },
+    "appliance": {
+      "holds": "One appliance: its name, room, watts and hours used a day.",
+      "alsoCalled": ["appliance", "device", "gadget", "fridge", "television", "heater", "computer", "dryer"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the appliances in the kitchen"},
+          {"form": "casual", "text": "I wonder how many watts we wrote down for the fridge"},
+          {"form": "question", "text": "how many hours a day is the TV set to?"},
+          {"form": "indirect", "text": "which things in the office did we list as plugged in and running?"},
+          {"form": "short", "text": "heater's wattage?"},
+          {"form": "direct", "text": "list every gadget we have entered"},
+          {"form": "casual", "text": "can't recall if the aquarium pump is in there"},
+          {"form": "indirect", "text": "what power rating did we note for the thing that dries our clothes?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a 2000 watt heater in the bathroom, one hour a day"},
+          {"form": "casual", "text": "we got a new gaming computer, 450 watts, runs four hours"},
+          {"form": "question", "text": "can you put the aquarium pump in at 15 watts all day?"},
+          {"form": "indirect", "text": "there's a new thing humming in the garage, a freezer pulling 120"},
+          {"form": "short", "text": "TV, 90 watts"},
+          {"form": "direct", "text": "register a tumble dryer device with 2500 watts"},
+          {"form": "casual", "text": "started using a dehumidifier in the bedroom, about six hours daily"},
+          {"form": "indirect", "text": "the label on my new kettle says 2200 and we boil it half an hour a day"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the TV to five hours a day"},
+          {"form": "casual", "text": "the computer moved to the living room"},
+          {"form": "question", "text": "can you set the fridge to 80 watts?"},
+          {"form": "indirect", "text": "we run the bathroom heater much less these days, maybe twenty minutes"},
+          {"form": "short", "text": "dryer's 1800, actually"},
+          {"form": "direct", "text": "update the dehumidifier's hours to eight"},
+          {"form": "casual", "text": "I measured the router and it's really 12 watts"},
+          {"form": "indirect", "text": "since the kids went back to school the console only gets an hour"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the old heater from the appliances"},
+          {"form": "casual", "text": "we sold the second fridge"},
+          {"form": "question", "text": "can you remove the aquarium pump?"},
+          {"form": "indirect", "text": "the fish are gone so nothing bubbles in that tank anymore, take it off"},
+          {"form": "short", "text": "drop the dryer"},
+          {"form": "direct", "text": "erase the broken television gadget"},
+          {"form": "casual", "text": "threw out the ancient desktop computer today"},
+          {"form": "indirect", "text": "that humming freezer is unplugged for good and shouldn't be counted"}
+        ]
+      }
+    },
+    "tariff": {
+      "holds": "One tariff: the meter, start date, price per unit, base fee and supplier.",
+      "alsoCalled": ["tariff", "price", "rate", "contract", "energy plan", "supplier deal"],
+      "asks": {
+        "find": [
+          {"form": "direct", "text": "show the current electricity tariff"},
+          {"form": "casual", "text": "I can't remember who we get our gas from"},
+          {"form": "question", "text": "what do we pay per unit of water?"},
+          {"form": "indirect", "text": "a salesman at the door offers 28 cents, what are we on now?"},
+          {"form": "short", "text": "gas base fee?"},
+          {"form": "direct", "text": "list our energy contracts and their rates"},
+          {"form": "casual", "text": "wondering when the current heating price started"},
+          {"form": "indirect", "text": "which company charges us for the juice from the sockets?"}
+        ],
+        "add": [
+          {"form": "direct", "text": "add a gas tariff at 11 cents with a 12 euro base fee"},
+          {"form": "casual", "text": "we switched electricity to GreenCo from January at 31 cents"},
+          {"form": "question", "text": "can you save the new water price of 4.20 per unit?"},
+          {"form": "indirect", "text": "a letter says from March each kilowatt hour costs us 34 cents"},
+          {"form": "short", "text": "new heat rate, 0.14"},
+          {"form": "direct", "text": "record a contract with Stadtwerke for power"},
+          {"form": "casual", "text": "signed up with a different gas company this morning"},
+          {"form": "indirect", "text": "the supplier's welcome pack lists the fees we'll pay from spring"}
+        ],
+        "change": [
+          {"form": "direct", "text": "change the power price per unit to 0.29"},
+          {"form": "casual", "text": "our gas base fee went up to 15"},
+          {"form": "question", "text": "can you correct the supplier on the water tariff?"},
+          {"form": "indirect", "text": "I misread the contract, the heating deal starts in February not January"},
+          {"form": "short", "text": "rate's 32 cents"},
+          {"form": "direct", "text": "update the energy plan's start date to 1 April"},
+          {"form": "casual", "text": "they knocked a cent off what we pay for electricity"},
+          {"form": "indirect", "text": "the monthly standing charge we saved is two euros too low"}
+        ],
+        "delete": [
+          {"form": "direct", "text": "delete the old gas tariff"},
+          {"form": "casual", "text": "I added the new electricity deal twice"},
+          {"form": "question", "text": "can you remove the GreenCo contract?"},
+          {"form": "indirect", "text": "we cancelled that offer before it ever started, take its price out"},
+          {"form": "short", "text": "bin that rate"},
+          {"form": "direct", "text": "erase the 2021 water price"},
+          {"form": "casual", "text": "that heating plan I saved was only a quote we turned down"},
+          {"form": "indirect", "text": "the company we left years ago is still listed with its fees, clear it"}
+        ]
+      }
+    }
+  },
+  "tools": {
+    "used_between": {
+      "plain": "Works out how much power, gas, water or heat was used between two dates.",
+      "full": "Works out how much power, gas, water or heat was used between two dates. Use when you want the amount consumed over a period you choose. Not for comparing a month with last year.",
+      "asks": [
+        {"form": "direct", "text": "how much gas between 1 March and 30 April"},
+        {"form": "casual", "text": "I wonder how much water we went through while the guests stayed, 3rd to 10th"},
+        {"form": "question", "text": "how many kilowatt hours did we use from May to August?"},
+        {"form": "indirect", "text": "we were away 2 to 16 July, did the house still draw electricity?"},
+        {"form": "short", "text": "water since Monday?"},
+        {"form": "direct", "text": "total the heat consumption from October first to today"},
+        {"form": "casual", "text": "can't work out the gas burned over the cold snap, 5th to 12th"},
+        {"form": "indirect", "text": "the lodger lived here from June to September, what did we consume then?"}
+      ]
+    },
+    "cost_this_year": {
+      "plain": "Calculates what your use has cost since January.",
+      "full": "Calculates what your use has cost since January. Use when you want to know the money spent so far this year. Not for estimating the upcoming bill.",
+      "asks": [
+        {"form": "direct", "text": "calculate this year's electricity cost so far"},
+        {"form": "casual", "text": "I wonder what the gas has set us back since New Year"},
+        {"form": "question", "text": "how much money has water cost this year?"},
+        {"form": "indirect", "text": "doing the household budget, what have the radiators eaten since January?"},
+        {"form": "short", "text": "power spend this year?"},
+        {"form": "direct", "text": "add up what heating has cost year to date"},
+        {"form": "casual", "text": "curious how much we've burned through in euros on gas so far"},
+        {"form": "indirect", "text": "since the first of January, how deep have the sockets gone into my wallet?"}
+      ]
+    },
+    "next_bill": {
+      "plain": "Estimates the next bill for a meter.",
+      "full": "Estimates the next bill for a meter. Use when you want to know what the supplier will probably charge. Not for adding up what has been used since January.",
+      "asks": [
+        {"form": "direct", "text": "estimate the next electricity bill"},
+        {"form": "casual", "text": "I'm worried what the gas company will ask for this time"},
+        {"form": "question", "text": "roughly how big will the water bill be?"},
+        {"form": "indirect", "text": "should I set money aside before the heating invoice lands?"},
+        {"form": "short", "text": "next gas bill?"},
+        {"form": "direct", "text": "forecast what the power supplier will charge us"},
+        {"form": "casual", "text": "dreading the letter from the water people, how bad will it be"},
+        {"form": "indirect", "text": "what am I likely to owe for electricity when they come asking?"}
+      ]
+    },
+    "readings_due": {
+      "plain": "Lists the meters that nobody has read this month.",
+      "full": "Lists the meters that nobody has read this month. Use when you wonder which readings are still missing. Not for showing the numbers already written down.",
+      "asks": [
+        {"form": "direct", "text": "list the meters still to be read"},
+        {"form": "casual", "text": "I can't remember if anyone checked the gas this month"},
+        {"form": "question", "text": "which readings are due?"},
+        {"form": "indirect", "text": "I'm heading to the cellar, what do I need to look at?"},
+        {"form": "short", "text": "any meters left?"},
+        {"form": "direct", "text": "tell me what hasn't been checked since the month began"},
+        {"form": "casual", "text": "end of the month and I wonder if we forgot one"},
+        {"form": "indirect", "text": "did we skip any of the dials downstairs lately?"}
+      ]
+    },
+    "against_last_year": {
+      "plain": "Compares a month's use with the same month a year ago.",
+      "full": "Compares a month's use with the same month a year ago. Use when you wonder if you use more or less than last year. Not for totalling use between two dates.",
+      "asks": [
+        {"form": "direct", "text": "compare November's gas with last November"},
+        {"form": "casual", "text": "I wonder if we're using more power than this time last year"},
+        {"form": "question", "text": "did we use less water in June than a year before?"},
+        {"form": "indirect", "text": "the new insulation went in, was this January better than the previous one?"},
+        {"form": "short", "text": "heat versus last year?"},
+        {"form": "direct", "text": "put this August's electricity against the August before"},
+        {"form": "casual", "text": "feels like we heated far more this March than the last one"},
+        {"form": "indirect", "text": "have our October habits with water improved since twelve months ago?"}
+      ]
+    },
+    "appliance_cost": {
+      "plain": "Works out what one appliance costs to run in a year.",
+      "full": "Works out what one appliance costs to run in a year. Use when you wonder what a single device adds to the bill. Not for ranking all devices against each other.",
+      "asks": [
+        {"form": "direct", "text": "work out the yearly cost of the fridge"},
+        {"form": "casual", "text": "I wonder what leaving the TV on really costs us"},
+        {"form": "question", "text": "how much does the dryer cost per year?"},
+        {"form": "indirect", "text": "is it worth replacing the old freezer, what does it eat in money?"},
+        {"form": "short", "text": "heater yearly cost?"},
+        {"form": "direct", "text": "price a year of running the gaming computer"},
+        {"form": "casual", "text": "curious what that aquarium pump adds up to over twelve months"},
+        {"form": "indirect", "text": "my son's console runs for hours, how many euros is that annually?"}
+      ]
+    },
+    "power_hogs": {
+      "plain": "Ranks your appliances by how much electricity they use.",
+      "full": "Ranks your appliances by how much electricity they use. Use when you want to know what uses the most power. Not for the yearly cost of one chosen device.",
+      "asks": [
+        {"form": "direct", "text": "rank our appliances by electricity use"},
+        {"form": "casual", "text": "I wonder what's guzzling all the power in this house"},
+        {"form": "question", "text": "which device uses the most electricity?"},
+        {"form": "indirect", "text": "the bill is huge and I want to find the culprit among our gadgets"},
+        {"form": "short", "text": "biggest power hogs?"},
+        {"form": "direct", "text": "show the hungriest machines first"},
+        {"form": "casual", "text": "no idea which of our things are the worst offenders"},
+        {"form": "indirect", "text": "if I could unplug only one thing to save most, what would it be?"}
+      ]
+    },
+    "standby_hunt": {
+      "plain": "Saves how many watts a device draws while switched off.",
+      "full": "Saves how many watts a device draws while switched off. Use when you measure what something sips on standby. Not for adding a device with its normal wattage.",
+      "asks": [
+        {"form": "direct", "text": "record 3 watts standby for the TV"},
+        {"form": "casual", "text": "the plug meter shows the console pulling 9 watts even when it's off"},
+        {"form": "question", "text": "can you note that the microwave draws 2 watts doing nothing?"},
+        {"form": "indirect", "text": "the speakers are switched off yet still sip 6"},
+        {"form": "short", "text": "printer, 4 idle"},
+        {"form": "direct", "text": "log the sleep draw of the computer as 5 watts"},
+        {"form": "casual", "text": "found the coffee machine using 1.5 while turned off"},
+        {"form": "indirect", "text": "that little red light on the soundbar costs 7 watts, write it down"}
+      ]
+    },
+    "meter_replaced": {
+      "plain": "Saves the old meter's last number and the new meter's first after a swap.",
+      "full": "Saves the old meter's last number and the new meter's first after a swap. Use when the supplier installs a new meter. Not for a normal reading.",
+      "asks": [
+        {"form": "direct", "text": "gas meter replaced, old ended at 8123, new starts at 0"},
+        {"form": "casual", "text": "a technician swapped our electricity box today, last 45900, first 2"},
+        {"form": "question", "text": "can you register the new water meter, old 912 and new 1?"},
+        {"form": "indirect", "text": "there's a shiny new dial in the cellar starting at zero, the old one said 7044"},
+        {"form": "short", "text": "new heat meter"},
+        {"form": "direct", "text": "record the power meter exchange from yesterday"},
+        {"form": "casual", "text": "they fitted a smart meter for the gas this morning"},
+        {"form": "indirect", "text": "the counting device for water got changed out, keep the sums right"}
+      ]
+    },
+    "night_leak_test": {
+      "plain": "Compares the water meter before bed and after waking to find a hidden leak.",
+      "full": "Compares the water meter before bed and after waking to find a hidden leak. Use when you have an evening and a morning number. Not for totalling water use between dates.",
+      "asks": [
+        {"form": "direct", "text": "run a leak test: evening 512.30, morning 512.45"},
+        {"form": "casual", "text": "I wonder if something's leaking, the water said 640 at bedtime and 640.2 now"},
+        {"form": "question", "text": "did water run overnight, from 301.5 to 301.5?"},
+        {"form": "indirect", "text": "nobody got up all night but the dial moved from 88.1 to 88.4"},
+        {"form": "short", "text": "overnight leak check"},
+        {"form": "direct", "text": "test for a hidden drip using last night's and this morning's numbers"},
+        {"form": "casual", "text": "can't tell if the toilet seeps at night, before bed 720, after waking 720.1"},
+        {"form": "indirect", "text": "I hear hissing while we sleep and noted the water figure twice"}
+      ]
+    },
+    "saving_goal": {
+      "plain": "Sets a target to cut a meter's use by some percent.",
+      "full": "Sets a target to cut a meter's use by some percent. Use when you decide to use less. Not for checking how you are doing against the target.",
+      "asks": [
+        {"form": "direct", "text": "set a goal of 10 percent less gas"},
+        {"form": "casual", "text": "we've decided to cut our electricity by a fifth"},
+        {"form": "question", "text": "can you aim for 15 percent less water?"},
+        {"form": "indirect", "text": "this year I want the heating five percent lower, hold me to it"},
+        {"form": "short", "text": "power, minus 8"},
+        {"form": "direct", "text": "make a reduction target of 12 percent for heat"},
+        {"form": "casual", "text": "new year resolution is using a quarter less gas"},
+        {"form": "indirect", "text": "our family promised to shrink the water footprint by 10"}
+      ]
+    },
+    "goal_check": {
+      "plain": "Says whether your use is low enough to reach your saving goal.",
+      "full": "Says whether your use is low enough to reach your saving goal. Use when you wonder if you are on track. Not for setting a new target.",
+      "asks": [
+        {"form": "direct", "text": "check progress on the gas saving goal"},
+        {"form": "casual", "text": "I wonder if we're still on course with cutting electricity"},
+        {"form": "question", "text": "are we going to hit our water target?"},
+        {"form": "indirect", "text": "we promised to turn the heating down, is it actually working out?"},
+        {"form": "short", "text": "on track?"},
+        {"form": "direct", "text": "tell me how the power reduction is going"},
+        {"form": "casual", "text": "not sure all those cold showers are getting us to the percentage"},
+        {"form": "indirect", "text": "halfway through the year, will we manage what we resolved about gas?"}
+      ]
+    },
+    "solar_day": {
+      "plain": "Saves how much power your solar panels made on a day.",
+      "full": "Saves how much power your solar panels made on a day. Use when you note the daily yield from the roof. Not for working out your own share of a month.",
+      "asks": [
+        {"form": "direct", "text": "log 14 kilowatt hours of solar today"},
+        {"form": "casual", "text": "sunny day, the panels made 22"},
+        {"form": "question", "text": "can you save yesterday's solar yield of 9.5?"},
+        {"form": "indirect", "text": "the inverter display on the wall says the roof produced 17"},
+        {"form": "short", "text": "panels: 6 today"},
+        {"form": "direct", "text": "record the photovoltaic output for Monday, 11 kWh"},
+        {"form": "casual", "text": "cloudy all day and we only got 3 from upstairs"},
+        {"form": "indirect", "text": "the sun gave us 25 units on Saturday, note it"}
+      ]
+    },
+    "solar_share": {
+      "plain": "Says how much of a month's electricity came from your own roof.",
+      "full": "Says how much of a month's electricity came from your own roof. Use when you wonder how self-sufficient you were. Not for saving a day's solar yield.",
+      "asks": [
+        {"form": "direct", "text": "show our own power share for June"},
+        {"form": "casual", "text": "I wonder how much of last month the panels covered"},
+        {"form": "question", "text": "what percentage of July's electricity was solar?"},
+        {"form": "indirect", "text": "did the stuff on the roof earn its keep in November?"},
+        {"form": "short", "text": "solar share May?"},
+        {"form": "direct", "text": "calculate how self-sufficient we were in August"},
+        {"form": "casual", "text": "curious whether we mostly lived off the sun this September"},
+        {"form": "indirect", "text": "how little did we really need from the grid in April?"}
+      ]
+    },
+    "meter_place": {
+      "plain": "Saves where a meter is and how to get to it, such as the key.",
+      "full": "Saves where a meter is and how to get to it, such as the key. Use when you note the location of a meter. Not for saving the number it shows.",
+      "asks": [
+        {"form": "direct", "text": "the gas meter is in the cellar, key on the hook"},
+        {"form": "casual", "text": "I found the water meter under a lid in the front garden"},
+        {"form": "question", "text": "can you remember the electricity box is behind the hall mirror?"},
+        {"form": "indirect", "text": "to get at the heating counter you need the neighbour's key"},
+        {"form": "short", "text": "water: under sink"},
+        {"form": "direct", "text": "save the location of the power meter, garage cupboard"},
+        {"form": "casual", "text": "the key for the gas cupboard lives in the blue bowl"},
+        {"form": "indirect", "text": "next person shouldn't have to hunt, the heat dial sits by the stairs"}
+      ]
+    },
+    "reading_sheet": {
+      "plain": "Writes the newest meter numbers as a text for the supplier, without sending it.",
+      "full": "Writes the newest meter numbers as a text for the supplier, without sending it. Use when the utility company asks for your figures. Not for saving a new reading.",
+      "asks": [
+        {"form": "direct", "text": "write the readings up for the supplier"},
+        {"form": "casual", "text": "the energy company wants our latest numbers"},
+        {"form": "question", "text": "can you draft a message with the current meter values?"},
+        {"form": "indirect", "text": "I have to report what the dials show to the utility by Friday"},
+        {"form": "short", "text": "supplier text, please"},
+        {"form": "direct", "text": "prepare a reading sheet with the newest figures"},
+        {"form": "casual", "text": "got a postcard asking for gas and power counts to email back"},
+        {"form": "indirect", "text": "give me something I can paste into the provider's form"}
+      ]
+    },
+    "shower": {
+      "plain": "Saves a shower's length and who took it, and estimates the warm water used.",
+      "full": "Saves a shower's length and who took it, and estimates the warm water used. Use when someone has just showered. Not for comparing who uses the most.",
+      "asks": [
+        {"form": "direct", "text": "log an 8 minute shower for Mia"},
+        {"form": "casual", "text": "Tom was in the bathroom under the water for 20 minutes"},
+        {"form": "question", "text": "can you add my five minute rinse?"},
+        {"form": "indirect", "text": "our teenager just emptied the hot tank after half an hour in there"},
+        {"form": "short", "text": "Dad, 6 minutes"},
+        {"form": "direct", "text": "record that Ana washed under the spray for 12 minutes"},
+        {"form": "casual", "text": "just had a quick scrub, three minutes flat"},
+        {"form": "indirect", "text": "Leo sang through two whole songs under the hot water, call it 9"}
+      ]
+    },
+    "shower_ranking": {
+      "plain": "Shows who at home uses the most warm water in the shower.",
+      "full": "Shows who at home uses the most warm water in the shower. Use when you want to compare family members. Not for saving a new shower.",
+      "asks": [
+        {"form": "direct", "text": "show the shower ranking"},
+        {"form": "casual", "text": "I wonder who's hogging all the hot water"},
+        {"form": "question", "text": "who takes the longest showers here?"},
+        {"form": "indirect", "text": "the tank is cold again and I want to know whom to blame overall"},
+        {"form": "short", "text": "hot water champion?"},
+        {"form": "direct", "text": "compare the family's warm water use in the bathroom"},
+        {"form": "casual", "text": "curious if my sister really washes longer than me"},
+        {"form": "indirect", "text": "settle it, which of us stands under the spray the most?"}
+      ]
+    },
+    "in_kettles": {
+      "plain": "Turns kilowatt hours into kettles boiled, baths or bus rides.",
+      "full": "Turns kilowatt hours into kettles boiled, baths or bus rides. Use when you want to picture how much an amount of energy is. Not for the money it costs.",
+      "asks": [
+        {"form": "direct", "text": "convert 50 kWh into baths"},
+        {"form": "casual", "text": "I can't picture what 12 kilowatt hours even is"},
+        {"form": "question", "text": "how many kettles is 30 kWh?"},
+        {"form": "indirect", "text": "explain 200 units of energy to my kid in something she knows"},
+        {"form": "short", "text": "that in kettles?"},
+        {"form": "direct", "text": "express 80 kilowatt hours as bus rides"},
+        {"form": "casual", "text": "wondering how much bathing 100 kWh would get me"},
+        {"form": "indirect", "text": "we saved 40 units, make that feel real"}
+      ]
+    },
+    "dark_evening": {
+      "plain": "Saves an evening spent without electric light and what you did.",
+      "full": "Saves an evening spent without electric light and what you did. Use when you had a candlelit night at home. Not for saving a meter number.",
+      "asks": [
+        {"form": "direct", "text": "record a dark evening, we played cards"},
+        {"form": "casual", "text": "we left all the lamps off tonight and told stories"},
+        {"form": "question", "text": "can you note last night's candlelight dinner with no lights?"},
+        {"form": "indirect", "text": "the whole family sat by candles on Friday singing"},
+        {"form": "short", "text": "lights-off night"},
+        {"form": "direct", "text": "log an evening without electricity on Sunday, board games"},
+        {"form": "casual", "text": "spent the night reading by candle instead of switching anything on"},
+        {"form": "indirect", "text": "nobody touched a switch after sunset and we went stargazing"}
+      ]
+    }
+  }
+}

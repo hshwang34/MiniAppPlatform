@@ -1,0 +1,27 @@
+{
+  "about": "Pottery from wet clay to finished pot, with glazes, test tiles and kiln firings",
+  "types": {
+    "piece": {"alsoCalled": ["pot", "mug", "bowl", "vase", "ceramic"], "asks": {"find": ["which pots are waiting for glaze", "how many mugs have I made", "which bowls broke"], "add": ["I threw a new bowl", "add a mug, still wet", "made a vase today with 800 grams"], "change": ["that vase is finished", "the mug broke", "it's a plate, not a bowl"], "delete": ["remove that pot", "delete the bowl I entered twice", "I gave up on the vase, take it off"]}},
+    "glaze": {"alsoCalled": ["glaze jar", "glaze bucket", "ceramic colour"], "asks": {"find": ["which glazes are food safe", "how much celadon is left", "at what temperature does the blue glaze fire"], "add": ["I bought a new glaze", "add a matt white glaze, full", "save a pot of green glaze for 1240 degrees"], "change": ["the blue glaze is nearly empty", "that glaze isn't food safe", "it fires at 1220"], "delete": ["throw the old glaze out", "remove that glaze", "delete the empty jar"]}},
+    "firing": {"alsoCalled": ["kiln", "bisque firing", "raku", "burn"], "asks": {"find": ["when was the last firing", "how hot was the glaze firing", "which firings went wrong"], "add": ["I fired the kiln today", "bisque firing at 950 degrees", "log a raku firing that went well"], "change": ["the kiln reached 1230, not 1200", "that firing took ten hours", "it didn't go well after all"], "delete": ["remove that firing", "delete the kiln entry", "the firing didn't take place"]}},
+    "test_tile": {"alsoCalled": ["glaze test", "sample tile", "colour test"], "asks": {"find": ["how did the blue look on dark clay", "show my glaze tests", "which tile had two coats"], "add": ["save a glaze test", "two coats on red clay came out brown", "new sample tile"], "change": ["that tile had three coats", "the result was more green", "it was another clay"], "delete": ["remove that glaze test", "delete the sample tile", "that test is worthless, take it out"]}}
+  },
+  "tools": {
+    "next_stage": ["the bowl is leather hard now", "move the mug one step on", "that pot goes to the next stage"],
+    "dry_enough": ["when can this pot go in the kiln", "is the vase dry yet", "how long does a thick bowl have to dry"],
+    "trim_window": ["can I still trim the bowl", "how long until the foot is too dry", "when do I have to turn this pot"],
+    "shrink": ["how big will a 12 cm mug be after firing", "how much does the clay shrink", "size after the kiln"],
+    "clay_bag": ["five kilos of stoneware left", "update how much clay I have", "the porcelain bag is almost empty"],
+    "reclaim": ["threw my scraps into the bucket", "that failed pot goes back to being clay", "900 grams for recycling"],
+    "bucket": ["is the reclaim bucket full", "how much scrap clay is there", "time to empty the bucket"],
+    "load_kiln": ["put these three mugs on the top shelf", "load the kiln with the bowls", "this goes into the next firing"],
+    "ready_to_fire": ["what can go in the kiln", "which pots are ready for bisque", "do I have enough for a firing"],
+    "open_kiln": ["when can I open the kiln", "is it cool enough yet", "I switched it off at eight, when is it safe"],
+    "cracked": ["the bowl cracked", "there's a crack in the handle", "my plate split while drying"],
+    "gold_repair": ["I mended the bowl with gold", "repaired the broken cup, three golden lines", "kintsugi on the vase is done"],
+    "makers_mark": ["I scratched my initials into the bottom", "save the stamp on this mug", "what I carved under the bowl"],
+    "glaze_layers": ["first white, then blue on this vase", "which glazes I dipped it in", "note the coats on the mug"],
+    "kiln_surprise": ["that came out of the kiln totally different", "the glaze turned purple, didn't expect that", "unexpected result on the plate"],
+    "kiln_god": ["I made a new little guardian for the kiln", "the kiln god got some whisky", "name the figure that watches the firing"]
+  }
+}

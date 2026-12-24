@@ -1,0 +1,26 @@
+{
+  "about": "For parents of babies and toddlers: first words, milestones, growth and clothes that get too small",
+  "types": {
+    "milestone": {"alsoCalled": ["first time", "first step", "big moment", "development"], "asks": {"find": ["when did she take her first steps", "show all the firsts of my son", "what could the baby do by summer"], "add": ["she crawled for the first time today", "he can stand on his own now", "save a milestone, first tooth came through"], "change": ["the first steps were on Sunday, not Monday", "add where it happened to that milestone", "fix the date of the first smile"], "delete": ["remove that milestone, it didn't count", "delete the first laugh, I have it twice", "take the crawling entry out"]}},
+    "word": {"alsoCalled": ["first word", "baby word", "vocabulary", "toddler talk"], "asks": {"find": ["which words can she say", "what does he say for water", "show the words from the second language"], "add": ["he said ball today, it sounds like ba", "new word, she calls the dog wawa", "save a word my daughter said for the first time"], "change": ["wawa means water, not dog", "correct when we first heard that word", "that word is Spanish, change it"], "delete": ["that wasn't really a word, delete it", "remove the word I entered twice", "take that word off his list"]}},
+    "measure": {"alsoCalled": ["height", "weight", "head size", "check-up numbers"], "asks": {"find": ["how tall was he in March", "what did the baby weigh last time", "show her measurements"], "add": ["she is 74 centimetres and 9 kilos now", "save the numbers from the doctor today", "new measurement, head is 45"], "change": ["he weighs 10.2, not 12", "the height from last week is wrong", "add the head size to the last measurement"], "delete": ["delete the last measurement", "remove the weight I typed wrong", "take out the numbers from yesterday"]}},
+    "clothes": {"alsoCalled": ["bodysuit", "romper", "baby outfit", "tiny socks", "hand-me-downs"], "asks": {"find": ["what do we have in size 80", "which baby clothes still fit", "which clothes are still too big"], "add": ["we got a snowsuit in size 86", "add three bodysuits size 62", "save the blue jacket, still too big"], "change": ["the striped romper fits now", "I gave the winter jacket away", "that sweater is size 74, not 68"], "delete": ["remove the ruined romper", "delete those trousers from the baby clothes", "that jacket isn't ours, take it out"]}},
+    "babble": {"alsoCalled": ["baby talk", "gibberish", "baby sounds"], "asks": {"find": ["what did he babble last week", "show the funny sounds she made", "what did we think dadaga meant"], "add": ["he keeps saying gagaboo", "she babbled something like abadee, maybe she was hungry", "write down this baby noise"]}}
+  },
+  "tools": {
+    "word_count": ["how many words does she know", "count his words in German", "how big is my toddler's vocabulary"],
+    "new_words": ["what are his latest words", "which words did she learn since May", "any new words lately"],
+    "toddler_dictionary": ["what does he mean when he says nana", "translate my toddler for the babysitter", "she keeps saying bup, what is that"],
+    "says_it_right": ["she says spaghetti correctly now", "he doesn't say wawa any more, he says water", "the cute version of that word is gone"],
+    "growth_curve": ["show how he has grown", "height and weight by age please", "how did the baby's size develop"],
+    "exact_age": ["how many weeks old is the baby", "how old is she today in months and days", "how old will he be at Christmas exactly"],
+    "birth_details": ["she was born at 4:12 in the morning", "enter the time of birth", "he came three weeks early"],
+    "first_sentence": ["he said more milk today, two words together", "her first little sentence", "save that she put three words in a row"],
+    "sibling_then": ["what could his big sister do at this age", "did her brother talk already at that age", "compare the baby with the older one back then"],
+    "hand_sign": ["she makes the sign for more", "he taps his mouth when he wants food", "save a new baby sign"],
+    "outgrow_size": ["size 68 is too small now", "nothing in 74 fits any more", "put all the size 62 clothes away as outgrown"],
+    "next_size": ["when will he need the next size", "which size should I buy for winter", "is it time for bigger clothes"],
+    "calming_song": ["the wheels song stops the crying", "this lullaby works in the car seat", "remember which song gets her to sleep"],
+    "memory_page": ["write a page about her June", "make a keepsake of this month", "sum up the baby's month for the album"]
+  }
+}
