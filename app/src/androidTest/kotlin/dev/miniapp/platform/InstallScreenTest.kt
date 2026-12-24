@@ -134,6 +134,8 @@ class InstallScreenTest {
             compose.onNodeWithText("Update Quick Log?").assertIsDisplayed()
             compose.onNodeWithText("From version 0.9 to ${pkg.manifest.version}. What you saved stays.").assertIsDisplayed()
             compose.onNodeWithText("The assistant's access will be turned off").assertIsDisplayed()
+            compose.onNodeWithText("Latest entry, Add entry, Find Entry and 2 more. 3 of the 5 change what you saved.").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Show all 5").performScrollTo().performClick()
             compose.onNodeWithText("Add entry (changes what you saved)").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Don't update").performClick()
             compose.waitUntil(5_000) { closes.get() == 1 }
@@ -145,11 +147,11 @@ class InstallScreenTest {
     fun installWorksOnlyOnceEverythingWasOnTheScreen() {
         val installs = AtomicInteger()
         val signer = TestSigner()
-        val tools = (1..40).joinToString(",") {
-            """{"name":"t$it","title":"Tool $it","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":true}}"""
+        val types = (1..40).joinToString(",") {
+            """{"name":"t$it","title":"Type $it","schema":{"type":"object","properties":{"a":{"type":"string","maxLength":9}},"additionalProperties":false}}"""
         }
         val long = TestPackage(
-            """{"formatVersion":1,"id":"test.long","name":"Long","version":"1","versionCode":1,"access":[],"dataTypes":[],"tools":[$tools]}""",
+            """{"formatVersion":1,"id":"test.long","name":"Long","version":"1","versionCode":1,"access":[{"capability":"records","reason":"r"}],"dataTypes":[$types],"tools":[]}""",
         ).build(signer)
         val pkg = PackageReader(listOf(signer.publicKey)).read(long.inputStream())
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
@@ -157,11 +159,31 @@ class InstallScreenTest {
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("Scroll to the end", substring = true)).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText("Install Long").assertIsNotEnabled().performClick()
             assertEquals(0, installs.get())
-            compose.onNodeWithText("The assistant's access starts off.").performScrollTo()
+            compose.onNodeWithText("Type 40: a").performScrollTo()
             compose.waitUntil(5_000) {
                 compose.onAllNodes(hasText("Install Long") and isEnabled()).fetchSemanticsNodes().size == 1
             }
             compose.onNodeWithText("Install Long").performClick()
+            assertEquals(1, installs.get())
+        }
+    }
+
+    @Test
+    fun manyToolsDontHideInstallAndCanAllBeRead() {
+        val installs = AtomicInteger()
+        val signer = TestSigner()
+        val tools = (1..12).joinToString(",") {
+            """{"name":"t$it","title":"Tool $it","description":"d","inputSchema":{"type":"object"},"annotations":{"readOnlyHint":${it < 12}}}"""
+        }
+        val pkg = PackageReader(listOf(signer.publicKey)).read(
+            TestPackage("""{"formatVersion":1,"id":"test.many","name":"Many","version":"1","versionCode":1,"access":[],"dataTypes":[],"tools":[$tools]}""").build(signer).inputStream(),
+        )
+        sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
+            compose.onNodeWithText("Tool 1, Tool 2, Tool 3 and 9 more. One of the 12 changes what you saved.").assertIsDisplayed()
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Install Many") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithText("Show all 12").performClick()
+            compose.onNodeWithText("Tool 12 (changes what you saved)").performScrollTo().assertIsDisplayed()
+            compose.onNodeWithText("Install Many").assertIsDisplayed().performClick()
             assertEquals(1, installs.get())
         }
     }
