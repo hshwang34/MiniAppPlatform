@@ -77,7 +77,7 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         near = closest(text)
         step = if (near != null) FirstStep.FITS else FirstStep.GAP
     }
-    fun idea(i: Int) { idea = IDEAS[i]; words = IDEAS[i].text; step = FirstStep.GAP }
+    fun idea(i: Int) { idea = IDEAS[i]; near = null; words = IDEAS[i].text; step = FirstStep.GAP }
     fun own() { step = FirstStep.GAP }
 
     fun make() {
@@ -132,7 +132,7 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         val glyph = demo.designOf(id)!!.glyph
         val names = open.map { glyph.items.getOrNull(it) }
         val list = if (null in names) "" else ": " + if (names.size == 1) names[0] else names.dropLast(1).joinToString(", ") + " and " + names.last()
-        return AskState(demo.nameOf(id), demo.lineOf(id), "What's left in ${demo.nameOf(id)}?", if (open.isEmpty()) "Nothing. All done." else "${open.size} ${glyph.left}$list.", asking)
+        return AskState(demo.nameOf(id), demo.lineOf(id), questionOf(glyph, demo.nameOf(id)), if (open.isEmpty()) "Nothing. All done." else "${open.size} ${glyph.left}$list.", asking)
     }
 
     fun share() { app?.let(demo::share) }
@@ -153,6 +153,13 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         demo.goHome()
         if (id != null) demo.home = demo.home.copy(show = id)
         demo.projects.values.filter { it.ready }.forEach { demo.forget(it.id) }
+    }
+
+    private fun questionOf(glyph: Glyph, name: String) = when (glyph) {
+        Glyph.PERSON -> "Who's up next in $name?"
+        Glyph.BOOK -> "Which books are still away?"
+        Glyph.PLANT -> "Which plants need water?"
+        else -> "What's left in $name?"
     }
 
     private fun closest(text: String): String? {

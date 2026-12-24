@@ -326,7 +326,9 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     }
 
     private fun edit(id: String, change: (Project) -> Project) { projects[id]?.let { projects[id] = change(it) } }
-    private fun later(id: String, millis: Long = 1100, then: (Project) -> Project) {
+    /** How long an answer takes. A test can make it longer to have time to stop it. */
+    var answerMillis = 1_100L
+    private fun later(id: String, millis: Long = answerMillis, then: (Project) -> Project) {
         edit(id) { it.copy(thinking = true, answers = emptyList(), ideas = emptyList()) }
         work[id]?.cancel()
         work[id] = scope.launch { delay(millis); edit(id) { then(it).copy(thinking = false) } }

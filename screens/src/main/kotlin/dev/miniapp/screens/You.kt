@@ -14,12 +14,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -296,9 +299,10 @@ class ShareActions(
 )
 
 /** What goes and what stays is always on the screen before anything is shared. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () -> Unit) {
-    var reach by rememberSaveable { mutableStateOf(if (state.reach == Reach.DISCOVER || state.reach == Reach.CHECKING) Reach.DISCOVER else Reach.LINK) }
+    var reach by rememberSaveable { mutableStateOf(if (state.lead != null || state.reach == Reach.DISCOVER || state.reach == Reach.CHECKING) Reach.DISCOVER else Reach.LINK) }
     var name by rememberSaveable { mutableStateOf(state.name) }
     val needsName = reach == Reach.DISCOVER && state.name.isEmpty()
     Frame(
@@ -307,7 +311,8 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
             if (state.done) MainButton("Done", actions.done)
             else {
                 MainButton(if (reach == Reach.LINK) "Create a link" else "Put it in the Playground", { actions.send(reach, name.trim()) }, enabled = !needsName || name.isNotBlank())
-                actions.keep?.let { QuietButton("Keep it to myself", it, Modifier.padding(top = Space.S.dp)) }
+                // The keyboard needs the room.
+                if (!WindowInsets.isImeVisible) actions.keep?.let { QuietButton("Keep it to myself", it, Modifier.padding(top = Space.S.dp)) }
             }
         },
     ) {
@@ -323,8 +328,9 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
                 return@Scrolling
             }
             Column(Modifier.padding(top = Space.L.dp).selectableGroup(), Arrangement.spacedBy(Space.S.dp)) {
-                Option("A link", "For friends. Only people who have it can find the app.", reach == Reach.LINK) { reach = Reach.LINK }
-                Option("The Playground", "For everyone. We check it first.", reach == Reach.DISCOVER) { reach = Reach.DISCOVER }
+                val link = @Composable { Option("A link", "For friends. Only people who have it can find the app.", reach == Reach.LINK) { reach = Reach.LINK } }
+                val everyone = @Composable { Option("The Playground", "For everyone. We check it first.", reach == Reach.DISCOVER) { reach = Reach.DISCOVER } }
+                if (state.lead != null) { everyone(); link() } else { link(); everyone() }
             }
             AnimatedVisibility(needsName) {
                 Column(Modifier.padding(top = Space.L.dp)) {

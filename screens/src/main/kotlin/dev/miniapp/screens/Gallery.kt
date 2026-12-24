@@ -107,7 +107,8 @@ class GalleryState {
     internal var held by mutableStateOf(false)
     internal val drafts = mutableStateListOf<String>()
     internal var center = 0f
-    internal var told: String? = null
+    /** The apps that were told about last. They wait before their turn comes again. */
+    private val told = ArrayDeque<String>()
     private var wall: Wall? = null
     private val placed = mutableMapOf<String, LayoutCoordinates>()
     private var space: LayoutCoordinates? = null
@@ -130,9 +131,9 @@ class GalleryState {
     /** The next app to tell about. It is in full view, and it still is a drawing if there is one. */
     internal fun next(): Piece? {
         val w = wall ?: return null
-        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].id != told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
+        val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
             .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
-        return (seen.firstOrNull { it.id in drafts } ?: seen.firstOrNull())?.also { told = it.id }
+        return (seen.firstOrNull { it.id in drafts } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
     }
     /** Apps that are out of sight can be drawn again. */
     internal fun renew() {
@@ -219,7 +220,7 @@ fun Gallery(
                             } else {
                                 val from = at.y + wall.heights[i] / 2 - center
                                 translationX = at.x + (i % COLUMNS - 1) * wall.column * 0.46f * part
-                                translationY = at.y + (if (from < 0) -1 else 1) * (if (i % COLUMNS == 1) wall.column * 0.95f else 14.dp.toPx()) * part
+                                translationY = at.y + (if (from < 0) -1 else 1) * (if (i % COLUMNS == 1) wall.column * 1.4f else 14.dp.toPx()) * part
                                 alpha = 1 - 0.68f * part
                             }
                         }

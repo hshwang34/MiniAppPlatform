@@ -366,7 +366,8 @@ private fun First(demo: Demo, first: FirstLaunch, screen: Screen, grow: @Composa
         }
         is Screen.Ask -> AskScreen(first.askState(screen.app), first::question, first::allow, first::share, grow(screen.app)) { Widget(demo, screen.app, wide = true) }
         else -> FirstScreen(first.state(), FirstActions(first::look, first::open, first::search, first::idea, first::own, first::make, first::finish), first.gallery) { id, inked ->
-            demo.designOf(id)?.let { DesignArt(it.copy(inked = inked), pad = 8.dp) }
+            // A drawing has no color yet, so it is on plain paper.
+            demo.designOf(id)?.let { DesignArt(if (inked) it else it.copy(inked = false).grounded(PAPER), pad = 8.dp) }
         }
     }
 }

@@ -46,7 +46,7 @@ class FirstLaunchTest {
         tap("Look around"); waitFor("Tap one to try it")
         rule.runOnUiThread { first.open("plants") }
         waitFor("Put it on my homepage"); tap("Put it on my homepage")
-        waitFor("Is something missing?")
+        waitFor("Is something missing?"); waitFor("Who walked the dog today")
         val mine = make()
         tap("Put it on my homepage"); waitFor("You can also just ask")
         tap("Go on"); waitFor("The Playground")
@@ -92,7 +92,9 @@ class FirstLaunchTest {
     @Test fun somethingCloseComesForwardButTheirOwnIsStillAChoice() {
         rule.runOnUiThread { first.look(); first.search("count my coffee") }
         waitFor("Coffee Count might fit"); tap("Not quite it. Make my own")
-        waitFor("Nobody has made that yet")
+        // Something like it exists, so the app doesn't say that nobody made it.
+        waitFor("Then let's make yours")
+        rule.onNodeWithText("Nobody has made that yet").assertDoesNotExist()
         rule.runOnIdle { assertEquals("Count my coffee", first.words) }
     }
 
@@ -106,9 +108,9 @@ class FirstLaunchTest {
 
     @Test fun theAssistantAsksBeforeItLooksAndNoMeansNo() {
         val app = make()
-        tap("Put it on my homepage"); waitFor("“What's left in Dog Walks?”")
+        tap("Put it on my homepage"); waitFor("“Who's up next in Dog Walks?”")
         rule.runOnIdle { assertNull("A new app starts without assistant access", demo.canRead[app]) }
-        tap("“What's left in Dog Walks?”"); waitFor("Not now"); tap("Not now")
+        tap("“Who's up next in Dog Walks?”"); waitFor("Not now"); tap("Not now")
         rule.runOnIdle { assertNull(demo.canRead[app]) }
         rule.onNodeWithText("2 up next: Ben and Cleo.").assertDoesNotExist()
     }
@@ -116,7 +118,7 @@ class FirstLaunchTest {
     @Test fun onceItMayLookTheAssistantAnswersFromTheApp() {
         val app = make()
         rule.runOnUiThread { demo.mark(app, 1) }
-        tap("Put it on my homepage"); waitFor("“What's left in Dog Walks?”"); tap("“What's left in Dog Walks?”")
+        tap("Put it on my homepage"); waitFor("“Who's up next in Dog Walks?”"); tap("“Who's up next in Dog Walks?”")
         waitFor("You may look"); tap("You may look")
         waitFor("1 up next: Cleo.")
         rule.runOnIdle { assertEquals(true, demo.canRead[app]); assertNull("Reading is not changing", demo.canChange[app]) }

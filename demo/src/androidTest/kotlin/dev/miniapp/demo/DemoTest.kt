@@ -141,7 +141,7 @@ class DemoTest {
     @Test fun stoppingPutsTheWordsBackInTheBox() {
         val id = changing()
         val before = project(id)
-        rule.runOnUiThread { demo.type("Make them bigger"); demo.send() }
+        rule.runOnUiThread { demo.answerMillis = 20_000; demo.type("Make them bigger"); demo.send() }
         rule.onNodeWithContentDescription("Stop").performClick()
         rule.runOnIdle { assertEquals(before, project(id)); assertEquals("Make them bigger", demo.idea.typed) }
         rule.mainClock.advanceTimeBy(2_000)
