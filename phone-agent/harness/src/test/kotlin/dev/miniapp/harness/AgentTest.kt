@@ -17,7 +17,7 @@ class AgentTest {
     private fun agent(vararg replies: ModelReply, result: String = "{}", think: Boolean = false) = Agent(
         model = { requests += it; replies[requests.size - 1] },
         finder = { _, _ -> listOf(addWalk, findWalk, changeWalk) },
-        runner = { ran += it; json(result) },
+        runner = { _, call -> ran += call; Ran.Done(json(result)) },
         dates = DateFinder({ LocalDate.of(2025, 3, 12) }),
         thinkBeforeChange = think,
     )

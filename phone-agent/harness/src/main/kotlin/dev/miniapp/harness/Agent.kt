@@ -1,5 +1,6 @@
 package dev.miniapp.harness
 
+import java.util.UUID
 import kotlinx.serialization.json.JsonObject
 
 /** A tool as the model sees it. [changes] is true when it can save, change or delete something. */
@@ -45,9 +46,22 @@ fun interface ToolFinder {
     suspend fun find(said: String, before: List<Turn>): List<AgentTool>
 }
 
+/** What came of a call. */
+sealed interface Ran {
+    /**
+     * @property result for the model. A saved item in it has `_id` and `_version`, however deep it is.
+     * @property next tools that only make sense now, such as changing one of the items that were just found.
+     * @property words what was saved, in the words of the app and never of the model. Empty for a tool that only reads.
+     */
+    data class Done(val result: JsonObject, val next: List<AgentTool> = emptyList(), val words: String = "") : Ran
+    /** Nothing was done. [reason] is one short sentence that the model may see. */
+    data class Refused(val reason: String) : Ran
+}
+
 /** Runs a call that passed every check. For our app this is the gateway, which checks again and keeps the undo. */
 fun interface ToolRunner {
-    suspend fun run(call: Call): JsonObject
+    /** @param requestId the same for all that one sentence of the person causes, so that it is undone together. */
+    suspend fun run(requestId: String, call: Call): Ran
 }
 
 /** What a check may look at. */
@@ -86,13 +100,16 @@ enum class Ending {
 
 data class Outcome(
     val ending: Ending,
-    /** The model's words. Empty unless [ending] is [Ending.WORDS]. */
+    /** The model's words, or after [Ending.CHANGED] what the app says it saved. */
     val text: String,
     val ran: List<Turn.Used>,
     val repairs: List<String>,
     /** Why answers were turned down. For tests and measurements. */
     val refusals: List<String>,
     val rounds: Int,
+    val requestId: String = "",
+    /** Tools for the items that were shown, for the next sentence of the person. */
+    val next: List<AgentTool> = emptyList(),
 )
 
 /**
@@ -115,23 +132,28 @@ class Agent(
     private val thinkBeforeChange: Boolean = true,
     private val maxRounds: Int = 4,
     private val maxCorrections: Int = 1,
+    private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
     init {
         require(maxRounds > 0 && maxCorrections >= 0)
     }
 
-    suspend fun answer(said: String, before: List<Turn> = emptyList()): Outcome {
-        val tools = Checks.ofNamedApps(said, finder.find(said, before))
+    /** @param more tools beside those of the search, for what was talked about just before. */
+    suspend fun answer(said: String, before: List<Turn> = emptyList(), more: List<AgentTool> = emptyList()): Outcome {
+        var tools = Checks.ofNamedApps(said, (finder.find(said, before) + more).distinctBy { it.name })
+        val requestId = newId()
         val facts = dates.find(said).map { it.asFact() }
         val talk = (before + Turn.Person(said)).toMutableList()
         val saidDates = dates.find(talk)
         val ran = mutableListOf<Turn.Used>()
         val repairs = mutableListOf<String>()
         val refusals = mutableListOf<String>()
+        val next = mutableListOf<AgentTool>()
+        val saved = mutableListOf<String>()
         var correction: String? = null
         var think = false
         var rounds = 0
-        fun end(ending: Ending, text: String = "") = Outcome(ending, text, ran, repairs, refusals, rounds)
+        fun end(ending: Ending, text: String = "") = Outcome(ending, text, ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name })
 
         while (rounds < maxRounds) {
             rounds++
@@ -157,12 +179,25 @@ class Agent(
             val calls = fine.map { it.call }.distinct()
             if (calls.any { call -> ran.any { it.call == call } }) return end(Ending.STOPPED)
             repairs += fine.flatMap { it.repairs }
-            for (call in calls) {
-                val used = Turn.Used(call, runner.run(call))
-                ran += used
-                talk += used
+            val refused = mutableListOf<String>()
+            for (call in calls) when (val result = runner.run(requestId, call)) {
+                is Ran.Refused -> refused += result.reason
+                is Ran.Done -> {
+                    val used = Turn.Used(call, result.result)
+                    ran += used
+                    talk += used
+                    next += result.next
+                    if (situation.tool(call).changes) saved += result.words
+                }
             }
-            if (calls.all { situation.tool(it).changes }) return end(Ending.CHANGED)
+            tools = (tools + next).distinctBy { it.name }
+            if (refused.isNotEmpty()) {
+                correction = refused.distinct().joinToString(" ")
+                refusals += correction
+            }
+            // After something was saved there is no second try, because it could save the same thing again.
+            if (saved.isNotEmpty() && calls.all { situation.tool(it).changes }) return end(Ending.CHANGED, (saved + refused).joinToString(" "))
+            if (refusals.size > maxCorrections) return end(Ending.GAVE_UP)
         }
         return end(Ending.STOPPED)
     }

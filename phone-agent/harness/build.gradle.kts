@@ -13,8 +13,11 @@ java {
 }
 
 dependencies {
+    api(project(":core"))
     api(libs.kotlinx.coroutines.core)
     api(libs.kotlinx.serialization.json)
+    testImplementation(testFixtures(project(":core")))
+    testImplementation(libs.tink.jvm)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
@@ -32,5 +35,13 @@ tasks.register<JavaExec>("runRequests") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "dev.miniapp.harness.RunRequestsKt"
     args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("false"))
+    standardInput = System.`in`
+}
+
+// Whole conversations with the real gateway. Used by phone-agent/eval/run_tasks.py.
+tasks.register<JavaExec>("runTasks") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "dev.miniapp.harness.RunTasksKt"
+    args(providers.gradleProperty("today").getOrElse("2026-12-16"), providers.gradleProperty("server").getOrElse(""), providers.gradleProperty("think").getOrElse("true"))
     standardInput = System.`in`
 }

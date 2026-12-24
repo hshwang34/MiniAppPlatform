@@ -20,10 +20,20 @@ fun interface Runtime {
 }
 
 /** Turns a request into a prompt, and the raw text of a model such as LFM3 into calls. */
-class PromptedModel(private val runtime: Runtime, private val today: () -> String) : Model {
+class PromptedModel(
+    private val runtime: Runtime,
+    private val today: () -> String,
+    /** Saved items get the numbers 1, 2, 3 for the model, because a small one makes mistakes when it copies long ids. */
+    private val numberItems: Boolean = true,
+    private val room: Room = Room(),
+) : Model {
     override suspend fun reply(request: ModelRequest): ModelReply {
-        val prompt = Prompts.of(request, today())
-        return CallReader.read(runtime.generate(prompt), request.tools)
+        val fitting = room.fit(request)
+        if (!numberItems) return CallReader.read(runtime.generate(Prompts.of(fitting, today())), fitting.tools)
+        val items = ItemNumbers(fitting.talk)
+        val shown = items.forModel(fitting)
+        val reply = CallReader.read(runtime.generate(Prompts.of(shown, today())), shown.tools)
+        return reply.copy(calls = reply.calls.map { items.fromModel(it) })
     }
 }
 

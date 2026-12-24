@@ -42,11 +42,14 @@ fun main(args: Array<String>) = runBlocking {
                     answers.last()["reply"]?.jsonPrimitive?.content ?: throw ModelFailed()
                 },
                 today = { case.text("today") },
+                // As in the earlier runs, so that they can be compared.
+                numberItems = false,
+                room = Room(Int.MAX_VALUE),
             )
             val agent = Agent(
                 model = { if (it.talk.last() is Turn.Used) ModelReply("", emptyList()) else model.reply(it) },
                 finder = { _, _ -> case.tools() },
-                runner = { JsonObject(emptyMap()) },
+                runner = { _, _ -> Ran.Done(JsonObject(emptyMap())) },
                 dates = dates,
                 thinkBeforeChange = think.toBoolean(),
             )
@@ -82,7 +85,7 @@ fun main(args: Array<String>) = runBlocking {
     }
 }
 
-private class ModelFailed : Exception()
+internal class ModelFailed : Exception()
 
 private fun Prompt.asJson() = buildJsonObject {
     put("system", system)

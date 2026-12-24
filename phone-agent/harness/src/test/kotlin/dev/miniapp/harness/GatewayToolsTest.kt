@@ -1,0 +1,169 @@
+package dev.miniapp.harness
+
+import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.PackageReader
+import dev.miniapp.core.SavedChanges
+import dev.miniapp.core.testing.FakeClock
+import dev.miniapp.core.testing.FakeFiles
+import dev.miniapp.core.testing.InMemoryStore
+import dev.miniapp.core.testing.TestPackage
+import dev.miniapp.core.testing.TestSigner
+import java.time.LocalDate
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The harness with the real gateway. Only the model's answers are made up. */
+class GatewayToolsTest {
+    private val clock = FakeClock()
+    private val signer = TestSigner()
+    private val store = InMemoryStore()
+    private val gateway = Gateway(store, FakeFiles(), { throw AssertionError("The app's code ran") }, clock)
+    private var locked = false
+    private val shown = mutableListOf<Pair<String, List<SavedChanges>>>()
+    private val tools = GatewayTools(gateway, { !locked }) { request, changes -> shown += request to changes }
+    private val requests = mutableListOf<ModelRequest>()
+
+    private suspend fun install(id: String = "dev.miniapp.walks", name: String = "Walks", access: AssistantAccess = AssistantAccess(true, true)) =
+        gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest(id, name)).build(signer).inputStream()))
+            .also { gateway.setAssistantAccess(it.appId, access) }
+
+    private fun manifest(id: String, name: String) = """{"formatVersion": 1, "id": "$id", "name": "$name", "version": "1.0",
+        "versionCode": 1, "access": [{"capability": "records", "reason": "Saves walks."}], "tools": [],
+        "dataTypes": [{"name": "walk", "title": "Walk", "schema": {"type": "object", "properties":
+        {"place": {"type": "string", "maxLength": 100}, "km": {"type": "integer"}}, "required": ["place", "km"], "additionalProperties": false}}]}"""
+
+    private fun talk(vararg replies: ModelReply): Conversation {
+        val left = replies.toMutableList()
+        return Conversation(
+            Agent(
+                model = { requests += it; left.removeAt(0) },
+                finder = { _, _ -> tools.complete(listOf("walks/change-walk", "walks/add-walk")) },
+                runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+            ),
+            clock::monotonicMillis,
+        )
+    }
+
+    private fun call(tool: String, values: String) = ModelReply("", listOf(Call("walks/$tool", json(values))))
+    private fun words(text: String) = ModelReply(text, emptyList())
+    private suspend fun saved() = gateway.apps().flatMap { app -> store.read { it.records(app.appId, "walk", 100, dev.miniapp.core.RecordPosition.START) } }.map { it.data }
+    private fun lastItems() = (requests.last().talk.last { it is Turn.Used } as Turn.Used).result!!.getValue("items").jsonArray
+
+    private suspend fun add(place: String, km: Int) = tools.run("before-the-walk-to-$place", Call("walks/add-walk", json("""{"place": "$place", "km": $km}""")))
+
+    @Test fun `an item is found and changed in the real store`() = runTest {
+        install()
+        add("Lake", 5)
+        var id = ""
+        val agent = Agent(
+            model = { request ->
+                requests += request
+                if (requests.size == 1) call("find-walk", """{"place-contains": "lake"}""") else {
+                    val item = lastItems().single().jsonObject
+                    id = item.getValue("_id").toString()
+                    call("change-walk", """{"_id": $id, "_version": ${item["_version"]}, "km": 6}""")
+                }
+            },
+            finder = { _, _ -> tools.complete(listOf("walks/change-walk")) },
+            runner = tools, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+        )
+        val outcome = agent.answer("The lake walk was 6 km")
+        assertEquals(Ending.CHANGED, outcome.ending)
+        assertEquals("Changed Walk “Lake” in Walks.", outcome.text)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 6}""")), saved())
+        assertEquals(outcome.requestId, shown.last().first)
+    }
+
+    @Test fun `a listed change brings its search along, and undo is always there`() = runTest {
+        install()
+        assertEquals(
+            listOf("walks/change-walk", "walks/find-walk", "assistant/undo_last"),
+            tools.complete(listOf("walks/change-walk", "other/thing")).map { it.name },
+        )
+    }
+
+    @Test fun `what was just saved can be changed without a search`() = runTest {
+        install()
+        val talk = talk(call("add-walk", """{"place": "Lake", "km": 5}"""), words("?"))
+        talk.say("Walked 5 km at the lake")
+        talk.say("Make that 6")
+        val used = requests.last().talk.filterIsInstance<Turn.Used>().single()
+        val item = used.result!!.getValue("saved").jsonArray.single().jsonObject
+        assertTrue(requests.last().tools.any { it.name == "walks/delete-walk" })
+        val changed = tools.run("a-later-request-id", Call("walks/change-walk", JsonObject(mapOf(
+            "_id" to item.getValue("_id"), "_version" to item.getValue("_version"), "km" to JsonPrimitive(6)))))
+        assertTrue(changed is Ran.Done)
+        assertEquals(listOf(json("""{"place": "Lake", "km": 6}""")), saved())
+    }
+
+    @Test fun `undo takes back the last request, and its items are forgotten`() = runTest {
+        install()
+        add("Hill", 3)
+        clock.advance(1_000)
+        val talk = talk(
+            call("add-walk", """{"place": "Lake", "km": 5}"""),
+            ModelReply("", listOf(Call("assistant/undo_last", json("{}")))), words("Fine."),
+        )
+        talk.say("Walked 5 km at the lake")
+        val outcome = talk.say("No, take that out again")
+        assertEquals("Taken back: Added Walk “Lake” to Walks.", outcome.text)
+        assertEquals(listOf(json("""{"place": "Hill", "km": 3}""")), saved())
+        talk.say("Thanks")
+        assertFalse("_id" in requests.last().talk.joinToString())
+    }
+
+    @Test fun `nothing changes on a locked phone`() = runTest {
+        install()
+        add("Lake", 5)
+        locked = true
+        val before = saved()
+        assertTrue(add("Hill", 3) is Ran.Refused)
+        assertTrue(tools.run("another-request-id", Call("assistant/undo_last", json("{}"))) is Ran.Refused)
+        assertEquals(before, saved())
+    }
+
+    @Test fun `without access an app doesn't exist for the assistant`() = runTest {
+        install(access = AssistantAccess())
+        assertEquals(listOf("assistant/undo_last"), tools.all().map { it.name })
+        assertTrue(add("Lake", 5) is Ran.Refused)
+        assertEquals(emptyList<JsonObject>(), saved())
+    }
+
+    @Test fun `without read access it can only add, and gets nothing back`() = runTest {
+        install(access = AssistantAccess(read = false, change = true))
+        assertEquals(listOf("walks/add-walk", "assistant/undo_last"), tools.all().map { it.name })
+        val done = add("Lake", 5) as Ran.Done
+        assertEquals(JsonArray(emptyList()), done.result["saved"])
+        assertFalse("Lake" in done.words)
+        assertEquals(emptyList<AgentTool>(), done.next)
+        assertTrue(tools.run("another-request-id", Call("walks/find-walk", json("{}"))) is Ran.Refused)
+    }
+
+    @Test fun `a refusal goes back to the model once, and nothing is saved`() = runTest {
+        install()
+        val talk = talk(call("add-walk", """{"place": "", "km": 5}"""), words("Where was it?"))
+        gateway.setAssistantAccess(gateway.apps().single().appId, AssistantAccess(read = true, change = true))
+        locked = true
+        val outcome = talk.say("Walked 5 km")
+        assertEquals(Ending.WORDS, outcome.ending)
+        assertTrue("locked" in requests.last().correction!!)
+        assertEquals(emptyList<JsonObject>(), saved())
+    }
+
+    @Test fun `a second app with the same short name gets another one`() = runTest {
+        install()
+        clock.advance(1_000)
+        install(id = "com.other.walks", name = "Other walks")
+        assertEquals(setOf("Walks"), tools.all().filter { it.name.startsWith("walks/") }.map { it.appName }.toSet())
+        assertEquals(setOf("Other walks"), tools.all().filter { it.name.startsWith("walks-2/") }.map { it.appName }.toSet())
+    }
+}

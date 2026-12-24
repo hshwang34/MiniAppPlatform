@@ -1,0 +1,154 @@
+package dev.miniapp.harness
+
+import dev.miniapp.core.FoundItems
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Manifest
+import dev.miniapp.core.PendingChange
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.SavedChanges
+import dev.miniapp.core.Tool
+import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.ToolProvider
+import dev.miniapp.core.visibleText
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+
+/**
+ * The tools of the installed apps, for the assistant on the phone. The [Gateway] keeps the rules about access, limits,
+ * saving and undoing, and decides again on every call.
+ *
+ * @param mayChange false on a locked phone, because nobody could see what was changed.
+ * @param show tells the person at once what a request has changed so far, with Undo.
+ */
+class GatewayTools(
+    private val gateway: Gateway,
+    private val mayChange: () -> Boolean,
+    private val show: suspend (requestId: String, changes: List<SavedChanges>) -> Unit,
+) : ToolRunner {
+    private class Offered(val app: InstalledApp, val name: String, val tool: Tool, val agentTool: AgentTool)
+
+    /** All that the assistant may use now, for the search. */
+    suspend fun all(): List<AgentTool> = offered().map { it.agentTool } + UNDO
+
+    /** [found] with the find tool that a change or deletion can't work without. */
+    suspend fun complete(found: List<String>): List<AgentTool> {
+        val offered = offered().associateBy { it.agentTool.name }
+        val listed = found.mapNotNull { offered[it] }
+        val partners = listed.filter { it.tool.isPlatform && it.tool.annotations.destructive == true }
+            .mapNotNull { offered["${it.name}/find-${it.tool.name.substringAfter('-')}"] }
+        return (listed + partners).map { it.agentTool }.distinct() + UNDO
+    }
+
+    private suspend fun offered(): List<Offered> {
+        val taken = mutableSetOf<String>()
+        // The oldest app keeps the plain name, so that a later one can't take its place.
+        return gateway.apps().sortedWith(compareBy({ it.installedAt }, { it.appId })).flatMap { app ->
+            val short = app.packageId.substringAfterLast('.')
+            val name = generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { taken.add(it) }
+            val access = gateway.assistantAccess(app.appId)
+            Manifest.parse(app.manifestText).offeredTools.filter { tool ->
+                when {
+                    tool.readOnly -> access.read
+                    tool.isPlatform && tool.annotations.destructive == true -> access.read && access.change
+                    else -> access.change
+                }
+            }.map { Offered(app, name, it, AgentTool("$name/${it.name}", visibleText(app.name), it.description, it.inputSchema, !it.readOnly)) }
+        }
+    }
+
+    override suspend fun run(requestId: String, call: Call): Ran {
+        val offered = offered()
+        val used = offered.find { it.agentTool.name == call.tool }
+        val changes = call.tool == UNDO.name || used?.agentTool?.changes == true
+        return try {
+            when {
+                changes && !mayChange() -> Ran.Refused("The phone is locked, so nothing was changed.")
+                call.tool == UNDO.name -> undo(requestId)
+                used == null -> Ran.Refused("There is no such tool, or it may not be used.")
+                else -> when (val outcome = gateway.callTool(used.app.appId, used.tool.name, call.values)) {
+                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change)
+                    is ToolOutcome.NothingToChange -> Ran.Refused("There was nothing to change.")
+                    is ToolOutcome.Completed -> when {
+                        // An app's own changing tool can finish without changing anything. That must not look saved.
+                        changes -> Ran.Refused("Nothing was changed.")
+                        outcome.found == null -> Ran.Done(outcome.result)
+                        else -> found(used, offered, outcome.result, outcome.found!!)
+                    }
+                }
+            }
+        } catch (e: Refusal) {
+            // Only the part that an assistant may be given. The rest can reveal saved data.
+            Ran.Refused(e.forAssistant)
+        }
+    }
+
+    private fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems): Ran {
+        val page = result.getValue("structuredContent").jsonObject
+        val items = page.getValue("records").jsonArray.map { it.jsonObject }
+            .map { item(it.getValue("id"), it.getValue("version"), it.getValue("data").jsonObject) }
+        val more = if (found.nextCursor == null) emptyMap() else mapOf("more" to JsonPrimitive(true))
+        return Ran.Done(
+            JsonObject(mapOf("found" to JsonPrimitive(items.size), "items" to JsonArray(items)) + more),
+            next = if (items.isEmpty()) emptyList() else offered.of(used, found.changeTool, found.deleteTool),
+        )
+    }
+
+    private suspend fun save(requestId: String, used: Offered, offered: List<Offered>, change: PendingChange): Ran {
+        if (!mayChange()) {
+            gateway.cancel(change.changeId)
+            return Ran.Refused("The phone is locked, so nothing was changed.")
+        }
+        return withContext(NonCancellable) {
+            val receipt = try {
+                gateway.confirm(change.changeId, requestId)
+            } catch (e: Exception) {
+                gateway.cancel(change.changeId)
+                throw e
+            }
+            show(requestId, gateway.savedBy(requestId))
+            val mayRead = gateway.assistantAccess(used.app.appId).read
+            val items = if (!mayRead) emptyList() else receipt.changes.map { saved ->
+                val now = saved.after
+                if (now == null) JsonObject(mapOf("deleted" to (saved.before?.data ?: JsonObject(emptyMap()))))
+                else item(JsonPrimitive(saved.recordId), JsonPrimitive(now.version), now.data)
+            }
+            val types = receipt.changes.filter { it.after != null }.map { it.type }.distinct()
+            Ran.Done(
+                JsonObject(mapOf(Conversation.SAVED to JsonArray(items))),
+                next = types.flatMap { offered.of(used, "change-$it", "delete-$it") },
+                words = gateway.savedAs(change.changeId).inWords(names = mayRead) + ".",
+            )
+        }
+    }
+
+    private suspend fun undo(requestId: String): Ran = withContext(NonCancellable) {
+        val undone = gateway.undoLastRequest(during = requestId)
+        show(requestId, undone)
+        val words = undone.map { it to gateway.assistantAccess(it.appId).read }
+            .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
+        Ran.Done(JsonObject(mapOf(Conversation.TAKEN_BACK to JsonPrimitive(words))), words = words)
+    }
+
+    /** An app's field can't be called `_id` or `_version`, so these two are always the platform's. */
+    private fun item(id: JsonElement, version: JsonElement, data: JsonObject) =
+        JsonObject(mapOf("_id" to id, "_version" to version) + (data - "_id" - "_version"))
+
+    private fun List<Offered>.of(used: Offered, vararg tools: String?) =
+        filter { it.app.appId == used.app.appId && it.tool.name in tools }.map { it.agentTool }
+
+    private val Tool.isPlatform get() = provider == ToolProvider.PLATFORM
+
+    companion object {
+        val UNDO = AgentTool(
+            "assistant/undo_last", "", "Takes back the last thing that was saved, changed or deleted.",
+            JsonObject(mapOf("type" to JsonPrimitive("object"), "properties" to JsonObject(emptyMap()))), changes = true,
+        )
+    }
+}
