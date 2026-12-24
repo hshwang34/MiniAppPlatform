@@ -65,6 +65,7 @@ export async function designApp(options: DesignOptions): Promise<Design> {
         if (!shape.success) return { isError: true, text: z.prettifyError(shape.error) };
         const { layouts } = shape.data;
         if (new Set(layouts.map((l) => l.name.toLowerCase())).size !== layouts.length) return { isError: true, text: 'Give each layout its own name.' };
+        if (new Set(layouts.map((l) => JSON.stringify([l.html.replace(/\s+/g, ' ').trim(), l.css.replace(/\s+/g, ' ').trim()]))).size !== layouts.length) return { isError: true, text: 'Two layouts are the same drawing. Make them really different.' };
         tries++;
         try {
           const drawn = await drawSketches(layouts, signal);
