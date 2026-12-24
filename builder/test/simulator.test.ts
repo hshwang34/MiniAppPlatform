@@ -15,8 +15,10 @@ const APP = { summary: 'Books.', statements: ['Books can be added.', 'Each shows
 const HOME = { id: 'home', title: 'Home', html: '<h1 id="title">My books</h1><div class="card" id="moss"><p>Moss</p></div><button id="more" data-go="add">Add a book</button>' };
 const ADD = { id: 'add', title: 'Add', html: '<h1 id="title">Add a book</h1><button id="save" data-go="home">Save</button>' };
 const reply = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
-const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', screens: [HOME, ADD], description: 'Short.' }], app: APP });
-const edit = (title: string) => reply('change_mockup', { from: 'v1', say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.', lines: [{ line: 's1', text: 'A book can be added.' }] });
+const show = () => reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP });
+const LEARNED = ['for', 'moment', 'does', 'keeps', 'feel'].map((about) => ({ about, text: 'Known.' }));
+const ready = (more: object = {}) => reply('propose_build', { say: 'Everything is clear.', learned: LEARNED, ...more });
+const edit = (title: string, from = 'v1') => reply('change_mockup', { from, say: 'Renamed.', parts: [{ screen: 'add', part: 'title', do: 'replace', html: `<h1 id="title">${title}</h1>` }], description: 'Clearer.', lines: [{ line: 's1', text: 'A book can be added.' }] });
 
 async function start(t: { after: (done: () => Promise<void>) => void }, responses: FauxResponseStep[]) {
   const faux = fauxProvider({ provider: 'one', models: [{ id: 'm', input: ['text', 'image'], cost: { input: 1, output: 5, cacheRead: 0.1, cacheWrite: 1 } }] });
@@ -87,14 +89,32 @@ test('pressing Build it twice pays for one build', async (t) => {
   await until((s) => !s.building);
 });
 
+test('looks change without the AI, and the person can build when the designer fails', async (t) => {
+  const { url, post, until } = await start(t, [show(), fauxAssistantMessage('', { stopReason: 'error', errorMessage: 'x' })]);
+  await post('/say', { text: 'A book list' });
+  await until((s) => !s.drawing && s.versions.length === 1);
+  const before = await (await fetch(`${url}/draft/v1`)).text();
+  assert.equal((await post('/look', { at: 'v1', theme: 'arcade', color: 'teal' })).status, 200);
+  assert.deepEqual((await until(() => true)).versions[0]!.look, { theme: 'arcade', color: 'teal' });
+  assert.notEqual(await (await fetch(`${url}/draft/v1`)).text(), before);
+  assert.equal((await post('/look', { at: 'v1', theme: 'arcade', color: 'constructor' })).status, 400);
+  assert.equal((await post('/ready', { at: 'v1' })).status, 202);
+  const { log } = await until((s) => !s.drawing && s.log.length === 4);
+  assert.deepEqual([log[3]!.problem, log[3]!.ready], [true, { version: 'v1' }]);
+});
+
 test('a note is kept with what was on the screen', async (t) => {
   const { post, folder } = await start(t, []);
   assert.equal((await post('/note', { text: 'The button is too small', at: 'v3', screen: 'add' })).status, 200);
   assert.match(await readFile(join(folder, 'notes.md'), 'utf8'), /v3, screen add[\s\S]*The button is too small/);
 });
 
-test('in the browser: say, tap, point, build, and use the real app', async (t) => {
-  const { url, until } = await start(t, [show(), edit('New book')]);
+test('in the browser: answer, pick a look, point, agree, build, and change the real app', async (t) => {
+  const { url, until } = await start(t, [
+    reply('ask', { question: 'Which books?', options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }], learned: LEARNED.slice(0, 1) }),
+    reply('offer_looks', { say: 'How should it feel?', looks: [{ theme: 'notebook', why: 'Unhurried.' }, { theme: 'poster', color: 'teal', why: 'Loud.' }], sample: { title: 'My <books>', label: 'Reading now', value: 'Moss', button: 'Add a book' } }),
+    show(), edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
+  ]);
   const browser = await chromium.launch({ channel: 'chrome', ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
   t.after(() => browser.close());
   // Tall enough to show the phone at full size. Playwright can't click inside a frame that is scaled down.
@@ -104,31 +124,47 @@ test('in the browser: say, tap, point, build, and use the real app', async (t) =
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.getByRole('textbox', { name: 'Message' }).fill('A book list');
+  const message = page.getByRole('textbox', { name: 'Message' });
+  await message.fill('A book list');
   await page.keyboard.press('Enter');
-  const draft = page.frameLocator('iframe[data-shown]');
+  await page.getByText('Which books?').waitFor();
+  await page.getByRole('button', { name: 'Books I want' }).click();
+  await page.frameLocator('iframe[title*="Poster"]').getByRole('heading', { name: 'My <books>' }).waitFor();
+  assert.ok(await page.getByRole('button', { name: 'Books I own' }).isDisabled(), 'an answered question is closed');
+  await page.getByRole('button', { name: /Poster/ }).click();
+
+  const draft = page.frameLocator('#phone iframe[data-shown]');
   await draft.getByRole('button', { name: 'Add a book' }).click();
   await until((s) => !s.drawing);
   await draft.getByRole('heading', { name: 'Add a book' }).waitFor();
-
   await page.getByRole('button', { name: 'Point at something' }).click();
   await draft.getByRole('button', { name: 'Save' }).click();
   await draft.getByRole('heading', { name: 'Add a book' }).waitFor();
   await page.getByText('About “Save”').waitFor();
-  await page.getByRole('textbox', { name: 'Message' }).fill('Rename the title');
+  await message.fill('Rename the title');
   await page.keyboard.press('Enter');
   await draft.getByRole('heading', { name: 'New book' }).waitFor();
-
-  await page.getByRole('button', { name: 'Market' }).click();
   await until((s) => !s.drawing);
+  await page.getByRole('button', { name: 'Arcade' }).click();
+  await until((s) => s.versions[1]!.look.theme === 'arcade');
+
+  await page.getByRole('button', { name: 'Ready to build' }).click();
   await page.getByRole('button', { name: 'Build it' }).click();
   const done = await until((s) => !s.building && s.built.length === 1);
   assert.equal(done.log.at(-1)!.who, 'build');
-  const app = page.frameLocator('iframe[data-shown]');
+  const app = page.frameLocator('#phone iframe[data-shown]');
   const today = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
   await app.getByText(`Added ${today}`).first().waitFor(); // Examples are written around the day our checks pretend it is.
   await app.getByRole('textbox').first().fill('Moss for beginners');
   await app.getByRole('button', { name: /add/i }).first().click();
   await app.getByText('Moss for beginners').first().waitFor();
+
+  // A wish about the real app is drawn first, and the app changes only when they agree.
+  await message.fill('Another title');
+  await page.keyboard.press('Enter');
+  assert.equal((await until((s) => !s.drawing && s.versions.length === 3)).built.length, 1);
+  await page.getByRole('button', { name: 'Ready to build' }).click();
+  await page.getByText('The title is new.').waitFor();
+  await page.getByRole('button', { name: 'Change the app' }).waitFor();
   assert.deepEqual(errors, []);
 });

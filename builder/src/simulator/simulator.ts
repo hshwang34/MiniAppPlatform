@@ -10,8 +10,8 @@ import { FakeGateway, type Session } from '../gateway/fake.ts';
 import { TODAY } from '../check.ts';
 import type { AppDescription } from '../manifest.ts';
 import { MockupChat, type Preview } from '../mockup/chat.ts';
-import { isLook, LOOKS } from '../mockup/looks.ts';
-import type { App, Approved } from '../mockup/mockup.ts';
+import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
+import { ABOUT, type App, type Approved, type Brief, type Offer, type Question } from '../mockup/mockup.ts';
 import { tappable } from '../mockup/tap.ts';
 import { runBuilder } from '../run.ts';
 import { moveDays } from '../samples.ts';
@@ -23,6 +23,10 @@ import { newAppId, Versions } from '../versions.ts';
 export interface Entry {
   who: 'you' | 'ai' | 'build';
   text: string;
+  /** What the designer wants to know, offers, or is ready to have built. */
+  ask?: Question;
+  looks?: Offer;
+  ready?: { version: string; changes?: string[] };
   /** Drafts that this answer made. */
   versions?: string[];
   /** The finished app this build made. */
@@ -42,15 +46,17 @@ export interface State {
   models: Choice[];
   draftModel: string;
   buildModel: string;
-  looks: { id: string; name: string }[];
+  themes: { id: ThemeName; name: string; feels: string; color: ColorName }[];
+  colors: ColorName[];
+  /** What the designer knows, and what is still open. */
+  brief: { about: string; text?: string; guess?: boolean }[];
   /** When the round or build that is running began. */
   drawing?: number;
   building?: number;
-  versions: { id: string; name: string; description: string; from?: string; app: App; screens: { id: string; title: string }[] }[];
+  versions: { id: string; name: string; description: string; from?: string; look: Look; app: App; screens: { id: string; title: string }[] }[];
   /** Still being written. `n` goes up each time more of it can be seen. */
   early: { id: string; name: string; say: string; n: number }[];
   current?: string;
-  look?: string;
   built: { number: number; name: string }[];
   log: Entry[];
   usd: number;
@@ -81,11 +87,12 @@ const rules = JSON.parse(await readFile(join(import.meta.dirname, '../../contrac
 const at = { at: z.string().max(10).optional(), screen: z.string().max(40).optional(), part: z.string().max(100).optional() };
 const bodies = {
   '/say': z.strictObject({
-    text: z.string().trim().min(1).max(4000), ...at, about: z.string().max(80).optional(), look: z.string().max(20).nullish(),
+    text: z.string().trim().min(1).max(4000), ...at, about: z.string().max(80).optional(), usingApp: z.boolean().optional(),
     photos: z.array(z.strictObject({ type: z.enum(['image/jpeg', 'image/png', 'image/webp']), data: z.base64() })).max(5).default([]),
   }),
-  '/change-app': z.strictObject({ text: z.string().trim().min(1).max(4000) }),
-  '/build': z.strictObject({ at: z.string().max(10), look: z.string().max(20).nullish() }),
+  '/ready': z.strictObject({ at: z.string().max(10) }),
+  '/look': z.strictObject({ at: z.string().max(10), theme: z.string().max(20), color: z.string().max(20) }),
+  '/build': z.strictObject({ at: z.string().max(10) }),
   '/stop': z.strictObject({ what: z.enum(['drawing', 'building']) }),
   '/models': z.strictObject({ draft: z.string().max(200).optional(), build: z.string().max(200).optional() }),
   '/note': z.strictObject({ text: z.string().trim().min(1).max(4000), ...at }),
@@ -93,12 +100,22 @@ const bodies = {
   '/bridge': z.strictObject({ number: z.int().positive(), text: z.string().max(300_000) }),
 };
 
+const READY = 'I like it. Is everything good to go?';
+
 class Refused extends Error {
   readonly status: number;
   constructor(status: number, message: string) {
     super(message);
     this.status = status;
   }
+}
+
+/** One look, shown on a few words of the person's own app. */
+function sample(offer: Offer | undefined, which: number): Pick<Preview, 'name' | 'look' | 'screens'> | undefined {
+  const chosen = offer?.looks[which];
+  if (!chosen) return undefined;
+  const { title, label, value, button } = Object.fromEntries(Object.entries(offer.sample).map(([k, v]) => [k, v.replaceAll('&', '&amp;').replaceAll('<', '&lt;')])) as Offer['sample'];
+  return { name: 'Sample', look: chosen.look, screens: [{ id: 'sample', title: 'Sample', html: `<h1>${title}</h1><div class="card"><p class="mark">${label}</p><b class="big${value.length > 4 ? ' word' : ''}">${value}</b></div><button class="main">${button}</button>` }] };
 }
 
 /**
@@ -115,7 +132,7 @@ export async function startSimulator(options: SimulatorOptions) {
   const read = (name: string) => readFile(file(name), 'utf8').catch(() => undefined);
   const saved = await read('conversation.json');
   const old = JSON.parse(await read('simulator.json') ?? '{}') as { log?: Entry[]; app?: string; buildUsd?: number };
-  const chat = new MockupChat({ ai, model: draftModel, limitUsd: options.limitUsd ?? 5, ...(saved ? { saved } : {}), instructions: await readFile(join(TEMPLATE, 'MOCKUP.md'), 'utf8') });
+  const chat = new MockupChat({ ai, model: draftModel, limitUsd: options.limitUsd ?? 5, ...(saved ? { saved } : {}), instructions: await designerRules() });
   if (saved) chat.use(draftModel);
   const log = old.log ?? [];
   const app = old.app ?? newAppId();
@@ -131,11 +148,13 @@ export async function startSimulator(options: SimulatorOptions) {
 
   const state = (): State => ({
     models: ai.choices(), draftModel, buildModel,
-    looks: Object.entries(LOOKS).map(([id, { name }]) => ({ id, name })),
+    themes: (Object.keys(THEMES) as ThemeName[]).map((id) => ({ id, name: THEMES[id].name, feels: THEMES[id].feels, color: THEMES[id].color })),
+    colors: Object.keys(COLORS) as ColorName[],
+    brief: Object.entries(ABOUT).map(([about, name]) => ({ about: name, ...(chat.brief as Record<string, Brief['for']>)[about] })),
     ...(drawing ? { drawing: drawing.since } : {}), ...(building ? { building: building.since } : {}),
-    versions: chat.versions.map(({ id, name, description, from, app, screens }) => ({ id, name, description, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
+    versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({ id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
     early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })),
-    ...(chat.current ? { current: chat.current.id } : {}), ...(chat.wearing ? { look: chat.wearing } : {}),
+    ...(chat.current ? { current: chat.current.id } : {}),
     built, log, usd: chat.spentUsd + buildUsd,
   });
   const tell = () => {
@@ -149,18 +168,15 @@ export async function startSimulator(options: SimulatorOptions) {
   const failed = (error: unknown) => options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
 
   /** Tells the chat what the person has in front of them. */
-  function face(id: string | undefined, look: string | null | undefined) {
-    if (id) {
-      if (!chat.versions.some((v) => v.id === id)) throw new Refused(400, `There is no draft ${id}.`);
-      chat.look(id);
-    }
-    if (look && !isLook(look)) throw new Refused(400, 'There is no such look.');
-    if (look !== undefined) chat.wear(look ?? undefined);
+  function face(id: string | undefined) {
+    if (!id) return;
+    if (!chat.versions.some((v) => v.id === id)) throw new Refused(400, `There is no draft ${id}.`);
+    chat.look(id);
   }
 
-  async function say({ text, at, screen, part, about, look, photos }: z.infer<typeof bodies['/say']>) {
+  async function say({ text, at, screen, part, about, usingApp, photos }: z.infer<typeof bodies['/say']>, wantsBuild = false) {
     if (drawing) throw new Refused(409, 'Wait for the current drawing, or stop it.');
-    face(at, look);
+    face(at);
     const on = chat.current?.screens.find((s) => s.id === screen);
     const stop = new AbortController(), since = Date.now();
     drawing = { since, stop };
@@ -171,7 +187,7 @@ export async function startSimulator(options: SimulatorOptions) {
     let entry: Entry;
     try {
       const clean = photos.length ? await cleanPhotos(photos.map((p) => ({ type: p.type, bytes: Buffer.from(p.data, 'base64') })), stop.signal) : [];
-      const round = await chat.say({ text, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}) }, {
+      const round = await chat.say({ text, photos: clean.map((p) => p.jpeg), ...(on ? { on: { screen: on.id, ...(part ? { part } : {}) } } : {}), ...(usingApp && built.length ? { usingApp } : {}) }, {
         signal: stop.signal,
         onShow: (preview) => {
           first ??= seconds();
@@ -181,8 +197,12 @@ export async function startSimulator(options: SimulatorOptions) {
       });
       entry = {
         who: 'ai', text: round.text, model: draftModel, usd: round.costUsd, seconds: seconds(), ...(first !== undefined ? { firstSeconds: first } : {}),
-        ...(round.versions.length ? { versions: round.versions.map((v) => v.id) } : {}), ...(['shown', 'said'].includes(round.outcome) ? {} : { problem: true }),
+        ...(round.versions.length ? { versions: round.versions.map((v) => v.id) } : {}), ...(round.ask ? { ask: round.ask } : {}), ...(round.looks ? { looks: round.looks } : {}),
+        ...(round.outcome === 'ready' ? { ready: { version: chat.current!.id, ...(round.changes ? { changes: round.changes } : {}) } } : {}),
+        ...(['limit', 'stopped', 'failed'].includes(round.outcome) ? { problem: true } : {}),
       };
+      // The designer checks first, but the person can always build, even when the designer can't be reached.
+      if (wantsBuild && ['limit', 'failed'].includes(round.outcome)) entry.ready = { version: chat.current!.id };
     } catch (error) {
       if (!(error instanceof BadPhoto)) failed(error);
       entry = { who: 'ai', text: error instanceof BadPhoto ? error.message : 'Something went wrong. Nothing was changed.', problem: true };
@@ -194,7 +214,7 @@ export async function startSimulator(options: SimulatorOptions) {
     await keep();
   }
 
-  async function build(work: { said: string[]; approved?: Approved }, entry: Entry) {
+  async function build(said: string[], approved: Approved, from: string, entry: Entry) {
     const stop = new AbortController(), since = Date.now();
     entry.steps = [];
     log.push(entry);
@@ -202,16 +222,17 @@ export async function startSimulator(options: SimulatorOptions) {
     const run = async () => {
       const latest = last ? await versions.read(app, last) : undefined;
       const report = await runBuilder({
-        request: requestText({ said: work.said.map((text) => ({ text, photos: [] })), ...work.approved } as Parameters<typeof requestText>[0], !!latest),
-        ...(work.approved ? { plan: work.approved.plan } : {}),
+        request: requestText({ said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout }, !!latest),
+        plan: approved.plan,
         agent, model: buildModel, instructions: await readFile(join(TEMPLATE, 'AGENT.md'), 'utf8'),
-        start: latest?.source ?? (await collect(TEMPLATE)).source, checker: await versions.checker(app), hasEarlier: !!latest,
+        start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), hasEarlier: !!latest,
         signal: stop.signal, keepIn: file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
         onProgress: (text) => { if (entry.steps!.at(-1) !== text) { entry.steps!.push(text); tell(); } },
         accept: async (checked) => {
           const version = await versions.add(checked);
           entry.built = version.number;
           built.push({ number: version.number, name: version.manifest.name });
+          chat.delivered(version.number, from);
         },
       });
       Object.assign(entry, { text: report.message, seconds: report.seconds, usd: report.estimatedCostUsd, model: buildModel, ...(report.outcome === 'ready' ? {} : { problem: true }) });
@@ -236,20 +257,24 @@ export async function startSimulator(options: SimulatorOptions) {
       void say(body).catch(failed);
       // What `say` refuses, it refuses before its first wait.
     },
-    '/change-app': ({ text }) => {
-      if (building) throw new Refused(409, 'Wait for the current build, or stop it.');
-      if (!built.length) throw new Refused(400, 'There is no app yet.');
-      log.push({ who: 'you', text });
-      void build({ said: [text] }, { who: 'build', text: 'Changing the app' });
+    '/ready': ({ at }) => { void say({ text: READY, at, photos: [] }, true).catch(failed); },
+    '/look': async ({ at, theme, color }) => {
+      if (drawing) throw new Refused(409, 'Wait for the current drawing, or stop it.');
+      if (!chat.versions.some((v) => v.id === at) || !isLook({ theme, color })) throw new Refused(400, 'There is no such look or draft.');
+      chat.wear(at, { theme, color });
+      tell();
+      await keep();
     },
-    '/build': async ({ at, look }) => {
+    '/build': async ({ at }) => {
       if (building) throw new Refused(409, 'Wait for the current build, or stop it.');
       if (drawing) throw new Refused(409, 'Wait for the current drawing, or stop it.');
-      face(at, look);
-      const work = { said: chat.said, approved: await chat.submit() }, { name } = chat.current!;
+      face(at);
+      const changes = built.length ? log.findLast((e) => e.ready?.version === at)?.ready?.changes ?? [] : [];
+      const said = [...chat.said, ...(changes.length ? [`Agreed: this will be different in the app. ${changes.join(' ')}`] : [])];
+      const approved = await chat.submit(), { name } = chat.current!;
       // A second press can arrive during that wait, and each build costs money.
       if (building) throw new Refused(409, 'Wait for the current build, or stop it.');
-      void build(work, { who: 'build', text: `Building ${at}, “${name}”` });
+      void build(said, approved, at, { who: 'build', text: built.length ? `Changing the app to ${at}, “${name}”` : `Building ${at}, “${name}”` });
     },
     '/stop': ({ what }) => (what === 'drawing' ? drawing : building)?.stop.abort(),
     '/models': ({ draft, build }) => {
@@ -302,13 +327,12 @@ export async function startSimulator(options: SimulatorOptions) {
       try { given = JSON.parse(Buffer.concat(parts).toString()); } catch { throw new Refused(400, 'That is not readable.'); }
       const body = bodies[path].safeParse(given);
       if (!body.success) throw new Refused(400, z.prettifyError(body.error));
-      if (path === '/say') {
-        const { at, look } = body.data as z.infer<typeof bodies['/say']>;
+      if (path === '/say' || path === '/ready') {
         if (drawing) throw new Refused(409, 'Wait for the current drawing, or stop it.');
-        face(at, look);
+        face((body.data as { at?: string }).at);
       }
       const result = await (actions[path] as (body: unknown) => unknown)(body.data);
-      return send(['/say', '/build', '/change-app'].includes(path) ? 202 : 200, JSON.stringify(result ?? {}), 'application/json');
+      return send(['/say', '/ready', '/build'].includes(path) ? 202 : 200, JSON.stringify(result ?? {}), 'application/json');
     }
     if (request.method !== 'GET') throw new Refused(405, 'That can\'t be done.');
     if (PAGE[url.pathname]) {
@@ -327,10 +351,10 @@ export async function startSimulator(options: SimulatorOptions) {
       return;
     }
     const id = /^\/draft\/(v\d+)$/.exec(url.pathname)?.[1];
-    const draft = id ? early.get(id) ?? chat.versions.find((v) => v.id === id) : undefined;
+    const [, line, which] = /^\/sample\/(\d+)\/(\d)$/.exec(url.pathname) ?? [];
+    const draft = id ? early.get(id) ?? chat.versions.find((v) => v.id === id) : line ? sample(log[Number(line)]?.looks, Number(which)) : undefined;
     if (!draft) throw new Refused(404, 'There is nothing here.');
-    const look = url.searchParams.get('look') ?? '';
-    return send(200, await tappable(draft, isLook(look) ? look : undefined), 'text/html; charset=utf-8', { 'Content-Security-Policy': 'sandbox allow-scripts' });
+    return send(200, await tappable(draft), 'text/html; charset=utf-8', { 'Content-Security-Policy': 'sandbox allow-scripts' });
   }
 
   /** Serves the finished apps under the phone's own page rules, each version as a site of its own. */

@@ -35,7 +35,7 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 .wait{color:var(--draft-text)}
 .start{display:grid;gap:14px}
 .start h2{font:var(--type-title);letter-spacing:-.02em}
-.ideas{display:grid;gap:8px;justify-items:start}
+.ideas{display:flex;flex-wrap:wrap;gap:8px}
 .ideas button{padding:10px 16px;border-color:transparent;border-radius:18px;background:var(--sheet);text-align:left}
 .steps{display:grid;gap:4px;max-height:190px;overflow:auto;padding:12px 16px;background:var(--sheet);font:var(--type-support)}
 .steps li{color:var(--draft-text)}.steps.done li{color:var(--ink)}
@@ -47,6 +47,35 @@ main{grid-row:3;display:grid;grid-template-columns:minmax(320px,1fr) minmax(340p
 .lines::before{inset:0 -9px;border-width:1.5px 0}.lines::after{inset:-9px 0;border-width:0 1.5px}
 .tile[aria-pressed=true]{background:var(--draft-fill);color:var(--on-draft)}
 .finished{border-color:var(--ink);border-width:2px;background:var(--sheet);justify-self:start}
+
+/* What the designer asks and offers. Blue means that it is not decided yet. */
+.question{font:var(--type-heading)}
+.ask,.ready{display:grid;gap:12px}
+.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.pick{min-height:56px;padding:10px 16px;border:1.5px solid var(--draft-line);border-radius:var(--radius-chip);text-align:left}
+.pick b,.pick span,.look-card button b,.look-card button span{display:block}.pick span,.look-card span{font:var(--type-support);color:var(--ink-soft)}
+.pick[aria-pressed=true]{background:var(--draft-fill);color:var(--on-draft);opacity:1}.pick[aria-pressed=true] span{color:inherit}
+.pick:disabled:not([aria-pressed=true]){border-color:var(--line)}
+.also{display:flex;flex-wrap:wrap;gap:8px}
+.offer{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+.look-card{position:relative;display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1.5px solid var(--draft-line);border-radius:var(--radius-chip);background:var(--sheet)}
+.look-card .window{aspect-ratio:412/330;overflow:hidden;container-type:inline-size}
+.look-card iframe{width:412px;height:412px;border:0;pointer-events:none;transform-origin:0 0;scale:tan(atan2(100cqi,412px))}
+.look-card button{padding:10px 14px 12px;border:0;border-radius:0;text-align:left}
+.look-card button::after{position:absolute;inset:0;content:""}
+.look-card:has(button:focus-visible){outline:3px solid var(--draft-text);outline-offset:2px}
+.look-card:has(:enabled:hover){border-color:var(--ink)}
+.ready{padding:18px 20px;border:1.5px solid var(--draft-line);background:var(--sheet)}
+.ready small{color:var(--ink-soft);font:var(--type-support)}
+.ready .does li{padding-left:18px;border:0;position:relative}.ready .does li::before{position:absolute;left:2px;content:"–"}
+.brief{display:grid;gap:10px;font:var(--type-support)}
+.brief b,.brief span{display:block}.brief .open span{color:var(--draft-text)}
+details summary{min-height:44px;padding:10px 0;font-weight:600;cursor:pointer}
+.colors{display:flex;flex-wrap:wrap;gap:4px}
+.colors button{width:44px;padding:0;border-color:transparent;border-radius:50%}
+.colors button::before{display:block;width:26px;height:26px;margin:auto;border-radius:50%;background:var(--dot);content:""}
+.colors button[aria-pressed=true]{border:2px solid var(--ink)}
+[data-color=gray]{--dot:#777}[data-color=red]{--dot:oklch(.6 .2 27)}[data-color=orange]{--dot:oklch(.72 .17 52)}[data-color=yellow]{--dot:oklch(.83 .16 92)}[data-color=green]{--dot:oklch(.65 .16 150)}[data-color=teal]{--dot:oklch(.68 .11 195)}[data-color=blue]{--dot:oklch(.6 .17 255)}[data-color=violet]{--dot:oklch(.58 .2 295)}[data-color=pink]{--dot:oklch(.68 .19 350)}
 
 #composer{display:grid;gap:6px;padding:12px;border-radius:22px;background:var(--sheet)}
 #composer textarea{width:100%;max-height:180px;padding:6px 8px;border:0;background:none;resize:none;field-sizing:content}

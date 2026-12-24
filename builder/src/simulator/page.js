@@ -1,14 +1,11 @@
 const $ = (id) => document.getElementById(id);
-const IDEAS = [
-  'A list of shared groceries for three roommates that shows who owes whom',
-  'A small calendar where I color each day by my mood, so my year becomes one picture',
-  'Help me keep my plants alive. I always forget which one needs water',
-];
+/** People start with a wish. The first ones are only a beginning, to finish in their own words. */
+const STARTS = ['I keep forgetting ', 'I want to look back on ', 'I want to count ', 'Something fun with '];
+const IDEAS = ['Something for my plants', 'A mood a day, so my year becomes one picture', 'Shared groceries for three roommates that show who owes whom'];
 
 let state;
 /** What is in the phone: a draft or a finished app. What they look at is what a message changes. */
 let view;
-let look; // undefined is a blue draft
 let screen, point, pointing = false;
 let photos = [];
 let frame, frameKey;
@@ -61,11 +58,12 @@ async function showView() {
   phone.classList.add('lines');
   if (kind) phone.dataset.kind = kind;
   const early = kind === 'draft' ? state.early.find((v) => v.id === view.id) : undefined;
-  const key = kind === 'draft' ? `${view.id} ${early?.n ?? ''} ${look ?? ''}` : kind ? `app ${view.id} ${view.data ?? ''} ${view.turn ?? 0}` : undefined;
+  const look = kind === 'draft' && Object.values(state.versions.find((v) => v.id === view.id)?.look ?? {}).join('-');
+  const key = kind === 'draft' ? `${view.id} ${early?.n ?? ''} ${look}` : kind ? `app ${view.id} ${view.data ?? ''} ${view.turn ?? 0}` : undefined;
   if (key === frameKey) return;
   frameKey = key;
   setPointing(false);
-  let url = kind === 'draft' ? `/draft/${view.id}?look=${look ?? ''}&n=${early?.n ?? ''}#${encodeURIComponent(screen ?? '')}` : undefined;
+  let url = kind === 'draft' ? `/draft/${view.id}?look=${look}&n=${early?.n ?? ''}#${encodeURIComponent(screen ?? '')}` : undefined;
   if (kind === 'app') {
     url = (await post('/open', { number: view.id, data: view.data ?? 'keep' }))?.url;
     if (view.data) [view.data, frameKey] = [undefined, `app ${view.id}  ${view.turn}`];
@@ -120,35 +118,93 @@ function tile(v) {
     h('b', {}, `${v.id} ${v.name}`), v.description ? h('span', {}, v.description) : 'Still being drawn');
 }
 
-function entry(e) {
+const theme = (id) => state.themes.find((t) => t.id === id);
+
+/** Sends an answer that was tapped. */
+const answer = (text) => tell({ text });
+
+function question({ question, options, several }, open, chosen) {
+  const picks = options.map(({ label, detail }) => h('button', {
+    class: 'pick', disabled: !open, 'aria-pressed': several || chosen ? String(chosen?.split(', ').includes(label) ?? false) : undefined,
+    onclick: (event) => (several ? event.currentTarget.setAttribute('aria-pressed', String(event.currentTarget.ariaPressed !== 'true')) : answer(label)),
+  }, h('b', {}, label), detail ? h('span', {}, detail) : ''));
+  return h('div', { class: 'ask' }, h('p', { class: 'question' }, question), h('div', { class: 'picks' }, ...picks),
+    open ? h('div', { class: 'also' },
+      several ? h('button', { class: 'main', onclick: () => { const all = picks.filter((p) => p.ariaPressed === 'true').map((p) => p.querySelector('b').textContent); if (all.length) void answer(all.join(', ')); else toast('Pick at least one, or type your own answer.'); } }, 'Done') : '',
+      h('button', { onclick: () => answer('You choose') }, 'You choose')) : '');
+}
+
+function looks({ looks }, open, line) {
+  return h('div', { class: 'offer' }, ...looks.map(({ look, why }, i) => h('div', { class: 'look-card' },
+    h('div', { class: 'window' }, h('iframe', { title: `Sample in ${theme(look.theme).name}`, sandbox: 'allow-scripts', tabindex: -1, src: `/sample/${line}/${i}` })),
+    h('button', { disabled: !open, onclick: () => answer(`${theme(look.theme).name}, in ${look.color}`) }, h('b', {}, theme(look.theme).name), h('span', {}, why)))));
+}
+
+function readyCard({ version, changes }, open) {
+  const v = state.versions.find((o) => o.id === version);
+  const list = (title, lines) => (lines.length ? [h('h3', {}, title), h('ul', { class: 'does' }, ...lines.map((l) => h('li', {}, l)))] : []);
+  return h('div', { class: 'ready' }, h('h3', {}, `${v.id} ${v.name}`), changes?.length ? '' : h('p', {}, v.app.summary),
+    ...(changes?.length ? list('What will be different', changes) : list('What it will do', v.app.statements.map((l) => l.text))),
+    ...list('My guesses, please check', [...v.app.assumptions.map((l) => l.text), ...state.brief.filter((b) => b.guess).map((b) => `${b.about}: ${b.text}`)]),
+    open ? h('div', { class: 'also' },
+      h('button', { class: 'main', onclick: () => build(version) }, state.built.length ? 'Change the app' : 'Build it'),
+      h('button', { onclick: () => { openDraft(version); $('message').focus(); } }, 'Not yet')) : '',
+    open ? h('small', {}, 'Takes some minutes and costs about a dollar with your key.') : '');
+}
+const openDraft = (id) => { open({ kind: 'draft', id }); };
+
+function entry(e, line, open, chosen) {
   if (e.who === 'you') return h('div', { class: 'you' }, e.about ? h('small', {}, `About “${e.about}”`) : '', e.text, e.photos ? h('small', {}, `${e.photos} ${e.photos === 1 ? 'photo' : 'photos'}`) : '');
   const running = e.who === 'build' && e.seconds === undefined && !e.problem;
   const parts = [e.firstSeconds !== undefined && `Seen after ${seconds(e.firstSeconds)}`, e.seconds !== undefined && `done in ${seconds(e.seconds)}`, e.usd !== undefined && money(e.usd), e.model && modelName(e.model)].filter(Boolean).join(', ');
   return h('div', { class: `ai${e.problem ? ' problem' : ''}` },
-    h('p', {}, ...bold(e.text)),
+    e.text ? h('p', {}, ...bold(e.text)) : '',
     e.versions?.length ? h('div', { class: 'tiles' }, ...e.versions.map((id) => tile(draftOf(id)))) : '',
+    e.looks ? looks(e.looks, open, line) : '',
+    e.ask ? question(e.ask, open, chosen) : '',
+    e.ready ? readyCard(e.ready, open) : '',
     e.steps?.length ? h('ul', { class: `steps${e.built ? ' done' : ''}`, 'data-end': true }, ...e.steps.map((s) => h('li', {}, s))) : '',
     running ? h('p', { class: 'wait' }, 'Building for ', h('span', { 'data-since': state.building }), '. You can keep changing the draft.') : '',
     running ? h('div', {}, h('button', { 'data-key': 'stop build', onclick: () => post('/stop', { what: 'building' }) }, 'Stop building')) : '',
-    e.built ? h('button', { class: 'finished', 'data-key': `built ${e.built}`, onclick: () => { open({ kind: 'app', id: e.built }); tab('app'); } }, `Open version ${e.built}`) : '',
+    e.built ? h('button', { class: 'finished', 'data-key': `built ${e.built}`, onclick: () => { openApp(e.built); } }, `Open version ${e.built}`) : '',
     parts ? h('span', { class: 'meta' }, parts.charAt(0).toUpperCase() + parts.slice(1)) : '');
+}
+const openApp = (id) => { open({ kind: 'app', id }); tab('app'); };
+
+const drawn = new Map();
+/** Lines that stay the same keep their element, because a frame that is moved loads again. */
+function line(e, i) {
+  const later = state.log.slice(i + 1);
+  const open = !state.drawing && !later.some((l) => l.who === 'you') && !(e.ready && (state.building || later.some((l) => l.built)));
+  const chosen = e.ask ? later.find((l) => l.who === 'you')?.text : undefined;
+  const key = JSON.stringify([e, open, chosen, e.versions && view, e.ready && open && [state.brief, state.built.length]]);
+  if (drawn.get(i)?.key !== key) drawn.set(i, { key, element: entry(e, i, open, chosen) });
+  return drawn.get(i).element;
 }
 
 function renderTalk() {
   const talk = $('talk');
   const atEnd = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 80;
   const count = talk.childElementCount;
-  const now = state.log.length ? state.log.map(entry) : [h('div', { class: 'start' },
-    h('h2', {}, 'What should your app do?'),
-    h('p', {}, 'Say it in your own words. You get a blue draft first and can change it as often as you like. The real app is only made when you say so.'),
-    h('div', { class: 'ideas' }, ...IDEAS.map((idea) => h('button', { onclick: () => { $('message').value = idea; $('message').focus(); renderComposer(); } }, idea))))];
+  const begin = (text) => { $('message').value = text; $('message').focus(); renderComposer(); };
+  const now = state.log.length ? state.log.map(line) : [h('div', { class: 'start' },
+    h('h2', {}, 'What do you wish your phone did?'),
+    h('p', {}, 'A few words are enough. We work out the rest together, and nothing is built until you say so.'),
+    h('div', { class: 'ideas' }, ...STARTS.map((text) => h('button', { onclick: () => begin(text) }, `${text.trim()}…`))),
+    h('p', { class: 'side-note' }, 'Or begin with one of these'),
+    h('div', { class: 'ideas' }, ...IDEAS.map((text) => h('button', { onclick: () => begin(text) }, text))))];
   if (state.drawing) {
     now.push(h('div', { class: 'ai' },
       state.early[0] ? h('p', {}, state.early[0].say) : '',
       state.early.length ? h('div', { class: 'tiles' }, ...state.early.map(tile)) : '',
-      h('p', { class: 'wait' }, state.early.length ? 'Still writing the rest, ' : 'Drawing, ', h('span', { 'data-since': state.drawing }))));
+      h('p', { class: 'wait' }, state.early.length ? 'Still writing the rest, ' : 'Thinking, ', h('span', { 'data-since': state.drawing }))));
   }
-  talk.replaceChildren(...now);
+  for (const [i, element] of now.entries()) {
+    const old = talk.children[i];
+    if (!old) talk.append(element);
+    else if (old !== element) old.replaceWith(element);
+  }
+  while (talk.childElementCount > now.length) talk.lastElementChild.remove();
   for (const list of talk.querySelectorAll('[data-end]')) list.scrollTop = list.scrollHeight;
   if (atEnd || talk.childElementCount > count) talk.scrollTop = talk.scrollHeight;
 }
@@ -157,13 +213,12 @@ function renderComposer() {
   const app = view?.kind === 'app';
   $('about').hidden = !point;
   if (point) $('about').replaceChildren(h('span', {}, `About “${point.text}”`), h('button', { type: 'button', onclick: () => { setPointing(false); renderComposer(); renderUnder(); } }, 'Remove'));
-  $('message').placeholder = !state.log.length ? 'Describe your app' : app ? 'What should change in the finished app?' : 'What should change?';
-  const stopping = !app && state.drawing;
+  $('message').placeholder = !state.log.length ? 'I wish my phone…' : !state.versions.length ? 'Or say it in your own words' : 'What should change?';
+  const stopping = !!state.drawing;
   $('send').textContent = stopping ? 'Stop' : 'Send';
-  $('send').disabled = !stopping && (!$('message').value.trim() || (app && !!state.building));
-  document.querySelector('.photo').hidden = app;
+  $('send').disabled = !stopping && !$('message').value.trim();
   document.querySelector('.photo span').textContent = photos.length ? `${photos.length} added` : 'Add photos';
-  $('hint').textContent = app ? 'Changes the real app. Takes minutes' : view ? `Changes ${view.id}` : '';
+  $('hint').textContent = app ? 'You see it as a draft first' : view ? `Changes ${view.id}` : '';
 }
 
 function renderUnder() {
@@ -184,13 +239,19 @@ function renderSide() {
   const known = new Set(before ? [...before.app.statements, ...before.app.assumptions].map((l) => l.text) : []);
   const lines = (list) => h('ul', { class: 'does' }, ...list.map((l) => h('li', { class: before && !known.has(l.text) ? 'new' : '' }, before && !known.has(l.text) ? `New: ${l.text}` : l.text)));
   const pick = (kind, id, name, small) => h('li', {}, h('button', { 'data-key': `${kind} ${id}`, 'aria-pressed': String(same(view, { kind, id })), onclick: () => open({ kind, id }) }, name, small ? h('small', {}, small) : ''));
+  const brief = h('ul', { class: 'brief' }, ...state.brief.map((b) => h('li', { class: b.text ? '' : 'open' }, h('b', {}, b.about), h('span', {}, b.text ? `${b.text}${b.guess ? ' (a guess)' : ''}` : 'Still open'))));
+  const dress = (look) => post('/look', { at: now.id, ...now.look, ...look });
+  const wasOpen = $('side').querySelector('details')?.open;
   $('side').replaceChildren(
     state.built.length ? h('section', {}, h('h3', {}, 'Finished app'), h('ul', { class: 'versions' }, ...state.built.toReversed().map((b) => pick('app', b.number, `${b.name}, version ${b.number}`)))) : '',
+    state.log.length && !now ? h('section', {}, h('h3', {}, 'What I know so far'), brief) : '',
+    now ? h('section', {}, h('h3', {}, 'Look'),
+      h('div', { class: 'looks' }, ...state.themes.map((t) => h('button', { title: t.feels, 'data-key': `theme ${t.id}`, 'aria-pressed': String(now.look.theme === t.id), disabled: !!state.drawing, onclick: () => dress({ theme: t.id, color: t.color }) }, t.name))),
+      h('div', { class: 'colors' }, ...state.colors.map((c) => h('button', { 'aria-label': c, title: c, 'data-color': c, 'data-key': `color ${c}`, 'aria-pressed': String(now.look.color === c), disabled: !!state.drawing, onclick: () => dress({ color: c }) })))) : '',
     state.versions.length ? h('section', {}, h('h3', {}, 'Drafts'), h('ul', { class: 'versions' }, ...state.versions.toReversed().map((v) => pick('draft', v.id, `${v.id} ${v.name}`, v.from ? `From ${v.from}` : '')))) : '',
-    now ? h('section', {}, h('h3', {}, 'Look'), h('div', { class: 'looks' }, ...[{ name: 'Blue draft' }, ...state.looks].map((l) => h('button', { 'data-key': `look ${l.id}`, 'aria-pressed': String(look === l.id), onclick: () => { look = l.id; render(); } }, l.name)))) : '',
     now ? h('section', {}, h('h3', {}, 'What it will do'), h('p', { class: 'side-note' }, now.app.summary), lines(now.app.statements), now.app.assumptions.length ? h('h3', {}, 'Guesses') : '', now.app.assumptions.length ? lines(now.app.assumptions) : '') : '',
-    now ? h('section', { class: 'go' }, h('button', { class: 'main', 'data-key': 'build', disabled: !!state.building || !!state.drawing, onclick: () => build(now.id) }, state.building ? 'Building' : 'Build it'),
-      h('p', { class: 'side-note' }, `Makes the real app from ${now.id}${look ? '' : ' in the look “Plain”'}. Takes some minutes.`)) : '',
+    now ? h('details', { open: wasOpen }, h('summary', { 'data-key': 'brief' }, 'What I know about you and this app'), brief) : '',
+    now ? h('section', { class: 'go' }, h('button', { class: 'main', 'data-key': 'ready', disabled: !!state.building || !!state.drawing, onclick: async () => { if (await post('/ready', { at: now.id })) tab('chat'); } }, state.building ? 'Building' : 'Ready to build')) : '',
   );
 }
 
@@ -226,19 +287,22 @@ function fit() {
   $('phone').style.transform = `scale(${scale}) translateX(-50%)`;
 }
 
+/** Says something to the designer, about whatever is on the phone. */
+function tell(more) {
+  const about = view?.kind === 'draft' ? { at: view.id, ...(screen ? { screen } : {}), ...(point ? { part: point.part, about: point.text } : {}) } : view ? { usingApp: true } : {};
+  return post('/say', { ...about, ...more });
+}
+
 async function send() {
   const text = $('message').value.trim();
-  const app = view?.kind === 'app';
-  if (!app && state.drawing) return void post('/stop', { what: 'drawing' });
-  if (!text || (app && state.building)) return;
+  if (state.drawing) return void post('/stop', { what: 'drawing' });
+  if (!text) return;
   const data = await Promise.all(photos.map(async (file) => ({ type: file.type, data: await new Promise((done) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result.split(',')[1]);
     reader.readAsDataURL(file);
   }) })));
-  const sent = app ? await post('/change-app', { text })
-    : await post('/say', { text, look: look ?? null, photos: data, ...(view ? { at: view.id, ...(screen ? { screen } : {}), ...(point ? { part: point.part, about: point.text } : {}) } : {}) });
-  if (!sent) return;
+  if (!await tell({ text, photos: data })) return;
   $('message').value = '';
   photos = [];
   setPointing(false);
@@ -246,14 +310,13 @@ async function send() {
 }
 
 async function build(id) {
-  if (await post('/build', { at: id, look: look ?? null })) tab('chat');
+  if (await post('/build', { at: id })) tab('chat');
 }
 
 function receive(next) {
   const last = state;
   state = next;
   if (!last) {
-    look = state.look;
     view = state.built.length ? { kind: 'app', id: state.built.at(-1).number } : state.current ? { kind: 'draft', id: state.current } : undefined;
   } else {
     const drafts = [...state.early, ...state.versions.filter((v) => !last.versions.some((o) => o.id === v.id))];
@@ -262,7 +325,6 @@ function receive(next) {
     if (isNew && (!last.early.length || !view)) open({ kind: 'draft', id: isNew.id, follows: true });
     // A new draft can be taken back when the check finds a mistake.
     if (view?.kind === 'draft' && !draftOf(view.id)) view = state.current ? { kind: 'draft', id: state.current } : undefined;
-    if (state.look !== last.look && state.look) look = state.look;
     const made = state.built.at(-1);
     if (made && state.built.length > last.built.length) view = { kind: 'app', id: made.number };
   }
@@ -276,7 +338,7 @@ $('message').addEventListener('input', renderComposer);
 $('message').addEventListener('keydown', (event) => {
   if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
   event.preventDefault();
-  if (!state.drawing || view?.kind === 'app') void send();
+  if (!state.drawing) void send();
 });
 $('photos').addEventListener('change', (event) => {
   photos = [...event.target.files].slice(0, 5);
