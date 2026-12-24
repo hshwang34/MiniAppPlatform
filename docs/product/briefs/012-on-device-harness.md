@@ -11,7 +11,7 @@ What was decided or learned on 2026-12-23, after this brief was written:
 - **It remembers one conversation and nothing beyond it.** The owner said "not yet" to lasting facts about people.
 - **The main score names the app in the request.** The wording without a name stays as a harder score.
 - **Whole tasks are graded by what is saved at the end,** because a right first call says little.
-- **The search finds tools by keywords and by meaning (LFM2.5),** and the model sees eight tools.
+- **The search finds tools by keywords and by meaning (LFM2.5),** and the model sees eight tools. The text below still says five, as first planned.
 - **Fixes for 27 studied tasks didn't help 27 unread ones** (17 right before and after). So we now study 60 more, and keep 60 others closed.
 
 ## Why

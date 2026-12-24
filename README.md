@@ -202,7 +202,7 @@ A TypeScript service on your computer. Writing and designing apps needs a strong
 4. **Sign.** After you approve the preview, the package is signed and Studio hands it to the platform app to install.
 
 - **Two agent loops** sit behind one interface: [Pi](https://github.com/earendil-works/pi) and the Claude Agent SDK. Real apps were made with Claude. OpenAI and Google models are connected through Pi, but were only tried with prepared replies.
-- **Cost** has a hard limit for each app.
+- **Cost** is limited for each build ($5) and each design conversation ($2). A hard limit for a whole app, with all its drafts and later changes, needs `--most` when you start the service. `npm run make`, for making an app from the computer, always has one: $3 unless you change it.
 - **The phone pairs once** with a code, and then accepts only that computer's certificate.
 - **Without a key** a prepared agent answers, so the whole path can be tried for free.
 
@@ -215,7 +215,7 @@ The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder]
 | Sandbox, gateway, history, Undo | Works, with automated tests |
 | Making an app from the phone | Works in the emulator with real Claude: ideas, draft, build, install, then an update that kept the data. One app so far, for $1.21 with its update |
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
-| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 79 seconds for a request |
+| On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
 | Home | Tiles show the last screen. Live tiles aren't built |
@@ -225,7 +225,7 @@ Every choice, with the options we turned down, is in the [decision log](docs/pro
 
 ## Build and run
 
-You need JDK 21, Node 20.19 or newer, and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`. The build never downloads SDK packages by itself.
+You need JDK 21, Node 24.16 or newer, and an Android SDK with `platforms;android-37.2` and `build-tools;37.0.0`. Set `JAVA_HOME` and `ANDROID_HOME`. The build never downloads SDK packages by itself. The builder also needs macOS and Google Chrome, and the Python tests need [uv](https://docs.astral.sh/uv/).
 
 **1. Make your signing key, once.** The private key goes to `.keys/`, which git ignores. Never commit it. Your debug builds trust it as well as the project key in `keys/`.
 
@@ -254,24 +254,46 @@ Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package 
 
 The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
 
-The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
-A release build trusts no key yet, so it cannot install packages.
+A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
 
 ## Test
 
+One command runs every check that needs no phone, no AI key and no model file. Prepare it once:
+
 ```sh
-./gradlew :core:test                          # gateway and package rules, no phone needed
-./gradlew :phone-agent:harness:test           # the assistant's loop, checks and search, with a made-up model
-./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio
-npm test --prefix builder                     # the builder, needs Node 24.16 and Chrome
-# Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no key.
-BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
-./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
-./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
+npm run setup --prefix builder
+npm ci --prefix miniapps/quick-log
 ```
 
-The last command needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes.
+```sh
+node tools/check.mjs
+```
+
+It ends with one line for each part, and fails if any part fails. To run only some, name them, for example `node tools/check.mjs android builder`:
+
+| Part | What it checks |
+| --- | --- |
+| `decisions` | The decision log says the same as the architecture page |
+| `android` | Unit tests and lint of all Gradle modules: both apps, gateway, Studio, and the assistant with a made-up model. Also that the platform app has no internet permission and that every library's license is known |
+| `builder` | Types and tests, with a real sandbox and browser and a stand-in for the AI. macOS only |
+| `quick-log` | Types and build of the test mini-app |
+| `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
+| `phone-agent` | How the assistant is graded, its test set, and the search in Python |
+
+A [workflow](.github/workflows/check.yml) for GitHub Actions runs the same command. **It has not run yet.**
+
+These need an emulator or a running service, so they are not part of it:
+
+```sh
+./gradlew :studio:connectedDebugAndroidTest   # Studio's screens
+./gradlew :app:connectedIsolationAndroidTest  # WebView isolation, storage and the platform's screens
+# Whole conversations with the real service: run `npm run serve` in builder/ first. It needs no AI key.
+BUILDER_PAIRING=$PWD/builder/.studio/pairing.json ./gradlew :studio:testDebugUnitTest --tests '*LiveServiceTest' --rerun
+```
+
+`:app:connectedIsolationAndroidTest` needs Quick Log built first (step 2). It tests a separate build that has internet access, so that the WebView guards are checked on their own. It installs beside the debug app and does not touch its data. The debug and release builds have none, and the build fails if that changes. The [companion](companion/README.md#how-it-fits-together) has a test that goes through both apps.
 
 To run the assistant with the real model, see [the harness](phone-agent/harness/README.md#on-the-phone).
 
@@ -290,7 +312,10 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
-- `tools/`: signing key and packaging scripts
+- `tools/`: the check command, signing key and packaging scripts
+- `licenses/`: license texts of libraries, which the build packs into the apps
+- `gallery/`: signed apps for the Playground of your own debug build
+- `architecture/`: the architecture page and the data of the decision log
 - `spikes/`: small experiments that are not part of the apps
 
 ## How we build
@@ -299,4 +324,9 @@ The owner decides what and why, and AI agents write the code. [How that works](d
 
 ## License
 
-[MIT](LICENSE). The app bundles the Instrument Sans font under the [SIL Open Font License](design/src/main/assets/licenses/instrument-sans-OFL.txt).
+This project is under the [MIT license](LICENSE). Some things it uses are not:
+
+- **The assistant's models**, LFM3 1.7B and LFM2.5-Embedding-350M, are under the [LFM Open License](https://www.liquid.ai/lfm-license). It gives no commercial rights to companies with $10 million or more in yearly revenue. The models are not part of this repository or of the apps.
+- **The [Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview)**, which the builder installs from npm, is proprietary and under Anthropic's terms. The builder can also run on Pi, which is MIT.
+- **Libraries in the Android apps** keep their own licenses. The build writes them from the real dependency list into each app, under `assets/licenses/`, and stops when a library has a license that nobody has looked at. [How that works](licenses/README.md).
+- **Fonts** are under the SIL Open Font License. Each license lies beside its font, such as [Instrument Sans](design/src/main/assets/licenses/instrument-sans-OFL.txt) in the apps.

@@ -14,8 +14,9 @@ can undo only its own last request, as a whole.
 Both apps must be signed with the same key, or Android refuses the door.
 
 1. Install both: `./gradlew :app:installDebug :companion:installDebug`
-2. Start the [voice agent](../voice-agent/README.md) on the same computer.
-3. Open **MiniApps Assistant** and follow its three steps. The agent prints the address and the pairing code.
+2. Choose who answers. For the assistant on the phone, copy its [model files](../phone-agent/harness/README.md#on-the-phone).
+   For the older one, start the [voice agent](../voice-agent/README.md) on the same computer.
+3. Open **MiniApps Assistant** and follow its steps. The voice agent prints the address and the pairing code it asks for.
 4. In MiniApps, turn on assistant access for a mini-app.
 5. In any app, swipe up from a bottom corner, then talk or type.
 

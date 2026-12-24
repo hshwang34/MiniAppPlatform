@@ -6,7 +6,7 @@ By default a prepared agent stands in for the AI, so nothing here costs money or
 
 ## Try it
 
-It needs macOS, Google Chrome and Node 24.16 or later. Linux should be possible but is untested.
+It needs macOS, Google Chrome and Node 24.16 or later. It doesn't run on Linux yet: the sandbox library supports it, but `src/sandbox.ts` lists only the folders of macOS.
 
 Node 24.16 must be the **active** version in your terminal, not just installed. Check with `node --version`. The commands below stop with a message if it is older.
 
@@ -38,7 +38,7 @@ It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI servi
 
 ### In the browser
 
-This page tries out the whole experience before the phone app has it: a designer that asks and offers directions, photos as part of the request, drafts you can tap, looks, the real build, and the finished app with its data.
+This page has the whole experience without a phone: a designer that asks and offers directions, photos as part of the request, drafts you can tap, looks, the real build, and the finished app with its data.
 
 ```bash
 npm run simulate
@@ -76,7 +76,7 @@ It prints the new app's ID. Use it here:
 npm run app -- send <id>
 ```
 
-Then open MiniApps on the phone, tap **Install** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
+Then open MiniApps on the phone, go to **You**, tap **Install a mini-app** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
 
 ## Run the service for Studio
 
