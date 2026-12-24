@@ -97,8 +97,12 @@ class ChecksTest {
         // One sentence later, or after a second lookup, it is still the same saved text.
         assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("walks"), Turn.Assistant("Runs."), Turn.Person("OK")) is Checked.Ask)
         assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("walks"), shown("runs")) is Checked.Ask)
-        // An app that the person named earlier in the conversation.
-        assertTrue(check("runs/add-run", Turn.Person("5 km for Runs"), shown("runs"), shown("walks"), Turn.Assistant("Added."), Turn.Person("And 6")) is Checked.Fine)
+        // Naming an app counts until something from another app was shown.
+        assertTrue(check("runs/add-run", Turn.Person("5 km for Runs"), shown("runs"), Turn.Assistant("Added."), Turn.Person("And 6")) is Checked.Fine)
+        assertTrue(check("runs/add-run", Turn.Person("5 km for Runs"), Turn.Person("My walks?"), shown("walks"), Turn.Person("And 6")) is Checked.Ask)
+        assertTrue(check("runs/add-run", Turn.Person("My walks?"), shown("walks"), Turn.Person("5 km for Runs"), Turn.Person("And 6")) is Checked.Fine)
+        // An app can't take the assistant's own name to get around this.
+        assertTrue(check("runs/add-run", Turn.Person("What did I note?"), shown("assistant")) is Checked.Ask)
     }
 
     @Test fun `a day copied from another item is no day that was said`() {

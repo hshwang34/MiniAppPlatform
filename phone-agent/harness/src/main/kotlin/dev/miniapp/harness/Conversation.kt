@@ -25,8 +25,9 @@ class Conversation(
         if (outcome.ran.any { TAKEN_BACK in it.result.orEmpty() }) dropSaved()
         talk += Turn.Person(said)
         talk += outcome.ran
+        val undone = outcome.ran.any { TAKEN_BACK in it.result.orEmpty() }
         talk += Turn.Assistant(
-            when (outcome.ending) {
+            if (undone) TOOK_IT_BACK else when (outcome.ending) {
                 Ending.WORDS, Ending.CHANGED -> outcome.text
                 Ending.GAVE_UP, Ending.STOPPED -> NOT_DONE
             },
@@ -38,10 +39,10 @@ class Conversation(
         return outcome
     }
 
-    /** The person pressed Undo. [words] say what was taken back. */
-    fun undone(words: String) {
+    /** The person pressed Undo. What it was stays out of the conversation, because it can be from any app. */
+    fun undone() {
         dropSaved()
-        if (talk.isNotEmpty()) talk += Turn.Assistant(words)
+        if (talk.isNotEmpty()) talk += Turn.Assistant(TOOK_IT_BACK)
     }
 
     fun forget() {
@@ -63,6 +64,7 @@ class Conversation(
         const val SAVED = "saved"
         /** In the result of an undo. */
         const val TAKEN_BACK = "takenBack"
+        const val TOOK_IT_BACK = "That was taken back."
         const val NOT_DONE = "That didn't work. Nothing was changed."
     }
 }

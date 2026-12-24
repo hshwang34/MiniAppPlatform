@@ -65,7 +65,7 @@ class GatewayTools(
         val named = naming.withLock {
             for (app in apps.sortedWith(compareBy({ it.installedAt }, { it.appId }))) names.getOrPut(app.appId) {
                 val short = app.packageId.substringAfterLast('.')
-                generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { it !in names.values }
+                generateSequence(1) { it + 1 }.map { if (it == 1) short else "$short-$it" }.first { it != OWN && it !in names.values }
             }
             names.toMap()
         }
@@ -242,7 +242,8 @@ class GatewayTools(
         show(requestId, undone)
         val words = undone.map { it to gateway.assistantAccess(it.appId).read }
             .joinToString(" ") { (changes, mayRead) -> "Taken back: ${changes.inWords(names = mayRead)}." }
-        Ran.Done(JsonObject(mapOf(Conversation.TAKEN_BACK to JsonPrimitive(words))), words = words)
+        // The names of saved items are only for the person: an undo can reach any app, and saved text can say anything.
+        Ran.Done(JsonObject(mapOf(Conversation.TAKEN_BACK to JsonPrimitive(true))), words = words)
     }
 
     /** An app's field can't be called `_id` or `_version`, so these two are always the platform's. */
@@ -255,6 +256,8 @@ class GatewayTools(
     private val Tool.needsItem get() = provider == ToolProvider.PLATFORM && annotations.destructive == true
 
     companion object {
+        /** The app part of the assistant's own tools. No app gets this name. */
+        private const val OWN = "assistant"
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */
         private val away = Regex("""\b(delete|remove|erase|scrap|get rid of|throw out|take .{1,60} (off|out)|cancel)\b""", RegexOption.IGNORE_CASE)
         const val SIMILAR = "This is already saved. If the person means one of these, change it. If it is a new one, add it."

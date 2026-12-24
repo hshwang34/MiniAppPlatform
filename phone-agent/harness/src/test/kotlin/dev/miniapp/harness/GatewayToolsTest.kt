@@ -185,8 +185,11 @@ class GatewayToolsTest {
         talk.say("Walked 5 km at the lake")
         val outcome = talk.say("No, take that out again")
         assertEquals("Taken back: Added Walk “Lake” to Walks.", outcome.text)
+        // The person sees the name, the model doesn't.
+        assertEquals("true", outcome.ran.single().result!!.getValue(Conversation.TAKEN_BACK).toString())
         assertEquals(listOf(json("""{"place": "Hill", "km": 3}""")), saved())
         talk.say("Thanks")
+        assertTrue(Turn.Assistant(Conversation.TOOK_IT_BACK) in requests.last().talk)
         assertFalse("_id" in requests.last().talk.joinToString())
     }
 
@@ -226,6 +229,12 @@ class GatewayToolsTest {
         assertEquals(Ending.WORDS, outcome.ending)
         assertTrue("locked" in requests.last().correction!!)
         assertEquals(emptyList<JsonObject>(), saved())
+    }
+
+    @Test fun `no app gets the assistant's own name`() = runTest {
+        install("dev.other.assistant", "Helper")
+        assertTrue(tools.all().any { it.name == "assistant-2/add-walk" })
+        assertEquals(listOf("assistant/undo_last"), tools.all().map { it.name }.filter { it.startsWith("assistant/") })
     }
 
     @Test fun `a second app with the same short name gets another one`() = runTest {
