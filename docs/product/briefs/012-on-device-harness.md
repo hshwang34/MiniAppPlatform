@@ -2,8 +2,8 @@
 
 **Status: running with LFM3 on a laptop, not reliable enough yet.** The harness finds, checks, saves and undoes through the real
 gateway code, and remembers the conversation. Its results and rules are in
-[`phone-agent/harness`](../../../phone-agent/harness/README.md). It is built into the Android app, but
-has run there only with a made-up model, and never on a phone.
+[`phone-agent/harness`](../../../phone-agent/harness/README.md). It is built into the Android app and
+has run there with the real model in the emulator, but never on a phone.
 
 What was decided or learned on 2026-12-23, after this brief was written:
 

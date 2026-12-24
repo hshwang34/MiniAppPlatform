@@ -115,11 +115,11 @@ All of this has been tried in the Android emulator only.
 | --- | --- |
 | Mini-apps in a sandbox, saving through the gateway | Works |
 | AI building an app from a description | Works from a computer, with real Claude. It made the four apps above, and all passed their checks in the first build |
-| Making an app on the phone, with secure pairing | The whole way works with prepared answers, from a sentence to an app on Home. Not tried with real Claude yet |
+| Making an app on the phone, with secure pairing | Works in the emulator with real Claude: from a sentence to three ideas, a draft, a change, the build and an installed app, and then a repair that kept the saved data. One app so far. It cost $1.21 with its repair |
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
 | Assistant changes that save at once, with Undo | Works by typing, with real Claude |
 | Home | Tiles show each app's last screen, and can be moved and resized with buttons. Dragging isn't built, and live tiles are a proposal |
-| The assistant on a small model | Not reliable enough yet: 17 to 20 of 27 easy requests right that we hadn't looked at, measured on a laptop with 100 made-up apps. It ran in the Android emulator with the real model: it added an item and undid it, in about 24 seconds. The model file has to be copied by hand |
+| The assistant on a small model | Not reliable enough yet: 17 to 20 of 27 easy requests right that we hadn't looked at, measured on a laptop with 100 made-up apps. It ran in the Android emulator with the real model: it added an item and undid it, in about 24 seconds. The model file has to be copied by hand. Asked by typing in an app that had just been made, it answered, changed an item and undid it, but also saved a wrong name once and a date that nobody had said. So every change now shows the values that were written |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
 | Playground | You can try the four apps, add them and update them. They aren't in this repository, because every developer signs with their own key. Sharing an app with other people isn't built |
 | First launch, Activity and access for each app | Works |

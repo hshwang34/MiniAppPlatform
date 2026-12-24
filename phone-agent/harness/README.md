@@ -3,7 +3,7 @@
 The loop around the small model on the phone, in plain Kotlin without Android or a model runtime, so the same code can
 run on a phone and on a laptop. A model file runs behind
 `Runtime`: on a laptop through `phone-agent/eval/model_server.py`, and in the platform app through `phone-agent/android`,
-which hasn't run with a real model yet. The plan is in
+which has run with the real model in the emulator and on no phone yet. The plan is in
 [brief 012](../../docs/product/briefs/012-on-device-harness.md).
 
 | File | What it does |
@@ -22,7 +22,7 @@ which hasn't run with a real model yet. The plan is in
 - The model answers quickly first. Before a change it thinks for up to 128 tokens. If that ends in half a call, a quick answer that passes every check counts.
 - When the model repeats a finished search, it gets the result as a note and no more searches.
 - Saved text is data. After something from one app was shown, another app is changed only if the person names it.
-- After a change the request ends, unless the sentence asks for a second thing. What was saved is shown from the app's own record, with Undo, never from the model's words.
+- After a change the request ends, unless the sentence asks for a second thing. What was saved is shown from the app's own record, with Undo, never from the model's words. The values that were written are shown too, because the model can be wrong.
 - Corrections made by code are always reported.
 
 ## The search

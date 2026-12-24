@@ -632,3 +632,27 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Leave them out of the comparison: Fewer questions after an update, but what the person tells one app could end up in another
 
 **Why:** A security check of the code found it. Nothing could leave the phone, because apps have no internet, but it could land in the wrong app.
+
+## D-054: Show the written values after every change by the assistant
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The assistant's model is small and sometimes writes a wrong value. The message only named the item, so a wrong name in it stayed hidden.
+
+- **Name each value that was written, with Undo below** (recommended): Mistakes can be seen and taken back at once. The message is a few lines longer
+- Name only the item: Shorter, but hides exactly what goes wrong
+- Ask before every change: Safe, but the owner decided against it, because small requests took too long
+
+**Why:** Trying it by hand showed it: it saved "I" as the person who had borrowed a tent, and the message looked right.
+
+## D-055: An app's tile shows its last screen only while nothing has changed since
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Home should show what is in each app. Live widgets (D-039) aren't built.
+
+- **The last screen, until something is saved elsewhere** (recommended): Looks alive today and never shows old data. After a change by the assistant the tile is plain until the app is opened
+- Always the last screen: Simple, but can show something that isn't true any more
+- Wait for live widgets: The better end state, but Home stays plain until then
+
+**Why:** A step before live widgets, not a replacement for them.

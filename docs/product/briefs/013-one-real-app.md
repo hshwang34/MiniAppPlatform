@@ -1,6 +1,6 @@
 # 013: One real app
 
-**Status:** building · **Owner:** PM · **PR:** none · **Updated:** 2026-12-23
+**Status:** works in the emulator, waiting for the owner · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 The owner asked for the full app and experience to be built next. The choices below are the lead's, and stay *Proposed* until the owner confirms them.
 
@@ -16,14 +16,22 @@ On the emulator, with nothing pretended:
 4. They ask the assistant about it by typing. A change saves at once and can be undone.
 
 ## Acceptance criteria
-- [ ] First launch, Home, the gallery and You are the designed screens, filled with what is really saved and installed.
-- [ ] Every app in the gallery that can be tried is a real package made through the platform. The others are marked as ideas, and nothing suggests other people made or use them.
-- [ ] Making an app uses the design conversation: questions, directions, draft, changes, older versions, Build it.
-- [ ] Nothing is built before Build it is pressed, and nothing is installed without the platform's own install screen.
-- [ ] The platform app still has no internet permission, and mini-apps still can't reach the network.
-- [ ] The assistant works through the harness, with Undo on every change. Which model answered is visible in settings.
-- [ ] Where something isn't connected yet, the screen says so or leaves it out. It never shows a made-up result.
+- [x] First launch, Home, the gallery and You are the designed screens, filled with what is really saved and installed.
+- [x] Every app in the gallery that can be tried is a real package made through the platform. The others are marked as ideas, and nothing suggests other people made or use them.
+- [x] Making an app uses the design conversation: questions, directions, draft, changes, older versions, Build it.
+- [x] Nothing is built before Build it is pressed, and nothing is installed without the platform's own install screen.
+- [x] The platform app still has no internet permission, and mini-apps still can't reach the network.
+- [x] The assistant works through the harness, with Undo on every change. Which model answered is visible in settings.
+- [x] Where something isn't connected yet, the screen says so or leaves it out. It never shows a made-up result.
 - [ ] All tests, lint and both builds pass.
+
+Tried by hand in the emulator on 2026-12-24, with real Claude and the real small model: a sentence became an app that lists what was lent to whom. It was installed, used, repaired from the phone and updated with its data kept. The assistant on the phone then answered a question about it, changed an item and took that back.
+
+What isn't good enough yet:
+
+- **The assistant writes wrong values now and then.** Of three changes by hand, one saved "I" instead of the name that was said, and one added a date that nobody had said. Every change now shows what was written, with Undo below. That makes mistakes visible, not rarer.
+- **It is slow:** 16 to 53 seconds for one request in the emulator. No phone has been measured.
+- **Nobody gets the model files yet.** They are copied by hand, and without the smaller one, tools are found by words only.
 
 ## Who builds what
 
