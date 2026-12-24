@@ -46,10 +46,10 @@ export class AppChecker implements Checker {
     const described = describeApp(source.get('app.json')?.toString() ?? '', identity);
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
-    const early = earlier ? [] : newAppProblems(app);
-    if (early.length) return failed(as('rules', early));
+    // Both files are read before anything is refused, so that one check names the mistakes in both.
     const { scenarios, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
-    if (problems.length) return failed(as('rules', problems));
+    const early = [...(earlier ? [] : newAppProblems(app)), ...problems];
+    if (early.length) return failed(as('rules', early));
 
     if (earlier) {
       ran.push('compatibility');

@@ -11,7 +11,7 @@ import { manyFrom, sampleValue } from '../src/samples.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
-import { tempFolder, withFiles } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
@@ -140,7 +140,7 @@ test('make an app, change it, then go back without losing anything saved since',
     });
     assert.equal(report.outcome, 'ready', `${report.message} ${JSON.stringify(report.checks.at(-1))}`);
   };
-  await make('A book list', files(books));
+  await make('A book list', files(books), await template());
 
   // Version 2 adds a rating and one more status.
   const next = structuredClone(description);

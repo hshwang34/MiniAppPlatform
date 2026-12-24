@@ -9,6 +9,7 @@ const PLAN = {
   assumptions: ['This is a prepared example. No AI read your request.'],
   statements: ['You can add a book', 'Each book shows its day', 'The list is still there after a restart'],
 };
+const AGAIN = '// Made again, as asked.\n';
 const LAYOUTS = [
   { name: 'List first', description: 'Your books at the top, and a button to add one below.', order: 'column' },
   { name: 'Add first', description: 'A field to add a book at the top, and your books below.', order: 'column-reverse' },
@@ -37,6 +38,11 @@ async function act(hands: Hands, job: AgentJob) {
   if (job.resume) return; // Asked to repair the problem below, which goes away once the person picks a fix.
   const files = await prepared('books');
   if (said('problem') && !job.request.includes('The person chose')) files['src/App.tsx'] = String(files['src/App.tsx']).replace('<Page', '<Page data-broken={missing}');
+  // An app that is still what the build started from is refused, and this one is always the same. So a change to it
+  // gets one more line that does nothing.
+  const app = String(files['src/App.tsx']);
+  const now = await readFile(join(job.folder, 'src/App.tsx'), 'utf8').catch(() => '');
+  if (now.startsWith(app)) files['src/App.tsx'] = `${now}${AGAIN}`;
   await hands.write(files);
   await hands.call('check_app');
 }

@@ -8,7 +8,9 @@ import { fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep
 import { fileTools } from '../src/agent/files.ts';
 import { PiAgent } from '../src/agent/pi.ts';
 import { Ai } from '../src/ai/ai.ts';
+import { AppChecker } from '../src/check.ts';
 import type { Checked, Checker } from '../src/checks.ts';
+import { collect } from '../src/source.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
@@ -194,4 +196,17 @@ test('comments in a style file are left out when it is saved, so no check is spe
   const code = await writeFile!.run({ path: 'src/App.tsx', content: '/* kept */ export const a = 1;' });
   assert.equal(code.text, 'Saved.');
   assert.equal(await readFile(join(folder, 'src/App.tsx'), 'utf8'), '/* kept */ export const a = 1;');
+});
+
+test('mistakes in app.json and in scenario.json are named in one check, not one after the other', async () => {
+  // In those 13 builds, 11 failed checks were about one of these two files, and each named only the first.
+  const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
+  const app = JSON.parse(books.get('app.json')!.toString()) as { about?: string };
+  delete app.about;
+  const result = await new AppChecker({ identity: { id: 'dev.miniapp.made.books', versionCode: 1 } })
+    .check(withFiles(books, { 'app.json': JSON.stringify(app), 'scenario.json': '{ "scenarios": "none" }' }), new AbortController().signal);
+  const problems = result.problems.map((p) => p.message).join('\n');
+  assert.deepEqual(result.ran, ['rules']);
+  assert.match(problems, /needs "about"/);
+  assert.match(problems, /scenario\.json/);
 });

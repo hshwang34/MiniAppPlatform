@@ -476,7 +476,8 @@ test('a version that could not be signed is not what the next one is compared wi
     const files = await prepared('books');
     const app = JSON.parse(String(files['app.json']));
     if (job.request.includes('[shelf]')) app.dataTypes[0].schema.properties.shelf = { type: 'string', title: 'Shelf' };
-    await hands.write({ ...files, 'app.json': JSON.stringify(app) });
+    // Each request leaves a line of its own, because an app that is still what the build started from is refused.
+    await hands.write({ ...files, 'app.json': JSON.stringify(app), 'src/App.tsx': `${String(files['src/App.tsx'])}// ${JSON.stringify(job.request).length}\n` });
   } }));
   const s = await service(t, { agent, sign: async () => {
     if (broken) throw new Error('No signing key yet.');
