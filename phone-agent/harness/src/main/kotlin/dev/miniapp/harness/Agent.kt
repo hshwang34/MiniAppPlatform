@@ -18,11 +18,14 @@ data class AgentTool(
 
 data class Call(val tool: String, val values: JsonObject)
 
+/** The person was asked whether [tool] should be used on the item with this [id]. */
+data class Asked(val tool: String, val id: JsonElement)
+
 /** One entry of the conversation that the model gets. */
 sealed interface Turn {
     data class Person(val said: String) : Turn
-    /** [about] is the id of the one item that the assistant asked about, so that "yes" can mean it. */
-    data class Assistant(val said: String, val about: JsonElement? = null) : Turn
+    /** [about] is what the assistant asked about, if it was one item, so that "yes" can mean it. */
+    data class Assistant(val said: String, val about: Asked? = null) : Turn
     /** [result] is null when the conversation only kept what was done. */
     data class Used(val call: Call, val result: JsonObject?) : Turn
 }
@@ -110,7 +113,7 @@ sealed interface Checked {
     /** [reason] is for the model: one short sentence about what is wrong, without the wrong call. */
     data class Wrong(val reason: String) : Checked
     /** Only the person can decide. Nothing runs, and they get this [question] at once, without the model. */
-    data class Ask(val question: String, val about: JsonElement? = null) : Checked
+    data class Ask(val question: String, val about: Asked? = null) : Checked
 }
 
 /** Looks at one proposed call before it runs. Plain code, never a model. */
@@ -141,8 +144,8 @@ data class Outcome(
     val requestId: String = "",
     /** Tools for the items that were shown, for the next sentence of the person. */
     val next: List<AgentTool> = emptyList(),
-    /** The id of the one item that the person was asked about. */
-    val about: JsonElement? = null,
+    /** The one item that the person was asked about. */
+    val about: Asked? = null,
 )
 
 /**
@@ -194,7 +197,7 @@ class Agent(
         var stuck = false
         fun corrections() = refusals.size - if (stuck) 1 else 0
         // Whatever goes wrong later, the person hears about what was saved.
-        fun outcome(ending: Ending, text: String, about: JsonElement? = null, after: String? = null) = Outcome(
+        fun outcome(ending: Ending, text: String, about: Asked? = null, after: String? = null) = Outcome(
             if (saved.isEmpty()) ending else Ending.CHANGED,
             if (saved.isEmpty()) text else (saved + listOfNotNull(after ?: REST.takeIf { ending == Ending.GAVE_UP })).joinToString(" "),
             ran, repairs, refusals, rounds, requestId, next.distinctBy { it.name }, about,

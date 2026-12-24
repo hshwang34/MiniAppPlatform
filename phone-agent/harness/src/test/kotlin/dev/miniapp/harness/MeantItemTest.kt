@@ -3,6 +3,7 @@ package dev.miniapp.harness
 import java.time.LocalDate
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -95,7 +96,10 @@ class MeantItemTest {
         for (said in listOf("Delete the forest walk", "Delete a forest walk", "Please delete one forest walk")) for (id in listOf("a", "b"))
             assertTrue("$said $id", delete(said, id, two) is Checked.Ask)
         assertTrue(delete("Delete the 2 km forest walk", "b", two) is Checked.Fine)
-        assertTrue(delete("Delete the longest forest walk", "b", two) is Checked.Fine)
+        for (said in listOf("Delete the longest forest walk", "Delete the longer forest walk", "Delete the forest walk, the last one", "Delete the other one"))
+            assertTrue(said, delete(said, "b", two) is Checked.Fine)
+        for (said in listOf("I no longer need the forest walk, delete it", "First delete the forest walk", "Delete the forest walk, at least", "Delete the forest walk from last week"))
+            assertTrue(said, delete(said, "b", two) is Checked.Ask)
         val old = walks("""{"_id": "a", "name": "Old town", "km": 1}, {"_id": "b", "name": "Old town", "km": 2}""")
         assertTrue(delete("Delete the old town walk", "a", old) is Checked.Ask)
     }
@@ -123,10 +127,12 @@ class MeantItemTest {
     @Test fun `yes means the item that was asked about, and only that one`() {
         val one = walks("""{"_id": "a", "place": "Porto"}""")
         val asked = delete("Delete the Oslo walk", "a", one) as Checked.Ask
-        fun then(said: String, id: String = "a") = MeantItem.check(Call("walks/delete-walk", json("{\"_id\": \"$id\"}")),
+        fun then(said: String, id: String = "a", tool: String = "delete") = MeantItem.check(Call("walks/$tool-walk", json("{\"_id\": \"$id\"}")),
             Situation(said, listOf(Turn.Person("Delete the Oslo walk"), one, Turn.Assistant(asked.question, asked.about), Turn.Person(said)), emptyList(), emptyList()))
         assertTrue(then("Yes, that one") is Checked.Fine)
-        assertTrue(then("No, the Oslo walk") is Checked.Ask)
+        assertTrue(then("Yes, delete the Porto walk") is Checked.Fine)
+        for (said in listOf("No, the Oslo walk", "Yes, the Oslo walk", "OK, and the walk of 9 km too")) assertTrue(said, then(said) is Checked.Ask)
+        assertFalse(asked.about == Asked("walks/change-walk", asked.about!!.id))
         assertTrue(then("Yes", id = "z") is Checked.Wrong)
     }
 

@@ -17,12 +17,17 @@ import kotlinx.serialization.json.doubleOrNull
  * count, because "it was Arun, not Priya" isn't about the item that already says Arun.
  */
 internal object MeantItem : Check {
-    /** With such a word the person says which one, in a way that this check doesn't understand. */
-    private val picks = Regex(
-        """\b(last|latest|first|next|previous|before|other|big|small|old|new|most|least|best|worst|""" +
-            """(?:bigg|larg|small|tall|old|new|earli|long|short|high|low|cheap|fast|slow|near|clos|heavi|light|young|strong|weak|bright|dark)(?:est|er))\b""",
-        RegexOption.IGNORE_CASE,
-    )
+    /**
+     * With such a word the person says which one, in a way that this check doesn't understand. It has to point at an item:
+     * "the longer walk" does, "I no longer need the walk" and "the walk from last week" don't.
+     */
+    private val picks: Regex = run {
+        val sizes = "bigg|larg|small|tall|old|new|earli|long|short|high|low|cheap|fast|slow|near|clos|heavi|light|young|strong|weak|bright|dark"
+        val time = """(?! (?:night|week|month|year|weekend|spring|summer|autumn|fall|winter|time|\p{L}+day)\b)"""
+        val most = "(?:$sizes)est|(?:last|latest)$time"
+        val pointing = "$most|(?:first|next|previous|other|big|small|old|new|most|least|best|worst|(?:$sizes)er)$time"
+        Regex("""\b(?:the|my|our|his|her|their|this|that) ($pointing)\b|\b($pointing) ones?\b|\b($most)\b|\bone (before)\b""", RegexOption.IGNORE_CASE)
+    }
 
     /** Words that say what to do and not to which item. */
     private val commands = setOf(
@@ -39,17 +44,17 @@ internal object MeantItem : Check {
 
     override fun check(call: Call, situation: Situation): Checked {
         val id = call.values["_id"] ?: return Checked.Fine(call)
-        if (situation.agreedTo(id)) return Checked.Fine(call)
         // Only the platform's own lists say what else could be meant. An app's own tool can hide an item anywhere.
         val looked = situation.talk.filterIsInstance<Turn.Used>().lastOrNull { used -> used.result?.items().orEmpty().any { it["_id"] == id } }
             ?: return Checked.Wrong("That item hasn't been looked up. Use a find tool first.")
         val shown = looked.result?.items().orEmpty()
         val item = shown.first { it["_id"] == id }
+        if (situation.agreedTo(call, item)) return Checked.Fine(call)
         val doubtful = (looked.result?.get("note") as? JsonPrimitive)?.content?.startsWith(GatewayTools.MAYBE_NOT) == true
         if (doubtful && !situation.named(item, call)) return Checked.Wrong("That isn't what the person named. If it isn't saved, say so.")
         // The parcel wasn't found, but the neighbour it was for was. Deleting the neighbour is hardly what was meant.
         val otherKind = call.tool.isDelete() && looked.call.tool.kind() != call.tool.kind() && looked.call.tool.substringAfter('/').startsWith("find-")
-        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", id)
+        if (otherKind) return Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", call.asked())
 
         val written = call.values.filterKeys { !it.startsWith("_") }
         val about = situation.about(call)
@@ -64,7 +69,7 @@ internal object MeantItem : Check {
         if (shown.size < 2) {
             // It is the only one, but "the Oslo walk" isn't the one in Porto.
             val somethingElse = call.tool.isDelete() && fits == null && !known && !picked && situation.saysWhich(about)
-            return if (somethingElse) Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", id) else Checked.Fine(call)
+            return if (somethingElse) Checked.Ask("I couldn't find exactly that. Do you mean ${item.inShort()}?", call.asked()) else Checked.Fine(call)
         }
         if (fits == null) {
             // Nothing that was said is in any of them. Then a small model takes the first one. It is fine if they talked
@@ -81,17 +86,21 @@ internal object MeantItem : Check {
         return if (equal.size == 1 || picked) Checked.Fine(call) else Checked.Ask("Which one do you mean: ${equal.take(4).describe()}?")
     }
 
-    /** The person says yes to the question whether this item is meant. */
-    private fun Situation.agreedTo(id: JsonElement): Boolean {
+    private fun Call.asked() = Asked(tool, values.getValue("_id"))
+
+    /** The person says yes to the question whether this item is meant, and names nothing else beside it. */
+    private fun Situation.agreedTo(call: Call, item: JsonObject): Boolean {
         val asked = talk.take(talk.indexOfLast { it is Turn.Person }.coerceAtLeast(0)).lastOrNull() as? Turn.Assistant
-        return asked?.about == id && yes.containsMatchIn(said) && !no.containsMatchIn(said) && said.length <= 60
+        if (asked?.about != call.asked() || !yes.containsMatchIn(said) || no.containsMatchIn(said)) return false
+        val held = item.filterKeys { !it.startsWith("_") }.values.flatMap { it.leaves() }.flatMap { it.content.words() } + about(call)
+        return (said.replace(yes, " ").words() - commands).all { word -> held.any { it.isLike(word) } }
     }
 
     /** "The oldest" picks one. "The old town walk" doesn't when the words "old town" are in the items themselves. */
     private fun Situation.picksOne(items: List<JsonObject>): Boolean {
         val held = items.flatMap { item -> item.filterKeys { !it.startsWith("_") }.values }.flatMap { it.leaves() }
             .flatMap { value -> WORD.findAll(value.content.lowercase()).map { it.value } }.toSet()
-        return picks.findAll(said).any { it.value.lowercase() !in held }
+        return picks.findAll(said).any { match -> match.groupValues.drop(1).first { it.isNotEmpty() }.lowercase() !in held }
     }
 
     /** Whether the sentence has any word, number or day that tells one item from another. */
