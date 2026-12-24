@@ -98,16 +98,18 @@ internal fun shown(drafts: List<Draft>, version: String?, screen: String?, part:
     return Shown(draft, at + 1, at == drafts.lastIndex, open, open?.parts?.find { it.id == part })
 }
 
-/** For the shared views. A part has no name of its own, so a screen reader hears which one it is and where it leads. */
+/** For the shared views. A screen reader hears what a part is called, or else which one it is, and where it leads. */
 private fun DraftScreen.drawn(draft: Draft) = plainLine(title).let { title ->
     DrawnScreen(
         title, picture.width, picture.height,
         parts.mapIndexed { i, part ->
             val leads = draft.screens.find { it.id == part.leadsTo }?.let { ". It leads to ${plainLine(it.title)}" }.orEmpty()
-            DrawnPart(part.id, part.x, part.y, part.width, part.height, "Part ${i + 1} of ${parts.size} on $title$leads")
+            DrawnPart(part.id, part.x, part.y, part.width, part.height, (part.words?.let { "$it, on $title" } ?: "Part ${i + 1} of ${parts.size} on $title") + leads)
         },
     )
 }
+
+private val DraftPart.words get() = name?.let { plainLine(it, 60) }?.takeIf(String::isNotBlank)
 
 private fun DraftScreen.inWords() = "${plainLine(title)}, drawn: ${plainLine(picture.description, 300)}"
 
@@ -180,7 +182,7 @@ internal fun AboutWords(shown: Shown, look: Look) = Row(
     }
     Box(Modifier.size(12.dp).border(2.dp, LocalPlatformColors.current.draftLine, CircleShape))
     val version = if (shown.isNewest) "" else ", version ${shown.number}"
-    Text("A part of ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+    Text("${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
     shown.draft.screens.find { it.id == part.leadsTo }?.let { next ->
         SmallButton("Follow", {
             look.screen = next.id

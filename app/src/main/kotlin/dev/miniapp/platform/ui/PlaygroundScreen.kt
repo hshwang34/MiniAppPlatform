@@ -43,10 +43,10 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
     init {
         gateway.version.onEach {
             attempt {
-                val here = gateway.apps().map { it.packageId }
+                val here = gateway.apps().associate { it.packageId to it.versionCode }
                 ready.value = readyApps.all().map {
                     val app = it.pkg.manifest
-                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here)
+                    ReadyApp(app.id, visibleText(app.name), it.words?.let(::visibleText), app.id in here, here[app.id]?.let { mine -> mine < app.versionCode } == true)
                 }
             }
         }.launchIn(viewModelScope)
@@ -80,6 +80,8 @@ class TryViewModel @Inject constructor(
     private val trials: Trials,
 ) : PageViewModel() {
     val name = MutableStateFlow("")
+    /** True if this version is newer than the one on the homepage. */
+    val isNewer = MutableStateFlow(false)
     /** The same app on the homepage, if it is there. */
     val installed = MutableStateFlow<InstalledApp?>(null)
 
@@ -87,6 +89,7 @@ class TryViewModel @Inject constructor(
         val ready = readyApps.find(id) ?: throw Refusal(RefusalCode.APP_NOT_FOUND, "This app isn't here any more.")
         name.value = visibleText(ready.pkg.manifest.name)
         installed.value = gateway.apps().find { it.packageId == id }
+        isNewer.value = installed.value?.let { it.versionCode < ready.pkg.manifest.versionCode } == true
         val trial = trials.start(ready.pkg)
         // A web address of its own, so nothing is shared with the installed app or with an earlier try.
         return Prepared(trial.session, trial.folder, profile = "trial", host = "trial-" + UUID.randomUUID(), trial.close)
@@ -97,9 +100,10 @@ class TryViewModel @Inject constructor(
 fun TryAppScreen(packageId: String, navigation: NavController, add: AddViewModel, model: TryViewModel = hiltViewModel()) {
     val name by model.name.collectAsStateWithLifecycle()
     val installed by model.installed.collectAsStateWithLifecycle()
+    val isNewer by model.isNewer.collectAsStateWithLifecycle()
     val problem by add.problem.collectAsStateWithLifecycle()
     TryScreen(
-        name, onHome = installed != null, onBack = navigation::back, onAdd = { add.fromPlayground(packageId) },
+        name, onHome = installed != null, isNewer, onBack = navigation::back, onAdd = { add.fromPlayground(packageId) },
         onOpen = { installed?.let { navigation.open(AppRoute(it.appId)) } }, ready = name.isNotEmpty(), problem, add::dismissProblem,
     ) { Page(model, packageId) }
 }

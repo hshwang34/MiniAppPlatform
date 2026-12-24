@@ -78,7 +78,7 @@ class ContractTest {
         assertEquals(drafts.map { it.screens.map { s -> s.parts.toSet() } }, drafts.map { it.safe().screens.map { s -> s.parts.toSet() } })
         val sill = drafts.first().screens.first()
         assertEquals("plant", sill.parts.first { it.id == "fern" }.leadsTo)
-        assertEquals(BuilderEvent.DraftPart("water-all", 32, 1690, 760, 112), sill.parts.first { it.id == "water-all" })
+        assertEquals(BuilderEvent.DraftPart("water-all", 32, 1690, 760, 112, name = "Water all"), sill.parts.first { it.id == "water-all" })
 
         val proposal = read.filterIsInstance<BuilderEvent.Proposal>().single()
         assertEquals(listOf(BuilderEvent.Proposal.BUILD, BuilderEvent.Proposal.NOT_YET), proposal.choices.map { it.id })

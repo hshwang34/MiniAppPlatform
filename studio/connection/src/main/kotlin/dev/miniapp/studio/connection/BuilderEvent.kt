@@ -101,6 +101,8 @@ sealed interface BuilderEvent {
     @Serializable
     data class DraftPart(
         val id: String, val x: Int, val y: Int, val width: Int, val height: Int, val leadsTo: String? = null,
+        /** For example what is written on a button. Null for a part without words, and from an older builder. */
+        val name: String? = null,
     )
 
     /** What the designer knows about the app so far. Each one replaces the one before. */

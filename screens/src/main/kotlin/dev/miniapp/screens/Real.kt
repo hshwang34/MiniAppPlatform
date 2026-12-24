@@ -38,7 +38,11 @@ import dev.miniapp.design.Support
  *
  * @param words the sentence it was made from, if it is known.
  */
-data class ReadyApp(val id: String, val name: String, val words: String?, val onHome: Boolean)
+data class ReadyApp(
+    val id: String, val name: String, val words: String?, val onHome: Boolean,
+    /** True if the one on the homepage is older. */
+    val isNewer: Boolean = false,
+)
 
 /** Something that nobody has made. It is always a blue drawing, so nobody takes it for an app. */
 data class Idea(val id: String, val name: String, val words: String)
@@ -63,7 +67,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
             // Room for a sentence, also when the text is large.
             val tall = 148.dp * LocalDensity.current.fontScale.coerceIn(1f, 2f)
             for (app in state.ready) {
-                PictureCard(app.name, if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = tall) { art(app.id) }
+                PictureCard(app.name, if (app.isNewer) "A new version of yours" else if (app.onHome) "On your homepage" else "Ready to try", { actions.open(app.id) }, height = tall) { art(app.id) }
             }
         }
         if (state.ideas.isNotEmpty()) {
@@ -87,14 +91,18 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, art: @Composable (i
     }
 }
 
-/** The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app. */
+/**
+ * The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app.
+ *
+ * @param isNewer true if the one on the homepage is older. Adding it is an update then, and asks as well.
+ */
 @Composable
-fun TryScreen(name: String, onHome: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, app: @Composable () -> Unit) = Frame(
+fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Unit, onAdd: () -> Unit, onOpen: () -> Unit, ready: Boolean, problem: String?, onDismiss: () -> Unit, app: @Composable () -> Unit) = Frame(
     name, onBack,
     bottom = {
         ProblemCard(problem, onDismiss)
-        Support(if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept.", Modifier.padding(bottom = Space.S.dp))
-        if (onHome) MainButton("Open yours", onOpen) else MainButton("Add to my homepage", onAdd, enabled = ready)
+        Support(if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept.", Modifier.padding(bottom = Space.S.dp))
+        if (isNewer) MainButton("Update yours", onAdd, enabled = ready) else if (onHome) MainButton("Open yours", onOpen) else MainButton("Add to my homepage", onAdd, enabled = ready)
     },
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
 
