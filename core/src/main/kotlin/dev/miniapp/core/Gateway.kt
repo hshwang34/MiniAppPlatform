@@ -157,14 +157,22 @@ class Gateway(
             val board = arrange(tx.tiles(), tx.apps())
             tx.putApp(app)
             tx.setTiles(arrange(board, tx.apps()))
-            if (current != null && !Manifest.parse(current.manifestText).asksForSameAs(manifest)) {
-                tx.setAccess(app.appId, AssistantAccess())
-            }
+            if (current != null && !current.agreedTo(manifest)) tx.setAccess(app.appId, AssistantAccess())
             app
         }
         files.deleteOtherRevisions(installed.appId, installed.revision)
         changed()
         return installed
+    }
+
+    /**
+     * True when [update] asks for nothing new. An old description that can't be read any more, because the rules became
+     * stricter, counts as different. Otherwise the app could never be repaired by an update.
+     */
+    private fun InstalledApp.agreedTo(update: Manifest) = try {
+        Manifest.parse(manifestText).asksForSameAs(update)
+    } catch (_: Refusal) {
+        false
     }
 
     private suspend fun ReadTransaction.requireDistinctName(manifest: Manifest) {

@@ -68,6 +68,38 @@ class GatewayTest {
         assertEquals(AssistantAccess(), gateway.assistantAccess(app.appId))
     }
 
+    @Test
+    fun `an update repairs an app whose old description can't be read any more`() = runTest {
+        val app = install()
+        allow(app, read = true, change = true)
+        touchCreate(app, "kept")
+        makeUnreadable(app)
+        val updated = install(versionCode = 2)
+        assertEquals(app.appId, updated.appId)
+        assertEquals(listOf("kept"), texts(updated))
+        // Nobody can tell what was agreed to, so it has to be asked again.
+        assertEquals(AssistantAccess(), gateway.assistantAccess(app.appId))
+    }
+
+    @Test
+    fun `an unreadable old description makes no other check weaker`() = runTest {
+        val app = install(versionCode = 2)
+        allow(app, read = true, change = true)
+        touchCreate(app, "kept")
+        makeUnreadable(app)
+        val before = gateway.app(app.appId)
+        assertRefused(RefusalCode.PACKAGE_OTHER_SIGNER) { install(versionCode = 3, signer = TestSigner()) }
+        assertRefused(RefusalCode.PACKAGE_OLDER_VERSION) { install(versionCode = 1) }
+        assertRefused(RefusalCode.PACKAGE_SAME_VERSION) { install(versionCode = 2) }
+        assertEquals(before, gateway.app(app.appId))
+        assertEquals(AssistantAccess(read = true, change = true), gateway.assistantAccess(app.appId))
+        assertEquals(setOf(app.appId to app.revision), files.written.keys)
+        assertEquals(listOf("kept"), texts(install(versionCode = 3)))
+    }
+
+    /** As if the rules for descriptions had become stricter since it was installed. */
+    private suspend fun makeUnreadable(app: InstalledApp) = store.transaction { it.putApp(app.copy(manifestText = "{}")) }
+
     // Assistant access
 
     @Test
