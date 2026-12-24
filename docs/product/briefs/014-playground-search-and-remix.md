@@ -202,6 +202,62 @@ The model on the phone has no part in this. It stays with the assistant.
 
 Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps that the phone has in its Playground already. The others need part 4.
 
+## Plan for part 2: the check in the chat
+
+Planned on 2026-12-24, not built. It starts when part 1 is in `develop` and the current work on the designer has landed. It is written against that work (branch `designer-harness`).
+
+**When it searches.** Once for each new app: when the designer knows what the app does and keeps, and before it draws anything. A clear first message is searched at once, and an unclear one after the designer's question. It never searches for a change to a finished app.
+
+**What the person sees.** One message with one or two apps, and never more:
+
+> **There is already an app like this.**
+> **Year wall** · one square for each day, from awful to great
+> *Same:* you rate each day. *Different:* it shows a year, not a dashboard.
+> **Use it** · **Remix it** · **Start fresh**
+
+| Choice | What happens |
+|---|---|
+| **Use it** | Opens that app's page in the Playground, or the app itself if the phone has it. The conversation stays, so they can come back and go on |
+| **Remix it** | Starts from a copy of that app. Shown only once part 3 works, and only if its creator allows it |
+| **Start fresh** | The designer goes on to its ideas with everything said so far. Nothing has to be typed again |
+| Writing something instead | Counts as an answer too. The designer goes on with what they wrote |
+
+A button that can't work isn't shown. Until part 4 the phone has only its own Playground, so an app that isn't there has no "Use it". If an app would have neither "Use it" nor "Remix it", it isn't offered.
+
+**When nothing fits.** The designer goes straight to its ideas and doesn't mention the search.
+
+**When the search isn't available.**
+- No Playground set up on the computer: the designer doesn't get the tools, and everything is as today.
+- An error, or no answer within 3 seconds *(Proposed)*: it counts as done and isn't tried again. The person isn't told, because nothing they asked for failed. The log says so.
+- A wish that breaks the form is sent back once. After a second bad one the designer goes on without the search.
+
+**Why a wrong suggestion can't block a new idea**
+- It is offered once in a project. After any answer, `offer_existing` is refused for good.
+- "Start fresh" is always there and costs one tap.
+- The designer has to name a real difference. It offers an app only if that app would do what the person asked for, and when in doubt it offers nothing.
+- The search only gives candidates. Side quest came up for a wish about clothes, and dropping it is the designer's job.
+
+**How it is built**
+
+| Where | What |
+|---|---|
+| `mockup/chat.ts` | Two tools. `find_similar` takes the wish in the form (`wishShape` and `RULES` in `card.ts`). `offer_existing` takes one or two of the found IDs, each with `same` and `different`, and ends the round. `offer_directions` and `show_mockups` are refused until the search has run or failed. What was found and answered is saved with the conversation |
+| `service/contract.ts`, `service/studio.ts` | One new event, `similar`, and its answer. Name and description come from the database, and only `same` and `different` from the designer |
+| Studio on the phone | The card above. The phone decides whether "Use it" can work, because only it knows its apps |
+| `playground/` | The builder's service opens the search at its start, so that loading the model isn't part of the 3 seconds |
+
+**Two things to solve**
+- A round may make 5 requests to the AI, and the search uses one. Either it doesn't count, or the limit goes to 6. **Recommendation:** 6, so that one number still limits the cost.
+- The local database is meant for one process at a time. While the service has it open, `submit` must go through the service or refuse. **Recommendation:** refuse with a clear sentence, because the server ends the problem.
+
+**The card comes from the build.** The app builder is learning to write the card with each build: the tagline, the three lines, the search words and a general wish. Then:
+- `submit` reads the card from the finished build and checks it with `cardProblems`. The `card` command and its AI call go away.
+- `card.ts` stays the one place for the form, for the builder and the designer. Only the three lines are embedded. Tagline and general wish are for people to read.
+- An app without a card, or with one of an older form, can't be submitted until it is built again.
+- A change to an app writes a new card, so the search never describes an old version.
+
+**Tests.** With a scripted AI and no cost: the refusal before the search, one offer only, made-up IDs, each way the search can fail, "Start fresh", a written answer, a finished app, reopening a conversation, and hostile text in a card. Judging needs real AI and new requests, because the search limit was chosen on the present 60. That run costs money and is asked for first. The goals are under "Test before trusting it".
+
 ## Acceptance criteria
 - [ ] The mood dashboard request offers Year wall, and says one true difference.
 - [ ] Every card keeps to the form, and one that doesn't is refused.
@@ -218,7 +274,7 @@ Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps th
 - **PGlite 0.6.4 with pgvector 0.2.0** (Apache 2.0), only for tests and measuring. It is Postgres inside Node, so the migration in `supabase/migrations/` is tested as it will run, without Docker.
 - **Our own word ranking,** a few lines of SQL. Postgres' `ts_rank` doesn't count rare words for more, and the usual BM25 extensions would have to be offered by the host.
 - **No fixed vector size** in the table, so another model needs no new table.
-- **`npm run make -- <name> card`** writes the card of a finished app. It leaves out the person's own messages. It wasn't tried with real AI yet.
+- **`npm run make -- <name> card`** writes the card of a finished app. It leaves out the person's own messages. It wasn't tried with real AI yet, and goes away once the app builder writes the card (see the plan for part 2).
 - **`npm run make -- <name> submit`** puts a finished app in this computer's Playground, and `npm run playground` lists and searches it. The cards of our four apps were written by an AI from the approved facts only.
 - **Transformers.js 4.3.2** (Apache 2.0) runs gte-small (MIT, 133 MB, not in the repository, checked by its hash). It is only for this computer and brings 440 MB of packages. On Supabase the model is built in.
 - **Left for the server:** the function that embeds and searches, and the upload of packages, pictures and source.
@@ -240,7 +296,7 @@ Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps th
    → *Answer (2026-12-24):* B first, and A if it falls short (D-065).
 
 5. **Does the card get a tagline?** The branch `demo-app` shows a name and a tagline of two or three words in the Playground, such as "life tracking", and not the sentence an app was made from. Options: A (add a tagline to the card, for people to read and never embedded), B (keep only the author's sentence). **Recommendation:** A, so that both places show the same.
-   → *Answer:*
+   → *Answer (2026-12-24):* A, and the app builder writes it with the rest of the card. Decided by the coordinating session, to which the owner delegated product decisions.
 
 ## Risks
 - **Wrong suggestions annoy more than a missed one.** So at most two are shown, once, and lookalikes are a third of the test.
