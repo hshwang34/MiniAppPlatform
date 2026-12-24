@@ -122,9 +122,8 @@ internal object MeantItem : Check {
     /** At least half of its title was said, or two other things about it. */
     private fun Situation.named(item: JsonObject, call: Call): Boolean {
         // A delete tool takes only the id, so the title comes from the other tools for this kind of item.
-        val kind = call.tool.substringAfter('-')
         val app = call.tool.substringBefore('/')
-        val field = tools.filter { it.name.substringBefore('/') == app && it.name.substringAfter('-') == kind }
+        val field = tools.filter { it.name.substringBefore('/') == app && it.name.kind() == call.tool.kind() }
             .firstNotNullOfOrNull { it.inputs.titleField() }?.removeSuffix("-contains")
         val title = (item[field] as? JsonPrimitive)?.content?.words().orEmpty()
         val words = said.words()
@@ -162,7 +161,8 @@ internal object MeantItem : Check {
     /** Where something goes, in "moved to the bedroom". */
     internal fun Situation.targets(): Set<String> = target.findAll(said).map { it.groupValues[1].lowercase() }.toSet()
 
-    private fun String.kind() = substringAfter('-', "")
+    /** The name of an app can have a hyphen too. */
+    private fun String.kind() = substringAfter('/').substringAfter('-', "")
     private fun String.isDelete() = substringAfter('/').startsWith("delete-")
 
     /** Only what tells them apart: "Lena, Porto or Lena, Oslo". */
@@ -246,7 +246,7 @@ private fun List<JsonPrimitive>.quoted() = joinToString(", ", "\u201C", "\u201D"
 internal fun String.unquoted() = replace(Regex("\u201C[^\u201D]*\u201D"), " ")
 
 /** The same word, also with an s at the end, or one letter apart in a long one, because speech and typing go wrong. */
-private fun String.isLike(other: String): Boolean {
+internal fun String.isLike(other: String): Boolean {
     if (this == other) return true
     if (minOf(length, other.length) > 2 && !first().isDigit() && removeSuffix("s") == other.removeSuffix("s")) return true
     if (minOf(length, other.length) < 5 || kotlin.math.abs(length - other.length) > 1) return false

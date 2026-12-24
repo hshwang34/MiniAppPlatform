@@ -79,6 +79,10 @@ class MeantItemTest {
             Situation(said, listOf(Turn.Person(said), close), emptyList(), emptyList()))
         assertEquals("I couldn't find exactly that. Do you mean “Ann Lee, 9”?", (delete("neighbour") as Checked.Ask).question)
         assertTrue(delete("parcel") is Checked.Fine)
+        // The name of an app can have a hyphen too.
+        val sock = Turn.Used(Call("sock-census/find-lost_thing", json("{}")), json("""{"items": [{"_id": "u", "what": "striped umbrella"}]}"""))
+        assertTrue(MeantItem.check(Call("sock-census/delete-lost_thing", json("""{"_id": "u"}""")),
+            Situation("Delete my umbrella", listOf(Turn.Person("Delete my umbrella"), sock), emptyList(), emptyList())) is Checked.Fine)
     }
 
     @Test fun `it says nothing when the person picks one in another way`() {

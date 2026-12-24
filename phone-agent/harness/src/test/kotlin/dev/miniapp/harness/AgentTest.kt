@@ -210,6 +210,41 @@ class AgentTest {
         assertEquals("Saved. Something else you asked for didn't work.", outcome.text)
     }
 
+    private val trip = AgentTool("trips/add-trip", "Trips", "", json("""{"properties": {"place": {"type": "string"}, "by_night": {"type": "boolean"},
+        "with": {"type": "array", "items": {"type": "string"}}}, "required": ["place"]}"""), true)
+
+    private suspend fun trip(said: String, vararg values: String) = requests.clear().let {
+        ran.clear()
+        Agent(model = { requests += it; ModelReply("", listOf(Call(trip.name, json(values[requests.size - 1])))) }, finder = { _, _ -> listOf(trip) },
+            runner = { _, call, _ -> ran += call; Ran.Done(json("{}")) }, dates = DateFinder({ LocalDate.of(2025, 3, 12) }), thinkBeforeChange = false,
+        ).answer(said)
+        ran.single().values
+    }
+
+    @Test fun `what the person said and the model forgot is filled in`() = runTest {
+        assertEquals(json("""{"place": "Kelp Bay", "with": ["Amir"]}"""),
+            trip("Amir and I went to Kelp Bay last Sunday", """{"place": "Kelp Bay"}""", """{"place": "the bay", "with": ["Amir"]}"""))
+        assertTrue("Amir" in requests[1].correction!!)
+        assertEquals(json("""{"place": "Old Mill", "by_night": true}"""),
+            trip("Went to the Old Mill at night", """{"place": "Old Mill"}""", """{"place": "Old Mill", "by_night": true}"""))
+    }
+
+    @Test fun `nothing is made up when it looks again, and it doesn't look again for nothing`() = runTest {
+        val alone = json("""{"place": "Kelp Bay"}""")
+        assertEquals(alone, trip("Went to Kelp Bay with Amir", """{"place": "Kelp Bay"}""", """{"place": "Kelp Bay", "with": ["Bea"]}"""))
+        assertEquals(alone, trip("Went to Kelp Bay on Sunday, add it to Trips", """{"place": "Kelp Bay"}"""))
+        assertEquals(1, requests.size)
+    }
+
+    @Test fun `a change of a shown item under another name still reaches it, and a delete doesn't`() = runTest {
+        val shown = Turn.Used(Call("walks/find-hike", json("{}")), json("""{"items": [{"_id": "w1", "km": 5}]}"""))
+        fun known(tool: String) = Checks.knownTool.check(Call(tool, json("""{"_id": "w1", "km": 6}""")),
+            Situation("It was 6", listOf(Turn.Person("It was 6"), shown), listOf(addWalk, findWalk, changeWalk), emptyList()))
+        assertEquals("walks/change-walk", (known("walks/change-hike") as Checked.Fine).call.tool)
+        assertTrue(known("walks/delete-hike") is Checked.Wrong)
+        assertTrue(known("runs/change-hike") is Checked.Wrong)
+    }
+
     @Test fun `it stops at the limit of rounds`() = runTest {
         val searches = (1..6).map { ModelReply("", listOf(Call("walks/find-walk", json("""{"km": $it}""")))) }
         val outcome = agent(*searches.toTypedArray()).answer("Walks of 1, 2, 3, 4, 5 or 6 km?")

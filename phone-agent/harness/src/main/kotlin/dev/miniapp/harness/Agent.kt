@@ -195,6 +195,7 @@ class Agent(
         val finished = mutableSetOf<String>()
         // It asked for a search that is finished. LFM3 does that because it copies the call it sees in the conversation.
         var stuck = false
+        var hinted = false
         fun corrections() = refusals.size - if (stuck) 1 else 0
         // Whatever goes wrong later, the person hears about what was saved.
         fun outcome(ending: Ending, text: String, about: Asked? = null, after: String? = null) = Outcome(
@@ -308,7 +309,7 @@ class Agent(
                 continue
             }
             val fine = checked.filterIsInstance<Checked.Fine>()
-            val calls = fine.map { it.call }.distinct()
+            var calls = fine.map { it.call }.distinct()
             // The rest of a sentence never adds with the same tool again. One item missing is better than one twice.
             if (beforeRest == ran.size && calls.any { call -> situation.tool(call).changes && ran.any { it.call.tool == call.tool } })
                 return end(Ending.CHANGED)
@@ -319,6 +320,18 @@ class Agent(
                 continue
             }
             repairs += fine.flatMap { it.repairs }
+            val hint = calls.singleOrNull()?.takeIf { !hinted }?.let { LeftOut.hint(it, situation) }
+            if (hint != null) {
+                hinted = true
+                val first = calls.single()
+                val second = model.reply(ModelRequest(talk.toList(), open, facts, hint, think && !stuck, stuck)).calls.singleOrNull()
+                    ?.takeIf { it.tool == first.tool }?.let { LeftOut.filledIn(first, it, situation) }
+                val better = second?.takeIf { it != first }?.let { check(it, situation) } as? Checked.Fine
+                if (better != null) {
+                    calls = listOf(better.call)
+                    repairs += "${(better.call.values.keys - first.values.keys).joinToString()}: filled in after a second look"
+                }
+            }
             val refused = mutableListOf<String>()
             for (call in calls) when (val result = runner.run(requestId, call, situation)) {
                 is Ran.Refused -> refused += result.reason
