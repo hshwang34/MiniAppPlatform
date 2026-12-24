@@ -1,8 +1,17 @@
 # 012: A harness for the small model on the phone
 
-**Status: started.** The loop, the retry, and the date and value checks are written and tested in
-[`phone-agent/harness`](../../../phone-agent/harness/README.md). No model is connected yet, so nothing is known about the
-gain. The search has its own work and is not part of this brief.
+**Status: running with LFM3 on a laptop, not reliable enough yet.** The harness finds, checks, saves and undoes through the real
+gateway code, and remembers the conversation. Its results and rules are in
+[`phone-agent/harness`](../../../phone-agent/harness/README.md). It isn't in the Android app and hasn't run on a phone.
+
+What was decided or learned on 2026-12-23, after this brief was written:
+
+- **Accuracy, memory and reliable execution come first,** speed later. Easy requests that fail come before hard ones.
+- **It remembers one conversation and nothing beyond it.** The owner said "not yet" to lasting facts about people.
+- **The main score names the app in the request.** The wording without a name stays as a harder score.
+- **Whole tasks are graded by what is saved at the end,** because a right first call says little.
+- **The search finds tools by keywords and by meaning (LFM2.5),** and the model sees eight tools.
+- **Fixes for 27 studied tasks didn't help 27 unread ones** (17 right before and after). So we now study 60 more, and keep 60 others closed.
 
 ## Why
 

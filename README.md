@@ -31,7 +31,7 @@ An open-source Android platform for small, personal apps: a mood calendar, a sou
 
 **Your homepage is alive.** The Board shows your apps as tiles you can arrange. Each app draws its own tile, which updates when its data does.
 
-**Your apps are yours.** They run on your phone, work offline and keep their data there. An app can't reach the internet or another app's data. You choose which apps the assistant may read or change. When you ask it something, what it reads from those apps goes to the AI service that answers.
+**Your apps are yours.** They run on your phone, work offline and keep their data there. An app can't reach the internet or another app's data. You choose which apps the assistant may read or change. The plan is an assistant that runs on the phone itself, so that what it reads never leaves it. Making an app uses cloud AI. Today's typed assistant still uses a cloud service, which gets what it reads.
 
 <table>
   <tr>
@@ -76,7 +76,7 @@ flowchart LR
     gateway <--> data
 ```
 
-The two apps run on your phone. The builder and the master agent run on your computer for now, and in the cloud later.
+The two apps run on your phone. The builder and the master agent run on your computer for now. The builder moves to the cloud later, and the master agent onto the phone.
 
 **The gateway is the center.** Mini-apps and the assistant can only reach your data through it. It checks access, enforces limits, records every change and makes undo possible.
 
@@ -99,8 +99,9 @@ The two apps run on your phone. The builder and the master agent run on your com
 | Phone apps | Kotlin, Jetpack Compose, Room | Standard Android, with little custom setup |
 | Mini-apps | React and Vite, in a locked-down WebView | An agent writes them well, and they can be bundled to work offline |
 | Tools | [MCP](https://modelcontextprotocol.io)'s tool format | An open format that AI models already understand |
-| Coding agent | Claude Agent SDK, behind a replaceable interface | A mature coding loop, and we can switch |
-| Assistant | LiveKit Agents, with Claude | The same agent for typing and voice, with tools that run on the phone |
+| Coding agent | Cloud AI: the Claude Agent SDK, behind a replaceable interface | Designing and writing apps needs a strong model, and we can switch the loop |
+| Assistant today | LiveKit Agents, with Claude | The same agent for typing and voice, with tools that run on the phone |
+| Assistant next | [LFM3 1.7B](phone-agent/README.md) on the phone, in a harness we write ourselves | Private and offline. A small model makes mistakes, so plain code finds the tools, checks every call and makes undo |
 | Internet access | Kept in a separate companion app | The app that holds your data can't send it anywhere by itself |
 | App packages | Signed, with every file checked | A changed package won't install |
 
@@ -118,6 +119,7 @@ All of this has been tried in the Android emulator only.
 | Asking the assistant by typing | Works with real Claude for questions about saved items |
 | Assistant changes that save at once, with Undo | Works by typing, with real Claude |
 | The Board | First version. Arranging tiles is in progress, and live tiles are a proposal |
+| The assistant on a small model | Runs on a laptop only, in tests with 100 made-up apps. Not reliable enough yet: 17 of 27 easy requests right that we hadn't looked at. Not in the Android app yet |
 | Talking to the assistant | Works with a practice voice. Real speech not tried yet |
 | Gallery | Designed, not built |
 | Photos and sound inside mini-apps | Not started |
@@ -161,6 +163,7 @@ A release build trusts no key yet, so it cannot install packages.
 ```sh
 ./gradlew :core:test                          # gateway and package rules, no phone needed
 ./gradlew :studio:testDebugUnitTest :studio:connection:test :studio:http:test  # Studio, no phone needed
+./gradlew :phone-agent:harness:test           # the harness of the assistant on the phone
 ./gradlew :studio:connectedDebugAndroidTest   # Studio's screens, needs an emulator
 ./gradlew :app:connectedIsolationAndroidTest  # WebView isolation and storage, needs an emulator
 ```
@@ -175,7 +178,9 @@ The last command needs Quick Log built first (step 2). It tests a separate build
 - `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
 - `assistant/`: the assistant's panel, with `door/` for talking to the platform app
 - `builder/`: the service that turns a description into a signed mini-app
-- `voice-agent/`: the master agent
+- `voice-agent/`: the master agent of today, with Claude
+- `phone-agent/`: the coming assistant on the phone: its harness, tool search and tests
+- `demo/`, `screens/`: a demo with sample data, for working on the design
 - `design/`: the look shared by both Android apps
 - `schema/`: the manifest format, shared by the app and the tools
 - `miniapps/quick-log/`: the test mini-app
