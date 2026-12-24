@@ -2,6 +2,7 @@ import { Agent, type AgentMessage, type AgentTool } from '@earendil-works/pi-age
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import { drawScreens } from '../browser/pictures.ts';
+import { house } from './house.ts';
 import { Budget } from '../budget.ts';
 import { COLORS, dressed, isLook, lookOf, THEMES, type ColorName, type ThemeName } from './looks.ts';
 import {
@@ -202,6 +203,8 @@ export class MockupChat {
     this.busy = true;
     const before = { spent: this.budget.spentUsd, messages: this.agent.state.messages.slice() };
     this.broken = undefined;
+    // A first drawing decides the idea, so it gets more thought. A change must be quick.
+    this.agent.state.thinkingLevel = this.versions.length ? 'low' : 'medium';
     [this.made, this.end, this.requests, this.onShow, this.onOffer, this.onSay, this.ready] = [[], undefined, 0, onShow, onOffer, onSay, ready && !!this.current];
     const brief = this.facts;
     this.offered.clear();
@@ -441,7 +444,8 @@ export class MockupChat {
   /** Returns what is wrong, or nothing when the mockups can be shown. */
   private async show({ say, ideas }: { say: string; ideas?: string[] | undefined }, app: App, mockups: Mockup[], from: string | undefined, signal: AbortSignal): Promise<string[]> {
     const which = (m: Mockup) => (mockups.length > 1 ? `${m.name}: ` : '');
-    const wrong = mockups.flatMap((m) => mistakes(m).map((p) => which(m) + p));
+    const { limits } = await house();
+    const wrong = mockups.flatMap((m) => mistakes({ ...m, limits }).map((p) => which(m) + p));
     if (wrong.length) return wrong;
     const drawn: Awaited<ReturnType<typeof drawScreens>>[] = [];
     // One browser at a time, because the computer may be doing other work.

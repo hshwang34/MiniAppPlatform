@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { formatHex, toGamut } from 'culori';
 import { KIT_FOLDER } from '../browser/pictures.ts';
+import { GLYPH_NAMES, house, houseCss, ICON_NAMES } from './house.ts';
 
 /** Lightness from 0 to 1, how strong the color is, and how far its hue is from the chosen one. */
 type Tone = readonly [light: number, strong: number, turn?: number];
@@ -133,29 +134,12 @@ export interface Look { theme: ThemeName | 'own'; color: ColorName }
 export const OWN: Look = { theme: 'own', color: 'gray' };
 
 /** The letters a design can use, by their file in the kit. The phone has these and no others. */
-export const LETTERS = { dots: 'Doto', mono: 'JetBrains Mono', pixel: 'Pixelify Sans', round: 'Nunito', serif: 'Newsreader' } as const;
-
-/** Takes away what browsers add, so that nothing in a design looks like a web page. It looks the same by day and by night. */
-const BLANK = `:root{color-scheme:light;--board:#fff;--ink:#111}
-body{padding:0;min-height:100vh}
-body>*{overflow-x:clip}
-h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote,fieldset,legend{margin:0;padding:0;border:0;font:inherit;min-width:0}
-ul,ol{list-style:none}
-button,input,select,textarea{margin:0;border:0;border-radius:0;padding:0;background:none;color:inherit;font:inherit;letter-spacing:inherit}
-button{min-height:48px;padding:0 20px;text-align:center}
-input:not([type=checkbox],[type=radio],[type=range]),select,textarea{width:100%;min-height:52px;padding:0 16px}
-button,summary,label{cursor:pointer}
-summary{list-style:none}
-svg{display:block}
-[hidden],svg[hidden]{display:none}
-.dots{display:block;margin:-.1em 0;font:900 200px/1 Doto;letter-spacing:0;white-space:nowrap;mask:radial-gradient(circle closest-side,#000 88%,#0000 96%) 0 .05em/.1em .1em}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-`;
+export const LETTERS = { sans: 'Geist', label: 'Geist Mono', title: 'IBM Plex Serif', dots: 'Doto', mono: 'JetBrains Mono', pixel: 'Pixelify Sans', round: 'Nunito', serif: 'Newsreader' } as const;
 
 /** The designer's instructions. */
 export async function designerRules(): Promise<string> {
-  return readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8');
+  const [text, { rules }] = await Promise.all([readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8'), house()]);
+  return text.replace('{{house}}', rules.replace(/^### Rules\n+/, '').trim()).replace('{{icons}}', ICON_NAMES.join(', ')).replace('{{glyphs}}', GLYPH_NAMES.join(', '));
 }
 
 /** One of the ready-made designs. */
@@ -192,8 +176,9 @@ export async function dressed({ css = '' }: { css?: string }, look: Look, forApp
   // here, because this file is read before the kit's own.
   const whole = (faces: string, rules: string) => (forApp ? `@layer theme, base, components, utilities;\n${faces}@layer components{\n${rules.replace(/\/\*[\s\S]*?\*\//g, '')}}\n` : faces + rules);
   if (!isLook(look)) {
-    const used = (Object.keys(LETTERS) as (keyof typeof LETTERS)[]).filter((font) => (BLANK + css).toLowerCase().includes(LETTERS[font].toLowerCase()));
-    return whole((await Promise.all(used.map(face))).join(''), `${BLANK}${css}\n`);
+    const base = await houseCss();
+    const used = (Object.keys(LETTERS) as (keyof typeof LETTERS)[]).filter((font) => (base + css).toLowerCase().includes(`${LETTERS[font].toLowerCase()}'`) || css.toLowerCase().includes(LETTERS[font].toLowerCase()));
+    return whole((await Promise.all(used.map(face))).join(''), `${base}${css}\n`);
   }
   const { corner, font, text, css: character }: Theme = THEMES[look.theme];
   const parts = (await readFile(join(import.meta.dirname, 'parts.css'), 'utf8')).replace(/\/\*[\s\S]*?\*\/\n?/g, '');

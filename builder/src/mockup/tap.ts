@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanMarkup } from '../browser/markup.ts';
 import { BASE, KIT_FOLDER } from '../browser/pictures.ts';
+import { drawn } from './house.ts';
 import { dressed } from './looks.ts';
 import type { Mockup } from './mockup.ts';
 
@@ -69,7 +70,7 @@ const hash = (text: string) => `'sha256-${createHash('sha256').update(text).dige
 export async function tappable({ name, look, screens, css }: Pick<Mockup, 'name' | 'look' | 'screens' | 'css'>): Promise<string> {
   const [clothes, theme] = await Promise.all([dressed({ css }, look), readFile(join(KIT_FOLDER, 'theme.css'), 'utf8')]);
   // "<" can't end the element early this way, and JSON reads it the same.
-  const data = JSON.stringify({ screens }).replaceAll('<', '\\u003c');
+  const data = JSON.stringify({ screens: screens.map((s) => ({ ...s, html: drawn(s.html) })) }).replaceAll('<', '\\u003c');
   const style = async (text: string) => `<style>${(await withFonts(text)).replaceAll('</', '<\\/')}</style>`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${hash(TAP)}; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
@@ -79,7 +80,7 @@ ${await style(theme)}${await style(`${BASE}@media (min-width:600px){body{max-wid
 }
 
 /** Only our own fonts can be named this way. */
-async function withFonts(css: string): Promise<string> {
+export async function withFonts(css: string): Promise<string> {
   const names = new Set([...css.matchAll(/url\('\.\/([a-z-]+\.woff2)'\)/g)].map((m) => m[1]!));
   for (const name of names) css = css.replaceAll(`./${name}`, `data:font/woff2;base64,${await readFile(join(KIT_FOLDER, name), 'base64')}`);
   return css;

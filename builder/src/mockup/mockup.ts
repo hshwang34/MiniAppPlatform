@@ -1,6 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
 import { planShape, type Plan } from '../plan.ts';
+import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
 /** One screen of a mockup. `data-go="id"` on anything in it leads to another screen. An `id` makes it a part that can be changed alone. */
@@ -9,8 +10,8 @@ const screen = z.strictObject({
   title: z.string().min(1).max(40),
   html: z.string().min(1).max(20_000).describe('The content of the page body, with realistic example text.'),
 });
-const css = z.string().max(20_000).describe('The style sheet for all screens.');
-const design = z.string().min(1).max(500).describe('Your idea for how it looks, before you draw it: the thing from its own world that it comes from, two to four colors as hex with their jobs, the letters, and what is by far the largest. In a few words each.');
+const css = z.string().max(20_000).describe('Only the rules for the app\'s own objects, whose class names begin with "x-". Empty when the parts are enough.');
+const design = z.string().min(1).max(500).describe('Your idea, before you draw it, in a few words each: the one large thing, light or dark, which layout and instruments, the app\'s own objects if any (at most three), and what the mark of color means.');
 const theme = z.enum(Object.keys(THEMES) as [ThemeName, ...ThemeName[]]).optional().describe('Leave it out. Your own `css` is the design.');
 const color = z.enum(Object.keys(COLORS) as [ColorName, ...ColorName[]]).optional().describe('Only together with `theme`.');
 const name = z.string().min(1).max(40).describe('Two or three plain words, such as "Year first".');
@@ -49,7 +50,7 @@ export const directionsShape = z.strictObject({
     name,
     idea: z.string().min(1).max(110).describe('What you do in it and why someone would want it, in one short sentence.'),
     design,
-    css: z.string().max(4000).describe('The style sheet of this small picture.'),
+    css: z.string().max(4000).describe('Only the rules for its own objects, whose class names begin with "x-". Often empty.'),
     html: z.string().min(1).max(4000).describe('The most telling part of its first screen, with their own words. Few elements, each one drawn well.'),
     theme, color,
   })).min(2).max(4).describe('They work differently and look different. Three are usually right.'),
@@ -206,12 +207,12 @@ export function changeLines(old: App, lines: { line: string; text: string }[]): 
 }
 
 /** Mistakes that can be found without drawing anything. */
-export function mistakes({ screens, css = '', look }: Pick<Mockup, 'screens' | 'css'> & { look?: Look }): string[] {
+export function mistakes({ screens, css = '', look, limits }: Pick<Mockup, 'screens' | 'css'> & { look?: Look; limits?: Limits }): string[] {
   const own = look?.theme === 'own';
   const letters = own ? ['Instrument Sans', ...Object.values(LETTERS)] : [];
   // The phone doesn't have the fonts of this computer, so the app would look different from the draft.
   const strange = [...css.matchAll(own ? /[\s;{]font(?:-family)?\s*:\s*([^;}]+)/gi : /font-family\s*:\s*([^;}]+)/gi)].map((m) => m[1]!.trim())
-    .filter((value) => !/^inherit|var\(/i.test(value) && !letters.some((name) => value.toLowerCase().includes(name.toLowerCase())));
+    .filter((value) => !/\binherit\b|var\(/i.test(value) && !letters.some((name) => value.toLowerCase().includes(name.toLowerCase())));
   const ids = screens.map((s) => s.id);
   return [
     ...(screens.length ? [] : ['A mockup needs a screen.']),
@@ -220,6 +221,30 @@ export function mistakes({ screens, css = '', look }: Pick<Mockup, 'screens' | '
     ...(strange.length ? [own ? `The phone doesn't have the letters in "${strange[0]!.slice(0, 60)}". It has ${letters.join(', ')}. Name one of them in font-family.` : 'Leave out font-family. The phone only has the letters of the theme.'] : []),
     ...(/@(font-face|import)/i.test(css) ? ['The css can\'t load anything.'] : []),
     ...(new Set(ids).size < ids.length ? ['Give each screen its own id.'] : []),
+    ...(own && limits ? offHouse(screens, css, limits) : []),
+  ];
+}
+
+/** Where a drawing leaves the house style: more of its own than is allowed, or an instrument that doesn't exist. */
+function offHouse(screens: { id: string; html: string }[], css: string, limits: Limits): string[] {
+  const rules = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const selectors = [...rules.matchAll(/(?:^|})\s*([^{}@]+)\{/g)].flatMap((m) => m[1]!.split(',')).map((s) => s.trim()).filter(Boolean);
+  const foreign = selectors.filter((s) => !/^\.x-[a-z0-9-]+/i.test(s) && s !== ':root' && !/^(from|to|\d+%)$/.test(s));
+  const objects = new Set(selectors.map((s) => /^\.(x-[a-z0-9]+)/i.exec(s)?.[1]).filter(Boolean));
+  const colors = new Set((rules.match(/#[0-9a-f]{3,8}\b|\b(?:rgb|hsl|oklch)a?\([^)]*\)/gi) ?? []).map((c) => c.toLowerCase()));
+  const small = [...rules.matchAll(/font(?:-size)?\s*:[^;}]*?\b(\d+(?:\.\d+)?)px/gi)].map((m) => Number(m[1])).filter((px) => px < limits.smallestText);
+  const unknown = screens.flatMap((s) => [...s.html.matchAll(/data-draw="([^"]*)"/g)].map((m) => m[1]!)).filter((name) => !INSTRUMENT_NAMES.includes(name));
+  const noIcon = screens.flatMap((s) => [...s.html.matchAll(/data-icon="([^"]*)"/g)].map((m) => m[1]!)).filter((name) => !ICON_NAMES.includes(name));
+  const loud = screens.filter((s) => (s.html.match(/class="[^"]*\b(?:hot|accent|mark)\b/g) ?? []).length > limits.accentsOnScreen).map((s) => s.id);
+  return [
+    ...(foreign.length ? [`The css may only style the app's own objects, whose class names begin with "x-", and set --accent in :root. It can't restyle "${foreign[0]!.slice(0, 40)}". Use the parts as they are.`] : []),
+    ...(objects.size > limits.ownObjects ? [`There are ${objects.size} objects of the app's own (${[...objects].join(', ')}). At most ${limits.ownObjects}. Use the parts for the rest.`] : []),
+    ...(css.length > limits.ownCss ? [`The css is ${css.length} characters. At most ${limits.ownCss}: the parts already do most of it.`] : []),
+    ...(colors.size > limits.ownColors ? [`The css names ${colors.size} colors (${[...colors].slice(0, 4).join(', ')}). At most ${limits.ownColors} besides the house style's own, which are var(--ink), var(--sheet), var(--sheet-2), var(--board), var(--accent) and var(--assist).`] : []),
+    ...(small.length ? [`Text of ${small[0]}px is too small. Nothing under ${limits.smallestText}px.`] : []),
+    ...(unknown.length ? [`There is no instrument "${unknown[0]}". There are ${INSTRUMENT_NAMES.join(', ')}.`] : []),
+    ...(noIcon.length ? [`There is no icon "${noIcon[0]}". There are ${ICON_NAMES.join(', ')}. For anything else, draw a small svg with class="icon".`] : []),
+    ...(loud.length ? [`Screen "${loud[0]}" has color in more than ${limits.accentsOnScreen} places. Color is a mark: keep the one that matters.`] : []),
   ];
 }
 
@@ -242,7 +267,7 @@ export interface Approved {
 }
 
 export async function approved(version: Version, brief: Brief): Promise<Approved> {
-  const html = version.screens.map((s) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${s.html}`).join('\n\n');
+  const html = version.screens.map((s) => `<!-- Screen "${s.id}": ${s.title.replaceAll('--', '')} -->\n${drawn(s.html)}`).join('\n\n');
   const app = plain(version.app);
   const guesses = (Object.entries(brief) as [About, { text: string; guess?: boolean }][]).filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`);
   return {

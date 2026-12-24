@@ -2,6 +2,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Web } from '../build.ts';
 import { FakeGateway } from '../gateway/fake.ts';
+import { drawn } from '../mockup/house.ts';
 import { Inspector } from './layout.ts';
 import { cleanMarkup } from './markup.ts';
 import { AppBrowser, firstLine, within, type AppPage } from './browser.ts';
@@ -72,7 +73,8 @@ const MAX_NAMED = 20;
  * Draws every screen of a mockup and checks that it holds nothing but a picture of an app: no code, no way out of the
  * page, and only links to screens that exist. `flaws` are what looks broken. Those pictures are there, but should be mended.
  */
-export function drawScreens(screens: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[]; flaws: string[] }> {
+export function drawScreens(written: { id: string; html: string }[], css: string, signal: AbortSignal): Promise<{ pictures: Buffer[]; problems: string[]; flaws: string[] }> {
+  const screens = written.map((s) => ({ ...s, html: drawn(s.html) }));
   return withBrowser(signal, async (browser) => {
     const kit = await kitFiles();
     // Looked at before anything is drawn, so that what is refused is never even opened.

@@ -1,0 +1,5 @@
+@font-face {
+  font-family: 'Geist';
+  src: url('./font-sans.woff2') format('woff2');
+  font-weight: 100 900;
+}

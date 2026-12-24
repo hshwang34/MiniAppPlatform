@@ -17,7 +17,7 @@ const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><but
 const DAY = { id: 'day', title: 'Day', html: '<h1>Today</h1><label><input type="checkbox"> Calm</label><button data-go="year">Back</button>' };
 const LOOK = { theme: 'soft', color: 'green' } as const;
 const mockup = (name: string, screens = [YEAR, DAY]) => ({ name, design: 'A quilt.', css: 'h1{color:var(--accent)}', screens, description: 'Different.', ...LOOK });
-const own = (name: string, css = 'h1{font:700 40px/1 Newsreader}', screens = [YEAR, DAY]) => { const { theme: _, color: __, ...m } = mockup(name, screens); return { ...m, css }; };
+const own = (name: string, css = '.x-quilt{font:700 40px/1 Newsreader}', screens = [YEAR, DAY]) => { const { theme: _, color: __, ...m } = mockup(name, screens); return { ...m, css }; };
 const kept = (name: string) => { const { theme: _, color: __, ...m } = mockup(name); return { ...m, look: LOOK }; };
 const call = (name: string, input: object) => fauxAssistantMessage([fauxToolCall(name, input as never)], { stopReason: 'toolUse' });
 const LEARNED = [{ about: 'for', text: 'To see a year of moods.' }, { about: 'moment', text: 'In bed.', guess: true }, { about: 'does', text: 'Pick one mood.' }, { about: 'keeps', text: 'A mood for each day.' }, { about: 'feel', text: 'Soft and green.' }];
@@ -227,20 +227,20 @@ test('a new design is all its own, is seen as soon as it can be, and reaches the
   assert.ok(page.includes("font-family: 'Newsreader'") && !page.includes("font-family: 'Nunito'"), 'only the letters it uses');
   assert.ok(!page.includes('.hero'), 'no ready-made parts');
   const { layout, design } = await chat.submit();
-  assert.match(design, /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-dots\.css';\n@import '\.\/kit\/font-serif\.css';\n@layer components\{/);
+  assert.match(design, /^@layer theme, base, components, utilities;\n@import '\.\/kit\/font-sans\.css';\n@import '\.\/kit\/font-label\.css';\n@import '\.\/kit\/font-title\.css';\n@import '\.\/kit\/font-dots\.css';\n@import '\.\/kit\/font-serif\.css';\n@layer components\{/);
   assert.ok(design.includes('--board:#e4572e') && !design.includes('@font-face'));
   assert.match(layout.description, /A quilt\./);
 });
 
 test('what looks broken is mended alone, once, and then the person judges', async () => {
   const said: string[] = [];
-  const over = [{ ...YEAR, html: `<h1 id="title">My year</h1><p id="low">So far</p><button data-go="day">Today</button>` }, DAY];
-  const css = '#low{margin-top:-24px}';
+  const over = [{ ...YEAR, html: `<h1 id="title">My year</h1><p id="low" class="x-low">So far</p><button data-go="day">Today</button>` }, DAY];
+  const css = '.x-low{margin-top:-24px}';
   const keep = (step: ReturnType<typeof show>): FauxResponseStep => (context) => { said.push(JSON.stringify(context.messages.at(-1))); return step; };
-  const { chat } = start([show(own('One', css, over)), keep(edit('v1', { parts: [], css: '#low{margin-top:9px}' })), edit('v1', { parts: [], css: '#low{margin-top:-24px}' }), edit('v2', { parts: [], css: '#low{color:#222}' })]);
+  const { chat } = start([show(own('One', css, over)), keep(edit('v1', { parts: [], css: '.x-low{margin-top:9px}' })), edit('v1', { parts: [], css: '.x-low{margin-top:-24px}' }), edit('v2', { parts: [], css: '.x-low{color:#222}' })]);
   const first = await chat.say({ text: 'x' });
   assert.match(said[0]!, /run into .*change_mockup with from \\"v1\\"/);
-  assert.deepEqual(first.versions.map((v) => [v.id, v.from, v.css]), [['v1', undefined, `${css}\n#low{margin-top:9px}`]]);
+  assert.deepEqual(first.versions.map((v) => [v.id, v.from, v.css]), [['v1', undefined, `${css}\n.x-low{margin-top:9px}`]]);
   const second = await chat.say({ text: 'Closer' });
   assert.deepEqual([second.outcome, second.versions[0]?.id, second.versions[0]?.from, second.versions[0]?.pictures.length], ['shown', 'v2', 'v1', 2], 'one more try, and it is shown as it is');
 });

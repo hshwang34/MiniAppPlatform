@@ -62,7 +62,7 @@ const versions = new Versions(join(builder, '.apps'));
 const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model, instructions: { design: await read('DESIGN.md'), build: await read('AGENT.md') },
+  store, versions, agent, model, instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log,
 });
 

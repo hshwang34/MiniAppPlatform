@@ -185,7 +185,7 @@ test('the agent can read the supplied files, in its folder and in its instructio
     await good(hands);
   } }]);
   assert.equal(report.outcome, 'ready');
-  assert.deepEqual(seen, [...['dots', 'mono', 'pixel', 'round', 'serif'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
+  assert.deepEqual(seen, [...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
   for (const name of ['host.ts', 'ui.tsx']) {
     assert.ok(agent.jobs[0]!.instructions.includes(await readFile(join(import.meta.dirname, '../template/src/kit', name), 'utf8')), name);
   }
