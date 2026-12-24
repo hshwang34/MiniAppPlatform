@@ -324,7 +324,7 @@ class Agent(
             if (hint != null) {
                 hinted = true
                 val first = calls.single()
-                val second = model.reply(ModelRequest(talk.toList(), open, facts, hint, think && !stuck, stuck)).calls.singleOrNull()
+                val second = model.reply(ModelRequest(talk.toList(), open, facts, hint, think = false, stuck)).calls.singleOrNull()
                     ?.takeIf { it.tool == first.tool }?.let { LeftOut.filledIn(first, it, situation) }
                 val better = second?.takeIf { it != first }?.let { check(it, situation) } as? Checked.Fine
                 if (better != null) {

@@ -32,7 +32,9 @@ internal object LeftOut {
         }.keys
         if (names.isEmpty() && fields.isEmpty()) return null
         val also = if (names.isEmpty()) "" else " The person also said ${names.distinct().joinToString()}."
-        return "Something may be missing.$also Still empty: ${(fields.ifEmpty { free.keys }).joinToString()}. " +
+        // A name can go into any free text.
+        val empty = free.filter { (name, field) -> name in fields || names.isNotEmpty() && field.takesText() }.keys
+        return "Something may be missing.$also Still empty: ${empty.joinToString()}. " +
             "Give the whole call again with everything the person said. If nothing is missing, give the same call again."
     }
 
