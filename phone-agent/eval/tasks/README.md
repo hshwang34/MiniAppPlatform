@@ -6,6 +6,8 @@ Only the shared find, add, change and delete tools are offered, because the apps
 
 `build.jsonl` is for looking at while building. `check.jsonl` only gives scores: nobody who works on the assistant reads it.
 
+`easy-build-2.jsonl` has 45 changes and 15 adds in loose everyday wording, written without knowing how the assistant works.
+
 One JSON object per line:
 
     {"id": "b01", "kind": "change", "saved": [{"key": "s1", "in": "sip-count/drink", "data": {...}}],
