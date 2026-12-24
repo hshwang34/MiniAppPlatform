@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -398,18 +399,28 @@ private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modif
 }
 
 /**
- * @param description null where the picture stands inside something that already says what it is.
+ * What was loaded for [id]: null while loading, and empty when there is nothing to show.
+ *
  * @param again loads once more when it changes and there is nothing to show yet.
  */
 @Composable
+internal fun <T : Any> loaded(id: String, again: Any?, load: suspend () -> T?): Result<T?>? =
+    // Begins anew for another picture. What is remembered would otherwise belong to the place on the screen, and the
+    // drawing of one version would stay there for the next.
+    key(id) {
+        val result by produceState<Result<T?>?>(null, again) {
+            if (value?.getOrNull() == null) value = Result.success(load())
+        }
+        result
+    }
+
+/** @param description null where the picture stands inside something that already says what it is. */
+@Composable
 internal fun Loaded(
-    key: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
+    id: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
     load: suspend () -> ImageBitmap?,
 ) {
-    // Null while loading, and empty when there is nothing to show.
-    val result by produceState<Result<ImageBitmap?>?>(null, key, again) {
-        if (value?.getOrNull() == null) value = Result.success(load())
-    }
+    val result = loaded(id, again, load)
     Box(modifier, Alignment.Center) {
         val image = result?.getOrNull()
         when {

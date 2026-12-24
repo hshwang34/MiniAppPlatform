@@ -13,6 +13,9 @@ plugins {
 }
 
 android {
+    // Compose writes to Android's trace and log while it runs. In a unit test those calls do nothing.
+    testOptions.unitTests.isReturnDefaultValues = true
+
     namespace = "dev.miniapp.studio"
     compileSdk { version = release(37) { minorApiLevel = 2 } }
     buildToolsVersion = "37.0.0"

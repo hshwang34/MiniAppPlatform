@@ -2,7 +2,6 @@ package dev.miniapp.screens
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.animation.AnimatedContent
@@ -278,8 +277,9 @@ fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, version: @Composable (I
             LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
             Box(
                 Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
-                    .border(if (i == at) 3.dp else 0.dp, if (i == at) colors.ink else Color.Transparent, RoundedCornerShape(10.dp))
-                    .semantics { contentDescription = "Version ${i + 1}" },
+                    .semantics { contentDescription = "Version ${i + 1}" }
+                    // The ring stands around the picture with a gap. On the picture itself it can't be seen if both are dark.
+                    .then(if (i == at) Modifier.border(3.dp, colors.ink, RoundedCornerShape(10.dp)).padding(6.dp).clip(RoundedCornerShape(4.dp)) else Modifier),
             ) { version(i) }
         }
     }
