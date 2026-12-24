@@ -59,7 +59,7 @@ import dev.miniapp.design.buttonColors
  */
 
 /** The corner of a picture that is too small for the corner of a tile. */
-internal val SmallPicture = RoundedCornerShape(14.dp)
+val SmallPicture = RoundedCornerShape(14.dp)
 
 @OptIn(ExperimentalTextApi::class)
 private fun sans(weight: Int, width: Float) = FontFamily(
@@ -99,7 +99,7 @@ private val COUNTED = Regex("(\\d) ")
 
 /** One sentence that says what matters now. It takes the place of a title. The words between two stars stand out. */
 @Composable
-internal fun Lead(text: String, modifier: Modifier = Modifier) = Text(
+fun Lead(text: String, modifier: Modifier = Modifier) = Text(
     buildAnnotatedString {
         // A number stays on the line of what it counts.
         text.replace(COUNTED, "$1\u00A0").split('*').forEachIndexed { i, part -> if (i % 2 == 0) append(part) else withStyle(SpanStyle(fontFamily = STRONG)) { append(part) } }
@@ -108,12 +108,12 @@ internal fun Lead(text: String, modifier: Modifier = Modifier) = Text(
 )
 
 @Composable
-internal fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
     WideButton(text, onClick, modifier, enabled, buttonColors(quiet(), MaterialTheme.colorScheme.onSurface))
 
 /** A small action beside something else. [description] tells a screen reader what it belongs to. */
 @Composable
-internal fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) = Surface(
+fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) = Surface(
     onClick, Modifier.semantics { if (description != null) contentDescription = description }, enabled,
     shape = MaterialTheme.shapes.small, color = quiet(), contentColor = LocalPlatformColors.current.let { if (enabled) it.ink else it.inkSoft },
 ) {
@@ -122,7 +122,7 @@ internal fun SmallButton(text: String, onClick: () -> Unit, description: String?
 
 /** A tool of the screen itself, such as going back. Tools are round. */
 @Composable
-internal fun Tool(@DrawableRes icon: Int, description: String, onClick: () -> Unit) = Surface(
+fun Tool(@DrawableRes icon: Int, description: String, onClick: () -> Unit) = Surface(
     onClick, Modifier.size(Size.TOUCH.dp).semantics { contentDescription = description }, shape = CircleShape, color = quiet(), contentColor = LocalPlatformColors.current.ink,
 ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp)) } }
 
@@ -140,7 +140,7 @@ fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
 
 /** One pencil stroke for each day. They are drawn once, from left to right. The thick one is today. */
 @Composable
-internal fun Strokes(values: List<Int>, modifier: Modifier = Modifier) {
+fun Strokes(values: List<Int>, modifier: Modifier = Modifier) {
     val colors = LocalPlatformColors.current
     val most = values.max().coerceAtLeast(1)
     val drawn = remember { Animatable(0f) }

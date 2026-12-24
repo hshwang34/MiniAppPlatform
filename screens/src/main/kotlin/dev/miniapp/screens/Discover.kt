@@ -109,7 +109,7 @@ fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Compos
 }
 
 @Composable
-internal fun Section(title: String) = Heading(title, Modifier.padding(top = 44.dp, bottom = Space.M.dp), MaterialTheme.typography.titleSmall)
+fun Section(title: String) = Heading(title, Modifier.padding(top = 44.dp, bottom = Space.M.dp), MaterialTheme.typography.titleSmall)
 
 /** Two columns whose pictures differ in height, so the page reads as things people made and not as a table. */
 @Composable
@@ -141,7 +141,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.Found(state: Discover
 }
 
 @Composable
-internal fun SearchBox(
+fun SearchBox(
     text: String, onType: (String) -> Unit, modifier: Modifier = Modifier, hint: String = "Find or describe an app",
     color: Color = LocalPlatformColors.current.sheet, onGo: (() -> Unit)? = null,
 ) {

@@ -56,7 +56,7 @@ private val LocalUnderBar = compositionLocalOf { 0.dp }
  * @param onBack null on the first screen, whose title is larger.
  */
 @Composable
-internal fun Frame(
+fun Frame(
     title: String,
     onBack: (() -> Unit)? = null,
     bar: Boolean = false,
@@ -88,7 +88,7 @@ internal fun Frame(
 
 /** Content that scrolls between the title and the bottom. */
 @Composable
-internal fun ColumnScope.Scrolling(modifier: Modifier = Modifier, state: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) =
+fun ColumnScope.Scrolling(modifier: Modifier = Modifier, state: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.weight(1f).fillMaxWidth().verticalScroll(state).padding(Space.L.dp).padding(bottom = LocalUnderBar.current), content = content)
 
 /** Something that rises over the screen. It is part of the same window, so it follows the same text size and colors. */

@@ -118,13 +118,13 @@ internal fun Modifier.tappable(label: String? = null, onClick: () -> Unit): Modi
 
 /** A picture from an app. It fills the whole shape. */
 @Composable
-internal fun Picture(modifier: Modifier, art: @Composable () -> Unit) = Surface(
+fun Picture(modifier: Modifier, art: @Composable () -> Unit) = Surface(
     modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
 ) { art() }
 
 /** A picture with a name and one line under it. */
 @Composable
-internal fun PictureCard(name: String, line: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 132.dp, art: @Composable () -> Unit) =
+fun PictureCard(name: String, line: String, onClick: () -> Unit, modifier: Modifier = Modifier, height: Dp = 132.dp, art: @Composable () -> Unit) =
     Column(modifier.tappable(onClick = onClick)) {
         Picture(Modifier.height(height), art)
         Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
@@ -135,7 +135,7 @@ internal fun PictureCard(name: String, line: String, onClick: () -> Unit, modifi
 
 /** Two things beside each other, or under each other when the text is large. */
 @Composable
-internal fun SideBySide(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
+fun SideBySide(modifier: Modifier = Modifier, first: @Composable (Modifier) -> Unit, second: @Composable (Modifier) -> Unit) {
     if (LocalDensity.current.fontScale >= LARGE_TEXT) Column(modifier, Arrangement.spacedBy(Space.S.dp)) {
         first(Modifier.fillMaxWidth()); second(Modifier.fillMaxWidth())
     } else Row(modifier, Arrangement.spacedBy(Space.M.dp)) {
@@ -145,7 +145,7 @@ internal fun SideBySide(modifier: Modifier = Modifier, first: @Composable (Modif
 
 /** Things of one kind on one card, with a thin line between them. */
 @Composable
-internal fun <T> Rows(items: List<T>, modifier: Modifier = Modifier, row: @Composable ColumnScope.(T) -> Unit) = Surface(
+fun <T> Rows(items: List<T>, modifier: Modifier = Modifier, row: @Composable ColumnScope.(T) -> Unit) = Surface(
     modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
     Column(Modifier.padding(horizontal = Space.L.dp, vertical = Space.XS.dp)) {
