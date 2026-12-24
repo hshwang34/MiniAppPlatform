@@ -22,6 +22,7 @@
   html { color-scheme: light dark; background: var(--board); color: var(--ink); font-family: var(--text-font); line-height: 1.5; }
   body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); overflow-wrap: anywhere; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .day-field:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 
   @media (prefers-reduced-motion: reduce) {
     *, ::before, ::after, ::backdrop {

@@ -76,6 +76,7 @@ These rules are checked and cannot be turned off:
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
 - A color that stands for a value, such as a mood or a level, is told apart from the background and from the other values in light and in dark mode: a contrast of at least 3 to 1 with what is behind it, or an outline or a mark that has it. Choose the colors for each mode. Black for "awful" disappears on a dark screen. Never let color alone carry the meaning: the value is also in the name for screen readers.
 - Every control and picture has a name for screen readers. A control's name includes the words shown on it.
+- The inside of a browser's own field is left alone. A `.css` file may not name `::-webkit-datetime-edit`, `::-webkit-date-and-time-value`, `::-webkit-calendar-picker-indicator` or parts like them: the phone builds a date field from other parts, so both texts would show on top of each other. Never hide or draw over a part of a field either. For a day in your own words, such as "Today, 24 Dec", use `DayField` from `src/kit/ui.tsx`, also when `src/design.css` holds the design: it shows your words in a normal element and lays the whole date field over it, see-through, with its label and a focus ring. Pass the design's class as `className`.
 
 These are not checked for you, so take care:
 

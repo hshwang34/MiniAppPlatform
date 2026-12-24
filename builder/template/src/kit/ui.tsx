@@ -59,6 +59,31 @@ export function Select({ label, options, value, onChange }: {
   );
 }
 
+/**
+ * A day shown in the app's own words, such as "Today, 24 Dec". The phone's own date field lies over the words,
+ * see-through as a whole, so a tap opens the phone's picker. Never style the inside of a date field instead.
+ * `className` replaces the look of the box that shows the words.
+ */
+export function DayField({ label, value, onChange, shown, className = control, ...rest }: {
+  label: string; value: string; onChange: (day: string) => void; shown: ReactNode; className?: string;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange' | 'className' | 'style'>) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id}>{label}</label>
+      <div className={`day-field ${className}`} style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+        <span aria-hidden="true">{shown}</span>
+        <input
+          id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* The phone opens its picker by itself. */ } }}
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', minHeight: 0, margin: 0, padding: 0, border: 0, opacity: 0 }}
+          {...rest}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function Card({ children }: { children: ReactNode }) {
   return <section className="flex flex-col gap-3 rounded-card bg-sheet p-4">{children}</section>;
 }

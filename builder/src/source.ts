@@ -89,6 +89,14 @@ export async function collect(folder: string): Promise<{ source: Source; problem
   return { source, problems };
 }
 
+/**
+ * The parts inside a browser's own date or time field. Android's WebView builds these fields from other parts
+ * than a desktop browser, so a rule for them holds here and not on the phone.
+ */
+export function fieldInside(css: string): string | null {
+  return /::?-webkit-(datetime-edit|date-and-time-value|calendar-picker-indicator)[\w-]*/i.exec(css)?.[0] ?? null;
+}
+
 /** These lines run code or read files while the app is built. The build's sandbox is the real protection. */
 function checkCss(path: string, css: string, refuse: (message: string) => void) {
   // CSS tools disagree about comments inside names and quotes, which could hide a rule from these checks.
@@ -100,6 +108,11 @@ function checkCss(path: string, css: string, refuse: (message: string) => void) 
     if (!/^(['"])\.\.?\/[A-Za-z0-9_./-]+\.css\1\s*$/.test(quoted!)) {
       refuse(`${path} may only import its own .css files, written as './name.css'.`);
     }
+  }
+  const inside = fieldInside(css);
+  if (inside) {
+    refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
+      + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
   }
   if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\//i.test(css)) refuse(`${path} loads something from the internet.`);
 }

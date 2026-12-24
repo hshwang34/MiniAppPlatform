@@ -45,6 +45,21 @@ describe('checks', { concurrency: 3 }, () => {
     assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout']);
   });
 
+  test('a day in the words of the app passes every check, and the field under them still takes a day', async () => {
+    const scenario = JSON.parse(text('scenario.json')) as { scenarios: { steps: object[] }[] };
+    scenario.scenarios[0]!.steps.unshift(
+      { do: 'expectText', text: 'Pick a day' }, { do: 'type', label: 'Since', text: '2026-07-10' }, { do: 'expectText', text: 'Since Friday, 10 July' });
+    const day = await check({
+      'scenario.json': JSON.stringify(scenario),
+      'src/App.tsx': text('src/App.tsx')
+        .replace("Notice, Page, TextField } from './kit/ui';", "DayField, Notice, Page, TextField } from './kit/ui';")
+        .replace("const [title, setTitle] = useState('');", "const [title, setTitle] = useState('');\n  const [day, setDay] = useState('');")
+        .replace('        <Button onClick', "        <DayField label=\"Since\" value={day} onChange={setDay} shown={day ? `Since ${format(parseISO(day), 'EEEE, d MMMM')}` : 'Pick a day'} />\n        <Button onClick"),
+    });
+    assert.equal(day.text, '');
+    assert.ok(day.passed);
+  });
+
   test('a year of days passes as a picture of months, with every day read and named', async () => {
     const result = await new AppChecker({ identity }).check(rain);
     assert.deepEqual(result.problems, []);

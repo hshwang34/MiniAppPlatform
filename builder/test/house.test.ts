@@ -59,6 +59,8 @@ test('an icon is called by name, and the gallery shows every part without a mist
   const limits = (await house()).limits, pots = '<div class="tile x-pot"></div><div class="tile x-jar"></div><button class="main x-go"></button><p class="x-a"></p><p class="x-b"></p><p class="x-c"></p>';
   assert.deepEqual(mistakes({ screens: screen(pots), css: '.x-pot{border-radius:12px}.x-jar{gap:0}.x-go{min-height:64px}.x-a{gap:1px}.x-b{gap:1px}.x-c{gap:1px}', look: OWN, limits }), [], 'a part can be changed with a class of its own, besides three free objects');
   assert.match(mistakes({ screens: screen(pots), css: '.tile{border-radius:12px}', look: OWN, limits })[0]!, /can't restyle/);
+  assert.match(mistakes({ screens: screen(pots), css: '.x-pot input::-webkit-datetime-edit{opacity:0}', look: OWN, limits }).join(), /inside the browser's own date field/);
+  assert.deepEqual(mistakes({ screens: screen(pots), css: '.x-pot::-webkit-slider-thumb{width:8px}', look: OWN, limits }), [], 'a slider is drawn the same on the phone');
   // One thing the app draws is one object, however many pieces it is made of.
   const pot = '<div class="x-pot"><i class="x-rim"></i><i class="x-soil"></i><i class="x-water"></i><svg class="x-leaf"><path class="x-stem"/></svg><span class="label">Fern</span></div>';
   const made = (names: string[]) => names.map((n) => `.x-${n}{gap:1px}`).join('');

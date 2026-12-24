@@ -1,6 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
 import { planShape, type Plan } from '../plan.ts';
+import { fieldInside } from '../source.ts';
 import type { Part } from '../browser/pictures.ts';
 import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
@@ -219,12 +220,14 @@ export function mistakes({ screens, css = '', look, limits }: Pick<Mockup, 'scre
   const strange = [...css.matchAll(own ? /[\s;{]font(?:-family)?\s*:\s*([^;}]+)/gi : /font-family\s*:\s*([^;}]+)/gi)].map((m) => m[1]!.trim())
     .filter((value) => !/\binherit\b|var\(/i.test(value) && !letters.some((name) => value.toLowerCase().includes(name.toLowerCase())));
   const ids = screens.map((s) => s.id);
+  const inside = fieldInside(css);
   return [
     ...(screens.length ? [] : ['A mockup needs a screen.']),
     ...(screens.length > 6 ? ['A mockup has at most 6 screens.'] : []),
     ...(css.length > 20_000 || screens.some((s) => s.html.length > 20_000) ? ['A screen or the CSS is longer than 20,000 characters.'] : []),
     ...(strange.length ? [own ? `The phone doesn't have the letters in "${strange[0]!.slice(0, 60)}". It has ${letters.join(', ')}. Name one of them in font-family.` : 'Leave out font-family. The phone only has the letters of the theme.'] : []),
     ...(/@(font-face|import)/i.test(css) ? ['The css can\'t load anything.'] : []),
+    ...(inside ? [`The css styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so it would look different there. Leave a date field as it is, or draw the day as a row or button with your own words: the build puts the phone's date field over it.`] : []),
     ...(new Set(ids).size < ids.length ? ['Give each screen its own id.'] : []),
     ...(own && limits ? offHouse(screens, css, limits) : []),
   ];
