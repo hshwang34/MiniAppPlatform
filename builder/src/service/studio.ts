@@ -288,6 +288,14 @@ export class Studio {
     } else if (open.type === 'preview') {
       if (choice === 'approve') go('approved', 'sign');
       else leave('This version was thrown away. Nothing was installed.');
+    } else if ((choice === 'no' || picked.label === LEAVE) && work.held) {
+      // Only the change is dropped. The app that was checked before it still waits.
+      emit(entry, { type: 'answered', eventId, choice });
+      work.attempt = undefined;
+      work.plan = undefined;
+      work.fix = undefined;
+      work.agreed = undefined;
+      stop(entry, 'discarded', 'Nothing was changed.');
     } else if (choice === 'no' || picked.label === LEAVE) {
       leave('Nothing was changed.');
     } else if (choice === 'yes') {
@@ -324,7 +332,7 @@ export class Studio {
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most}. Nothing more was made.`));
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`));
         return;
       }
       // Each saves its result last. From then on the person may already have started something else.
@@ -444,6 +452,7 @@ export class Studio {
         return stop(entry, round.outcome === 'limit' ? 'limit' : 'failed', round.text || 'Something went wrong. Nothing was changed.');
       }
       now.running = false;
+      offerAgain(entry);
     });
     return true;
   }
@@ -683,6 +692,23 @@ function stop(entry: Entry, reason: StopReason, text: string) {
   entry.project.step = 'stopped';
   entry.project.running = false;
   emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null });
+  offerAgain(entry);
+}
+
+/**
+ * A checked app that waits for approval stays the person's to approve, whatever came after it. So when work ends
+ * with nothing new to decide, its preview is shown again as the open choice. Not once something was drawn after it:
+ * then the person is on to the next drawing, and the phone shows that.
+ */
+function offerAgain(entry: Entry) {
+  const { project, work, events } = entry;
+  if (!work.held || project.running || project.openEventId) return;
+  const at = events.findLastIndex((e) => e.type === 'preview');
+  const shown = events[at];
+  if (shown?.type !== 'preview' || shown.version !== work.held.version || events.slice(at).some((e) => e.type === 'draft')) return;
+  const { id: _, at: __, step: ___, ...body } = shown;
+  project.step = 'preview';
+  emit(entry, body);
 }
 
 function showPlan(entry: Entry, plan: Plan) {

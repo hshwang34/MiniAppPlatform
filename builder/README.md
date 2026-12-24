@@ -94,7 +94,7 @@ npm run app -- new-code
 
 Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
 
-The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for each app or change.
+The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for one app, with all its drafts, builds and later changes.
 
 ```bash
 npm run serve:claude
@@ -116,7 +116,7 @@ The phone never gets what the AI wrote as markup. The service draws each draft i
 
 The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
 
-To set one limit for a whole app, with all its drafts, builds and later changes, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
+That limit of $5 for a whole app is the default with real AI. To set another, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
 
 ```bash
 npm run serve:pi -- --model anthropic/claude-opus-5-6 --most 3

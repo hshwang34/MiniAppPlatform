@@ -47,7 +47,8 @@ function choose(): { agent: CodingAgent; model: string; designers?: Designers; d
   if (model && agent !== 'pi') throw new Error('--model works only with --agent pi.');
   if (flow !== 'design' && flow !== 'plan') throw new Error('Use --flow design or --flow plan.');
   if (most !== undefined && !(Number(most) > 0)) throw new Error('--most is the most one app may cost in US dollars, such as 3.');
-  mostUsd = most === undefined ? undefined : Number(most);
+  // One app may cost $5 with everything made for it, as the owner chose. The stand-in costs nothing.
+  mostUsd = most !== undefined ? Number(most) : agent === 'scripted' ? undefined : LIMITS.costUsd;
   const design = flow === 'design';
   if (agent === 'scripted') return { agent: demoAgent(), model: 'scripted', ...(design ? { designers: scriptedDesigner, draws: 'scripted' } : {}) };
   if (agent === 'claude') return { agent: claudeFromEnvironment(), model: CLAUDE_MODEL, ...(design ? drawing(Ai.fromEnvironment(), draft) : {}) };
