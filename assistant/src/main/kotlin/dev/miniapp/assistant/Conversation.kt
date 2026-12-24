@@ -27,10 +27,10 @@ import kotlinx.serialization.json.put
 data class Words(val id: String, val mine: Boolean, val text: String, val settled: Boolean)
 
 /** How a typed request ended is [DONE] only if something was saved or undone, and [FAILED] without an answer. */
-enum class Stage { CONNECTING, LISTENING, THINKING, SPEAKING, DONE, FAILED, STOPPED }
+enum class Stage { CONNECTING, LOADING, LISTENING, THINKING, SPEAKING, DONE, FAILED, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
-enum class Problem { LOCKED, NOT_SET_UP, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
+enum class Problem { LOCKED, NOT_SET_UP, NO_MODEL, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
 
 data class PanelState(
     val stage: Stage = Stage.CONNECTING,
@@ -39,19 +39,27 @@ data class PanelState(
     val microphone: Boolean = false,
     /** Whether the agent can hear. Talking is only offered then. */
     val hears: Boolean = false,
+    /** Null until that is known. */
+    val who: WhoAnswers? = null,
 )
 
 /**
  * What has to be known before a conversation can start.
  *
  * @property microphone whether it may be used.
- * @property hears whether the agent could hear the last time.
+ * @property setUp whether there is a computer to connect to.
+ * @property hears whether the agent on the computer could hear the last time.
+ * @property chosen who answers, or null if the person never chose.
  */
-data class Start(val microphone: Boolean, val locked: Boolean, val setUp: Boolean, val hears: Boolean = false)
+data class Start(
+    val microphone: Boolean, val locked: Boolean, val setUp: Boolean, val hears: Boolean = false,
+    val chosen: WhoAnswers? = null,
+)
 
 /**
- * One conversation, from opening the panel to closing it. It passes the agent's questions to the platform and
- * the platform's answers back, and keeps nothing afterwards.
+ * One conversation, from opening the panel to closing it. With an agent on a computer, it passes the agent's questions
+ * to the platform and the platform's answers back. The assistant on this phone needs no such help. Nothing is kept
+ * afterwards.
  *
  * It must be used from one thread, and [scope] must run on it.
  *
@@ -66,6 +74,7 @@ class Conversation(
     private val notices: Notices,
     private val onQuiet: () -> Unit,
     private val today: () -> LocalDate = LocalDate::now,
+    private val phoneLine: (PhoneDoor) -> VoiceLine = ::PhoneLine,
 ) {
     private val _state = MutableStateFlow(PanelState())
     val state: StateFlow<PanelState> = _state.asStateFlow()
@@ -96,15 +105,16 @@ class Conversation(
 
     fun start(with: Start) {
         close()
-        _state.value = PanelState(microphone = with.microphone, hears = with.hears)
+        _state.value =
+            PanelState(microphone = with.microphone, hears = with.hears && with.chosen != WhoAnswers.PHONE, who = with.chosen)
         when {
             with.locked -> return stop(Problem.LOCKED)
-            !with.setUp -> return stop(Problem.NOT_SET_UP)
+            with.chosen == WhoAnswers.COMPUTER && !with.setUp -> return stop(Problem.NOT_SET_UP)
         }
         val talk = SupervisorJob(scope.coroutineContext.job).also { talk = it }
         scope.launch(talk) {
             try {
-                connect(talk, with.microphone)
+                connect(talk, with)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: DoorClosed) {
@@ -121,17 +131,25 @@ class Conversation(
         }
     }
 
-    private suspend fun connect(talk: Job, microphone: Boolean) {
+    private suspend fun connect(talk: Job, with: Start) {
         val door = openDoor().also { door = it }
+        // Only asked if it matters, so that nothing here depends on the phone's model when the computer answers.
+        val phone = if (with.chosen == WhoAnswers.COMPUTER) null else door.phoneState()
+        val onPhone = phone != null && WhoAnswers.of(with.chosen, phone) == WhoAnswers.PHONE
+        _state.update {
+            it.copy(who = if (onPhone) WhoAnswers.PHONE else WhoAnswers.COMPUTER, hears = it.hears && !onPhone)
+        }
+        if (onPhone && !phone.canAnswer) return stop(Problem.NO_MODEL)
+        if (!onPhone && !with.setUp) return stop(Problem.NOT_SET_UP)
         if (door.apps().apps.isEmpty()) return stop(Problem.NO_APPS)
-        val line = lines.create(::answer).also { line = it }
+        val line = (if (onPhone) phoneLine(door) else lines.create(::answer)).also { line = it }
         // Before opening, so that nothing said in between is lost.
         scope.launch(talk, CoroutineStart.UNDISPATCHED) { line.events.collect(::happened) }
         try {
             withTimeout(CONNECT_MILLIS) {
-                val pass = askForPass()
+                val pass = if (onPhone) Pass.NONE else askForPass()
                 _state.update { it.copy(hears = pass.hears) }
-                line.open(pass, microphone && pass.hears)
+                line.open(pass, with.microphone && pass.hears)
             }
         } catch (e: TimeoutCancellationException) {
             throw IllegalStateException("The agent did not come.", e)
@@ -203,6 +221,10 @@ class Conversation(
                 if (event.mine && _state.value.words.none { it.id == event.id }) notices.newTask()
                 show(Words(event.id, event.mine, event.text, event.settled))
             }
+            is LineEvent.Changed -> {
+                changed = true
+                event.notice?.let(notices::show)
+            }
             LineEvent.Interrupted -> {
                 beforeInterruption = agent
                 agent = null
@@ -236,7 +258,9 @@ class Conversation(
 
     private fun restartQuiet() {
         quiet?.cancel()
-        if (_state.value.problem != null) return
+        // The model on this phone can take longer than that to answer, and the person may be waiting for it.
+        val working = agent == AgentState.LOADING || agent == AgentState.THINKING
+        if (_state.value.problem != null || working && _state.value.who == WhoAnswers.PHONE) return
         quiet = scope.launch {
             delay(QUIET_MILLIS)
             onQuiet()

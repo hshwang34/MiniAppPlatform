@@ -12,13 +12,20 @@ import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorTools
 import dev.miniapp.assistant.door.IAssistantDoor
 import dev.miniapp.assistant.door.IDoorReply
+import dev.miniapp.assistant.door.IPhoneEvents
 import dev.miniapp.assistant.door.OtherApp
+import dev.miniapp.assistant.door.PhoneEvent
+import dev.miniapp.assistant.door.PhoneState
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -26,6 +33,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 class DoorClient(private val context: Context) : PhoneDoor {
     private val door = MutableStateFlow<IAssistantDoor?>(null)
     private val asking = ConcurrentHashMap.newKeySet<CompletableDeferred<DoorResult>>()
+    private val answering = ConcurrentHashMap.newKeySet<Channel<PhoneEvent>>()
 
     @Volatile private var bound = false
 
@@ -71,6 +79,7 @@ class DoorClient(private val context: Context) : PhoneDoor {
     private fun lost() {
         door.value = null
         for (one in asking) one.completeExceptionally(DoorClosed(DoorClosed.Why.STOPPED))
+        for (one in answering) one.close(DoorClosed(DoorClosed.Why.STOPPED))
     }
 
     private suspend fun <T> ask(block: (IAssistantDoor) -> T): T {
@@ -104,6 +113,41 @@ class DoorClient(private val context: Context) : PhoneDoor {
 
     override suspend fun undoShown(requestId: String): DoorResult =
         answer { door, reply -> door.undoShown(requestId, reply) }
+
+    override suspend fun phoneState(): PhoneState = Door.json.decodeFromString(ask { it.phoneState() })
+
+    override suspend fun newPhoneConversation() = ask { it.newPhoneConversation() }
+
+    override fun askPhone(words: String): Flow<PhoneEvent> = flow {
+        val id = UUID.randomUUID().toString()
+        val events = Channel<PhoneEvent>(Channel.UNLIMITED)
+        val listener = object : IPhoneEvents.Stub() {
+            override fun onEvent(json: String) {
+                events.trySend(Door.json.decodeFromString<PhoneEvent>(json))
+            }
+        }
+        var asked: IAssistantDoor? = null
+        var ended = false
+        answering += events
+        try {
+            ask {
+                asked = it
+                it.askPhone(id, words, listener)
+            }
+            while (!ended) {
+                val event = events.receive()
+                ended = event.isLast
+                emit(event)
+            }
+        } finally {
+            answering -= events
+            if (!ended) try {
+                asked?.stopAsking(id)
+            } catch (_: RemoteException) {
+                // Then it has stopped anyway.
+            }
+        }
+    }
 
     private suspend fun answer(block: (IAssistantDoor, IDoorReply) -> Unit): DoorResult {
         val answer = CompletableDeferred<DoorResult>()

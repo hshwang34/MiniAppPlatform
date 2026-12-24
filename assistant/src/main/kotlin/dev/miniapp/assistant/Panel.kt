@@ -119,6 +119,7 @@ internal fun PanelSheet(
 
 internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true, hears: Boolean = true): String = when (stage) {
     Stage.CONNECTING -> "Connecting"
+    Stage.LOADING -> "Getting ready"
     Stage.LISTENING -> if (listens) "Listening" else "What can I do?"
     Stage.THINKING -> "Thinking"
     Stage.SPEAKING -> if (hears) "Speaking" else "Answering"
@@ -127,6 +128,7 @@ internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true,
     Stage.STOPPED -> when (problem) {
         Problem.LOCKED -> "Unlock your phone first"
         Problem.NOT_SET_UP -> "Almost ready"
+        Problem.NO_MODEL -> "I can't answer on this phone yet"
         Problem.PLATFORM_MISSING -> "MiniApps didn't answer"
         Problem.OTHER_PLATFORM -> "I can't use this MiniApps app"
         Problem.OUTDATED -> "One app needs an update"
@@ -134,6 +136,12 @@ internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true,
         Problem.NO_CONNECTION -> "No connection"
         Problem.CONNECTION_LOST, null -> "Connection lost"
     }
+}
+
+internal fun whoAnswers(who: WhoAnswers?): String? = when (who) {
+    WhoAnswers.PHONE -> "On this phone"
+    WhoAnswers.COMPUTER -> "On your computer"
+    null -> null
 }
 
 @Composable
@@ -144,10 +152,15 @@ private fun StageLine(state: PanelState, modifier: Modifier) = Row(
 ) {
     val listens = state.hears && state.microphone
     StageMark(state.stage, state.problem, listens)
-    Text(
-        stageName(state.stage, state.problem, listens, state.hears),
-        Modifier.testTag("stage"), style = MaterialTheme.typography.titleLarge,
-    )
+    Column {
+        Text(
+            stageName(state.stage, state.problem, listens, state.hears),
+            Modifier.testTag("stage"), style = MaterialTheme.typography.titleLarge,
+        )
+        whoAnswers(state.who)?.let {
+            Text(it, Modifier.testTag("who"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 /** A different drawing for each stage. The movement stops when the phone's animations are turned off. */
@@ -156,7 +169,7 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
     val ink = MaterialTheme.colorScheme.onSurface
     val soft = MaterialTheme.colorScheme.onSurfaceVariant
     val moving = when (stage) {
-        Stage.CONNECTING, Stage.THINKING, Stage.SPEAKING -> true
+        Stage.CONNECTING, Stage.LOADING, Stage.THINKING, Stage.SPEAKING -> true
         Stage.LISTENING -> microphone
         Stage.DONE, Stage.FAILED, Stage.STOPPED -> false
     }
@@ -183,7 +196,7 @@ private fun StageMark(stage: Stage, problem: Problem?, microphone: Boolean = tru
             Stage.SPEAKING -> listOf(0.5f, 0.9f, 0.6f).forEachIndexed { i, h ->
                 bar(0.2f + i * 0.3f, h * if (i == 1) 1f - 0.5f * beat else 0.5f + 0.5f * beat, line * 2.5f)
             }
-            Stage.THINKING, Stage.CONNECTING -> squares(soft, stage, beat, line)
+            Stage.THINKING, Stage.CONNECTING, Stage.LOADING -> squares(soft, stage, beat, line)
             Stage.DONE -> {
                 drawLine(ink, Offset(size.width * 0.12f, center.y), Offset(size.width * 0.4f, size.height * 0.78f), line)
                 drawLine(ink, Offset(size.width * 0.4f, size.height * 0.78f), Offset(size.width * 0.9f, size.height * 0.22f), line)
@@ -257,7 +270,8 @@ private fun MicrophoneOff(actions: PanelActions) = Row(verticalAlignment = Align
 private fun ProblemHelp(problem: Problem, actions: PanelActions) {
     val (text, button, action) = when (problem) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
-        Problem.NOT_SET_UP -> Triple("Connect me to the computer that runs the agent.", "Set up", actions::openSetUp)
+        Problem.NOT_SET_UP -> Triple("Choose who answers: this phone or your computer.", "Set up", actions::openSetUp)
+        Problem.NO_MODEL -> Triple("The model that answers isn't here, or its file is damaged.", "Set up", actions::openSetUp)
         Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
         Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
         Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)

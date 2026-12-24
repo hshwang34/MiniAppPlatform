@@ -1,8 +1,11 @@
 package dev.miniapp.assistant
 
 import dev.miniapp.assistant.door.DoorApps
+import dev.miniapp.assistant.door.DoorNotice
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorTools
+import dev.miniapp.assistant.door.PhoneEvent
+import dev.miniapp.assistant.door.PhoneState
 import kotlinx.coroutines.flow.Flow
 
 /** The platform, as seen from here. It decides everything; this app only asks. */
@@ -29,6 +32,23 @@ interface PhoneDoor {
      */
     suspend fun undoShown(requestId: String): DoorResult
 
+    /**
+     * Whether the assistant that runs on this phone can answer.
+     *
+     * @throws DoorClosed
+     */
+    suspend fun phoneState(): PhoneState
+
+    /**
+     * It forgets what was said before, and gets ready.
+     *
+     * @throws DoorClosed
+     */
+    suspend fun newPhoneConversation()
+
+    /** Asks the assistant that runs on this phone, and ends after its answer. Fails with [DoorClosed]. */
+    fun askPhone(words: String): Flow<PhoneEvent>
+
     fun close()
 }
 
@@ -41,9 +61,14 @@ class DoorClosed(val why: Why, cause: Throwable? = null) : Exception(why.name, c
  *
  * @property hears whether the agent can hear. If not, this is a typed conversation and the microphone stays closed.
  */
-data class Pass(val url: String, val token: String, val hears: Boolean)
+data class Pass(val url: String, val token: String, val hears: Boolean) {
+    companion object {
+        /** The assistant on this phone needs none. */
+        val NONE = Pass("", "", hears = false)
+    }
+}
 
-/** The connection to the agent: words, the agent's questions, and sound in both directions if it can hear. */
+/** The connection to the assistant: words, and with an agent that can hear, sound in both directions. */
 interface VoiceLine {
     val events: Flow<LineEvent>
 
@@ -67,9 +92,12 @@ sealed interface LineEvent {
 
     /** Whether the last request ended without an answer. */
     data class Failed(val yes: Boolean) : LineEvent
+
+    /** The assistant saved something, or took it back. [notice] is for the person, unless they have it already. */
+    data class Changed(val notice: DoorNotice?) : LineEvent
     data object Interrupted : LineEvent
     data object Restored : LineEvent
     data object Lost : LineEvent
 }
 
-enum class AgentState { LISTENING, THINKING, SPEAKING }
+enum class AgentState { LOADING, LISTENING, THINKING, SPEAKING }

@@ -81,6 +81,7 @@ class PanelSession(private val service: PanelService) :
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val computer = Computer(service)
+    private val chosen = Chosen(service)
     private val notices = Notices(scope, { DoorClient(service.applicationContext) }, ::atLeast)
     private val conversation = Conversation(
         scope,
@@ -264,6 +265,7 @@ class PanelSession(private val service: PanelService) :
         locked = service.getSystemService(KeyguardManager::class.java).isKeyguardLocked,
         setUp = computer.isSetUp,
         hears = computer.hears,
+        chosen = chosen.who,
     )
 
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))

@@ -6,10 +6,18 @@ import dev.miniapp.assistant.door.DoorNotice
 import dev.miniapp.assistant.door.DoorResult
 import dev.miniapp.assistant.door.DoorStatus
 import dev.miniapp.assistant.door.DoorTools
+import dev.miniapp.assistant.door.PhoneAnswers
+import dev.miniapp.assistant.door.PhoneEvent
+import dev.miniapp.assistant.door.PhoneState
+import dev.miniapp.assistant.door.PhoneStep
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -54,6 +62,17 @@ internal class FakeDoor : PhoneDoor {
         missing?.let { throw DoorClosed(it) }
         return answer
     }
+    var phone = PhoneAnswers.MISSING
+    var newConversations = 0
+    /** What the assistant on this phone tells for each request. */
+    var onPhone: suspend FlowCollector<PhoneEvent>.(String) -> Unit = {}
+    var stopped = 0
+    override suspend fun phoneState(): PhoneState {
+        missing?.let { throw DoorClosed(it) }
+        return PhoneState(phone)
+    }
+    override suspend fun newPhoneConversation() { newConversations++ }
+    override fun askPhone(words: String) = flow { onPhone(words) }.onCompletion { if (it is CancellationException) stopped++ }
     override fun close() { closed = true }
 }
 
@@ -302,6 +321,95 @@ class ConversationTest {
         assertEquals(0, quiet)
         advanceTimeBy(2)
         assertEquals(1, quiet)
+    }
+
+    // The assistant on this phone
+
+    private val noComputer = Start(microphone = true, locked = false, setUp = false)
+
+    private fun TestScope.onPhone(start: Start = noComputer) = conversation().also {
+        door.phone = PhoneAnswers.READY
+        it.start(start)
+        runCurrent()
+    }
+
+    @Test fun `with a model on the phone no computer is needed, and none is asked`() = runTest {
+        passes = { throw AssertionError("The computer was asked") }
+        val talk = onPhone()
+        assertEquals(PanelState(Stage.LISTENING, microphone = true, who = WhoAnswers.PHONE), talk.state.value)
+        assertEquals(1, door.newConversations)
+        assertTrue(lines.isEmpty())
+    }
+
+    @Test fun `who answers is what the person chose, and otherwise the phone if it can`() = runTest {
+        val computer = noComputer.copy(setUp = true)
+        fun who(start: Start, state: PhoneAnswers): Pair<WhoAnswers?, Problem?> {
+            door.phone = state
+            return conversation().also { it.start(start) }.state.value.let { it.who to it.problem }
+        }
+        assertEquals(WhoAnswers.PHONE to null, who(computer, PhoneAnswers.READY))
+        assertEquals(WhoAnswers.PHONE to null, who(computer, PhoneAnswers.LOADING))
+        assertEquals(WhoAnswers.COMPUTER to null, who(computer, PhoneAnswers.MISSING))
+        assertEquals(WhoAnswers.COMPUTER to Problem.NOT_SET_UP, who(noComputer, PhoneAnswers.DAMAGED))
+        assertEquals(WhoAnswers.COMPUTER to null, who(computer.copy(chosen = WhoAnswers.COMPUTER), PhoneAnswers.READY))
+        assertEquals(WhoAnswers.COMPUTER to Problem.NOT_SET_UP, who(noComputer.copy(chosen = WhoAnswers.COMPUTER), PhoneAnswers.READY))
+        // Never the computer instead, because then the person's words would leave the phone.
+        assertEquals(WhoAnswers.PHONE to Problem.NO_MODEL, who(computer.copy(chosen = WhoAnswers.PHONE), PhoneAnswers.MISSING))
+    }
+
+    @Test fun `the phone's steps, notice and answer are shown`() = runTest {
+        val go = Channel<Unit>()
+        door.onPhone = {
+            emit(PhoneEvent(PhoneStep.LOADING))
+            go.receive()
+            emit(PhoneEvent(PhoneStep.THINKING))
+            go.receive()
+            emit(PhoneEvent(PhoneStep.CHANGED, notice = DoorNotice("Added Entry", "to Quick Log", false, "r9")))
+            emit(PhoneEvent(PhoneStep.ANSWERED, "Added Entry to $it.", changed = true))
+        }
+        val talk = onPhone()
+        talk.type("Quick Log")
+        assertEquals(Stage.LOADING, talk.state.value.stage)
+        go.send(Unit)
+        assertEquals(Stage.THINKING, talk.state.value.stage)
+        // It can take longer than two minutes, and that isn't quiet.
+        advanceTimeBy(Conversation.QUIET_MILLIS * 2)
+        assertEquals(0, quiet)
+        go.send(Unit)
+        runCurrent()
+        assertEquals(Stage.DONE, talk.state.value.stage)
+        assertEquals(listOf("Quick Log", "Added Entry to Quick Log."), talk.state.value.words.map { it.text })
+        assertEquals("r9", notices.shown.value?.undoes)
+        advanceTimeBy(Conversation.QUIET_MILLIS + 1)
+        assertEquals(1, quiet)
+        assertTrue("the panel calls no tools for it", door.calls.isEmpty())
+    }
+
+    @Test fun `an answer that only tells something is not called done, and a failed one is named`() = runTest {
+        door.onPhone = { emit(PhoneEvent(PhoneStep.ANSWERED, "Nothing.", failed = it == "Fail")) }
+        val talk = onPhone()
+        talk.type("What did I log?")
+        assertEquals(Stage.LISTENING, talk.state.value.stage)
+        talk.type("Fail")
+        assertEquals(Stage.FAILED, talk.state.value.stage)
+    }
+
+    @Test fun `closing the panel stops the phone's assistant`() = runTest {
+        door.onPhone = { CompletableDeferred<Unit>().await() }
+        val talk = onPhone()
+        talk.type("Add tea")
+        assertEquals(0, door.stopped)
+        talk.close()
+        runCurrent()
+        assertEquals(1, door.stopped)
+        assertTrue(door.closed)
+    }
+
+    @Test fun `the platform stopping while it answers is a lost connection`() = runTest {
+        door.onPhone = { throw DoorClosed(DoorClosed.Why.STOPPED) }
+        val talk = onPhone()
+        talk.type("Add tea")
+        assertEquals(Problem.CONNECTION_LOST, talk.state.value.problem)
     }
 
     @Test fun `an interruption is shown and passes`() = runTest {

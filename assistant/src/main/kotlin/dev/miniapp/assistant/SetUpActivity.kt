@@ -14,14 +14,19 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,22 +34,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import dev.miniapp.assistant.door.PhoneState
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.design.QuietButton
+import dev.miniapp.design.Support
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Set-up, once: be the phone's assistant, connect to the computer with the agent, and use the microphone if it can hear. */
+/**
+ * Set-up, once: be the phone's assistant, and choose who answers. A computer has to be connected, and the microphone is
+ * used if its agent can hear. This phone needs nothing more.
+ */
 class SetUpActivity : ComponentActivity() {
     private val computer by lazy { Computer(this) }
+    private val chosen by lazy { Chosen(this) }
+    private var who by mutableStateOf<WhoAnswers?>(null)
+    /** Null while asking, and if MiniApps doesn't answer. */
+    private var phone by mutableStateOf<PhoneState?>(null)
     private var isAssistant by mutableStateOf(false)
     private var canListen by mutableStateOf(false)
     private var hears by mutableStateOf(false)
@@ -73,6 +89,24 @@ class SetUpActivity : ComponentActivity() {
         isAssistant = getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_ASSISTANT)
         hears = computer.hears
         canListen = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        who = chosen.who
+        lifecycleScope.launch {
+            val door = DoorClient(applicationContext)
+            try {
+                phone = door.phoneState()
+                who = WhoAnswers.of(chosen.who, phone!!)
+            } catch (_: DoorClosed) {
+                phone = null
+                who = chosen.who ?: WhoAnswers.COMPUTER
+            } finally {
+                door.close()
+            }
+        }
+    }
+
+    private fun choose(one: WhoAnswers) {
+        chosen.who = one
+        who = one
     }
 
     @Composable
@@ -90,6 +124,39 @@ class SetUpActivity : ComponentActivity() {
                 startActivity(Intent(Settings.ACTION_VOICE_INPUT_SETTINGS))
             })
         }
+        WhoAnswersStep()
+        if (who == WhoAnswers.COMPUTER) ComputerSteps()
+    }
+
+    @Composable
+    private fun WhoAnswersStep() = Step("Who answers", "You can change this at any time.") {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val canAnswer = phone?.canAnswer == true
+            Choice(
+                WhoAnswers.PHONE,
+                "No computer is needed, and nothing is sent anywhere. It takes longer and makes more mistakes." +
+                    if (phone != null && !canAnswer) " Its model isn't on this phone yet, or the file is damaged." else "",
+                enabled = canAnswer,
+            )
+            Choice(WhoAnswers.COMPUTER, "An agent that you run there. It can use a cloud service.")
+        }
+    }
+
+    @Composable
+    private fun Choice(one: WhoAnswers, text: String, enabled: Boolean = true) = Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .selectable(who == one, enabled, Role.RadioButton) { choose(one) },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(who == one, onClick = null, enabled = enabled)
+        Column {
+            Text(whoAnswers(one).orEmpty(), style = MaterialTheme.typography.bodyLarge)
+            Support(text)
+        }
+    }
+
+    @Composable
+    private fun ComputerSteps() {
         // Only an agent that can hear has a use for the microphone.
         if (hears) Step(
             "Talk to it",
