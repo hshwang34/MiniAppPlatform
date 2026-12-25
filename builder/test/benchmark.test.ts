@@ -10,16 +10,16 @@ import { Ai } from '../src/ai/ai.ts';
 import { BROKEN, GOOD } from '../src/benchmark/apps.ts';
 import { counted, gradeApps, handedBy, locked, makeApps, readRun, saveRun, type Call, type Result, type Run } from '../src/benchmark/bench.ts';
 import { BRIEFS, handOver, SHELF, type Brief } from '../src/benchmark/briefs.ts';
-import { gradeListing, type Listing } from '../src/benchmark/listing.ts';
+import { gradeListing, readListing, type Listing } from '../src/benchmark/listing.ts';
 import { compare, doubts, MEASURES, sayDifference, spread } from '../src/benchmark/compare.ts';
 import { grade, type Grader } from '../src/benchmark/grade.ts';
 import { changed, reasons, table, writeReport } from '../src/benchmark/report.ts';
 import { build, selfTest } from '../src/benchmark/selftest.ts';
 import { Budget } from '../src/budget.ts';
-import type { Checker } from '../src/checks.ts';
-import type { Source } from '../src/source.ts';
+import type { Checked, Checker } from '../src/checks.ts';
+import { collect, type Source } from '../src/source.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { tempFolder, template } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const chores = BRIEFS.find((b) => b.id === 'chores')!;
@@ -108,9 +108,9 @@ const briefs: Brief[] = ['a', 'b', 'c'].map((id) => ({ ...chores, id }));
 const settings = async (folder: string, making: Run, act: (hands: Hands) => Promise<void> = async () => {}) => {
   const agent = new ScriptedAgent(() => ({ costUsd: 0.5, act: async (h) => { await h.write({ 'src/App.tsx': PLAN_ONLY }); await act(h); } }));
   const app = await finished();
-  const checker = (): Checker => ({
+  const checker = async (): Promise<Checker> => ({
     check: async (source: Source) => (source.get('src/App.tsx')!.toString() === PLAN_ONLY
-      ? { passed: true, problems: [], ran: ['rules'], shots: [], app: { source, description: {} as never, ...app } }
+      ? { passed: true, problems: [], ran: ['rules'], shots: [], app: { source, ...app } }
       : { passed: false, problems: [{ group: 'types', message: 'Broken here.\nAnd there.' }], ran: ['types'], shots: [] }),
   });
   const said: string[] = [];
@@ -238,6 +238,7 @@ test('a listing is graded apart from the app, and each kind of weak listing is c
   const card = (change: Partial<Listing['card']>) => ({ card: { ...LISTING.card, ...change } });
   const good = { complete: 'passed', keeps: 'passed', 'request-1': 'passed', 'request-2': 'passed', 'request-3': 'passed', general: 'passed' };
   assert.deepEqual(await verdicts({}), good);
+  assert.deepEqual(await verdicts({ tagline: 'Putzplan', requests: ['Tell Chores I cleaned the oven', 'In Chores, mark one as done', 'Which are left in Chores?'], tools: ['chore.add', 'chore.change', 'chore.find'] }), good, 'as the builder writes it');
   const weak: [string, Partial<Listing>, Record<string, string>][] = [
     ['a long tagline', { tagline: 'All of your shared chores in one place' }, { complete: 'failed' }],
     ['no dark picture', { pictures: { light: PNG } }, { complete: 'failed' }],
@@ -247,6 +248,7 @@ test('a listing is graded apart from the app, and each kind of weak listing is c
     ['perhaps another word for it', card({ keeps: ['chores', 'deadlines'] }), { keeps: 'unclear' }],
     ['a request that no tool can do', { requests: ['Remind me of my chores', LISTING.requests[1]!, LISTING.requests[2]!] }, { 'request-1': 'failed' }],
     ['a request about something else', { requests: ['Show the weather tomorrow', LISTING.requests[1]!, LISTING.requests[2]!] }, { 'request-1': 'unclear' }],
+    ['a request for a tool that is not there', { tools: ['chore.add', 'tick_chore', 'chore.find'] }, { 'request-2': 'failed' }],
     ['a name', { wish: 'A list of chores for Mia and the others.' }, { general: 'failed' }],
     ["the person's own words", { wish: 'I want to see who does what and tick it off.' }, { general: 'failed' }],
   ];
@@ -255,6 +257,57 @@ test('a listing is graded apart from the app, and each kind of weak listing is c
   const without = { ...manifest, dataTypes: manifest.dataTypes.map((type) => ({ ...type, basicTools: ['find', 'add', 'change'] as ('find' | 'add' | 'change')[] })) };
   const about = { manifest: without, saved: grader.saved, works: async () => {} } as unknown as Grader;
   assert.equal((await gradeListing({ ...LISTING, requests: ['Delete a chore', 'Add a chore', 'Show my chores'] }, chores, about)).find((g) => g.id === 'request-1')!.verdict, 'failed');
+});
+
+const books = async () => (await collect(join(import.meta.dirname, 'apps/books'))).source;
+const shelfFix = { ...BRIEFS.find((b) => b.id === 'book-notes')!, own: [], many: 60 };
+
+test('a change is checked as the product checks it, and its listing is read with both pictures', async (t) => {
+  const folder = await tempFolder(t), making = fresh({ briefs: ['book-notes'] });
+  const app = (await books()).get('src/App.tsx')!.toString();
+  const agent = new ScriptedAgent(() => ({ costUsd: 0.1, act: async (h) => h.write({ 'src/App.tsx': `${app}\n// Changed\n` }) }));
+  // No checker is given, so this is the product's own, which knows the version before with its scenarios.
+  await makeApps({ folder, run: making, briefs: [shelfFix], agent: () => agent, instructions: 'I', template: await template() });
+  const home = join(folder, 'book-notes-1');
+  assert.deepEqual([making.results[0]!.outcome, making.results[0]!.sentBack], ['ready', []]);
+  assert.equal((JSON.parse(await readFile(join(home, 'manifest.json'), 'utf8')) as { versionCode: number }).versionCode, 2);
+  const listing = (await readListing(home))!;
+  assert.deepEqual([listing.tagline, listing.tools], ['Reading list', ['add_book', 'count_books', 'book.find']]);
+  assert.ok(listing.pictures.light!.length > 1000 && listing.pictures.dark!.length > 1000);
+  assert.deepEqual((await gradeListing(listing, shelfFix, { manifest: JSON.parse(await readFile(join(home, 'manifest.json'), 'utf8')), saved: [], works: async () => {} } as unknown as Grader)).filter((g) => g.verdict === 'failed'), []);
+});
+
+test('the checker is told what the Studio tells it, and the agreed design is put back', async (t) => {
+  const folder = await tempFolder(t), making = fresh({ briefs: ['a'] }), told: unknown[][] = [];
+  const { options } = await settings(folder, making, (h) => h.write({ 'src/design.css': 'body { color: red }' }));
+  const { checker } = options;
+  await makeApps({ ...options, checker: async (...about: unknown[]) => { told.push(about); return checker(); } });
+  const given = await handOver(briefs[0]!);
+  assert.deepEqual(told, [['dev.miniapp.made.ba', null, { css: given.design, html: given.html }, chores.said]]);
+  assert.match(given.html!, /<main/);
+  assert.equal(await readFile(join(folder, 'a-1/app/src/design.css'), 'utf8'), given.design);
+});
+
+test('a listing that was refused after every repair is not kept, and counts as not made', async (t) => {
+  const folder = await tempFolder(t), making = fresh({ briefs: ['a'], grader: undefined as never });
+  const listed = (await books()).get('listing.json')!.toString(), app = await finished();
+  const { options } = await settings(folder, making, (h) => h.write({ 'listing.json': listed }));
+  let checks = 0;
+  const refuses = async (source: Source): Promise<Checked> => {
+    checks++;
+    return { passed: false, problems: [{ group: 'listing', message: 'listing.json: wish has "Kim" in it.' }], ran: ['rules', 'listing'], shots: [], app: { source: withFiles(source, { 'scenario.json': '{ "scenarios": [] }' }), ...app } };
+  };
+  await makeApps({ ...options, checker: async () => ({ check: refuses }) });
+  assert.ok(checks > 0);
+  const home = join(folder, 'a-1');
+  assert.equal(making.results[0]!.outcome, 'ready');
+  assert.ok(existsSync(join(home, 'work/listing.json')) && !existsSync(join(home, 'app/listing.json')));
+  assert.equal(await readListing(home), undefined);
+  await gradeApps(folder, making, [{ ...briefs[0]!, own: [], many: 60 }], 'one');
+  assert.deepEqual(making.results[0]!.listing, { made: false, grades: [] });
+  // One that is there and no longer passes is not taken for a finished one either.
+  await writeFile(join(home, 'app/listing.json'), '{ "tagline": "Chores" }');
+  assert.equal(await readListing(home), undefined);
 });
 
 test('an app without a listing counts as not made, and never as broken', () => {

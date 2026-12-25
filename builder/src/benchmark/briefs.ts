@@ -23,6 +23,8 @@ export interface Brief {
   /** Words in it that belong to this person only, and to no listing. */
   personal?: string[];
   plan: Pick<Plan, 'summary' | 'assumptions' | 'statements'>;
+  /** The app is not in English, and the card of a listing always is. */
+  foreign?: boolean;
   /** What the designer drew. A change to an existing app has none, because the prepared apps were not made from a draft. */
   draft?: Draft;
   /** The app that is changed, from `test/apps`, and what a person has already saved in it. */
@@ -541,7 +543,7 @@ const water = async (hand: Hand) => {
 const diary = async (hand: Hand) => (await hand.words()).split('\n').filter((l) => /watered|fed|repotted|today|jul/i.test(l)).join('\n');
 
 const packing: Brief = {
-  id: 'packing', kind: 'an app in another language (German)',
+  id: 'packing', kind: 'an app in another language (German)', foreign: true,
   said: ['Eine Packliste für unsere Reisen', 'Ich möchte Sachen abhaken, mit Kategorie: Kleidung, Bad oder Technik', 'Für die nächste Reise soll man alle Haken auf einmal entfernen können'],
   plan: {
     summary: 'Eine Packliste mit Kategorien. Du hakst ab, was im Koffer ist, und entfernst vor der nächsten Reise alle Haken auf einmal.',
@@ -764,7 +766,7 @@ const games: Brief = {
 };
 
 const spending: Brief = {
-  id: 'spending', kind: 'numbers in another language (Spanish)', heldBack: true,
+  id: 'spending', kind: 'numbers in another language (Spanish)', heldBack: true, foreign: true,
   said: ['Quiero apuntar mis gastos', 'Con categoría: Comida, Casa u Ocio', 'Arriba el total de este mes y cuánto va en cada categoría', 'Vivo con Marta, pero son solo mis gastos'],
   personal: ['Marta'],
   plan: {
@@ -881,13 +883,14 @@ export const SHELF: Brief = {
 export const BRIEFS: Brief[] = [sleep, chores, calendar, rows, runs, plants, packing, bookNotes, practice, games, spending, rainNotes];
 
 /** What the app builder is given, in the same form as the service hands it over. */
-export interface Handed { request: string; plan: Plan; design?: string; hash: string }
+/** `design` is the agreed style sheet, and `html` the agreed screens. */
+export interface Handed { request: string; plan: Plan; design?: string; html?: string; hash: string }
 
 export async function handOver(brief: Brief): Promise<Handed> {
   const plan: Plan = { decision: 'build', ...brief.plan };
   const drawn = brief.draft && await drawnFor(brief.draft, brief.plan);
   const request = requestText({ said: brief.said.map((text) => ({ text, photos: [] })), plan: drawn?.plan ?? plan, ...(drawn ? { layout: drawn.layout } : {}) }, !!brief.base);
-  const handed = { request, plan: drawn?.plan ?? plan, ...(drawn ? { design: drawn.design } : {}) };
+  const handed = { request, plan: drawn?.plan ?? plan, ...(drawn ? { design: drawn.design, html: drawn.layout.html } : {}) };
   return { ...handed, hash: createHash('sha256').update(JSON.stringify(handed)).digest('hex').slice(0, 12) };
 }
 
