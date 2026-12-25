@@ -41,7 +41,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.After
@@ -237,26 +237,34 @@ class ConnectionsScreenTest {
             }
             found
         }
+        // The screen has drawn whatever it was going to draw.
+        compose.waitForIdle()
         assertFalse("no code of the app ran yet", pageOpen())
         val options = ActivityOptions.makeBasic()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
         }
         notice.notification.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
-        withTimeoutOrNull(TIMEOUT) { while (!pageOpen()) delay(100) } ?: throw AssertionError("The tap opened no page. The screen shows: ${onScreen()}")
+        page()
     }
 
     // A screen that the person can't see
 
-    private suspend fun page(): WebView {
+    /**
+     * The page of the app that is open. Waits through the test's own clock for the screen: the screen draws and
+     * starts its work only while the test asks it to, so waiting beside it would wait for nothing.
+     */
+    private fun page(): WebView {
         var page: WebView? = null
-        withTimeoutOrNull(TIMEOUT) {
-            while (page == null) {
-                delay(100)
+        try {
+            compose.waitUntil(TIMEOUT) {
                 scenario!!.onActivity { page = it.window.decorView.findWebView() }
+                page != null
             }
+        } catch (_: ComposeTimeoutException) {
+            throw AssertionError("No page was opened. The screen shows: ${onScreen()}")
         }
-        return page ?: throw AssertionError("No page was opened. The screen shows: ${onScreen()}")
+        return page!!
     }
 
     /** Every text on the screen, for a failure that has to say what was there instead. */
