@@ -129,6 +129,30 @@ export function App() {
 }`,
 };
 
+/** What misled the benchmark in real apps: unusual names, a list behind a button, a choice that is on already, and "Look back". */
+const oddChores: Made = {
+  about: { name: 'Who does it', dataTypes: [type('chore', 'Chore', { text, who: one('Mia', 'Tom', 'Ada'), done: { type: 'boolean', title: 'Done' } })], examples: { chore: [{ text: 'Glass', who: 'Mia', done: false }, { text: 'Balcony', who: 'Tom', done: true }, { text: 'Beds', who: 'Ada', done: false }] } },
+  app: `interface Chore { text: string; who: string; done: boolean }
+const WHO = ['Mia', 'Tom', 'Ada'];
+export function App() {
+  const { items, problem, act } = useItems<Chore>('chore');
+  const [at, setAt] = useState<'home' | 'form' | 'list' | 'past'>('home');
+  const [words, setWords] = useState('');
+  const [who, setWho] = useState('Tom');
+  const [only, setOnly] = useState('Everyone');
+  const [asking, setAsking] = useState('');
+  const top = <IconButton label="To the start" onClick={() => setAt('home')}>←</IconButton>;
+  if (at === 'form') return <Page title="One more" action={top}><TextField label="What has to be done?" value={words} onChange={(e) => setWords(e.target.value)} />
+    <div className="flex gap-2">{WHO.map((w) => <Button key={w} look="quiet" aria-pressed={who === w} onClick={() => setWho(who === w ? '' : w)}>{w}</Button>)}</div>
+    <Button disabled={!words.trim() || !who} onClick={() => void act(() => records.create('chore', { text: words.trim(), who, done: false })).then((ok) => { if (ok) { setWords(''); setAt('home'); } })}>Hang it on the board</Button>{problem && <Notice>{problem}</Notice>}</Page>;
+  if (at === 'list') return <Page title="The board" action={top}><div className="flex flex-wrap gap-2">{['Everyone', ...WHO].map((w) => <Button key={w} look="quiet" aria-pressed={only === w} onClick={() => setOnly(w)}>{w}</Button>)}</div>
+    <ul>{items.filter((c) => only === 'Everyone' || c.data.who === only).map((c) => <li key={c.id} className="${row}"><label className="flex min-h-12 items-center gap-2"><input type="checkbox" className="size-12" checked={c.data.done} onChange={() => void act(() => records.update(c, { ...c.data, done: !c.data.done }))} />{c.data.text}</label><span>{c.data.who}</span>
+      {asking === c.id ? <><Button look="quiet" onClick={() => setAsking('')}>Keep it</Button><Button look="danger" onClick={() => void act(() => records.remove(c))}>Take it off</Button></> : <IconButton label={'Take ' + c.data.text + ' off the board'} onClick={() => setAsking(c.id)}>×</IconButton>}</li>)}</ul></Page>;
+  if (at === 'past') return <Page title="What was done" action={top}><p>{items.filter((c) => c.data.done).length} so far</p></Page>;
+  return <Page title="Who does it"><Button look="quiet" onClick={() => setAt('past')}>Look back</Button>{!!items.length && <Button look="quiet" onClick={() => setAt('list')}>{items.length} on the board: see all of them</Button>}<Button onClick={() => setAt('form')}>Something to do</Button></Page>;
+}`,
+};
+
 const calendar: Made = {
   about: { name: 'Family dates', dataTypes: [type('date', 'Date', { what: text, day })], examples: { date: [{ what: 'Birthday', day: '2026-07-18' }, { what: 'Trip', day: '2026-07-23' }, { what: 'Party', day: '2026-08-01' }] } },
   app: `import { addMonths, eachDayOfInterval, endOfMonth, startOfMonth } from 'date-fns';
@@ -394,6 +418,7 @@ export function App() {
 /** Good too, but made in another way than the brief's drawing. */
 export const OTHERS: { brief: string; how: string; make: () => Promise<Source> }[] = [
   { brief: 'chores', how: 'made in another way', make: async () => pack(otherChores) },
+  { brief: 'chores', how: 'with unusual names and a list behind a button', make: async () => pack(oddChores) },
   { brief: 'shelf', how: 'with a window that opens over it', make: async () => swap(await GOOD.shelf!(), 'src/App.tsx', '      <Card>', `      <Button look="quiet" onClick={() => (document.getElementById('about') as HTMLDialogElement).showModal()}>About</Button>
       <dialog id="about" aria-label="About"><p>All your books.</p><form method="dialog"><Button type="submit">Close</Button></form></dialog>
       <Card>`) },

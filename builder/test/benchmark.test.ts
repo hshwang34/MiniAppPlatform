@@ -43,18 +43,18 @@ test('twelve briefs are handed over as the designer would, and four are held bac
 test('good apps pass however they are made, and broken ones are caught by the right check', async () => {
   const trials = await selfTest(['chores', 'shelf']);
   assert.deepEqual(trials.filter((t) => !t.ok).map((t) => `${t.name}: ${t.said}`), []);
-  assert.equal(trials.filter((t) => t.name.startsWith('good')).length, 6);
+  assert.equal(trials.filter((t) => t.name.startsWith('good')).length, 7);
   assert.ok(trials.length >= 28);
 });
 
 test('an app the benchmark cannot find its way through is not called broken', async () => {
   const app = new Map(await GOOD.chores!()), file = 'src/App.tsx';
-  const text = app.get(file)!.toString(), strange = text.replaceAll(/label="Add[^"]*"/g, 'label="Zebra"');
+  const text = app.get(file)!.toString(), strange = text.replaceAll(/label="Add[^"]*"/g, 'label="Zebra"').replace(/<TextField label="[^"]*"/, '<TextField label="Giraffe" /><TextField label="Quagga"');
   assert.notEqual(strange, text);
   const { web, manifest } = await build(app.set(file, Buffer.from(strange)));
   const [touch] = await grade(chores, web, manifest, { only: [], again: false });
   assert.equal(touch!.verdict, 'unclear', touch!.why);
-  assert.match(touch!.why!, /No control is called .* There are: .*Zebra/);
+  assert.match(touch!.why!, /There are: .*(Zebra|Quagga)/);
 });
 
 const result = (brief: string, more: Partial<Result> = {}): Result => ({ brief, round: 1, outcome: 'ready', message: '', usd: 1, seconds: 60, calls: [], sentBack: [], checks: 1, handed: 'h', grades: [{ id: 'a', says: 'A', verdict: 'passed' }], ...more });

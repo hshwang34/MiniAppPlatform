@@ -8,7 +8,7 @@ import { FakeGateway, Refusal, type Change, type ToolOutcome } from '../gateway/
 import { isDay, isMoment, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
 import { shiftDay, toolInput } from '../samples.ts';
 import type { Brief, Item } from './briefs.ts';
-import { Hand, Lost, Wrong, type Clock } from './hand.ts';
+import { exactly, Hand, Lost, Wrong, type Clock, type Guide, type Names } from './hand.ts';
 
 export const TODAY = '2026-07-15';
 const HERE: Look = { now: `${TODAY}T09:00:00`, zone: 'Europe/London' };
@@ -38,6 +38,28 @@ export class Grader {
   private readonly web: Web;
   readonly manifest: Manifest;
   private learned: Learned = [];
+  /** Ways through this app that no name in the brief leads to. */
+  private readonly openers = new Map<string, Promise<Names[] | undefined>>();
+  private readonly places: RegExp[][] = [];
+  private searches = 0;
+  /** A search left controls untried, so not finding something proves nothing. */
+  private cutShort = false;
+  private readonly guide: Guide = {
+    opener: async (hand, field, names, kind) => {
+      for (const [key, way] of this.openers) {
+        const [first] = key.startsWith(`${String(field)} `) && await way || [];
+        if (first && await hand.has(first)) return way;
+      }
+      // An app often has another way in once something is saved.
+      const key = `${String(field)} ${hand.gateway.all().length ? 'with' : 'without'} items`;
+      return this.openers.get(key) ?? this.openers.set(key, this.lookFor(() => this.twin(hand.gateway as Phone), async (other) => {
+        if (await other.hasField(field, kind)) return [];
+        if (!await other.has(names)) return undefined;
+        await other.tap(names);
+        return await other.hasField(field, kind) ? [names] : undefined;
+      }, savedWords(hand))).get(key)!;
+    },
+  };
   private readonly faults = new Set<string>();
 
   constructor(browser: AppBrowser, brief: Brief, web: Web, manifest: Manifest) {
@@ -68,6 +90,7 @@ export class Grader {
     const hand = new Hand(app, gateway, gateway.clock, small);
     try {
       if (small) await app.page.setViewportSize({ width: 360, height: 640 });
+      hand.guide = this.guide;
       await hand.settle();
       return await work(hand);
     } catch (error) {
@@ -78,6 +101,86 @@ export class Grader {
       for (const p of [...app.problems, ...hand.noise, ...app.session.refusals.filter((r) => r.reason === 'INVALID_INPUT').map((r) => `The platform refused what the app sent: ${r.message}`)]) this.faults.add(p);
       await app.close();
     }
+  }
+
+  /** Taps every control of the first screen in turn, each in a new copy of the app, until `found` gives the rest of the way. */
+  private async lookFor(gateway: () => Phone, found: (hand: Hand) => Promise<Names[] | undefined>, skip: string[] = []): Promise<Names[] | undefined> {
+    const doors = await this.peek(gateway(), (hand) => hand.doors());
+    // The items themselves are no way to a new one, and there can be hundreds.
+    for (const door of doors.filter((d) => !skip.some((text) => d.includes(text))).slice(0, TRIES)) {
+      const own = gateway(), before = own.stamp;
+      const there = await this.peek(own, async (hand) => {
+        await hand.tap(exactly(door));
+        return own.stamp === before ? await found(hand) : undefined;
+      }).catch(() => undefined);
+      if (there) return [exactly(door), ...there];
+    }
+    return undefined;
+  }
+
+  /** The way to these words, at most two taps from the first screen. */
+  private async lookDeeper(hand: Hand, text: string): Promise<RegExp[] | undefined> {
+    const items = savedWords(hand), isItem = (door: string) => items.some((word) => door.includes(word));
+    const seen = new Set<string>(), ways: string[][] = [[]];
+    // The first way is the first screen itself, and every new control found on a way is tried later.
+    for (let tries = 0; ways.length; tries++) {
+      if (tries > DEEP_TRIES) {
+        this.cutShort = true;
+        return undefined;
+      }
+      const way = ways.shift()!, own = this.twin(hand.gateway as Phone), before = own.stamp;
+      const doors = await this.peek(own, async (other) => {
+        for (const door of way) await other.tap(exactly(door));
+        if (own.stamp !== before) return [];
+        return way.length && await other.shows(text, 300) ? undefined : other.doors();
+      }).catch(() => []);
+      if (!doors) return way.map(exactly);
+      if (way.length === 2) continue;
+      const fresh = doors.filter((door) => !seen.has(door));
+      for (const door of fresh) seen.add(door);
+      // Hundreds of items open the same screen, so one of them stands for all.
+      ways.push(...[...fresh.filter((d) => !isItem(d)), ...fresh.filter(isItem).slice(0, 1)].map((door) => [...way, door]));
+    }
+    return undefined;
+  }
+
+  /** Opens a copy. What goes wrong there is no fault of the app, because nobody asked for those taps. */
+  private async peek<T>(gateway: Phone, work: (hand: Hand) => Promise<T>): Promise<T> {
+    const app = await this.browser.open(this.web, gateway.openScreen(), { now: new Intl.DateTimeFormat('sv-SE', { timeZone: gateway.clock.zone, dateStyle: 'short', timeStyle: 'medium' }).format(gateway.clock.now).replace(' ', 'T'), zone: gateway.clock.zone });
+    try {
+      const hand = new Hand(app, gateway, gateway.clock);
+      await hand.settle();
+      return await work(hand);
+    } finally {
+      await app.close();
+    }
+  }
+
+  /** The same data once more, to look around in. */
+  private twin(from: FakeGateway & { clock: Clock }): Phone {
+    const twin = this.gateway(HERE, false);
+    Object.assign(twin.clock, from.clock);
+    twin.confirm(from.all().reverse().map(({ id, type, createdAt, data }) => ({ kind: 'create', id, type, createdAt, after: data })));
+    return twin;
+  }
+
+  /** Goes to the screen that shows these words, which may be behind a tab or a "see list". */
+  async goTo(hand: Hand, text: string, elsewhere = false): Promise<boolean> {
+    const known = async () => {
+      for (const place of this.places) {
+        if (!await hand.has(place[0]!)) continue;
+        for (const step of place) if (await hand.has(step)) await hand.tap(step);
+        if (await hand.shows(text, 800)) return true;
+        await this.brief.home?.(hand);
+      }
+      return false;
+    };
+    await this.brief.home?.(hand);
+    if ((!elsewhere && await hand.shows(text, 200)) || await known()) return true;
+    if (this.searches++ >= 3) return false;
+    const place = await this.lookDeeper(hand, text);
+    if (place) this.places.push(place);
+    return !!place && await known();
   }
 
   /** Adds an item by touch, and makes sure that it was saved and is shown. */
@@ -97,7 +200,13 @@ export class Grader {
   async see(hand: Hand, item: Item, shown = item.text) {
     if (await hand.shows(shown, 400)) return;
     await this.brief.see?.(hand, item);
+    if (await hand.shows(shown, 1500) || await this.goTo(hand, shown)) return;
+    this.unsure(shown);
     await hand.expect(shown, `"${shown}" is saved, but the screen does not show it.`);
+  }
+
+  private unsure(text: string) {
+    if (this.cutShort) throw new Lost(`"${text}" is saved, but was not found. There are more controls than were tried.`);
   }
 
   /** Copies of the item that was added by touch, each with other words and another day. Items that belong together stay together. */
@@ -234,11 +343,17 @@ export class Grader {
     this.put(gateway, this.copies(count, spread));
     await this.open(gateway, async (hand) => {
       const newest = numbered(this.item.text, count - 1), oldest = numbered(this.item.text, 0);
+      const more = [/show all|see all|show (more|older)|load more|^(more|older|earlier|all)\b/i, /mehr|ältere|alle anzeigen/i, /m[aá]s|anteriores|ver todo/i];
+      const reach = async (text: string, times: number) => { for (let i = 0; i < times && !await hand.shows(text, 200) && await hand.has(more); i++) await hand.tap(more); };
+      if (!this.brief.see) await reach(newest, 3);
       await this.see(hand, { ...this.item, ...spread(count - 1) }, newest);
       await this.fits(hand);
       if (!this.brief.reachesOnlyByDay) {
-        const more = [/show all|see all|show (more|older)|load more|^(more|older|earlier|all)\b/i, /mehr|ältere|alle anzeigen/i, /m[aá]s|anteriores|ver todo/i];
-        for (let i = 0; i < 12 && !await hand.shows(oldest, 200) && await hand.has(more); i++) await hand.tap(more);
+        await reach(oldest, 12);
+        if (!await hand.shows(oldest, 200)) {
+          if (await this.goTo(hand, oldest)) await reach(oldest, 12);
+          else this.unsure(oldest);
+        }
         if (!await hand.shows(oldest, 1500)) {
           if (await hand.has([...more, /previous|month|year|vorige|mes/i])) throw new Lost(`The oldest of ${count} items was not found, but there may be a way to it.`);
           throw new Wrong(`With ${count} items, the oldest can't be reached.`);
@@ -268,17 +383,21 @@ export class Grader {
   }
 
   private async nextDay() {
-    const gateway = this.gateway();
+    const gateway = this.gateway(), look = { ...HERE, now: `${shiftDay(TODAY, 1)}T09:00:00` };
     await this.open(gateway, (hand) => this.add(hand, this.item));
     gateway.clock.now += 86_400_000;
     await this.open(gateway, async (hand) => {
       await this.see(hand, this.item);
       if (/\b(today|heute|hoy)\b/i.test(await hand.around(this.item.text))) throw new Wrong('A day later, the item still says that it is from today.');
-      if (!this.brief.oneADay) return;
-      await this.brief.home?.(hand);
+    }, look);
+    if (!this.brief.oneADay) return;
+    // Opened again, because the look back may have left the day before selected.
+    await this.open(gateway, async (hand) => {
       await this.add(hand, { ...this.other, day: shiftDay(TODAY, 1) });
-      await hand.expect(this.item.text, "The next day's entry took the place of the day before.");
-    }, { ...HERE, now: `${shiftDay(TODAY, 1)}T09:00:00` });
+      // Apps that show one day at a time are right not to show both.
+      if (!JSON.stringify(gateway.all()).includes(this.item.text)) throw new Wrong("The next day's entry took the place of the day before.");
+      await this.see(hand, this.item);
+    }, look);
   }
 
   private async small() {
@@ -329,19 +448,23 @@ export class Grader {
   }
 
   async works(tool: Tool) {
-    try {
-      await this.tryTool(tool, true);
-    } catch (error) {
-      // A tool that adds may refuse what is there already, and one that changes needs it.
-      if (!(error instanceof Lost)) throw error;
-      await this.tryTool(tool, false);
+    let lost: unknown;
+    // A tool that adds may refuse what is there already, and one that changes needs it.
+    for (const way of [0, 1, 2, 3]) {
+      try {
+        return await this.tryTool(tool, way);
+      } catch (error) {
+        if (!(error instanceof Lost)) throw error;
+        lost ??= error;
+      }
     }
+    throw lost;
   }
 
-  private async tryTool(tool: Tool, known: boolean) {
+  private async tryTool(tool: Tool, way: number) {
     const gateway = this.room();
     this.put(gateway, this.copies(3, (i) => ({ text: numbered(this.item.text, i + 1), ...(this.brief.oneADay ? { day: shiftDay(TODAY, i - 3) } : {}) })));
-    const input = toolInput(tool.inputSchema, known ? gateway.all() : [], false);
+    const input = [() => named(tool, gateway.all(), numbered(this.item.text, 1)), () => toolInput(tool.inputSchema, gateway.all(), false), () => toolInput(tool.inputSchema, [], false), () => now(tool)][way]!();
     const reader = tool.annotations.readOnlyHint;
     await this.open(gateway, async (hand) => {
       const before = await hand.words();
@@ -452,6 +575,27 @@ export class Grader {
 
 /** Three digits, so that no number is the beginning of another. */
 export const numbered = (text: string, i: number) => `${text} ${String(i).padStart(3, '0')}`;
+
+/** How many controls are tried when something has to be found. */
+const TRIES = 12, DEEP_TRIES = 30;
+const savedWords = (hand: Hand) => hand.gateway.all().flatMap((r) => Object.values(r.data)).filter((v): v is string => typeof v === 'string' && v.length > 3);
+
+/** An input that names a saved item, as an assistant would after looking it up. */
+function named(tool: Tool, saved: { id: string; data: JsonObject }[], text: string): JsonObject {
+  const { properties = {} } = tool.inputSchema, free = (f: { type?: unknown; enum?: unknown; format?: unknown } | undefined) => f?.type === 'string' && !f.enum && !f.format;
+  const lists = new Map<string, number>();
+  return Object.fromEntries(Object.entries(toolInput(tool.inputSchema, saved, false)).map(([name, value]) => {
+    // Nobody pays a debt to themselves, or gives something the name that it has.
+    const choice = properties[name]!.enum, at = lists.get(String(choice)) ?? 0;
+    lists.set(String(choice), at + 1);
+    if (choice && at > 0) return [name, choice[at % choice.length]!];
+    if (/^new/i.test(name) && free(properties[name])) return [name, 'Another name'];
+    const field = properties[name]!, known = saved.some((r) => name in r.data) || /(^|_)id$|Id$/.test(name);
+    if (/month|monat|mes\b/i.test(name) && free(field)) return [name, TODAY.slice(0, 7)];
+    if (free(field) && !known) return [name, text];
+    return [name, field.type === 'array' && free(field.items) && !known ? [text] : value];
+  }));
+}
 
 /** An input that asks for today or this month, whatever the fields are called. */
 function now(tool: Tool): JsonObject {

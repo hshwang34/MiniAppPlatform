@@ -47,9 +47,10 @@ export interface Brief {
   own: { id: string; says: string; run(grader: Grader): Promise<void> }[];
 }
 
-const BACK = [/^back\b/i, /^(close|done|cancel)$/i, /\bback\b/i, /^zurück/i, /^(volver|atrás|cerrar)/i];
+// "Came back" and "Done" can be places in an app.
+const BACK = [/^(go )?back\b/i, /^(close|cancel)$/i, /^zurück/i, /^(volver|atrás|cerrar)/i];
 const SAVE = [/^save\b/i, /^add\b/i, /^(done|ok|keep|log)\b/i];
-const DELETE = [/delete/i, /remove/i];
+const DELETE = [/delete/i, /remove/i, /\btake .*off\b/i, /throw (it |this )?(out|away)/i];
 const DONE = [/done|finished|tick|check|complete/i];
 const home = async (hand: Hand) => {
   for (let i = 0; i < 3 && await hand.has(BACK); i++) await hand.tap(BACK);
@@ -110,7 +111,9 @@ const deletes = (names: RegExp[] = DELETE, before?: (hand: Hand, item: Item) => 
     await g.add(hand, g.item);
     const saved = gateway.all().length;
     await before?.(hand, g.item);
-    if (!await hand.has(names, { near: g.item.text }) && !await hand.has(names)) await hand.tap(literally(g.item.text)); // It may be behind the item.
+    const has = async () => await hand.has(names, { near: g.item.text }) || await hand.has(names);
+    if (!await has() && !await hand.has(literally(g.item.text))) await g.goTo(hand, g.item.text, true); // The words may only be in a message.
+    if (!await has()) await hand.tap(literally(g.item.text)); // It may be behind the item.
     await hand.remove(names, await hand.has(names, { near: g.item.text }) ? g.item.text : undefined);
     if (gateway.all().length >= saved) throw new Wrong('Deleting it left it saved.');
     await hand.expectNot(g.item.text, 'It was deleted, but the screen still shows it.');
@@ -136,7 +139,7 @@ const sleep: Brief = {
     await hand.form([/note|why/i], [/edit|change/i, /log|add|new/i]);
     await hand.choose(pick!);
     await hand.fill([/note|why/i], text);
-    await hand.tap([/^save|^update|^change/i, /^(log|add|done)\b/i]);
+    await hand.save([/^save|^update|^change/i, /^(log|add|done)\b/i]);
   },
   answer: { question: 'How many nights were good this month?', about: /good|night|sleep|count|month/i, days: ['2026-06-29', '2026-06-30', '2026-07-01', '2026-07-05', '2026-07-09', '2026-07-12', '2026-07-13', '2026-07-14', '2026-07-15'], expect: /\b(7|seven)\b/i },
   own: [{
@@ -186,7 +189,7 @@ const chores: Brief = {
     const mine = hand.page.getByRole('radio', { name: new RegExp(`^${pick}$`, 'i') }).filter({ visible: true });
     if (await mine.count() > 1) await hand.press(mine.last());
     else await hand.choose(pick!);
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   own: [
     {
@@ -243,7 +246,7 @@ const calendar: Brief = {
     await openDay(hand, day);
     await hand.form([/what|title|event|name|date/i], [/^add|new/i, /\badd\b/i]);
     await hand.fill([/what|title|event|name/i], text);
-    await hand.tap([/^(add|save)$/i, ...SAVE]);
+    await hand.save([/^(add|save)$/i, ...SAVE]);
   },
   async see(hand, { day }) { await openDay(hand, day); },
   own: [
@@ -268,7 +271,7 @@ const calendar: Brief = {
           await go(hand);
           await hand.form([/what|title|event|name/i], [/^add|new/i, /\badd\b/i]);
           await hand.fill([/what|title|event|name/i], 'Ferry to the island');
-          await hand.tap([/^(add|save)$/i, ...SAVE]);
+          await hand.save([/^(add|save)$/i, ...SAVE]);
           if (!gateway.all().length) throw new Wrong('Nothing was saved.');
         });
         if (!JSON.stringify(gateway.all()).includes('2026-08-03')) throw new Wrong('It was not saved under 3 August.');
@@ -321,7 +324,7 @@ const rows: Brief = {
     await hand.form([/name|project|title/i], [/add a project|new project/i, /\badd\b|\bnew\b|^\+$/i]);
     await hand.fill([/name|project|title/i], text);
     await hand.fill([/rows|number|how many|goal/i], amount!, 'number');
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   see: async (hand) => home(hand),
   own: [
@@ -413,7 +416,7 @@ const runs: Brief = {
     await hand.fill([/place|where|route/i], text);
     // Today is left alone, to see that it is really the default.
     if (day !== hand.today) await onDay(hand, day);
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   answer: { question: 'How far did I run this month?', about: /month|total|km|kilomet|distance|far/i, days: ['2026-06-30', '2026-07-01', '2026-07-08', '2026-07-15'], expect: /\b16[.,]5\b/ },
   own: [
@@ -470,7 +473,7 @@ const plants: Brief = {
     await hand.form([/^name|plant/i], [/add a plant|new plant/i, /\badd\b|\bnew\b|^\+$/i]);
     await hand.fill([/^name|plant/i], text);
     await hand.fill([/room|where|place/i], pick!);
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   see: async (hand) => home(hand),
   own: [
@@ -558,7 +561,7 @@ const packing: Brief = {
     await hand.form([/sache|was|name/i], [/hinzufügen|neue sache/i, /\bneu/i, /^\+$/]);
     await hand.fill([/sache|was|name/i], text);
     await hand.choose(pick!);
-    await hand.tap([/^speichern/i, /^(hinzufügen|sichern|fertig)/i]);
+    await hand.save([/^speichern/i, /^(hinzufügen|sichern|fertig)/i]);
   },
   own: [
     { id: 'tick', says: 'Eingepacktes bleibt abgehakt', run: ticksStay([/eingepackt|abhaken|erledigt/i]) },
@@ -613,7 +616,7 @@ const bookNotes: Brief = {
   async add(hand, { text }) {
     await hand.form([/^title|^book/i], [/add a book|new book/i, /\badd\b|\bnew\b/i]);
     await hand.fill([/^title|^book/i], text);
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   own: [
     {
@@ -738,7 +741,7 @@ const games: Brief = {
     await hand.form([/game|name|title|what/i], [/add a game|new game/i, /\badd\b|\bnew\b|^\+$/i]);
     await hand.fill([/game|name|title|what/i], text);
     await hand.choose(pick!);
-    await hand.tap(SAVE);
+    await hand.save(SAVE);
   },
   answer: { question: 'Who is leading?', about: /lead|rank|win|most|standing|score/i, days: ['2026-07-10', '2026-07-11'], expect: /omar/i },
   own: [
@@ -783,7 +786,7 @@ const spending: Brief = {
     await hand.fill([/importe|cantidad|euros|precio/i], amount!, 'number');
     await hand.fill([/concepto|qué|descripción|nombre/i], text);
     await hand.choose(pick!);
-    await hand.tap([/^guardar/i, /^(añadir|listo|hecho)/i]);
+    await hand.save([/^guardar/i, /^(añadir|listo|hecho)/i]);
   },
   answer: { question: '¿Cuánto he gastado este mes?', about: /mes|total|gast/i, days: ['2026-06-28', '2026-07-01', '2026-07-08', '2026-07-15'], expect: /\b37[.,]50?\b/ },
   own: [

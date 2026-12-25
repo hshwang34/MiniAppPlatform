@@ -19,6 +19,18 @@ const list = (names: Names) => [names].flat();
 const quoted = (names: Names) => list(names).map((n) => n.source).join(' or ');
 export const literally = (text: string) => new RegExp(text.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'i');
 
+/** Finds the way when no name fits, by looking around in a copy of the app where nothing can go wrong. */
+export interface Guide {
+  /** The controls that lead from this screen to a field, one after the other. */
+  opener(hand: Hand, field: Names, names: Names, kind?: 'text' | 'number' | 'date'): Promise<Names[] | undefined>;
+  /** The control that saves the form, once it was found. */
+  saver?: RegExp | undefined;
+}
+/** Never tapped just to see what happens. */
+export const AVOID = /back|close|cancel|delete|remove|undo|clear|reset|zurück|abbrechen|lösch|entfern|volver|atrás|cerrar|cancelar|borrar|eliminar|quitar/i;
+/** A name with its numbers left open, because "2 items to buy" becomes "3 items to buy". */
+export const exactly = (name: string) => new RegExp(`^\\W*${literally(name).source.replace(/\d+/g, '\\d+')}\\W*$`, 'i');
+
 /** Uses a finished app the way a person does. It knows controls only by their role and name, never by how they are made. */
 export class Hand {
   readonly app: AppPage;
@@ -28,6 +40,7 @@ export class Hand {
   readonly noise = new Set<string>();
   /** Looks at every screen on the way, also those between two steps. */
   watch: (() => Promise<void>) | undefined;
+  guide: Guide | undefined;
   /** Doubles the text again after every step, because each step may draw something new. */
   private readonly large: boolean;
 
@@ -182,7 +195,48 @@ export class Hand {
 
   /** Taps `opener` when the field isn't on this screen yet. */
   async form(field: Names, opener: Names, kind?: 'text' | 'number' | 'date') {
-    if (!await this.hasField(field, kind)) await this.tap(opener);
+    // A second try after closing the app and opening it again, which leads out of every screen.
+    for (const again of [false, true]) {
+      if (again) await this.reopen();
+      if (await this.hasField(field, kind)) return;
+      if (await this.soon(async () => await this.has(opener) || undefined)) return this.tap(opener);
+      const way = await this.guide?.opener(this, field, opener, kind) ?? [];
+      if (!way.length || !await this.has(way[0]!)) continue;
+      for (const step of way) await this.tap(step);
+      return;
+    }
+    await this.tap(opener);
+  }
+
+  private async reopen() {
+    await this.app.settle();
+    await this.app.load();
+    await this.settle();
+  }
+
+  /** What can be tapped now and is no choice, by name. */
+  async doors(): Promise<string[]> {
+    const names = await Promise.all((['button', 'link', 'tab'] as const).map((role) => this.page.getByRole(role).filter({ visible: true }).and(this.page.locator(':enabled, a, [role]:not([aria-disabled=true])'))
+      .evaluateAll((all) => all.filter((e) => !e.hasAttribute('aria-pressed') && !e.hasAttribute('aria-checked') && e.getAttribute('aria-selected') !== 'true').slice(0, 400).map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replace(/\s+/g, ' ')))));
+    return [...new Set(names.flat())].filter((name) => name && !AVOID.test(name));
+  }
+
+  /** Saves a form that was filled in. When no name fits, whatever saves is the button. */
+  async save(names: Names) {
+    const tries = () => this.gateway.stamp + this.app.session.refusals.length;
+    if (this.guide?.saver && await this.has(this.guide.saver)) return this.tap(this.guide.saver);
+    if (!await this.soon(async () => await this.has(names) || undefined)) {
+      const before = tries();
+      // The main button of a form is most often its last.
+      for (const door of (await this.doors()).reverse().slice(0, 4)) {
+        if (!await this.has(exactly(door))) break; // This is another screen now.
+        await this.tap(exactly(door));
+        if (tries() === before) continue;
+        if (this.guide) this.guide.saver = exactly(door);
+        return;
+      }
+    }
+    await this.tap(names);
   }
 
   /** One of several choices, however they are drawn: circles, buttons, tabs or a list that opens. */
@@ -195,7 +249,11 @@ export class Hand {
       return control ? { control } : undefined;
     });
     if (!target) throw new Lost(`"${option}" can't be chosen. There are: ${(await this.controls()).join(', ') || 'none'}.`);
-    if (target.control) return this.press(target.control);
+    if (target.control) {
+      // Tapping what is chosen already could turn it off.
+      const chosen = await target.control.evaluate((e) => e instanceof HTMLInputElement ? e.checked : ['aria-pressed', 'aria-checked', 'aria-selected'].some((a) => e.getAttribute(a) === 'true'));
+      return chosen ? undefined : this.press(target.control);
+    }
     const value = await target.select.locator('option', { hasText: exact }).first().getAttribute('value');
     await target.select.selectOption(value === null ? { label: option } : value);
     await this.settle();
@@ -209,7 +267,8 @@ export class Hand {
 
   /** Taps a delete control and says yes if the app asks once more. */
   async remove(names: Names, near?: string) {
-    const before = this.gateway.stamp;
+    const before = this.gateway.stamp, buttons = async () => this.page.getByRole('button').filter({ visible: true }).evaluateAll((all) => all.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()));
+    const old = await buttons();
     await this.tap(names, near ? { near } : {});
     if (this.gateway.stamp !== before) return;
     const dialog = this.page.getByRole('dialog').or(this.page.getByRole('alertdialog')).filter({ visible: true });
@@ -220,7 +279,11 @@ export class Hand {
         if (await button.count()) return this.press(button.last());
       }
     }
-    if (await this.has(again)) await this.tap(again);
+    // Without a window, the question is a button that was not there before.
+    const fresh = (await buttons()).filter((name) => name && !old.includes(name));
+    const yes = again.flatMap((name) => fresh.filter((f) => name.test(f)))[0];
+    if (yes) await this.tap(exactly(yes));
+    else if (await this.has(again)) await this.tap(again);
   }
 
   /** The smallest row or card that holds these words. */
