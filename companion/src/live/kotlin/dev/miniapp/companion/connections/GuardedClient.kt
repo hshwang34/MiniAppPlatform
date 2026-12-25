@@ -61,6 +61,15 @@ internal class GuardedClient(
         .readTimeout(5, TimeUnit.SECONDS)
         .writeTimeout(5, TimeUnit.SECONDS)
         .connectionPool(ConnectionPool(2, 30, TimeUnit.SECONDS))
+        // OkHttp sends a request again by itself when a service answers 503 and "wait 0 seconds". With the header
+        // under another name it can't, and the wait is still heard below.
+        .addNetworkInterceptor { chain ->
+            val response = chain.proceed(chain.request())
+            val wait = response.header(RETRY_AFTER)
+            val renamed = response.newBuilder().removeHeader(WAIT)
+            if (response.code == 503 && wait != null) renamed.removeHeader(RETRY_AFTER).header(WAIT, wait)
+            renamed.build()
+        }
         .apply {
             if (sockets != null) socketFactory(sockets)
             if (tls != null) sslSocketFactory(tls.first, tls.second)
@@ -89,9 +98,8 @@ internal class GuardedClient(
         val call = client.newCall(request)
         asking.onCancel(call::cancel)
         return call.execute().use { response ->
-            if (response.code == 429 || response.code == 503 && response.header(RETRY_AFTER) != null) {
-                throw Limited(retryAfter(response))
-            }
+            if (response.code == 429) throw Limited(retryAfter(response, RETRY_AFTER))
+            if (response.code == 503 && response.header(WAIT) != null) throw Limited(retryAfter(response, WAIT))
             if (response.code != 200) throw Refused("The service did not answer with 200.")
             val kind = response.body.contentType()
             val json = kind != null && (kind.subtype == "json" || kind.subtype.endsWith("+json"))
@@ -104,12 +112,12 @@ internal class GuardedClient(
     }
 
     /** Seconds, whether the service gave a number or a time. Null when it gave neither. */
-    private fun retryAfter(response: Response): Int? {
-        val given = response.header(RETRY_AFTER)?.trim() ?: return null
+    private fun retryAfter(response: Response, header: String): Int? {
+        val given = response.header(header)?.trim() ?: return null
         val seconds = if (given.length <= 9 && given.all { it in '0'..'9' } && given.isNotEmpty()) {
             given.toLong()
         } else {
-            val until = response.headers.getDate(RETRY_AFTER) ?: return null
+            val until = response.headers.getDate(header) ?: return null
             (until.time - System.currentTimeMillis() + 999) / 1000
         }
         return seconds.coerceIn(1, LONGEST_WAIT).toInt()
@@ -121,6 +129,9 @@ internal class GuardedClient(
         /** Says who asks and where to complain, as services ask of programs. Nothing about the phone or the person. */
         const val CLIENT_NAME = "MiniApps/1 (+https://github.com/hshwang34/MiniAppPlatform)"
         private const val RETRY_AFTER = "Retry-After"
+
+        /** Only between the two halves of this client. A service that sends it itself is not heard. */
+        private const val WAIT = "X-MiniApps-Retry-After"
         private const val LONGEST_WAIT = 24 * 60 * 60L
     }
 }

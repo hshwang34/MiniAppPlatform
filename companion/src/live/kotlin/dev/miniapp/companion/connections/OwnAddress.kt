@@ -17,6 +17,9 @@ private const val MAX_ADDRESSES = 3
 /** The most characters an app may add below its address: a path and a query together. */
 private const val MAX_ADDED = 2048
 
+/** The most characters of an address that an app may read below. Checked before anything reads the text closely. */
+private const val MAX_ADDRESS = 2048
+
 /**
  * True for an address that an app may read below: `https://host/path/` and nothing else, in its one plain form.
  *
@@ -25,6 +28,7 @@ private const val MAX_ADDED = 2048
  * apps share no code but the door. Change both together.
  */
 internal fun isOwnAddress(address: String): Boolean {
+    if (address.length > MAX_ADDRESS) return false
     val uri = parsed(address) ?: return false
     val path = uri.rawPath.orEmpty()
     return uri.rawQuery == null && path.endsWith("/") && plainPath(path) && address == "https://${uri.host}$path"
@@ -36,6 +40,7 @@ internal fun isOwnAddress(address: String): Boolean {
  * slash or another host can't lead out of what the person approved.
  */
 internal fun addressToRead(url: String, addresses: List<String>): HttpUrl? {
+    if (url.length > MAX_ADDRESS + MAX_ADDED) return null
     if (addresses.isEmpty() || addresses.size > MAX_ADDRESSES || !addresses.all(::isOwnAddress)) return null
     val uri = parsed(url) ?: return null
     val path = uri.rawPath.orEmpty()

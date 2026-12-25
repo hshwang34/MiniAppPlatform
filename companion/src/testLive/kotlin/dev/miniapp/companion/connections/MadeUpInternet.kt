@@ -34,7 +34,13 @@ internal class MadeUpInternet : AutoCloseable {
     private val ports = HashMap<String, Int>()
     private val servers = ArrayList<MockWebServer>()
     private val certificate = HeldCertificate.Builder().apply { SECURE_NAMES.forEach(::addSubjectAlternativeName) }.build()
-    private val trusting = HandshakeCertificates.Builder().addTrustedCertificate(certificate.certificate).build()
+
+    /** As good as the other, but for a name that no test asks for: what a device has that is not the service. */
+    private val ofAnother = HeldCertificate.Builder().addSubjectAlternativeName("someone-else.test").build()
+    private val trusting = HandshakeCertificates.Builder()
+        .addTrustedCertificate(certificate.certificate)
+        .addTrustedCertificate(ofAnother.certificate)
+        .build()
 
     val resolver = Dns { name ->
         lookedUp += name
@@ -70,11 +76,12 @@ internal class MadeUpInternet : AutoCloseable {
 
     /**
      * A server that answers for [name] at [addresses], with HTTPS on port 443 unless [plain]. Its certificate is
-     * good for every name in [SECURE_NAMES].
+     * good for every name in [SECURE_NAMES], unless it is [someoneElse], whose certificate names another host.
      */
-    fun server(name: String?, vararg addresses: String, plain: Boolean = false): MockWebServer {
+    fun server(name: String?, vararg addresses: String, plain: Boolean = false, someoneElse: Boolean = false): MockWebServer {
         val server = MockWebServer()
-        if (!plain) server.useHttps(HandshakeCertificates.Builder().heldCertificate(certificate).build().sslSocketFactory())
+        val shown = if (someoneElse) ofAnother else certificate
+        if (!plain) server.useHttps(HandshakeCertificates.Builder().heldCertificate(shown).build().sslSocketFactory())
         server.start()
         servers += server
         if (name != null) name(name, *addresses)

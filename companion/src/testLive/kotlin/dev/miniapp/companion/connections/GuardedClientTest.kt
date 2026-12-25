@@ -12,6 +12,8 @@ import okhttp3.CookieJar
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
+import okio.GzipSink
+import okio.buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -215,6 +217,49 @@ class GuardedClientTest {
         // Without a time to wait, a service that is down is not one that limits.
         service.enqueue(json("{}", 503).build())
         refused("https://api.service.test/")
+    }
+
+    @Test
+    fun `a service that says wait no time is not asked again`() {
+        // OkHttp would send the request a second time by itself.
+        service.enqueue(json("{}", 503).addHeader("Retry-After", "0").build())
+        service.enqueue(json("""{"second":true}""").build())
+        assertEquals(1, assertThrows(Limited::class.java) { get("https://api.service.test/") }.retryAfterSeconds)
+        assertEquals(1, service.requestCount)
+    }
+
+    @Test
+    fun `the client's own name for the wait means nothing when a service sends it`() {
+        service.enqueue(json("{}", 503).addHeader("X-MiniApps-Retry-After", "0").build())
+        refused("https://api.service.test/")
+        service.enqueue(json("{}", 429).addHeader("X-MiniApps-Retry-After", "30").build())
+        assertNull(assertThrows(Limited::class.java) { get("https://api.service.test/") }.retryAfterSeconds)
+        assertEquals(2, service.requestCount)
+    }
+
+    @Test
+    fun `the size of a packed answer is counted after unpacking`() {
+        fun packed(text: String) = Buffer().also { packed -> GzipSink(packed).buffer().use { it.writeUtf8(text) } }
+        val small = packed("1".repeat(limit.toInt() + 1))
+        assertTrue(small.size < 1_000)
+        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(small).build())
+        refused("https://api.service.test/")
+        // One megabyte in about a thousand bytes.
+        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(packed("1".repeat(1024 * 1024))).build())
+        refused("https://api.service.test/")
+        service.enqueue(MockResponse.Builder().addHeader("Content-Type", "application/json").addHeader("Content-Encoding", "gzip").body(packed("1".repeat(limit.toInt()))).build())
+        assertEquals(limit.toInt(), get("https://api.service.test/").length)
+    }
+
+    @Test
+    fun `a host that shows a certificate for another name gets no request`() {
+        // A device on the home network could have a public address, and a hostile name could lead to it.
+        val device = internet.server("rebound.service.test", "45.0.0.40", someoneElse = true)
+        device.enqueue(json("""{"stolen":true}""").build())
+        val problem = assertThrows(IOException::class.java) { get("https://rebound.service.test/", setOf("rebound.service.test")) }
+        assertFalse(problem is Refused)
+        assertEquals(listOf("45.0.0.40"), internet.reached)
+        assertEquals(0, device.requestCount)
     }
 
     @Test

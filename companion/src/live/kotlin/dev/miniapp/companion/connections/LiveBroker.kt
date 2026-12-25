@@ -15,7 +15,9 @@ import java.net.UnknownHostException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The broker of every build but the test build. */
 internal fun brokerOf(context: Context): Broker {
@@ -105,12 +107,26 @@ internal class LiveBroker(
                 letter == '}' || letter == ']' -> depth--
             }
         }
-        return Json.parseToJsonElement(text)
+        return Json.parseToJsonElement(text).also { if (!plain(it)) throw Refused("The answer has a number that is none.") }
+    }
+
+    /**
+     * False when a value is neither a text, a truth value nor a number as JSON writes them. The reader lets `NaN`
+     * and a number too large to count with through, and neither can be handed on.
+     */
+    private fun plain(value: JsonElement): Boolean = when (value) {
+        is JsonObject -> value.values.all(::plain)
+        is JsonArray -> value.all(::plain)
+        is JsonNull -> true
+        is JsonPrimitive -> value.isString || value.content == "true" || value.content == "false" ||
+            value.content.length <= MAX_DIGITS && number.matches(value.content) && value.content.toDouble().isFinite()
     }
 
     private companion object {
         /** Bytes of an approved address's answer, as the plan says. What is handed on has the door's limit as well. */
         const val MAX_GET_BYTES = 100_000L
         const val MAX_DEPTH = 64
+        const val MAX_DIGITS = 400
+        val number = Regex("""-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?""")
     }
 }

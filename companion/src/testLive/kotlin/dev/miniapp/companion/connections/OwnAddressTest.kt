@@ -89,6 +89,15 @@ class OwnAddressTest {
     }
 
     @Test
+    fun `a text that is far too long is refused before it is read closely`() {
+        assertFalse(isOwnAddress("https://data.example.org/" + "a/".repeat(1_100)))
+        assertTrue(isOwnAddress("https://data.example.org/" + "a/".repeat(1_000)))
+        val long = "https://data.example.org/v1/" + "a".repeat(60_000)
+        assertNull(addressToRead(long, approved))
+        assertNull(addressToRead("https://data.example.org/v1/items", approved + ("https://data.example.org/" + "a/".repeat(30_000))))
+    }
+
+    @Test
     fun `what an app adds below its address has a longest length`() {
         val longest = "https://data.example.org/v1/items?q=" + "x".repeat(2048 - "items?q=".length)
         assertTrue(addressToRead(longest, approved) != null)

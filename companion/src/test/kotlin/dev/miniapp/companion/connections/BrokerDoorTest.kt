@@ -7,6 +7,8 @@ import dev.miniapp.connections.door.ConnectionsDoor
 import dev.miniapp.connections.door.WebRequest
 import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -24,7 +26,12 @@ class BrokerDoorTest {
     /** Holds the platform's permission and its package name, but another signer made it. */
     private val impostor = 40
     private val workers = Later()
+    private val timer = Alarm()
     private val broker = Scripted()
+
+    /** The time of the test, which goes on only when the door pauses. */
+    private var clock = 1_000L
+    private val pauses = mutableListOf<Long>()
     private val door = BrokerDoor(
         Callers(
             object : InstalledApps {
@@ -38,6 +45,12 @@ class BrokerDoorTest {
         ),
         broker,
         workers,
+        timer,
+        now = { clock },
+        pause = {
+            pauses += it
+            clock += it
+        },
     )
     private val replies = mutableListOf<String>()
     private val reply = Reply { replies += it }
@@ -162,10 +175,35 @@ class BrokerDoorTest {
 
     @Test
     fun `whatever goes wrong in the broker is one failed reply`() {
-        broker.problem = IllegalStateException("something of the request")
-        door.call(platform, "1", weather, reply)
+        val problems = listOf(IllegalStateException("something of the request"), OutOfMemoryError(), StackOverflowError(), Error())
+        for ((at, problem) in problems.withIndex()) {
+            broker.problem = problem
+            door.call(platform, "$at", weather, reply)
+            workers.runAll()
+        }
+        assertEquals(problems.map { failed }, replies)
+        // The door still works afterwards, and remembers none of them.
+        broker.problem = null
+        door.call(platform, "0", weather, reply)
         workers.runAll()
-        assertEquals(listOf(failed), replies)
+        assertEquals(problems.size + 1, replies.size)
+    }
+
+    @Test
+    fun `an answer that can't be written as JSON is one failed reply`() {
+        // The reader lets these through as numbers, and the writer then refuses them.
+        for ((at, text) in listOf("[1e400]", "[NaN]", "{\"a\":-1e999}").withIndex()) {
+            val unwritable = try {
+                Json.parseToJsonElement(text)
+            } catch (_: SerializationException) {
+                continue
+            }
+            broker.answer = ConnectionReply(ConnectionStatus.OK, unwritable)
+            door.get(platform, "$at", address, reply)
+            workers.runAll()
+            assertEquals(text, failed, replies.last())
+        }
+        assertEquals(broker.asked.size, replies.size)
     }
 
     @Test
@@ -211,28 +249,104 @@ class BrokerDoorTest {
     }
 
     @Test
-    fun `a cancelled request ends its asking and gets one failed reply`() {
+    fun `a cancelled request is answered at once, and is not asked when it still waited`() {
         broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive(1))
         door.call(platform, "1", weather, reply)
         door.call(platform, "2", weather, reply)
         door.cancel(stranger, "1")
         door.cancel(platform, "2")
+        door.cancel(platform, "2")
         door.cancel(platform, "never asked")
         door.cancel(platform, null)
+        assertEquals(listOf(failed), replies)
         workers.runAll()
-        assertEquals(listOf("""{"status":"ok","data":1}""", failed), replies)
-        assertEquals(listOf(false, true), broker.askings.map { it.isCancelled })
+        assertEquals(listOf(failed, """{"status":"ok","data":1}"""), replies)
+        assertEquals(1, broker.asked.size)
     }
 
     @Test
-    fun `closing ends what is under way, and each request still gets its one reply`() {
+    fun `a request that is cancelled while it is asked ends its asking, and its late answer is dropped`() {
+        broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive(1))
+        broker.whileAsking = { door.cancel(platform, "1") }
+        door.call(platform, "1", weather, reply)
+        workers.runAll()
+        assertEquals(listOf(failed), replies)
+        assertEquals(listOf(true), broker.askings.map { it.isCancelled })
+    }
+
+    @Test
+    fun `a request has ten seconds from its arrival, also while it waits for a thread`() {
+        door.call(platform, "1", weather, reply)
+        door.get(platform, "2", address, reply)
+        assertEquals(listOf(10_000L, 10_000L), timer.waiting.map { it.first })
+        timer.ring()
+        assertEquals(listOf(failed, failed), replies)
+        // Their places are free again, and the threads that take them up later ask nothing.
+        repeat(16) { door.call(platform, "next $it", weather, reply) }
+        assertEquals(2, replies.size)
+        workers.runAll()
+        assertEquals(16, broker.asked.size)
+        assertEquals(18, replies.size)
+    }
+
+    @Test
+    fun `a request whose asking hangs is answered when its time is up, once`() {
+        broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive(1))
+        broker.whileAsking = { timer.ring() }
+        door.call(platform, "1", weather, reply)
+        workers.runAll()
+        assertEquals(listOf(failed), replies)
+        assertEquals(listOf(true), broker.askings.map { it.isCancelled })
+    }
+
+    @Test
+    fun `an answered request takes its deadline back`() {
+        door.call(platform, "1", weather, reply)
+        workers.runAll()
+        assertEquals(emptyList<Any>(), timer.waiting)
+        assertEquals(1, timer.takenBack)
+        assertEquals(listOf(false), broker.askings.map { it.isCancelled })
+    }
+
+    @Test
+    fun `long replies are handed over one after the other, with a pause between them`() {
+        broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive("x".repeat(BrokerDoor.SHORT)))
+        repeat(3) { door.get(platform, "$it", address, reply) }
+        workers.runAll()
+        assertEquals(3, replies.size)
+        // The first goes at once. Each of the others waits until the one before had its time.
+        assertEquals(listOf(BrokerDoor.SPACING_MILLIS, BrokerDoor.SPACING_MILLIS), pauses)
+        // Later, nothing has to wait.
+        clock += 60_000
+        door.get(platform, "later", address, reply)
+        workers.runAll()
+        assertEquals(2, pauses.size)
+    }
+
+    @Test
+    fun `short replies never wait`() {
+        broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive("x".repeat(BrokerDoor.SHORT)))
+        door.get(platform, "long", address, reply)
+        workers.runAll()
+        broker.answer = ConnectionReply(ConnectionStatus.OK, JsonPrimitive("x".repeat(BrokerDoor.SHORT - 100)))
+        repeat(5) { door.call(platform, "$it", weather, reply) }
+        door.call(platform, "unreadable", "{", reply)
+        workers.runAll()
+        assertEquals(7, replies.size)
+        assertEquals(emptyList<Long>(), pauses)
+    }
+
+    @Test
+    fun `closing answers what is under way, and nothing is asked afterwards`() {
         door.call(platform, "1", weather, reply)
         door.call(platform, "2", weather, reply)
         door.close()
-        assertTrue(workers.isShutdown)
-        workers.runAll()
         assertEquals(listOf(failed, failed), replies)
-        assertEquals(listOf(true, true), broker.askings.map { it.isCancelled })
+        assertTrue(workers.isShutdown)
+        assertTrue(timer.closed)
+        workers.runAll()
+        assertEquals(emptyList<Any>(), broker.asked)
+        assertEquals(2, replies.size)
     }
 
     @Test
@@ -252,7 +366,8 @@ class BrokerDoorTest {
     /** Answers the same to everything, and writes down what it was asked. */
     private class Scripted : Broker {
         var answer = ConnectionReply(ConnectionStatus.FAILED)
-        var problem: Exception? = null
+        var problem: Throwable? = null
+        var whileAsking: () -> Unit = {}
         val asked = mutableListOf<Any>()
         val askings = mutableListOf<Asking>()
 
@@ -263,8 +378,32 @@ class BrokerDoorTest {
         private fun answer(request: Any, asking: Asking): ConnectionReply {
             asked += request
             askings += asking
+            whileAsking()
             problem?.let { throw it }
             return answer
+        }
+    }
+
+    /** Rings only when the test says so. */
+    private class Alarm : Timer {
+        val waiting = mutableListOf<Pair<Long, () -> Unit>>()
+        var takenBack = 0
+        var closed = false
+
+        override fun after(millis: Long, action: () -> Unit): () -> Unit {
+            val set = millis to action
+            waiting += set
+            return { if (waiting.remove(set)) takenBack++ }
+        }
+
+        fun ring() {
+            val due = waiting.toList()
+            waiting.clear()
+            due.forEach { it.second() }
+        }
+
+        override fun close() {
+            closed = true
         }
     }
 

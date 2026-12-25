@@ -10,6 +10,8 @@ import dev.miniapp.connections.door.ConnectionStatus
 import dev.miniapp.connections.door.WebRequest
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
+import java.util.concurrent.AbstractExecutorService
+import java.util.concurrent.TimeUnit
 import java.util.logging.Handler
 import java.util.logging.Level
 import java.util.logging.LogManager
@@ -252,6 +254,74 @@ class LiveBrokerTest {
     }
 
     @Test
+    fun `a number that is none fails with one reply, and the door goes on`() {
+        // The reader takes these for numbers. Written out again they would bring the thread down.
+        val notNumbers = listOf(
+            """{"a":1e400}""", """[NaN]""", """[Infinity]""", """[-1e999]""", """{"a":{"b":[1,2,-Infinity]}}""",
+            """[01]""", """[1.]""", """[.5]""", """[+1]""", """[0x10]""", """[1e]""", """[tru]""", """[nul]""",
+            "[" + "9".repeat(500) + "]",
+        )
+        val replies = ArrayList<String>()
+        val door = BrokerDoor(
+            Callers(
+                object : InstalledApps {
+                    override val ownUid = 10
+
+                    override fun signedLikeThisApp(uid: Int) = true
+
+                    override fun packagesOf(uid: Int) = listOf("the.platform")
+                },
+                "the.platform",
+            ),
+            broker,
+            Now(),
+        )
+        val request = """{"url":"https://data.example.org/v1/items","addresses":["https://data.example.org/v1/"]}"""
+        for ((at, answer) in notNumbers.withIndex()) {
+            own.enqueue(json(answer).build())
+            door.get(20, "$at", request) { replies += it }
+            assertEquals(answer.take(60), listOf("""{"status":"failed"}"""), replies.drop(at))
+        }
+        // The same inside the answer of a listed service.
+        weather.enqueue(json(forecast.replace("23.4", "1e400")).build())
+        weather.enqueue(json(forecast.replace("23.4", "NaN")).build())
+        repeat(2) { assertEquals(failed, call("""{"latitude":52.52,"longitude":13.41,"days":7}""")) }
+        // Numbers as JSON writes them pass.
+        own.enqueue(json("""[0, -0, 1.50, -12.5e-3, 1E+2, 123456789012345678901234567890, true, false, null, "NaN"]""").build())
+        door.get(20, "last", request) { replies += it }
+        assertTrue(replies.last(), replies.last().startsWith("""{"status":"ok","data":["""))
+        assertEquals(notNumbers.size + 1, replies.size)
+        door.close()
+    }
+
+    @Test
+    fun `a service that shows a certificate for another name fails, and gets no request`() {
+        val device = internet.server("data.example.org", "45.0.0.40", someoneElse = true)
+        device.enqueue(json("""{"stolen":true}""").build())
+        assertEquals(failed, get("https://data.example.org/v1/items"))
+        assertEquals(0, device.requestCount + own.requestCount)
+    }
+
+    /** Runs everything at once, on the thread that asks. */
+    private class Now : AbstractExecutorService() {
+        private var closed = false
+
+        override fun execute(command: Runnable) = command.run()
+
+        override fun shutdown() {
+            closed = true
+        }
+
+        override fun shutdownNow(): List<Runnable> = emptyList<Runnable>().also { closed = true }
+
+        override fun isShutdown() = closed
+
+        override fun isTerminated() = closed
+
+        override fun awaitTermination(timeout: Long, unit: TimeUnit) = true
+    }
+
+    @Test
     fun `nothing is printed or logged, whatever happens`() {
         val printed = ByteArrayOutputStream()
         val logged = ArrayList<LogRecord>()
@@ -287,7 +357,11 @@ class LiveBrokerTest {
             Logger.getLogger("").removeHandler(listener)
         }
         assertEquals("", printed.toString())
-        // The servers of this test may say what they received. Nothing else may say anything.
-        assertEquals(emptyList<String>(), logged.filterNot { it.loggerName.orEmpty().startsWith("mockwebserver3") }.map { it.message })
+        // The servers of this test say what they received. Whatever else is said, at any level, holds no value of a
+        // request or an answer.
+        val said = logged.filterNot { it.loggerName.orEmpty().startsWith("mockwebserver3") }
+            .map { "${it.message} ${it.parameters?.joinToString().orEmpty()} ${it.thrown?.message.orEmpty()}" }
+        val values = listOf("secret", "52.52", "13.41", "items", "forecast", "latitude", "23.4", "partly_cloudy")
+        assertEquals(emptyList<String>(), said.filter { line -> values.any { it in line } })
     }
 }

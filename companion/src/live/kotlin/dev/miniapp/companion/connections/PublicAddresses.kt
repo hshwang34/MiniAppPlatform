@@ -22,6 +22,10 @@ internal class PublicOnly(private val system: Dns) : Dns {
 /**
  * False for every address that can lead into this phone, its network or the network of its carrier, and for those
  * that are set aside and belong to nobody: loopback, private, link-local, shared, multicast, examples and reserved.
+ *
+ * What it can't tell: with IPv6 a device at home, such as a printer, may have a public address of its own, and a
+ * hostile name could lead there. Such a device has no certificate for that name, so the connection ends before any
+ * request is sent. That check, and not this table, is what stops it.
  */
 internal fun isPublic(address: InetAddress): Boolean {
     val bytes = address.address.map { it.toInt() and 0xff }
