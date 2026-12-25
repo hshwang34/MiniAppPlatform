@@ -3,6 +3,13 @@ import type { Page } from 'playwright';
 /** Four phone screens. Nobody reads more before they agree, and nothing may be further down. */
 export const MAX_HEIGHT = 4 * 915;
 
+/**
+ * Signs that no screen shows, which could spell out a whole sentence inside a word. What joins the parts of an emoji or
+ * two letters stays, one at a time.
+ */
+export const UNSHOWN = /(?<!\p{Extended_Pictographic}\uFE0F?)(?<![\p{L}\p{M}])[\u200C\u200D]|[\u200C\u200D](?![\p{Extended_Pictographic}\p{L}])|(?<!\p{Emoji})\uFE0F|(?![\u200C\u200D\uFE0F])[\p{Cf}\p{Co}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu;
+export const shownOnly = (text: string) => text.replace(UNSHOWN, '');
+
 interface Box { x: number; y: number; width: number; height: number }
 
 /**
@@ -95,6 +102,9 @@ const KEEP = (seen: boolean[]) => `(() => {
     const whole = node.data, all = [...whole.matchAll(/\\S{1,12}/g)].length;
     if (words.length < all) node.data = words.map((w, i) => (i && words[i - 1].to === w.from ? '' : i ? ' ' : '') + whole.slice(w.from, w.to)).join('');
   }
+  const unshown = ${UNSHOWN}, texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) texts.currentNode.data = texts.currentNode.data.replace(unshown, '');
+  for (const e of document.body.querySelectorAll('*')) for (const a of [...e.attributes]) if (a.value.search(unshown) >= 0) e.setAttribute(a.name, a.value.replace(unshown, ''));
   const body = document.body, W = innerWidth, H = Math.max(innerHeight, document.documentElement.scrollHeight);
   for (const e of [...body.querySelectorAll('datalist,title,desc,input[type=hidden],optgroup:empty')]) e.remove();
   for (const e of [...body.querySelectorAll('*')]) {

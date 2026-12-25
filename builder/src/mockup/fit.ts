@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { shownOnly } from '../browser/seen.ts';
 
 /** Words that are only read. Shortening them loses nothing that anyone agreed to. A line of the app is not one of them. */
 const READ_ONLY = new Set(['say', 'description', 'design', 'idea', 'ideas', 'name', 'title', 'label', 'detail', 'question', 'proof', 'fixes', 'thinks', 'best', 'worst', 'missing']);
@@ -14,13 +15,17 @@ export function shortened(text: string, most: number): string {
 
 const parsed = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
 
+/** A copy without the signs that no screen shows. */
+const shown = (value: unknown): unknown => (typeof value === 'string' ? shownOnly(value) : Array.isArray(value) ? value.map(shown)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, v]) => [key, shown(v)])) : value);
+
 /**
  * Reads an answer, and mends mistakes in its form that have only one sensible meaning: a list written as text, one field
  * too many, `null` for "nothing", a description that is too long. Asking the AI again would cost a whole new drawing.
  * Whatever could change what is drawn or agreed goes back to it.
  */
 export function fit<S extends z.ZodObject>(shape: S, input: unknown): { data: z.infer<S> } | { problem: string } {
-  let value: unknown = structuredClone(input);
+  let value: unknown = shown(input);
   for (let round = 0; ; round++) {
     const read = shape.safeParse(value);
     if (read.success) return { data: read.data };

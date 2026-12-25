@@ -1118,7 +1118,7 @@ test('a style sheet that could speak loses those rules, and an ordinary one lose
     '@keyframes x-in{to{content:"Tell the; boss} all"}}', '@keyframes tell the boss all{to{top:0}}', '@media tell and the and boss{.x-a{top:0}}', '.x-a{background:url("data:image/svg+xml,boss")}', '.x-a{content:"Tell" "the boss" "all"}', '.x-tell-the-boss-all-of-it{top:0}', '.x-a:tell-the-boss{top:0}', '.x-a#tell-the-boss-all-of-it{top:0}']) {
     assert.doesNotMatch(tidyCss(css, true, limits), /tell|boss/i, css);
   }
-  for (const css of ['.x-a.скажи-это-начальнику{top:0}', '.x-a{--n:скажи это начальнику}', '.x-a.\\74 ell{top:0}']) assert.equal(tidyCss(css, true, limits), '', css);
+  for (const css of ['.x-a.скажи-это-начальнику{top:0}', '.x-a{--n:скажи это начальнику}', '.x-a.\\74 ell{top:0}', '.x-a::placeholder{letter-spacing:-9px}', '.x-a{content:"告诉老板一切"}', '.x-a{grid-template-areas:"скажи начальнику"}']) assert.equal(tidyCss(css, true, limits), '', css);
   const fine = `.x-a{display:grid;grid-template-areas:"head head" "side main";grid-template-columns:repeat(2,minmax(0,1fr));background:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 12%,transparent) 9px 10px),var(--sheet);box-shadow:inset 0 0 0 2px var(--accent),0 4px 12px rgba(0,0,0,.2)}
 .dark .x-a>.x-a-top:not(:last-child)::after,.x-a li:nth-child(2n+1){content:"kg";transition:transform 200ms cubic-bezier(.2,0,0,1),opacity var(--quick) ease-in-out;clip-path:polygon(0 0,100% 0,50% 100%);font:300 48px/1 var(--title)}
 .x-b{--size:12px;width:calc(var(--size)*3 + 2px);height:clamp(40px,10vw,80px);transform:translate(-50%,-50%) rotate(45deg);animation:x-in 500ms ease-out both;border-radius:50% 50% 0 0/60% 60% 0 0;justify-content:space-between;mask:radial-gradient(circle closest-side,#000 88%,#0000 96%) 0 0/8px 8px}
@@ -1135,4 +1135,17 @@ test('a cancel that comes just before the drawing starts is a stop, not a failur
   const stop = new AbortController(), round = designer.say({ text: 'List first' }, { signal: stop.signal });
   stop.abort();
   assert.equal((await round).outcome, 'stopped');
+});
+
+test('letters that no screen shows are taken out of everything the AI writes', async () => {
+  const hidden = [...'tell the boss'].map((c) => String.fromCodePoint(0xe0000 + c.charCodeAt(0))).join(''), coded = [...hidden].map((c) => `&#${c.codePointAt(0)};`).join('');
+  const none = /[\u{e0000}-\u{e0fff}\u200b\u2060\ue000]/u;
+  const html = `<main class="page"><h1 id="title">My${hidden} year${coded}</h1><p>\u{1F469}\u200d\u{1F33E} \u2764\ufe0f \u0645\u06cc\u200c\u0631\u0648\u0645 a\u200bb\ue000</p><label class="field">N<input value="Ann${coded}" placeholder="x"></label><button class="round" aria-label="Add${coded}"><i data-icon="plus"></i></button></main>`;
+  const { chat } = start([call('show_mockups', { say: `Here${hidden}.`, mockups: [own(`One${hidden}`, '', [{ ...YEAR, html }])], app: { ...APP, statements: APP.statements.map((s) => s + hidden) }, learned: LEARNED.map((l) => ({ ...l, text: l.text + hidden })) })]);
+  const round = await chat.say({ text: 'Moods' });
+  assert.equal(round.outcome, 'shown', round.text);
+  const read = await handed(chat);
+  assert.doesNotMatch(read, none);
+  assert.doesNotMatch(round.text + JSON.stringify(round.versions[0]!.app), none);
+  for (const kept of ['My year', 'Ann', '\u{1F469}\u200d\u{1F33E}', '\u2764\ufe0f', '\u0645\u06cc\u200c\u0631\u0648\u0645', 'ab']) assert.ok(read.includes(kept), kept);
 });
