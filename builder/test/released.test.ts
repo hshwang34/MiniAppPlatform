@@ -19,8 +19,8 @@ const OWN = /web\.get|web\/get|"web"|capability: 'web'|"addresses"|\d addresses|
 
 test('the catalog says what is released', () => {
   assert.equal(file.ownAddresses, false);
-  assert.deepEqual(file.blocks.map((b) => [b.name, b.released]), [['weather', true], ['health', false], ['location', false]]);
-  assert.deepEqual(CATALOG.map((b) => b.name), ['weather']);
+  assert.deepEqual(file.blocks.map((b) => [b.name, b.released]), [['weather', true], ['health', false], ['location', true]]);
+  assert.deepEqual(CATALOG.map((b) => b.name), ['weather', 'location']);
   assert.equal(OWN_ADDRESSES, false);
 });
 
@@ -42,6 +42,10 @@ test('no instruction and no file of the kit says a word of what is held back', a
   // The released block is still all there.
   assert.match(await instructions('AGENT.md'), /Weather \(Open-Meteo\)[\s\S]*`forecast`/);
   assert.match(kitModule(), /weather: \{\n {4}forecast:/);
+  // And so is location, now that it is released: in the instructions, the kit and the designer's list.
+  assert.match(await instructions('AGENT.md'), /`current`: It reads roughly where you are/);
+  assert.match(kitModule(), /location: \{\n {4}current:/);
+  for (const text of [await instructions('PLAN.md'), await designerRules(), designersBlocks()]) assert.match(text, /`current`, Position/);
 });
 
 test('with everything switched on, the same texts name it again', async () => {
@@ -63,7 +67,7 @@ test('an app can declare nothing that is held back', async () => {
   assert.equal(describe([weather]), '');
   for (const block of held) {
     const said = describe([weather, { capability: 'block', name: block.name, operations: [block.operations[0]!.name], reason: 'Shows them.' }]);
-    assert.match(said, new RegExp(`There is no block "${block.name}"\\. There are weather\\.`));
+    assert.match(said, new RegExp(`There is no block "${block.name}"\\. There are weather, location\\.`));
   }
   const web = describe([weather, { capability: 'web', addresses: ['https://api.example.org/v1/'], reason: 'Loads them.' }]);
   assert.match(web, /An app can't use "web"/);
@@ -72,6 +76,8 @@ test('an app can declare nothing that is held back', async () => {
 
 test('the agreed list can name nothing that is held back', () => {
   assert.deepEqual(usesProblems({ blocks: [{ name: 'weather', operations: ['forecast'] }] }), []);
+  assert.deepEqual(usesProblems({ blocks: [{ name: 'location', operations: ['current'] }] }), []);
+  assert.match(usesLines({ blocks: [{ name: 'location', operations: ['current'] }, { name: 'weather', operations: ['forecast'] }] }).join(' '), /location/);
   assert.match(usesProblems({ blocks: [{ name: 'health', operations: ['steps'], days: 7 }] }).join(), /There is no block "health"/);
   assert.match(outsideProblems(asOutside({ addresses: ['https://api.example.org/v1/'] })).join(), /can't use "web"/);
   // The designer and the builder can't even send one: the tools have no such field.

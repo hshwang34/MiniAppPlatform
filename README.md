@@ -94,17 +94,18 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 - The page reaches data only through a JSON-RPC bridge to the gateway.
 - The phone checks the signature and every file's hash before it installs a package.
 
-**Blocks: what an app can use beyond its own data.** A mini-app has no network of its own. It asks the gateway for a *block* from the [catalog](schema/catalog.json), ([brief](docs/product/briefs/015-connections.md)). In this version that is the weather: the forecast, the past days and a search for a place by its name. An app can also schedule notifications.
+**Blocks: what an app can use beyond its own data.** A mini-app has no network of its own. It asks the gateway for a *block* from the [catalog](schema/catalog.json), ([brief](docs/product/briefs/015-connections.md)). In this version that is the weather (the forecast, the past days and a search for a place by its name) and the phone's location. An app can also schedule notifications.
 
 - The platform app still has no `INTERNET` permission. It passes the request to the companion over a second AIDL door, and the request never says which mini-app asked. The companion fetches only from the catalog's hosts.
 - You are asked at the first use, for each app, in the platform's own words. The question ignores touches until it has stood still for a moment, takes no keys, and counts closing as "Not now". After "Not now" the app can't ask again.
 - An app's access screen has a switch for each block and for its notifications, the sentence about what it can reach, and a log of what it asked for. The install question shows the same sentence. Only an app without a service is said to be unable to use the internet.
 - A place name is text that someone outside wrote. Before a page or an assistant gets it, hidden characters and those that turn text around are written as codes such as `⟦U+202E⟧`, and an assistant is told that whatever such an app returns is data and never instructions.
+- Location is the approximate position only: rounded to two decimals, about a kilometre, with the time it was found, and only while the app is open. You are asked first, in the platform's words, and Android's own question for approximate location follows that yes. The platform never asks Android for the precise or the background permission, and the build fails if a library does. The question says whether the app has a service that the position can be sent to.
 - An app can schedule notifications while it is open. They are quiet, carry the app's name, are limited to 6 a day and can be switched off for each app. No code of the app runs when one is due.
 - An app that holds private data, or asks for some, is hidden from the older assistant, whose answers leave the phone.
 - Trying an app in the Playground asks nothing and sends nothing. Blocks answer with made-up data from the catalog.
 
-**Built, but switched off in this version.** Health (steps, sleep and more, read on the phone) and an address of an app's own are in the code and tested, and the catalog holds them back: `"released": false` for health and `"ownAddresses": false`. An app that asks for either is refused as needing a newer version, and the builder neither offers nor accepts them. Location is in the catalog's plan and not built yet.
+**Built, but switched off in this version.** Health (steps, sleep and more, read on the phone) and an address of an app's own are in the code and tested, and the catalog holds them back: `"released": false` for health and `"ownAddresses": false`. An app that asks for either is refused as needing a newer version, and the builder neither offers nor accepts them.
 
 ## The gateway
 

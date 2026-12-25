@@ -279,7 +279,7 @@ export class OutsideGateway {
     if (open) open.waiting.push(whole);
     else if (this.grants.has(about)) this.later(whole);
     else {
-      this.asking.push({ question: questionAbout(this.manifest, about), waiting: [whole] });
+      this.asking.push({ question: questionAbout(this.manifest, about, undefined, [...this.grants].filter(([, grant]) => grant.state === 'allowed').map(([name]) => name)), waiting: [whole] });
       this.onQuestion?.();
     }
     return { ticket };

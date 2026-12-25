@@ -12,6 +12,7 @@ import { readListing } from '../src/listing.ts';
 import { describeApp } from '../src/manifest.ts';
 import { designerRules } from '../src/mockup/looks.ts';
 import { changeLines, numbered, plain } from '../src/mockup/mockup.ts';
+import { cantKeep } from '../src/benchmark/listing.ts';
 import { promises } from '../src/mockup/promises.ts';
 import { notAgreed } from '../src/run.ts';
 import { collect, type Source } from '../src/source.ts';
@@ -153,6 +154,26 @@ test('a promise is judged by what the app uses', () => {
   assert.deepEqual(promises(["Shows today's weather."], weather), []);
   assert.deepEqual(promises(['It reminds you every evening around 8.', 'A notification comes daily, around nine.']), []);
   for (const wrong of ['It reminds you every evening at 8.', 'It notifies you at exactly 7:30.', 'The timer rings when the eggs are done.', 'It is an alarm clock.', 'It reminds you when you arrive home.', 'It notifies you if you forgot to walk.']) assert.ok(promises([wrong], weather).length, wrong);
+});
+
+test('an app that uses location may speak of where the phone is, and no other app may', () => {
+  const location = { blocks: [{ name: 'location', operations: ['current'] }] };
+  const weather = { blocks: [{ name: 'weather', operations: ['forecast'] }] };
+  for (const said of ['It knows where you are.', 'It uses your current location.']) {
+    assert.equal(promises([said]).length, 1, said);
+    assert.equal(promises([said], weather).length, 1, said);
+    assert.deepEqual(promises([said], location), [], said);
+  }
+  // What the location block can't do stays a promise it can't keep.
+  assert.equal(promises(['It tracks your route in the background.'], location).length, 1);
+  assert.equal(cantKeep(['your location'], [], false), 'your location');
+  assert.equal(cantKeep(['your location'], [], true), undefined);
+  assert.equal(cantKeep(['photos of the place'], [], true), 'photos of the place');
+  // The question about a service names what the app was allowed to read before.
+  const app = { name: 'Runs', access: [{ capability: 'block', name: 'location', operations: ['current'], reason: 'r' }, { capability: 'block', name: 'weather', operations: ['forecast'], reason: 'r' }] };
+  assert.equal(questionAbout(app, 'weather').lines.length, 1);
+  assert.deepEqual(questionAbout(app, 'weather', undefined, ['location']).lines.slice(1), ['This app also reads your location. It can be sent there.']);
+  assert.equal(questionAbout(app, 'location').lines[1], 'This app also uses Weather (Open-Meteo). What it reads can be sent there.');
 });
 
 test('scenarios can only set what the app asks for', () => {

@@ -171,7 +171,11 @@ interface Asking { name: string; access: { capability: string }[] }
 const dataName = (block: Block) => (block.maxDays ? `${small(block.title)} data` : small(block.title));
 const thisAddress = (many: boolean) => (many ? 'these addresses' : 'this address');
 
-export function questionAbout(app: Asking, about: string, catalog = CATALOG): Question {
+/**
+ * @param reads the names of the private blocks the app was allowed before, for a service that is asked about after
+ * them. The platform adds what the app has held by its mark, which only it knows.
+ */
+export function questionAbout(app: Asking, about: string, catalog = CATALOG, reads: string[] = []): Question {
   const asked = app.access.filter(isOutside);
   const web = asked.find((a) => a.capability === 'web');
   const base = { about, ticks: [], addresses: [], yes: 'Allow', no: 'Not now', main: 'yes' as const };
@@ -185,7 +189,15 @@ export function questionAbout(app: Asking, about: string, catalog = CATALOG): Qu
   const item = asked.find((a): a is BlockAccess => a.capability === 'block' && a.name === about)!;
   const operations = block.operations.filter((o) => item.operations.includes(o.name));
   if (block.kind === 'service') {
-    return { ...base, title: `Let ${app.name} use ${block.title}?`, lines: [[...operations.map((o) => o.says), `${block.service} also sees your internet address.`].join(' ')] };
+    const held = catalog.filter((b) => b.private && reads.includes(b.name)).map(dataName);
+    return {
+      ...base, title: `Let ${app.name} use ${block.title}?`,
+      lines: [
+        [...operations.map((o) => o.says), `${block.service} also sees your internet address.`].join(' '),
+        // What the app read before it had this service can go there from now on.
+        ...(held.length ? [`This app also reads your ${listed(held)}. It can be sent there.`] : []),
+      ],
+    };
   }
   const services = asked.flatMap((a) => (a.capability === 'block' ? catalog.filter((b) => b.name === a.name && b.kind === 'service') : [])).map(serviceName);
   const where = web ? [] : services.length ? [`This app also uses ${listed(services)}. What it reads can be sent there.`] : ['This app has no way to send it anywhere.'];

@@ -26,7 +26,7 @@ class CatalogTest {
     @Test
     fun `the catalog that is packed is the file at the root, and it is valid`() {
         assertEquals(Catalog.parse(file).blocks, Catalog.standard.blocks)
-        assertEquals(listOf("weather"), Catalog.standard.blocks.map { it.name })
+        assertEquals(listOf("weather", "location"), Catalog.standard.blocks.map { it.name })
         assertEquals(listOf("weather", "health", "location"), everything.blocks.map { it.name })
     }
 
@@ -52,9 +52,9 @@ class CatalogTest {
     @Test
     fun `switching a block on in the file is all it takes`() {
         val on = Catalog.parse(block("health") { it.with("released", JsonPrimitive(true)) })
-        assertEquals(listOf("weather", "health"), on.blocks.map { it.name })
+        assertEquals(listOf("weather", "health", "location"), on.blocks.map { it.name })
         val off = Catalog.parse(block("weather") { it.with("released", JsonPrimitive(false)) })
-        assertEquals(emptyList<String>(), off.blocks.map { it.name })
+        assertEquals(listOf("location"), off.blocks.map { it.name })
         assertTrue(Catalog.parse(JsonObject(root + ("ownAddresses" to JsonPrimitive(true))).toString()).ownAddresses)
     }
 

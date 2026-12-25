@@ -259,7 +259,7 @@
     },
     {
       "name": "location", "kind": "phone", "title": "Location",
-      "private": true, "consent": 1, "released": false,
+      "private": true, "consent": 1, "released": true,
       "operations": [
         {
           "name": "current", "title": "Position",

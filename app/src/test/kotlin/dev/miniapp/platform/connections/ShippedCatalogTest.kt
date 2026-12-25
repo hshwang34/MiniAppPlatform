@@ -21,7 +21,7 @@ import org.junit.Test
 
 /**
  * The catalog as it ships holds health and own addresses back. No package that needs them gets in, and nothing a
- * person reads names them.
+ * person reads names them. Weather and location are released.
  */
 class ShippedCatalogTest {
     private val shipped = Catalog.standard
@@ -36,6 +36,7 @@ class ShippedCatalogTest {
     fun `this version holds health and own addresses back`() {
         assertNull(shipped.block("health"))
         assertFalse(shipped.ownAddresses)
+        assertEquals(listOf("weather", "location"), shipped.blocks.map { it.name })
     }
 
     @Test
@@ -82,6 +83,25 @@ class ShippedCatalogTest {
         // Control: with everything released, the same app's lines name both.
         val all = (usesLines(manifest, everything) + reachLines(manifest, everything, AddressAnswer.NOT_ASKED)).joinToString(" ")
         assertTrue(all, "health" in all && ADDRESS in all)
+    }
+
+    @Test
+    fun `location is released, so its lines are there and it installs`() = runTest {
+        val where = """{"capability":"block","name":"location","operations":["current"],"reason":"Finds the forecast."}"""
+        val manifest = Manifest.parse(manifestText(RECORDS, where, WEATHER), shipped)
+        assertEquals(
+            listOf(
+                "Its own saved data. The developer says: Keeps your notes.",
+                "Your location, if you allow it. The developer says: Finds the forecast.",
+                "Weather (Open-Meteo). The developer says: Shows the weather.",
+            ),
+            usesLines(manifest, shipped),
+        )
+        assertNamesNothingHeldBack(usesLines(manifest, shipped) + reachLines(manifest, shipped, AddressAnswer.NOT_ASKED))
+        val phone = TestPhone(backgroundScope)
+        val gateway = Gateway(phone.store, FakeFiles(), { error("No tool runs here") }, phone.clock)
+        val app = gateway.install(phone.pack(RECORDS, where, WEATHER))
+        assertEquals(listOf("location", "weather"), gateway.accessOf(app.appId).outside!!.blocks.map { it.name }.sorted())
     }
 
     @Test

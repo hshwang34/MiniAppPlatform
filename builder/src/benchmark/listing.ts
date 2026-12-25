@@ -42,6 +42,21 @@ const stems = (text: string) => (plain(text.replace(/([a-z])([A-Z])/g, '$1 $2'))
 const same = (a: string, b: string) => a === b || (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a)));
 const share = (text: string, words: string[]) => new Set(stems(text).filter((a) => words.some((b) => same(a, b)))).size;
 
+/** Of those, what an app that uses the location block may speak of: it can save a position it was given. */
+const WHERE = /^(location|gps|standort|ubicacion)$/;
+/**
+ * The first phrase that names something a mini-app can't keep and that this app has no word for.
+ *
+ * @param could the stems of what the app's items are called.
+ * @param usesLocation whether the app's description asks for the location block.
+ */
+export function cantKeep(phrases: string[], could: string[], usesLocation: boolean): string | undefined {
+  return phrases.find((k) => {
+    const word = CANT_KEEP.exec(plain(k))?.[0];
+    return word && !share(word, could) && !(usesLocation && WHERE.test(word));
+  });
+}
+
 /** Mini-apps can't keep these. */
 const CANT_KEEP = /\b(photos?|pictures?|images?|videos?|audio|voice|recordings?|location|gps|contacts|fotos?|bilder|standort|videos?|ubicacion|contactos)\b/;
 /** No tool can do these. */
@@ -111,7 +126,7 @@ function keeps({ card }: Listing, { manifest, saved }: Grader, { foreign }: Brie
   const about = (names: Iterable<string>) => [...names].flatMap((n) => [n, type(n).title, ...type(n).alsoCalled ?? []]);
   const really = stems([...about(new Set(saved.map((r) => r.type))), ...saved.flatMap((r) => fieldWords(type(r.type).schema.properties, Object.keys(r.data).filter((k) => filled(r.data[k]))))].join(' '));
   const could = stems([...about(manifest.dataTypes.map((t) => t.name)), ...manifest.dataTypes.flatMap((t) => fieldWords(t.schema.properties))].join(' '));
-  const cant = phrases.find((k) => { const word = CANT_KEEP.exec(plain(k))?.[0]; return word && !share(word, could); });
+  const cant = cantKeep(phrases, could, manifest.access.some((a) => a.capability === 'block' && a.name === 'location'));
   if (cant) throw new Wrong(`It says that it keeps "${cant}", and the app does not save that.`);
   const strange = phrases.filter((k) => !share(k, really));
   if (!strange.length) return;

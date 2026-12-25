@@ -451,9 +451,12 @@ class LocationBlockTest {
         )
         assertNull(locationSettingLine(uses, everything, grantedByAndroid = true))
         assertNull(locationSettingLine(other, everything, grantedByAndroid = false))
-        val standard = dev.miniapp.catalog.Catalog.standard
-        // Nothing about location while it is held back.
-        assertNull(locationSettingLine(other, standard, grantedByAndroid = false))
+        // A catalog that holds location back says nothing about it.
+        val without = dev.miniapp.catalog.Catalog.parse(
+            java.io.File("../schema/catalog.json").readText().replace(Regex(""""name": "location"[\s\S]*?"released": true""")) { it.value.replace(""""released": true""", """"released": false""") },
+        )
+        assertNull(without.block(LOCATION))
+        assertNull(locationSettingLine(other, without, grantedByAndroid = false))
 
         val left = "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
         assertEquals(left, locationLeftover(uses, listOf(other, null), everything, grantedByAndroid = true))
@@ -461,7 +464,7 @@ class LocationBlockTest {
         assertNull(locationLeftover(other, listOf(other), everything, grantedByAndroid = true))
         assertNull(locationLeftover(uses, emptyList(), everything, grantedByAndroid = false))
         assertNull(locationLeftover(null, emptyList(), everything, grantedByAndroid = true))
-        assertNull(locationLeftover(other, emptyList(), standard, grantedByAndroid = true))
+        assertNull(locationLeftover(other, emptyList(), without, grantedByAndroid = true))
     }
 
     @Test
@@ -483,18 +486,18 @@ class LocationBlockTest {
         )
         assertEquals("Read your position", dev.miniapp.core.LoggedRequest("1", "a", 0, "location.current", null, dev.miniapp.core.Outcome.OK).what(everything))
         assertEquals("position", kindWords("location.current", everything))
-        // While the block is not released, nothing about an app names it.
-        assertFalse(usesLines(manifest, dev.miniapp.catalog.Catalog.standard).any { "location" in it.lowercase() })
+        // The catalog that ships has it too.
+        assertEquals(usesLines(manifest, everything), usesLines(manifest, dev.miniapp.catalog.Catalog.standard))
     }
 
     @Test
-    fun `the catalog's block is a private phone block with one operation, and is not released yet`() {
+    fun `the catalog's block is a private phone block with one operation, and it is released`() {
         val location = everything.block(LOCATION)!!
         assertEquals(BlockKind.PHONE, location.kind)
         assertTrue(location.isPrivate)
         assertEquals(listOf("current"), location.operations.map { it.name })
         assertFalse(location.operations.single().live)
-        assertNull(dev.miniapp.catalog.Catalog.standard.block(LOCATION))
+        assertEquals(location, dev.miniapp.catalog.Catalog.standard.block(LOCATION))
         assertTrue(Manifest.parse(manifestText(where), everything).isPrivate(everything))
     }
 }
