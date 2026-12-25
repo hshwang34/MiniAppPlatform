@@ -513,8 +513,11 @@ class Trial {
   /**
    * Each button of the first screen is tapped once. A tap may change an item in any way the app likes, but an item
    * must not come out of it with less than it held: a detail that was saved and is gone without anyone deleting it.
+   * Taking a detail away is fine where that is what the button is for. Two things show it: the button names the
+   * detail, as "Clear note" does, or the next tap on it gives the detail back, as a switch does.
    */
   private async untyped(): Promise<string[]> {
+    const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
     const optional = (type: DataType) => Object.keys(type.schema.properties ?? {}).filter((name) => !type.schema.required?.includes(name));
     const types = this.manifest.dataTypes.filter((type) => optional(type).length);
     if (!types.length) return [];
@@ -526,13 +529,27 @@ class Trial {
       if (!await button.isEnabled().catch(() => false)) return undefined;
       await button.tap({ timeout: 2000 }).catch(() => {});
       await app.settle();
-      for (const change of app.session.own) {
+      const changes = [...app.session.own];
+      let again: typeof changes | undefined;
+      for (const change of changes) {
         const type = types.find((t) => t.name === change.type);
         if (change.kind !== 'update' || !type) continue;
-        const lost = optional(type).find((field) => change.before?.[field] !== undefined && change.after?.[field] === undefined);
-        if (lost) {
-          return `Tapping "${name}" lost "${lost}" of a saved ${type.title}: it held ${JSON.stringify(change.before![lost]).slice(0, 80)} and holds nothing now. `
-            + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }).';
+        // The item's own words in a label, such as its title, say nothing about what the button does.
+        const own = Object.values(change.before ?? {}).filter((value): value is string => typeof value === 'string' && value.length > 0);
+        const label = words(own.reduce((text, value) => text.split(value).join(' '), name));
+        for (const field of optional(type)) {
+          if (change.before?.[field] === undefined || change.after?.[field] !== undefined) continue;
+          const detail = words(`${field.replace(/([a-z\d])([A-Z])/g, '$1 $2')} ${type.schema.properties?.[field]?.title ?? ''}`);
+          if (label.some((word) => detail.includes(word))) continue;
+          if (!again) {
+            await button.tap({ timeout: 2000 }).catch(() => {});
+            await app.settle();
+            again = app.session.own.slice(changes.length);
+          }
+          if (again.some((next) => next.kind === 'update' && next.type === change.type && next.before?.[field] === undefined && next.after?.[field] !== undefined)) continue;
+          return `Tapping "${name}" lost "${field}" of a saved ${type.title}: it held ${JSON.stringify(change.before[field]).slice(0, 80)} and holds nothing now. `
+            + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }). '
+            + 'If taking it away is what this button is for, name that detail in its label.';
         }
       }
       return undefined;
