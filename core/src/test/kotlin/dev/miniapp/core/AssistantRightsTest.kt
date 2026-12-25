@@ -141,6 +141,73 @@ class AssistantRightsTest {
         assertTrue(phone.facts(notes).privateKinds.isEmpty())
     }
 
+    @Test
+    fun `what the assistant carries outlives a restart of the process`() = runTest {
+        val phone = Phone(backgroundScope)
+        val diary = phone.install(RECORDS, HEALTH, id = "dev.miniapp.diary", name = "Diary")
+        val notes = phone.install(RECORDS)
+        val other = phone.install(RECORDS, id = "dev.miniapp.other", name = "Other")
+        for (app in listOf(diary, notes, other)) phone.allowAssistant(app)
+        phone.allow(diary, "health")
+        phone.toolCode = { empty }
+        phone.gateway.callTool(diary.appId, "read", empty)
+
+        // The conversation goes on in a new process.
+        val after = phone.restarted()
+        suspend fun add(app: InstalledApp, value: String) {
+            phone.toolCode = { it.session.writer!!.create("note", text(value)); empty }
+            after.confirm((after.callTool(app.appId, "add", text(value)) as ToolOutcome.NeedsConfirmation).change.changeId)
+        }
+        add(notes, "8421 steps")
+        assertEquals(kinds, phone.facts(notes).privateKinds)
+        // Only the end of the conversation ends it, in whichever process.
+        after.assistantConversationEnded()
+        assertTrue(phone.store.read { it.carried() }.isEmpty())
+        add(other, "plain")
+        assertTrue(phone.facts(other).privateKinds.isEmpty())
+    }
+
+    @Test
+    fun `a mark that the app got while the tool ran is carried too`() = runTest {
+        val phone = Phone(backgroundScope)
+        val diary = phone.install(RECORDS, id = "dev.miniapp.diary", name = "Diary")
+        val notes = phone.install(RECORDS)
+        for (app in listOf(diary, notes)) phone.allowAssistant(app)
+        // While the tool reads, the app gets private data from somewhere else.
+        phone.toolCode = {
+            phone.store.transaction { tx -> tx.putFacts(diary.appId, tx.facts(diary.appId).copy(privateKinds = kinds)) }
+            empty
+        }
+        phone.gateway.callTool(diary.appId, "read", empty)
+        assertEquals(kinds, phone.store.read { it.carried() })
+        phone.gateway.confirm(phone.propose(notes, "8421 steps").changeId)
+        assertEquals(kinds, phone.facts(notes).privateKinds)
+    }
+
+    // Undo
+
+    @Test
+    fun `no assistant undoes a change in an app that has an address of its own by now`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(RECORDS)
+        phone.allowAssistant(app)
+        val receipt = phone.gateway.confirm(phone.propose(app, "copied").changeId, "request-1")
+        // What was saved is then deleted by the assistant, and an update gives the app an address.
+        val withAddress = manifestText(access = "[$RECORDS,$WEB]", formatVersion = 2)
+        phone.store.transaction { it.putApp(app.copy(manifestText = withAddress)) }
+        val attempts = listOf<suspend () -> Any>(
+            { phone.gateway.undoLastRequest() }, { phone.gateway.undoLastRequest(only = "request-1") },
+        )
+        for (attempt in attempts) {
+            val refusal = assertRefusal(RefusalCode.UNDO_NOT_POSSIBLE) { attempt() }
+            assertTrue("Activity" in refusal.message.orEmpty())
+        }
+        assertEquals(1, phone.notes(app).size)
+        // The person still can, where the change is shown.
+        phone.gateway.undo(receipt.changeId)
+        assertTrue(phone.notes(app).isEmpty())
+    }
+
     // The older assistant, whose answers leave the phone
 
     @Test

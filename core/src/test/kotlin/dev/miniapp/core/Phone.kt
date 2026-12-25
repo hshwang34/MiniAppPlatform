@@ -15,6 +15,7 @@ import dev.miniapp.core.testing.TestSigner
 import java.io.File
 import java.time.Instant
 import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.JsonArray
@@ -44,12 +45,14 @@ internal const val FIXTURES = """{"url":"${ADDRESS}fixtures?team=7"}"""
  * day. Blocks answer from the stand-ins: the case `ok`, or the one that [cases] names.
  *
  * @param scope runs what goes on after a ticket was given. In a test, `backgroundScope`.
+ * @param zone where the phone is. The time in [now] is always UTC.
  * @param wrap for a test that watches the store.
  */
 internal class Phone(
     scope: CoroutineScope,
     private val catalog: Catalog = Catalog.standard,
     now: String = NOON,
+    private val zone: ZoneId = ZoneOffset.UTC,
     wrap: (Store) -> Store = { it },
 ) {
     val clock = FakeClock(wall = LocalDateTime.parse(now).toInstant(ZoneOffset.UTC).toEpochMilli())
@@ -63,12 +66,15 @@ internal class Phone(
     val cases = mutableMapOf<String, String>()
     var toolCode: suspend (ToolCall) -> JsonObject = { JsonObject(emptyMap()) }
 
-    val gateway = Gateway(
-        store, FakeFiles(), { toolCode(it) }, clock,
-        outside = Outside(
-            broker, mapOf("health" to health, "location" to location), notifier, asker, scope, catalog,
-        ) { ZoneOffset.UTC },
-    )
+    private val files = FakeFiles()
+    private val outside = Outside(
+        broker, mapOf("health" to health, "location" to location), notifier, asker, scope, catalog,
+    ) { zone }
+
+    val gateway = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
+
+    /** The gateway of a process that started again: nothing in memory, and the same store. */
+    fun restarted() = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
 
     init {
         broker.call = { block, operation, _ -> standIn(block, operation) }

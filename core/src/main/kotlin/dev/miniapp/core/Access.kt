@@ -22,6 +22,9 @@ enum class GrantState { ALLOWED, OFF }
  * asked at its first use and the rest stays as it is.
  * @property choice for location: `approximate` or `precise`.
  * @property consent the catalog's number when the person answered. A lower one than the catalog's counts as not asked.
+ * @property decidedAt when the person last decided anything about this block.
+ * @property decided when each operation in [operations] was allowed. A health type that was allowed later reads back
+ * only from its own yes, not from the first one.
  * @property kept a small value that the phone block chose at its first answer and gets back with every request, such
  * as which source of positions this app uses. The rules never read it.
  */
@@ -35,7 +38,11 @@ data class Grant(
     val consent: Int,
     val decidedAt: Long,
     val kept: String? = null,
+    val decided: Map<String, Long> = emptyMap(),
 ) {
+    /** When [operation] was allowed. */
+    fun decidedAt(operation: String): Long = decided[operation] ?: decidedAt
+
     companion object {
         const val WEB = "web"
 
@@ -63,6 +70,9 @@ enum class Sending { APART, BOTH }
  * @property privateKinds the mark "has held private data": what it could read, such as `health.sleep`. Empty means no
  * mark. Nothing ever takes a kind away. The mark goes only when the app is removed.
  * @property sending null until the person answered that question.
+ * @property sendingKinds what a yes to that question named: the private data that may be sent. A kind that is not in
+ * it was never asked about, whatever [sending] says.
+ * @property sendingAddresses the addresses a yes named.
  * @property shownDay the day [shownCount] counts notifications for, by the phone's own calendar.
  */
 data class AppFacts(
@@ -70,6 +80,8 @@ data class AppFacts(
     val opened: Boolean = false,
     val privateKinds: Set<String> = emptySet(),
     val sending: Sending? = null,
+    val sendingKinds: Set<String> = emptySet(),
+    val sendingAddresses: Set<String> = emptySet(),
     val notificationsOn: Boolean = true,
     val shownDay: String? = null,
     val shownCount: Int = 0,
@@ -109,7 +121,9 @@ sealed interface Question {
      * Private data and an own address together. Always asked on its own. [Answer.allowed] means "Allow sending", and
      * anything else "Keep them apart".
      *
-     * @property kinds what the app has been able to read, such as `health.sleep`.
+     * @property kinds everything a yes would cover: what the app has been able to read, such as `health.sleep`, and
+     * what it is about to get.
+     * @property covered the part of [kinds] that the person said yes to before. Empty at the first time.
      * @property readsNow false when all of that was switched off since. The app may still hold copies.
      */
     data class SendPrivate(
@@ -117,6 +131,7 @@ sealed interface Question {
         val addresses: List<String>,
         val kinds: Set<String>,
         val readsNow: Boolean,
+        val covered: Set<String> = emptySet(),
     ) : Question
 }
 
@@ -161,6 +176,9 @@ data class AppAccess(val blocks: List<BlockAccess>, val facts: AppFacts, val log
 
 internal enum class Use { ALLOWED, OFF, ASK }
 
+/** Ends a call that waits for a question when its screen is hidden. Nobody answered, so nothing is saved. */
+internal class ScreenHidden : CancellationException("The screen is not shown any more")
+
 /** The rules for grants, the questions, the mark for private data and what an update keeps. */
 internal class Rights(
     private val store: Store,
@@ -177,50 +195,84 @@ internal class Rights(
     suspend fun grant(tx: ReadTransaction, appId: String, block: Block): Grant? =
         current(tx.grant(appId, block.name), block.consent)
 
-    private suspend fun addressAllowed(tx: ReadTransaction, appId: String) =
-        current(tx.grant(appId, Grant.WEB), Grant.WEB_CONSENT)?.state == GrantState.ALLOWED
+    private suspend fun webGrant(tx: ReadTransaction, appId: String) = current(tx.grant(appId, Grant.WEB), Grant.WEB_CONSENT)
 
-    suspend fun useOfBlock(tx: ReadTransaction, appId: String, block: Block, operation: String): Use {
+    private suspend fun addressAllowed(tx: ReadTransaction, appId: String) =
+        webGrant(tx, appId)?.state == GrantState.ALLOWED
+
+    // Private data and an own address
+
+    /** True when the person's yes to sending named every one of [kinds] and exactly these addresses. */
+    private fun covers(facts: AppFacts, kinds: Set<String>, addresses: List<String>) = facts.sending == Sending.BOTH &&
+        facts.sendingKinds.containsAll(kinds) && facts.sendingAddresses == addresses.toSet()
+
+    /**
+     * Whether [kinds] and the app's addresses may be used together. A yes counts only for what it named, so a kind
+     * that came later is asked about again. A no counts for everything.
+     */
+    private fun together(facts: AppFacts, kinds: Set<String>, addresses: List<String>): Use = when {
+        kinds.isEmpty() || covers(facts, kinds, addresses) -> Use.ALLOWED
+        facts.sending == Sending.APART -> Use.OFF
+        else -> Use.ASK
+    }
+
+    private fun covered(facts: AppFacts, addresses: List<String>) =
+        if (facts.sending == Sending.BOTH && facts.sendingAddresses == addresses.toSet()) facts.sendingKinds else emptySet()
+
+    private fun yes(facts: AppFacts, kinds: Set<String>, addresses: List<String>) =
+        facts.copy(sending = Sending.BOTH, sendingKinds = kinds, sendingAddresses = addresses.toSet())
+
+    private fun no(facts: AppFacts) =
+        facts.copy(sending = Sending.APART, sendingKinds = emptySet(), sendingAddresses = emptySet())
+
+    // What an app may use now
+
+    /** @param addresses the app's own addresses, as its description names them. */
+    suspend fun useOfBlock(
+        tx: ReadTransaction, appId: String, block: Block, operation: String, addresses: List<String>,
+    ): Use {
         val grant = grant(tx, appId, block) ?: return Use.ASK
         return when {
             grant.state == GrantState.OFF -> Use.OFF
             operation !in grant.asked -> Use.ASK
             operation !in grant.operations -> Use.OFF
-            // Private data and an own address only work together after the person's yes to exactly that.
-            block.isPrivate && addressAllowed(tx, appId) && tx.facts(appId).sending != Sending.BOTH -> Use.OFF
-            else -> Use.ALLOWED
+            !block.isPrivate || !addressAllowed(tx, appId) -> Use.ALLOWED
+            // Private data and an own address only work together after the person's yes to exactly these.
+            else -> tx.facts(appId).let { together(it, it.privateKinds + kind(block, operation), addresses) }
         }
     }
 
-    suspend fun useOfWeb(tx: ReadTransaction, appId: String): Use {
-        val grant = current(tx.grant(appId, Grant.WEB), Grant.WEB_CONSENT) ?: return Use.ASK
+    suspend fun useOfWeb(tx: ReadTransaction, appId: String, addresses: List<String>): Use {
+        val grant = webGrant(tx, appId) ?: return Use.ASK
+        if (grant.state == GrantState.OFF) return Use.OFF
+        // The mark alone decides, also when the private block was switched off since: the app may hold copies.
         val facts = tx.facts(appId)
-        return when {
-            grant.state == GrantState.OFF -> Use.OFF
-            // The mark alone decides, also when the private block was switched off since: the app may hold copies.
-            facts.privateKinds.isNotEmpty() && facts.sending != Sending.BOTH -> Use.OFF
-            else -> Use.ALLOWED
-        }
+        return together(facts, facts.privateKinds, addresses)
     }
 
     /** What a page and the access screen are told. It never asks. */
-    suspend fun list(tx: ReadTransaction, appId: String, manifest: Manifest): List<BlockAccess> =
-        manifest.access.mapNotNull { asked ->
+    suspend fun list(tx: ReadTransaction, appId: String, manifest: Manifest): List<BlockAccess> {
+        val addresses = manifest.webAddresses
+        return manifest.access.mapNotNull { asked ->
             when (asked.capability) {
-                Manifest.WEB -> BlockAccess(Grant.WEB, emptyList(), state(useOfWeb(tx, appId)), emptyList())
+                Manifest.WEB -> BlockAccess(Grant.WEB, emptyList(), state(useOfWeb(tx, appId, addresses)), emptyList())
                 Manifest.BLOCK -> catalog.block(asked.name.orEmpty())?.let { block ->
-                    val grant = grant(tx, appId, block)
-                    val allowed = asked.operations.filter { useOfBlock(tx, appId, block, it) == Use.ALLOWED }
+                    val uses = asked.operations.associateWith { useOfBlock(tx, appId, block, it, addresses) }
+                    val allowed = asked.operations.filter { uses[it] == Use.ALLOWED }
                     val state = when {
-                        grant == null -> AccessState.NOT_ASKED
-                        allowed.isEmpty() -> AccessState.OFF
-                        else -> AccessState.ALLOWED
+                        allowed.isNotEmpty() -> AccessState.ALLOWED
+                        uses.values.any { it == Use.ASK } -> AccessState.NOT_ASKED
+                        else -> AccessState.OFF
                     }
-                    BlockAccess(block.name, asked.operations, state, allowed.ifEmpty { asked.operations }, grant?.choice)
+                    BlockAccess(
+                        block.name, asked.operations, state, allowed.ifEmpty { asked.operations },
+                        grant(tx, appId, block)?.choice,
+                    )
                 }
                 else -> null
             }
         }
+    }
 
     private fun state(use: Use) = when (use) {
         Use.ALLOWED -> AccessState.ALLOWED
@@ -230,77 +282,94 @@ internal class Rights(
 
     // Asking
 
+    /** @property first null when only the question about sending is open. */
+    private class Ask<Q : Question>(val first: Q?)
+
     /**
      * Asks the person about a block, unless that was settled while this waited for its turn. Returns when the
      * operation is allowed, and refuses when it is not. Only the call that needs the answer waits here.
+     *
+     * @param visible throws when the app's screen is not shown. Checked right before each question.
      */
-    suspend fun decideBlock(scope: AppScope, block: Block, operation: String) = oneAtATime(scope.app.appId) {
-        val app = scope.app
-        val question = store.read { tx ->
-            scope.requireOpen(tx)
-            when (useOfBlock(tx, app.appId, block, operation)) {
-                Use.ALLOWED -> null
-                Use.OFF -> throw accessOff(app.name, block.title)
-                Use.ASK -> {
-                    val asked = scope.manifest.block(block.name) ?: throw notDeclared(app.name, block.name)
-                    val before = grant(tx, app.appId, block)?.asked.orEmpty()
-                    Question.UseBlock(
-                        app, block,
-                        operations = block.operations.filter { it.name in asked.operations && it.name !in before },
-                        reason = asked.reason,
-                        days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
-                        alsoUses = scope.manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
-                            .filter { it.kind == BlockKind.SERVICE },
-                        hasOwnAddress = scope.manifest.webAddresses.isNotEmpty(),
-                    )
+    suspend fun decideBlock(scope: AppScope, block: Block, operation: String, visible: () -> Unit) =
+        oneAtATime(scope.app.appId) {
+            val app = scope.app
+            val addresses = scope.manifest.webAddresses
+            val ask = store.read { tx ->
+                scope.requireOpen(tx)
+                when (useOfBlock(tx, app.appId, block, operation, addresses)) {
+                    Use.ALLOWED -> null
+                    Use.OFF -> throw accessOff(app.name, block.title)
+                    Use.ASK -> {
+                        val asked = scope.manifest.block(block.name) ?: throw notDeclared(app.name, block.name)
+                        val before = grant(tx, app.appId, block)?.asked.orEmpty()
+                        // The operation was asked about, so only its sending is open.
+                        if (operation in before) Ask(null) else Ask(
+                            Question.UseBlock(
+                                app, block,
+                                operations = block.operations.filter { it.name in asked.operations && it.name !in before },
+                                reason = asked.reason,
+                                days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
+                                alsoUses = scope.manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
+                                    .filter { it.kind == BlockKind.SERVICE },
+                                hasOwnAddress = addresses.isNotEmpty(),
+                            ),
+                        )
+                    }
                 }
+            } ?: return@oneAtATime
+            val first = ask.first
+            settle(
+                first, visible,
+                second = { answer ->
+                    val ticked = if (first == null) emptySet() else ticked(first, answer)
+                    if (!block.isPrivate || first != null && ticked.isEmpty()) null else store.read { tx ->
+                        val facts = tx.facts(app.appId)
+                        // Before anything of it can be read: what the yes would add to what the app holds.
+                        val kinds = facts.privateKinds + kinds(block, ticked) +
+                            if (first == null) setOf(kind(block, operation)) else emptySet()
+                        if (!addressAllowed(tx, app.appId) || covers(facts, kinds, addresses)) null
+                        else Question.SendPrivate(app, addresses, kinds, readsNow = true, covered = covered(facts, addresses))
+                    }
+                },
+                save = { answer, sending -> saveBlock(app, block, first, answer, sending, addresses) },
+            )
+            store.read { tx ->
+                if (useOfBlock(tx, app.appId, block, operation, addresses) != Use.ALLOWED) throw accessOff(app.name, block.title)
             }
-        } ?: return@oneAtATime
-        settle(
-            question,
-            second = { answer ->
-                if (!block.isPrivate || ticked(question, answer).isEmpty()) null else store.read { tx ->
-                    val facts = tx.facts(app.appId)
-                    val mixes = addressAllowed(tx, app.appId) && facts.sending != Sending.BOTH
-                    if (!mixes) null else Question.SendPrivate(
-                        app, scope.manifest.webAddresses, facts.privateKinds + kinds(block, ticked(question, answer)), readsNow = true,
-                    )
-                }
-            },
-            save = { answer, sending -> saveBlock(app, question, answer, sending) },
-        )
-        store.read { tx ->
-            if (useOfBlock(tx, app.appId, block, operation) != Use.ALLOWED) throw accessOff(app.name, block.title)
         }
-    }
 
     /** The same for the app's own addresses. */
-    suspend fun decideWeb(scope: AppScope) = oneAtATime(scope.app.appId) {
+    suspend fun decideWeb(scope: AppScope, visible: () -> Unit) = oneAtATime(scope.app.appId) {
         val app = scope.app
-        val question = store.read { tx ->
+        val addresses = scope.manifest.webAddresses
+        val ask = store.read { tx ->
             scope.requireOpen(tx)
-            when (useOfWeb(tx, app.appId)) {
+            when (useOfWeb(tx, app.appId, addresses)) {
                 Use.ALLOWED -> null
                 Use.OFF -> throw accessOff(app.name, OWN_ADDRESS)
-                Use.ASK -> Question.UseAddress(
-                    app, scope.manifest.webAddresses,
-                    reason = scope.manifest.access.find { it.capability == Manifest.WEB }?.reason.orEmpty(),
-                    chosenBySomeoneElse = tx.facts(app.appId).arrival != Arrival.MADE_HERE,
+                Use.ASK -> if (webGrant(tx, app.appId) != null) Ask(null) else Ask(
+                    Question.UseAddress(
+                        app, addresses,
+                        reason = scope.manifest.access.find { it.capability == Manifest.WEB }?.reason.orEmpty(),
+                        chosenBySomeoneElse = tx.facts(app.appId).arrival != Arrival.MADE_HERE,
+                    ),
                 )
             }
         } ?: return@oneAtATime
         settle(
-            question,
+            ask.first, visible,
             second = { _ ->
                 store.read { tx ->
                     val facts = tx.facts(app.appId)
-                    if (facts.privateKinds.isEmpty() || facts.sending == Sending.BOTH) null
-                    else Question.SendPrivate(app, question.addresses, facts.privateKinds, readsNow(tx, app.appId))
+                    if (together(facts, facts.privateKinds, addresses) == Use.ALLOWED) null else Question.SendPrivate(
+                        app, addresses, facts.privateKinds, readsNow(tx, app.appId), covered(facts, addresses),
+                    )
                 }
             },
-            save = { answer, sending -> saveWeb(app, answer, sending) },
+            save = { answer, sending -> saveWeb(app, ask.first != null, answer, sending, addresses) },
         )
-        store.read { tx -> if (useOfWeb(tx, app.appId) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS) }
+        store.read { tx -> if (useOfWeb(tx, app.appId, addresses) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS) }
     }
 
     private suspend fun oneAtATime(appId: String, ask: suspend () -> Unit) =
@@ -308,38 +377,50 @@ internal class Rights(
 
     /**
      * Asks [first] and, when that was allowed and brings private data and an own address together, the question about
-     * sending. The answers are saved also when a question was closed, so that an app can't bring it back by loading
-     * its page again.
+     * sending. A question that was closed is saved as its "no", so that an app can't bring it back by loading its
+     * page again. A question that went away because the screen was hidden was not answered, and nothing is saved.
      */
     private suspend fun settle(
-        first: Question,
+        first: Question?,
+        visible: () -> Unit,
         second: suspend (Answer) -> Question.SendPrivate?,
         save: suspend (Answer, Sending?) -> Unit,
     ) {
         val asker = asker ?: refuse(RefusalCode.PHONE_UNSUPPORTED, "This version of MiniApps can't ask for that.")
-        var answer = Answer.NOT_NOW
+        var answer = if (first == null) Answer(allowed = true) else Answer.NOT_NOW
         var sending: Sending? = null
-        var secondOpen = false
+        // Which question is on the screen: 1 or 2, or 0 for none.
+        var open = 0
         try {
-            answer = asker.ask(first)
+            if (first != null) {
+                visible()
+                open = 1
+                answer = asker.ask(first)
+                open = 0
+            }
             val next = if (answer.allowed) second(answer) else null
             if (next != null) {
-                secondOpen = true
+                visible()
+                open = 2
                 sending = if (asker.ask(next).allowed) Sending.BOTH else Sending.APART
+                open = 0
             }
         } catch (e: CancellationException) {
             // Closed without an answer: "Not now" for the first question, "Keep them apart" for the second.
-            val apart = if (secondOpen) Sending.APART else null
-            withContext(NonCancellable) {
-                try {
-                    save(answer, apart)
-                } catch (_: Refusal) {
-                    // The app is gone or was updated, so there is nothing to keep.
+            if (e !is ScreenHidden && open != 0) {
+                val closed = if (open == 1) Answer.NOT_NOW else answer
+                withContext(NonCancellable) {
+                    try {
+                        save(closed, if (open == 2) Sending.APART else null)
+                    } catch (_: Refusal) {
+                        // The app is gone or was updated, so there is nothing to keep.
+                    }
                 }
             }
             throw e
         }
-        save(answer, sending)
+        // The person answered. Whatever ends the call now, the answer is kept.
+        withContext(NonCancellable) { save(answer, sending) }
     }
 
     private fun ticked(question: Question.UseBlock, answer: Answer): Set<String> {
@@ -347,48 +428,89 @@ internal class Rights(
         return if (answer.allowed) asked intersect (answer.operations ?: asked) else emptySet()
     }
 
-    private suspend fun saveBlock(app: InstalledApp, question: Question.UseBlock, answer: Answer, sending: Sending?) =
-        store.transaction { tx ->
-            tx.requireRevision(app.appId, app.revision)
-            val block = question.block
-            val before = tx.facts(app.appId)
-            var ticked = ticked(question, answer)
-            val mixes = block.isPrivate && ticked.isNotEmpty() && addressAllowed(tx, app.appId) &&
-                before.sending != Sending.BOTH
-            if (mixes && sending != Sending.BOTH) {
-                // Kept apart: what was allowed first stays on. An app that has held private data keeps reading it,
-                // so there the address goes off.
-                if (before.privateKinds.isEmpty()) ticked = emptySet() else turnOff(tx, app.appId, Grant.WEB)
+    /**
+     * @param first the question that was answered, or null when only the one about sending was asked.
+     * @param sending the answer about sending, or null when that was not asked.
+     */
+    private suspend fun saveBlock(
+        app: InstalledApp, block: Block, first: Question.UseBlock?, answer: Answer, sending: Sending?,
+        addresses: List<String>,
+    ) = store.transaction { tx ->
+        tx.requireRevision(app.appId, app.revision)
+        val before = tx.facts(app.appId)
+        val grant = grant(tx, app.appId, block)
+        val keeps = grant?.takeIf { it.state == GrantState.ALLOWED }
+        var ticked = if (first == null) emptySet() else ticked(first, answer)
+        var facts = before
+        val wanted = kinds(block, keeps?.operations.orEmpty() + ticked)
+        // A "no" to the first question brings nothing together, and is saved as it is.
+        val adds = first == null || ticked.isNotEmpty()
+        if (block.isPrivate && adds && wanted.isNotEmpty() && addressAllowed(tx, app.appId)) {
+            val all = before.privateKinds + wanted
+            // What the app holds already that no yes covers.
+            val holds = together(before, before.privateKinds, addresses) != Use.ALLOWED
+            when {
+                covers(before, all, addresses) -> {}
+                sending == Sending.BOTH -> facts = yes(facts, all, addresses)
+                // Nobody answered about sending, because it only became a question meanwhile. Nothing is decided.
+                sending == null -> return@transaction
+                // Kept apart. An app that holds private data keeps reading it, so there the address goes off.
+                holds -> {
+                    turnOff(tx, app.appId, Grant.WEB)
+                    facts = no(facts)
+                }
+                // Otherwise what was allowed before stays as it is, and the new part stays off.
+                else -> {
+                    ticked = emptySet()
+                    if (before.sending != Sending.BOTH) facts = no(facts)
+                }
             }
-            val grant = grant(tx, app.appId, block)
-            val keeps = grant?.takeIf { it.state == GrantState.ALLOWED }
+        }
+        val now = clock.wallMillis()
+        if (first != null) {
             val operations = keeps?.operations.orEmpty() + ticked
             tx.putGrant(
                 Grant(
                     app.appId, block.name,
                     state = if (operations.isEmpty()) GrantState.OFF else GrantState.ALLOWED,
                     operations = operations,
-                    asked = grant?.asked.orEmpty() + question.operations.map { it.name },
+                    asked = grant?.asked.orEmpty() + first.operations.map { it.name },
                     choice = if (ticked.isEmpty()) keeps?.choice else answer.choice ?: keeps?.choice,
                     consent = block.consent,
-                    // The days an app may read back count from the first yes.
-                    decidedAt = keeps?.decidedAt ?: clock.wallMillis(),
+                    decidedAt = now,
                     kept = grant?.kept,
+                    // Each operation counts its days from its own yes.
+                    decided = operations.associateWith { type ->
+                        if (keeps != null && type in keeps.operations) keeps.decidedAt(type) else now
+                    },
                 ),
             )
-            var facts = if (sending != null) before.copy(sending = sending) else before
-            if (block.isPrivate) facts = facts.copy(privateKinds = facts.privateKinds + kinds(block, ticked))
-            if (facts != before) tx.putFacts(app.appId, facts)
         }
+        if (block.isPrivate) facts = facts.copy(privateKinds = facts.privateKinds + kinds(block, ticked))
+        if (facts != before) tx.putFacts(app.appId, facts)
+    }
 
-    private suspend fun saveWeb(app: InstalledApp, answer: Answer, sending: Sending?) = store.transaction { tx ->
+    private suspend fun saveWeb(
+        app: InstalledApp, asked: Boolean, answer: Answer, sending: Sending?, addresses: List<String>,
+    ) = store.transaction { tx ->
         tx.requireRevision(app.appId, app.revision)
         val before = tx.facts(app.appId)
-        val mixes = before.privateKinds.isNotEmpty() && before.sending != Sending.BOTH
-        // For an app that has held private data, the address is the newer one and stays off when they are kept apart.
-        val on = answer.allowed && (!mixes || sending == Sending.BOTH)
-        tx.putGrant(webGrant(app.appId, on))
-        if (sending != null) tx.putFacts(app.appId, before.copy(sending = sending))
+        val mixes = together(before, before.privateKinds, addresses) != Use.ALLOWED
+        when {
+            asked && !answer.allowed -> tx.putGrant(webGrant(app.appId, on = false))
+            !mixes -> if (asked) tx.putGrant(webGrant(app.appId, on = true))
+            sending == Sending.BOTH -> {
+                if (asked) tx.putGrant(webGrant(app.appId, on = true))
+                tx.putFacts(app.appId, yes(before, before.privateKinds, addresses))
+            }
+            // For an app that has held private data, the address is the newer one and goes off.
+            sending == Sending.APART -> {
+                tx.putGrant(webGrant(app.appId, on = false))
+                tx.putFacts(app.appId, no(before))
+            }
+            // Nobody answered about sending, so nothing is decided and both are asked again.
+            else -> {}
+        }
     }
 
     private fun webGrant(appId: String, on: Boolean) = Grant(
@@ -409,51 +531,92 @@ internal class Rights(
     // The person's own switches
 
     /**
+     * The question about sending that the person must answer with yes before this switch can go on, or null when
+     * there is none.
+     */
+    suspend fun sendingQuestion(
+        tx: ReadTransaction, app: InstalledApp, manifest: Manifest, name: String, operations: Set<String>?,
+    ): Question.SendPrivate? {
+        val facts = tx.facts(app.appId)
+        val addresses = manifest.webAddresses
+        val kinds = if (name == Grant.WEB) facts.privateKinds else {
+            val block = catalog.block(name)?.takeIf { it.isPrivate } ?: return null
+            val declared = manifest.block(name)?.operations.orEmpty().toSet()
+            if (!addressAllowed(tx, app.appId)) return null
+            facts.privateKinds + kinds(block, declared intersect (operations ?: declared))
+        }
+        if (addresses.isEmpty() || kinds.isEmpty() || covers(facts, kinds, addresses)) return null
+        return Question.SendPrivate(app, addresses, kinds, readsNow(tx, app.appId) || name != Grant.WEB, covered(facts, addresses))
+    }
+
+    /**
      * The switch on the access screen. Turning on what would bring private data and an own address together is
-     * refused until the person has answered that question with "Allow sending".
+     * refused, unless the person has said yes to sending exactly that.
      *
      * @param operations for health, the types that are on. Null means all the app asks for.
+     * @param sendPrivate the person said yes to [sendingQuestion] for this switch, just now.
+     * @return the grant as it was before.
      */
     suspend fun switch(
         tx: Transaction, app: InstalledApp, manifest: Manifest, name: String, on: Boolean,
-        operations: Set<String>?, choice: String?,
-    ) {
-        val facts = tx.facts(app.appId)
+        operations: Set<String>?, choice: String?, sendPrivate: Boolean,
+    ): Grant? {
+        val before = tx.facts(app.appId)
+        var facts = before
+        val addresses = manifest.webAddresses
         if (name == Grant.WEB) {
-            if (manifest.webAddresses.isEmpty()) throw notDeclared(app.name, name)
-            if (on && facts.privateKinds.isNotEmpty() && facts.sending != Sending.BOTH) throw sendingFirst(app.name)
+            if (addresses.isEmpty()) throw notDeclared(app.name, name)
+            if (on && together(before, before.privateKinds, addresses) != Use.ALLOWED) {
+                if (!sendPrivate) throw sendingFirst(app.name)
+                facts = yes(facts, before.privateKinds, addresses)
+            }
+            val was = webGrant(tx, app.appId)
             tx.putGrant(webGrant(app.appId, on))
-            return
+            if (facts != before) tx.putFacts(app.appId, facts)
+            return was
         }
         val asked = manifest.block(name)
         val block = catalog.block(name)
         if (asked == null || block == null) throw notDeclared(app.name, name)
         val declared = asked.operations.toSet()
         val allowed = if (on) declared intersect (operations ?: declared) else emptySet()
-        if (block.isPrivate && allowed.isNotEmpty() && addressAllowed(tx, app.appId) && facts.sending != Sending.BOTH) {
-            throw sendingFirst(app.name)
+        if (block.isPrivate && allowed.isNotEmpty() && addressAllowed(tx, app.appId)) {
+            val all = before.privateKinds + kinds(block, allowed)
+            if (!covers(before, all, addresses)) {
+                if (!sendPrivate) throw sendingFirst(app.name)
+                facts = yes(facts, all, addresses)
+            }
         }
         val grant = grant(tx, app.appId, block)
         val keeps = grant?.takeIf { it.state == GrantState.ALLOWED }
+        val now = clock.wallMillis()
         tx.putGrant(
             Grant(
                 app.appId, name,
                 state = if (allowed.isEmpty()) GrantState.OFF else GrantState.ALLOWED,
                 operations = allowed, asked = declared, choice = choice ?: grant?.choice, consent = block.consent,
-                decidedAt = if (allowed.isEmpty()) clock.wallMillis() else keeps?.decidedAt ?: clock.wallMillis(),
-                kept = grant?.kept,
+                decidedAt = now, kept = grant?.kept,
+                // A type that was on stays with its own time. One that is turned on now starts now.
+                decided = allowed.associateWith { type -> keeps?.takeIf { type in it.operations }?.decidedAt(type) ?: now },
             ),
         )
-        if (block.isPrivate && allowed.isNotEmpty()) {
-            tx.putFacts(app.appId, facts.copy(privateKinds = facts.privateKinds + kinds(block, allowed)))
-        }
+        if (block.isPrivate) facts = facts.copy(privateKinds = facts.privateKinds + kinds(block, allowed))
+        if (facts != before) tx.putFacts(app.appId, facts)
+        return grant
     }
 
-    /** The person's answer about sending, given or changed on the access screen. */
-    suspend fun answerAboutSending(tx: Transaction, appId: String, sending: Sending) {
+    /**
+     * The person's answer about sending, given or changed on the access screen. A yes covers what the app holds now
+     * and the addresses it has now.
+     */
+    suspend fun answerAboutSending(tx: Transaction, appId: String, sending: Sending, addresses: List<String>) {
         val facts = tx.facts(appId)
-        tx.putFacts(appId, facts.copy(sending = sending))
-        if (sending == Sending.APART && facts.privateKinds.isNotEmpty()) turnOff(tx, appId, Grant.WEB)
+        if (sending == Sending.BOTH) {
+            tx.putFacts(appId, yes(facts, facts.privateKinds, addresses))
+        } else {
+            tx.putFacts(appId, no(facts))
+            if (facts.privateKinds.isNotEmpty()) turnOff(tx, appId, Grant.WEB)
+        }
     }
 
     /** What a phone block chose for this app at its first answer. It is never replaced. */
@@ -464,13 +627,18 @@ internal class Rights(
 
     // The mark
 
-    /** Marks an app as one that has held private data. For what an assistant copied into it. */
+    /**
+     * Marks an app as one that has held private data. For what an assistant copied into it. No yes to sending named
+     * these kinds, so an address of the app is asked about again before it is read.
+     */
     suspend fun mark(tx: Transaction, appId: String, kinds: Set<String>) {
         val facts = tx.facts(appId)
         if (!facts.privateKinds.containsAll(kinds)) tx.putFacts(appId, facts.copy(privateKinds = facts.privateKinds + kinds))
     }
 
-    private fun kinds(block: Block, operations: Set<String>) = operations.map { "${block.name}.$it" }.toSet()
+    private fun kinds(block: Block, operations: Set<String>) = operations.map { kind(block, it) }.toSet()
+
+    private fun kind(block: Block, operation: String) = "${block.name}.$operation"
 
     // Installing
 
@@ -478,6 +646,10 @@ internal class Rights(
      * Called in the transaction that installs [app]. An update keeps what the new description still asks for. A new
      * block or operation was never asked. A longer period or a changed address counts as not asked, and what was
      * dropped loses its grant and what was kept from it. The mark stays, because the saved copies stay.
+     *
+     * So an app can make the platform ask again, by asking for more days or by dropping a block and naming it
+     * again in a later version. That is meant: each time it is a new version that the person installed, and the
+     * answer that was given was for less or is gone with the block.
      *
      * @param before the description the grants were given for. Null when it can't be read any more: then nobody can
      * tell what was agreed to, and everything is asked again.
@@ -503,7 +675,10 @@ internal class Rights(
                 if (block == null || asked == null || was == null || longer || stillAsked.isEmpty()) {
                     tx.deleteGrant(app.appId, grant.block)
                 } else if (stillAsked != grant.asked) {
-                    tx.putGrant(grant.copy(operations = grant.operations intersect stillAsked, asked = stillAsked))
+                    val operations = grant.operations intersect stillAsked
+                    tx.putGrant(
+                        grant.copy(operations = operations, asked = stillAsked, decided = grant.decided.filterKeys { it in operations }),
+                    )
                 }
             }
             for (name in catalog.blocks.map { it.name } + Grant.WEB) {
@@ -512,7 +687,7 @@ internal class Rights(
                 if (!same) tx.deleteCached(app.appId, name)
             }
             // The answer about sending named the addresses.
-            if (!sameAddresses) next = next.copy(sending = null)
+            if (!sameAddresses) next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
         }
         if (next != facts) tx.putFacts(app.appId, next)
     }

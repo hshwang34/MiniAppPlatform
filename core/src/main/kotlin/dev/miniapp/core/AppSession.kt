@@ -49,6 +49,15 @@ class AppSession internal constructor(
     fun show() {
         calls?.show()
     }
+
+    /**
+     * This load of the page is over: the page is loaded again, goes elsewhere or is taken down. What it waited for
+     * and what it followed ends now, and not only when the next load sends its first message. A message of this
+     * load that arrives after this gets no ticket.
+     */
+    fun pageLoadEnded(load: PageLoad) {
+        calls?.ended(load)
+    }
 }
 
 /** What a session may use, shared by its reader and its writer. */

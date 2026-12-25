@@ -7,6 +7,8 @@ import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Collections
+import java.util.WeakHashMap
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -19,9 +21,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -87,7 +89,8 @@ interface PhoneBlock {
 
 /**
  * One load of a page, and the only way a late answer gets back to it. The page host makes one for each load and gives
- * it with every message of that load. See [MessageHandler.onMessage].
+ * it with every message of that load. See [MessageHandler.onMessage]. One object stands for one load: the platform
+ * tells loads apart by it. When the load is over, the host says so with [AppSession.pageLoadEnded].
  */
 fun interface PageLoad {
     /**
@@ -125,10 +128,8 @@ enum class Outcome {
     /** Asked or read, and the answer is not in yet. It stays like this when the right went off in between. */
     SENT,
     OK,
-    FROM_CACHE,
 
-    /** No network, so an older answer was given. */
-    STALE,
+    /** No network, so nothing was asked. The app may have been given an older answer. */
     OFFLINE,
     FAILED,
     LIMITED,
@@ -142,7 +143,10 @@ enum class Outcome {
  *
  * @property what `weather.forecast`, `web` or `notifications`.
  * @property sent for a service the values that were sent, and for an own address all of it. Null for a phone block:
- * the log says only that it was read.
+ * the log says only that it was read. Null too when nothing was sent, because the phone was offline.
+ * @property times how often this happened. An answer from what was kept adds no line. It counts here, on the line of
+ * the request it came from, so that a page can't push real requests out of the log.
+ * @property lastAt when it happened last.
  */
 data class LoggedRequest(
     val id: String,
@@ -151,6 +155,8 @@ data class LoggedRequest(
     val what: String,
     val sent: String?,
     val outcome: Outcome,
+    val times: Int = 1,
+    val lastAt: Long = at,
 ) {
     companion object {
         const val MAX_KEPT = 50
@@ -179,9 +185,13 @@ internal class Screens(
         open.remove(appId)?.forEach { it.cancelAll() }
     }
 
-    /** A running watch ends at once. A call that waits finds out before its answer is handed over. */
-    fun switchedOff(appId: String, block: String, appName: String, title: String) {
-        open[appId]?.forEach { it.stopWatches(block, accessOff(appName, title)) }
+    /**
+     * The person changed a block's switch. With [off], everything of the block that waits or keeps sending ends at
+     * once. Otherwise only what keeps sending ends, because it was started for other types or another choice. A
+     * single call that waits finds out before its answer is handed over.
+     */
+    fun switched(appId: String, block: String, off: Boolean, why: Refusal) {
+        open[appId]?.forEach { it.end(block, alsoWaiting = off, why) }
     }
 }
 
@@ -197,18 +207,30 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     private val rights get() = screens.rights
 
     private val lock = Any()
+
+    /** The load of the page that is on the screen now. Only it gets tickets and questions. */
     private var load: PageLoad? = null
 
+    /**
+     * Loads that are over. The messages of a page arrive one by one and in no sure order, so one of an earlier load
+     * can come after the first one of the next. It must not make the earlier load the page again.
+     */
+    private val over: MutableSet<PageLoad> = Collections.newSetFromMap(WeakHashMap())
+
     /** Tickets that have had no answer yet. */
-    private val waiting = HashMap<String, Job>()
+    private val waiting = HashMap<String, Call>()
 
     /** Live operations, also while they wait for their first answer. */
-    private val watches = HashMap<String, Watch>()
+    private val watches = HashMap<String, Call>()
+
+    /** Tickets whose call waits for a question, open or still in the line for one. */
+    private val asking = HashSet<String>()
 
     @Volatile
     private var shown = true
 
-    private class Watch(val job: Job, val block: String, val load: PageLoad)
+    /** @property block the block's name, or `web`. */
+    private class Call(val job: Job, val block: String, val load: PageLoad)
 
     private sealed interface End
     private class Data(val data: JsonElement, val fetchedAt: Long, val stale: Boolean, val keep: String? = null) : End
@@ -231,12 +253,29 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         val guard: suspend (ReadTransaction) -> Unit,
     )
 
-    /** Called with every message. The first one of a new load ends what the load before it was waiting for. */
+    // Loads
+
+    /**
+     * Called with every message. The first one of a new load ends what the load before it was waiting for. A message
+     * of a load that is over changes nothing.
+     */
     fun enter(from: PageLoad?) {
         if (from == null) return
         val old = synchronized(lock) {
-            if (from === load) return
+            if (from === load || from in over) return
+            load?.let { over += it }
             load = from
+            drain()
+        }
+        old.forEach { it.cancel() }
+    }
+
+    /** The host says that this load is over, so nothing reads on for it until another page happens to send something. */
+    fun ended(ended: PageLoad) {
+        val old = synchronized(lock) {
+            over += ended
+            if (ended !== load) return
+            load = null
             drain()
         }
         old.forEach { it.cancel() }
@@ -246,9 +285,10 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         synchronized(lock) { drain() }.forEach { it.cancel() }
     }
 
-    private fun drain(): List<Job> = (waiting.values + watches.values.map { it.job }).also {
+    private fun drain(): List<Job> = (waiting.values + watches.values).map { it.job }.distinct().also {
         waiting.clear()
         watches.clear()
+        asking.clear()
     }
 
     fun close() {
@@ -256,27 +296,39 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         screens.closed(this)
     }
 
-    /** The screen is covered or gone from view. Nothing is read or handed over until [show]. */
+    // The screen
+
+    /**
+     * The screen is covered or gone from view. Nothing is asked, read or handed over until [show]. What keeps
+     * sending ends. A call that waits for a question ends too: the question goes away, and because nobody answered
+     * it, nothing is saved.
+     */
     fun hide() {
         shown = false
-        stopWatches(null, notShown())
+        val stopped = synchronized(lock) { watches + waiting.filterKeys { it in asking } }
+        for ((ticket, call) in stopped) fail(ticket, call, notShown(), ScreenHidden())
     }
 
     fun show() {
         shown = true
     }
 
-    /** @param block null for every block. */
-    fun stopWatches(block: String?, why: Refusal) {
-        val stopped = synchronized(lock) { watches.filterValues { block == null || it.block == block }.toMap() }
-        for ((ticket, watch) in stopped) {
-            post(ticket, watch.load) { put("error", why.toError()) }
-            synchronized(lock) {
-                watches.remove(ticket)
-                waiting.remove(ticket)
-            }
-            watch.job.cancel()
+    /** Ends what the page has running for [block]. See [Screens.switched]. */
+    fun end(block: String, alsoWaiting: Boolean, why: Refusal) {
+        val stopped = synchronized(lock) {
+            (if (alsoWaiting) waiting + watches else watches.toMap()).filterValues { it.block == block }
         }
+        for ((ticket, call) in stopped) fail(ticket, call, why)
+    }
+
+    private fun fail(ticket: String, call: Call, why: Refusal, cause: CancellationException? = null) {
+        post(ticket, call.load, No(why))
+        synchronized(lock) {
+            waiting.remove(ticket)
+            watches.remove(ticket)
+            asking.remove(ticket)
+        }
+        call.job.cancel(cause)
     }
 
     private fun notShown() = Refusal(RefusalCode.NEEDS_SCREEN, "${scope.app.name} is not on the screen.")
@@ -324,15 +376,23 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         operation.problemWith(given)?.let {
             refuse(RefusalCode.INVALID_INPUT, "${operation.title} can't use these values. $it")
         }
-        // From here on only the rounded values exist, so an exact spot can neither be sent nor kept.
-        val values = operation.rounded(given)
+        // From here on only the rounded values exist, so an exact spot can neither be sent nor kept. And every
+        // number is in its one plain form, so that nothing of how the page wrote it reaches the key of what is
+        // kept, the log or the service.
+        val values = canonical(operation.rounded(given)) as JsonObject
         if (block.maxDays != null) requireDays(outside, values)
         val phone = if (block.kind != BlockKind.PHONE) null else outside.phoneBlocks[name]
             ?: refuse(RefusalCode.PHONE_UNSUPPORTED, "This phone can't give ${block.title}.")
+        val addresses = scope.manifest.webAddresses
+        // What the phone block was asked with. An answer only counts while the person's choice is still that one.
+        var request: PhoneRequest? = null
         val guard: suspend (ReadTransaction) -> Unit = { tx ->
             live(tx)
-            if (rights.useOfBlock(tx, appId, block, operationName) != Use.ALLOWED) throw accessOff(scope.app.name, block.title)
-            firstDay(tx, outside, block, asked, values)
+            if (rights.useOfBlock(tx, appId, block, operationName, addresses) != Use.ALLOWED) {
+                throw accessOff(scope.app.name, block.title)
+            }
+            firstDay(tx, outside, block, asked, operationName, values)
+            request?.let { if (rights.grant(tx, appId, block)?.choice != it.choice) throw accessOff(scope.app.name, block.title) }
         }
         val sent = JsonObject(values.toSortedMap()).toString()
         val plan = Plan(
@@ -345,19 +405,22 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         )
         val use = store.read { tx ->
             live(tx)
-            rights.useOfBlock(tx, appId, block, operationName).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
+            rights.useOfBlock(tx, appId, block, operationName, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
         }
         if (use == Use.OFF) throw accessOff(scope.app.name, block.title)
-        return start(outside, from, watchOf = name.takeIf { operation.live }) { ticket ->
-            if (use == Use.ASK) rights.decideBlock(scope, block, operationName)
+        return start(outside, from, name, operation.live) { ticket ->
+            if (use == Use.ASK) whileAsking(ticket) { visible -> rights.decideBlock(scope, block, operationName, visible) }
             if (phone == null) {
                 fetch(plan) { outside.broker.call(name, operationName, values) }
             } else {
-                val request = store.read { tx ->
+                val made = store.read { tx ->
                     val grant = rights.grant(tx, appId, block)
-                    PhoneRequest(operationName, values, grant?.choice, firstDay(tx, outside, block, asked, values), grant?.kept)
+                    PhoneRequest(
+                        operationName, values, grant?.choice, firstDay(tx, outside, block, asked, operationName, values), grant?.kept,
+                    )
                 }
-                if (operation.live) watch(ticket, plan, block, phone.watch(request)) else fetch(plan, block) { phone.answer(request) }
+                request = made
+                if (operation.live) watch(ticket, plan, block, phone.watch(made)) else fetch(plan, block) { phone.answer(made) }
             }
         }
     }
@@ -373,20 +436,20 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     }
 
     /**
-     * The first day the app may read, for a block that reads days back: as many days before the person's yes as the
-     * app declared. Refuses a period that starts earlier.
+     * The first day the app may read with [operation], for a block that reads days back: as many days as the app
+     * declared before the person's yes to this operation. Refuses a period that starts earlier.
      */
     private suspend fun firstDay(
-        tx: ReadTransaction, outside: Outside, block: Block, asked: AccessRequest, values: JsonObject,
+        tx: ReadTransaction, outside: Outside, block: Block, asked: AccessRequest, operation: String, values: JsonObject,
     ): LocalDate? {
         val longest = block.maxDays ?: return null
         val grant = rights.grant(tx, appId, block) ?: return null
         requireDays(outside, values)
-        val first = Instant.ofEpochMilli(grant.decidedAt).atZone(outside.zone()).toLocalDate()
+        val first = Instant.ofEpochMilli(grant.decidedAt(operation)).atZone(outside.zone()).toLocalDate()
             .minusDays((asked.days ?: longest).toLong())
         val from = values.day("from")
         if (from != null && from.isBefore(first)) {
-            refuse(RefusalCode.INVALID_INPUT, "${scope.app.name} may read ${block.title} from $first on, not earlier.")
+            refuse(RefusalCode.INVALID_INPUT, "${scope.app.name} may read this from $first on, not earlier.")
         }
         return first
     }
@@ -409,7 +472,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             ?: refuse(RefusalCode.INVALID_INPUT, "This is not below an address that ${scope.app.name} may read.")
         val guard: suspend (ReadTransaction) -> Unit = { tx ->
             live(tx)
-            if (rights.useOfWeb(tx, appId) != Use.ALLOWED) throw accessOff(scope.app.name, "its own address")
+            if (rights.useOfWeb(tx, appId, addresses) != Use.ALLOWED) throw accessOff(scope.app.name, "its own address")
         }
         val plan = Plan(
             what = Grant.WEB, block = Grant.WEB, key = cacheKey(Grant.WEB, url), sent = url,
@@ -418,11 +481,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         )
         val use = store.read { tx ->
             live(tx)
-            rights.useOfWeb(tx, appId).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
+            rights.useOfWeb(tx, appId, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
         }
         if (use == Use.OFF) throw accessOff(scope.app.name, "its own address")
-        return start(outside, from, watchOf = null) {
-            if (use == Use.ASK) rights.decideWeb(scope)
+        return start(outside, from, Grant.WEB, live = false) { ticket ->
+            if (use == Use.ASK) whileAsking(ticket) { visible -> rights.decideWeb(scope, visible) }
             fetch(plan) { outside.broker.get(url, addresses) }
         }
     }
@@ -430,7 +493,12 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     fun stop(params: JsonObject): JsonObject {
         requireScreen()
         val watch = params.text("watch") ?: wrong("watch", "text")
-        val job = synchronized(lock) { watches.remove(watch)?.job?.also { waiting.remove(watch) } }
+        val job = synchronized(lock) {
+            watches.remove(watch)?.job?.also {
+                waiting.remove(watch)
+                asking.remove(watch)
+            }
+        }
         job?.cancel()
         return buildJsonObject { put("watch", watch) }
     }
@@ -456,25 +524,32 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
      * Answers at once with a ticket and goes on with [work] beside the page's other messages. The ticket is random
      * and made here, so a page can neither choose nor guess one.
      *
-     * @param watchOf the block, for an operation that keeps sending.
+     * Only the load that is the page now gets one. This never makes [from] the page: [enter] alone does that, and it
+     * refuses a load that is over.
+     *
+     * @param block the block's name, or `web`.
+     * @param live for an operation that keeps sending.
      */
-    private fun start(outside: Outside, from: PageLoad?, watchOf: String?, work: suspend (ticket: String) -> End?): JsonObject {
+    private fun start(
+        outside: Outside, from: PageLoad?, block: String, live: Boolean, work: suspend (ticket: String) -> End?,
+    ): JsonObject {
         val page = checkNotNull(from) { "The page host gave no page load, so a late answer has no way back." }
-        enter(page)
         val ticket = screens.newId()
         val job = outside.scope.launch(start = CoroutineStart.LAZY) { run(ticket, page, work) }
         val refusal = synchronized(lock) {
             when {
-                scope.closed || page !== load -> Refusal(RefusalCode.SESSION_CLOSED, "${scope.app.name} was closed.")
+                scope.closed -> Refusal(RefusalCode.SESSION_CLOSED, "${scope.app.name} was closed.")
+                page !== load -> Refusal(RefusalCode.SESSION_CLOSED, "This page was loaded again, so the old one gets no more answers.")
                 waiting.size >= MAX_WAITING -> Refusal(
                     RefusalCode.LIMIT_REACHED, "${scope.app.name} is waiting for $MAX_WAITING answers already.",
                 )
-                watchOf != null && watches.size >= MAX_LIVE -> Refusal(
+                live && watches.size >= MAX_LIVE -> Refusal(
                     RefusalCode.LIMIT_REACHED, "${scope.app.name} can follow only $MAX_LIVE things at once.",
                 )
                 else -> {
-                    waiting[ticket] = job
-                    if (watchOf != null) watches[ticket] = Watch(job, watchOf, page)
+                    val call = Call(job, block, page)
+                    waiting[ticket] = call
+                    if (live) watches[ticket] = call
                     null
                 }
             }
@@ -489,52 +564,70 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
     private suspend fun run(ticket: String, page: PageLoad, work: suspend (String) -> End?) {
         try {
-            when (val end = work(ticket)) {
-                is Data -> post(ticket, page) { put("result", end.toJson()) }
-                is No -> post(ticket, page) { put("error", end.refusal.toError()) }
-                null -> {}
-            }
+            work(ticket)?.let { post(ticket, page, it) }
         } catch (e: CancellationException) {
-            // The page was loaded again or closed, or the app removed. Nobody is left to tell.
+            // The page was loaded again, hidden or closed, or the app removed. Whoever ended it has told the page.
             throw e
         } catch (e: Refusal) {
-            post(ticket, page) { put("error", e.toError()) }
-        } catch (_: Exception) {
-            post(ticket, page) { put("error", failed().toError()) }
+            post(ticket, page, No(e))
+        } catch (_: Throwable) {
+            // Also an Error, such as an answer that can't be written out. One bad answer must not end the session.
+            try {
+                post(ticket, page, No(failed()))
+            } catch (_: Throwable) {
+                // The page can't be reached at all.
+            }
         } finally {
             synchronized(lock) {
                 waiting.remove(ticket)
                 watches.remove(ticket)
+                asking.remove(ticket)
             }
         }
     }
 
     /**
-     * Sends something late to the load that asked for it, and only while its ticket still counts. The first message
-     * for a ticket is its answer. What a live operation sends after that is an event.
+     * Runs [ask] for a call that needs a question. While it runs, [hide] can end the call. The check it is given
+     * refuses when the screen is not shown, and is made right before each question.
      */
-    private fun post(ticket: String, page: PageLoad, body: JsonObjectBuilder.() -> Unit) {
+    private suspend fun whileAsking(ticket: String, ask: suspend (visible: () -> Unit) -> Unit) {
+        synchronized(lock) { asking += ticket }
+        try {
+            ask { if (!shown) throw notShown() }
+        } finally {
+            synchronized(lock) { asking -= ticket }
+        }
+    }
+
+    /**
+     * Sends something late to the load that asked for it, and only while that load is the page and its ticket still
+     * counts. The first message for a ticket is its answer. What a live operation sends after that is an event. Data
+     * goes only to a screen that the person can see.
+     */
+    private fun post(ticket: String, page: PageLoad, end: End) {
         synchronized(lock) {
             if (page !== load || scope.closed) return
             val first = ticket in waiting
             if (!first && ticket !in watches) return
+            val out = if (end is Data && !shown) No(notShown()) else end
             val text = buildJsonObject {
                 put("jsonrpc", "2.0")
                 put("method", if (first) ANSWER else EVENT)
                 putJsonObject("params") {
                     put(if (first) "ticket" else "watch", ticket)
-                    body()
+                    when (out) {
+                        is No -> put("error", out.refusal.toError())
+                        is Data -> if (first) putJsonObject("result") {
+                            put("data", out.data)
+                            put("fetchedAt", out.fetchedAt)
+                            put("stale", out.stale)
+                        } else put("data", out.data)
+                    }
                 }
             }.toString()
             waiting.remove(ticket)
             page.post(text)
         }
-    }
-
-    private fun Data.toJson() = buildJsonObject {
-        put("data", data)
-        put("fetchedAt", fetchedAt)
-        put("stale", stale)
     }
 
     // Fetching
@@ -549,7 +642,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     private suspend fun fetch(plan: Plan, block: Block? = null, send: suspend () -> Reply): End {
         val (line, kept) = begin(plan)
         if (kept != null) return Data(kept.data, kept.fetchedAt, stale = false)
-        return finish(plan, line, block, timed(send))
+        return finish(plan, line!!, block, timed(send))
     }
 
     /**
@@ -565,38 +658,58 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     private suspend fun fresh(tx: ReadTransaction, plan: Plan, now: Long): CachedAnswer? =
         plan.key?.let { tx.cached(appId, it) }?.takeIf { now - it.fetchedAt in 0 until plan.freshFor * 1000L }
 
-    private suspend fun begin(plan: Plan): Pair<LoggedRequest, CachedAnswer?> = store.transaction { tx ->
+    /** @return the line of the request that is made now, or what was kept and is still fresh. */
+    private suspend fun begin(plan: Plan): Pair<LoggedRequest?, CachedAnswer?> = store.transaction { tx ->
         plan.guard(tx)
         val now = screens.clock.wallMillis()
-        val line = LoggedRequest(screens.newId(), appId, now, plan.what, plan.sent, Outcome.SENT)
         val kept = fresh(tx, plan, now)
         if (kept != null) {
-            tx.putLogLine(line.copy(outcome = Outcome.FROM_CACHE))
+            again(tx, plan, now)
+            null to kept
         } else {
             requireCalm(tx, plan, now)
             tx.addRequestTime(appId, plan.what, now)
+            val line = LoggedRequest(screens.newId(), appId, now, plan.what, plan.sent, Outcome.SENT)
             tx.putLogLine(line)
+            line to null
         }
-        line to kept
+    }
+
+    /**
+     * Notes an answer that needed no request on the line of the request it came from. A page can ask for what is
+     * kept as often as it likes, and that must not push real requests out of the log.
+     */
+    private suspend fun again(tx: Transaction, plan: Plan, now: Long) {
+        val line = tx.requestLog(appId).firstOrNull { it.what == plan.what && it.sent == plan.sent && it.sent != null } ?: return
+        tx.putLogLine(line.copy(times = line.times + 1, lastAt = now))
+    }
+
+    /** The same for a call that found the phone offline: one line for the operation, however often and with whatever values. */
+    private suspend fun offline(tx: Transaction, plan: Plan, now: Long) {
+        val line = tx.requestLog(appId).firstOrNull { it.what == plan.what && it.outcome == Outcome.OFFLINE }
+        if (line != null) tx.putLogLine(line.copy(times = line.times + 1, lastAt = now))
+        else tx.putLogLine(LoggedRequest(screens.newId(), appId, now, plan.what, null, Outcome.OFFLINE))
     }
 
     private suspend fun finish(plan: Plan, line: LoggedRequest, block: Block?, reply: Reply): End = store.transaction { tx ->
         plan.guard(tx)
         val now = screens.clock.wallMillis()
         var end = judge(plan, reply, now)
+        if (reply == Reply.Offline) {
+            // Nothing was asked, so it neither counts nor is a request in the log.
+            tx.removeRequestTime(appId, plan.what, line.at)
+            tx.deleteLogLine(appId, line.id)
+            val old = plan.key?.let { tx.cached(appId, it) }?.takeIf { now - it.fetchedAt in 0..plan.usableFor * 1000L }
+            if (old != null) end = Data(old.data, old.fetchedAt, stale = true)
+            offline(tx, plan, now)
+            return@transaction end
+        }
         val outcome = when {
             end is Data -> {
                 // Only a good answer is ever kept, so a failure can't take the place of an older one that still helps.
                 if (plan.key != null) tx.putCached(CachedAnswer(appId, plan.block, plan.key, end.data, now))
                 if (block != null && end.keep != null) rights.keep(tx, appId, block, end.keep)
                 Outcome.OK
-            }
-            reply == Reply.Offline -> {
-                // Nothing was asked, so it doesn't count.
-                tx.removeRequestTime(appId, plan.what, line.at)
-                val old = plan.key?.let { tx.cached(appId, it) }?.takeIf { now - it.fetchedAt in 0..plan.usableFor * 1000L }
-                if (old != null) end = Data(old.data, old.fetchedAt, stale = true)
-                if (old != null) Outcome.STALE else Outcome.OFFLINE
             }
             reply is Reply.Limited -> Outcome.LIMITED
             else -> Outcome.FAILED
@@ -607,9 +720,13 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
     /** An answer that is too large or doesn't fit the catalog is refused whole. Nothing is cut out to make it fit. */
     private fun judge(plan: Plan, reply: Reply, now: Long): End = when (reply) {
-        is Reply.Ok ->
-            if (reply.data.toString().encodeToByteArray().size > plan.maxBytes || plan.problem(reply.data) != null) No(failed())
-            else Data(reply.data, now, stale = false, keep = reply.keep)
+        is Reply.Ok -> when {
+            // First, because writing out or checking something nested very deeply can use up the stack.
+            tooDeep(reply.data, MAX_DEPTH) -> No(failed())
+            reply.data.toString().encodeToByteArray().size > plan.maxBytes -> No(failed())
+            plan.problem(reply.data) != null -> No(failed())
+            else -> Data(reply.data, now, stale = false, keep = reply.keep)
+        }
         Reply.Offline -> No(Refusal(RefusalCode.OFFLINE, "There is no connection right now."))
         Reply.Failed -> No(failed())
         is Reply.Limited -> No(limited(reply.retryAfterSeconds.toLong()))
@@ -643,7 +760,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         Reply.Failed
     } catch (e: CancellationException) {
         throw e
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
         Reply.Failed
     }
 
@@ -658,7 +775,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             }
             replies.collect { reply ->
                 tooSlow.cancel()
-                val end = if (sent == 0) finish(plan, line, block, reply) else store.read { tx ->
+                val end = if (sent == 0) finish(plan, line!!, block, reply) else store.read { tx ->
                     plan.guard(tx)
                     judge(plan, reply, screens.clock.wallMillis())
                 }
@@ -666,12 +783,17 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
                     is No -> throw end.refusal
                     is Data -> {
                         val page = synchronized(lock) { watches[ticket]?.load } ?: throw CancellationException("Stopped")
-                        if (sent++ == 0) post(ticket, page) { put("result", end.toJson()) }
-                        else post(ticket, page) { put("data", end.data) }
+                        sent++
+                        post(ticket, page, end)
                     }
                 }
             }
             tooSlow.cancel()
+        }
+        // It ended without a word. The page still waits for its ticket, so it is told.
+        if (sent == 0) {
+            store.transaction { it.putLogLine(line!!.copy(outcome = Outcome.FAILED)) }
+            throw failed()
         }
         return null
     }
@@ -690,6 +812,9 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         const val MAX_WEB_BYTES = 100 * 1024
         const val WEB_PER_HOUR = 60
 
+        /** How deep an answer may be nested. */
+        const val MAX_DEPTH = 64
+
         /** How long an answer from an own address may still be shown when the phone is offline. */
         const val WEB_USABLE_SECONDS = 86_400
         private const val HOUR_MILLIS = 3_600_000L
@@ -699,4 +824,44 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         private fun cacheKey(what: String, values: String): String =
             MessageDigest.getInstance("SHA-256").digest("$what $values".encodeToByteArray()).joinToString("") { "%02x".format(it) }
     }
+}
+
+/**
+ * Every number in its one plain form: a whole number without a point or an exponent, and any other as the shortest
+ * text that reads back to the same value. So `2.0`, `2e0` and `2` are the same request.
+ *
+ * Read as a plain number and never worked out exactly: a text such as `1e-500000000` is small to send and would need
+ * more memory than the phone has. A number that is too large to be held is refused.
+ */
+internal fun canonical(value: JsonElement): JsonElement = when (value) {
+    is JsonObject -> JsonObject(value.mapValues { canonical(it.value) })
+    is JsonArray -> JsonArray(value.map(::canonical))
+    is JsonPrimitive -> if (value.isString || value.content in NOT_NUMBERS) value else {
+        val number = value.content.toDoubleOrNull()?.takeIf { it.isFinite() }
+            ?: refuse(RefusalCode.INVALID_INPUT, "One of the numbers is too large.")
+        if (number == Math.rint(number) && Math.abs(number) < WHOLE_BELOW) JsonPrimitive(number.toLong())
+        else JsonPrimitive(number)
+    }
+}
+
+private val NOT_NUMBERS = setOf("true", "false", "null")
+
+/** Up to here a whole number is held exactly. */
+private const val WHOLE_BELOW = 9.0e15
+
+/** True when [value] is nested more than [max] deep. It walks level by level, so it needs no stack itself. */
+internal fun tooDeep(value: JsonElement, max: Int): Boolean {
+    var level = listOf(value)
+    var depth = 0
+    while (level.isNotEmpty()) {
+        if (++depth > max) return true
+        level = level.flatMap {
+            when (it) {
+                is JsonObject -> it.values
+                is JsonArray -> it
+                else -> emptyList()
+            }
+        }
+    }
+    return false
 }

@@ -79,12 +79,16 @@ class FakeBroker : Broker {
     }
 }
 
-/** A phone block that answers what a test says. [events] feeds an operation that keeps sending. */
+/**
+ * A phone block that answers what a test says. [events] feeds an operation that keeps sending, unless [flow] gives
+ * it something else to send.
+ */
 class FakePhoneBlock : PhoneBlock {
     val requests = mutableListOf<PhoneRequest>()
     var answer: suspend (PhoneRequest) -> Reply = { Reply.Unsupported }
     val events = MutableSharedFlow<Reply>(extraBufferCapacity = 16)
     var watching = 0
+    var flow: (() -> Flow<Reply>)? = null
 
     override suspend fun answer(request: PhoneRequest): Reply {
         requests += request
@@ -95,7 +99,7 @@ class FakePhoneBlock : PhoneBlock {
         requests += request
         watching++
         try {
-            events.collect { emit(it) }
+            (flow?.invoke() ?: events).collect { emit(it) }
         } finally {
             watching--
         }
@@ -180,6 +184,7 @@ class InMemoryStore : Store {
         val log: List<LoggedRequest> = emptyList(),
         val requestTimes: List<Triple<String, String, Long>> = emptyList(),
         val notifications: Map<Pair<String, String>, AppNotification> = emptyMap(),
+        val carried: Set<String> = emptySet(),
     )
 
     private val lock = Mutex()
@@ -270,7 +275,17 @@ class InMemoryStore : Store {
             val others = state.log.filter { it.appId != line.appId }
             val own = state.log.filter { it.appId == line.appId }
             val next = if (own.any { it.id == line.id }) own.map { if (it.id == line.id) line else it } else own + line
-            state = state.copy(log = others + next.takeLast(LoggedRequest.MAX_KEPT))
+            // Own addresses and everything else each keep their own newest lines.
+            val kept = next.groupBy { it.what == Grant.WEB }.values.flatMap { it.takeLast(LoggedRequest.MAX_KEPT) }.toSet()
+            state = state.copy(log = others + next.filter { it in kept })
+        }
+        override suspend fun deleteLogLine(appId: String, id: String) {
+            state = state.copy(log = state.log.filterNot { it.appId == appId && it.id == id })
+        }
+
+        override suspend fun carried() = state.carried
+        override suspend fun setCarried(kinds: Set<String>) {
+            state = state.copy(carried = kinds)
         }
 
         override suspend fun requestTimes(appId: String, what: String, since: Long) =

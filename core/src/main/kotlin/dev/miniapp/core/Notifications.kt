@@ -62,11 +62,12 @@ internal class Notifications(
 
     suspend fun set(app: InstalledApp, live: suspend (ReadTransaction) -> Unit, params: JsonObject): JsonObject {
         val outside = outside ?: unsupported()
-        val id = params.text("id")?.takeIf { ID.matches(it) }
-            ?: refuse(RefusalCode.INVALID_INPUT, "\"id\" must be 1 to 64 letters, digits, \"_\" or \"-\".")
+        val id = id(params)
         val text = params.text("text")
-        // A line break is an invisible character too.
-        if (text == null || text.isBlank() || visibleText(text) != text || text.codePointCount(0, text.length) > MAX_TEXT) {
+        // A line break is an invisible character too. And something must be there to read: a text of nothing but
+        // spaces of any kind, also those that don't break a line, would be a notification that says nothing.
+        val says = text != null && text.codePoints().anyMatch { !Character.isWhitespace(it) && !Character.isSpaceChar(it) }
+        if (text == null || !says || visibleText(text) != text || text.codePointCount(0, text.length) > MAX_TEXT) {
             refuse(RefusalCode.INVALID_INPUT, "\"text\" must be one line of 1 to $MAX_TEXT visible characters.")
         }
         val repeat = Repeat.entries.find { it.name.lowercase() == params.text("repeat") }
@@ -76,7 +77,7 @@ internal class Notifications(
         }
         val given = params.text("at")?.takeIf { AT.matches(it) } ?: wrongTime()
         val at = localTime(given) ?: wrongTime()
-        val next = first(at, repeat, now(outside))
+        val next = first(at, repeat, now(outside), outside.zone())
             ?: refuse(RefusalCode.INVALID_INPUT, "\"at\" must be in the future and within $MAX_DAYS days.")
         val notification = AppNotification(app.appId, id, text, given, repeat, next.toString())
 
@@ -115,7 +116,7 @@ internal class Notifications(
     }
 
     suspend fun cancel(app: InstalledApp, live: suspend (ReadTransaction) -> Unit, params: JsonObject): JsonObject {
-        val id = params.text("id") ?: refuse(RefusalCode.INVALID_INPUT, "\"id\" must be text.")
+        val id = id(params)
         store.transaction { tx ->
             live(tx)
             tx.deleteNotification(app.appId, id)
@@ -132,6 +133,7 @@ internal class Notifications(
     suspend fun due(appId: String, id: String) {
         val outside = outside ?: return
         val now = now(outside)
+        val zone = outside.zone()
         val due = store.transaction { tx ->
             val app = tx.app(appId) ?: return@transaction null
             val notification = tx.notifications(appId).find { it.id == id } ?: return@transaction null
@@ -139,8 +141,11 @@ internal class Notifications(
             if (!facts.notificationsOn) return@transaction null
             val time = localTime(notification.nextAt) ?: now
             // Android may deliver an alarm early, or once more. The row decides, so the alarm is only set again.
-            if (time.isAfter(now)) return@transaction Due(app.name, null, notification)
-            val again = if (notification.repeat == Repeat.NONE) null else notification.copy(nextAt = after(time, notification.repeat, now).toString())
+            // Compared as moments and not as times on the clock: when the clock is set back an hour, the same time
+            // comes twice, and the alarm that was set is the first of the two.
+            if (notification.nextAtMillis(zone) > clock.wallMillis()) return@transaction Due(app.name, null, notification)
+            val again = if (notification.repeat == Repeat.NONE) null
+            else notification.copy(nextAt = after(time, notification.repeat, zone).toString())
             if (again == null) tx.deleteNotification(appId, id) else tx.putNotification(again)
             val today = now.toLocalDate().toString()
             val count = if (facts.shownDay == today) facts.shownCount else 0
@@ -177,11 +182,12 @@ internal class Notifications(
     suspend fun setAgain(appId: String? = null) {
         val outside = outside ?: return
         val now = now(outside)
+        val zone = outside.zone()
         val all = store.transaction { tx ->
             tx.notifications(appId).filter { tx.facts(it.appId).notificationsOn }.map { notification ->
                 val time = localTime(notification.nextAt) ?: now
-                if (notification.repeat == Repeat.NONE || time.isAfter(now)) notification
-                else notification.copy(nextAt = after(time, notification.repeat, now).toString()).also { tx.putNotification(it) }
+                if (notification.repeat == Repeat.NONE || notification.nextAtMillis(zone) > clock.wallMillis()) notification
+                else notification.copy(nextAt = after(time, notification.repeat, zone).toString()).also { tx.putNotification(it) }
             }
         }
         for (notification in all) outside.notifier.schedule(notification)
@@ -198,22 +204,34 @@ internal class Notifications(
     private fun now(outside: Outside) = LocalDateTime.ofInstant(Instant.ofEpochMilli(clock.wallMillis()), outside.zone())
 
     /** When a new notification is due first, or null when its time is not allowed. */
-    private fun first(at: LocalDateTime, repeat: Repeat, now: LocalDateTime): LocalDateTime? = when {
-        at.isAfter(now.plusDays(MAX_DAYS)) -> null
-        repeat == Repeat.NONE -> at.takeIf { it.isAfter(now) }
-        // A repeating one may name a time that has passed today. It starts at its next turn.
-        at.isBefore(now.minusDays(MAX_DAYS)) -> null
-        at.isAfter(now) -> at
-        else -> after(at, repeat, now)
+    private fun first(at: LocalDateTime, repeat: Repeat, now: LocalDateTime, zone: ZoneId): LocalDateTime? {
+        // As a moment. In the hour that comes twice, a time can read as later on the clock and still be over.
+        val ahead = at.atZone(zone).toInstant().toEpochMilli() > clock.wallMillis()
+        return when {
+            at.isAfter(now.plusDays(MAX_DAYS)) -> null
+            repeat == Repeat.NONE -> at.takeIf { ahead }
+            // A repeating one may name a time that has passed today. It starts at its next turn.
+            at.isBefore(now.minusDays(MAX_DAYS)) -> null
+            ahead -> at
+            else -> after(at, repeat, zone)
+        }
     }
 
-    /** The first turn after [now], counted on from [from]. */
-    private fun after(from: LocalDateTime, repeat: Repeat, now: LocalDateTime): LocalDateTime {
+    /**
+     * The first turn that is still ahead, counted on from [from]. Ahead as a moment, not as a time on the clock: in
+     * the hour that comes twice when the clock is set back, a turn must not come twice, and a repeat always moves
+     * forward.
+     */
+    private fun after(from: LocalDateTime, repeat: Repeat, zone: ZoneId): LocalDateTime {
         val step = if (repeat == Repeat.WEEKLY) 7L else 1L
+        val now = clock.wallMillis()
         var next = from
-        while (!next.isAfter(now)) next = next.plusDays(step)
+        while (next.atZone(zone).toInstant().toEpochMilli() <= now) next = next.plusDays(step)
         return next
     }
+
+    private fun id(params: JsonObject): String = params.text("id")?.takeIf { ID.matches(it) }
+        ?: refuse(RefusalCode.INVALID_INPUT, "\"id\" must be 1 to 64 letters, digits, \"_\" or \"-\".")
 
     private fun localTime(text: String): LocalDateTime? = try {
         LocalDateTime.parse(text)

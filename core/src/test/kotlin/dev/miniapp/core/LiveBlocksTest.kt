@@ -1,6 +1,8 @@
 package dev.miniapp.core
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -162,5 +164,103 @@ class LiveBlocksTest {
         phone.gateway.setBlockAccess(app.appId, "location", on = true)
         assertEquals("source-a", phone.grant(app, "location")!!.kept)
         assertEquals("approximate", phone.grant(app, "location")!!.choice)
+    }
+
+    // The person's choice
+
+    @Test
+    fun `choosing approximate ends what was started as precise`() = runTest {
+        val phone = Phone(backgroundScope, catalogWith { it + LOCATION })
+        val app = phone.install(FOLLOW)
+        phone.gateway.setBlockAccess(app.appId, "location", on = true, choice = "precise")
+        val page = phone.open(app)
+        val watch = page.ticket(params = WATCH)
+        runCurrent()
+        assertEquals("precise", phone.location.requests.single().choice)
+        phone.location.events.tryEmit(position())
+        runCurrent()
+        page.later()
+        phone.gateway.setBlockAccess(app.appId, "location", on = true, choice = "approximate")
+        runCurrent()
+        val end = page.later().single()
+        assertEquals(watch, end.watch)
+        assertEquals("ACCESS_OFF", end.reason)
+        assertEquals(0, phone.location.watching)
+        // The page starts it again, and gets what the person chose now.
+        page.ticket(params = WATCH)
+        runCurrent()
+        assertEquals("approximate", phone.location.requests.last().choice)
+        // Saying the same choice again ends nothing.
+        phone.gateway.setBlockAccess(app.appId, "location", on = true, choice = "approximate")
+        runCurrent()
+        assertEquals(1, phone.location.watching)
+    }
+
+    @Test
+    fun `a first position that was asked for as precise is not handed over after the choice changed`() = runTest {
+        val phone = Phone(backgroundScope, catalogWith { it + LOCATION })
+        val app = phone.install(FOLLOW)
+        phone.gateway.setBlockAccess(app.appId, "location", on = true, choice = "precise")
+        val page = phone.open(app)
+        val watch = page.ticket(params = WATCH)
+        runCurrent()
+        phone.gateway.setBlockAccess(app.appId, "location", on = true, choice = "approximate")
+        phone.location.events.tryEmit(position())
+        runCurrent()
+        val end = page.answer(watch)
+        assertEquals("ACCESS_OFF", end.reason)
+        assertNull(end.data)
+        assertNull(phone.grant(app, "location")!!.kept)
+    }
+
+    @Test
+    fun `an answer that was asked for with another choice is refused when it comes in`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(HEALTH)
+        phone.allow(app, "health")
+        val answer = CompletableDeferred<Reply>()
+        phone.health.answer = { answer.await() }
+        val page = phone.open(app)
+        val ticket = page.ticket(params = STEPS)
+        runCurrent()
+        assertNull(phone.health.requests.single().choice)
+        // A single call is not ended by the switch. It is checked when its answer is there.
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, choice = "approximate")
+        runCurrent()
+        assertTrue(page.later().isEmpty())
+        answer.complete(phone.standIn("health", "steps"))
+        runCurrent()
+        val late = page.answer(ticket)
+        assertEquals("ACCESS_OFF", late.reason)
+        assertNull(late.data)
+    }
+
+    // Ends
+
+    @Test
+    fun `the end of a load ends what it followed, without waiting for the next page`() = runTest {
+        val (phone, _, page) = following()
+        page.ticket(params = WATCH)
+        runCurrent()
+        assertEquals(1, phone.location.watching)
+        page.session.pageLoadEnded(page.load)
+        runCurrent()
+        assertEquals(0, phone.location.watching)
+        assertTrue(page.later().isEmpty())
+    }
+
+    @Test
+    fun `a phone block that ends without a word answers the ticket`() = runTest {
+        val (phone, app, page) = following()
+        phone.location.flow = { emptyFlow() }
+        val watch = page.ticket(params = WATCH)
+        runCurrent()
+        assertEquals("SERVICE_FAILED", page.answer(watch).reason)
+        assertEquals(0, phone.location.watching)
+        assertEquals(listOf(Outcome.FAILED), phone.log(app).map { it.outcome })
+        // The place is free again.
+        phone.location.flow = null
+        page.ticket(params = WATCH)
+        page.ticket(params = WATCH)
     }
 }

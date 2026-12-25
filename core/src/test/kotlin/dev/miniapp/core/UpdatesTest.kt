@@ -66,8 +66,36 @@ class UpdatesTest {
         assertNotNull(page.answer(second).data)
         val grant = phone.grant(updated, "health")!!
         assertEquals(setOf("steps", "sleep"), grant.operations)
-        // The days still count from the first yes.
-        assertEquals(decidedAt, grant.decidedAt)
+        // Each type counts its days from its own yes: steps from the first day, sleep from a day later.
+        assertEquals(decidedAt, grant.decidedAt("steps"))
+        assertEquals(phone.clock.wall, grant.decidedAt("sleep"))
+        assertEquals("INVALID_INPUT", page.refused("blocks/call", SLEEP.replace("2026-07-10", "2026-07-09")))
+        val early = page.ticket(params = STEPS.replace("2026-07-10", "2026-07-09"))
+        runCurrent()
+        assertNotNull(page.answer(early).data)
+        assertEquals(listOf("2026-07-09", "2026-07-10", "2026-07-09"), phone.health.requests.map { it.firstDay.toString() })
+    }
+
+    @Test
+    fun `a health type the person turns on later reads back from that day's yes, not from the first one`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(steps.replace("[\"steps\"]", "[\"steps\",\"sleep\"]"))
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps"))
+        phone.clock.advance(3 * 86_400_000L)
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps", "sleep"))
+        val page = phone.open(app)
+        // Seven days before each yes: the 9th for steps, the 12th for sleep.
+        assertEquals("INVALID_INPUT", page.refused("blocks/call", SLEEP.replace("2026-07-10", "2026-07-11")))
+        val sleep = page.ticket(params = SLEEP.replace("2026-07-10", "2026-07-12"))
+        val walked = page.ticket(params = STEPS.replace("2026-07-10", "2026-07-09"))
+        runCurrent()
+        assertEquals(setOf(sleep, walked), page.later().filter { it.data != null }.map { it.ticket }.toSet())
+        // Turned off and on again, a type starts from the new yes.
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("sleep"))
+        phone.clock.advance(86_400_000L)
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps", "sleep"))
+        assertEquals("INVALID_INPUT", page.refused("blocks/call", STEPS.replace("2026-07-10", "2026-07-12")))
+        assertEquals("INVALID_INPUT", page.refused("blocks/call", SLEEP.replace("2026-07-10", "2026-07-11")))
     }
 
     @Test

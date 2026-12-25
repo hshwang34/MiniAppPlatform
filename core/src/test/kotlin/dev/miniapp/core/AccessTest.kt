@@ -280,11 +280,15 @@ class AccessTest {
         val ticket = page.ticket()
         runCurrent()
         phone.gateway.setBlockAccess(app.appId, "weather", on = false)
-        answer.complete(phone.standIn("weather", "forecast"))
-        runCurrent()
+        // The call is told at once, and not only when the service answers.
         val late = page.answer(ticket)
         assertEquals("ACCESS_OFF", late.reason)
         assertNull(late.data)
+        answer.complete(phone.standIn("weather", "forecast"))
+        runCurrent()
+        assertTrue(page.later().isEmpty())
+        // The place is free again.
+        assertEquals("ACCESS_OFF", page.refused("blocks/call", FORECAST))
         // Nothing was kept from it: turned on again, the same call asks the service again.
         phone.gateway.setBlockAccess(app.appId, "weather", on = true)
         phone.broker.call = { block, operation, _ -> phone.standIn(block, operation) }
@@ -358,5 +362,109 @@ class AccessTest {
         assertEquals("steps", request.operation)
         // The phone may give fewer days than were asked for. That is an answer, not a failure.
         assertNotNull(page.answer(ticket).data)
+    }
+
+    // Questions and the screen
+
+    @Test
+    fun `a question goes away when the screen is hidden, and nothing is saved as an answer`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER, HEALTH)
+        val page = phone.open(app)
+        val open = page.ticket()
+        // This one waits in the line for its own question.
+        val queued = page.ticket(params = STEPS)
+        runCurrent()
+        assertNotNull(phone.asker.question)
+        page.session.hide()
+        runCurrent()
+        assertNull(phone.asker.question)
+        assertEquals(1, phone.asker.closed)
+        assertEquals(1, phone.asker.asked.size)
+        val told = page.later()
+        assertEquals(setOf(open, queued), told.map { it.ticket }.toSet())
+        assertTrue(told.all { it.reason == "NEEDS_SCREEN" })
+        // Nobody said "Not now", so nothing says so.
+        assertNull(phone.grant(app, "weather"))
+        assertNull(phone.grant(app, "health"))
+        page.session.show()
+        assertTrue("not_asked" in page.result("access/list").toString())
+        val again = page.ticket()
+        runCurrent()
+        assertEquals("weather", (phone.asker.question as Question.UseBlock).block.name)
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertNotNull(page.answer(again).data)
+    }
+
+    @Test
+    fun `hiding the screen at the question about sending saves nothing either`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(HEALTH, WEB)
+        phone.allow(app, "health")
+        val page = phone.open(app)
+        page.ticket("web/get", FIXTURES)
+        runCurrent()
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertTrue(phone.asker.question is Question.SendPrivate)
+        page.session.hide()
+        runCurrent()
+        assertNull(phone.asker.question)
+        assertNull(phone.grant(app, Grant.WEB))
+        assertNull(phone.facts(app).sending)
+    }
+
+    @Test
+    fun `nothing is asked on a screen that was hidden before the question came up`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER)
+        val page = phone.open(app)
+        // The call got its ticket while the screen was shown.
+        val ticket = page.ticket()
+        page.session.hide()
+        runCurrent()
+        assertTrue(phone.asker.asked.isEmpty())
+        assertEquals("NEEDS_SCREEN", page.answer(ticket).reason)
+        assertNull(phone.grant(app, "weather"))
+    }
+
+    @Test
+    fun `the second question is not asked on a screen that was hidden meanwhile`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(HEALTH, WEB)
+        phone.allow(app, "health")
+        val page = phone.open(app)
+        val ticket = page.ticket("web/get", FIXTURES)
+        runCurrent()
+        // Answered and hidden in the same moment.
+        phone.asker.answer(Answer(allowed = true))
+        page.session.hide()
+        runCurrent()
+        assertEquals(1, phone.asker.asked.size)
+        assertEquals("NEEDS_SCREEN", page.later().single { it.ticket == ticket }.reason)
+        assertNull(phone.grant(app, Grant.WEB))
+    }
+
+    @Test
+    fun `an answer that was given is saved, whatever ends the call right after`() = runTest {
+        var atNextSave: (() -> Unit)? = null
+        val phone = Phone(backgroundScope, wrap = { memory ->
+            object : Store by memory {
+                override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+                    atNextSave?.also { atNextSave = null }?.invoke()
+                    return memory.transaction(block)
+                }
+            }
+        })
+        val app = phone.install(WEATHER)
+        val page = phone.open(app)
+        page.ticket()
+        runCurrent()
+        atNextSave = { page.session.close() }
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertNull(atNextSave)
+        assertEquals(GrantState.ALLOWED, phone.grant(app, "weather")!!.state)
     }
 }

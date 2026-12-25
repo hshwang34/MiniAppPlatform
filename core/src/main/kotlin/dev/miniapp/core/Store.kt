@@ -167,6 +167,11 @@ interface ReadTransaction {
     suspend fun requestTimes(appId: String, what: String, since: Long): List<Long>
     /** By [AppNotification.nextAt], then by id. Those of every app when [appId] is null. */
     suspend fun notifications(appId: String?): List<AppNotification>
+    /**
+     * The private data that an assistant has read in the conversation that is going on, as the kinds of the mark.
+     * It belongs to no app, and it must outlive the process: a restart does not make the assistant forget.
+     */
+    suspend fun carried(): Set<String>
 }
 
 interface Transaction : ReadTransaction {
@@ -197,8 +202,14 @@ interface Transaction : ReadTransaction {
     suspend fun putCached(answer: CachedAnswer)
     /** Deletes what the app kept from one block. */
     suspend fun deleteCached(appId: String, block: String)
-    /** Adds a line, or replaces the one with the same id. Keeps the newest [LoggedRequest.MAX_KEPT] of the app. */
+    /**
+     * Adds a line, or replaces the one with the same id. Keeps the app's newest [LoggedRequest.MAX_KEPT] lines for its
+     * own addresses, and beside them its newest [LoggedRequest.MAX_KEPT] other lines, so that neither pushes the
+     * other out.
+     */
     suspend fun putLogLine(line: LoggedRequest)
+    suspend fun deleteLogLine(appId: String, id: String)
+    suspend fun setCarried(kinds: Set<String>)
     /** Times older than a day are never asked for again, so they may be deleted here. */
     suspend fun addRequestTime(appId: String, what: String, at: Long)
     /** Takes one time back, for a request that turned out not to be made. */

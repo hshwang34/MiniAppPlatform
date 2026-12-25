@@ -20,6 +20,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
@@ -116,13 +117,6 @@ class Gateway(
     private val rights = Rights(store, clock, catalog, outside?.asker)
     private val notifications = Notifications(store, clock, newId, outside)
     private val screens = Screens(store, clock, newId, outside, rights, notifications)
-
-    /**
-     * The private data that an assistant has read in this conversation, as the kinds of the mark. Whatever app it
-     * changes after that gets the mark too, because the platform can't follow a value once an assistant holds it.
-     * Only in memory: it ends with [assistantConversationEnded] or with the process.
-     */
-    private val carried: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
@@ -411,28 +405,49 @@ class Gateway(
      *
      * @param operations for health, the types that are on. Null means all the app asks for.
      * @param choice for location: `approximate` or `precise`.
+     * @param sendPrivate the person was shown [sendingQuestion] for this switch and said yes, just now.
      */
     suspend fun setBlockAccess(
         appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
+        sendPrivate: Boolean = false,
     ) {
+        var choiceChanged = false
         val app = store.transaction { tx ->
             tx.requireApp(appId).also {
-                rights.switch(tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice)
+                val before = rights.switch(
+                    tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice, sendPrivate,
+                )
+                choiceChanged = choice != null && before != null && before.choice != choice
             }
         }
-        // Also when only some types stay on: the watch can be started again for what is left.
-        if (!on || operations != null) screens.switchedOff(appId, block, app.name, catalog.block(block)?.title ?: block)
+        // Off ends everything of the block. Other types or another choice end what keeps sending, which was started
+        // for the old ones: a precise watch must not go on after the person chose approximate.
+        if (!on || operations != null || choiceChanged) {
+            val title = catalog.block(block)?.title ?: "its own address"
+            screens.switched(appId, block, off = !on, accessOff(app.name, title))
+        }
         changed()
     }
 
     /**
-     * The person's answer to the question about private data and an own address, from the access screen. With
-     * [Sending.APART], the address of an app that has held private data goes off.
+     * The question about private data and an own address that stands before this switch, or null when the switch can
+     * just go on. The access screen shows it, and calls [setBlockAccess] with `sendPrivate` after a yes.
+     */
+    suspend fun sendingQuestion(appId: String, block: String, operations: Set<String>? = null): Question.SendPrivate? =
+        store.read { tx ->
+            val app = tx.requireApp(appId)
+            rights.sendingQuestion(tx, app, Manifest.parse(app.manifestText, catalog), block, operations)
+        }
+
+    /**
+     * The person's answer to the question about private data and an own address, from the access screen. A yes
+     * covers what the app has been able to read until now and the addresses it has now, and nothing that comes
+     * later. With [Sending.APART], the address of an app that has held private data goes off.
      */
     suspend fun answerAboutSending(appId: String, sending: Sending) {
         store.transaction { tx ->
-            tx.requireApp(appId)
-            rights.answerAboutSending(tx, appId, sending)
+            val app = tx.requireApp(appId)
+            rights.answerAboutSending(tx, appId, sending, app.manifestOrNull()?.webAddresses.orEmpty())
         }
         changed()
     }
@@ -471,14 +486,34 @@ class Gateway(
         tx.facts(appId).privateKinds.isNotEmpty() || app.manifestOrNull()?.isPrivate(catalog) != false
     }
 
-    /** The assistant has forgotten what it read, so what it changes from now on carries no private data. */
-    fun assistantConversationEnded() {
-        carried.clear()
+    /**
+     * The assistant has forgotten what it read, so what it changes from now on carries no private data. Until this is
+     * called, what it read stays noted in the store, also across a restart of the process.
+     */
+    suspend fun assistantConversationEnded() {
+        store.transaction { it.setCarried(emptySet()) }
     }
 
-    /** Remembers that an assistant can now hold what this app has read. Only called inside a store transaction. */
-    private suspend fun ReadTransaction.noteRead(appId: String) {
-        if (access(appId).read) carried += facts(appId).privateKinds
+    /**
+     * Remembers that an assistant can now hold what this app has read: the private data of every app it read in
+     * this conversation, as the kinds of the mark. Whatever app it changes after that gets the mark too, because the
+     * platform can't follow a value once an assistant holds it.
+     */
+    private suspend fun Transaction.noteRead(appId: String) {
+        if (!access(appId).read) return
+        val kinds = facts(appId).privateKinds
+        val before = carried()
+        if (!before.containsAll(kinds)) setCarried(before + kinds)
+    }
+
+    /**
+     * True when the app can send what is saved in it to an address of its own. A description that can't be read any
+     * more is looked at as plain JSON, so that it can't hide one.
+     */
+    private fun InstalledApp.declaresAddress(): Boolean {
+        manifestOrNull()?.let { return it.webAddresses.isNotEmpty() }
+        val access = SafeJson.parseObject(manifestText, manifestText.length)?.get("access") as? JsonArray
+        return access.orEmpty().any { (it as? JsonObject)?.get("capability").textOrNull() == Manifest.WEB }
     }
 
     // Tools
@@ -548,6 +583,8 @@ class Gateway(
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool, needsRead)
+            // Once more, because the app may have got the mark while the tool ran.
+            tx.noteRead(appId)
             if (!tool.readOnly) requireUnlocked()
             val off = timesOff[appId] ?: TimesOff()
             val interrupted = needsRead && off.read != offBefore.read ||
@@ -572,7 +609,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
-                carries = carried.toSet(),
+                carries = tx.carried(),
                 conflict = tx.findDuplicate(app.appId, manifest.dataTypes, changes)?.reason,
             )
             waiting[change.changeId] = change
@@ -610,7 +647,7 @@ class Gateway(
                 if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     // The assistant may have copied what it read elsewhere.
-                    rights.mark(tx, app.appId, change.carries + carried)
+                    rights.mark(tx, app.appId, change.carries + tx.carried())
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -729,11 +766,24 @@ class Gateway(
     private suspend fun ReadTransaction.wholeRequest(receipt: Receipt): List<Receipt> =
         receipt.requestId?.let { id -> receiptsOf(id).filter { it.undoneAt == null } } ?: listOf(receipt)
 
+    /**
+     * @param by who undoes, when it is not the person in Activity or with the request in hand. What an undo brings
+     * back is saved in the app again, and an app with an address of its own can send it on. So an assistant undoes
+     * nothing there, by itself or through its notice.
+     */
     private suspend fun undoing(
         by: UndoneBy? = null, find: suspend (ReadTransaction) -> List<Receipt>,
     ): List<SavedChanges> {
         val undone = store.transaction { tx ->
             val receipts = find(tx)
+            if (by != null) for (appId in receipts.map { it.appId }.distinct()) {
+                val app = tx.app(appId) ?: continue
+                if (app.declaresAddress()) refuse(
+                    RefusalCode.UNDO_NOT_POSSIBLE,
+                    "Nothing was undone. ${visibleText(app.name)} can send what is saved in it to an address of its own, " +
+                        "so a change there can only be undone in Activity.",
+                )
+            }
             if (receipts.any { it.incomplete }) refuse(
                 RefusalCode.UNDO_NOT_POSSIBLE,
                 "Part of this is no longer in the history, so it can't be undone.",

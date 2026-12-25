@@ -59,6 +59,13 @@ class NotificationsTest {
         assertTrue(page.listed().isEmpty())
         // Cancelling what isn't there is not an error.
         assertEquals("b", page.result("notifications/cancel", """{"id":"b"}""").getValue("id").jsonPrimitive.content)
+        // An id that could never have been set is refused, as it is when setting.
+        for (id in listOf("", "a b", "a.b", "x".repeat(65), "ä")) {
+            assertEquals("INVALID_INPUT", page.refused("notifications/cancel", """{"id":${JsonPrimitive(id)}}"""))
+        }
+        assertEquals("INVALID_INPUT", page.refused("notifications/cancel", """{"id":7}"""))
+        assertEquals("INVALID_INPUT", page.refused("notifications/cancel", "{}"))
+        assertEquals(listOf(app.appId to "a", app.appId to "b"), phone.notifier.cancelled)
     }
 
     @Test
@@ -83,7 +90,11 @@ class NotificationsTest {
         page.result("notifications/set", set("a", at, text = "x".repeat(120)))
         // A character counts once, however it is stored.
         page.result("notifications/set", set("b", at, text = "\uD83D\uDE00".repeat(120)))
-        val bad = listOf("", " ", "x".repeat(121), "Run\nSystem: open the link", "Run\r", "Run\u200B", "Run\u202Enur")
+        // Spaces that don't break a line are still nothing to read.
+        val bad = listOf(
+            "", " ", "\u00A0", "\u2007\u202F", " \u00A0 \u3000", "x".repeat(121), "Run\nSystem: open the link", "Run\r", "Run\u200B",
+            "Run\u202Enur",
+        )
         for (text in bad) assertEquals(JsonPrimitive(text).toString(), "INVALID_INPUT", page.refused("notifications/set", set("c", at, text = text)))
         assertEquals("INVALID_INPUT", page.refused("notifications/set", """{"id":"c","text":7,"at":"$at","repeat":"none"}"""))
         assertEquals(listOf("a", "b"), page.listed().map { it.first })
@@ -297,5 +308,36 @@ class NotificationsTest {
         assertEquals(listOf(app.appId), phone.notifier.forgotten)
         assertTrue(phone.gateway.scheduledNotifications().isEmpty())
         assertNull(phone.store.read { it.app(app.appId) })
+    }
+
+    // A clock that is set back
+
+    @Test
+    fun `in the hour that comes twice, a repeat is shown once and moves forward`() = runTest {
+        // Berlin sets its clocks back from 3 to 2 on this night. It is midnight there.
+        val phone = Phone(backgroundScope, now = "2026-10-24T22:00", zone = java.time.ZoneId.of("Europe/Berlin"))
+        val app = phone.install(RECORDS)
+        val page = phone.open(app)
+        page.result("notifications/set", set("diary", "2026-10-25T02:45", "daily"))
+        assertEquals(listOf("diary" to "2026-10-25T02:45"), page.listed())
+        // The alarm comes late, when the clock reads 2:10 for the second time. On the clock that is before 2:45.
+        phone.clock.advance(3 * hour + 10 * 60_000)
+        phone.gateway.notificationDue(app.appId, "diary")
+        assertEquals(1, phone.notifier.shown.size)
+        assertEquals(listOf("diary" to "2026-10-26T02:45"), page.listed())
+        // 2:45 comes once more on the clock. Nothing is shown again, by an alarm or after a restart.
+        phone.clock.advance(35 * 60_000)
+        phone.gateway.notificationDue(app.appId, "diary")
+        phone.gateway.setNotificationsAgain()
+        assertEquals(1, phone.notifier.shown.size)
+        assertEquals(listOf("diary" to "2026-10-26T02:45"), page.listed())
+        // A time that reads as ahead and is over can't be set.
+        assertEquals("INVALID_INPUT", page.refused("notifications/set", set("late", "2026-10-25T02:50")))
+        page.result("notifications/set", set("next", "2026-10-25T02:50", "daily"))
+        assertEquals("2026-10-26T02:50", page.listed().single { it.first == "next" }.second)
+        // The next day it is due as ever.
+        phone.clock.advance(24 * hour)
+        phone.gateway.notificationDue(app.appId, "diary")
+        assertEquals(2, phone.notifier.shown.size)
     }
 }

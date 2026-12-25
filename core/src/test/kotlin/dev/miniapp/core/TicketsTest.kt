@@ -3,6 +3,7 @@ package dev.miniapp.core
 import dev.miniapp.core.testing.FakePageLoad
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.jsonObject
@@ -168,5 +169,101 @@ class TicketsTest {
         assertTrue(slow.phone.log(slow.app).isEmpty())
         assertNull(slow.phone.grant(slow.app, "weather"))
         assertEquals("APP_NOT_FOUND", slow.page.refused("blocks/call", slow.forecast(2)))
+    }
+
+    // Loads that are over
+
+    private fun call(n: Int) = """{"jsonrpc":"2.0","id":0,"method":"blocks/call","params":${FORECAST.replace("52.52", "$n.5")}}"""
+
+    private fun reason(answer: String?) = json.parseToJsonElement(answer!!).jsonObject["error"]?.reason()
+
+    @Test
+    fun `a late message of the load before never takes the page back`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER)
+        phone.allow(app, "weather")
+        val bridge = ScreenBridge(phone.gateway.openScreen(app.appId))
+        val before = FakePageLoad()
+        val after = FakePageLoad()
+        val answer = CompletableDeferred<Reply>()
+        phone.broker.call = { _, _, _ -> answer.await() }
+        assertNull(reason(bridge.onMessage(call(1), before)))
+        runCurrent()
+        assertNull(reason(bridge.onMessage(call(2), after)))
+        runCurrent()
+        // It was sent before the page was loaded again, and arrives only now.
+        assertEquals("SESSION_CLOSED", reason(bridge.onMessage(call(3), before)))
+        runCurrent()
+        // The newer load is still the page: its call still waits, and is answered.
+        answer.complete(phone.standIn("weather", "forecast"))
+        runCurrent()
+        assertEquals(1, after.posted.size)
+        assertTrue(before.posted.isEmpty())
+        assertEquals(2, phone.broker.calls.size)
+        // And it stays so.
+        assertEquals("SESSION_CLOSED", reason(bridge.onMessage(call(4), before)))
+        assertNull(reason(bridge.onMessage(call(5), after)))
+    }
+
+    @Test
+    fun `messages of two loads in any order leave only the newer one as the page`() = runTest {
+        val orders = listOf("oonn", "onon", "onno", "noon", "nono", "nnoo")
+        for (order in orders) {
+            val phone = Phone(backgroundScope)
+            val app = phone.install(WEATHER)
+            phone.allow(app, "weather")
+            val session = phone.gateway.openScreen(app.appId)
+            val bridge = ScreenBridge(session)
+            val old = FakePageLoad()
+            val new = FakePageLoad()
+            // The host knows which load is over, whatever order the messages come in.
+            session.pageLoadEnded(old)
+            val reasons = mutableListOf<Pair<Char, String?>>()
+            // Each message is handled by itself, beside the others.
+            order.forEachIndexed { n, who ->
+                launch { reasons += who to reason(bridge.onMessage(call(n), if (who == 'o') old else new)) }
+            }
+            runCurrent()
+            assertEquals(order, listOf('o' to "SESSION_CLOSED", 'o' to "SESSION_CLOSED"), reasons.filter { it.first == 'o' })
+            assertEquals(order, listOf<Pair<Char, String?>>('n' to null, 'n' to null), reasons.filter { it.first == 'n' })
+            assertEquals(order, 2, new.posted.size)
+            assertTrue(order, old.posted.isEmpty())
+            assertEquals(order, 2, phone.broker.calls.size)
+        }
+    }
+
+    @Test
+    fun `without a word from the host, a load that was replaced still never comes back`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER)
+        phone.allow(app, "weather")
+        val bridge = ScreenBridge(phone.gateway.openScreen(app.appId))
+        val old = FakePageLoad()
+        val new = FakePageLoad()
+        val reasons = mutableListOf<String?>()
+        listOf(old, new, old, new).forEachIndexed { n, load -> launch { reasons += reason(bridge.onMessage(call(n), load)) } }
+        runCurrent()
+        assertEquals(listOf(null, null, "SESSION_CLOSED", null), reasons)
+        // What the first load asked for before it was replaced is dropped, as ever.
+        assertTrue(old.posted.isEmpty())
+        assertEquals(2, new.posted.size)
+    }
+
+    @Test
+    fun `the host says when a load is over, and what it waited for ends then`() = runTest {
+        val slow = slow(Phone(backgroundScope))
+        val load = slow.page.load
+        repeat(4) { slow.page.ticket(params = slow.forecast(it)) }
+        runCurrent()
+        slow.page.session.pageLoadEnded(load)
+        slow.answerAll()
+        runCurrent()
+        assertTrue(load.posted.isEmpty())
+        assertEquals("SESSION_CLOSED", slow.page.refused("blocks/call", slow.forecast(9)))
+        // Saying it again, or for a load that never sent anything, does no harm.
+        slow.page.session.pageLoadEnded(load)
+        slow.page.session.pageLoadEnded(FakePageLoad())
+        slow.page.reload()
+        repeat(4) { slow.page.ticket(params = slow.forecast(10 + it)) }
     }
 }

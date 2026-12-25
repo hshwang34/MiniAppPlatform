@@ -198,12 +198,40 @@ class PrivateDataTest {
     @Test
     fun `an address that was allowed before the app could read private data stops until the person says so`() = runTest {
         val phone = Phone(backgroundScope)
+        phone.broker.get = { Reply.Ok(json.parseToJsonElement("""{"fixtures":[]}""")) }
         val app = phone.install(RECORDS, WEB)
         phone.allow(app, Grant.WEB)
         // An assistant copied private data into it.
         phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = kinds)) }
+        assertEquals(AccessState.NOT_ASKED, phone.gateway.appAccess(app.appId).blocks.single().state)
         val page = phone.open(app)
-        assertEquals("ACCESS_OFF", page.refused("web/get", FIXTURES))
+        val ticket = page.ticket("web/get", FIXTURES)
+        runCurrent()
+        // Only the sending is asked. The address itself was agreed to.
+        val question = phone.asker.asked.single() as Question.SendPrivate
+        assertEquals(kinds, question.kinds)
+        assertFalse(question.readsNow)
+        assertTrue(phone.broker.urls.isEmpty() && page.later().isEmpty())
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertNotNull(page.answer(ticket).data)
+        assertEquals(kinds, phone.facts(app).sendingKinds)
+    }
+
+    @Test
+    fun `closing that question keeps them apart too`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(RECORDS, WEB)
+        phone.allow(app, Grant.WEB)
+        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = kinds)) }
+        val page = phone.open(app)
+        page.ticket("web/get", FIXTURES)
+        runCurrent()
+        assertTrue(phone.asker.question is Question.SendPrivate)
+        page.session.close()
+        runCurrent()
+        assertEquals(Sending.APART, phone.facts(app).sending)
+        assertEquals(GrantState.OFF, phone.grant(app, Grant.WEB)!!.state)
         assertTrue(phone.broker.urls.isEmpty())
     }
 
