@@ -335,7 +335,9 @@ export class OutsideGateway {
       return refuse(found.refusal, WORDS[found.refusal] ?? 'That did not work.', found.retryAfterSeconds);
     }
     const { data } = found;
-    if (this.position && typeof data.latitude === 'number' && typeof data.longitude === 'number') Object.assign(data, this.position);
+    // The phone's own position comes rounded to two decimals, as the platform gives it. A service answers with what it has.
+    const near = (n: number) => (block.kind === 'phone' ? Number(n.toFixed(2)) : n);
+    if (this.position && typeof data.latitude === 'number' && typeof data.longitude === 'number') Object.assign(data, { latitude: near(this.position.latitude), longitude: near(this.position.longitude) });
     const answer = { data, fetchedAt: this.now };
     if (operation.freshFor !== undefined) this.cache.set(key, answer);
     return { ...answer, stale: false };
