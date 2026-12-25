@@ -55,9 +55,11 @@ export class Versions {
   async read(id: string, number: number): Promise<Version> {
     const folder = join(this.home(id), String(number));
     const about = JSON.parse(await readFile(join(folder, 'version.json'), 'utf8')) as Omit<Version, 'source'>;
-    const completed = await readFile(join(folder, COMPLETED), 'utf8').catch(() => undefined);
-    if (!about.listing && completed) about.listing = JSON.parse(completed) as Listing;
-    const { source, problems } = await collect(join(folder, 'source'));
+    if (!about.listing) {
+      const completed = await this.completed(folder);
+      if (completed) about.listing = completed;
+    }
+    const { source, problems } = await collect(join(folder, 'source'), true);
     if (problems.length) throw new Error(`Version ${number} of ${id} is damaged: ${problems[0]!.message}`);
     // The next change starts from these files, so a listing that was completed later is among them.
     if (about.listing) source.set(LISTING, Buffer.from(JSON.stringify(about.listing, null, 2) + '\n'));
@@ -91,8 +93,27 @@ export class Versions {
     const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
     const { listing, problems } = readListing(text, version.manifest, { examples, said });
     if (!listing) return { problems };
-    await writeFile(join(this.home(id), String(number), COMPLETED), JSON.stringify(listing, null, 2) + '\n', { flag: 'wx' });
+    // Written beside it and moved into place, so that a stop in the middle leaves no half of a file.
+    const folder = join(this.home(id), String(number));
+    const draft = join(folder, `.${COMPLETED}.${randomBytes(6).toString('hex')}`);
+    try {
+      await writeFile(draft, JSON.stringify(listing, null, 2) + '\n', { flag: 'wx' });
+      await rename(draft, join(folder, COMPLETED));
+    } finally {
+      await rm(draft, { force: true });
+    }
     return { problems: [] };
+  }
+
+  /** A listing that was completed later. One that can't be read, or is no listing, counts as none. */
+  private async completed(folder: string): Promise<Listing | undefined> {
+    try {
+      const text = await readFile(join(folder, COMPLETED), 'utf8');
+      const whole = JSON.parse(text) as Listing;
+      return typeof whole.tagline === 'string' && typeof whole.wish === 'string' && Array.isArray(whole.asks) && Array.isArray(whole.card?.words) ? whole : undefined;
+    } catch {
+      return undefined;
+    }
   }
 
   /** The version that the next one is compared with. */
@@ -138,11 +159,12 @@ export class Versions {
   }
 
   /** The checker for the next version of an app. It knows what earlier versions could save. */
-  async checker(id: string, after?: number | null, agreed?: Agreed, said?: string[]): Promise<AppChecker> {
+  async checker(id: string, after?: number | null, agreed?: Agreed, said?: string[], goingBack = false): Promise<AppChecker> {
     const before = await this.before(id, after);
     return new AppChecker({
       identity: { id, versionCode: await this.next(id) },
-      ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples, ...earlierScenarios(before) } } : {}),
+      ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples, ...(goingBack ? {} : earlierScenarios(before)) } } : {}),
+      ...(goingBack ? { goingBack } : {}),
       ...(agreed ? { agreed } : {}), ...(said ? { said } : {}),
     });
   }
@@ -160,7 +182,9 @@ export class Versions {
       ...(current.recordsReason ? { recordsReason: current.recordsReason } : {}),
     };
     const source = new Map(old.source).set('app.json', Buffer.from(JSON.stringify(description, null, 2) + '\n'));
-    const checked = await (await this.checker(id)).check(source, signal);
+    // Going back gives up what was added since, on purpose. So the old code is held to today's saved data, and not to
+    // what the latest version can do: its scenarios are not run, and what the old version replaced then stays replaced.
+    const checked = await (await this.checker(id, undefined, undefined, undefined, true)).check(source, signal);
     if (!checked.app) return { checked };
     // Only the app is judged here. A version from before there were listings comes back without one.
     const judged: Checked = { ...checked, passed: true, problems: [] };

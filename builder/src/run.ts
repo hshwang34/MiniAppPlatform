@@ -139,10 +139,26 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
    * A result that passed holds for the same files, so they are not checked twice. A result that failed is reused
    * when the agent asks again, but the final check always runs, because a check can fail once by chance.
    */
-  const check = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
+  const check = async (final: boolean): Promise<Checked & { repeated?: boolean; found: Problem[] }> => {
     const putBack: Problem[] = [];
     const checked = await checkNow(final, putBack);
-    return checked.passed || !putBack.length ? checked : { ...checked, problems: [...putBack, ...checked.problems] };
+    // `found` is what the check itself found. A file that was put back is told to the agent, and is no fault of the app.
+    return { ...checked, found: checked.problems, ...(checked.passed || !putBack.length ? {} : { problems: [...putBack, ...checked.problems] }) };
+  };
+  /** The last app that passed every check except those of its listing. A working app is never lost to its listing. */
+  let working: { result: Checked & { app: CheckedApp }; plan: Plan } | undefined;
+  const handOver = async (result: Checked & { app: CheckedApp }, plan: Plan, lacks: Problem[] | undefined) => {
+    // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
+    const names = (JSON.parse(result.app.source.get('scenario.json')!.toString()) as { scenarios: { name: string }[] }).scenarios.map(({ name }) => name);
+    if (result.ran.includes('scenario')) say(tried(result.tried ?? { proven: names, looked: [] }, result.tried ? plan.statements : []));
+    delete report.decision;
+    Object.assign(report, {
+      outcome: 'ready', message: lacks ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
+      files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
+      ...(lacks ? { unlisted: lacks.map((p) => p.message) } : {}),
+    });
+    report.seconds = Math.round((Date.now() - started) / 1000);
+    await options.accept(result.app, report, result.shots);
   };
   const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
     const { source, problems } = await collectLive(work, signal);
@@ -221,6 +237,12 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     },
   }];
 
+  const failed = async (error: unknown) => {
+    report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
+    report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
+    delete report.files;
+    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)] });
+  };
   try {
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.
     let request = options.request;
@@ -262,19 +284,12 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       const result = await check(true);
       interrupted();
       const spent = round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd;
-      // A working app is never lost to its listing: once the repairs are used up, it is handed over without one.
-      const unlisted = !result.passed && spent && result.problems.every((p) => p.group === 'listing');
-      if ((result.passed || unlisted) && result.app) {
-        // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
-        const names = (JSON.parse(result.app.source.get('scenario.json')!.toString()) as { scenarios: { name: string }[] }).scenarios.map(({ name }) => name);
-        if (result.ran.includes('scenario')) say(tried(result.tried ?? { proven: names, looked: [] }, result.tried ? plan.statements : []));
-        Object.assign(report, {
-          outcome: 'ready', message: unlisted ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
-          files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
-          ...(unlisted ? { unlisted: result.problems.map((p) => p.message) } : {}),
-        });
-        report.seconds = Math.round((Date.now() - started) / 1000);
-        await options.accept(result.app, report, result.shots);
+      const app = result.app;
+      const onlyListing = !result.passed && !!app && result.found.length > 0 && result.found.every((p) => p.group === 'listing');
+      if (onlyListing) working = { result: { ...result, app, problems: result.found }, plan };
+      // Once the repairs are used up, an app that lacks only its listing is handed over without one.
+      if (app && (result.passed || (onlyListing && spent))) {
+        await handOver({ ...result, app }, plan, result.passed ? undefined : result.found);
         break;
       }
       if (spent) {
@@ -289,10 +304,11 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       request = `${again}The final check found problems. Fix them:\n${problems}`;
     }
   } catch (error) {
-    report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
-    report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
-    delete report.files;
-    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)] });
+    // Whatever ended the work on the listing, a limit, the AI service or a repair that broke the app: what worked
+    // before is handed over. Only the person's own stop hands over nothing.
+    const kept = working && !options.signal?.aborted ? working : undefined;
+    const handed = kept && await handOver(kept.result, kept.plan, kept.result.problems).then(() => true, () => false);
+    if (!handed) await failed(error);
   } finally {
     planned.abort();
     report.seconds = Math.round((Date.now() - started) / 1000);

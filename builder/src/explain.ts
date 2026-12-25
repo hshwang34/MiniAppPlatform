@@ -42,6 +42,9 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
     case 'data': return ask(/assistant/.test(message) ? "It doesn't show everything the assistant changes." : /earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
     case 'tools': return ask("The assistant can't use part of it yet.", again, LEAVE_PART);
     case 'scenario': {
+      // An earlier scenario that fails is no part of what was asked for now, so leaving a part out would not help.
+      const gone = /^What the app could do before is gone: "(.+?)" no longer works/.exec(message)?.[1];
+      if (gone) return ask(`This change would break something the app already does: ${gone.replace(/\.$/, '')}.`, again, 'Leave the app as it is');
       const name = /^"(.+?)" at /.exec(message)?.[1];
       return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, LEAVE_PART);
     }

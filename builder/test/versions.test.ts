@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readdir } from 'node:fs/promises';
+import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent } from '../src/agent/scripted.ts';
@@ -165,6 +165,57 @@ test('make an app, change it, then go back without losing anything saved since',
   assert.equal(version!.source.get('src/App.tsx')!.toString(), books.get('src/App.tsx')!.toString(), 'the screen of version 1');
   assert.ok(version!.samples.book!.some((b) => b.rating === 4), 'samples from every version are kept');
   assert.deepEqual(await versions.numbers(id), [1, 2, 3]);
+});
+
+test('a version that was stored before a rule for new code existed can still be read', async (t) => {
+  const folder = await tempFolder(t);
+  const versions = new Versions(folder);
+  const id = newAppId();
+  const old = withFiles(books, {
+    'src/App.tsx': books.get('src/App.tsx')!.toString() + '\nexport const sheet = () => document.styleSheets[0]?.insertRule(".a { color: red }");\n',
+    'src/old.css': 'input::-webkit-calendar-picker-indicator { opacity: 0.5; }\n',
+  });
+  await versions.add({ ...finished(id, 1), source: old });
+  const read = await versions.read(id, 1);
+  assert.match(read.source.get('src/App.tsx')!.toString(), /insertRule/);
+  // The same files, written by an agent now, are refused.
+  const { problems } = await collect(join(folder, id, '1', 'source'));
+  assert.match(problems.map((p) => p.message).join('\n'), /makes a style sheet in code/);
+});
+
+test('a listing that was cut off while it was written does not make the version unreadable, and can be written again', async (t) => {
+  const folder = await tempFolder(t);
+  const versions = new Versions(folder);
+  const id = newAppId();
+  await versions.add(finished(id, 1));
+  const home = join(folder, id, '1');
+  await writeFile(join(home, 'listing.json'), '{ "tagline": "Read');
+  assert.equal((await versions.read(id, 1)).listing, undefined);
+  const listing = books.get('listing.json')!.toString();
+  assert.deepEqual((await versions.complete(id, 1, listing, [])).problems, []);
+  assert.deepEqual((await versions.read(id, 1)).listing, JSON.parse(listing));
+  assert.match((await versions.complete(id, 1, listing, [])).problems.join(), /already has its listing/);
+  assert.deepEqual((await readdir(home)).filter((name) => name.includes('listing')), ['listing.json'], 'nothing half-written is left');
+});
+
+test('going back works past a feature that was added later, and with a version that replaced something itself', async (t) => {
+  const versions = new Versions(join(await tempFolder(t), 'apps'));
+  const id = newAppId();
+  await versions.add(finished(id, 1));
+  const own = (JSON.parse(books.get('scenario.json')!.toString()) as { scenarios: { name: string }[] }).scenarios;
+  // Version 2 gives up one thing version 1 did, and says so.
+  const second = { scenarios: own.filter((s) => s.name !== 'A full shelf'), replaced: [{ scenario: 'A full shelf', because: 'The count is shown in another way now.' }] };
+  await versions.add({ ...finished(id, 2), source: withFiles(books, { 'scenario.json': JSON.stringify(second) }) });
+  // Version 3 adds something, with a scenario for it.
+  const app = books.get('src/App.tsx')!.toString();
+  assert.ok(app.includes('      <Card>'));
+  const third = { scenarios: [...second.scenarios, { name: 'It greets you', data: 'examples', steps: [{ do: 'expectText', text: 'Shelf of wonders' }] }] };
+  await versions.add({ ...finished(id, 3), source: withFiles(books, { 'scenario.json': JSON.stringify(third), 'src/App.tsx': app.replace('      <Card>', () => '      <p>Shelf of wonders</p>\n      <Card>') }) });
+
+  const { checked, version } = await versions.goBack(id, 2);
+  assert.deepEqual(checked.problems, []);
+  assert.equal(version!.number, 4);
+  assert.equal(version!.bringsBack, 2);
 });
 
 test('going back stops if the old screen cannot show newer items', async (t) => {
