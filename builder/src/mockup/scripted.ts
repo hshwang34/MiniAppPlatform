@@ -1,3 +1,4 @@
+import { RUN_PLANNER } from '../agent/demo.ts';
 import { drawScreens } from '../browser/pictures.ts';
 import type { MockupChat, Round, Said } from './chat.ts';
 import { dressed, OWN } from './looks.ts';
@@ -49,14 +50,66 @@ function shelf(addFirst: boolean, note = ''): Mockup {
   };
 }
 
+
+const RUN_APP = numbered({ summary: RUN_PLANNER.summary, statements: RUN_PLANNER.statements, assumptions: RUN_PLANNER.assumptions, uses: RUN_PLANNER.uses });
+const RUN_QUESTION: Question = {
+  question: 'What do you want to see first?',
+  options: [{ label: 'The next days', detail: 'The weather opens, and the search is below.' }, { label: 'The search', detail: 'The field for a place is at the top.' }],
+};
+const DAYS = [['Wed 15 Jul', 'Partly cloudy', '14 to 23°'], ['Thu 16 Jul', 'Rain', '14 to 19°'], ['Fri 17 Jul', 'Showers', '13 to 21°']]
+  .map(([day, sky, degrees]) => `<li class="row"><div>${day}<span class="label">${sky}</span></div><span class="tag">${degrees}</span></li>`).join('');
+const FORECAST = `<h2 id="place">Potsdam, Brandenburg, Germany</h2><ul class="card" id="days">${DAYS}</ul><p class="label" id="credit">Weather data by Open-Meteo.com</p>`;
+const SEARCH = '<label class="field" id="name">Town or place<input placeholder="Berlin"></label><button class="main" id="search">Search</button>';
+const RUN_DIRECTIONS: Direction[] = [
+  { name: 'Forecast first', idea: 'The next days open at once, and the search is below.', look: OWN, html: `<main class="page"><h1>Run planner</h1>${FORECAST}</main>` },
+  { name: 'Search first', idea: 'The search for a place is always at the top.', look: OWN, html: `<main class="page"><h1>Run planner</h1>${SEARCH}${FORECAST}</main>` },
+];
+
+/** One screen, with the same words on its headings and buttons as the prepared app has. */
+function planner(searchFirst: boolean, note = ''): Mockup {
+  const asked = note ? `<p class="note" id="asked">${escaped(note.slice(0, 200))}</p>` : '';
+  return {
+    name: searchFirst ? 'Search first' : 'Forecast first', look: OWN,
+    description: note ? 'The same planner, with a note of what you asked. This prepared example can\'t really change.' : 'Three days of weather for one place. It is a prepared example.',
+    screens: [{
+      id: 'plan', title: 'Run planner',
+      html: `<main class="page"><header class="top"><h1 id="title">Run planner</h1></header>${asked}${searchFirst ? SEARCH + FORECAST : FORECAST + SEARCH}<button id="remind">Remind me</button></main>`,
+    }],
+  };
+}
+
+/** Everything that differs between the two prepared apps. */
+interface Story {
+  app: ReturnType<typeof numbered>; question: Question; directions: Direction[]; second: RegExp; draw: (second: boolean, note?: string) => Mockup;
+  /** What the designer has learned: after the first words, after the answer, and with the draft. */
+  facts: [Brief, Brief, Brief]; ideas: string[];
+}
+const BOOKS: Story = {
+  app: APP, question: QUESTION, directions: DIRECTIONS, second: /add first/i, draw: shelf, ideas: ['Show the newest book first', 'Count the books you read'],
+  facts: [
+    { for: { text: 'Keeping a list of your books.' }, moment: { text: 'When you start or finish a book.', guess: true } },
+    { does: { text: 'You add a book and see your list.' } },
+    { keeps: { text: 'Each book, its day and whether you read it.' }, feel: { text: 'Quiet and plain.', guess: true } },
+  ],
+};
+const RUNS: Story = {
+  app: RUN_APP, question: RUN_QUESTION, directions: RUN_DIRECTIONS, second: /search first/i, draw: planner, ideas: ['Show the driest day first', 'Remind me in the evening'],
+  facts: [
+    { for: { text: 'Choosing a day for a run by its weather.' }, moment: { text: 'In the morning, before you go.', guess: true } },
+    { does: { text: 'You search a place and see its next days.' } },
+    { keeps: { text: 'The place you chose.' }, feel: { text: 'Quiet and plain.', guess: true } },
+  ],
+};
+
 interface Kept {
-  format: 'scripted-1'; step: number; looking?: string; facts: Brief; heard: string[]; photos?: { at: number; name: string }[]; from: number; built: boolean; addFirst: boolean;
+  format: 'scripted-1'; step: number; looking?: string; facts: Brief; heard: string[]; photos?: { at: number; name: string }[]; from: number; built: boolean; addFirst: boolean; runs?: boolean;
   versions: (Omit<Version, 'pictures' | 'sharp'> & { pictures: string[] })[];
 }
 
 /**
  * Stands in for the designer, so that the whole conversation can be tried and tested for free: one question, two
- * ideas, a draft, and a new draft for every message. It always draws the same prepared shelf of books.
+ * ideas, a draft, and a new draft for every message. It draws one of two prepared apps: the run planner when the
+ * first words ask for runs or weather, and else the shelf of books.
  */
 export class ScriptedDesigner implements Designer {
   readonly versions: Version[] = [];
@@ -72,6 +125,8 @@ export class ScriptedDesigner implements Designer {
   private photos: { at: number; name: string }[] = [];
   private built = false;
   private addFirst = false;
+  private runs = false;
+  private get story(): Story { return this.runs ? RUNS : BOOKS; }
 
   constructor(saved?: string) {
     if (!saved) return;
@@ -80,6 +135,7 @@ export class ScriptedDesigner implements Designer {
     this.versions.push(...old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) })));
     [this.step, this.facts, this.heard, this.from, this.built, this.addFirst] = [old.step, old.facts, old.heard, old.from, old.built, old.addFirst];
     this.photos = old.photos ?? [];
+    this.runs = old.runs ?? false;
     if (old.looking) this.looking = old.looking;
   }
 
@@ -106,16 +162,17 @@ export class ScriptedDesigner implements Designer {
     this.photos.push(...photoNames.map((name) => ({ at, name })));
     if (this.step === 0) {
       this.step = 1;
-      this.facts = { for: { text: 'Keeping a list of your books.' }, moment: { text: 'When you start or finish a book.', guess: true } };
-      return end({ outcome: 'asked', text: QUESTION.question, ask: QUESTION });
+      this.runs = RUN_PLANNER.wanted.test(text);
+      this.facts = this.story.facts[0];
+      return end({ outcome: 'asked', text: this.story.question.question, ask: this.story.question });
     }
     if (this.step === 1) {
       this.step = 2;
-      this.facts = { ...this.facts, does: { text: 'You add a book and see your list.' } };
-      return end({ outcome: 'directions', text: 'Here are two ways to do it. Which is closer?', directions: DIRECTIONS });
+      this.facts = { ...this.facts, ...this.story.facts[1] };
+      return end({ outcome: 'directions', text: 'Here are two ways to do it. Which is closer?', directions: this.story.directions });
     }
-    if (!now) this.addFirst = /add first/i.test(text);
-    const mockup = shelf(this.addFirst, now ? text : '');
+    if (!now) this.addFirst = this.story.second.test(text);
+    const mockup = this.story.draw(this.addFirst, now ? text : '');
     const drawn = await drawScreens(mockup.screens, await dressed(mockup, mockup.look), signal ?? new AbortController().signal)
       .catch((error: unknown) => { if (signal?.aborted) return undefined; throw error; });
     if (!drawn || signal?.aborted) {
@@ -125,13 +182,13 @@ export class ScriptedDesigner implements Designer {
       return end({ outcome: 'stopped', text: 'Stopped.' });
     }
     if (drawn.problems.length) return end({ outcome: 'failed', text: 'The prepared drawing could not be made. Nothing was changed.' });
-    const version: Version = { ...mockup, id: `v${this.versions.length + 1}`, ...(now ? { from: now.id } : {}), app: APP, pictures: drawn.pictures, sharp: drawn.sharp, parts: drawn.parts, seen: drawn.seen };
+    const version: Version = { ...mockup, id: `v${this.versions.length + 1}`, ...(now ? { from: now.id } : {}), app: this.story.app, pictures: drawn.pictures, sharp: drawn.sharp, parts: drawn.parts, seen: drawn.seen };
     this.versions.push(version);
     this.looking = version.id;
-    this.facts = { ...this.facts, keeps: { text: 'Each book, its day and whether you read it.' }, feel: { text: 'Quiet and plain.', guess: true } };
+    this.facts = { ...this.facts, ...this.story.facts[2] };
     return end({
       outcome: 'shown', versions: [version], text: now ? 'Here it is with your note.' : 'Here is a first draft. Tap around, then tell me what to change.',
-      ideas: now ? [] : ['Show the newest book first', 'Count the books you read'],
+      ideas: now ? [] : this.story.ideas,
     });
   }
 
@@ -147,7 +204,7 @@ export class ScriptedDesigner implements Designer {
 
   save(): string {
     return JSON.stringify({
-      format: 'scripted-1', step: this.step, facts: this.facts, heard: this.heard, photos: this.photos, from: this.from, built: this.built, addFirst: this.addFirst, ...(this.looking ? { looking: this.looking } : {}),
+      format: 'scripted-1', step: this.step, facts: this.facts, heard: this.heard, photos: this.photos, from: this.from, built: this.built, addFirst: this.addFirst, ...(this.runs ? { runs: true } : {}), ...(this.looking ? { looking: this.looking } : {}),
       versions: this.versions.map(({ sharp: _, ...v }) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
     } satisfies Kept);
   }

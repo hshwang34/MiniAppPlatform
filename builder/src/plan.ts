@@ -1,15 +1,15 @@
 import { z } from 'zod';
 import type { HostTool } from './agent/types.ts';
-import { asOutside, outsideProblems, usesLines, type Uses } from './catalog.ts';
+import { asOutside, outsideProblems, OWN_ADDRESSES, usesLines, type Uses } from './catalog.ts';
 
 /** What the app uses besides saving. The builder writes the line that the person reads, so it always says all of it. */
-export const usesShape = z.strictObject({
-  blocks: z.array(z.strictObject({
-    name: z.string().max(60), operations: z.array(z.string().max(60)).min(1).max(20),
-    days: z.number().int().min(1).optional().describe('Only for a block that looks back: how many days.'),
-  })).max(10).optional(),
-  addresses: z.array(z.string().max(200)).max(3).optional().describe('Web addresses of the person\'s own, whole, such as "https://api.example.org/v1/".'),
-}).describe('What the app uses of the phone or from outside, by the names in your instructions. Leave it out when it uses nothing. Notifications are not named here.');
+const usedBlocks = z.array(z.strictObject({
+  name: z.string().max(60), operations: z.array(z.string().max(60)).min(1).max(20),
+  days: z.number().int().min(1).optional().describe('Only for a block that looks back: how many days.'),
+})).max(10).optional();
+const usedAddresses = z.array(z.string().max(200)).max(3).optional().describe('Web addresses of the person\'s own, whole, such as "https://api.example.org/v1/".');
+// While an app can't have an address of its own, the designer and the builder are not shown the field, and one that is sent is refused.
+export const usesShape = (OWN_ADDRESSES ? z.strictObject({ blocks: usedBlocks, addresses: usedAddresses }) : z.strictObject({ blocks: usedBlocks })).describe('What the app uses of the phone or from outside, by the names in your instructions. Leave it out when it uses nothing. Notifications are not named here.');
 export const usesProblems = (uses: Uses | undefined): string[] => (uses ? outsideProblems(asOutside(uses)).map((p) => `uses: ${p}`) : []);
 /** The summary as the person reads it: with what the app uses. */
 export const wholeSummary = ({ summary, uses }: { summary: string; uses?: Uses | undefined }) => [summary, ...usesLines(uses)].join(' ');

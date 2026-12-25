@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
-import { usesLines, usesOf } from '../catalog.ts';
+import { NOTHING_OUTSIDE, usesLines, usesOf } from '../catalog.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
@@ -883,7 +883,7 @@ function abilities({ access, dataTypes, tools }: Manifest) {
 }
 
 /** The names for `access` in app.json, which the lines for the person don't show. */
-const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : 'They agreed to no block and no web address, so app.json has no "access".');
+const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `They agreed to ${NOTHING_OUTSIDE}, so app.json has no "access".`);
 
 /** What the coding agent reads first. */
 export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left'>, change: boolean): string {

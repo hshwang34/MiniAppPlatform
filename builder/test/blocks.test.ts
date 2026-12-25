@@ -1,4 +1,5 @@
 // The fake platform answers blocks, web addresses and notifications as the examples say that the Kotlin one shares with it.
+import './everything.ts';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';

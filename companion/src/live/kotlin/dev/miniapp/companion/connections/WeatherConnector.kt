@@ -14,7 +14,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 
-/** The `weather` block, asked of Open-Meteo. It sends a position that is already rounded, and a number of days. */
+/**
+ * The `weather` block, asked of Open-Meteo. It sends a position that is already rounded, and a number of days. The
+ * place search is another service of theirs, and [PlaceSearch] knows it.
+ */
 internal object WeatherConnector : Connector {
     override val block = "weather"
 
@@ -41,6 +44,7 @@ internal object WeatherConnector : Connector {
     private val withOffset = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")
 
     override fun address(operation: String, values: JsonObject): HttpUrl {
+        if (operation == PlaceSearch.OPERATION) return PlaceSearch.address(values)
         val days = whole(values[DAYS]) ?: throw Refused("The days are not a whole number.")
         val address = HttpUrl.Builder().scheme("https").host(HOST).addPathSegments("v1/forecast")
             .addQueryParameter("latitude", position(values, "latitude"))
@@ -59,6 +63,7 @@ internal object WeatherConnector : Connector {
     }
 
     override fun result(operation: String, values: JsonObject, answer: JsonObject): JsonObject {
+        if (operation == PlaceSearch.OPERATION) return PlaceSearch.result(answer)
         val asked = whole(values[DAYS]) ?: throw Refused("The days are not a whole number.")
         val (names, sent) = when (operation) {
             FORECAST -> coming to asked

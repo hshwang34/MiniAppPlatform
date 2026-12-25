@@ -99,10 +99,11 @@ internal class MadeUpInternet : AutoCloseable {
         const val SERVICE = "45.0.0.10"
         const val OTHER = "45.0.0.20"
         const val PLAIN = "45.0.0.30"
+        const val SEARCH = "45.0.0.40"
         const val PRIVATE = "10.1.2.3"
 
         val SECURE_NAMES = listOf(
-            "api.open-meteo.com", "api.service.test", "other.test", "inside.service.test", "rebound.service.test",
+            "api.open-meteo.com", "geocoding-api.open-meteo.com", "api.service.test", "other.test", "inside.service.test", "rebound.service.test",
             "data.example.org", "127.0.0.1",
         )
     }
