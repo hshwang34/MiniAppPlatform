@@ -57,6 +57,12 @@ enum class Arrival {
     MADE_HERE,
     PLAYGROUND,
     FILE,
+
+    /**
+     * Made in Studio on this phone from someone else's app. Its addresses may still be the ones the other person
+     * chose, and nothing says whether the person looked at them, so it counts as someone else's.
+     */
+    REMIX,
 }
 
 /** The answer to the question about private data and an own address. */

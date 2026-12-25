@@ -11,6 +11,7 @@ import dev.miniapp.core.Question
 import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.testing.FakePageLoad
+import dev.miniapp.platform.install.arrivalFromStudio
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runCurrent
@@ -134,6 +135,23 @@ class QuestionsTest {
 
     private suspend fun state(phone: TestPhone, app: InstalledApp, block: String) =
         phone.store.read { it.grant(app.appId, block) }?.state
+
+    @Test
+    fun `a remix from Studio is asked about in the words for someone else's app, also in its later versions`() = runTest {
+        suspend fun TestPhone.lastLine(appId: String) =
+            words(gateway.switchQuestion(appId, Grant.WEB)!!, Catalog.standard).lines.last()
+
+        val phone = TestPhone(backgroundScope)
+        val remix = phone.gateway.install(phone.pack(RECORDS, WEB), arrivalFromStudio(remix = true))
+        assertEquals("Someone else chose this address.", phone.lastLine(remix.appId))
+        // The next version comes from Studio without the mark.
+        val next = phone.gateway.install(phone.pack(RECORDS, WEB, version = 2), arrivalFromStudio(remix = false))
+        assertEquals("Someone else chose this address.", phone.lastLine(next.appId))
+
+        // What the person described themselves has no such line.
+        val own = phone.gateway.install(phone.pack(RECORDS, WEB, id = "dev.miniapp.own"), arrivalFromStudio(remix = false))
+        assertTrue(phone.lastLine(own.appId) != "Someone else chose this address.")
+    }
 
     @Test
     fun `turning a switch on shows the question that the app would bring up, and only a yes turns it on`() = runTest {

@@ -24,6 +24,15 @@ test('every example of the Studio contract fits its schema', () => {
   assert.deepEqual([...new Set([...examples.events, ...examples.design].map((e) => e.type))].sort(), types.sort(), 'there is an example of every event');
 });
 
+test('a finished remix can say that it is one, and only by saying true', () => {
+  const ready = [...examples.events, ...examples.design].find((e) => e.type === 'ready');
+  assert.ok(ready);
+  assert.equal(problem({ is: 'event', body: { ...ready, remix: true } }), '');
+  for (const remix of [false, 'yes', 1, null]) {
+    assert.notEqual(problem({ is: 'event', body: { ...ready, remix } }), '', JSON.stringify(remix));
+  }
+});
+
 test('the preview says what the app would use, and the contract knows the field', () => {
   const previews = [...examples.events, ...examples.design].filter((e) => e.type === 'preview') as unknown as { uses?: string[] }[];
   const withUses = previews.find((e) => e.uses);

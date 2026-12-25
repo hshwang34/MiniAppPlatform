@@ -221,6 +221,30 @@ class AccessTest {
     // The person's own switch
 
     @Test
+    fun `a remix is asked about as someone else's app, and stays one through versions that don't say so`() = runTest {
+        suspend fun Phone.someoneElses(app: InstalledApp) =
+            (gateway.switchQuestion(app.appId, Grant.WEB) as Question.UseAddress).chosenBySomeoneElse
+
+        // A remix from Studio.
+        val phone = Phone(backgroundScope)
+        val remix = phone.install(WEB, arrival = Arrival.REMIX)
+        assertTrue(phone.someoneElses(remix))
+        assertEquals(Arrival.REMIX, phone.facts(remix).arrival)
+        // Its next version comes from Studio without the mark. It is still someone else's.
+        val next = phone.install(WEB, versionCode = 2, arrival = Arrival.MADE_HERE)
+        assertEquals(remix.appId, next.appId)
+        assertTrue(phone.someoneElses(next))
+        assertEquals(Arrival.REMIX, phone.facts(next).arrival)
+
+        // The other way round: the person's own app, and then a version that was made from someone else's.
+        val other = Phone(backgroundScope)
+        val own = other.install(WEB, arrival = Arrival.MADE_HERE)
+        assertFalse(other.someoneElses(own))
+        val remixed = other.install(WEB, versionCode = 2, arrival = Arrival.REMIX)
+        assertTrue(other.someoneElses(remixed))
+    }
+
+    @Test
     fun `the switch on the access screen has the question that the page would get`() = runTest {
         for (arrival in listOf(Arrival.MADE_HERE, Arrival.FILE)) {
             val phone = Phone(backgroundScope)

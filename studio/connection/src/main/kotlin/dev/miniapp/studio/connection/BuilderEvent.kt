@@ -257,6 +257,8 @@ sealed interface BuilderEvent {
         val version: Int,
         @SerialName("package") val file: PackageFile,
         val resetsAccess: Boolean,
+        /** True when the project started from someone else's app. The platform is told, so it asks in stronger words. */
+        val remix: Boolean = false,
         override val yourTurn: Boolean = false,
     ) : BuilderEvent
 

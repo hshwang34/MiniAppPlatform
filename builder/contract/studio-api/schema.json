@@ -964,6 +964,10 @@
         "resetsAccess": {
           "type": "boolean"
         },
+        "remix": {
+          "const": true,
+          "description": "Set when the project started from someone else's app, on every version of it. The phone passes it on at install, and the platform then asks about the app's own addresses as for an app that someone else made. Left out for an app the person described themselves."
+        },
         "yourTurn": {
           "const": true,
           "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."

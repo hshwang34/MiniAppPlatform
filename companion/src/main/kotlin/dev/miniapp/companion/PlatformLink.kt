@@ -74,7 +74,7 @@ class PlatformLink(private val context: Context) {
      * Hands the package over and waits while the platform checks it and asks the person. When this throws, it
      * isn't known what happened, so ask [installed].
      */
-    suspend fun install(packageId: String, version: Int, bytes: ByteArray): StudioAnswer = installing.withLock {
+    suspend fun install(packageId: String, version: Int, bytes: ByteArray, remix: Boolean = false): StudioAnswer = installing.withLock {
         ask { } // Nothing is written or sent for a platform that can't be trusted or won't understand.
         val file = withContext(Dispatchers.IO) {
             // One may be left from a time when this app was stopped.
@@ -92,6 +92,8 @@ class PlatformLink(private val context: Context) {
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .putExtra(StudioDoor.EXTRA_PACKAGE_ID, packageId)
                 .putExtra(StudioDoor.EXTRA_VERSION, version)
+                // Only ever added. Without it the platform takes the app for the person's own.
+                .apply { if (remix) putExtra(StudioDoor.EXTRA_REMIX, true) }
             onScreen { it.startForAnswer(intent) }
             answer.await()
         } finally {
