@@ -1,5 +1,9 @@
 package dev.miniapp.platform.ui
 
+import dev.miniapp.platform.connections.locationLeftover
+import dev.miniapp.platform.connections.LocationPermission
+import dev.miniapp.core.Manifest
+import dev.miniapp.core.InstalledApp
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -53,8 +57,14 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 
-/** @property hasIcon whether the person put it on the phone's home screen. Android lets nobody else take it away. */
-data class RemoveQuestion(val appId: String, val name: String, val savedItems: Int, val hasIcon: Boolean) {
+/**
+ * @property hasIcon whether the person put it on the phone's home screen. Android lets nobody else take it away.
+ * @property leftover what stays on the phone and the person may want to take back, such as Android's permission for
+ * location when no other app uses it.
+ */
+data class RemoveQuestion(
+    val appId: String, val name: String, val savedItems: Int, val hasIcon: Boolean, val leftover: String? = null,
+) {
     val lines: List<String> get() = listOfNotNull(
         when (savedItems) {
             0 -> "Everything saved in it is deleted. It has no items now, and its history goes too."
@@ -63,6 +73,7 @@ data class RemoveQuestion(val appId: String, val name: String, val savedItems: I
         } + " This can't be undone.",
         "If you add it again later, it starts empty.",
         "Its icon on your home screen stops working. You can take it away there.".takeIf { hasIcon },
+        leftover,
     )
 }
 
@@ -72,6 +83,7 @@ class RemoveViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gateway: Gateway,
     private val remover: Remover,
+    private val location: LocationPermission,
 ) : PlatformViewModel() {
     val asked = MutableStateFlow<RemoveQuestion?>(null)
 
@@ -92,8 +104,18 @@ class RemoveViewModel @Inject constructor(
     fun ask(appId: String) = attempt { asked.value = question(appId) }
 
     /** Null when the app is gone. */
-    private suspend fun question(appId: String) = gateway.board().find { it.app.appId == appId }?.let {
-        RemoveQuestion(appId, visibleText(it.app.name), it.savedItems, Shortcuts.isPinned(context, appId))
+    private suspend fun question(appId: String): RemoveQuestion? {
+        val board = gateway.board()
+        val one = board.find { it.app.appId == appId } ?: return null
+        fun manifest(app: InstalledApp) = try {
+            Manifest.parse(app.manifestText, gateway.catalog)
+        } catch (_: Exception) {
+            null
+        }
+        val leftover = locationLeftover(
+            manifest(one.app), board.filter { it.app.appId != appId }.map { manifest(it.app) }, gateway.catalog, location.granted,
+        )
+        return RemoveQuestion(appId, visibleText(one.app.name), one.savedItems, Shortcuts.isPinned(context, appId), leftover)
     }
 
     fun leave() {

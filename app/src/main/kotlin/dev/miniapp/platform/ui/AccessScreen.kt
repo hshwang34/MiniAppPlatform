@@ -1,5 +1,7 @@
 package dev.miniapp.platform.ui
 
+import dev.miniapp.platform.connections.locationSettingLine
+import dev.miniapp.platform.connections.LocationPermission
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -96,6 +98,7 @@ class AccessViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gateway: Gateway,
     asker: PlatformAsker,
+    val location: LocationPermission,
 ) : PlatformViewModel() {
     /** The gateway's own, so that the screen names exactly what the gateway allows. */
     val catalog get() = gateway.catalog
@@ -200,9 +203,11 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
                 missing = ChangeNotices.missingPermission(context)
             }
+            var whereGranted by remember { mutableStateOf(model.location.granted) }
             // The person may come back from the settings.
             LifecycleResumeEffect(Unit) {
                 missing = ChangeNotices.missingPermission(context)
+                whereGranted = model.location.granted
                 onPauseOrDispose {}
             }
             Panel {
@@ -238,6 +243,12 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     for (block in outside.blocks) {
                         HorizontalDivider()
                         BlockChoices(manifest, block, model.catalog) { on, operations -> model.setBlock(appId, block.name, on, operations) }
+                    }
+                    // Android's own permission is for all of MiniApps. After a real no it asks nobody again, so this
+                    // is the way back.
+                    locationSettingLine(manifest, model.catalog, whereGranted)?.let { line ->
+                        Support(line)
+                        SmallButton("Open the settings", { appSettings(context) })
                     }
                     if (manifest.services(model.catalog).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
                         Support(CompanionBroker.NEEDS_COMPANION)
@@ -348,6 +359,11 @@ private fun openLink(context: Context, link: String) = try {
 } catch (_: ActivityNotFoundException) {
     // No browser on this phone. The words above still say where the data comes from.
 }
+
+/** Where Android's permissions for MiniApps are, location among them. */
+private fun appSettings(context: Context) = context.startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+)
 
 /** Android stops showing its question after two refusals, so this always leads to the settings. */
 private fun notificationSettings(context: Context) = context.startActivity(

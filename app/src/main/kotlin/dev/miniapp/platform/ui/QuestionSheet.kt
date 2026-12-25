@@ -90,9 +90,7 @@ internal fun Asking(model: AskingViewModel = hiltViewModel()) {
     }
     LaunchedEffect(wanted) { if (wanted != null) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
     val where by model.location.asking.collectAsStateWithLifecycle()
-    val askWhere = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        model.location.asking.value?.complete(granted)
-    }
+    val askWhere = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), model.location::answered)
     // Approximate only. The precise permission is not declared, so Android can't offer it either.
     LaunchedEffect(where) { if (where != null) askWhere.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 }

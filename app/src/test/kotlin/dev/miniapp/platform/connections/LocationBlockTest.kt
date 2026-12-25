@@ -12,7 +12,9 @@ import dev.miniapp.core.testing.FakePageLoad
 import java.time.Instant
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -41,13 +43,11 @@ class LocationBlockTest {
         val fresh = mutableMapOf<String, Fix>()
         val last = mutableMapOf<String, Fix>()
         val asked = mutableListOf<String>()
-        val waits = mutableListOf<Long>()
 
         override fun sources() = has
         override fun isOn(source: String) = source in has && source !in off
         override suspend fun fresh(source: String, waitMillis: Long): Fix? {
             asked += source
-            waits += waitMillis
             return fresh[source]
         }
         override fun last(source: String): Fix? {
@@ -56,34 +56,38 @@ class LocationBlockTest {
         }
     }
 
-    private class Kept : LocationPermission.AskedBefore {
-        var asked = false
-        override fun get() = asked
-        override fun set() {
-            asked = true
-        }
-    }
-
+    private val now = Instant.parse("2026-07-16T12:00:00Z").toEpochMilli()
     private val phone = Phone()
-    private val kept = Kept()
     private var granted = true
-    private val permission = LocationPermission({ granted }, kept)
-    private var now = Instant.parse("2026-07-16T12:00:00Z").toEpochMilli()
+    private val permission = LocationPermission({ granted })
     private val block = LocationBlock(phone, permission, { now })
-    private val exact = Fix(52.520008, 13.404954, 12f, now - 4_000)
+
+    /** An exact spot, to twelve metres, found four seconds ago. */
+    private val exact = Fix(52.520008, 13.404954, 12f, 4_000)
 
     private fun request(kept: String? = null, operation: String = "current") =
         PhoneRequest(operation, JsonObject(emptyMap()), choice = null, firstDay = null, kept = kept)
 
-    /** A screen that shows Android's question whenever it is wanted. Granting is what Android then says. */
-    private fun TestScope.screen(answer: Boolean): () -> Int {
+    /** As the gateway calls the block: first what the phone asks the person, then the answer. */
+    private suspend fun call(kept: String? = null): Reply {
+        block.prepare(request(kept))
+        return block.answer(request(kept))
+    }
+
+    /**
+     * A screen that shows Android's question whenever it is wanted. [answer] is what the person says each time, and
+     * null leaves the question open.
+     */
+    private fun TestScope.screen(answer: () -> Boolean?): () -> Int {
         var shown = 0
         backgroundScope.launch {
             permission.asking.collect { wanted: CompletableDeferred<Boolean>? ->
                 if (wanted != null) {
                     shown++
-                    granted = answer
-                    wanted.complete(answer)
+                    answer()?.let {
+                        granted = it
+                        permission.answered(it)
+                    }
                 }
             }
         }
@@ -94,7 +98,7 @@ class LocationBlockTest {
     @Test
     fun `a position is rounded to two decimals, whatever Android gave, and says when it was found`() = runTest {
         phone.fresh["fused"] = exact
-        val reply = block.answer(request()) as Reply.Ok
+        val reply = call() as Reply.Ok
         assertEquals(
             Json.parseToJsonElement("""{"latitude":52.52,"longitude":13.4,"accuracyMeters":1000,"at":"2026-07-16T11:59:56Z"}"""),
             reply.data,
@@ -107,8 +111,8 @@ class LocationBlockTest {
     @Test
     fun `every position fits the catalog, also at the ends of the world and with values Android should not give`() {
         val odd = listOf(
-            Fix(90.0, 180.0, 0f, now), Fix(-90.0, -180.0, Float.NaN, now), Fix(89.999, 179.999, 5_000_000f, now),
-            Fix(-0.004, 0.004, 2000.2f, now + 60_000), Fix(91.0, -181.0, Float.POSITIVE_INFINITY, -5),
+            Fix(90.0, 180.0, 0f, 0), Fix(-90.0, -180.0, Float.NaN, 0), Fix(89.999, 179.999, 5_000_000f, 0),
+            Fix(-0.004, 0.004, 2000.2f, -60_000), Fix(91.0, -181.0, Float.POSITIVE_INFINITY, Long.MAX_VALUE),
         )
         val operation = everything.operation("location", "current")!!
         for (fix in odd) {
@@ -126,95 +130,161 @@ class LocationBlockTest {
 
     @Test
     fun `no position yet is an answer, and an old one that Android remembers is given only while it is young`() = runTest {
-        assertEquals(Reply.Ok(LocationBlock.NONE), block.answer(request()))
+        assertEquals(Reply.Ok(LocationBlock.NONE), call())
         assertNull(everything.operation("location", "current")!!.problemWithAnswer(LocationBlock.NONE))
-        phone.last["fused"] = exact.copy(atMillis = now - 20 * 60_000)
-        val old = block.answer(request()) as Reply.Ok
+        // Its age is the phone's own count of time, so setting the clock makes nothing younger or older.
+        phone.last["fused"] = exact.copy(ageMillis = 20 * 60_000)
+        val old = call() as Reply.Ok
         assertEquals(JsonPrimitive("2026-07-16T11:40:00Z"), old.data.jsonObject["at"])
-        phone.last["fused"] = exact.copy(atMillis = now - LocationBlock.MAX_AGE_MILLIS - 1)
-        assertEquals(Reply.Ok(LocationBlock.NONE), block.answer(request()))
+        phone.last["fused"] = exact.copy(ageMillis = LocationBlock.MAX_AGE_MILLIS + 1)
+        assertEquals(Reply.Ok(LocationBlock.NONE), call())
     }
 
     @Test
-    fun `an app keeps the source of its first position and is never given another`() = runTest {
+    fun `an app keeps the source of its first position and is never given another while the phone has it`() = runTest {
         phone.off = setOf("fused")
         phone.fresh["network"] = exact
         phone.fresh["gps"] = exact.copy(latitude = 52.53)
-        val first = block.answer(request()) as Reply.Ok
+        val first = call() as Reply.Ok
         assertEquals("network", first.keep)
-        // Later the combined source is on again, and the app's own is off. It gets no position, not another source's.
+        // Later the combined source is on again, and the app's own is off. That is the phone's setting, which the
+        // person can change. The app gets neither another source's position nor "no position yet".
         phone.off = setOf("network")
         phone.fresh["fused"] = exact
         phone.asked.clear()
-        assertEquals(Reply.Ok(LocationBlock.NONE), block.answer(request(kept = "network")))
+        assertEquals(Reply.SettingOff, call(kept = "network"))
         assertEquals(emptyList<String>(), phone.asked)
-        // Something that is no source at all, should it ever be kept: the same.
-        assertEquals(Reply.Ok(LocationBlock.NONE), block.answer(request(kept = "passive")))
         phone.off = emptySet()
-        assertEquals("network", (block.answer(request(kept = "network")) as Reply.Ok).keep)
+        assertEquals("network", (call(kept = "network") as Reply.Ok).keep)
         assertEquals(listOf("network"), phone.asked)
     }
 
     @Test
+    fun `when the phone no longer has the kept source, one other takes its place, always the same`() = runTest {
+        phone.has = setOf("network", "gps")
+        phone.fresh["network"] = exact
+        phone.fresh["gps"] = exact.copy(latitude = 52.53)
+        // Kept from before an update of the phone, or something that never was a source.
+        for (gone in listOf("fused", "passive")) {
+            phone.asked.clear()
+            assertTrue(call(kept = gone) is Reply.Ok)
+            assertEquals(listOf("network"), phone.asked)
+        }
+        // Also when that one is off: then it is the phone's setting, and still not the third source.
+        phone.off = setOf("network")
+        phone.asked.clear()
+        assertEquals(Reply.SettingOff, call(kept = "fused"))
+        assertEquals(emptyList<String>(), phone.asked)
+    }
+
+    @Test
     fun `without a position no source is kept, so the next call may try the first that is on`() = runTest {
-        val none = block.answer(request()) as Reply.Ok
+        val none = call() as Reply.Ok
         assertNull(none.keep)
         assertEquals(listOf("fused", "last fused"), phone.asked)
     }
 
     @Test
-    fun `Android is asked only when a call comes, once, and a no is the phone's setting`() = runTest {
+    fun `Android is asked only when a call comes, and a no is the phone's setting`() = runTest {
         granted = false
         phone.fresh["fused"] = exact
-        val shown = screen(answer = false)
+        val shown = screen { false }
         assertEquals(0, shown())
-        assertEquals(Reply.SettingOff, block.answer(request()))
+        assertEquals(Reply.SettingOff, call())
         assertEquals(1, shown())
-        // Not asked again, and nothing was read.
-        assertEquals(Reply.SettingOff, block.answer(request()))
-        assertEquals(1, shown())
+        assertNull(permission.asking.value)
         assertEquals(emptyList<String>(), phone.asked)
     }
 
     @Test
-    fun `a yes to Android's question gives the position in the same call`() = runTest {
+    fun `one no, a question swiped away or a permission that ran out never turns location off for good`() = runTest {
         granted = false
         phone.fresh["fused"] = exact
-        val shown = screen(answer = true)
-        assertTrue(block.answer(request()) is Reply.Ok)
+        val answers = ArrayDeque(listOf(false, false, true))
+        val shown = screen { answers.removeFirst() }
+        // Android is asked again each time the permission is missing. It decides itself when to stop showing its question.
+        assertEquals(Reply.SettingOff, call())
+        assertEquals(Reply.SettingOff, call())
+        assertTrue(call() is Reply.Ok)
+        assertEquals(3, shown())
+        // "Only this time" has run out, or Android took an unused permission back.
+        granted = false
+        answers += true
+        assertTrue(call() is Reply.Ok)
+        assertEquals(4, shown())
+        // While it is given, nobody is asked.
+        assertTrue(call() is Reply.Ok)
+        assertEquals(4, shown())
+    }
+
+    @Test
+    fun `a question that nobody answers is taken away after its time, and the next call asks again`() = runTest {
+        granted = false
+        phone.fresh["fused"] = exact
+        var answer: Boolean? = null
+        val shown = screen { answer }
+        assertEquals(Reply.SettingOff, call())
+        assertEquals(LocationPermission.WAIT_MILLIS, testScheduler.currentTime)
+        assertNull(permission.asking.value)
+        answer = true
+        assertTrue(call() is Reply.Ok)
+        assertEquals(2, shown())
+    }
+
+    @Test
+    fun `calls that come while the person decides wait for the same answer, and a late yes counts`() = runTest {
+        granted = false
+        phone.fresh["fused"] = exact
+        val shown = screen { null }
+        val first = async { call() }
+        val second = async { call() }
+        runCurrent()
         assertEquals(1, shown())
-        assertTrue(block.answer(request()) is Reply.Ok)
+        assertFalse(first.isCompleted || second.isCompleted)
+        // The person takes half a minute, far longer than a call may take.
+        advanceTimeBy(30_000)
+        runCurrent()
+        assertFalse(first.isCompleted || second.isCompleted)
+        granted = true
+        permission.answered(true)
+        assertTrue(first.await() is Reply.Ok)
+        assertTrue(second.await() is Reply.Ok)
         assertEquals(1, shown())
     }
 
     @Test
-    fun `the time Android's question took is not waited for again`() = runTest {
+    fun `a caller that is cancelled leaves the question for the others`() = runTest {
         granted = false
         phone.fresh["fused"] = exact
-        backgroundScope.launch {
-            permission.asking.collect { wanted ->
-                if (wanted != null) {
-                    // The person thinks for six seconds, then says yes.
-                    now += 6_000
-                    granted = true
-                    wanted.complete(true)
-                }
-            }
-        }
+        val shown = screen { null }
+        val first = async { call() }
+        val second = async { call() }
         runCurrent()
-        assertTrue(block.answer(request()) is Reply.Ok)
-        assertEquals(listOf(LocationBlock.WAIT_MILLIS - 6_000), phone.waits)
-        // A call in which Android is not asked has the whole time.
-        assertTrue(block.answer(request()) is Reply.Ok)
-        assertEquals(LocationBlock.WAIT_MILLIS, phone.waits.last())
+        first.cancel()
+        runCurrent()
+        granted = true
+        permission.answered(true)
+        assertTrue(second.await() is Reply.Ok)
+        assertEquals(1, shown())
+        assertNull(permission.asking.value)
+    }
+
+    @Test
+    fun `the answer itself never asks, so nothing is read on a yes that Android did not give`() = runTest {
+        granted = false
+        phone.fresh["fused"] = exact
+        val shown = screen { true }
+        assertEquals(Reply.SettingOff, block.answer(request()))
+        assertEquals(0, shown())
+        assertEquals(emptyList<String>(), phone.asked)
     }
 
     @Test
     fun `with no screen to ask on, nothing is asked and nothing is read`() = runTest {
         granted = false
         phone.fresh["fused"] = exact
-        assertEquals(Reply.SettingOff, block.answer(request()))
-        assertFalse(kept.asked)
+        assertEquals(Reply.SettingOff, call())
+        assertNull(permission.asking.value)
         assertEquals(emptyList<String>(), phone.asked)
     }
 
@@ -222,14 +292,14 @@ class LocationBlockTest {
     fun `Android's switch off, every source off, or no source at all`() = runTest {
         phone.fresh["fused"] = exact
         phone.switchedOn = false
-        assertEquals(Reply.SettingOff, block.answer(request()))
+        assertEquals(Reply.SettingOff, call())
         phone.switchedOn = true
         phone.off = phone.has
-        assertEquals(Reply.SettingOff, block.answer(request()))
+        assertEquals(Reply.SettingOff, call())
         phone.has = emptySet()
-        assertEquals(Reply.Unsupported, block.answer(request()))
+        assertEquals(Reply.Unsupported, call())
         phone.has = setOf("passive")
-        assertEquals(Reply.Unsupported, block.answer(request()))
+        assertEquals(Reply.Unsupported, call())
         assertEquals(emptyList<String>(), phone.asked)
     }
 
@@ -250,7 +320,7 @@ class LocationBlockTest {
         val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
         phone.fresh["fused"] = exact
         granted = false
-        val shown = screen(answer = true)
+        val shown = screen { true }
         val app = test.install(where, WEATHER, name = "Run planner")
         val load = FakePageLoad()
         assertTrue("ticket" in test.send(app, "blocks/call", call, load).getValue("result").jsonObject)
@@ -299,7 +369,7 @@ class LocationBlockTest {
         val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
         phone.fresh["fused"] = exact
         granted = false
-        val shown = screen(answer = true)
+        val shown = screen { true }
         val app = test.install(where)
         val load = FakePageLoad()
         test.send(app, "blocks/call", call, load)
@@ -309,9 +379,89 @@ class LocationBlockTest {
         runCurrent()
         assertTrue(load.posted.single(), "ACCESS_OFF" in load.posted.single())
         assertEquals(0, shown())
-        assertFalse(kept.asked)
         assertEquals(emptyList<String>(), phone.asked)
         test.store.read { tx -> assertEquals(emptySet<String>(), tx.facts(app.appId).privateKinds) }
+    }
+
+    @Test
+    fun `Android's question may take longer than a call, and the position still comes`() = runTest {
+        val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
+        phone.fresh["fused"] = exact
+        granted = false
+        val shown = screen { null }
+        val app = test.install(where)
+        val load = FakePageLoad()
+        test.send(app, "blocks/call", call, load)
+        runCurrent()
+        test.asker.answer(Answer(allowed = true))
+        advanceTimeBy(40_000)
+        runCurrent()
+        assertEquals(1, shown())
+        assertEquals(emptyList<String>(), load.posted)
+        granted = true
+        permission.answered(true)
+        runCurrent()
+        assertTrue(load.posted.single(), "\"latitude\":52.52" in load.posted.single())
+    }
+
+    @Test
+    fun `an update that adds Weather to an app that reads the position says so, on the sheet and in the question`() = runTest {
+        val test = TestPhone(backgroundScope, more = mapOf(LOCATION to block))
+        phone.fresh["fused"] = exact
+        val app = test.install(where, name = "Run planner")
+        test.send(app, "blocks/call", call, FakePageLoad())
+        runCurrent()
+        // Asked when the app had no service: "no way to send it anywhere".
+        assertEquals("This app has no way to send it anywhere.", words(test.asker.asked.single(), everything).lines.last())
+        test.asker.answer(Answer(allowed = true))
+        runCurrent()
+
+        val before = Manifest.parse(manifestText(where, name = "Run planner"), everything)
+        val now = Manifest.parse(manifestText(where, WEATHER, name = "Run planner", version = 2), everything)
+        val kept = test.store.read { tx -> Kept.of(before, tx.grants(app.appId), everything, tx.facts(app.appId).privateKinds) }
+        assertEquals(
+            listOf(
+                "Your location, which you allowed. The developer says: Finds the forecast for where you are.",
+                "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your location. " +
+                    "It can be sent there. The developer says: Shows the weather.",
+            ),
+            usesLines(now, everything, kept),
+        )
+
+        val updated = test.gateway.install(test.pack(where, WEATHER, name = "Run planner", version = 2), dev.miniapp.core.Arrival.MADE_HERE)
+        test.send(updated, "blocks/call", FORECAST, FakePageLoad())
+        runCurrent()
+        val asked = words(test.asker.asked.last(), everything)
+        assertEquals("Let Run planner use Weather?", asked.title)
+        assertEquals("This app also reads your location. It can be sent there.", asked.lines.last())
+        // And the switch on the access screen asks with the same words.
+        test.asker.answer(Answer.NOT_NOW)
+        runCurrent()
+        val switch = test.gateway.switchQuestion(updated.appId, "weather")
+        assertEquals(asked, words(switch!!, everything))
+    }
+
+    @Test
+    fun `the access screen leads to the phone's settings when Android gives no position, and removal says what stays`() {
+        val uses = Manifest.parse(manifestText(where), everything)
+        val other = Manifest.parse(manifestText(WEATHER), everything)
+        assertEquals(
+            "Location is off for MiniApps in the phone's settings, so no app gets a position.",
+            locationSettingLine(uses, everything, grantedByAndroid = false),
+        )
+        assertNull(locationSettingLine(uses, everything, grantedByAndroid = true))
+        assertNull(locationSettingLine(other, everything, grantedByAndroid = false))
+        val standard = dev.miniapp.catalog.Catalog.standard
+        // Nothing about location while it is held back.
+        assertNull(locationSettingLine(other, standard, grantedByAndroid = false))
+
+        val left = "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."
+        assertEquals(left, locationLeftover(uses, listOf(other, null), everything, grantedByAndroid = true))
+        assertNull(locationLeftover(uses, listOf(other, uses), everything, grantedByAndroid = true))
+        assertNull(locationLeftover(other, listOf(other), everything, grantedByAndroid = true))
+        assertNull(locationLeftover(uses, emptyList(), everything, grantedByAndroid = false))
+        assertNull(locationLeftover(null, emptyList(), everything, grantedByAndroid = true))
+        assertNull(locationLeftover(other, emptyList(), standard, grantedByAndroid = true))
     }
 
     @Test

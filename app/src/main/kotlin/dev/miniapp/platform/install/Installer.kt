@@ -59,7 +59,7 @@ class Installer(
                 block(tx)
                 val after = current?.let { tx.access(it.appId) } ?: AssistantAccess()
                 // Read after the update's own rules ran, so it is what will really be left.
-                val kept = current?.let { Kept.of(it.manifestOrNull(), tx.grants(it.appId), catalog) }
+                val kept = current?.let { Kept.of(it.manifestOrNull(), tx.grants(it.appId), catalog, tx.facts(it.appId).privateKinds) }
                 plan = InstallPlan(pkg, current, before != after, kept)
                 throw Undo()
             }

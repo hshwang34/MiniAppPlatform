@@ -70,17 +70,31 @@ internal const val MAX_REASON = 160
  * @property before null when the old description can't be read any more. Then everything is asked again.
  * @property grants what is left after the update's own rules, and still counts for this catalog.
  */
-data class Kept(val before: Manifest?, val grants: List<Grant>) {
+data class Kept(val before: Manifest?, val grants: List<Grant>, val privateKinds: Set<String> = emptySet()) {
     fun grant(block: String): Grant? = grants.find { it.block == block }
 
+    /** The private kinds the app has held, by its mark, or may read, by what the person allowed. In the catalog's order. */
+    internal fun reads(catalog: Catalog): List<String> {
+        val allowed = grants.filter { it.state == GrantState.ALLOWED }.flatMap { grant ->
+            catalog.block(grant.block)?.takeIf { it.isPrivate }?.let { block -> grant.operations.map { "${block.name}.$it" } }.orEmpty()
+        }
+        val all = privateKinds + allowed
+        val order = catalog.blocks.flatMap { block -> block.operations.map { "${block.name}.${it.name}" } }
+        return order.filter { it in all } + (all - order.toSet()).sorted()
+    }
+
     internal companion object {
-        /** @param grants as they are saved. One that was given for less than the catalog asks now counts as not asked. */
-        fun of(before: Manifest?, grants: List<Grant>, catalog: Catalog) = Kept(
+        /**
+         * @param grants as they are saved. One that was given for less than the catalog asks now counts as not asked.
+         * @param privateKinds the app's mark: what private data it has held, and may have saved copies of.
+         */
+        fun of(before: Manifest?, grants: List<Grant>, catalog: Catalog, privateKinds: Set<String> = emptySet()) = Kept(
             before,
             grants.filter { grant ->
                 val needed = if (grant.block == Grant.WEB) Grant.WEB_CONSENT else catalog.block(grant.block)?.consent
                 needed != null && grant.consent >= needed
             },
+            privateKinds,
         )
     }
 }
@@ -109,13 +123,26 @@ internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null)
             Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { block ->
                 val what = if (block.kind == BlockKind.SERVICE) block.named()
                 else manifest.reads(block).replaceFirstChar { it.uppercase() }
-                what + blockStands(block, request, kept) + says
+                what + blockStands(block, request, kept) + alsoReads(block, kept, catalog) + says
             }
             // Nothing is said about what this version holds back.
             Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(manifest, kept) + says
             else -> null
         }
     }
+
+/**
+ * For a listed service that an update adds to an app with private data: the service can be sent what the app read
+ * before, and the question about that data was answered when the app had no service.
+ */
+private fun alsoReads(block: Block, kept: Kept?, catalog: Catalog): String {
+    if (block.kind != BlockKind.SERVICE || kept?.before == null || kept.before.block(block.name) != null) return ""
+    val reads = kept.reads(catalog)
+    return if (reads.isEmpty()) "" else " " + readsLine(reads, catalog)
+}
+
+/** The same line in the question about a service and on the update's sheet. */
+private fun readsLine(kinds: List<String>, catalog: Catalog) = "This app also reads ${groupWords(kinds, catalog)}. It can be sent there."
 
 private const val ASKS = ", if you allow it."
 private const val ALLOWED = ", which you allowed."
@@ -216,7 +243,7 @@ internal data class QuestionWords(
 internal fun words(question: Question, catalog: Catalog): QuestionWords {
     val app = visibleText(question.app.name)
     return when (question) {
-        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question) else phone(app, question)
+        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question, catalog) else phone(app, question)
         is Question.UseAddress -> QuestionWords(
             title = "Let $app connect to ${thisAddress(question.addresses)}?",
             addresses = question.addresses.map(::visibleText),
@@ -235,9 +262,11 @@ internal fun words(question: Question, catalog: Catalog): QuestionWords {
 
 private fun thisAddress(addresses: List<String>) = if (addresses.size == 1) "this address" else "these addresses"
 
-private fun service(app: String, question: Question.UseBlock) = QuestionWords(
+private fun service(app: String, question: Question.UseBlock, catalog: Catalog) = QuestionWords(
     title = "Let $app use ${question.block.title}?",
-    lines = question.block.says(question.operations.map { it.name }),
+    // An app that read private data before it had this service, or saved copies of it, can send it there from now on.
+    lines = question.block.says(question.operations.map { it.name }) +
+        listOfNotNull(question.alsoReads.takeIf { it.isNotEmpty() }?.let { readsLine(it, catalog) }),
     yes = "Allow",
     no = "Not now",
 )
@@ -337,3 +366,22 @@ internal fun LoggedRequest.result(): String? = when (outcome) {
 
 internal const val HEALTH = "health"
 internal const val NOTIFICATIONS = "notifications"
+
+/**
+ * For the access screen: what stands under an app's switches when it uses location and Android itself gives MiniApps
+ * no position. Null when there is nothing to say.
+ */
+internal fun locationSettingLine(manifest: Manifest, catalog: Catalog, grantedByAndroid: Boolean): String? =
+    if (grantedByAndroid || catalog.block(LOCATION) == null || manifest.block(LOCATION) == null) null
+    else "Location is off for MiniApps in the phone's settings, so no app gets a position."
+
+/**
+ * For the question before an app is removed: Android's permission stays, because it is for all of MiniApps. When the
+ * last app that used location goes, the person hears that they can take it back.
+ *
+ * @param others the descriptions of the apps that stay.
+ */
+internal fun locationLeftover(removed: Manifest?, others: List<Manifest?>, catalog: Catalog, grantedByAndroid: Boolean): String? =
+    if (!grantedByAndroid || catalog.block(LOCATION) == null || removed?.block(LOCATION) == null) null
+    else if (others.any { it?.block(LOCATION) != null }) null
+    else "No other app uses your location. You can take the permission back from MiniApps in the phone's settings."

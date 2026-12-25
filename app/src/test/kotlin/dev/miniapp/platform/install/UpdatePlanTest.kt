@@ -88,7 +88,9 @@ class UpdatePlanTest {
                 "Its own saved data. The developer says: Keeps your notes.",
                 "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
                     "New in this update: weight, so it asks you first. The developer says: Shows your steps.",
-                "Weather (Open-Meteo). New in this update, so it asks you first. The developer says: Shows the weather.",
+                // The person allowed health when the app had no service. Now what it reads can go to one.
+                "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your health data. " +
+                    "It can be sent there. The developer says: Shows the weather.",
                 "https://other.example.org/v2/. New in this update: the address changed, so it asks you again. " +
                     "The developer says: Loads the fixtures.",
                 "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps.",
