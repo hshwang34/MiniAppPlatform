@@ -72,11 +72,13 @@ class ManifestTest {
     @Test
     fun ofThePhonesPositionOnlyTheApproximateOneIsAskedFor() {
         val asked = installed.requestedPermissions.orEmpty().toSet()
-        assertTrue(android.Manifest.permission.ACCESS_COARSE_LOCATION in asked)
+        assertTrue("approximate location is asked for: $asked", android.Manifest.permission.ACCESS_COARSE_LOCATION in asked)
         // One grant from Android covers every mini-app, so the app itself can never hold more than any of them may get.
-        assertFalse(android.Manifest.permission.ACCESS_FINE_LOCATION in asked)
-        assertFalse(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
-        assertFalse(android.Manifest.permission.INTERNET in asked)
+        // Internet is not looked at here: the build for these tests has it on purpose, and the build check keeps it
+        // out of the others.
+        assertFalse("precise location is asked for: $asked", android.Manifest.permission.ACCESS_FINE_LOCATION in asked)
+        assertFalse("background location is asked for: $asked", android.Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
+        assertEquals("every permission about location: $asked", listOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), asked.filter { "LOCATION" in it })
     }
 
     @Test

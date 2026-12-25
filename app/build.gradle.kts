@@ -66,10 +66,7 @@ android {
     }
 }
 
-/**
- * Fails if the app, or a library it uses, asks for internet access. Mini-app isolation depends on it. Also fails if
- * one asks for more of the phone's position than the location block may ever give: precise, or while the app is closed.
- */
+/** Fails if the app, or a library it uses, asks for internet access. Mini-app isolation depends on it. */
 abstract class CheckNoInternet : DefaultTask() {
     @get:InputFile
     abstract val manifest: RegularFileProperty
@@ -79,8 +76,23 @@ abstract class CheckNoInternet : DefaultTask() {
         if ("android.permission.INTERNET" in manifest.get().asFile.readText()) {
             throw GradleException("The merged manifest asks for INTERNET, so mini-apps could reach the network.")
         }
+    }
+}
+
+/**
+ * Fails if the app, or a library it uses, asks for more of the phone's position than the location block may ever
+ * give: precise, or while the app is closed. One grant from Android covers every mini-app. For every build, also the
+ * one for tests.
+ */
+abstract class CheckLocationIsApproximate : DefaultTask() {
+    @get:InputFile
+    abstract val manifest: RegularFileProperty
+
+    @TaskAction
+    fun check() {
+        val merged = manifest.get().asFile.readText()
         for (more in listOf("ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
-            if ("android.permission.$more" in manifest.get().asFile.readText()) {
+            if ("android.permission.$more" in merged) {
                 throw GradleException("The merged manifest asks for $more. Location is approximate, and only while the app is open.")
             }
         }
@@ -152,9 +164,8 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         // A release build trusts no key yet, so it could not show any of them.
         if (variant.buildType != "release") variant.sources.assets?.addGeneratedSourceDirectory(copyGallery, CopyGallery::output)
-        if (variant.buildType == "isolation") return@onVariants
         val name = variant.name.replaceFirstChar(Char::uppercase)
-        val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
+        val approximate = tasks.register<CheckLocationIsApproximate>("check${name}LocationIsApproximate") {
             manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
         }
         // Every way to an installable file goes through one of these.
@@ -162,6 +173,11 @@ androidComponents {
             "package$name", "assemble$name", "install$name", "package${name}Bundle", "bundle$name",
             "package${name}UniversalApk",
         )
+        tasks.matching { it.name in producers }.configureEach { dependsOn(approximate) }
+        if (variant.buildType == "isolation") return@onVariants
+        val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
+            manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+        }
         tasks.matching { it.name in producers }.configureEach { dependsOn(check) }
     }
 }

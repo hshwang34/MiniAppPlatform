@@ -69,6 +69,9 @@ import org.junit.runners.MethodSorters
  * The location block with the real gateway, database, page and Android's own location service. The position is one
  * that the test gives Android, as a developer's phone allows.
  *
+ * Android gives a position only to an app that is on the screen, so the tests that read one keep the main screen open,
+ * as it is when a person uses a mini-app.
+ *
  * The tests run by name. Those without Android's permission come first: taking a permission away again would end the
  * test's own process, so it is only ever given, and a test that needs it missing is skipped when it is there.
  */
@@ -273,8 +276,12 @@ class LocationTest {
 
     // With it
 
+    /** With the app on the screen, as Android wants it before it gives a position. */
+    private fun onScreen(test: suspend () -> Unit) =
+        ActivityScenario.launch(MainActivity::class.java).use { runBlocking { test() } }
+
     @Test
-    fun b1_aPositionComesRoundedWithItsTimeAndFromOneSource() = runBlocking<Unit> {
+    fun b1_aPositionComesRoundedWithItsTimeAndFromOneSource() = onScreen {
         allowAndroid()
         val source = standAt(EXACT_LATITUDE, EXACT_LONGITUDE)
         val shown = screenForAndroidsQuestion()
@@ -285,8 +292,8 @@ class LocationTest {
         val data = page.late().single().data()
         // Android was not asked again: it had said yes.
         assertEquals(0, shown.get())
-        assumeTrue("Android had a position within the time a call may take", data.isNotEmpty())
-        assertEquals(setOf("latitude", "longitude", "accuracyMeters", "at"), data.keys)
+        // The test gave Android an exact spot, to five metres. The page gets the area.
+        assertEquals(data.toString(), setOf("latitude", "longitude", "accuracyMeters", "at"), data.keys)
         val latitude = data.getValue("latitude").jsonPrimitive.content.toBigDecimal()
         val longitude = data.getValue("longitude").jsonPrimitive.content.toBigDecimal()
         // Near where the test stands, and never the exact spot: two decimals at most, on top of Android's own blur.
@@ -310,7 +317,7 @@ class LocationTest {
     }
 
     @Test
-    fun b2_thePositionGoesToTheWeatherServiceOnlyAfterItsOwnQuestion() = runBlocking<Unit> {
+    fun b2_thePositionGoesToTheWeatherServiceOnlyAfterItsOwnQuestion() = onScreen {
         allowAndroid()
         standAt(EXACT_LATITUDE, EXACT_LONGITUDE)
         broker.call = { block, operation, _ ->
@@ -323,7 +330,9 @@ class LocationTest {
         // The question about the position says where it can go.
         assertEquals("This app also uses Weather (Open-Meteo). What it reads can be sent there.", first.words.lines.last())
         first.answer(Answer(allowed = true))
-        page.late()
+        // The app has a real position in hand now, and still nothing has left the phone.
+        val position = page.late().single().data()
+        assertEquals(position.toString(), setOf("latitude", "longitude", "accuracyMeters", "at"), position.keys)
         assertTrue(broker.calls.isEmpty())
         page.run("send('blocks/call', ${BlocksTest.FORECAST})")
         val second = question()
