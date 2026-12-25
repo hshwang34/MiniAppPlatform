@@ -1,5 +1,6 @@
 package dev.miniapp.platform.playground
 
+import dev.miniapp.platform.connections.everything
 import dev.miniapp.core.GrantState
 import dev.miniapp.core.testing.FakePageLoad
 import dev.miniapp.platform.connections.FORECAST
@@ -23,7 +24,7 @@ import org.junit.Test
 /** A trial asks nothing, sends nothing, reads nothing real and schedules nothing. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TrialOutsideTest {
-    private fun trial(scope: kotlinx.coroutines.CoroutineScope) = TestPhone(scope) { trialOutside(it) }
+    private fun trial(scope: kotlinx.coroutines.CoroutineScope) = TestPhone(scope) { trialOutside(it, everything) }
 
     @Test
     fun `blocks answer with made-up data, without a question`() = runTest {

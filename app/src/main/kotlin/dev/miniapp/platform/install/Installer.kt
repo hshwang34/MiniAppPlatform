@@ -39,6 +39,8 @@ class Installer(
     private val reader: PackageReader,
     private val clock: Clock,
     private val newApps: NewApps,
+    /** The gateway's catalog. Only a test gives another one. */
+    private val catalog: Catalog = Catalog.standard,
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =
@@ -57,13 +59,13 @@ class Installer(
                 block(tx)
                 val after = current?.let { tx.access(it.appId) } ?: AssistantAccess()
                 // Read after the update's own rules ran, so it is what will really be left.
-                val kept = current?.let { Kept.of(it.manifestOrNull(), tx.grants(it.appId), Catalog.standard) }
+                val kept = current?.let { Kept.of(it.manifestOrNull(), tx.grants(it.appId), catalog) }
                 plan = InstallPlan(pkg, current, before != after, kept)
                 throw Undo()
             }
         }
         try {
-            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock).install(pkg, arrival)
+            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock, known = catalog).install(pkg, arrival)
         } catch (_: Undo) {
         }
         return plan
@@ -81,7 +83,7 @@ class Installer(
     }
 
     private fun InstalledApp.manifestOrNull() = try {
-        Manifest.parse(manifestText)
+        Manifest.parse(manifestText, catalog)
     } catch (_: Refusal) {
         null
     }

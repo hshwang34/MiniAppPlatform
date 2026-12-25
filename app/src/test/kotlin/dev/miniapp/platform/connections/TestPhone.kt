@@ -1,5 +1,6 @@
 package dev.miniapp.platform.connections
 
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
@@ -22,6 +23,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+
+/**
+ * The catalog with every block released and own addresses on. The tests use it, so that the questions and words for
+ * health and own addresses stay proven while the catalog as it ships holds them back.
+ */
+internal val everything: Catalog = Catalog.standard.withEverythingReleased()
 
 internal const val RECORDS = """{"capability":"records","reason":"Keeps your notes."}"""
 internal const val WEATHER =
@@ -58,10 +65,10 @@ internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Ou
     val clock = FakeClock(wall = Instant.parse("2026-07-16T12:00:00Z").toEpochMilli())
     val gateway = Gateway(
         store, FakeFiles(), { error("No tool runs here") }, clock,
-        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope),
+        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope, everything),
     )
 
-    val reader = PackageReader(listOf(signer.publicKey))
+    val reader = PackageReader(listOf(signer.publicKey), everything)
 
     fun pack(vararg access: String, name: String = "Notes", version: Int = 1, id: String = "dev.miniapp.notes"): VerifiedPackage =
         reader.read(TestPackage(manifestText(*access, name = name, id = id, version = version)).build(signer).inputStream())
