@@ -9,6 +9,7 @@ import dev.miniapp.studio.connection.replaceWith
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -126,6 +127,8 @@ internal sealed interface Action {
  */
 internal class ProjectStore(private val root: File, private val now: () -> Long = System::currentTimeMillis) {
     private val lock = Mutex()
+    /** One for each file that was asked for. A picture is often wanted large and small at the same moment. */
+    private val loading = ConcurrentHashMap<File, Mutex>()
     private val projects = MutableStateFlow<Map<String, Project>?>(null)
 
     /** Newest change first. */
@@ -176,13 +179,14 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     suspend fun file(key: String, fileId: String, load: suspend () -> ByteArray): ByteArray {
         require(isFileId(fileId))
         val kept = File(folder(key), fileId)
-        withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null }?.let { return it }
-        val bytes = load()
-        withContext(Dispatchers.IO) {
-            folder(key).mkdirs()
-            kept.replaceWith(bytes)
+        return loading.getOrPut(kept) { Mutex() }.withLock {
+            withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null } ?: load().also { bytes ->
+                withContext(Dispatchers.IO) {
+                    folder(key).mkdirs()
+                    kept.replaceWith(bytes)
+                }
+            }
         }
-        return bytes
     }
 
     private suspend fun load() {

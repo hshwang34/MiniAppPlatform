@@ -44,7 +44,8 @@ if (!phone) {
   if (!avd) stop('Connect a phone with USB debugging, or make an emulator in Android Studio first.');
   console.log(`\nStarting the emulator ${avd}`);
   // It stays open when this ends, like a phone that stays on.
-  spawn(emulator, ['-avd', avd, '-no-boot-anim', ...(values.sound ? [] : ['-no-audio'])], { detached: true, stdio: 'ignore' }).unref();
+  // Without -no-snapshot-load it may go back to an older saved state, and apps made since then would be gone.
+  spawn(emulator, ['-avd', avd, '-no-snapshot-load', '-no-boot-anim', ...(values.sound ? [] : ['-no-audio'])], { detached: true, stdio: 'ignore' }).unref();
   for (const until = Date.now() + 240_000; ;) {
     [phone] = phones();
     if (phone && read(adbPath, ['-s', phone, 'shell', 'getprop', 'sys.boot_completed']) === '1') break;
@@ -61,7 +62,7 @@ for (const [name, folder] of [['MiniApps Assistant', 'companion'], ['MiniApps', 
     'If Android says the signatures differ, this phone has a copy from another computer. Removing that copy also deletes its mini-apps.');
 }
 step('Connecting the phone to this computer', adbPath, adb('reverse', 'tcp:8737', 'tcp:8737'));
-step('Opening MiniApps', adbPath, adb('shell', 'monkey', '-p', 'dev.miniapp.platform', '-c', 'android.intent.category.LAUNCHER', '1'));
+step('Opening MiniApps', adbPath, adb('shell', 'am', 'start', '-W', '-n', 'dev.miniapp.platform/.MainActivity'));
 
 console.log('\nStarting the builder. Tap + in MiniApps, choose your computer, and type the pairing code from below.\n');
 const service = values.ai
