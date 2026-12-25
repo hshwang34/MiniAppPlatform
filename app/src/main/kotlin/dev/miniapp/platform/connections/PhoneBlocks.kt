@@ -5,9 +5,11 @@ import dev.miniapp.core.PhoneBlock
 
 /**
  * The phone blocks that this build can answer, by their name in the catalog. A block that is in the catalog and not
- * here is answered with "this phone can't do that".
+ * here is answered with "this phone can't do that". One that is here and not released in the catalog is never asked.
  *
- * None yet. Health and location each add their class here, and the Android permission it needs to the manifest.
+ * Health adds its class here, and the Android permission it needs to the manifest.
  */
-@Suppress("UNUSED_PARAMETER")
-internal fun phoneBlocks(context: Context): Map<String, PhoneBlock> = emptyMap()
+internal fun phoneBlocks(context: Context, location: LocationPermission): Map<String, PhoneBlock> =
+    mapOf(LOCATION to LocationBlock(AndroidLocation(context), location))
+
+internal const val LOCATION = "location"

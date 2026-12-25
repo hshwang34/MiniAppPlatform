@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
@@ -88,6 +89,7 @@ object PlatformModule {
     fun gateway(
         @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
         asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope, catalog: Catalog,
+        location: LocationPermission,
     ): Gateway {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         // The only way out of this app, which has no internet: the companion, asked for one listed service or one
@@ -95,7 +97,7 @@ object PlatformModule {
         val companion = CompanionConnection(context)
         val outside = Outside(
             broker = CompanionBroker(companion::find, done = companion::done),
-            phoneBlocks = phoneBlocks(context),
+            phoneBlocks = phoneBlocks(context, location),
             notifier = notifier,
             asker = asker,
             scope = scope,

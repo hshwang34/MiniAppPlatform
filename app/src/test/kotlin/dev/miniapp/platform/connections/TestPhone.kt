@@ -1,5 +1,6 @@
 package dev.miniapp.platform.connections
 
+import dev.miniapp.core.PhoneBlock
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.Gateway
@@ -52,8 +53,14 @@ internal fun manifestText(vararg access: String, name: String = "Notes", id: Str
  "tools": []}
 """
 
-/** The real gateway with a fake for everything outside it. */
-internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Outside)? = null) {
+/**
+ * The real gateway with a fake for everything outside it.
+ *
+ * @param more phone blocks beside the fake for health, such as the real location block over a fake phone.
+ */
+internal class TestPhone(
+    scope: CoroutineScope, more: Map<String, PhoneBlock> = emptyMap(), outside: ((CoroutineScope) -> Outside)? = null,
+) {
     private val signer = TestSigner()
     val store = InMemoryStore()
     val broker = FakeBroker()
@@ -65,7 +72,7 @@ internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Ou
     val clock = FakeClock(wall = Instant.parse("2026-07-16T12:00:00Z").toEpochMilli())
     val gateway = Gateway(
         store, FakeFiles(), { error("No tool runs here") }, clock,
-        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope, everything),
+        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health) + more, notifier, asker, scope, everything),
     )
 
     val reader = PackageReader(listOf(signer.publicKey), everything)

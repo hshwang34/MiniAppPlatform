@@ -66,7 +66,10 @@ android {
     }
 }
 
-/** Fails if the app, or a library it uses, asks for internet access. Mini-app isolation depends on it. */
+/**
+ * Fails if the app, or a library it uses, asks for internet access. Mini-app isolation depends on it. Also fails if
+ * one asks for more of the phone's position than the location block may ever give: precise, or while the app is closed.
+ */
 abstract class CheckNoInternet : DefaultTask() {
     @get:InputFile
     abstract val manifest: RegularFileProperty
@@ -75,6 +78,11 @@ abstract class CheckNoInternet : DefaultTask() {
     fun check() {
         if ("android.permission.INTERNET" in manifest.get().asFile.readText()) {
             throw GradleException("The merged manifest asks for INTERNET, so mini-apps could reach the network.")
+        }
+        for (more in listOf("ACCESS_FINE_LOCATION", "ACCESS_BACKGROUND_LOCATION")) {
+            if ("android.permission.$more" in manifest.get().asFile.readText()) {
+                throw GradleException("The merged manifest asks for $more. Location is approximate, and only while the app is open.")
+            }
         }
     }
 }

@@ -4,6 +4,10 @@
 
     <!-- For the notice about what the assistant saved, with Undo, and for notifications that mini-apps scheduled. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- For the location block: roughly where the phone is, for a mini-app that the person allowed and that is open.
+         Approximate only. The precise and the background permission must never be added: one grant from Android
+         covers every mini-app. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
     <!-- Lets the install screen hide windows that other apps draw on top. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />

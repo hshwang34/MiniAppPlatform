@@ -60,6 +60,7 @@ import dev.miniapp.design.Support
 import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.connections.QuestionWords
 import dev.miniapp.platform.connections.TouchGuard
+import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.platform.notify.NotificationPermission
 import dev.miniapp.screens.isShort
 import javax.inject.Inject
@@ -67,11 +68,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 
 @HiltViewModel
-class AskingViewModel @Inject constructor(val asker: PlatformAsker, val permission: NotificationPermission) : ViewModel()
+class AskingViewModel @Inject constructor(
+    val asker: PlatformAsker, val permission: NotificationPermission, val location: LocationPermission,
+) : ViewModel()
 
 /**
  * Shows the platform's question while one is open, over whatever screen is there, and Android's own question about
- * notifications when a mini-app first schedules one.
+ * notifications when a mini-app first schedules one, or about approximate location after the person allowed an app
+ * to use it.
  */
 @Composable
 internal fun Asking(model: AskingViewModel = hiltViewModel()) {
@@ -85,6 +89,12 @@ internal fun Asking(model: AskingViewModel = hiltViewModel()) {
         model.permission.asking.value?.complete(granted)
     }
     LaunchedEffect(wanted) { if (wanted != null) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    val where by model.location.asking.collectAsStateWithLifecycle()
+    val askWhere = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        model.location.asking.value?.complete(granted)
+    }
+    // Approximate only. The precise permission is not declared, so Android can't offer it either.
+    LaunchedEffect(where) { if (where != null) askWhere.launch(Manifest.permission.ACCESS_COARSE_LOCATION) }
 }
 
 /**
