@@ -6,13 +6,17 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.miniapp.core.AppSession
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.Clock
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Outside
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.core.testing.TestPackage
 import dev.miniapp.core.testing.TestSigner
 import dev.miniapp.platform.ui.FirstViewModel
@@ -37,8 +41,13 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 
-/** The real gateway, database and WebViews, trusting a key made for this test run. */
-class TestPlatform(databaseName: String? = null) : Closeable {
+/**
+ * The real gateway, database and WebViews, trusting a key made for this test run.
+ *
+ * @param outside what blocks, own addresses and notifications need. Without it the gateway has none of them.
+ * @param clock the gateway's time. A test that waits for a notification gives its own.
+ */
+class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock: Clock = PhoneClock) : Closeable {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context: Context = instrumentation.targetContext
     private val signer = TestSigner()
@@ -51,7 +60,7 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     private val root = File(context.filesDir, "test-miniapps")
     private val files = DiskAppFiles(root)
     val store = RoomStore(database)
-    val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
+    val gateway = Gateway(store, files, HiddenPageExecutor(context, files), clock, outside = outside)
 
     val reader = PackageReader(listOf(signer.publicKey))
     /** Kept only as long as this object. */
@@ -75,6 +84,14 @@ class TestPlatform(databaseName: String? = null) : Closeable {
         return TestPackage(read("$name/manifest.json").decodeToString(), web).build(signer)
     }
 
+    /** Installs an app that is written in the test: its description, and the files of its page. */
+    suspend fun install(
+        manifest: String, web: Map<String, String>, arrival: Arrival = Arrival.MADE_HERE, into: Gateway = gateway,
+    ): InstalledApp = into.install(read(manifest, web), arrival)
+
+    fun read(manifest: String, web: Map<String, String> = mapOf("index.html" to "<!doctype html><title>App</title>")): VerifiedPackage =
+        reader.read(TestPackage(manifest, web.mapValues { it.value.encodeToByteArray() }).build(signer).inputStream())
+
     suspend fun allow(app: InstalledApp, read: Boolean = false, change: Boolean = false) =
         gateway.setAssistantAccess(app.appId, AssistantAccess(read, change))
 
@@ -85,7 +102,7 @@ class TestPlatform(databaseName: String? = null) : Closeable {
         val session = gateway.openScreen(app.appId)
         return withContext(Dispatchers.Main) {
             val page = MiniAppPage.open(
-                on, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped,
+                on, app.appId, files.folder(app), app.appId, ScreenBridge(session), onStopped, session::pageLoadEnded,
             )
             page.load()
             OpenPage(session, page)
@@ -125,7 +142,7 @@ suspend fun WebView.run(script: String): String = withContext(Dispatchers.Main) 
     suspendCancellableCoroutine { next -> evaluateJavascript(script) { next.resume(it) } }
 }
 
-class OpenPage(private val session: AppSession, val page: MiniAppPage) {
+class OpenPage(val session: AppSession, val page: MiniAppPage) {
     suspend fun run(script: String): String = page.view.run(script)
 
     suspend fun waitForText(text: String) = withTimeout(10_000) {

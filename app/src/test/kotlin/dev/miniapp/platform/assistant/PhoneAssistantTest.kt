@@ -424,6 +424,40 @@ class PhoneAssistantTest {
         assertEquals(emptyList<String>(), phone.saved(notes))
     }
 
+    @Test fun `the private data it read is carried for the whole conversation, and forgotten with it`() = phoneTest { phone ->
+        val notes = phone.install()
+        // As after the app read the person's sleep.
+        store.transaction { it.putFacts(notes.appId, it.facts(notes.appId).copy(privateKinds = setOf("health.sleep"))) }
+        phone.willSay(find, "Nothing there.")
+        phone.ask("What are my notes?")
+        waitUntil(phone::allAnswered)
+        assertEquals(setOf("health.sleep"), store.read { it.carried() })
+        // The next request of the same conversation still has it in mind.
+        phone.willSay("Hello.")
+        phone.ask("Hi")
+        waitUntil(phone::allAnswered)
+        assertEquals(setOf("health.sleep"), store.read { it.carried() })
+        phone.assistant.newConversation()
+        phone.willSay("Hello.")
+        phone.ask("Hi")
+        waitUntil(phone::allAnswered)
+        assertEquals(emptySet<String>(), store.read { it.carried() })
+    }
+
+    @Test fun `once it had to forget what it read, it carries nothing`() = phoneTest { phone ->
+        val notes = phone.install()
+        store.transaction { it.putFacts(notes.appId, it.facts(notes.appId).copy(privateKinds = setOf("health.sleep"))) }
+        phone.willSay(find)
+        phone.model.replies += {
+            phone.gateway.setAssistantAccess(notes.appId, AssistantAccess())
+            "You noted nothing."
+        }
+        val events = phone.ask("What did I note?")
+        waitUntil(phone::allAnswered)
+        assertEquals(PhoneAssistant.ACCESS_CHANGED, events.last().text)
+        assertEquals(emptySet<String>(), store.read { it.carried() })
+    }
+
     @Test fun `a new conversation loads the model before anything is asked`() = phoneTest { phone ->
         phone.assistant.newConversation()
         runCurrent()

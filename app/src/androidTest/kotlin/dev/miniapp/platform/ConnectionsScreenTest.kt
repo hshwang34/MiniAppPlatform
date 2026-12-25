@@ -1,0 +1,232 @@
+package dev.miniapp.platform
+
+import android.app.ActivityOptions
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.Build
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.activity.compose.setContent
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.room3.executeSQL
+import androidx.room3.useWriterConnection
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dagger.hilt.android.EntryPointAccessors
+import dev.miniapp.core.AccessState
+import dev.miniapp.core.AppNotification
+import dev.miniapp.core.Grant
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Repeat
+import dev.miniapp.design.PlatformTheme
+import dev.miniapp.platform.connections.TouchGuard
+import dev.miniapp.platform.install.InstallPlan
+import dev.miniapp.platform.install.InstallSheet
+import dev.miniapp.platform.notify.AppNotifier
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The screens of the real app that say what a mini-app can reach, and its switches. The apps are installed by the
+ * test. Nothing here needs the companion: no request is made.
+ */
+@RunWith(AndroidJUnit4::class)
+class ConnectionsScreenTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val fixtures = TestPlatform()
+    private val context = fixtures.context
+    private val app = EntryPointAccessors.fromApplication(context, TestAccess::class.java)
+    private val gateway = app.gateway()
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    @Before
+    fun removeEverything() = runBlocking<Unit> {
+        app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
+        firstLaunchIsDone(context, true)
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    @After
+    fun close() {
+        scenario?.close()
+        runBlocking { for (id in app.notifier().appIds()) app.notifier().forget(id) }
+        fixtures.close()
+    }
+
+    private suspend fun install(name: String, vararg access: String): InstalledApp =
+        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, into = gateway)
+
+    /** As Android's settings open it for one app's notifications. It leads to that app's access screen. */
+    private fun openAccess(of: InstalledApp) {
+        scenario = ActivityScenario.launch(
+            Intent(context, MainActivity::class.java).addCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)
+                .putExtra(Notification.EXTRA_CHANNEL_ID, AppNotifier.channel(of.appId)),
+        )
+        waitFor("What ${of.name} can use")
+    }
+
+    private fun count(text: String, substring: Boolean = false) =
+        compose.onAllNodesWithText(text, substring = substring).fetchSemanticsNodes(atLeastOneRootRequired = false).size
+
+    private fun waitFor(text: String) = compose.waitUntil(TIMEOUT) { count(text) > 0 }
+
+    private fun toggle(title: String) {
+        val switch = hasText(title) and isToggleable()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(switch).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        compose.onNode(switch).performScrollTo().performClick()
+    }
+
+    private suspend fun state(of: InstalledApp, block: String) = gateway.appAccess(of.appId).blocks.single { it.name == block }.state
+
+    private suspend fun until(condition: suspend () -> Boolean) = withTimeout(TIMEOUT) { while (!condition()) delay(50) }
+
+    // The sentence about the internet
+
+    @Test
+    fun theAccessScreenNamesWhatAnAppCanReachAndNeverSaysItHasNoInternet() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB)
+        openAccess(planner)
+        val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
+        waitFor("It can reach only Weather (Open-Meteo). $nothingElse")
+        waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
+        assertEquals(0, count("can't use the internet", substring = true))
+        // The address in full, and where the weather comes from.
+        assertTrue(count(BlocksTest.ADDRESS) > 0)
+        waitFor("Weather data by Open-Meteo.com")
+        waitFor("Open open-meteo.com")
+        waitFor("Nothing yet.")
+
+        // Nobody was asked yet, so everything is off. The address goes on, and the sentence follows.
+        assertEquals(AccessState.NOT_ASKED, state(planner, Grant.WEB))
+        toggle("Its own address")
+        until { state(planner, Grant.WEB) == AccessState.ALLOWED }
+        waitFor("It can also reach ${BlocksTest.ADDRESS}, which you approved.")
+        assertEquals(0, count("can't use the internet", substring = true))
+    }
+
+    @Test
+    fun anAppWithoutAServiceOrAnAddressStillCantUseTheInternet() = runBlocking<Unit> {
+        val notes = install("Notes", BlocksTest.RECORDS)
+        openAccess(notes)
+        waitFor("It can't use the internet, your files or other mini-apps.")
+        assertEquals(0, count("It can reach", substring = true))
+    }
+
+    @Test
+    fun theInstallQuestionSaysTheSame() {
+        val pkg = fixtures.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB))
+        val plain = fixtures.read(BlocksTest.manifest("Notes", BlocksTest.RECORDS))
+        ActivityScenario.launch(MainActivity::class.java).use { shown ->
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            waitFor("Install Run planner?")
+            waitFor("Weather (Open-Meteo). The developer says: Shows the weather.")
+            waitFor("${BlocksTest.ADDRESS}, if you allow it. The developer says: Loads the fixtures.")
+            waitFor("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps.")
+            waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
+            assertEquals(0, count("can't use the internet", substring = true))
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { shown ->
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            waitFor("Install Notes?")
+            waitFor("It can't use the internet, your files or other mini-apps.")
+        }
+    }
+
+    // The switches
+
+    @Test
+    fun aBlockAndNotificationsAreSwitchedOnTheAccessScreen() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER)
+        openAccess(planner)
+        toggle("Weather (Open-Meteo)")
+        until { state(planner, "weather") == AccessState.ALLOWED }
+        toggle("Weather (Open-Meteo)")
+        until { state(planner, "weather") == AccessState.OFF }
+        assertTrue(gateway.appAccess(planner.appId).facts.notificationsOn)
+        toggle("Can notify you")
+        until { !gateway.appAccess(planner.appId).facts.notificationsOn }
+    }
+
+    @Test
+    fun healthBesideAnApprovedAddressIsAskedAboutAndKeepingApartLeavesItOff() = runBlocking<Unit> {
+        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Shows your steps."}"""
+        val runs = install("Club runs", BlocksTest.RECORDS, health, BlocksTest.WEB)
+        openAccess(runs)
+        toggle("Its own address")
+        until { state(runs, Grant.WEB) == AccessState.ALLOWED }
+        // Each type has its own switch.
+        toggle("Steps")
+        waitFor("Let Club runs send your health data to this address?")
+        val keep = hasText("Keep them apart") and isEnabled()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(keep).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        // A touch counts only once the question has stood still, by the phone's own clock.
+        Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
+        compose.onNode(keep).performClick()
+        compose.waitUntil(TIMEOUT) { count("Let Club runs send your health data to this address?") == 0 }
+        delay(300)
+        assertTrue(state(runs, "health") != AccessState.ALLOWED)
+        assertEquals(AccessState.ALLOWED, state(runs, Grant.WEB))
+        assertTrue(app.asker().open.value == null)
+    }
+
+    // Notifications
+
+    @Test
+    fun aTapOnANotificationOpensItsApp() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        app.notifier().show(planner.name, AppNotification(planner.appId, "rain", "Rain today", "2026-07-17T08:00", Repeat.NONE, "2026-07-17T08:00"))
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val notice = withTimeout(TIMEOUT) {
+            var found = manager.activeNotifications.find { it.tag == AppNotifier.tag(planner.appId, "rain") }
+            while (found == null) {
+                delay(50)
+                found = manager.activeNotifications.find { it.tag == AppNotifier.tag(planner.appId, "rain") }
+            }
+            found
+        }
+        assertFalse("no code of the app ran yet", pageOpen())
+        val options = ActivityOptions.makeBasic()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        }
+        notice.notification.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
+        withTimeout(TIMEOUT) { while (!pageOpen()) delay(100) }
+    }
+
+    private fun pageOpen(): Boolean {
+        var page: WebView? = null
+        scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        return page != null
+    }
+
+    private fun View.findWebView(): WebView? = when (this) {
+        is WebView -> this
+        is ViewGroup -> (0 until childCount).firstNotNullOfOrNull { getChildAt(it).findWebView() }
+        else -> null
+    }
+
+    private companion object {
+        const val TIMEOUT = 20_000L
+    }
+}

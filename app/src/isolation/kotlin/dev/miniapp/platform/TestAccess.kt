@@ -11,7 +11,9 @@ import dev.miniapp.platform.assistant.AssistantDoor
 import dev.miniapp.platform.assistant.PhoneAssistant
 import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.PlatformDatabase
+import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.install.Remover
+import dev.miniapp.platform.notify.AppNotifier
 
 /** Lets screen tests prepare and check the same gateway that the running app uses. */
 @EntryPoint
@@ -26,4 +28,6 @@ interface TestAccess {
     fun trials(): Trials
     fun remover(): Remover
     fun pictures(): LastScreens
+    fun asker(): PlatformAsker
+    fun notifier(): AppNotifier
 }

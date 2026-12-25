@@ -431,6 +431,63 @@ class AssistantDoorTest {
         assertEquals("RESULT_TOO_LONG", platform.call(app.appId, "read")!!.code)
     }
 
+    // Private apps
+
+    /** As when the app read health data, or was changed by an assistant that had. */
+    private suspend fun mark(app: InstalledApp) =
+        store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = setOf("health.sleep"))) }
+
+    @Test
+    fun `an app that holds private data is not there for this door, whatever its switches say`() = runTest {
+        val platform = Platform()
+        val notes = platform.install("Notes", read = true, change = true)
+        val diary = platform.install("Sleep diary", read = true, change = true)
+        mark(diary)
+        val apps = platform.door.apps()
+        assertEquals(listOf(notes.appId), apps.apps.map { it.appId })
+        // Not counted among those it may not use either.
+        assertEquals(0, apps.others)
+        assertFalse("Sleep" in Door.json.encodeToString(apps))
+        assertEquals(emptyList<String>(), platform.toolNames(diary))
+        // Not read and not changed, and the answer is the one for an app that was never installed.
+        val never = platform.call("0".repeat(32), "find-note")!!
+        for (answer in listOf(platform.call(diary.appId, "find-note")!!, platform.add(diary, "tea"))) {
+            assertEquals(never, answer)
+            assertEquals("NO_SUCH_APP", answer.code)
+        }
+        assertEquals(0, store.read { it.recordUsage(diary.appId) }.count)
+        assertTrue(platform.notices.isEmpty())
+    }
+
+    @Test
+    fun `this door undoes nothing in an app that got hidden since, and says nothing about it`() = runTest {
+        val platform = Platform()
+        val diary = platform.install("Sleep diary", read = true, change = true)
+        platform.add(diary, "tea", request = "request-1")
+        mark(diary)
+        for (answer in listOf(platform.undo("request-2"), platform.undoShown("request-1"))) {
+            assertEquals(DoorStatus.REFUSED, answer.status)
+            assertNull(answer.changed)
+            assertFalse("Sleep" in Door.json.encodeToString(answer))
+            assertFalse("tea" in Door.json.encodeToString(answer))
+        }
+        assertEquals(1, store.read { it.recordUsage(diary.appId) }.count)
+        assertTrue(platform.undone.isEmpty())
+    }
+
+    @Test
+    fun `what a tool read is kept back when the app got hidden while it ran`() = runTest {
+        val platform = Platform()
+        val diary = platform.install("Sleep diary", read = true)
+        platform.toolCode = {
+            mark(diary)
+            JsonObject(mapOf("night" to JsonPrimitive("7 hours")))
+        }
+        val answer = platform.call(diary.appId, "read")!!
+        assertEquals("NO_SUCH_APP", answer.code)
+        assertFalse("7 hours" in Door.json.encodeToString(answer))
+    }
+
     companion object {
         internal const val MANIFEST = """
 {"formatVersion": 1, "id": "dev.miniapp.${'$'}id", "name": "${'$'}name", "version": "1.0", "versionCode": 1,
