@@ -149,7 +149,7 @@ test('an app whose listing is not complete is still shown for approval, says so,
   const preview = events.at(-1)!;
   assert.ok(preview.type === 'preview' && preview.tagline === undefined, 'a listing with a problem is never shown in part');
   const told = events.findLast((e) => e.type === 'said' && e.from === 'agent')!;
-  assert.ok(told.type === 'said' && /app works.*Playground.*tagline.*later/s.test(told.text), JSON.stringify(told));
+  assert.ok(told.type === 'said' && /app works.*Playground.*tagline/s.test(told.text), JSON.stringify(told));
   const { project } = await s.pick('approve');
   const id = project.appId!;
   assert.equal((await s.versions.latest(id))!.listing, undefined);
@@ -307,4 +307,57 @@ test('a restart in the middle of a build keeps the talk, and the same draft can 
   await s.ready();
   assert.equal((await s.pick('build')).project.step, 'preview');
   assert.equal(s.agent.jobs[1]!.request, s.agent.jobs[0]!.request, 'nothing is lost, and nothing is asked twice');
+});
+
+test('the listing that was approved with the preview is kept, whatever the person writes before they approve the app', async (t) => {
+  const s = await studio(t, [show(), propose(), propose()]);
+  s.act = async (h) => { await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }', 'listing.json': JSON.stringify(LISTING) }); };
+  await s.say('A mood a day');
+  await s.ready();
+  assert.equal((await s.pick('build')).events.at(-1)!.type, 'preview');
+  // They ask for a change in words that the listing happens to hold, give it up, and take the app they were shown.
+  s.fails = FAILS;
+  assert.equal((await s.say('Could it help me remember how each day felt')).events.at(-1)!.type, 'proposal');
+  await s.pick('build');
+  await s.pick('fix-1');
+  assert.equal((await s.pick('fix-2')).project.step, 'preview');
+  const { project } = await s.pick('approve');
+  assert.deepEqual((await s.versions.latest(project.appId!))!.listing, LISTING);
+});
+
+test('a part that was left out is forgotten when the change is given up, and when the person writes something new', async (t) => {
+  const s = await studio(t, [show(), propose(), change('v1', 'My calm year'), propose(), change('v2', 'My calmest year')]);
+  await s.say('A mood a day');
+  await s.ready();
+  assert.equal((await s.pick('build')).events.at(-1)!.type, 'preview');
+  s.fails = FAILS;
+  await s.say('A calmer title');
+  await s.ready();
+  await s.pick('build');
+  assert.deepEqual((await s.pick('fix-2')).work.left, ['The year is one picture'], 'left out, and the build failed again');
+  // Written now, the next words are about something else.
+  assert.equal((await s.say('An even calmer title')).work.left, undefined);
+
+  const other = await studio(t, [show(), propose(), propose()]);
+  await other.say('A mood a day');
+  await other.ready();
+  await other.pick('build');
+  other.fails = FAILS;
+  await other.say('A calmer title');
+  await other.pick('build');
+  await other.pick('fix-2');
+  await other.pick('fix-1');
+  const given = await other.pick('fix-2');
+  assert.equal(given.project.step, 'preview', 'the change was given up');
+  assert.equal(given.work.left, undefined);
+});
+
+test('an unfinished listing is not said to be something that can be added later', async (t) => {
+  const s = await studio(t, [show(), propose()]);
+  await s.say('A mood a day');
+  await s.ready();
+  const { events } = await s.pick('build');
+  const told = events.filter((e) => e.type === 'said' && e.from === 'agent').map((e) => (e.type === 'said' ? e.text : '')).find((text) => /Playground is not finished/.test(text));
+  assert.ok(told, 'the person hears that the listing is missing');
+  assert.ok(!/later/.test(told), told);
 });

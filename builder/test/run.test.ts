@@ -111,8 +111,8 @@ for (const [decision, outcome] of [['decline', 'declined'], ['offer_alternative'
 test('every limit stops the run with nothing accepted', async () => {
   const cases: [string, Round, Partial<RunOptions>, RegExp][] = [
     ['time', { async act(h) { await good(h); await new Promise(() => {}); } }, { limits: { timeMs: 100 } }, /limit/],
-    ['cost', { act: good, reason: 'cost', costUsd: 4.6 }, {}, /\$5 limit/],
-    ['cost passed by the last reply', { act: good, costUsd: 5.2 }, {}, /\$5 limit/],
+    ['cost', { act: good, reason: 'cost', costUsd: 4.6 }, {}, /\$5\.00 limit/],
+    ['cost passed by the last reply', { act: good, costUsd: 5.2 }, {}, /\$5\.00 limit/],
     ['turns', { act: good, reason: 'turns' }, {}, /too many steps/],
   ];
   for (const [name, round, options, message] of cases) {

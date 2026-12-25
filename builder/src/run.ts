@@ -97,6 +97,9 @@ const cantShape = z.strictObject({
   statements: z.array(z.string().min(1).max(200)).min(3).max(8).describe('What will be true of that app and can be checked by using it.'),
 });
 
+/** Money as people read it. A sum of costs is never an even number of cents. */
+export const usd = (amount: number) => `$${amount.toFixed(2)}`;
+
 class Stop extends Error {
   readonly outcome: Outcome;
   constructor(outcome: Outcome, message: string) {
@@ -275,7 +278,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
       if (ended === 'cost' || report.estimatedCostUsd > limits.costUsd) {
-        throw new Stop('limit', `I stopped at the $${limits.costUsd} limit before the app was ready. Nothing was installed.`);
+        throw new Stop('limit', `I stopped at the ${usd(limits.costUsd)} limit before the app was ready. Nothing was installed.`);
       }
       if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
       if (!plan) throw new Stop('agent-failed', 'The agent did not make a plan. Nothing was installed.');
