@@ -185,8 +185,8 @@ test("the builder's own plan can't add anything to what the app may use", async 
 test('every limit stops the run with nothing accepted', async () => {
   const cases: [string, Round, Partial<RunOptions>, RegExp][] = [
     ['time', { async act(h) { await good(h); await new Promise(() => {}); } }, { limits: { timeMs: 100 } }, /limit/],
-    ['cost', { act: good, reason: 'cost', costUsd: 4.6 }, {}, /\$5\.00 limit/],
-    ['cost passed by the last reply', { act: good, costUsd: 5.2 }, {}, /\$5\.00 limit/],
+    ['cost', { act: good, reason: 'cost', costUsd: 4.6 }, {}, /next step could have passed the limit of \$5\.00\. \$4\.60 was spent/],
+    ['cost passed by the last reply', { act: good, costUsd: 5.2 }, {}, /it passed the limit of \$5\.00\. \$5\.20 was spent/],
     ['turns', { act: good, reason: 'turns' }, {}, /too many steps/],
   ];
   for (const [name, round, options, message] of cases) {
