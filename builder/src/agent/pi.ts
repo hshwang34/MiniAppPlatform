@@ -102,6 +102,7 @@ export class PiAgent implements CodingAgent {
         return undefined;
       },
     });
+    this.ai.watch(agent);
     // A reply with every file can take minutes, so the person hears about each part as it comes.
     let named = new Set<number>();
     agent.subscribe((event) => {

@@ -261,6 +261,7 @@ export class MockupChat {
         return this.end || this.stuck || this.cuts > 1 || this.requests >= MOCKUP_LIMITS.requestsInRound ? { action: 'end' } : undefined;
       },
     });
+    ai.watch(this.agent);
     this.agent.subscribe((event) => {
       if ((!this.onShow && !this.onOffer && !this.onSay) || event.type !== 'message_update' || event.message.role !== 'assistant' || (event.assistantMessageEvent.type !== 'toolcall_delta' && event.assistantMessageEvent.type !== 'toolcall_end')) return;
       const { type, contentIndex } = event.assistantMessageEvent;

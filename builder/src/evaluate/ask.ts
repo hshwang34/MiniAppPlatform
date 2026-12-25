@@ -33,6 +33,7 @@ export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, p
     streamFn: ai.sender(budget, { maxReply: 8000 }), identity: { attribution: null },
     finishTurn: () => (answer || ++tries >= 3 ? { action: 'end' } : undefined),
   });
+  ai.watch(agent);
   await agent.prompt({
     role: 'user', timestamp: Date.now(),
     content: parts.map((p) => (typeof p === 'string' ? { type: 'text' as const, text: p } : { type: 'image' as const, data: p.picture.toString('base64'), mimeType: p.type })),

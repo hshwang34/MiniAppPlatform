@@ -1,4 +1,4 @@
-import type { StreamFn } from '@earendil-works/pi-agent-core';
+import type { Agent, StreamFn } from '@earendil-works/pi-agent-core';
 import type { Api, AssistantMessage, Model } from '@earendil-works/pi-ai';
 import { calculateCost, createModels, type Models, type Provider } from '@earendil-works/pi-ai/models';
 import { anthropicProvider } from '@earendil-works/pi-ai/providers/anthropic';
@@ -69,6 +69,14 @@ export class Ai {
     const model = this.models.getModel(id.slice(0, slash), id.slice(slash + 1));
     if (!model || !usable(model)) throw new Error(`The model ${id} can't be used. There may be no key for it.`);
     return model;
+  }
+
+  /** Every agent that uses this AI is shown to it. Here nothing is done with it. A paid trial notes what its tools do (src/trace). */
+  watch(_agent: Agent): void {}
+
+  /** Takes the keys out of a text, also where JSON writes them in another way. Nothing as short as the stand-ins in tests is a key. */
+  hide(text: string): string {
+    return [...this.keys.values()].filter((key) => key.length >= 8).flatMap((key) => [key, JSON.stringify(key).slice(1, -1)]).reduce((left, key) => left.replaceAll(key, '[key]'), text);
   }
 
   /**
