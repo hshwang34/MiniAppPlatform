@@ -204,8 +204,7 @@ Each step prints what the designer said and what you can do next:
 | `npm run make -- pixels show` | Prints everything so far. Costs nothing. |
 | `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. Everything else comes from the version's listing, by package ID: `gallery/taglines.json` gets its tagline and `gallery/words.json` a general sentence such an app could be made from, never what the person wrote. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
 | `npm run make -- pixels listing <file>` | Gives a finished app the listing its build could not finish, from a `listing.json` as `template/AGENT.md` describes it. It is checked like any other, and nothing is built. |
-| `npm run make -- pixels card` | Writes another card for a finished app, such as one from before builds wrote a listing, and saves it as `card.json`. Uses real AI, and at most $0.50. |
-| `npm run make -- pixels submit` | Puts the finished app in this computer's Playground, where similar wishes find it. The card is the one in its listing, or `card.json` if there is one. Add `--no-remix` if it may not be remixed. Needs the embedding model: `npm run playground -- model` gets it once (133 MB). Costs nothing. |
+| `npm run make -- pixels submit` | Puts the finished app in this computer's Playground, where similar wishes find it. The card is the one in its listing. It is refused while the builder's service is using that Playground. Add `--no-remix` if it may not be remixed. Needs the embedding model: `npm run playground -- model` gets it once (133 MB). Costs nothing. |
 
 Where things end up, all in `.made/<name>/`:
 
@@ -245,6 +244,7 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | `src/browser/` | The browser, scenarios and layout checks |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
 | `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
+| `src/playground/local.ts` | This computer's Playground. When it exists and its model is here, `npm run serve` with real AI looks in it for similar apps before it draws a new one |
 | `src/gallery.ts` | Writes what the Playground reads from a listing |
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |

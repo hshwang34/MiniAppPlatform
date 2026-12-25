@@ -273,7 +273,31 @@ class Trial {
       ]);
       problems.push(...results.flat());
     }
-    return problems;
+    const fixed = await Promise.all(this.manifest.tools.filter(isReader).map((tool) => this.fixedAnswer(tool)));
+    return [...problems, ...fixed.flat()];
+  }
+
+  /**
+   * A tool that reads is asked the same thing with the examples saved, with nothing saved and with other items. An
+   * answer that speaks of the saved items in numbers and is the same all three times was not read from what is saved.
+   * An answer without a number, or about nothing that is saved, may well be the same: a tip, or today's date.
+   */
+  private async fixedAnswer(tool: Tool): Promise<string[]> {
+    if (!this.manifest.dataTypes.length) return [];
+    const gateways = [this.examples, {}, this.addedByAssistant()].map((saved) => this.gateway(saved, PLACES[0]!));
+    const inputs = gateways.map((gateway) => toolInput(tool.inputSchema, gateway.all(), true));
+    if (new Set(inputs.map((input) => JSON.stringify(input))).size > 1) return [];
+    const answers = await Promise.all(gateways.map((gateway, i) => this.callTool(gateway, tool, inputs[i]!, PLACES[0]!).then((r) => r.outcome?.text.trim(), () => undefined)));
+    const [text] = answers;
+    if (!text || answers.some((answer) => answer !== text) || !/\p{N}/u.test(text)) return [];
+    const words = (value: string) => value.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
+    const saved = new Set(this.manifest.dataTypes.flatMap((type) => [
+      type.name, type.title, ...(type.alsoCalled ?? []),
+      ...Object.values(type.schema.properties ?? {}).flatMap((field) => [field.title ?? '', ...(field.enum ?? []).map(String)]),
+      ...(this.examples[type.name] ?? []).flatMap((item) => Object.values(item).filter((value): value is string => typeof value === 'string')),
+    ]).flatMap(words));
+    if (!words(text).some((word) => saved.has(word))) return [];
+    return [`${tool.name} answers ${JSON.stringify(text.slice(0, 200))} whatever is saved: with the examples, with nothing saved and with other items. Read what is saved in the tool, and answer from that.`];
   }
 
   private async tryTool(gateway: FakeGateway, tool: Tool, onlyRequired: boolean, look: Look): Promise<string[]> {
@@ -294,6 +318,9 @@ class Trial {
     if (session.refusals.some((r) => r.reason === 'TOOL_READ_ONLY')) problems.push('It says it only reads, but it tried to save something.');
     for (const r of session.refusals) if (r.reason === 'INVALID_INPUT') problems.push(`It sent something the platform refused: ${r.message}`);
     if (result.outcome && !result.outcome.text.trim()) problems.push('It answered without any text.');
+    // What a tool says about itself is what the person is asked to trust, so its effect is held to it.
+    const removed = tool.annotations.destructiveHint === false ? result.outcome?.changes.find((change) => change.kind === 'delete') : undefined;
+    if (removed) problems.push(`It says that it takes nothing away ("destructiveHint": false), but it removed a saved ${this.manifest.dataTypes.find((t) => t.name === removed.type)?.title ?? removed.type}.`);
     await page.close();
     return { ...result, problems };
   }
@@ -513,31 +540,70 @@ class Trial {
   /**
    * Each button of the first screen is tapped once. A tap may change an item in any way the app likes, but an item
    * must not come out of it with less than it held: a detail that was saved and is gone without anyone deleting it.
+   * Nor may taps write the same words over what different items held. Taking a detail away is fine where that is what the button is for. Two things show it: the button names the
+   * detail, as "Clear note" does, or the next tap on it gives the detail back, as a switch does.
    */
   private async untyped(): Promise<string[]> {
+    const words = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [];
     const optional = (type: DataType) => Object.keys(type.schema.properties ?? {}).filter((name) => !type.schema.required?.includes(name));
-    const types = this.manifest.dataTypes.filter((type) => optional(type).length);
+    const types = this.manifest.dataTypes;
     if (!types.length) return [];
+    // Words that only a person can have written: text without a fixed set of values or a form such as a date.
+    const typed = (type: DataType) => Object.entries(type.schema.properties ?? {}).filter(([, field]) => field.type === 'string' && !field.enum && !field.format && field.const === undefined).map(([name]) => name);
     const buttons = (app: AppPage) => app.page.getByRole('button').filter({ visible: true });
     const count = Math.min(await this.look(this.examples, (app) => buttons(app).count()) ?? 0, MAX_TAPS);
+    const replaced: { name: string; item: string; type: DataType; field: string; was: string; now: string }[] = [];
     const found = await Promise.all(Array.from({ length: count }, (_, i) => this.look(this.examples, async (app) => {
       const button = buttons(app).nth(i);
       const name = ((await button.getAttribute('aria-label').catch(() => null)) ?? (await button.innerText().catch(() => ''))).trim().slice(0, 80);
       if (!await button.isEnabled().catch(() => false)) return undefined;
       await button.tap({ timeout: 2000 }).catch(() => {});
       await app.settle();
-      for (const change of app.session.own) {
+      const changes = [...app.session.own];
+      let again: typeof changes | undefined;
+      for (const change of changes) {
         const type = types.find((t) => t.name === change.type);
         if (change.kind !== 'update' || !type) continue;
-        const lost = optional(type).find((field) => change.before?.[field] !== undefined && change.after?.[field] === undefined);
-        if (lost) {
-          return `Tapping "${name}" lost "${lost}" of a saved ${type.title}: it held ${JSON.stringify(change.before![lost]).slice(0, 80)} and holds nothing now. `
-            + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }).';
+        // The item's own words in a label, such as its title, say nothing about what the button does.
+        const own = Object.values(change.before ?? {}).filter((value): value is string => typeof value === 'string' && value.length > 0);
+        const label = words(own.reduce((text, value) => text.split(value).join(' '), name));
+        const named = (field: string) => {
+          const detail = words(`${field.replace(/([a-z\d])([A-Z])/g, '$1 $2')} ${type.schema.properties?.[field]?.title ?? ''}`);
+          return label.some((word) => detail.includes(word));
+        };
+        const secondTap = async () => {
+          if (again) return again;
+          await button.tap({ timeout: 2000 }).catch(() => {});
+          await app.settle();
+          return again = app.session.own.slice(changes.length);
+        };
+        // A tap may add to an item's words, or put there what its own label says. Other new words are noted, and
+        // judged below once every button was tapped.
+        for (const field of typed(type)) {
+          const was = change.before?.[field], now = change.after?.[field];
+          if (typeof was !== 'string' || typeof now !== 'string' || !was.trim() || !now.trim() || now.includes(was) || named(field)) continue;
+          if (name.toLowerCase().includes(now.trim().toLowerCase())) continue;
+          replaced.push({ name, item: change.id, type, field, was, now });
+        }
+        for (const field of optional(type)) {
+          if (change.before?.[field] === undefined || change.after?.[field] !== undefined) continue;
+          if (named(field)) continue;
+          if ((await secondTap()).some((next) => next.kind === 'update' && next.type === change.type && next.before?.[field] === undefined && next.after?.[field] !== undefined)) continue;
+          return `Tapping "${name}" lost "${field}" of a saved ${type.title}: it held ${JSON.stringify(change.before[field]).slice(0, 80)} and holds nothing now. `
+            + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }). '
+            + 'If taking it away is what this button is for, name that detail in its label.';
         }
       }
       return undefined;
     })));
-    return found.filter((p): p is string => !!p);
+    // An app may write an item's words itself, and change them at a tap. But when taps on two items put the same
+    // words where each held its own, nothing of the items was kept: those were written over, by a change of
+    // something else.
+    const over = replaced.flatMap((one) => replaced.filter((other) => other.item !== one.item && other.type === one.type && other.field === one.field && other.now === one.now && other.was !== one.was).slice(0, 1).map((other) =>
+      `Tapping "${one.name}" changed "${one.field}" of a saved ${one.type.title} from ${JSON.stringify(one.was.slice(0, 60))} to ${JSON.stringify(one.now.slice(0, 60))}, and tapping "${other.name}" put the same words on another one, though nothing was typed. `
+      + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }). '
+      + 'If this detail only ever holds one of a few fixed words, list them under "enum" in app.json, or say the word in the button\'s label.')).slice(0, 1);
+    return [...found.filter((p): p is string => !!p), ...over];
   }
 
   private async runScenario(scenario: Scenario, look: Look, keep: boolean, note?: number, examples?: Saved) {

@@ -132,6 +132,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
                         shown?.part != null -> "Say what to change about it"
                         shown != null && !shown.isNewest -> "Say what to change in version ${shown.number}"
                         conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
+                        conversation.open is BuilderEvent.Similar -> "Or say what yours should do"
                         conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
                         shown != null && conversation.canWrite -> "Say what to change, or tap the drawing"
                         else -> "Reply or change something"

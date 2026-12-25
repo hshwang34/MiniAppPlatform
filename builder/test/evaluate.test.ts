@@ -87,3 +87,19 @@ test('someone who isn\'t real uses the real page, and is judged', async (t) => {
   assert.match(html, /a &lt;b>/);
   assert.match(html, /Checks passed<\/td><td><b>100%/);
 });
+
+test('the judge must answer every check once and every need, and a proof that is too long is only shortened', async (t) => {
+  const person = PEOPLE.find((p) => !p.photo)!;
+  const checks = Object.keys(CHECKS).map((check) => ({ check, proof: 'Seen in the picture. '.repeat(30), answer: 'yes' }));
+  const needs = person.needs.map((need) => ({ need, proof: 'Seen.', met: true }));
+  const sent: string[] = [];
+  const say = (input: object): FauxResponseStep => (context) => { sent.push(JSON.stringify(context.messages.at(-1))); return call('answer', input); };
+  const ai = new Ai(new Map([['one', 'k']]), [provider('one', [
+    say({ checks: checks.map((c, i) => (i ? c : checks[1])), needs, fixes: [] }), say({ checks, needs: needs.slice(1), fixes: [] }), say({ checks, needs, fixes: [] }),
+  ])]);
+  const session = { person: person.id, outcome: 'agreed' as const, moments: [], log: [], versions: [], brief: [], pictures: [] };
+  const judged = await judge({ ai, budget: new Budget(1), model: 'one/m', person, session, measured: measure([], false), folder: await tempFolder(t), experience: 'x' });
+  assert.deepEqual([judged.checks.length, judged.needs.length], [checks.length, needs.length]);
+  assert.match(sent[1]!, /every check once/);
+  assert.match(sent[2]!, new RegExp(`all ${needs.length} needs`));
+});

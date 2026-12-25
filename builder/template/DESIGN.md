@@ -38,7 +38,7 @@ and dots, a great deal of empty space, one large thing per screen, and one small
   --edge: 16px;          /* page margin and tile padding */
   --corner-tile: 20px;
   --corner-card: 20px;
-  --control: 56px;       /* height of a button or field; a round button is this wide too */
+  --control-size: 56px;  /* height of a button or field; a round button is this wide too */
   --quick: 200ms;        /* an answer to a tap */
   --once: 500ms;         /* the one movement when a screen opens */
 }

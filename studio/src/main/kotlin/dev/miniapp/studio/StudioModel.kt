@@ -277,6 +277,13 @@ internal class StudioModel(
         }
     }
 
+    /** Which of these are on this phone. One that the platform doesn't answer for counts as not there. */
+    suspend fun onPhone(packageIds: List<String>): Set<String> =
+        packageIds.filter { askPlatform { studio.installer.installed(it) } != null }.toSet()
+
+    /** Opens an app that this project didn't make. Returns false when that failed. */
+    suspend fun openOther(packageId: String): Boolean = askPlatform { studio.installer.open(packageId) } == true
+
     /** Null when it failed. The platform is another app, so anything can go wrong on the way. */
     private suspend fun <T> askPlatform(call: suspend () -> T): T? = try {
         call()

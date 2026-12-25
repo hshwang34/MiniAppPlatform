@@ -72,6 +72,10 @@ class ContractTest {
         assertEquals(listOf("a1", "a2", "a3"), ask.choices.map { it.id })
         assertEquals(listOf(false, true), read.filterIsInstance<BuilderEvent.Notes>().single().notes.map { it.guess })
 
+        val similar = read.filterIsInstance<BuilderEvent.Similar>().single()
+        assertEquals("dev.miniapp.made.fern" to "Fern diary", similar.apps.single().let { it.appId to it.name })
+        assertEquals(listOf(BuilderEvent.Similar.FRESH), similar.choices.map { it.id })
+
         val drafts = read.filterIsInstance<BuilderEvent.Draft>()
         assertEquals(listOf("v1" to null, "v2" to "v1", "v3" to "v2"), drafts.map { it.version to it.from })
         // Nothing in the example breaks a rule, so nothing is left out.

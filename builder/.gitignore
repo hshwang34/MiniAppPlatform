@@ -8,3 +8,4 @@ node_modules/
 .made/
 .models/
 .playground/
+.playground.lock

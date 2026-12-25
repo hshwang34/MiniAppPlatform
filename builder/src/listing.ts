@@ -28,6 +28,8 @@ const TAGLINE = { words: 4, letters: 40 };
 const WISH = { least: 3, most: 30 };
 /** A run of this many words taken over from the person is their sentence and not a general one. */
 const COPIED = 8;
+/** In a short line, this many of the person's words in a row are theirs and not the app's. */
+const SHORT_RUN = 4;
 
 const shape = z.strictObject({
   tagline: z.string().max(120),
@@ -44,7 +46,10 @@ function plain(place: string, text: string): string | undefined {
   if (UNSEEN.test(text)) return `${place} has a line break or a character that can't be seen. Write one plain line.`;
   return undefined;
 }
-const tokens = (text: string) => text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+// Many languages write no spaces between words, or build a letter from several signs. The platform's own word
+// breaking knows them. Splitting at spaces and letters would count one word, or many, where a reader sees a few.
+const WORDS = new Intl.Segmenter(undefined, { granularity: 'word' });
+const tokens = (text: string) => [...WORDS.segment(text.normalize('NFKC').toLowerCase())].filter((part) => part.isWordLike).map((part) => part.segment);
 const SMALL = new Set('a an the to my in on of is are am i me it and or for what which how do does did have has with at from this that please app can you your'.split(' '));
 /** The words that carry meaning, without a plural s, so that "books" finds "book". */
 const meaning = (text: string) => new Set(tokens(text).filter((w) => (w.length > 2 || !LATIN.test(w)) && !SMALL.has(w)).map((w) => w.replace(/(?<=.{3})e?s$/, '')));
@@ -72,11 +77,8 @@ function wishProblems(wish: string, said: string[]): string[] {
   if (words.length < WISH.least || words.length > WISH.most || /[.!?]\s+\S/.test(wish.trim())) problems.push(`wish has to be one sentence of ${WISH.least} to ${WISH.most} words that someone could type to get such an app.`);
   if (/\d|@|\/\/|www\./i.test(wish)) problems.push('wish has an address or a number in it. Write one general sentence, with nothing that belongs to one person.');
   for (const message of said) {
-    const theirs = tokens(message);
     if (sameWords(message) === sameWords(wish)) problems.push("wish is the person's own message. Their words can hold private details, and an app can be shared. Write a general sentence of your own.");
-    else if (words.some((_, at) => at + COPIED <= words.length && ` ${theirs.join(' ')} `.includes(` ${words.slice(at, at + COPIED).join(' ')} `))) {
-      problems.push("wish repeats the person's own words. Their words can hold private details, and an app can be shared. Write a general sentence of your own.");
-    }
+
   }
   return [...new Set(problems)];
 }
@@ -119,6 +121,22 @@ const ADDRESS = /@|\/\/|www\.|[\p{L}\p{N}-]{2,}\.[a-z]{2,}(?![\p{L}])|\d(?:[\s()
  * large, and what the app says about itself is shared with it anyway. A name at the start of a sentence can't be
  * told from any other word, so only the rule against repeating the person's words covers it.
  */
+/** A short word with a large letter and a full stop, as in "Dr. Hale": what follows it is a name, not a new sentence. */
+const TITLED = /(?<![\p{L}\p{N}])\p{Lu}\p{L}{0,3}\.\s+(\p{Lu}\p{L}+)/gu;
+const INSIDE = /(?<=[\p{L}\p{N},;:]\s+["'(]?)\p{Lu}\p{L}+/gu;
+/** The commonest small words of German, which no other language shares two of in one message. */
+const GERMAN = new Set('der die das und für mit ein eine einen einer ich nicht ist den dem auf von zu'.split(' '));
+/**
+ * The words of a message that may be names: written large inside a sentence, or after a title. German writes every
+ * noun large, so there a large letter says nothing, and no safe sign of a name is left but a title before it. What
+ * else is private in a German message is caught only as a run of the person's words, like in every language.
+ */
+function namesIn(message: string): string[] {
+  const titled = [...message.matchAll(TITLED)].map((found) => found[1]!);
+  const german = new Set(tokens(message).filter((word) => GERMAN.has(word))).size >= 2;
+  return german ? titled : [...titled, ...message.match(INSIDE) ?? []];
+}
+
 function privateProblems(listing: Listing, manifest: Manifest, said: string[]): string[] {
   const problems: string[] = [];
   const texts: [string, string][] = [
@@ -128,13 +146,23 @@ function privateProblems(listing: Listing, manifest: Manifest, said: string[]): 
   const fields = manifest.dataTypes.flatMap((type) => Object.entries(type.schema.properties ?? {}).flatMap(([name, field]) => [name, field.title ?? '']));
   const own = new Set(tokens([manifest.name, ...toolWords(manifest).values(), ...fields].join(' ')));
   const theirs = said.map((message) => message.normalize('NFKC'));
-  const names = new Set(theirs.flatMap((message) => [...message.matchAll(/(?<=[\p{L}\p{N},;:]\s+["'(]?)\p{Lu}\p{L}+/gu)].map((found) => found[0])).filter((word) => !own.has(word.toLowerCase())));
+  const names = new Set(theirs.flatMap(namesIn).filter((word) => !own.has(word.toLowerCase())));
   const numbers = new Set(theirs.flatMap((message) => message.match(/\d[\d\s().\-\/]*\d/g) ?? []).map((number) => number.replace(/\D/g, '')));
   for (const [place, written] of texts) {
     const text = written.normalize('NFKC');
     if (ADDRESS.test(text)) problems.push(`${place} has an address or a long number in it. Nothing that belongs to one person goes into a listing.`);
     const number = (text.match(/\d[\d\s().\-\/]*\d/g) ?? []).map((found) => found.replace(/\D/g, '')).find((digits) => numbers.has(digits));
     if (number) problems.push(`${place} has the number ${number} from the person's message in it. Nothing that belongs to one person goes into a listing.`);
+    // Their own turn of phrase can hold what is private without a name or a number in it. Single words and short
+    // turns that any such app needs stay allowed: a line may not hold four of their words in a row, and a text of
+    // three words may not be theirs as a whole. One or two words, like "reading list", are nobody's own.
+    const words = tokens(text);
+    const run = place === 'wish' ? COPIED : Math.min(SHORT_RUN, Math.max(SHORT_RUN - 1, words.length));
+    const copied = said.some((message) => {
+      const heard = ` ${tokens(message).join(' ')} `;
+      return words.some((_, at) => at + run <= words.length && heard.includes(` ${words.slice(at, at + run).join(' ')} `));
+    });
+    if (copied) problems.push(`${place} repeats the person's own words. Their words can hold private details, and an app can be shared. Say it in general words of your own.`);
     const name = [...names].find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'u').test(text));
     if (name) problems.push(`${place} has "${name}" from the person's message in it, which may be a name. Use a general word.`);
   }

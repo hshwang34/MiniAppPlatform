@@ -174,6 +174,7 @@ internal val Project.status: String
             gone -> "No longer on your computer"
             serverId == null && outbox.isEmpty() -> "Not sent yet"
             now.open is BuilderEvent.Layouts -> if (now.open.step == Step.DESIGNING) "Pick an idea" else "Pick a layout"
+            now.open is BuilderEvent.Similar -> "Found an app like yours"
             now.open is BuilderEvent.Proposal -> "Ready to build when you are"
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"

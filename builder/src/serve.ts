@@ -10,6 +10,8 @@ import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
+import { openSearch } from './playground/local.ts';
+import type { FindSimilar } from './playground/playground.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
 import { LIMITS } from './run.ts';
 import { closeSandbox } from './sandbox.ts';
@@ -32,13 +34,15 @@ function drawing(ai: Ai, wanted: string | undefined): { designers: Designers; dr
   return {
     draws: model,
     designers: async (saved) => {
-      const chat = new MockupChat({ ai, model, instructions: await designerRules(), ...(saved ? { saved } : {}) });
+      const chat = new MockupChat({ ai, model, instructions: await designerRules(), log: (message) => console.error(message), ...(similar ? { similar } : {}), ...(saved ? { saved } : {}) });
       if (saved) chat.use(model);
       return chat;
     },
   };
 }
 
+/** Set below, once the service starts. A conversation begins later than that. */
+let similar: FindSimilar | undefined;
 let mostUsd: number | undefined;
 function choose(): { agent: CodingAgent; model: string; designers?: Designers; draws?: string } {
   const { values: { agent, model, flow, 'draft-model': draft, most } } = parseArgs({
@@ -106,12 +110,15 @@ try {
     console.log('There is a new pairing code. The old one no longer works.');
   }, (error) => log((error as Error).message));
   // Only now, because a second copy of the service would already have failed on the port.
+  const search = designers && draws !== 'scripted' ? await openSearch(log) : undefined;
+  similar = search?.similar;
   await studio.resume();
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
 Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${mostUsd} for one app with all its drafts, builds and changes)`}
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
+Similar apps:   ${search ? 'looked for in this computer\'s Playground before anything is drawn' : 'not looked for'}
 Pairing code:   ${showCode(pairing.token)}
 Connect with:   adb reverse tcp:${PORT} tcp:${PORT}
 
@@ -123,6 +130,7 @@ Press Control-C to stop.`);
     unfollow();
     await server.close();
     await studio.close();
+    await search?.close();
     await closeSandbox();
   };
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, () => void close());

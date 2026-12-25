@@ -127,3 +127,56 @@ test('a name or number of the person is found in the tagline, the wish and the a
   // A word of the app itself is not a name, in whatever language nouns are written large.
   assert.equal(read({ ...GOOD, tagline: 'Book list' }, ['Ich will eine Liste für Book und Buch']).problems.length, 0);
 });
+
+const OTHER: Record<string, { name: string; tagline: string; wish: string; add: string[]; count: string[]; find: string[]; asks: [string, string, string] }> = {
+  Japanese: { name: '本棚', tagline: '読書リスト', wish: '読みたい本を記録できるリストがほしい', add: ['本を追加して', '新しい本を読みたい', '読む本のリストに入れて'], count: ['本は何冊ある？', '本を数えて', '読む本は何冊？'], find: ['どの本を読んでいる？', '読む本のリストを見せて', '本棚に何がある？'], asks: ['本棚にデューンを追加して', '本棚に本は何冊ある？', '本棚でどの本を読んでいる？'] },
+  Chinese: { name: '书架', tagline: '阅读清单', wish: '我想要一个记录想读的书的清单', add: ['添加一本书', '我想读一本新书', '把书放进阅读清单'], count: ['有多少本书？', '数一下书', '要读的书有几本？'], find: ['我在读哪本书？', '给我看阅读清单', '书架上有什么？'], asks: ['在书架添加沙丘', '书架有多少本书？', '书架里我在读哪本书？'] },
+  // An app's name can't hold the joined signs of Thai and Hindi yet (the name rule of app.json), so these two have Latin names.
+  Thai: { name: 'Nangsue', tagline: 'รายการหนังสือ', wish: 'อยากได้รายการหนังสือที่อยากอ่าน', add: ['เพิ่มหนังสือ', 'อยากอ่านหนังสือเล่มใหม่', 'ใส่หนังสือในรายการอ่าน'], count: ['มีหนังสือกี่เล่ม', 'นับหนังสือ', 'หนังสือที่จะอ่านมีกี่เล่ม'], find: ['กำลังอ่านหนังสือเล่มไหน', 'ขอดูรายการหนังสือ', 'บนชั้นมีอะไรบ้าง'], asks: ['เพิ่มหนังสือดูนใน Nangsue', 'Nangsue มีหนังสือกี่เล่ม', 'ใน Nangsue กำลังอ่านหนังสือเล่มไหน'] },
+  Hindi: { name: 'Kitabghar', tagline: 'पठन सूची', wish: 'मुझे पढ़ने वाली किताबों की सूची चाहिए', add: ['किताब जोड़ो', 'मुझे नई किताब पढ़नी है', 'पढ़ने की सूची में किताब डालो'], count: ['कितनी किताबें हैं?', 'किताबें गिनो', 'पढ़ने के लिए कितनी किताबें हैं?'], find: ['मैं कौन सी किताब पढ़ रहा हूँ?', 'पढ़ने की सूची दिखाओ', 'किताबघर में क्या है?'], asks: ['Kitabghar में ड्यून किताब जोड़ो', 'Kitabghar में कितनी किताबें हैं?', 'Kitabghar में मैं कौन सी किताब पढ़ रहा हूँ?'] },
+};
+for (const [language, words] of Object.entries(OTHER)) {
+  test(`a good listing in ${language} passes, though its words are not set apart by spaces or are written with joined signs`, () => {
+    const made = JSON.parse(books.get('app.json')!.toString()) as { name: string; tools: { name: string; search: { asks: string[] } }[]; dataTypes: { search: { find: { asks: string[] } } }[] };
+    made.name = words.name;
+    made.tools.find((t) => t.name === 'add_book')!.search.asks = words.add;
+    made.tools.find((t) => t.name === 'count_books')!.search.asks = words.count;
+    made.dataTypes[0]!.search.find.asks = words.find;
+    const described = describeApp(JSON.stringify(made), { id: 'dev.miniapp.made.books', versionCode: 1 });
+    assert.deepEqual(described.problems, []);
+    const listing: Listing = { ...GOOD, tagline: words.tagline, wish: words.wish, asks: [{ ask: words.asks[0], tool: 'add_book' }, { ask: words.asks[1], tool: 'count_books' }, { ask: words.asks[2], tool: 'book.find' }] };
+    assert.deepEqual(readListing(JSON.stringify(listing), described.manifest!, { examples: described.app!.examples, said: [] }).problems, []);
+    // An ask that fits no word of its tool is still refused.
+    const wrongTool = { ...listing, asks: [{ ask: words.asks[1], tool: 'add_book' }, listing.asks[1]!, listing.asks[2]!] };
+    assert.equal(readListing(JSON.stringify(wrongTool), described.manifest!, { examples: described.app!.examples, said: [] }).problems.length > 0, true);
+  });
+}
+
+test('no line of a listing repeats what the person wrote, and ordinary words of such an app stay allowed', () => {
+  const said = ['I keep forgetting, so remember to take sertraline for depression every morning'];
+  assert.match(wrong((l) => { l.card.purpose = 'Remember to take sertraline for depression'; }, said), /purpose repeats the person's own words/);
+  assert.match(wrong((l) => { l.card.keeps = 'Each time you take sertraline for depression'; }, said), /keeps repeats the person's own words/);
+  assert.match(wrong((l) => { l.card.words[0] = 'sertraline for depression'; }, said), /A search word repeats the person's own words/);
+  assert.match(wrong((l) => { l.asks[0]!.ask = 'Add Dune to my Book shelf to take sertraline for depression'; }, said), /An ask repeats the person's own words/);
+  assert.match(wrong((l) => { l.tagline = 'sertraline for depression'; }, said), /tagline repeats the person's own words/);
+  // The same app in general words, which share single words and short turns of phrase with the person.
+  assert.deepEqual(read(GOOD, ['A list to keep track of books, and to add a book I want to read']).problems, []);
+  // GOOD has the tagline "Reading list" and the search word "reading list". Two ordinary words are nobody's own.
+  assert.deepEqual(read(GOOD, ['I want a reading list for my books']).problems, []);
+});
+
+test('a name that follows a title is found, though it stands after a full stop', () => {
+  const said = ['A reading list. My teacher Dr. Hale told me to read more.'];
+  assert.match(wrong((l) => { l.tagline = 'Hale reading'; }, said), /tagline has "Hale" from the person's message in it/);
+  // The first word of a sentence is large in any case, and is no name for that.
+  assert.deepEqual(read({ ...GOOD, tagline: 'Library books' }, ['Keep it simple. Library visits matter to me.']).problems, []);
+});
+
+test('where every noun is written large, a large letter alone does not make a name', () => {
+  const said = ['Eine App für Reisen und Kleidung, mit einer Liste für Bücher und Romane'];
+  assert.deepEqual(read({ ...GOOD, tagline: 'Romane, Bücher' }, said).problems, []);
+  // A title is a sign of a name there too.
+  assert.match(wrong((l) => { l.tagline = 'Hale Bücher'; }, ['Eine Liste für die Bücher, die Dr. Hale mir empfiehlt, und für Romane']), /tagline has "Hale"/);
+  // And a longer run of their words is still theirs.
+  assert.match(wrong((l) => { l.tagline = 'Liste für Bücher'; }, said), /tagline repeats the person's own words/);
+});

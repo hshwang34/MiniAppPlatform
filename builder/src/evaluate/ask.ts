@@ -3,6 +3,7 @@ import type { ThinkingLevel } from '@earendil-works/pi-ai';
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import type { Budget } from '../budget.ts';
+import { fit } from '../mockup/fit.ts';
 
 export type Part = string | { picture: Buffer; type: 'image/png' | 'image/jpeg' };
 
@@ -17,6 +18,11 @@ export async function askFor<S extends z.ZodObject>({ ai, budget, model, role, p
       systemPrompt: `${role}\n\nAnswer only by calling the tool \`answer\`, once.`, model: ai.model(model), thinkingLevel: effort,
       tools: [{
         name: 'answer', label: 'answer', description: 'Your whole answer.', parameters: z.toJSONSchema(shape),
+        prepareArguments: (input) => {
+          const read = fit(shape, input);
+          if ('problem' in read) throw new Error(read.problem);
+          return read.data as never;
+        },
         execute: async (_id, input) => {
           const read = shape.safeParse(input);
           if (read.success) answer = read.data;
