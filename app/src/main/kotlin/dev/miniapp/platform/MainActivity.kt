@@ -35,7 +35,12 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(toLauncher)
         toLauncher.isEnabled = overStudio
         if (savedInstanceState == null) requested.value = requestedScreen(intent)
-        if (requested.value != null) arriveAtOnce()
+        if (requested.value != null) {
+            // Started for one screen, so another app's task, Studio's as a rule, lies under this one.
+            overStudio = true
+            toLauncher.isEnabled = true
+            arriveAtOnce()
+        }
         // Android's opening screen stays until it is known which screen comes first, so no empty board shows between
         // the two. Never for long: whatever goes wrong, the app is shown.
         holdPicture(MAX_WAIT_MILLIS)
@@ -95,6 +100,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Whatever brought this screen forward again, Studio's "Open" included, may lie under it now.
+        overStudio = true
+        toLauncher.isEnabled = true
         val screen = requestedScreen(intent) ?: return
         // Set here and now, before this window is shown again. The screen that was left is never drawn on the way:
         // the picture waits for the one that was asked for.
