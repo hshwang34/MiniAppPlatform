@@ -19,7 +19,7 @@ const OWN = /web\.get|web\/get|"web"|capability: 'web'|"addresses"|\d addresses|
 
 test('the catalog says what is released', () => {
   assert.equal(file.ownAddresses, false);
-  assert.deepEqual(file.blocks.map((b) => [b.name, b.released]), [['weather', true], ['health', false]]);
+  assert.deepEqual(file.blocks.map((b) => [b.name, b.released]), [['weather', true], ['health', false], ['location', false]]);
   assert.deepEqual(CATALOG.map((b) => b.name), ['weather']);
   assert.equal(OWN_ADDRESSES, false);
 });

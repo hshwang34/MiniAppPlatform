@@ -27,7 +27,7 @@ class CatalogTest {
     fun `the catalog that is packed is the file at the root, and it is valid`() {
         assertEquals(Catalog.parse(file).blocks, Catalog.standard.blocks)
         assertEquals(listOf("weather"), Catalog.standard.blocks.map { it.name })
-        assertEquals(listOf("weather", "health"), everything.blocks.map { it.name })
+        assertEquals(listOf("weather", "health", "location"), everything.blocks.map { it.name })
     }
 
     @Test
@@ -79,7 +79,7 @@ class CatalogTest {
         val catalog = everything
         assertEquals("Weather", catalog.block("weather")!!.title)
         assertEquals("Heart rate", catalog.operation("health", "heart_rate")!!.title)
-        assertNull(catalog.block("location"))
+        assertNull(catalog.block("contacts"))
         assertNull(catalog.block("Weather"))
         assertNull(catalog.operation("weather", "steps"))
         assertNull(catalog.operation("nothing", "forecast"))

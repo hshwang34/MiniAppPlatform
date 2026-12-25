@@ -256,6 +256,27 @@
           "text": false, "live": false, "perHour": 60, "perDay": 300
         }
       ]
+    },
+    {
+      "name": "location", "kind": "phone", "title": "Location",
+      "private": true, "consent": 1, "released": false,
+      "operations": [
+        {
+          "name": "current", "title": "Position",
+          "says": "It reads roughly where you are: your area, not your exact spot. Only while the app is open.",
+          "params": { "type": "object", "additionalProperties": false, "properties": {} },
+          "result": {
+            "type": "object", "additionalProperties": false,
+            "properties": {
+              "latitude": { "type": "number", "minimum": -90, "maximum": 90, "description": "Rounded to two decimals, which is about a kilometre. All four values are left out when the phone has no position yet, which is a normal answer." },
+              "longitude": { "type": "number", "minimum": -180, "maximum": 180, "description": "Rounded to two decimals." },
+              "accuracyMeters": { "type": "integer", "minimum": 1000, "maximum": 100000, "description": "How far off the position may be. Never under a kilometre." },
+              "at": { "type": "string", "format": "date-time", "description": "When the phone found this position. It can be some minutes old." }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        }
+      ]
     }
   ]
 }

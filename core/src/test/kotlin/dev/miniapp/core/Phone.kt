@@ -91,6 +91,7 @@ internal class Phone(
     init {
         broker.call = { block, operation, _ -> standIn(block, operation) }
         health.answer = { standIn("health", it.operation) }
+        location.answer = { standIn("location", it.operation) }
     }
 
     fun standIn(block: String, operation: String, case: String = cases["$block.$operation"] ?: StandIn.OK): Reply {
@@ -204,7 +205,9 @@ internal fun kotlinx.serialization.json.JsonElement.reason(): String? =
 internal fun catalogWith(change: (List<JsonObject>) -> List<JsonObject>): Catalog {
     val standard = json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject
     val blocks = (standard.getValue("blocks") as JsonArray).map { it.jsonObject }
-    return Catalog.parse(JsonObject(standard + ("blocks" to JsonArray(change(blocks)))).toString()).withEverythingReleased()
+    // A block that a test gives stands in place of the catalog's own of that name.
+    val changed = change(blocks).associateBy { it.getValue("name") }.values.toList()
+    return Catalog.parse(JsonObject(standard + ("blocks" to JsonArray(changed))).toString()).withEverythingReleased()
 }
 
 /** A phone block that keeps sending, as location will. A position has an age, and "none yet" is an answer too. */

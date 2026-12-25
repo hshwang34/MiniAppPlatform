@@ -125,7 +125,7 @@ class ManifestAccessTest {
     @Test
     fun `an app made for a newer platform says so`() {
         val unknown = mapOf(
-            "location" to """{"capability":"block","name":"location","operations":["current"],"reason":"To find the forecast."}""",
+            "contacts" to """{"capability":"block","name":"contacts","operations":["pick"],"reason":"To find a friend."}""",
             "weather.tomorrow" to """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
         )
         for ((name, access) in unknown) {

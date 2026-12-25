@@ -53,12 +53,15 @@ class StandInTest {
     fun `ok and hostile hold something, and empty holds nothing`() {
         for ((block, operation) in operations) {
             val standIn = StandIn.of(block.name, operation.name)!!
-            fun lists(case: String) = standIn.case(case, clock)!!.data!!.values.map { it as JsonArray }
+            fun lists(case: String) = standIn.case(case, clock)!!.data!!.values.filterIsInstance<JsonArray>()
             val place = "${block.name}.${operation.name}"
+            // An answer is lists, or plain values that are all left out when there is nothing, such as no position.
+            assertTrue(place, standIn.case(StandIn.OK, clock)!!.data!!.isNotEmpty())
+            assertTrue(place, standIn.case(StandIn.EMPTY, clock)!!.data!!.values.all { it is JsonArray })
             assertTrue(place, lists(StandIn.OK).all { it.isNotEmpty() })
             assertTrue(place, lists(StandIn.HOSTILE).all { it.isNotEmpty() })
             assertTrue(place, lists(StandIn.EMPTY).all { it.isEmpty() })
-            assertFalse(place, lists(StandIn.OK) == lists(StandIn.HOSTILE))
+            assertFalse(place, standIn.case(StandIn.OK, clock)!!.data == standIn.case(StandIn.HOSTILE, clock)!!.data)
         }
     }
 
@@ -114,7 +117,7 @@ class StandInTest {
     @Test
     fun `there is nothing for what the catalog doesn't have`() {
         assertNull(StandIn.of("weather", "tomorrow"))
-        assertNull(StandIn.of("location", "current"))
+        assertNull(StandIn.of("contacts", "pick"))
         assertNull(StandIn.of("weather", "forecast")!!.case("sunny", clock))
     }
 
