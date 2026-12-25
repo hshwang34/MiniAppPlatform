@@ -334,6 +334,8 @@ class LocationTest {
 
     @Test
     fun a4_dontAllowOnAndroidsQuestionIsThePhonesSetting() {
+        // Android stops asking after two refusals, and it also remembers those of an earlier run.
+        shell("pm clear-permission-flags ${context.packageName} ${Manifest.permission.ACCESS_COARSE_LOCATION} user-set user-fixed")
         val late = askedOnTheRealScreen { tapAndroids("permission_deny_button", "Don’t allow", "Don't allow") }
         assertEquals("PHONE_SETTING_OFF", late.reason())
         assertFalse(granted())

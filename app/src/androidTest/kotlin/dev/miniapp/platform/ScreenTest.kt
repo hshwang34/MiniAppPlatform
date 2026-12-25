@@ -1129,24 +1129,26 @@ class ScreenTest {
     /** Clicks something further down the Command screen. */
     private fun clickBelow(text: String) {
         val button = hasText(text) and hasClickAction()
-        compose.onNodeWithTag("command").performScrollToNode(button)
-        compose.onNode(button).performScrollTo()
         standsStill(button)
         click(text)
     }
 
     /**
-     * Waits until a button and the keyboard have stopped moving. A tap on a list that still scrolls only stops the
-     * scrolling, and the keyboard moves the list while it opens. A person taps a button that stands still.
+     * Scrolls to a button, and waits until it is in full view and has stopped moving, with the keyboard. A tap on a
+     * list that still scrolls only stops the scrolling. The keyboard can also open after the scrolling and cover the
+     * button, which then stands still where nobody can tap it. A person scrolls again.
      */
     private fun standsStill(button: SemanticsMatcher) {
         var seen: Pair<androidx.compose.ui.geometry.Rect, Int?>? = null
         var since = 0L
         try {
             compose.waitUntil(TIMEOUT) {
+                compose.onNodeWithTag("command").performScrollToNode(button)
+                val hidden = compose.onNode(button).fetchSemanticsNode().let { it.boundsInWindow.height < it.size.height - 1 }
+                if (hidden) compose.onNode(button).performScrollTo()
                 val now = compose.onNode(button).fetchSemanticsNode().boundsInWindow to keyboardHeight()
                 val at = android.os.SystemClock.uptimeMillis()
-                if (now != seen) {
+                if (hidden || now != seen) {
                     seen = now
                     since = at
                 }
