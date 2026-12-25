@@ -80,17 +80,17 @@ class PlaygroundTest {
         compose.waitUntil(TIMEOUT) { runBlocking { pageText() }.isNotBlank() }
         assertEquals("trying installs nothing", 0, gateway.apps().size)
 
-        click("Add to my homepage")
+        click("Add to Home")
         waitForPart("New app from the Playground.")
         assertEquals("asking installs nothing", 0, gateway.apps().size)
-        click("Don't install")
+        click("Not now")
         compose.waitUntil(TIMEOUT) { count("Install $name?") == 0 }
         assertEquals("no installs nothing", 0, gateway.apps().size)
 
-        click("Add to my homepage")
+        click("Add to Home")
         waitFor("Install $name?")
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
-        click("Install $name")
+        click("Install")
         waitFor("Nothing saved yet")
         waitFor("Use $name with the assistant?")
         val added = gateway.apps().single()
@@ -139,12 +139,12 @@ class PlaygroundTest {
         click("Playground")
         waitFor("A new version of yours")
         click(name)
-        waitFor("This is a new version to try. An update keeps what you saved.")
+        waitFor("A new version to try. Updating keeps what you saved.")
         click("Update yours")
         waitFor("Update $name?")
         assertEquals("asking changes nothing", 0, gateway.apps().single().versionCode)
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
-        click("Update $name")
+        click("Update")
         compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
         assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
         waitFor("Nothing saved yet")
@@ -220,12 +220,12 @@ class PlaygroundTest {
         // It drifts, so it is opened as a screen reader would.
         compose.onNode(hasContentDescription("$name, ready to try", substring = true)).performSemanticsAction(SemanticsActions.OnClick)
         waitFor("Nothing you do here is kept.")
-        click("Add to my homepage")
+        click("Add to Home")
         waitFor("Install $name?")
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
-        click("Install $name")
+        click("Install")
         waitFor("Is something missing?")
-        click("To my homepage")
+        click("To Home")
         waitFor("Nothing saved yet")
         assertEquals("one thing at a time", 0, count("Use $name with the assistant?"))
         scenario!!.close()
@@ -244,7 +244,7 @@ class PlaygroundTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
         compose.onNode(field).performTextInput("lent my books")
         compose.onNode(field).performImeAction()
-        waitFor("Lent Out is only an idea")
+        waitForPart("An idea:")
         compose.onNode(hasText("Make it") and hasClickAction()).assertIsDisplayed()
         assertEquals(0, count("Try it"))
         click("Skip")

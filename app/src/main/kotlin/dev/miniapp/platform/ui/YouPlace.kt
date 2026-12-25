@@ -62,10 +62,10 @@ internal fun measures(history: List<ReceiptSummary>, today: LocalDate, zone: Zon
 }
 
 internal fun AssistantAccess.inWords() = when {
-    read && change -> "It can read and make changes"
-    read -> "It can read"
-    change -> "It can make changes, but not read"
-    else -> "Nothing"
+    read && change -> "Can read and make changes"
+    read -> "Can read"
+    change -> "Can make changes, not read"
+    else -> "No access"
 }
 
 @HiltViewModel
@@ -116,6 +116,6 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
     ) {
         ProblemCard(problem, model::dismissProblem)
         ProblemCard(notAdded, add::dismissProblem)
-        if (checking) Support("Checking the app", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (checking) Support("Checking", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }

@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Panel
 import dev.miniapp.design.Space
@@ -109,13 +110,13 @@ fun YouScreen(state: YouState, actions: YouActions, badge: @Composable () -> Uni
             Surface(Modifier.size(56.dp), shape = CircleShape) { badge() }
             Column(Modifier.weight(1f)) {
                 Heading(state.name.ifEmpty { "Your maker page" })
-                Support(if (state.apps.isEmpty()) "Your apps show up here once you make one." else "${state.apps.size} apps made")
+                Support(if (state.apps.isEmpty()) "Apps you make show up here." else "${state.apps.size} apps made")
             }
             if (state.apps.any { it.reach == Reach.DISCOVER }) SmallButton("Your page", actions.page, "See the page others see")
         }
         if (state.apps.isEmpty()) {
-            MainButton("Make your first app", actions.make, Modifier.padding(top = Space.XL.dp))
-            QuietButton("Start from someone else's", actions.discover, Modifier.padding(top = Space.S.dp))
+            MainButton("Make an app", actions.make, Modifier.padding(top = Space.XL.dp))
+            QuietButton("Open the Playground", actions.discover, Modifier.padding(top = Space.S.dp))
         } else {
             Measures(state.measures, Modifier.padding(top = 36.dp))
             if (state.needs.isNotEmpty()) {
@@ -170,7 +171,7 @@ internal fun Measures(measures: List<Measure>, modifier: Modifier = Modifier) {
 @Composable
 fun MakerPageScreen(name: String, apps: List<StoreApp>, onBack: () -> Unit, onOpen: (String) -> Unit, badge: @Composable () -> Unit, art: @Composable (String) -> Unit) = Frame("Your page", onBack) {
     Scrolling {
-        Support("This is all that others see. Apps you keep to yourself aren't here.")
+        Support("What others see. Apps you keep to yourself aren't here.")
         Row(Modifier.padding(vertical = Space.XL.dp), Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically) {
             Surface(Modifier.size(84.dp), shape = CircleShape) { badge() }
             Heading(name, style = MaterialTheme.typography.headlineLarge)
@@ -222,7 +223,7 @@ fun CareScreen(state: CareState, actions: CareActions, art: @Composable () -> Un
             }
         }
         if (state.app.reach != Reach.ONLY_YOU) {
-            Support("Taking it down hides it from new people. Those who have it keep it.", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp))
+            Support("Hides it from new people. Those who have it keep it.", Modifier.padding(top = Space.XL.dp, bottom = Space.S.dp))
             SmallButton("Take it down", actions.takeDown)
         }
     }
@@ -233,7 +234,7 @@ fun CareScreen(state: CareState, actions: CareActions, art: @Composable () -> Un
 fun FixScreen(title: String, why: String, onBack: () -> Unit, onSend: () -> Unit, onChange: () -> Unit, before: @Composable () -> Unit, after: @Composable () -> Unit) = Frame(
     "A fix to look at", onBack,
     bottom = {
-        MainButton("Send this update", onSend)
+        MainButton("Send update", onSend)
         QuietButton("Change it first", onChange, Modifier.padding(top = Space.S.dp))
     },
 ) {
@@ -264,7 +265,7 @@ fun FixScreen(title: String, why: String, onBack: () -> Unit, onSend: () -> Unit
         Row(Modifier.padding(top = Space.S.dp)) { Support("Before", Modifier.weight(1f)); Support("After") }
         Heading(title, Modifier.padding(top = Space.L.dp), MaterialTheme.typography.headlineLarge)
         Text(why, Modifier.padding(top = Space.XS.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Support("People who have the app get this without losing anything they saved. You can go back to the version before.", Modifier.padding(top = Space.L.dp))
+        Support("People who have it keep everything they saved. You can go back to the version before.", Modifier.padding(top = Space.L.dp))
     }
 }
 
@@ -290,9 +291,9 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
         bottom = {
             if (state.done) MainButton("Done", actions.done)
             else {
-                MainButton(if (reach == Reach.LINK) "Create a link" else "Put it in the Playground", { actions.send(reach, name.trim()) }, enabled = !needsName || name.isNotBlank())
+                MainButton(if (reach == Reach.LINK) "Make a link" else "Add to Playground", { actions.send(reach, name.trim()) }, enabled = !needsName || name.isNotBlank())
                 // The keyboard needs the room.
-                if (!WindowInsets.isImeVisible) actions.keep?.let { QuietButton("Keep it to myself", it, Modifier.padding(top = Space.S.dp)) }
+                if (!WindowInsets.isImeVisible) actions.keep?.let { QuietButton("Keep it private", it, Modifier.padding(top = Space.S.dp)) }
             }
         },
     ) {
@@ -302,13 +303,13 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
             if (state.done) {
                 Heading(if (reach == Reach.LINK) "Your link is ready" else "We're checking it now", Modifier.padding(top = Space.XL.dp).semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.typography.headlineLarge)
                 Text(
-                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy." else "We look for anything unsafe or misleading. You'll see it in the Playground when that's done.",
+                    if (reach == Reach.LINK) "Whoever opens it can try ${state.app} and keep their own copy." else "We check that it's safe and honest. Then it's in the Playground.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 return@Scrolling
             }
             Column(Modifier.padding(top = Space.L.dp).selectableGroup(), Arrangement.spacedBy(Space.S.dp)) {
-                val link = @Composable { Option("A link", "For friends. Only people who have it can find the app.", reach == Reach.LINK) { reach = Reach.LINK } }
+                val link = @Composable { Option("A link", "For friends. Only people with the link find it.", reach == Reach.LINK) { reach = Reach.LINK } }
                 val everyone = @Composable { Option("The Playground", "For everyone. We check it first.", reach == Reach.DISCOVER) { reach = Reach.DISCOVER } }
                 if (state.lead != null) { everyone(); link() } else { link(); everyone() }
             }
@@ -324,7 +325,7 @@ fun ShareScreen(state: ShareState, actions: ShareActions, art: @Composable () ->
             }
             Goes("Goes with it", if (reach == Reach.DISCOVER) "The app, and the name you go by." else "The app.")
             Goes("Stays with you", "Everything you saved in it.")
-            Goes("What others can do", "Use it and remix their own copy. You're always named as the maker of the original.")
+            Goes("What others can do", "Use it and remix their own copy. You stay named as the maker.")
         }
     }
 }
@@ -338,8 +339,8 @@ private fun Goes(title: String, text: String) = Column(Modifier.padding(top = Sp
 @Composable
 private fun Option(title: String, line: String, on: Boolean, onPick: () -> Unit) {
     val colors = LocalPlatformColors.current
-    val ground by animateColorAsState(if (on) colors.ink else colors.sheet, tween(MotionMillis.TAP), label = "ground")
-    val ink by animateColorAsState(if (on) colors.sheet else colors.ink, tween(MotionMillis.TAP), label = "ink")
+    val ground by animateColorAsState(if (on) colors.ink else colors.sheet, Motion.tap(), label = "ground")
+    val ink by animateColorAsState(if (on) colors.sheet else colors.ink, Motion.tap(), label = "ink")
     Surface(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).selectable(on, role = Role.RadioButton, onClick = onPick), shape = MaterialTheme.shapes.large, color = ground, contentColor = ink) {
         Column(Modifier.padding(horizontal = 20.dp, vertical = Space.L.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)

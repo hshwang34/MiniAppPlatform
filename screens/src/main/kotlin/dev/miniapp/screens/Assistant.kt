@@ -90,7 +90,7 @@ fun AssistantPanel(state: AssistantState, onClose: () -> Unit, onSettings: () ->
             if (state.answer != null) Heading(state.answer, Modifier.padding(top = Space.M.dp, bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
             if (state.detail != null) Text(state.detail, Modifier.padding(bottom = Space.L.dp))
         }
-        if (state.needsAccess) MainButton("Open its settings", onSettings)
+        if (state.needsAccess) MainButton("Choose access", onSettings)
         notice()
     }
 
@@ -99,7 +99,7 @@ data class HistoryEntry(val id: Int, val change: String, val app: String, val by
 @Composable
 fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int) -> Unit) = Frame("Activity", onBack) {
     Scrolling {
-        if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.")
+        if (entries.isEmpty()) Text("Nothing yet. What you and the assistant save shows up here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (entries.isNotEmpty()) Rows(entries.toList()) { entry ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {

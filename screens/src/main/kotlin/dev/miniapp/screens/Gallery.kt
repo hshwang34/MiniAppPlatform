@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.exponentialDecay
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,9 +44,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
@@ -114,6 +116,15 @@ class GalleryState(internal val ideas: Set<String>? = null) {
     internal var held by mutableStateOf(false)
     internal val drafts = mutableStateListOf<String>()
     internal var center = 0f
+    /** The app that is made in front of the person: its sentence is written on it, then its picture is drawn. */
+    internal var making by mutableStateOf<String?>(null)
+    internal var written by mutableIntStateOf(0)
+    /** How much of that picture is drawn. */
+    internal val drawn = Animatable(1f)
+    /** How many were made that way. After a few, the wall rests. */
+    internal var made = 0
+    /** The sentence that was told last. It is there again when the person comes back. */
+    internal var last: Piece? = null
     /** The apps that were told about last. They wait before their turn comes again. */
     private val told = ArrayDeque<String>()
     private var wall: Wall? = null
@@ -135,12 +146,16 @@ class GalleryState(internal val ideas: Set<String>? = null) {
     /** The place in the middle column that is closest to the center. */
     fun closest(): Int = wall?.let { w -> w.pieces.indices.filter { it % COLUMNS == 1 }.minBy { abs(w.middle(it, offset) - center) } } ?: 1
 
-    /** The next app to tell about. It is in full view, and it still is a drawing if there is one. */
+    /**
+     * The next app to tell about. It is in full view. Where the gallery draws apps itself, it is one that still is a
+     * drawing if there is one. Where some are ideas for good, a real app comes first, because only that one can be
+     * shown to end in ink.
+     */
     internal fun next(): Piece? {
         val w = wall ?: return null
         val seen = w.pieces.indices.filter { !w.pieces[it].mine && w.pieces[it].words.isNotEmpty() && w.pieces[it].id !in told && w.at(it, offset).y > 0 && w.middle(it, offset) + w.heights[it] / 2 < center * 2 }
             .sortedBy { abs(w.middle(it, offset) - center) }.map { w.pieces[it] }
-        return (seen.firstOrNull { it.id in drafts } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
+        return (seen.firstOrNull { (it.id in drafts) == (ideas == null) } ?: seen.firstOrNull())?.also { told += it.id; if (told.size > 7) told.removeFirst() }
     }
     /** Apps that are out of sight can be drawn again. */
     internal fun renew() {
@@ -188,7 +203,8 @@ fun Gallery(
     // Both stay until the wall has closed again.
     var forward by remember { mutableStateOf(focus) }
     var words by remember { mutableStateOf(parting) }
-    val part by animateFloatAsState(if (apart) 1f else 0f, tween(MotionMillis.INK_IN), label = "apart") { if (it == 0f) { forward = null; words = null } }
+    // A spring, so that another tap on the way turns it around from where it is.
+    val part by animateFloatAsState(if (apart) 1f else 0f, Motion.settle(), label = "apart") { if (it == 0f) { forward = null; words = null } }
     if (focus != null) { forward = focus; words = null }
     if (parting != null) { words = parting; forward = null }
 
@@ -212,8 +228,9 @@ fun Gallery(
         pieces.forEachIndexed { i, piece ->
             key(piece.id) {
                 val front = piece.id == forward
-                val draft = piece.id in drafts || piece.id in state.drafts && (!front || state.ideas != null)
-                val corner by animateDpAsState(if (draft) 0.dp else 18.dp, tween(MotionMillis.INK_IN), label = "corner")
+                val made = piece.id == state.making
+                val draft = made || piece.id in drafts || piece.id in state.drafts && (!front || state.ideas != null)
+                val corner by animateDpAsState(if (draft) 0.dp else 18.dp, Motion.inkIn(), label = "corner")
                 val shape = RoundedCornerShape(corner)
                 Box(
                     Modifier.zIndex(if (front) 2f else if (piece.mine) 1f else 0f)
@@ -239,7 +256,22 @@ fun Gallery(
                             .then(if (draft) Modifier.border(Size.DRAFT_STROKE.dp, LocalPlatformColors.current.draftLine, shape) else Modifier)
                             .clickable(enabled = !apart || front && !piece.mine, onClickLabel = if (state.ideas?.contains(piece.id) == true) "See the idea" else "Try it", role = Role.Button) { open(piece.id) }
                             .semantics { contentDescription = "${piece.name}, ${if (state.ideas?.contains(piece.id) == true) "an idea" else piece.maker?.let { "by $it" } ?: "ready to try"}." + if (piece.words.isEmpty()) "" else " “${piece.words}”" },
-                    ) { Box(Modifier.clearAndSetSemantics { }) { art(piece.id, !draft) } }
+                    ) {
+                        val colors = LocalPlatformColors.current
+                        val paper = MaterialTheme.colorScheme.background
+                        // While it is made, the picture is drawn from the top down, behind a pencil line.
+                        val sketch = if (!made) Modifier else Modifier.drawWithContent {
+                            val edge = size.height * state.drawn.value
+                            drawRect(paper)
+                            clipRect(bottom = edge) { this@drawWithContent.drawContent() }
+                            if (edge > 0f && edge < size.height) drawLine(colors.draftLine, Offset(0f, edge), Offset(size.width, edge), Size.DRAFT_STROKE.dp.toPx())
+                        }
+                        Box(Modifier.fillMaxSize().clearAndSetSemantics { }.then(sketch)) { art(piece.id, !draft) }
+                        if (made) Text(
+                            piece.words.take(state.written), Modifier.clearAndSetSemantics { }.graphicsLayer { alpha = 1 - state.drawn.value }.padding(10.dp),
+                            color = colors.draftText, style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                     if (piece.mine) Text(
                         "By you", Modifier.align(Alignment.BottomCenter).offset(y = 11.dp).background(LocalPlatformColors.current.ink, CircleShape).padding(horizontal = 10.dp, vertical = 2.dp),
                         color = LocalPlatformColors.current.sheet, style = MaterialTheme.typography.labelSmall, maxLines = 1,
@@ -260,25 +292,42 @@ fun Gallery(
     }
 }
 
-/** One sentence after another. Each is written while its app is a drawing. Then the app turns to ink, and the next one follows. */
+/** How many apps are made in front of the person before the wall rests. */
+private const val MADE_AT_FIRST = 3
+
+/**
+ * Shows that an app starts as a sentence. A few times, a sentence is written here and on its app, and then the app's
+ * picture is drawn. After that the last sentence stays and nothing more moves.
+ */
 @Composable
 internal fun Sentences(state: GalleryState, modifier: Modifier = Modifier) {
-    var piece by remember { mutableStateOf<Piece?>(null) }
-    var letters by remember { mutableIntStateOf(0) }
-    var done by remember { mutableStateOf(false) }
+    var piece by remember { mutableStateOf(state.last) }
+    var letters by remember { mutableIntStateOf(state.last?.words?.length ?: 0) }
+    var done by remember { mutableStateOf(state.last?.let { it.id !in state.drafts } ?: false) }
     val moves = mayMove()
     LaunchedEffect(moves) {
         delay(500)
-        while (true) {
+        while (state.made < MADE_AT_FIRST) {
             val next = state.next()
             if (next == null) { delay(500); continue }
-            if (state.ideas == null && next.id !in state.drafts) state.drafts += next.id
-            done = false; letters = 0; piece = next
-            if (moves) while (letters < next.words.length) { letters += 2; delay(36) } else letters = next.words.length
-            delay(200)
-            if (state.ideas == null) state.drafts -= next.id
+            try {
+                if (state.ideas == null && next.id !in state.drafts) state.drafts += next.id
+                done = false; letters = 0; piece = next; state.last = next
+                if (moves) {
+                    state.written = 0; state.drawn.snapTo(0f); state.making = next.id
+                    while (letters < next.words.length) { letters += 2; state.written = letters; delay(36) }
+                    delay(MotionMillis.INK_IN.toLong())
+                    state.drawn.animateTo(1f, Motion.inkIn())
+                } else letters = next.words.length
+                delay(200)
+            } finally {
+                // Also when the person goes on in the middle of it.
+                state.making = null
+                if (state.ideas == null) state.drafts -= next.id
+            }
             // The words of an idea stay blue, like its drawing.
             done = next.id !in state.drafts
+            state.made++
             // Without motion one sentence is enough. It stays.
             if (!moves) return@LaunchedEffect
             delay(1900)
@@ -299,7 +348,7 @@ fun Modifier.growFrom(from: Rect?): Modifier {
     if (from == null) return this
     val way = remember { Animatable(0f) }
     var to by remember { mutableStateOf<Rect?>(null) }
-    LaunchedEffect(way) { way.animateTo(1f, tween(MotionMillis.INK_IN)) }
+    LaunchedEffect(way) { way.animateTo(1f, Motion.settle()) }
     return onPlaced { to = it.boundsInRoot() }.graphicsLayer {
         val end = to
         if (end == null || end.isEmpty || way.value == 1f) return@graphicsLayer

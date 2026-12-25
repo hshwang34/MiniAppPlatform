@@ -212,21 +212,20 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             }
             Panel {
                 Heading("What the assistant can do")
-                Choice("Can read $name", "It can see what is saved in it.", current.assistant.read) { on ->
+                Choice("Can read $name", "It sees what is saved in it.", current.assistant.read) { on ->
                     model.set(appId) { it.copy(read = on) }
                 }
                 HorizontalDivider()
                 Choice(
                     "Can make changes",
-                    "They are saved at once, deletions too. You can undo them in Activity. " +
-                        "To change or delete what is saved, it also has to read.",
+                    "They save at once, deletions too. Undo them in Activity. To change or delete, it must also read.",
                     current.assistant.change,
                 ) { on ->
                     model.set(appId) { it.copy(change = on) }
                     if (on) missing?.let(ask::launch)
                 }
                 if (current.assistant.change && missing != null) {
-                    Support("Notifications are off, so you won't get a notice with Undo after each change.")
+                    Support("Notifications are off, so no notice with Undo follows a change.")
                     SmallButton("Turn on notices", { notificationSettings(context) })
                 }
             }
@@ -234,7 +233,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 Heading("What $name can use")
                 val manifest = current.manifest
                 val outside = current.outside
-                if (manifest == null) Text("Its description can't be read, so it can't be used now. An update of it may help.")
+                if (manifest == null) Text("Its description can't be read, so it can't be used. An update may fix that.")
                 else if (manifest.access.isEmpty()) Text("Nothing on this phone.")
                 for (request in manifest?.access.orEmpty().filter { it.capability == Manifest.RECORDS }) {
                     Text("Its own saved data. The developer says: ${visibleText(request.reason)}")
@@ -248,7 +247,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     // is the way back.
                     locationSettingLine(manifest, model.catalog, whereGranted)?.let { line ->
                         Support(line)
-                        SmallButton("Open the settings", { appSettings(context) })
+                        SmallButton("Open settings", { appSettings(context) })
                     }
                     if (manifest.services(model.catalog).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
                         Support(CompanionBroker.NEEDS_COMPANION)
@@ -267,12 +266,13 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     Heading("Notifications")
                     Choice(
                         "Can notify you",
-                        "Quietly, with a line that $name wrote, at a time it set while you used it. At most 6 a day.",
+                        // The channel is silent by decision. Said plainly, so nobody waits for a sound.
+                        "Without sound. $name writes the line and sets the time while you use it. At most 6 a day.",
                         outside.facts.notificationsOn,
                     ) { on -> model.setNotifications(appId, on) }
                     if (outside.facts.notificationsOn && missing != null) {
                         Support("Notifications are off for MiniApps in the phone's settings, so none are shown.")
-                        SmallButton("Open the settings", { notificationSettings(context) })
+                        SmallButton("Open settings", { notificationSettings(context) })
                     }
                 }
                 Panel {
@@ -281,7 +281,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 }
             }
             QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
-            QuietButton("Remove $name", onClick = { removal.ask(appId) })
+            QuietButton("Remove app", onClick = { removal.ask(appId) })
             Support("Version ${current.app.version}")
         }
     }

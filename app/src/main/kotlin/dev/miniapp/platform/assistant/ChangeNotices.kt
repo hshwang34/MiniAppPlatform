@@ -78,7 +78,7 @@ class ChangeNotices @Inject constructor(
         } catch (e: Refusal) {
             post(requestId, "Nothing was undone", e.message, gateway.savedBy(requestId).map { it.appId }) {}
         } catch (_: Exception) {
-            post(requestId, "Nothing was undone", "Something went wrong. You can try again in Activity.", emptyList()) {}
+            post(requestId, "Nothing was undone", "Try again in Activity.", emptyList()) {}
         }
     }
 

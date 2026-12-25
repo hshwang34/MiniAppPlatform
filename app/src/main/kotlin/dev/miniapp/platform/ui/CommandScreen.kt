@@ -184,7 +184,7 @@ fun CommandScreen(navigation: NavController, model: CommandViewModel = hiltViewM
             contentPadding = padding,
             verticalArrangement = Arrangement.spacedBy(Space.M.dp),
         ) {
-            if (state.apps?.isEmpty() == true) item { Text("Install a mini-app first.") }
+            if (state.apps?.isEmpty() == true) item { Text("Install an app first.") }
             item {
                 Choices("App", state.apps.orEmpty(), { it.app.name }, { it.app.appId == state.appId }, !state.busy) {
                     model.chooseApp(it.app.appId)

@@ -2,9 +2,10 @@ package dev.miniapp.screens
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -37,11 +38,25 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import dev.miniapp.design.Size
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.text.style.TextOverflow
+import dev.miniapp.design.Motion
+import dev.miniapp.design.pressed
+import dev.miniapp.design.rememberHaptics
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -52,7 +67,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.miniapp.design.LocalPlatformColors
-import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -63,6 +77,9 @@ enum class Place(val title: String) { HOME("Home"), DISCOVER("Playground"), MAKE
 @Composable
 fun barHeight(): Dp = if (LocalDensity.current.fontScale >= LARGE_TEXT) 80.dp else 72.dp
 
+/** The three places that are words, in the order they stand in. */
+private val WORDS = listOf(Place.HOME, Place.DISCOVER, Place.YOU)
+
 /**
  * It floats over the screen. Three places are words, and making something has a round button of its own.
  *
@@ -71,37 +88,71 @@ fun barHeight(): Dp = if (LocalDensity.current.fontScale >= LARGE_TEXT) 80.dp el
 @Composable
 fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier, waiting: Place? = null) {
     val colors = LocalPlatformColors.current
+    val haptics = rememberHaptics()
+    val go = { to: Place -> if (to != place) haptics.tick(); onGo(to) }
     // The ring keeps it apart from any picture that scrolls under it.
     val ring = BorderStroke(3.dp, colors.board)
-    // The names stop growing at some point, because all three must fit.
-    val name = minOf(15 * LocalDensity.current.fontScale, 18f) / LocalDensity.current.fontScale
+    val scale = LocalDensity.current.fontScale
+    val narrow = LocalConfiguration.current.screenWidthDp < 400
+    // The names stop growing at some point, because all three must fit. A narrow phone gives them less room around.
+    val name = minOf(15 * scale, if (narrow) 16f else 18f) / scale
+    val around = if (narrow && scale >= LARGE_TEXT) 10.dp else 17.dp
     Row(
         // What scrolls fades out behind the bar, so no words show in the gap below it.
         modifier.fillMaxWidth().background(Brush.verticalGradient(0f to colors.board.copy(alpha = 0f), 0.6f to colors.board.copy(alpha = 0.92f), 1f to colors.board))
-            .windowInsetsPadding(WindowInsets.navigationBars).height(barHeight()).padding(bottom = Space.S.dp).selectableGroup(),
+            .windowInsetsPadding(WindowInsets.navigationBars).height(barHeight()).padding(bottom = Space.S.dp).padding(horizontal = Space.S.dp).selectableGroup(),
         Arrangement.spacedBy(Space.XS.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
-        Surface(Modifier.fillMaxHeight(), shape = CircleShape, color = colors.ink, border = ring) {
-            Row(Modifier.padding(7.dp)) {
-                for (item in listOf(Place.HOME, Place.DISCOVER, Place.YOU)) {
+        Surface(Modifier.fillMaxHeight().weight(1f, fill = false), shape = CircleShape, color = colors.ink, border = ring) {
+            // One mark for all three. It travels to the place that is open and takes its width on the way.
+            val spots = remember { mutableStateMapOf<Place, Pair<Float, Float>>() }
+            val left = remember { Animatable(0f) }
+            val wide = remember { Animatable(0f) }
+            var placed by remember { mutableStateOf(false) }
+            val spot = spots[place]
+            LaunchedEffect(spot) {
+                val (x, width) = spot ?: return@LaunchedEffect
+                // It starts where it belongs. Only a change of place is a journey.
+                if (!placed) { left.snapTo(x); wide.snapTo(width); placed = true; return@LaunchedEffect }
+                launch { left.animateTo(x, Motion.settle()) }
+                wide.animateTo(width, Motion.settle())
+            }
+            val there by animateFloatAsState(if (place in WORDS) 1f else 0f, Motion.move(), label = "mark")
+            Row(
+                Modifier.padding(7.dp).drawBehind {
+                    if (placed && there > 0f) drawRoundRect(colors.sheet, Offset(left.value, 0f), size.copy(width = wide.value), CornerRadius(size.height / 2), alpha = there)
+                },
+            ) {
+                for (item in WORDS) {
                     val on = item == place
-                    val ground by animateColorAsState(if (on) colors.sheet else colors.ink, tween(MotionMillis.MOVE), label = "place")
-                    val ink by animateColorAsState(if (on) colors.ink else colors.sheet, tween(MotionMillis.MOVE), label = "name")
+                    val ink by animateColorAsState(if (on) colors.ink else colors.sheet, Motion.move(), label = "name")
+                    val touch = remember { MutableInteractionSource() }
+                    val down by touch.collectIsPressedAsState()
+                    val press by animateFloatAsState(if (down && !on) 1f else 0f, Motion.tap(), label = "press")
                     Box(
-                        Modifier.fillMaxHeight().clip(CircleShape).selectable(on, role = Role.Tab) { onGo(item) }.background(ground)
-                            .semantics { if (item == waiting) stateDescription = "Something needs you" }.padding(horizontal = 17.dp),
+                        Modifier.fillMaxHeight().onPlaced { spots[item] = it.positionInParent().x to it.size.width.toFloat() }
+                            .pressed(touch, enabled = !on).clip(CircleShape).selectable(on, touch, null, role = Role.Tab) { go(item) }
+                            .drawBehind { if (press > 0f) drawRect(colors.sheet, alpha = 0.16f * press) }
+                            .semantics { if (item == waiting) stateDescription = "Something needs you" }.padding(horizontal = around),
                         Alignment.Center,
                     ) {
-                        Text(item.title, color = ink, maxLines = 1, style = MaterialTheme.typography.titleSmall.copy(fontSize = name.sp, lineHeight = (name * 1.3f).sp))
+                        Text(
+                            item.title, color = ink, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall.copy(fontSize = name.sp, lineHeight = (name * 1.3f).sp),
+                        )
                         if (item == waiting && !on) Box(Modifier.align(Alignment.TopEnd).offset(9.dp, 11.dp).size(7.dp).background(ink, CircleShape))
                     }
                 }
             }
         }
         val making = place == Place.MAKE
+        val touch = remember { MutableInteractionSource() }
+        val ground by animateColorAsState(if (making) colors.sheet else colors.ink, Motion.move(), label = "make")
+        val plus by animateColorAsState(if (making) colors.ink else colors.sheet, Motion.move(), label = "plus")
         Surface(
-            Modifier.fillMaxHeight().aspectRatio(1f).clip(CircleShape).selectable(making, role = Role.Tab) { onGo(Place.MAKE) }.semantics { contentDescription = Place.MAKE.title },
-            shape = CircleShape, color = if (making) colors.sheet else colors.ink, contentColor = if (making) colors.ink else colors.sheet, border = ring,
+            Modifier.fillMaxHeight().aspectRatio(1f).pressed(touch, to = 0.92f).clip(CircleShape).selectable(making, touch, LocalIndication.current, role = Role.Tab) { go(Place.MAKE) }
+                .semantics { contentDescription = Place.MAKE.title },
+            shape = CircleShape, color = ground, contentColor = plus, border = ring,
         ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(Size.ICON.dp)) } }
     }
 }
@@ -110,10 +161,7 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
 @Composable
 internal fun Modifier.tappable(label: String? = null, onClick: () -> Unit): Modifier {
     val touch = remember { MutableInteractionSource() }
-    val pressed by touch.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(MotionMillis.TAP), label = "press")
-    return graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(touch, null, onClickLabel = label, role = Role.Button, onClick = onClick)
+    return pressed(touch).clickable(touch, null, onClickLabel = label, role = Role.Button, onClick = onClick)
 }
 
 /** A picture from an app. It fills the whole shape. */

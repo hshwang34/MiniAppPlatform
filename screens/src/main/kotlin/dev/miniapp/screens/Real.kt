@@ -3,6 +3,8 @@ package dev.miniapp.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,10 +15,12 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,7 +28,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -61,25 +70,25 @@ data class BrowseState(val query: String, val ready: List<ReadyApp>, val ideas: 
 
 class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /** Starts making an app from these words. */ val make: (String) -> Unit)
 
-/** The Playground while everything in it is on the phone. */
+/** The Playground while everything in it is on the phone. What a search finds comes directly under the box. */
 @Composable
 fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable () -> Unit = {}, art: @Composable (id: String) -> Unit) = Frame(if (isShort()) "" else "Playground", bar = true) {
-    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp))
+    SearchBox(state.query, actions.search, Modifier.padding(horizontal = Space.L.dp))
     val looking = state.query.isNotBlank()
-    Scrolling {
+    val scroll = rememberScrollState()
+    val keyboard = LocalSoftwareKeyboardController.current
+    // A finger on the results wants to see them, so the keyboard gives way. Typing moves nothing by itself.
+    LaunchedEffect(scroll, keyboard) { scroll.interactionSource.interactions.collect { if (it is DragInteraction.Start) keyboard?.hide() } }
+    // The last result can come up over the keyboard.
+    Scrolling(modifier = Modifier.imePadding(), state = scroll) {
         top()
-        if (looking) {
-            val found = state.ready.size + state.ideas.size
-            Lead(if (found == 0) "Nothing here fits yet" else if (found == 1) "*This one* could fit" else "*$found* could fit")
-            MainButton("Make it", { actions.make(state.query.trim()) }, Modifier.padding(top = Space.L.dp))
-        }
         if (state.ready.isNotEmpty()) {
-            if (looking) Section("Ready to try")
+            if (looking) Section("Ready to try", first = true)
             Grid(state.ready) { app, modifier -> ReadyCard(app, modifier, { actions.open(app.id) }) { art(app.id) } }
         }
         if (state.ideas.isNotEmpty()) {
-            Section("Ideas to make")
-            Support("Nobody has made these yet. Pick one, and it becomes yours.", Modifier.padding(bottom = Space.L.dp))
+            Section("Ideas to make", first = state.ready.isEmpty())
+            Support("Nobody has made these. Pick one to make it.", Modifier.padding(bottom = Space.L.dp))
             BoxWithConstraints {
                 val columns = columns(maxWidth)
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp)) {
@@ -97,8 +106,28 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
                 }
             }
         }
+        if (looking) {
+            val found = state.ready.size + state.ideas.size
+            val words = state.query.trim()
+            TextAndAction(
+                Modifier.fillMaxWidth().padding(top = if (found == 0) 0.dp else Space.XL.dp),
+                action = { SmallButton("Make ${inQuotes(words)}", { actions.make(words) }, "Make an app from “$words”") },
+            ) {
+                // Told when the results change, because they are below what was typed.
+                Text(
+                    if (found == 0) "Nothing fits yet." else "Not quite it?",
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite; if (found > 0) contentDescription = if (found == 1) "1 fits. Not quite it?" else "$found fit. Not quite it?" },
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
+
+/** What was typed, short enough for a button. */
+private fun inQuotes(words: String) = "“" + (if (words.length > MAKE_WORDS) words.take(MAKE_WORDS - 1).trimEnd() + "…" else words) + "”"
+
+private const val MAKE_WORDS = 18
 
 /** Two beside each other on a phone held upright, more where there is room, and one when the text is large. */
 @Composable
@@ -122,7 +151,7 @@ private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art
     // The top of the first screen, down to the end of its large picture.
     Picture(Modifier.aspectRatio(412f / 474f), art)
     Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
-        Text(app.name, style = MaterialTheme.typography.titleSmall)
+        Text(app.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else app.tagline?.let { Support(it) }
     }
 }
@@ -142,9 +171,9 @@ fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Uni
     name, onBack,
     bottom = {
         ProblemCard(problem, onDismiss)
-        val about = if (isNewer) "This is a new version to try. An update keeps what you saved." else if (onHome) "This is a copy to try. What you saved is in your own." else "Nothing you do here is kept."
+        val about = if (isNewer) "A new version to try. Updating keeps what you saved." else if (onHome) "A copy to try. What you saved is in yours." else "Nothing you do here is kept."
         val act = @Composable { modifier: Modifier ->
-            if (checking) MainButton("Checking", {}, modifier, enabled = false) else if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to my homepage", onAdd, modifier, ready)
+            if (checking) MainButton("Checking", {}, modifier, enabled = false) else if (isNewer) MainButton("Update yours", onAdd, modifier, ready) else if (onHome) MainButton("Open yours", onOpen, modifier) else MainButton("Add to Home", onAdd, modifier, ready)
         }
         if (isShort()) Row(horizontalArrangement = Arrangement.spacedBy(Space.L.dp), verticalAlignment = Alignment.CenterVertically) { Support(about, Modifier.weight(1f)); act(Modifier.weight(1f)) }
         else { Support(about, Modifier.padding(bottom = Space.S.dp)); act(Modifier) }
@@ -183,17 +212,17 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
         }
         Section("The assistant")
         if (actions.setUp != null) {
-            Support("It uses your apps when you ask it to, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
+            Support("It uses your apps when you ask, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
             QuietButton("Set up the assistant", actions.setUp)
-        } else Support("It comes with a second app, MiniApps Assistant, which isn't on this phone yet.")
-        Section("About this app")
+        } else Support("It needs MiniApps Assistant, which isn't on this phone.")
+        Section("About")
         Rows(listOf("Licenses")) { title ->
             Column(Modifier.fillMaxWidth().tappable(onClick = actions.licenses)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
-                Support("It is built with work that other people share.")
+                Support("Built with work that others share.")
             }
         }
-        val tests = listOf(Triple("Install a mini-app", "From a .miniapp file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
+        val tests = listOf(Triple("Install an app", "From a file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
             .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
         if (tests.isNotEmpty()) Section("For testing")
         if (tests.isNotEmpty()) Rows(tests) { (title, line, act) ->

@@ -33,14 +33,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -56,6 +54,7 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
 import dev.miniapp.platform.connections.PlatformAsker
 import dev.miniapp.platform.connections.QuestionWords
@@ -119,7 +118,7 @@ internal fun QuestionSheet(
     keys: KeyDefenses = KeyDefenses.BOTH,
 ) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     // Nothing may be drawn over the question or its buttons by another app. Counted, because the screen below
     // may need the same, and must keep it when this sheet goes.
     GuardedFromOverlays()
@@ -176,7 +175,7 @@ internal fun QuestionSheet(
                 }
             }
             val allow = {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                haptics.confirm()
                 onAnswer(Answer(allowed = true, operations = ticked.takeIf { words.ticks.isNotEmpty() }))
             }
             // Nothing can be allowed with every box empty. "Not now" says that.

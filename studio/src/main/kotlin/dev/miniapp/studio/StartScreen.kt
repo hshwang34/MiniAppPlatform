@@ -99,11 +99,11 @@ private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (pr
         handed?.takeIf { model.message.text.isNotBlank() }?.let { words ->
             Support("You also chose “$words”. Your own words are still here.")
             Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-                SmallButton("Use it instead", { take(words) })
+                SmallButton("Use it", { take(words) })
                 SmallButton("Keep mine", { studio.handed.value = null })
             }
         }
-        if (scripted) Support("Your computer answers with a demo and not with real AI. Its answers are prepared.")
+        if (scripted) Support(DEMO_NOTE)
         Composer(
             model, dictation, conversation, project.draft.photos, scripted, onPair,
             hint = START_HINT, modifier = Modifier, tall = true, saysLink = false,
@@ -127,14 +127,14 @@ private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> U
         } else {
             handed?.let { Support("“$it” will be here once your computer is connected.") }
             Support(
-                if (pairing.hasToken) "Your computer has to be paired again. Nothing you made or sent is lost."
-                else "Your own computer makes the apps. Connect it first.",
+                if (pairing.hasToken) "Pair your computer again. Nothing you made or sent is lost."
+                else "Your computer makes the apps. Connect it first.",
             )
             MainButton(if (pairing.hasToken) "Pair again" else "Connect your computer", onPair)
         }
         if (studio.demo != null) {
             QuietButton("Try the demo", onClick = { onOpen(ProjectStore.newKey(demo = true)) })
-            Support("The demo shows how making an app works. Its answers are prepared, and no AI is used.")
+            Support("Shows how making an app works. Answers are prepared, with no AI.")
         }
     }
 
@@ -168,7 +168,7 @@ private val Project.newestPicture: Picture?
 private val PairingStep.summary
     get() = when (this) {
         PairingStep.CHECKING -> "Checking your computer"
-        PairingStep.NOT_FOUND -> "Can't find your computer. What you send waits on this phone."
-        PairingStep.SOMETHING_ELSE -> "Something else answers in place of your computer. Nothing is sent to it."
+        PairingStep.NOT_FOUND -> "Can't find your computer. What you send waits here."
+        PairingStep.SOMETHING_ELSE -> "Something else answers for your computer. Nothing is sent to it."
         else -> "Paired with your computer"
     }

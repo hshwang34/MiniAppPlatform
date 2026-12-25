@@ -109,8 +109,9 @@ fun DiscoverScreen(state: DiscoverState, actions: DiscoverActions, play: @Compos
     }
 }
 
+/** @param first true for the one that starts what scrolls, which needs no room above it. */
 @Composable
-fun Section(title: String) = Heading(title, Modifier.padding(top = 44.dp, bottom = Space.M.dp), MaterialTheme.typography.titleSmall)
+fun Section(title: String, first: Boolean = false) = Heading(title, Modifier.padding(top = if (first) 0.dp else 44.dp, bottom = Space.M.dp), MaterialTheme.typography.titleSmall)
 
 /** Two columns whose pictures differ in height, so the page reads as things people made and not as a table. */
 @Composable

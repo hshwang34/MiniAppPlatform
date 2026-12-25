@@ -1,10 +1,15 @@
 package dev.miniapp.studio
 
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -12,7 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import dev.miniapp.design.MotionMillis
+import dev.miniapp.design.Motion
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
@@ -50,9 +55,15 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
     val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
     // Words from the platform belong on the start screen, whatever is open.
     LaunchedEffect(studio, navigation) { studio.toStart.collect { navigation.popBackStack(HomeRoute, false) } }
+    // A screen further in comes a short way from the end side, and Back sends it there again. The pop pair is also
+    // what a back gesture moves by hand, before it is let go.
+    val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     NavHost(
         navigation, startDestination = HomeRoute,
-        enterTransition = { fadeIn(tween(MotionMillis.MOVE)) }, exitTransition = { fadeOut(tween(MotionMillis.MOVE)) },
+        enterTransition = { slideInHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeIn(Motion.move()) },
+        exitTransition = { fadeOut(Motion.move()) },
+        popEnterTransition = { fadeIn(Motion.move()) },
+        popExitTransition = { slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move()) },
     ) {
         composable<HomeRoute> {
             StartScreen(studio, onPlace, openPairing) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
@@ -66,3 +77,6 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
         }
     }
 }
+
+/** A screen further in travels this part of the width. */
+private const val SLIDE = 8

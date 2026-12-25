@@ -53,6 +53,13 @@ internal data class Project(
     val approved: Set<Int> = emptySet(),
     /** True when the builder no longer has this project. */
     val gone: Boolean = false,
+    /**
+     * What the builder said it was doing in the work that is going on, oldest first and in its own words. The last one
+     * is what it does now. Kept here, because [events] holds only the newest progress line.
+     */
+    val steps: List<String> = emptyList(),
+    /** When the person asked on this phone for the build that is going on. Null for one that didn't start here. */
+    val buildStarted: Long? = null,
 ) {
     /** Nothing was sent for it yet, so it is still only an idea in the message field. */
     val isUnsent get() = serverId == null && outbox.isEmpty()
@@ -78,11 +85,32 @@ internal data class Project(
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(
         events = events.filterNot { it is Progress } + event,
+        steps = when {
+            event is Progress -> if (steps.lastOrNull() == event.text) steps else (steps + event.text.take(MAX_STEP)).takeLast(MAX_STEPS)
+            event.endsWork -> emptyList()
+            else -> steps
+        },
+        buildStarted = buildStarted.takeUnless { event.endsBuild },
         lastEventId = event.id,
         scriptedUpTo = if (scripted) event.id else scriptedUpTo,
         outbox = outbox.filterNot { it.shownBy != null && it.shownBy <= event.id },
     )
 }
+
+/** True for what ends a stretch of work or begins the next one: the person's own words and choices, and whatever waits for them. */
+private val BuilderEvent.endsWork
+    get() = yourTurn || when (this) {
+        is BuilderEvent.OpensChoice, is BuilderEvent.Answered, is BuilderEvent.Draft, is BuilderEvent.Ready, is BuilderEvent.Stopped -> true
+        is BuilderEvent.Said -> from == BuilderEvent.Speaker.PERSON
+        else -> false
+    }
+
+/** True once a build is over, or another one is asked about. */
+private val BuilderEvent.endsBuild
+    get() = this is BuilderEvent.Proposal || this is BuilderEvent.Preview || this is BuilderEvent.Ready || this is BuilderEvent.Stopped
+
+private const val MAX_STEPS = 30
+private const val MAX_STEP = 300
 
 @Serializable
 internal data class Draft(val text: String = "", val photos: List<String> = emptyList()) {

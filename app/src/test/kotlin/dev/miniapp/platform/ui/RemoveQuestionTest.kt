@@ -10,16 +10,16 @@ class RemoveQuestionTest {
     @Test
     fun itSaysWhatIsDeletedAndThatItStaysDeleted() {
         assertEquals(
-            listOf("Everything saved in it is deleted: 12 items and their history. This can't be undone.", "If you add it again later, it starts empty."),
+            listOf("Deletes its 12 saved items and its history. This can't be undone."),
             lines(12),
         )
-        assertEquals("Everything saved in it is deleted: 1 item and its history. This can't be undone.", lines(1).first())
+        assertEquals("Deletes its 1 saved item and its history. This can't be undone.", lines(1).first())
         // There can still be a history of items that were deleted.
-        assertEquals("Everything saved in it is deleted. It has no items now, and its history goes too. This can't be undone.", lines(0).first())
+        assertEquals("Nothing is saved in it. Its history is deleted. This can't be undone.", lines(0).first())
     }
 
     @Test
     fun itTellsAboutAnIconThatOnlyThePersonCanTakeAway() {
-        assertEquals("Its icon on your home screen stops working. You can take it away there.", lines(3, icon = true).last())
+        assertEquals("Its home screen icon stops working. You can remove it there.", lines(3, icon = true).last())
     }
 }

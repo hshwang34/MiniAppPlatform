@@ -140,6 +140,63 @@ class ConversationTest {
     }
 
     @Test
+    fun `a build shows the steps that were reported, in order, and nothing else`() {
+        val answered = BuilderEvent.Answered(2, Step.BUILDING, 1, "build")
+        val writing = BuilderEvent.Progress(3, Step.BUILDING, "Writing")
+        val checking = BuilderEvent.Progress(4, Step.BUILDING, "Checking")
+        val fixing = BuilderEvent.Progress(6, Step.BUILDING, "Fixing")
+
+        val started = Conversation(project(said, answered))
+        assertTrue(started.isBuilding)
+        assertEquals("Working", started.working)
+        assertEquals(emptyList<String>(), started.finished)
+
+        val first = Conversation(project(said, answered, writing))
+        assertEquals("Writing", first.working)
+        assertEquals(emptyList<String>(), first.finished)
+
+        // The same line twice is one step. What isn't progress leaves the list as it is.
+        val later = project(said, answered, writing, writing.copy(id = 4), checking.copy(id = 5), BuilderEvent.Unknown(6, Step.BUILDING), fixing.copy(id = 7))
+        assertEquals(listOf("Writing", "Checking", "Fixing"), later.steps)
+        assertEquals("Fixing", Conversation(later).working)
+        assertEquals(listOf("Writing", "Checking"), Conversation(later).finished)
+
+        // While it is being stopped, the step that was going on is not called finished.
+        val stopping = Conversation(later.copy(outbox = listOf(Outgoing("request-1", Action.Cancel))))
+        assertEquals("Stopping", stopping.working)
+        assertEquals(listOf("Writing", "Checking"), stopping.finished)
+    }
+
+    @Test
+    fun `the steps of one stretch of work never show in the next`() {
+        val writing = BuilderEvent.Progress(2, Step.BUILDING, "Writing")
+        val checking = BuilderEvent.Progress(3, Step.BUILDING, "Checking")
+        val asked = project(said, writing, checking, question.copy(id = 4))
+        assertEquals(emptyList<String>(), asked.steps)
+        assertEquals(emptyList<String>(), Conversation(asked).finished)
+
+        val goesOn = asked.receive(BuilderEvent.Answered(5, Step.BUILDING, 4, "fix-1")).receive(BuilderEvent.Progress(6, Step.BUILDING, "Fixing"))
+        assertEquals(listOf("Fixing"), goesOn.steps)
+        assertEquals(emptyList<String>(), Conversation(goesOn).finished)
+
+        for (end in listOf(preview(7, version = 1), file(1), BuilderEvent.Stopped(7, Step.STOPPED, text = "I stopped."))) {
+            assertEquals(emptyList<String>(), goesOn.receive(end).steps)
+        }
+    }
+
+    @Test
+    fun `how long a build takes is known only for one that was asked for here, and only while it goes on`() {
+        val building = project(said, BuilderEvent.Progress(2, Step.BUILDING, "Writing"))
+        assertNull(Conversation(building).buildStarted)
+        assertEquals(1_000L, Conversation(building.copy(buildStarted = 1_000)).buildStarted)
+        // Not while something else is going on.
+        assertNull(Conversation(project(said).copy(buildStarted = 1_000)).buildStarted)
+        for (end in listOf(preview(3, version = 1), file(1), BuilderEvent.Stopped(3, Step.STOPPED, text = "I stopped."))) {
+            assertNull(building.copy(buildStarted = 1_000).receive(end).buildStarted)
+        }
+    }
+
+    @Test
     fun `signing can't be stopped`() {
         val signing = Conversation(project(said, preview(3, version = 1), BuilderEvent.Answered(4, Step.APPROVED, 3, "approve")))
         assertEquals("Working", signing.working)

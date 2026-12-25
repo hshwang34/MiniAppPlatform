@@ -1,15 +1,23 @@
 package dev.miniapp.studio
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -20,25 +28,45 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.design.Heading
+import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.reducedMotion
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.Drawing
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.SmallButton
@@ -55,7 +83,7 @@ internal fun StudioScreen(studio: Studio, projectKey: String, onBack: () -> Unit
     val connection = studio.connection(projectKey)
     if (connection == null) {
         Frame("New app", onBack) {
-            Text("Studio isn't connected to a computer yet, so it can't make apps in this version.", Modifier.padding(Space.L.dp))
+            Text("This version can't connect to a computer, so it can't make apps.", Modifier.padding(Space.L.dp))
         }
         return
     }
@@ -82,6 +110,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     val project = model.project.collectAsStateWithLifecycle().value ?: return Frame("", onBack) { }
     val conversation = remember(project) { Conversation(project) }
     val install by model.install.collectAsStateWithLifecycle()
+    Felt(project, install)
     // What it says now, or what it was when this project last heard from it.
     val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: (model.isOnPhone || project.scripted)
 
@@ -106,14 +135,18 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         // Each answer still says that it comes from the demo.
         val onlyTalk = typing && (density.fontScale >= LARGE_TEXT || height < SHORT_SCREEN)
         if (scripted && !onlyTalk) Support(
-            "Demo, not real AI. Its answers are prepared and don't follow your words.",
+            DEMO_NOTE,
             Modifier.padding(horizontal = Space.L.dp).padding(bottom = Space.S.dp),
         )
         // On a phone on its side the drawing is beside the talk. Above it, it would leave no room for the message field.
         val beside = height < SHORT_SCREEN
         val drawing: @Composable ColumnScope.() -> Unit = {
             if (shown != null) {
-                if (closer) Closer(shown, model, look) else if (!onlyTalk) DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+                if (closer) Closer(shown, model, look)
+                // Its own ground, above the talk, so that nothing of the talk shows around the drawings.
+                else if (!onlyTalk) Column(Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background)) {
+                    DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+                }
             }
         }
         if (!beside) drawing()
@@ -150,6 +183,33 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
 
 internal const val START_HINT = "An app that…"
 
+/** Said once on a screen, wherever the answers come from a stand-in. */
+internal const val DEMO_NOTE = "Demo. Answers are prepared."
+
+/**
+ * The few moments of a chat that are felt, each one once: an install that worked, and a build that stopped by itself
+ * or needs a decision. Nothing is felt for what was already there when the chat opened, or again after the screen turns.
+ */
+@Composable
+private fun Felt(project: Project, install: InstallState) {
+    val haptics = rememberHaptics()
+    val done = install is InstallState.Done
+    var installed by rememberSaveable { mutableStateOf(done) }
+    LaunchedEffect(done) {
+        if (done && !installed) haptics.confirm()
+        installed = done
+    }
+    var known by rememberSaveable { mutableIntStateOf(project.lastEventId) }
+    LaunchedEffect(project.lastEventId) {
+        val news = project.events.filter { it.id > known }
+        known = project.lastEventId
+        if (news.any { it is BuilderEvent.Question || it is BuilderEvent.Stopped && it.reason !in OWN_STOPS }) haptics.reject()
+    }
+}
+
+/** Stops that the person asked for. */
+private val OWN_STOPS = setOf(BuilderEvent.StopReason.CANCELLED, BuilderEvent.StopReason.DISCARDED)
+
 /** In dp. A phone on its side is shorter than this. */
 private const val SHORT_SCREEN = 480
 
@@ -171,8 +231,14 @@ private fun Thread(
         delay(100)
         read = project.lastEventId
     }
+    // What is here when the chat opens, or the screen turns, is not new.
+    val arrivals = remember { Arrivals(conversation.items.map { it.id }) }
+    LaunchedEffect(conversation.items.lastOrNull()?.id, conversation.items.size) {
+        delay(100)
+        arrivals.seen(conversation.items.map { it.id })
+    }
     LazyColumn(
-        modifier.fillMaxWidth().testTag("thread"),
+        modifier.fillMaxWidth().softEdges(MaterialTheme.colorScheme.background).testTag("thread"),
         state = list,
         contentPadding = PaddingValues(Space.L.dp),
         verticalArrangement = Arrangement.spacedBy(Space.L.dp),
@@ -180,7 +246,7 @@ private fun Thread(
         if (count == 0) item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Heading("What do you want to make?", style = MaterialTheme.typography.headlineLarge)
-                Text("Describe it in your own words. A photo of something you already use helps.")
+                Text("Say it in your own words. A photo helps.")
             }
         }
         itemsIndexed(conversation.items, key = { _, item -> item.id }) { i, item ->
@@ -188,15 +254,16 @@ private fun Thread(
                 model, project, conversation, install, look,
                 fresh = item is ChatItem.FromBuilder && item.event.id > read,
                 startsRun = conversation.items.getOrNull(i - 1) !is ChatItem.FromBuilder,
+                // The person's own words come in when they are sent, and not again when the builder confirms them.
+                enters = arrivals.isNew(item.id) && (item !is ChatItem.FromPerson || item.sending),
             )
             ChatItemView(item, scene)
         }
         if (project.gone) item("gone") {
             SpacedPanel {
-                Text("Your computer no longer has this project, so it can't be changed here.")
+                Text("Your computer no longer has this app, so it can't be changed here.")
                 Text(
-                    if (project.installed != null) "The app you installed still works." +
-                        " To change it, start a new app and describe what you want."
+                    if (project.installed != null) "The installed app still works. To change it, start a new app."
                     else "Start a new app to go on. You can copy your words from here.",
                 )
             }
@@ -204,14 +271,115 @@ private fun Thread(
     }
 }
 
-/** What is happening now, with the pencil line of something unfinished. It never claims how much is left. */
+/** The talk fades out at its top and bottom edge, so that a line is never cut in half under what stays in place. */
+private fun Modifier.softEdges(ground: Color) = drawWithContent {
+    drawContent()
+    val edge = SOFT_EDGE.dp.toPx()
+    drawRect(Brush.verticalGradient(listOf(ground, Color.Transparent), 0f, edge), size = Size(size.width, edge))
+    drawRect(
+        Brush.verticalGradient(listOf(Color.Transparent, ground), size.height - edge, size.height),
+        Offset(0f, size.height - edge), Size(size.width, edge),
+    )
+}
+
+/** Less than the space around the talk, so nothing is faint while it rests at either end. */
+private const val SOFT_EDGE = 12
+
+/**
+ * What is happening now, with the pencil line of something unfinished. While an app is built, the steps that the
+ * builder has left behind stand above it. It never claims how much is left, and it is as high with one step as with many.
+ */
 @Composable
 private fun Working(conversation: Conversation, onStop: () -> Unit) =
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp), Arrangement.spacedBy(Space.XS.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
-            Drawing()
-            PlainText(conversation.working.orEmpty(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-            if (conversation.canStop) SmallButton(if (conversation.isDesigning) "Stop" else "Stop building", onStop)
+            if (conversation.isBuilding) Steps(conversation.finished, conversation.working.orEmpty(), Modifier.weight(1f))
+            else Row(Modifier.weight(1f), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+                Drawing()
+                PlainText(conversation.working.orEmpty(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            if (conversation.canStop) SmallButton("Stop", onStop)
         }
-        if (conversation.canStop && !conversation.isDesigning) Support("You can leave this screen. Your computer goes on working.")
+        if (conversation.canStop && conversation.isBuilding) Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp)) {
+            Support("You can leave. It keeps building.", Modifier.weight(1f))
+            conversation.buildStarted?.let { Elapsed(it) }
+        }
     }
+
+/** How many steps of a build are in view: the one that is going on, and the last ones before it. */
+private const val STEPS_SHOWN = 3
+
+/**
+ * The steps of a build, as the builder reported them and in its order. The one that is going on is always the last
+ * row, and each one before it moves up as the next begins. The room for all rows is there from the start.
+ */
+@Composable
+private fun Steps(finished: List<String>, now: String, modifier: Modifier) {
+    val style = MaterialTheme.typography.bodyLarge
+    val row = with(LocalDensity.current) { maxOf(style.lineHeight.takeIf { it.isSp }?.toDp() ?: 24.dp, 24.dp) + Space.XS.dp }
+    val rowPx = with(LocalDensity.current) { row.toPx() }
+    // Follows the number of steps, so the rows glide up one place and never jump.
+    val at = remember { Animatable(finished.size.toFloat()) }
+    LaunchedEffect(finished.size) { at.animateTo(finished.size.toFloat(), Motion.settle()) }
+    Box(modifier.height(row * STEPS_SHOWN).clipToBounds(), Alignment.BottomStart) {
+        Column(
+            Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
+                .graphicsLayer { translationY = (finished.size - at.value).coerceIn(-1f, 1f) * rowPx },
+        ) {
+            // One more than fits, so that the row that leaves is still there while it goes.
+            val first = (finished.size - STEPS_SHOWN).coerceAtLeast(0)
+            // Each step keeps its row from the time it is going on, so its check can be drawn in when it is done.
+            for (i in first..finished.size) key(i) { Step(finished.getOrNull(i) ?: now, done = i < finished.size, Modifier.height(row)) }
+        }
+    }
+}
+
+/** One step. What is going on has the working line and is read aloud. What is behind it has a check, in ink. */
+@Composable
+private fun Step(text: String, done: Boolean, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+    val ink = LocalPlatformColors.current.ink
+    val still = reducedMotion()
+    // A step that was already behind when the chat opened has its check at once.
+    val checked = remember { Animatable(if (done || still) 1f else 0f) }
+    LaunchedEffect(done) { if (done) checked.animateTo(1f, Motion.inkIn()) }
+    Box(Modifier.width(STEP_MARK.dp), Alignment.CenterStart) {
+        if (done) Canvas(Modifier.size(20.dp).semantics { contentDescription = "Done" }) {
+            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val check = Path().apply {
+                moveTo(size.width * 0.2f, size.height * 0.55f)
+                lineTo(size.width * 0.42f, size.height * 0.75f)
+                lineTo(size.width * 0.8f, size.height * 0.3f)
+            }
+            drawPath(check, ink, checked.value, stroke)
+        } else Drawing()
+    }
+    PlainText(
+        text, if (done) Modifier.weight(1f) else Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        maxLines = 1,
+    )
+}
+
+/** As wide as the working line, so that all steps begin at the same place. */
+private const val STEP_MARK = 64
+
+/**
+ * How long the build has taken, in whole minutes, so that it changes rarely. Nothing in the first minute, and nothing
+ * when the phone's clock makes no sense of it.
+ */
+@Composable
+private fun Elapsed(started: Long) {
+    val minutes by produceState(minutesSince(started), started) {
+        while (true) {
+            delay(MINUTE - (System.currentTimeMillis() - started).mod(MINUTE) + 50)
+            value = minutesSince(started)
+        }
+    }
+    if (minutes in 1..MAX_MINUTES) Support("$minutes min", Modifier.semantics { contentDescription = "Building for $minutes min" })
+}
+
+private fun minutesSince(started: Long) = (System.currentTimeMillis() - started).floorDiv(MINUTE)
+
+private const val MINUTE = 60_000L
+
+/** Longer than any build may take. A time beyond it belongs to a build that this phone lost track of. */
+private const val MAX_MINUTES = 60L

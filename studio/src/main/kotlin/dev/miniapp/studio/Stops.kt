@@ -17,9 +17,9 @@ internal val Project.isUsedUp: Boolean
 
 /** What the person can do after a stop. Null if the builder already said it. The Finish button builds what is drawn. */
 internal fun BuilderEvent.Stopped.nextStep(canFinish: Boolean = false): String? = when {
-    isForGood -> "This app can't be changed any more. To make something else, start a new app."
+    isForGood -> "This app can't be changed anymore. Start a new app to make something else."
     reason == StopReason.INTERRUPTED -> null
-    canFinish -> "Tap Finish to go on, or write what to change."
+    canFinish -> "Tap Finish, or write what to change."
     else -> "Write a message to go on."
 }
 

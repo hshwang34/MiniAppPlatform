@@ -55,13 +55,13 @@ class PairingScreenTest {
         waitFor("turn on USB debugging")
         compose.onNode(hasText("Connect") and hasClickAction()).assertIsNotEnabled()
         enter("first-oj")
-        waitFor("There is a typing mistake in it.")
+        waitFor("It has a typing mistake.")
         assertEquals(0, door.checks)
         enter("other-ok")
         waitFor("Enter the code that it shows now. The one you entered was not sent.")
         assertNull(tokens.kept)
         enter("first-ok")
-        waitFor("Studio can make apps with your computer.")
+        waitFor("Studio can make apps now.")
         back()
         waitFor("Paired with your computer")
         assertFalse(shows("Try the demo"))
@@ -89,10 +89,10 @@ class PairingScreenTest {
         tap("Connect your computer")
         door.answers.value = false
         enter("first-ok")
-        waitFor("It has to prove that it knows the code")
+        waitFor("It must prove it knows the code")
         compose.onNode(hasText("Connect") and hasClickAction()).assertIsNotEnabled()
         door.answers.value = true
-        waitFor("Studio can make apps with your computer.")
+        waitFor("Studio can make apps now.")
         Unit
     }
 
@@ -102,11 +102,11 @@ class PairingScreenTest {
         with(show()) {
             door.code = "second-ok"
             say("My year")
-            waitFor("This phone isn't paired with your computer.")
+            waitFor("Not paired with your computer.")
             tap("Pair")
             waitFor("Pair your computer again")
             enter("second-ok")
-            waitFor("Studio can make apps with your computer.")
+            waitFor("Studio can make apps now.")
             back()
             waitFor("Pick a layout")
             Unit
@@ -119,7 +119,7 @@ class PairingScreenTest {
         with(show(fontScale = 2f)) {
             waitFor("Paired with your computer")
             compose.onNodeWithContentDescription("Your computer and pairing").performClick()
-            tap("Unpair this phone")
+            tap("Unpair")
             waitFor("Connect your computer")
             compose.waitUntil(StudioHost.TIMEOUT) { tokens.kept == null }
             back()
@@ -131,17 +131,17 @@ class PairingScreenTest {
     @Test
     fun theDemoIsMarkedAndStaysADemoAfterPairing() = with(show()) {
         tap("Try the demo")
-        waitFor("Demo, not real AI")
+        waitFor("Demo. Answers are prepared.")
         say("My year")
         waitFor("Pick a layout")
         back()
         waitFor("Demo. ")
         tap("Connect your computer")
         enter("first-ok")
-        waitFor("Studio can make apps with your computer.")
+        waitFor("Studio can make apps now.")
         back()
         tap("My year")
-        waitFor("Demo, not real AI")
+        waitFor("Demo. Answers are prepared.")
         Unit
     }
 }

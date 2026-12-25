@@ -254,8 +254,8 @@ class StudioHost(
     fun make(text: String) {
         say(text)
         tap("Use this layout")
-        tap("Approve this app")
-        tap("Check and install")
+        tap("Approve")
+        tap("Install")
         waitFor("It's ready")
     }
 

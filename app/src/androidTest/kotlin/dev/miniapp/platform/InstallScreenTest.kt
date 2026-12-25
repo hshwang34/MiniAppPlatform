@@ -147,7 +147,7 @@ class InstallScreenTest {
             compose.onNodeWithText("3 of the 5 change what you saved, and 2 of them can delete it.").performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Show all 5").performScrollTo().performClick()
             compose.onNodeWithText("“Add entry” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Don't update").performClick()
+            compose.onNodeWithText("Not now").performClick()
             compose.waitUntil(5_000) { closes.get() == 1 }
             assertEquals(0, installs.get())
         }
@@ -167,14 +167,14 @@ class InstallScreenTest {
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
             compose.onNodeWithText("Install Long?").assertIsDisplayed()
             compose.waitUntil(5_000) { compose.onAllNodes(hasText("Scroll to the end", substring = true)).fetchSemanticsNodes().size == 1 }
-            compose.onNodeWithText("Install Long").assertIsNotEnabled().performClick()
+            compose.onNodeWithText("Install").assertIsNotEnabled().performClick()
             assertEquals(0, installs.get())
             compose.onNodeWithText("Type 20: a").performScrollTo().assertIsDisplayed()
             compose.onNodeWithTag("package").performTouchInput { swipeUp() }
             compose.waitUntil(5_000) {
-                compose.onAllNodes(hasText("Install Long") and isEnabled()).fetchSemanticsNodes().size == 1
+                compose.onAllNodes(hasText("Install") and isEnabled()).fetchSemanticsNodes().size == 1
             }
-            compose.onNodeWithText("Install Long").performClick()
+            compose.onNodeWithText("Install").performClick()
             assertEquals(1, installs.get())
         }
     }
@@ -191,10 +191,10 @@ class InstallScreenTest {
         )
         sheet(InstallPlan(pkg, null, turnsAccessOff = false), installs, AtomicInteger()) {
             compose.onNodeWithText("One of the 12 can change or delete what you saved.").assertIsDisplayed()
-            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Install Many") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            compose.waitUntil(5_000) { compose.onAllNodes(hasText("Install") and isEnabled()).fetchSemanticsNodes().size == 1 }
             compose.onNodeWithText("Show all 12").performClick()
             compose.onNodeWithText("“Tool 12” (can change or delete what you saved)").performScrollTo().assertIsDisplayed()
-            compose.onNodeWithText("Install Many").assertIsDisplayed().performClick()
+            compose.onNodeWithText("Install").assertIsDisplayed().performClick()
             assertEquals(1, installs.get())
         }
     }

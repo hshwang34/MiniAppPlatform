@@ -76,7 +76,7 @@ class ShippedCatalogTest {
             uses,
         )
         assertEquals(
-            listOf("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps."),
+            listOf("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps."),
             reach,
         )
         assertNamesNothingHeldBack(uses + reach)

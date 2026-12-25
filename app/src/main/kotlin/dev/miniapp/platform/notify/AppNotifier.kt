@@ -127,7 +127,7 @@ class AppNotifier internal constructor(
         // Made again every time, which also follows a new name of the app. The person's own settings for it stay.
         manager.createNotificationChannel(
             NotificationChannel(channel(appId), name, NotificationManager.IMPORTANCE_LOW).apply {
-                description = "What this mini-app scheduled"
+                description = "What this app scheduled"
                 setShowBadge(false)
             },
         )
@@ -137,7 +137,7 @@ class AppNotifier internal constructor(
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val hidden = Notification.Builder(context, channel(appId)).setSmallIcon(R.drawable.ic_app_notice)
-            .setContentTitle("A mini-app has a notification").build()
+            .setContentTitle("An app has a notification").build()
         val notice = Notification.Builder(context, channel(appId))
             .setSmallIcon(R.drawable.ic_app_notice)
             .setContentTitle(name)

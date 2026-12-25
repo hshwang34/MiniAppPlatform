@@ -5,7 +5,6 @@ import dev.miniapp.platform.connections.LocationPermission
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.InstalledApp
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,9 +28,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -45,6 +41,7 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
 import dev.miniapp.platform.Shortcuts
@@ -67,12 +64,11 @@ data class RemoveQuestion(
 ) {
     val lines: List<String> get() = listOfNotNull(
         when (savedItems) {
-            0 -> "Everything saved in it is deleted. It has no items now, and its history goes too."
-            1 -> "Everything saved in it is deleted: 1 item and its history."
-            else -> "Everything saved in it is deleted: $savedItems items and their history."
+            0 -> "Nothing is saved in it. Its history is deleted."
+            1 -> "Deletes its 1 saved item and its history."
+            else -> "Deletes its $savedItems saved items and its history."
         } + " This can't be undone.",
-        "If you add it again later, it starts empty.",
-        "Its icon on your home screen stops working. You can take it away there.".takeIf { hasIcon },
+        "Its home screen icon stops working. You can remove it there.".takeIf { hasIcon },
         leftover,
     )
 }
@@ -138,13 +134,13 @@ class RemoveViewModel @Inject constructor(
 internal fun Removing(model: RemoveViewModel, onRemoved: () -> Unit) {
     val asked by model.asked.collectAsStateWithLifecycle()
     val removed by model.removed.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val tell = LocalTell.current
     val then by rememberUpdatedState(onRemoved)
     LaunchedEffect(removed) {
         val name = removed ?: return@LaunchedEffect
         model.removed.value = null
-        // Android reads it aloud, and it stays while the screen changes.
-        Toast.makeText(context, "$name was removed", Toast.LENGTH_LONG).show()
+        // Told above the bar, and read aloud. It stays while the screen changes.
+        tell("Removed $name")
         then()
     }
     asked?.let { RemoveSheet(it, model::remove, model::leave) }
@@ -155,7 +151,7 @@ internal fun Removing(model: RemoveViewModel, onRemoved: () -> Unit) {
 @Composable
 internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     // Nothing may be drawn over the question or its buttons by another app.
     GuardedFromOverlays()
     // A second tap on what opened this could otherwise land on the remove button while the sheet slides up.
@@ -191,8 +187,9 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
                 for (line in question.lines) Text(line)
             }
             val remove = @Composable { modifier: Modifier ->
-                RemoveButton("Remove ${question.name}", {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                // The title names the app.
+                RemoveButton("Remove", {
+                    haptics.confirm()
                     onRemove()
                 }, modifier, settled)
             }

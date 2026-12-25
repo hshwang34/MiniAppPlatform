@@ -63,7 +63,7 @@ class FirstLaunchTest {
         tap("Go on"); waitFor("The Playground")
         rule.onNodeWithText("The Playground").performScrollTo().performClick()
         rule.onNodeWithContentDescription("The name others see").performScrollTo().performTextReplacement("Robin")
-        tapOnceStill("Put it in the Playground")
+        tapOnceStill("Add to Playground")
         waitFor("We're checking it now")
         rule.runOnIdle { assertEquals(Reach.CHECKING, demo.made.single().reach); assertTrue(first.pieces().any { it.id == mine && it.mine }) }
         waitFor("It's in the Playground"); tap("Go to my homepage")
@@ -102,7 +102,7 @@ class FirstLaunchTest {
 
     @Test fun somethingCloseComesForwardButTheirOwnIsStillAChoice() {
         rule.runOnUiThread { first.look(); first.search("count my coffee") }
-        waitFor("Coffee Count might fit"); tap("Not quite it. Make my own")
+        waitFor("Coffee Count might fit"); tap("Make my own")
         // Something like it exists, so the app doesn't say that nobody made it.
         waitFor("Then let's make yours")
         rule.onNodeWithText("Nobody has made that yet").assertDoesNotExist()
@@ -137,10 +137,10 @@ class FirstLaunchTest {
 
     @Test fun nothingIsPublicUnlessThePersonChoosesIt() {
         make()
-        tap("Put it on my homepage"); waitFor("Go on"); tap("Go on"); waitFor("Keep it to myself")
+        tap("Put it on my homepage"); waitFor("Go on"); tap("Go on"); waitFor("Keep it private")
         rule.onNodeWithText("The Playground").performScrollTo().performClick()
-        rule.onNodeWithText("Put it in the Playground").assertIsNotEnabled()
-        tap("Keep it to myself")
+        rule.onNodeWithText("Add to Playground").assertIsNotEnabled()
+        tap("Keep it private")
         rule.runOnIdle { assertNull(demo.first); assertEquals(Reach.ONLY_YOU, demo.made.single().reach); assertEquals("", demo.myName); assertFalse(demo.found().any { it.yours }) }
     }
 

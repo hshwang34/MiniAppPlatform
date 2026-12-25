@@ -6,8 +6,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -46,16 +50,17 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.Motion
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
-import dev.miniapp.design.WideButton
-import dev.miniapp.design.buttonColors
+import dev.miniapp.design.pressed
 
 /*
  * The main screens, one step quieter than the shared parts in :design. Apps bring the color and the pictures. The
- * platform around them is ink on gray: one large thing on each screen, no outlines, and three shapes. Round is for
- * tools, a pill is for doing something, and a rounded square is for a thing.
+ * platform around them is ink on gray: one large thing on each screen, and three shapes. Round is for tools, a pill is for
+ * doing something, and a rounded square is for a thing. The only outline is around a second action or a choice: flat
+ * gray on gray looked switched off.
  */
 
 /** The corner of a picture that is too small for the corner of a tile. */
@@ -107,33 +112,48 @@ fun Lead(text: String, modifier: Modifier = Modifier) = Text(
     modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge,
 )
 
+/** The outline of something to tap that is not the main thing. It fades with what it is around. */
+@Composable
+private fun outline(enabled: Boolean = true) = BorderStroke(1.dp, LocalPlatformColors.current.let { if (enabled) it.control else it.line })
+
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
-    WideButton(text, onClick, modifier, enabled, buttonColors(quiet(), MaterialTheme.colorScheme.onSurface))
+    dev.miniapp.design.QuietButton(text, onClick, modifier, enabled)
 
 /** A small action beside something else. [description] tells a screen reader what it belongs to. */
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) = Surface(
-    onClick, Modifier.semantics { if (description != null) contentDescription = description }, enabled,
-    shape = MaterialTheme.shapes.small, color = quiet(), contentColor = LocalPlatformColors.current.let { if (enabled) it.ink else it.inkSoft },
-) {
-    Box(Modifier.heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp), Alignment.Center) { Text(text, style = MaterialTheme.typography.titleSmall) }
+fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) {
+    val colors = LocalPlatformColors.current
+    val touch = remember { MutableInteractionSource() }
+    Surface(
+        onClick, Modifier.pressed(touch, enabled).semantics { if (description != null) contentDescription = description }, enabled,
+        shape = MaterialTheme.shapes.small, color = colors.sheet, contentColor = if (enabled) colors.ink else colors.inkSoft, border = outline(enabled), interactionSource = touch,
+    ) {
+        Box(Modifier.heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp), Alignment.Center) { Text(text, style = MaterialTheme.typography.titleSmall) }
+    }
 }
 
 /** A tool of the screen itself, such as going back. Tools are round. */
 @Composable
-fun Tool(@DrawableRes icon: Int, description: String, onClick: () -> Unit) = Surface(
-    onClick, Modifier.size(Size.TOUCH.dp).semantics { contentDescription = description }, shape = CircleShape, color = quiet(), contentColor = LocalPlatformColors.current.ink,
-) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp)) } }
+fun Tool(@DrawableRes icon: Int, description: String, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    Surface(
+        onClick, Modifier.size(Size.TOUCH.dp).pressed(touch, to = 0.92f).semantics { contentDescription = description }, shape = CircleShape, color = quiet(),
+        contentColor = LocalPlatformColors.current.ink, interactionSource = touch,
+    ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(icon), null, Modifier.size(22.dp)) } }
+}
 
 /** What is chosen is ink, so a choice never depends on color. */
 @Composable
 fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = LocalPlatformColors.current
-    val ground by animateColorAsState(if (selected) colors.ink else quiet(), tween(MotionMillis.TAP), label = "ground")
-    val ink by animateColorAsState(if (selected) colors.sheet else colors.ink, tween(MotionMillis.TAP), label = "ink")
+    val ground by animateColorAsState(if (selected) colors.ink else colors.sheet, Motion.tap(), label = "ground")
+    val ink by animateColorAsState(if (selected) colors.sheet else colors.ink, Motion.tap(), label = "ink")
+    val edge by animateColorAsState(if (selected) colors.ink else if (enabled) colors.control else colors.line, Motion.tap(), label = "edge")
+    val touch = remember { MutableInteractionSource() }
+    val shape = MaterialTheme.shapes.small
     Box(
-        Modifier.clip(MaterialTheme.shapes.small).selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick).background(ground)
+        Modifier.pressed(touch, enabled).clip(shape).selectable(selected, touch, LocalIndication.current, enabled, Role.RadioButton, onClick).background(ground).border(1.dp, edge, shape)
             .heightIn(min = Size.TOUCH.dp).padding(horizontal = 18.dp, vertical = Space.S.dp), Alignment.Center,
     ) { Text(text, color = ink, style = MaterialTheme.typography.titleSmall) }
 }

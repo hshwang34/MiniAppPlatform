@@ -59,7 +59,7 @@ class InstallQuestion(
     /** @param shown what the person saw when they tapped. If that is no longer true, they are asked again. */
     fun install(shown: InstallPlan) {
         if (shown != plan.value || !decided.compareAndSet(false, true)) return
-        answering("Something went wrong. Look at your apps before you try again.") {
+        answering("The install didn't finish. Look at your apps before you try again.") {
             val now = installer.check(shown.pkg, arrival)
             if (now != shown) {
                 _plan.value = now

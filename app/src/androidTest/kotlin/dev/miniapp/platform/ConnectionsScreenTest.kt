@@ -127,7 +127,7 @@ class ConnectionsScreenTest {
     fun theAccessScreenNamesWhatAnAppCanReachAndNeverSaysItHasNoInternet() = runBlocking<Unit> {
         val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB, arrival = Arrival.FILE)
         openAccess(planner)
-        val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
+        val nothingElse = "It can't reach anything else on the internet, your files or other apps."
         waitFor("It can reach only Weather (Open-Meteo). $nothingElse")
         waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
         assertEquals(0, count("can't use the internet", substring = true))
@@ -159,7 +159,7 @@ class ConnectionsScreenTest {
     fun anAppWithoutAServiceOrAnAddressStillCantUseTheInternet() = runBlocking<Unit> {
         val notes = install("Notes", BlocksTest.RECORDS)
         openAccess(notes)
-        waitFor("It can't use the internet, your files or other mini-apps.")
+        waitFor("It can't use the internet, your files or other apps.")
         assertEquals(0, count("It can reach", substring = true))
     }
 
@@ -172,14 +172,14 @@ class ConnectionsScreenTest {
             waitFor("Install Run planner?")
             waitFor("Weather (Open-Meteo). The developer says: Shows the weather.")
             waitFor("${BlocksTest.ADDRESS}, if you allow it. The developer says: Loads the fixtures.")
-            waitFor("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps.")
+            waitFor("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.")
             waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
             assertEquals(0, count("can't use the internet", substring = true))
         }
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
             shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Notes?")
-            waitFor("It can't use the internet, your files or other mini-apps.")
+            waitFor("It can't use the internet, your files or other apps.")
         }
     }
 

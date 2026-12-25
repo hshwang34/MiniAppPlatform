@@ -55,18 +55,19 @@ class RealNumbersTest {
     fun homeSaysOnlyWhatIsCounted() {
         fun board(vararg items: Int) = items.map { BoardApp(InstalledApp("a", "p", "App", "1", 1, "r", "s", "{}", 0), TileSize.SMALL, it) }
         assertEquals("", lead(board()))
-        assertEquals("Open an app and *save your first thing*", lead(board(0, 0)))
-        assertEquals("*1 item* saved so far", lead(board(1, 0)))
+        // Each tile already says that nothing is saved.
+        assertEquals("", lead(board(0, 0)))
+        assertEquals("*1 item* saved", lead(board(1, 0)))
         assertEquals("*5 items* saved in one app", lead(board(5, 0)))
         assertEquals("*7 items* saved in 2 apps", lead(board(5, 2, 0)))
     }
 
     @Test
     fun accessIsToldInWords() {
-        assertEquals("Nothing", AssistantAccess().inWords())
-        assertEquals("It can read", AssistantAccess(read = true).inWords())
-        assertEquals("It can make changes, but not read", AssistantAccess(change = true).inWords())
-        assertEquals("It can read and make changes", AssistantAccess(read = true, change = true).inWords())
+        assertEquals("No access", AssistantAccess().inWords())
+        assertEquals("Can read", AssistantAccess(read = true).inWords())
+        assertEquals("Can make changes, not read", AssistantAccess(change = true).inWords())
+        assertEquals("Can read and make changes", AssistantAccess(read = true, change = true).inWords())
     }
 
     @Test

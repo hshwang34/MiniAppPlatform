@@ -76,7 +76,7 @@ internal fun Composer(
         ) {
             Support(
                 if (link == Link.LOST) "Can't reach your computer. Trying again. Nothing you sent is lost."
-                else "This phone isn't paired with your computer. Pair them to go on. Nothing you sent is lost.",
+                else "Not paired with your computer. Nothing you sent is lost.",
                 Modifier.weight(1f),
             )
             if (link == Link.LOST) SmallButton("Try now", model.sync::retryNow) else SmallButton("Pair", onPair)
@@ -130,10 +130,10 @@ internal const val LARGE_TEXT = 1.5f
 
 private val Notice.words
     get() = when (this) {
-        Notice.BUSY -> "It is still working, so your message is back in the field. Stop it first, or wait."
+        Notice.BUSY -> "Still working. Your message is back in the field. Stop it first, or wait."
         Notice.TOO_LATE -> "That choice was already closed. Nothing changed."
-        Notice.TOO_LARGE -> "That was too large to send. Try fewer photos."
-        Notice.TOO_MANY -> "Your computer has too much to do right now. Try again in a while."
+        Notice.TOO_LARGE -> "Too large to send. Try fewer photos."
+        Notice.TOO_MANY -> "Your computer is busy. Try again later."
         Notice.NOT_TAKEN -> "Your computer didn't take that. Nothing changed."
     }
 

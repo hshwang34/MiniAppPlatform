@@ -357,7 +357,7 @@ class MiniAppTest {
         val late = bridge.onMessage(request.toString()).orEmpty()
         assertTrue(late, "APP_NOT_FOUND" in late)
         withContext(Dispatchers.Main) { withTimeout(10_000) { MiniAppPage.forget(quickLog.appId) } }
-        assertEquals("This mini-app was removed.", withTimeout(5_000) { stopped.await() })
+        assertEquals("This app was removed.", withTimeout(5_000) { stopped.await() })
         assertFalse(platform.folder(quickLog).exists())
         assertRefused(RefusalCode.APP_NOT_FOUND) { platform.gateway.openScreen(quickLog.appId) }
         session.close()
@@ -393,7 +393,7 @@ class MiniAppTest {
         val stopped = CompletableDeferred<String>()
         val open = platform.open(probe) { stopped.complete(it) }
         withContext(Dispatchers.Main) { open.page.view.loadUrl("chrome://crash") }
-        assertEquals("This mini-app crashed.", withTimeout(10_000) { stopped.await() })
+        assertEquals("This app crashed.", withTimeout(10_000) { stopped.await() })
         assertTrue("\"records\":[]" in send(probe, "records/list", arguments("type" to "entry")))
     }
 

@@ -59,7 +59,7 @@ class StudioScreenTest {
 
     @Test
     fun fromASentenceToAnInstalledAppAndAChange() = with(show()) {
-        waitFor("Demo, not real AI")
+        waitFor("Demo. Answers are prepared.")
         say("My whole year as one picture")
         waitFor("What it assumed")
         waitFor("Pick a layout")
@@ -70,21 +70,22 @@ class StudioScreenTest {
 
         waitFor("What it would keep on this phone")
         waitFor("What the assistant could do, if you allow it")
-        tap("Approve this app")
+        tap("Approve")
         waitFor("It wasn't made from your words")
         assertEquals(emptyList<Int>(), installer.asked)
-        tap("Check and install")
+        tap("Install")
         waitFor("It's ready")
         // The name is the platform's, not the one the builder gave.
-        waitFor("Checked name, version 1, is on this phone")
+        waitFor("Open Checked name")
+        waitFor("Version 1 is on this phone")
         assertEquals(listOf(1), installer.asked)
 
         say("Add a note to each day")
-        waitFor("turn off the assistant's access")
-        tap("Approve this app")
-        tap("Check and install")
-        waitFor("version 2, is on this phone")
-        waitFor("The assistant's access was turned off")
+        waitFor("turns off the assistant's access")
+        tap("Approve")
+        tap("Install")
+        waitFor("Version 2 is on this phone")
+        waitFor("the assistant's access is off")
         assertEquals(listOf(1, 2), installer.asked)
         tap("Open Checked name")
         compose.waitUntil(StudioHost.TIMEOUT) { installer.opened.isNotEmpty() }
@@ -98,15 +99,15 @@ class StudioScreenTest {
         make("My year")
         installer.apps = emptyList()
         tap("Open Checked name")
-        waitFor("Check and install")
+        waitFor("Ready to install")
         assertEquals(emptyList<String>(), installer.opened)
     }
 
     private fun StudioHost.approve() {
         say("My year")
         tap("Use this layout")
-        tap("Approve this app")
-        tap("Check and install")
+        tap("Approve")
+        tap("Install")
     }
 
     @Test
@@ -114,7 +115,7 @@ class StudioScreenTest {
         installer.answer = { InstallOutcome.Declined }
         approve()
         compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 1 }
-        tap("Check and install")
+        tap("Install")
         compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 2 }
         assertFalse(shows("It's ready"))
     }
@@ -125,9 +126,9 @@ class StudioScreenTest {
     ) {
         say("My year")
         tap("Use this layout")
-        tap("Approve this app")
-        waitFor("couldn't be signed on the computer")
-        waitFor("Approve this app")
+        tap("Approve")
+        waitFor("couldn't sign the app")
+        waitFor("Approve")
         assertEquals(emptyList<Int>(), installer.asked)
     }
 
@@ -144,13 +145,14 @@ class StudioScreenTest {
         val works = installer.answer
         installer.answer = { error("The platform stopped") }
         approve()
-        waitFor("Look at your apps before you try again")
+        waitFor("Check Home before you try again")
         installer.answer = {
             works(it)
             error("It stopped after installing")
         }
-        tap("Check and install")
-        waitFor("Checked name, version 1, is on this phone")
+        tap("Install")
+        waitFor("Open Checked name")
+        waitFor("Version 1 is on this phone")
         Unit
     }
 
@@ -161,7 +163,7 @@ class StudioScreenTest {
         waitFor("MiniApps didn't answer. Nothing was installed.")
         assertEquals(emptyList<Int>(), installer.asked)
         installer.answers = true
-        tap("Check and install")
+        tap("Install")
         waitFor("It's ready")
         Unit
     }
@@ -172,7 +174,7 @@ class StudioScreenTest {
         approve()
         waitFor("My other app, version 1, is already on this phone")
         assertEquals(emptyList<Int>(), installer.asked)
-        tap("Replace it")
+        tap("Replace")
         waitFor("It's ready")
         assertEquals(listOf(1), installer.asked)
     }
@@ -191,7 +193,7 @@ class StudioScreenTest {
         restart()
         waitFor("Demo. Ready to install")
         tap("My year")
-        waitFor("Check and install")
+        waitFor("Ready to install")
         compose.onNodeWithContentDescription("Back").performClick()
         waitFor("Demo. Ready to install")
         // The other places are the platform's.
@@ -203,9 +205,9 @@ class StudioScreenTest {
     fun anImpossibleRequestOffersTheClosestVersion(): Unit = with(show()) {
         say("Use the camera to find the colour")
         waitFor("Mini-apps can't use the camera yet.")
-        compose.onNode(hasText("Do it this way") and hasClickAction()).assertIsNotEnabled()
+        compose.onNode(hasText("Do this") and hasClickAction()).assertIsNotEnabled()
         tap("Make the closest version")
-        tap("Do it this way")
+        tap("Do this")
         waitFor("Pick a layout")
     }
 
@@ -215,8 +217,8 @@ class StudioScreenTest {
         tap("Use this layout")
         waitFor("Days are too small to tap.")
         tap("Tap a month, then a day")
-        tap("Do it this way")
-        waitFor("Approve this app")
+        tap("Do this")
+        waitFor("Approve")
         Unit
     }
 
@@ -224,7 +226,7 @@ class StudioScreenTest {
     fun aDraftCanBeRefused() = with(show()) {
         say("My year")
         tap("Use this layout")
-        tap("Don't keep it")
+        tap("Discard")
         waitFor("The draft is gone.")
         Unit
     }
@@ -234,7 +236,7 @@ class StudioScreenTest {
         show(StudioHost(compose) { ScriptedBuilder(it, { null }, kotlin.time.Duration.parse("3s")) }),
     ) {
         say("My year")
-        tap("Stop building")
+        tap("Stop")
         waitFor("You stopped this. Nothing new was made.")
         Unit
     }
@@ -244,7 +246,7 @@ class StudioScreenTest {
         say("I am in a tunnel")
         tap("Use this layout")
         waitFor("Can't reach your computer")
-        waitFor("Approve this app")
+        waitFor("Approve")
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Can't reach your computer") }
     }
 
@@ -261,7 +263,7 @@ class StudioScreenTest {
         waitFor("Pick a layout")
         waitFor("My year")
         tap("Use this layout")
-        waitFor("Approve this app")
+        waitFor("Approve")
         Unit
     }
 
@@ -338,7 +340,7 @@ class StudioScreenTest {
     fun anAppThatHasUsedUpItsLimitOffersNothingThatFails() = with(
         stopping(BuilderEvent.StopReason.LIMIT, "This app has reached its limit of $20. Nothing more was made."),
     ) {
-        waitFor("This app can't be changed any more.")
+        waitFor("This app can't be changed anymore.")
         assertFalse(shows("Write a message to go on."))
         assertFalse(canWrite())
     }
@@ -356,7 +358,7 @@ class StudioScreenTest {
         say("My year")
         waitFor("Pick a layout")
         tap("Use this layout")
-        waitFor("Approve this app")
+        waitFor("Approve")
         val picture = hasContentDescription("Picture from your computer: The whole year", substring = true)
         // It is loaded after its card is there.
         compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }
@@ -427,6 +429,6 @@ class StudioScreenTest {
     @Test
     fun withoutABuilderItSaysSo() {
         show(StudioHost(compose) { null })
-        assertTrue(host!!.shows("Studio isn't connected to a computer yet"))
+        assertTrue(host!!.shows("This version can't connect to a computer"))
     }
 }

@@ -196,7 +196,7 @@ class DemoTest {
         waitFor("Everything you saved in it.")
         tap("The Playground")
         rule.runOnIdle { assertEquals(Reach.ONLY_YOU, demo.made.first { it.id == "moon" }.reach) }
-        tap("Put it in the Playground")
+        tap("Add to Playground")
         rule.runOnIdle { assertEquals(Reach.CHECKING, demo.made.first { it.id == "moon" }.reach); assertFalse(demo.found().any { it.id == "moon" }) }
         rule.waitUntil(15_000) { demo.made.first { it.id == "moon" }.reach == Reach.DISCOVER }
         rule.runOnIdle { assertTrue(demo.found().any { it.id == "moon" }) }
@@ -208,9 +208,9 @@ class DemoTest {
         val before = rule.runOnUiThread<Design?> { demo.go(Screen.Care("pets")); demo.designOf("pets") }
         waitFor("See a fix")
         rule.onNodeWithText("See a fix").performScrollTo().performClick()
-        waitFor("Send this update")
+        waitFor("Send update")
         rule.runOnIdle { assertEquals(before, demo.designOf("pets")) }
-        tap("Send this update")
+        tap("Send update")
         waitFor("Pets are easier to tap")
         rule.runOnIdle { assertNotEquals(before, demo.designOf("pets")); assertEquals(7, demo.made.first { it.id == "pets" }.version) }
         rule.onNodeWithContentDescription("Go back to version 6").performSemanticsAction(SemanticsActions.OnClick)
@@ -220,7 +220,7 @@ class DemoTest {
     @Test fun aNewPersonFindsAWayInFromEveryPlace() {
         rule.runOnUiThread { demo.empty() }
         waitFor("Look around"); tap("Skip"); waitFor("Nothing here yet")
-        tap("You"); waitFor("Make your first app")
+        tap("You"); waitFor("Make an app")
         press("Make"); waitFor("What do you want to make?")
     }
 

@@ -66,7 +66,7 @@ class UpdatePlanTest {
                 "Your health data: steps and sleep, the last 30 days, which you turned off. The developer says: Shows your steps.",
                 "Weather (Open-Meteo), which you allowed. The developer says: Shows the weather.",
                 "$ADDRESS, which you allowed. The developer says: Loads the fixtures.",
-                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps.",
+                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
                 "It can also reach $ADDRESS, which you approved.",
             ),
             lines,
@@ -93,7 +93,7 @@ class UpdatePlanTest {
                     "It can be sent there. The developer says: Shows the weather.",
                 "https://other.example.org/v2/. New in this update: the address changed, so it asks you again. " +
                     "The developer says: Loads the fixtures.",
-                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other mini-apps.",
+                "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
                 "It also asks to reach https://other.example.org/v2/, and can't until you allow it.",
             ),
             lines(plan),

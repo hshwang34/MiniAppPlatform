@@ -29,7 +29,7 @@ class WordsTest {
     fun `an app without a service or an address can't use the internet`() {
         for (access in listOf(arrayOf(RECORDS), arrayOf(RECORDS, HEALTH), emptyArray<String>())) {
             for (answer in AddressAnswer.entries) assertEquals(
-                listOf("It can't use the internet, your files or other mini-apps."),
+                listOf("It can't use the internet, your files or other apps."),
                 reachLines(manifest(*access), catalog, answer),
             )
         }
@@ -49,7 +49,7 @@ class WordsTest {
 
     @Test
     fun `the sentences are the brief's`() {
-        val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
+        val nothingElse = "It can't reach anything else on the internet, your files or other apps."
         assertEquals(listOf("It can reach only Weather (Open-Meteo). $nothingElse"), reachLines(manifest(WEATHER), catalog, AddressAnswer.NOT_ASKED))
         assertEquals(
             listOf("It can reach only Weather (Open-Meteo). $nothingElse", "It can also reach $ADDRESS, which you approved."),

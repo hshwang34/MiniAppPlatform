@@ -1,5 +1,6 @@
 package dev.miniapp.studio
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -24,6 +26,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +40,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -47,8 +49,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.reducedMotion
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.ArrivingWords
 import dev.miniapp.screens.Mine
 import dev.miniapp.screens.QuietButton
@@ -61,6 +66,8 @@ import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.Step
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.launch
 
 /**
@@ -68,6 +75,7 @@ import kotlinx.coroutines.launch
  *
  * @property fresh true for words that just arrived.
  * @property startsRun true for the first of several items that the builder wrote one after the other.
+ * @property enters true for an item that was not on the screen before, which comes in once.
  */
 internal class Scene(
     val model: StudioModel,
@@ -77,12 +85,15 @@ internal class Scene(
     val look: Look,
     val fresh: Boolean,
     val startsRun: Boolean,
+    val enters: Boolean = false,
 )
 
 @Composable
-internal fun ChatItemView(item: ChatItem, scene: Scene) = when (item) {
-    is ChatItem.FromPerson -> FromPerson(item, scene.model)
-    is ChatItem.FromBuilder -> CompositionLocalProvider(LocalScene provides scene) { Event(item, scene) }
+internal fun ChatItemView(item: ChatItem, scene: Scene) = Entrance(scene.enters) {
+    when (item) {
+        is ChatItem.FromPerson -> FromPerson(item, scene.model)
+        is ChatItem.FromBuilder -> CompositionLocalProvider(LocalScene provides scene) { Event(item, scene) }
+    }
 }
 
 private val LocalScene = staticCompositionLocalOf<Scene> { error("Only inside the chat") }
@@ -151,9 +162,13 @@ private fun Arriving(text: String) = remember(text) { plain(text) }.let { Arrivi
 
 @Composable
 private fun Ask(event: BuilderEvent.Ask, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    val haptics = rememberHaptics()
     Arriving(event.question)
     if (item.open) FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-        for (choice in event.choices.take(4)) SmallButton(plainLine(choice.label), { model.choose(event, choice.id) })
+        for (choice in event.choices.take(4)) SmallButton(plainLine(choice.label), {
+            haptics.tick()
+            model.choose(event, choice.id)
+        })
     }
     // Without a pick, the person's own words follow.
     event.choices.find { it.id == item.chosen }?.let { Picked(it.label) }
@@ -165,6 +180,7 @@ private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, mod
     val apps = event.apps.take(2)
     val onPhone by produceState(emptySet<String>(), event.id, item.open) { if (item.open) value = model.onPhone(apps.map { it.appId }) }
     val opening = rememberCoroutineScope()
+    val haptics = rememberHaptics()
     var problem by remember { mutableStateOf(false) }
     Rows(apps) { app ->
         val name = plainLine(app.name)
@@ -176,7 +192,10 @@ private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, mod
     }
     if (problem) Support("It couldn't be opened. Try again.")
     if (item.open && event.choices.any { it.id == BuilderEvent.Similar.FRESH }) {
-        QuietButton("Start fresh", { model.choose(event, BuilderEvent.Similar.FRESH) })
+        QuietButton("Start fresh", {
+            haptics.tick()
+            model.choose(event, BuilderEvent.Similar.FRESH)
+        })
     }
     if (item.chosen == BuilderEvent.Similar.FRESH) Picked("Start fresh")
 }
@@ -194,17 +213,22 @@ private fun Notes(event: BuilderEvent.Notes) = FromBuilder(event) {
 /** The drawing itself is at the top. This says what changed in it. */
 @Composable
 private fun Drawn(event: BuilderEvent.Draft, item: ChatItem.FromBuilder, scene: Scene) = FromBuilder(event) {
+    val haptics = rememberHaptics()
     Arriving(event.description)
     val shown = scene.look.at(scene.conversation) ?: return@FromBuilder
     if (shown.draft.version != event.version) {
         val number = scene.conversation.drafts.indexOfFirst { it.version == event.version } + 1
         SmallButton("Show version $number", {
+            haptics.tick()
             scene.look.version = event.version
             scene.look.part = null
         })
     } else if (item.newest && scene.conversation.canWrite && scene.conversation.open == null) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
-            for (idea in event.ideas.map { plainLine(it, 120) }) SmallButton(idea, { scene.model.ask(idea, shown.about(closer = false)) })
+            for (idea in event.ideas.map { plainLine(it, 120) }) SmallButton(idea, {
+                haptics.tick()
+                scene.model.ask(idea, shown.about(closer = false))
+            })
         }
     }
 }
@@ -231,21 +255,20 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
     PlainList("What changes in your app", event.changes)
     PlainList("What it will do", event.statements)
     PlainList("What I guessed", event.guesses)
-    if (event.changes.isNotEmpty()) Text("The app you have stays as it is until you approve the new one.")
+    if (event.changes.isNotEmpty()) Text("Your app stays as it is until you approve the new one.")
     if (event.choices.any { it.id == BuilderEvent.Proposal.BUILD }) {
         MainButton("Build it", { scene.model.choose(event, BuilderEvent.Proposal.BUILD) })
     }
     if (event.choices.any { it.id == BuilderEvent.Proposal.NOT_YET }) {
         QuietButton("Not yet", { scene.model.choose(event, BuilderEvent.Proposal.NOT_YET) })
     }
-    Support("Or write what to change.")
 }
 
 @Composable
 private fun Plan(plan: BuilderEvent.Plan) = FromBuilder(plan) {
     Arriving(plan.summary)
     PlainList("What it assumed", plan.assumptions)
-    PlainList("How you can tell that it works", plan.statements)
+    PlainList("How to tell it works", plan.statements)
 }
 
 @Composable
@@ -258,9 +281,10 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
         Text(if (name == null) "These ${what}s were not used." else "You picked ${if (designing) "an" else "a"} $what: ${plainLine(name)}")
         return@FromBuilder
     }
+    val haptics = rememberHaptics()
     var picked by rememberSaveable(event.id) { mutableStateOf(layouts.first().choice) }
     Heading(if (designing) "Which one is closest?" else "Pick a layout")
-    Support(if (designing) "Rough ideas. You can change everything about it." else "Rough drafts. Nothing is built yet.")
+    Support(if (designing) "Rough ideas. You can change everything." else "Rough drafts. Nothing is built yet.")
     Row(
         Modifier.horizontalScroll(rememberScrollState()).selectableGroup().padding(12.dp),
         Arrangement.spacedBy(28.dp),
@@ -269,7 +293,10 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
             val selected = layout.choice == picked
             Column(
                 Modifier.width(148.dp)
-                    .selectable(selected, role = Role.RadioButton) { picked = layout.choice },
+                    .selectable(selected, role = Role.RadioButton) {
+                        if (!selected) haptics.tick()
+                        picked = layout.choice
+                    },
                 Arrangement.spacedBy(16.dp),
             ) {
                 BuilderPicture(layout.picture, model, Modifier.fillMaxWidth())
@@ -286,7 +313,7 @@ private fun Layouts(event: BuilderEvent.Layouts, item: ChatItem.FromBuilder, mod
     layouts.find { it.choice == picked }?.let { layout ->
         PlainText(layout.description, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
-    MainButton(if (designing) "Start with this one" else "Use this layout", onClick = { model.choose(event, picked) })
+    MainButton(if (designing) "Start with this" else "Use this layout", onClick = { model.choose(event, picked) })
 }
 
 @Composable
@@ -299,6 +326,7 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
     }
     event.stillWorks?.let { PlainText(it) }
     PlainText(event.question)
+    val haptics = rememberHaptics()
     var picked by rememberSaveable(event.id) { mutableStateOf<String?>(null) }
     Column(Modifier.selectableGroup(), Arrangement.spacedBy(8.dp)) {
         for (choice in event.choices.take(3)) {
@@ -307,7 +335,10 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .clip(SmallPicture).background(colors.surfaceContainer)
-                    .selectable(selected, role = Role.RadioButton) { picked = choice.id }.padding(12.dp),
+                    .selectable(selected, role = Role.RadioButton) {
+                        if (!selected) haptics.tick()
+                        picked = choice.id
+                    }.padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RadioButton(selected, onClick = null)
@@ -315,27 +346,26 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
             }
         }
     }
-    MainButton("Do it this way", onClick = { picked?.let { model.choose(event, it) } }, enabled = picked != null)
+    MainButton("Do this", onClick = { picked?.let { model.choose(event, it) } }, enabled = picked != null)
 }
 
 @Composable
 private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
-    val haptics = LocalHapticFeedback.current
     PlainText(plainLine(event.name), style = MaterialTheme.typography.titleLarge)
     if (!item.open) {
         Text(
             when (item.chosen) {
-                Preview.APPROVE -> "You approved version ${event.version} of the app."
-                Preview.DISCARD -> "You didn't keep version ${event.version} of the app."
-                else -> "Version ${event.version} of the app was not used."
+                Preview.APPROVE -> "You approved version ${event.version}."
+                Preview.DISCARD -> "You discarded version ${event.version}."
+                else -> "Version ${event.version} was not used."
             },
         )
         return@FromBuilder
     }
     if (item.signingFailed) {
-        Text("The app couldn't be signed on the computer, so nothing was installed. You can approve it again.")
+        Text("Your computer couldn't sign the app. Nothing was installed. Approve it again.")
     }
-    Support("Version ${event.version} of the app is built and checked. It is not installed.")
+    Support("Version ${event.version}. Built and checked. Not installed yet.")
     Row(
         Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
         Arrangement.spacedBy(28.dp),
@@ -350,20 +380,20 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         "What the assistant could do, if you allow it",
         event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
     )
-    if (event.resetsAccess) Text("Installing it would turn off the assistant's access, because the app changed.")
-    Support("This is your computer's description. Before anything is installed, MiniApps checks the app itself.")
+    if (event.resetsAccess) Text("Installing it turns off the assistant's access, because the app changed.")
+    Support("Your computer wrote this. MiniApps checks the app itself before it installs.")
     if (event.choices.any { it.id == Preview.APPROVE }) {
-        MainButton("Approve this app", onClick = {
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            model.choose(event, Preview.APPROVE)
-        })
+        MainButton("Approve", onClick = { model.choose(event, Preview.APPROVE) })
     }
     if (event.choices.any { it.id == Preview.DISCARD }) {
-        QuietButton("Don't keep it", onClick = { model.choose(event, Preview.DISCARD) })
+        QuietButton("Discard", onClick = { model.choose(event, Preview.DISCARD) })
     }
-    Support("Or write what to change.")
 }
 
+/**
+ * The app that was made. Until it is installed, this is a quiet card with the one tap that hands it to the platform,
+ * which checks it and asks the person on its own screen. Once it is on the phone, this is where the chat was going.
+ */
 @Composable
 private fun Ready(
     event: BuilderEvent.Ready,
@@ -377,35 +407,50 @@ private fun Ready(
         Support("Version ${event.version} was made.")
         return
     }
-    SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-        if (installed != null && installed.version >= event.version) {
+    // Only an install that the person just watched arrives. Coming back to it, or scrolling to it, shows it as it is.
+    var arrived by rememberSaveable { mutableStateOf(false) }
+    if (installed != null && installed.version >= event.version) {
+        ArrivedPanel(
+            arrives = install is InstallState.Done && !arrived, onArrives = { arrived = true },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            // The newest look that the builder showed of this version. It is real now, so it has no frame of a draft.
+            project.events.filterIsInstance<Preview>().lastOrNull { it.id < event.id && it.version == event.version }
+                ?.pictures?.firstOrNull()?.let { picture ->
+                    val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
+                    Loaded(
+                        picture.fileId, "Picture from your computer: ${plainLine(picture.description, 300)}",
+                        Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture),
+                    ) { model.pictures.drawn(picture) }
+                }
             Heading("It's ready")
-            Text("${installed.name}, version ${installed.version}, is on this phone.")
+            Support("Version ${installed.version} is on this phone.")
             if ((install as? InstallState.Done)?.accessTurnedOff == true) {
-                Text("The assistant's access was turned off, because the app changed. You can turn it on again.")
+                Text("The app changed, so the assistant's access is off. You can turn it on again.")
             }
             if (install is InstallState.Failed) Text(install.message)
-            QuietButton("Open ${installed.name}", onClick = { model.openApp() })
-            Support("To change it, write what you want below.")
-            return@SpacedPanel
+            MainButton("Open ${installed.name}", onClick = { model.openApp() })
         }
-        Heading("Your app is made")
-        if (event.id <= project.scriptedUpTo) Text("It is a prepared demo app. It wasn't made from your words.")
-        Text("Nothing is installed yet. MiniApps checks it first, then asks you.")
+        return
+    }
+    SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        Heading("Ready to install")
+        if (event.id <= project.scriptedUpTo) Text("A prepared demo app, not made from your words.")
+        Text("MiniApps checks it, then asks you.")
         when (install) {
             is InstallState.Failed -> Text(install.message)
             is InstallState.Replaces -> Text(
-                "${install.app.name}, version ${install.app.version}, is already on this phone and wasn't installed " +
-                    "from this conversation. This would replace it.",
+                "${install.app.name}, version ${install.app.version}, is on this phone and didn't come from this chat. " +
+                    "Installing replaces it.",
             )
             else -> Unit
         }
         MainButton(
             when (install) {
-                is InstallState.Fetching -> "Fetching…"
-                is InstallState.Asking -> "Waiting for your answer…"
-                is InstallState.Replaces -> "Replace it"
-                else -> "Check and install"
+                is InstallState.Fetching -> "Getting it…"
+                is InstallState.Asking -> "Waiting for you…"
+                is InstallState.Replaces -> "Replace"
+                else -> "Install"
             },
             onClick = { model.install(event, replace = install is InstallState.Replaces) },
             enabled = install !is InstallState.Fetching && install !is InstallState.Asking,
@@ -449,12 +494,30 @@ internal fun Loaded(
     load: suspend () -> ImageBitmap?,
 ) {
     val result = loaded(id, again, load)
+    val image = result?.getOrNull()
+    val still = reducedMotion()
+    // Its place is there from the start. A picture that is there at once came with what is around it, and one that
+    // took a while fades in.
+    val shown = key(id) {
+        val began = remember { TimeSource.Monotonic.markNow() }
+        val shown = remember { Animatable(0f) }
+        LaunchedEffect(image != null) {
+            if (image == null) return@LaunchedEffect
+            if (still || began.elapsedNow() < AT_ONCE) shown.snapTo(1f) else shown.animateTo(1f, Motion.move())
+        }
+        shown
+    }
     Box(modifier, Alignment.Center) {
-        val image = result?.getOrNull()
         when {
             // What is cut off is at the bottom, because an app says at the top what it is.
-            image != null -> Image(image, description, Modifier.fillMaxSize(), if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale)
+            image != null -> Image(
+                image, description, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value },
+                if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale,
+            )
             result != null && description != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
         }
     }
 }
+
+/** A picture that is kept on the phone is there within this time. */
+private val AT_ONCE = 80.milliseconds

@@ -42,7 +42,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -83,6 +85,11 @@ class MiniAppPage private constructor(
 
     /** True while Android's Back belongs to the app, because it shows an inner screen. */
     val canGoBack: StateFlow<Boolean> get() = history.canGoBack
+
+    private val _drawn = MutableStateFlow(false)
+
+    /** True once the page has something of its own to show. Until then the view is an empty sheet. */
+    val drawn: StateFlow<Boolean> = _drawn.asStateFlow()
 
     /** The load that listens now. Known once the page has sent its first message. */
     private var current: Load? = null
@@ -224,7 +231,7 @@ class MiniAppPage private constructor(
             endLoad()
             current = it
         }
-        if (!inbox.offer(text, load)) stop("This mini-app sent too many requests and was stopped.")
+        if (!inbox.offer(text, load)) stop("This app sent too many requests and was stopped.")
     }
 
     /** Tells the session at once, so that what the load waited for and followed ends before the next one asks. */
@@ -259,6 +266,13 @@ class MiniAppPage private constructor(
             }
         }
 
+        /** The page as it is now may still be on its way to the screen. Whoever waits hears when it is there. */
+        override fun onPageFinished(view: WebView, url: String?) {
+            if (closed || _drawn.value) return
+            if (!WebViewFeature.isFeatureSupported(WebViewFeature.VISUAL_STATE_CALLBACK)) _drawn.value = true
+            else WebViewCompat.postVisualStateCallback(view, 0) { _drawn.value = true }
+        }
+
         /** The first page is loaded by the platform, so any navigation seen here came from the app. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
@@ -272,7 +286,7 @@ class MiniAppPage private constructor(
                 scope.cancel()
                 inbox.close()
                 endLoad()
-                onStopped(if (detail.didCrash()) "This mini-app crashed." else "This mini-app was stopped.")
+                onStopped(if (detail.didCrash()) "This app crashed." else "This app was stopped.")
             }
             finish()
             return true
@@ -356,7 +370,7 @@ class MiniAppPage private constructor(
         ): MiniAppPage {
             while (true) {
                 val previous = live ?: break
-                previous.stop("This mini-app was paused because another one started.")
+                previous.stop("This app was paused because another one started.")
                 previous.gone.await()
             }
             // No suspension from here on, so two callers can't both get through.
@@ -371,7 +385,7 @@ class MiniAppPage private constructor(
         @MainThread
         suspend fun forget(appId: String): Boolean {
             live?.takeIf { it.appId == appId }?.let { page ->
-                page.stop("This mini-app was removed.")
+                page.stop("This app was removed.")
                 page.gone.await()
             }
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return true

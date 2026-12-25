@@ -137,7 +137,7 @@ fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?
     Column {
         FirstBar(
             when (state.step) { FirstStep.ARRIVE -> 1; FirstStep.GAP -> 3; else -> 2 }, 3, onLeave,
-            out = if (state.added) "To my homepage" else "Skip",
+            out = if (state.added) "To Home" else "Skip",
         )
         if (state.pieces.isEmpty()) {
             problem?.let { Column(Modifier.padding(Space.L.dp)) { Failed(it) { model.load() } } }

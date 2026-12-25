@@ -57,14 +57,14 @@ class HandOverTest {
         val first = handOver(app, 1)
         waitFor("Install Test update $run?")
         assertNull("not before the tap", link.installed(app))
-        tap("Install Test update $run")
+        tap("Install")
         assertEquals(InstallResult.INSTALLED, first.await().result)
         assertEquals(1, link.installed(app)!!.version)
         assertEquals("the handed-over file is gone", 0, handedOver().size)
 
         val update = handOver(app, 3)
         waitFor("From version 1.0 to 3.0. What you saved stays.")
-        tap("Update Test update $run")
+        tap("Update")
         assertEquals(3, update.await().app!!.version)
 
         val older = handOver(app, 2).await()
@@ -76,7 +76,7 @@ class HandOverTest {
     @Test
     fun sayingNoOrLeavingInstallsNothing() = test("leave") { app ->
         for (leave in listOf<suspend () -> Unit>(
-            { tap("Don't install") },
+            { tap("Not now") },
             { shell("input keyevent KEYCODE_BACK") },
             { shell("input keyevent KEYCODE_HOME") },
         )) {
@@ -97,13 +97,13 @@ class HandOverTest {
         val first = handOver(app, 1)
         waitFor("Install Test swap $run?")
         handedOver().single().writeBytes(asset("swap-2.miniapp"))
-        tap("Install Test swap $run")
+        tap("Install")
         assertEquals(1, first.await().app!!.version)
 
         val second = handOver(app, 2)
         waitFor("Update Test swap $run?")
         handedOver().single().delete()
-        tap("Update Test swap $run")
+        tap("Update")
         assertEquals(2, second.await().app!!.version)
     }
 
@@ -142,7 +142,7 @@ class HandOverTest {
         assertFalse(link.open(""))
         val answer = handOver(app, 1)
         waitFor("Install Test open $run?")
-        tap("Install Test open $run")
+        tap("Install")
         answer.await()
         assertTrue(link.open(app))
         waitFor("Installed from the companion")

@@ -46,6 +46,18 @@ internal class Conversation(project: Project) {
     /** One line about what is happening now, or null when it is the person's turn. */
     val working: String?
 
+    /**
+     * What the builder reported and has left behind in the work that is going on, oldest first. Only what it really
+     * said. [working] is what it does now.
+     */
+    val finished: List<String>
+
+    /** True while an app is being built, which takes minutes. */
+    val isBuilding: Boolean
+
+    /** When the person asked for the build that is going on, or null if this phone doesn't know. */
+    val buildStarted: Long?
+
     /** True while the builder works and can be stopped. Signing can't be. */
     val canStop: Boolean
     val canWrite: Boolean
@@ -120,6 +132,10 @@ internal class Conversation(project: Project) {
             busy -> (last as? BuilderEvent.Progress)?.let { plainLine(it.text, 300) } ?: if (last.step == Step.DESIGNING) "Thinking" else "Working"
             else -> null
         }
+        isBuilding = working != null && last?.step == Step.BUILDING
+        // The last one is not behind it yet. While something is being sent or stopped, nothing says that it is.
+        finished = if (working == null) emptyList() else project.steps.dropLast(1).map { plainLine(it, 300) }
+        buildStarted = project.buildStarted.takeIf { isBuilding }
         canStop = busy && waiting.isEmpty() && last.step != Step.APPROVED
         canWrite = !project.gone && working == null
         showsDraft = drafts.isNotEmpty() && last?.step in drawnSteps

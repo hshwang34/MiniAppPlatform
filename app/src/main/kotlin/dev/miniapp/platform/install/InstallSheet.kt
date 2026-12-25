@@ -23,8 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -40,6 +38,7 @@ import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
 import dev.miniapp.platform.connections.addressAnswer
 import dev.miniapp.platform.connections.reachLines
@@ -64,7 +63,7 @@ import kotlinx.serialization.json.JsonPrimitive
 @Composable
 internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
     var settled by remember(plan) { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }
@@ -107,18 +106,19 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
             ) { Contents(plan, from, catalog, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
-                MainButton("$verb $name", onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                // The title names the app. The choice is felt here, and the new tile is felt when it lands.
+                MainButton(verb, onClick = {
+                    haptics.tick()
                     onInstall()
                 }, modifier, enabled = settled && seenAll)
             }
             // On a phone on its side, the buttons beside each other leave more room for what there is to read.
             if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-                QuietButton("Don't ${verb.lowercase()}", onClose, Modifier.weight(1f))
+                QuietButton("Not now", onClose, Modifier.weight(1f))
                 install(Modifier.weight(1f))
             } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                 install(Modifier)
-                QuietButton("Don't ${verb.lowercase()}", onClose)
+                QuietButton("Not now", onClose)
             }
         }
     }
@@ -140,7 +140,7 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
         plan.replaces?.takeIf { it.name != manifest.name }?.let { Text("New name. It was called ${visibleText(it.name)}.") }
     }
     if (plan.turnsAccessOff) Part("The assistant's access will be turned off") {
-        Text("This version asks for something different. You can turn access on again after the update.")
+        Text("This version asks for something different. Turn access on again after the update.")
     }
     Part("What $name can use") {
         // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.

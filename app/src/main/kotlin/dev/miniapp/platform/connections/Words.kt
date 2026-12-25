@@ -196,8 +196,8 @@ private fun addressStands(manifest: Manifest, kept: Kept?): String {
 internal fun reachLines(manifest: Manifest, catalog: Catalog, address: AddressAnswer): List<String> {
     val services = manifest.services(catalog).map { it.named() }
     val addresses = if (catalog.ownAddresses) manifest.webAddresses.map(::visibleText) else emptyList()
-    if (services.isEmpty() && addresses.isEmpty()) return listOf("It can't use the internet, your files or other mini-apps.")
-    val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
+    if (services.isEmpty() && addresses.isEmpty()) return listOf("It can't use the internet, your files or other apps.")
+    val nothingElse = "It can't reach anything else on the internet, your files or other apps."
     val own = listed(addresses)
     val onlyServices = "It can reach only ${listed(services)}. $nothingElse"
     return when {

@@ -196,9 +196,12 @@ internal class StudioModel(
 
     fun choose(event: OpensChoice, choice: String) = act { project ->
         project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
-            if (event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE) {
-                it.copy(approved = it.approved + event.id)
-            } else it
+            when {
+                event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE -> it.copy(approved = it.approved + event.id)
+                // The one moment of a build that this phone knows for itself.
+                event is BuilderEvent.Proposal && choice == BuilderEvent.Proposal.BUILD -> it.copy(buildStarted = System.currentTimeMillis())
+                else -> it
+            }
         }
     }
 
@@ -227,7 +230,7 @@ internal class StudioModel(
             install.value = try {
                 fetchAndInstall(ready, replace)
             } catch (_: BuilderProblem) {
-                InstallState.Failed("The app couldn't be fetched from your computer. Nothing was installed.")
+                InstallState.Failed("Couldn't get the app from your computer. Nothing was installed.")
             } catch (_: IOException) {
                 InstallState.Failed("This phone couldn't save the app. Free some space, then try again.")
             }
@@ -237,7 +240,7 @@ internal class StudioModel(
     private suspend fun fetchAndInstall(ready: BuilderEvent.Ready, replace: Boolean): InstallState {
         val project = store.read(key)
         if (!project.allows(ready)) {
-            return InstallState.Failed("This is not the app that you approved. Nothing was installed.")
+            return InstallState.Failed("This isn't the app you approved. Nothing was installed.")
         }
         // No answer is not the same as "not installed", which would skip the warning below.
         val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
@@ -267,7 +270,7 @@ internal class StudioModel(
             null -> {
                 askPlatform { studio.refreshInstalled() }
                 if (store.read(key).handedOver == null) InstallState.Idle
-                else InstallState.Failed("MiniApps didn't answer. Look at your apps before you try again.")
+                else InstallState.Failed("MiniApps didn't answer. Check Home before you try again.")
             }
         }
     }

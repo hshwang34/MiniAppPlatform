@@ -31,9 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -56,6 +54,7 @@ import dev.miniapp.screens.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -128,6 +127,10 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
             timeLeft = timeLeft(change)
         }
     }
+    // Felt once, when it turns out that nothing can be saved.
+    val haptics = rememberHaptics()
+    val over = timeLeft == null || change.conflict != null
+    LaunchedEffect(over) { if (over) haptics.reject() }
     // A yes here saves a change, so no other app may draw over it or pass a touch through its own window.
     GuardedFromOverlays()
     ModalBottomSheet(
@@ -206,9 +209,9 @@ private fun Buttons(
     onConfirm: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberHaptics()
     val approve = {
-        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        haptics.confirm()
         onConfirm()
     }
     val bottom = Modifier.padding(bottom = Space.L.dp)

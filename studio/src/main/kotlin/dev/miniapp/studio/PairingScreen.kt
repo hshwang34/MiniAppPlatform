@@ -72,8 +72,8 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                 // Something else may have answered for a while, so the code can still be the right one.
                 if (state.needsCode && state.hasToken) QuietButton("Try again", pairing::check)
                 if (state.hasToken || state.step == PairingStep.NOT_FORGOTTEN) {
-                    QuietButton("Unpair this phone", pairing::unpair)
-                    Support("Your apps and conversations stay on this phone. To go on with them, pair it again.")
+                    QuietButton("Unpair", pairing::unpair)
+                    Support("Your apps and chats stay on this phone. Pair again to go on with them.")
                 }
             }
         }
@@ -82,12 +82,12 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
 
 /** Today this takes the source code, a terminal and a cable, so this says so. The builder's README has the details. */
 internal val CONNECTING = listOf(
-    "Only the first time: on your computer, open the builder folder of MiniApps in a terminal and run “npm run setup”. The computer needs Google Chrome and Node 24.16 or later.",
-    "Only if you have no signing key yet: in the same folder, run “node ../tools/keygen.mjs”. Then build MiniApps again and install it on this phone, so that the phone accepts the apps that your computer makes.",
-    "In the same folder, run “npm run serve” and leave it running. It shows the pairing code.",
+    "First time only: in the MiniApps builder folder on your computer, run “npm run setup”. It needs Google Chrome and Node 24.16 or later.",
+    "No signing key yet? Run “node ../tools/keygen.mjs”. Then build MiniApps again and install it here, so this phone accepts your computer's apps.",
+    "Run “npm run serve” and leave it running. It shows the pairing code.",
     "Connect this phone to the computer with a USB cable.",
-    "On this phone, turn on USB debugging. It is in Android's Settings, under Developer options. Allow your computer when the phone asks.",
-    "In a second terminal, run “adb reverse tcp:8737 tcp:8737”. Do it again each time you connect the cable.",
+    "On this phone, turn on USB debugging in Settings, under Developer options. Allow your computer when asked.",
+    "In a second terminal, run “adb reverse tcp:8737 tcp:8737”. Repeat it each time you plug in the cable.",
 )
 
 @Composable
@@ -98,8 +98,8 @@ private fun HowToConnect() = Column(Modifier.fillMaxWidth(), Arrangement.spacedB
             Text(step)
         }
     }
-    Support("“npm run serve” is for trying this out. It costs nothing, but it makes only a prepared app: a run planner if you ask for runs or weather, and else a shelf of books. To make what you describe, your computer needs an AI key, and each app costs money. The README in the builder folder explains how.")
-    Support("USB debugging lets that computer control this phone. Turn it off again when you don't need it.")
+    Support("“npm run serve” is free and makes only a prepared app. Real apps need an AI key, and each one costs money. See the builder's README.")
+    Support("USB debugging lets that computer control this phone. Turn it off when you're done.")
 }
 
 private val PairingStep.title
@@ -120,20 +120,19 @@ private val PairingStep.title
 private val PairingStep.advice
     get() = when (this) {
         PairingStep.NOT_PAIRED ->
-            "Your own computer makes the apps. Connect it once, and enter the pairing code that it shows."
-        PairingStep.TYPO -> "There is a typing mistake in it. It has 9 groups of 3 characters. Compare it with the code on your computer."
-        PairingStep.CHECKING -> "It has to prove that it knows the code before this phone sends it anything."
-        PairingStep.PAIRED -> "Studio can make apps with your computer. It checks your computer again each time it connects."
+            "Your computer makes the apps. Connect it once, then enter the code it shows."
+        PairingStep.TYPO -> "It has a typing mistake. The code is 9 groups of 3 characters."
+        PairingStep.CHECKING -> "It must prove it knows the code before this phone sends it anything."
+        PairingStep.PAIRED -> "Studio can make apps now. It checks your computer each time it connects."
         PairingStep.WRONG_CODE ->
-            "Your computer uses another one. Enter the code that it shows now. The one you entered was not sent."
+            "Enter the code your computer shows now. The one you entered was not sent."
         PairingStep.NOT_FOUND ->
             "Nothing answers yet. Go through these steps, then try again."
         PairingStep.SOMETHING_ELSE ->
-            "Something else answered, so your code was not sent. Update MiniApps on your computer and start it again. " +
-                "If this stays, another app on this phone may be in the way."
+            "Something else answered, so your code was not sent. Update MiniApps on your computer and restart it. " +
+                "If it stays, another app on this phone may be in the way."
         PairingStep.NEW_CODE ->
-            "What answers now isn't the computer that this phone was paired with, or it has made a new code. " +
-                "Enter the code that your computer shows now. Nothing you made or sent is lost."
+            "Your computer changed, or made a new code. Enter the code it shows now. Nothing you made or sent is lost."
         PairingStep.NOT_KEPT ->
             "It was right, but this phone couldn't store it safely. Free some space, then connect again."
         PairingStep.NOT_FORGOTTEN -> "Studio has stopped using it but couldn't delete it. Unpair again."

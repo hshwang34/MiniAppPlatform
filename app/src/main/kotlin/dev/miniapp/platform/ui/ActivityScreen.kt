@@ -119,7 +119,7 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
         }
         LazyColumn(contentPadding = padding) {
             if (requests?.isEmpty() == true) item {
-                Text("No changes yet. Anything you or the assistant saves shows up here, with Undo.")
+                Text("No changes yet. Saves show up here, with Undo.")
             }
             items(requests.orEmpty(), key = { it.first().changeId }) { request ->
                 val time = DateUtils.formatDateTime(
@@ -130,7 +130,7 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
                 HorizontalDivider()
             }
             if (shownApp == null && requests.orEmpty().sumOf { it.size } >= Gateway.MAX_HISTORY) {
-                item { Text("Older changes are not shown here. Choose an app to see all of its changes.") }
+                item { Text("Older changes aren't shown. Pick an app to see all of its changes.") }
             }
         }
     }

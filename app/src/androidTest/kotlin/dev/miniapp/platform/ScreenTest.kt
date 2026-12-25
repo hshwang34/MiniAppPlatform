@@ -136,10 +136,10 @@ class ScreenTest {
         launch()
         waitFor("Quick Log")
         click("Make")
-        val missing = "Apps are made in a second app, MiniApps Assistant, which isn't on this phone yet. Until then, you can try the ones that are ready."
+        val missing = "Making needs MiniApps Assistant, which isn't on this phone. You can try the apps that are ready."
         waitFor(missing)
         compose.onNodeWithText(missing).assertIsDisplayed()
-        click("See apps to try")
+        click("Look around")
         waitFor("Ideas to make")
         assertEquals(0, compose.onAllNodesWithText(missing).size())
     }
@@ -161,7 +161,7 @@ class ScreenTest {
         }
         waitFor(titles.last())
         click("Back")
-        waitFor("About this app")
+        waitFor("About")
     }
 
     @Test
@@ -507,8 +507,8 @@ class ScreenTest {
         }
         shell("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         launch()
-        waitForPart("changes are off in Life in Pixels and Sound Diary until you allow them again")
-        waitForPart("saves at once, deletions included")
+        waitForPart("Changes stay off in Life in Pixels and Sound Diary until you allow them")
+        waitForPart("saves at once, deletions too")
         compose.onNodeWithText("The assistant can't make changes now").assertIsDisplayed()
         click("Allow changes")
         withTimeout(TIMEOUT) { while (gateway.changesTurnedOff().isNotEmpty()) delay(50) }
@@ -580,7 +580,7 @@ class ScreenTest {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("What the assistant may do", "Move earlier", "Make wide", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("Access", "Move earlier", "Make wide", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
@@ -604,13 +604,13 @@ class ScreenTest {
 
         click("Remove Quick Log")
         waitFor("Remove Quick Log?")
-        waitForPart("2 items and their history. This can't be undone.")
+        waitForPart("2 saved items and its history. This can't be undone.")
         clickInSheet("Keep it")
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Remove Quick Log?").size() == 0 }
         assertEquals(others + ("Quick Log" to TileSize.SMALL), tiles())
 
         click("Remove Quick Log")
-        clickInSheet("Remove Quick Log")
+        clickInSheet("Remove")
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Quick Log").size() == 0 }
         assertEquals(others, tiles())
         assertEquals(emptyList<Any>(), gateway.activity())
@@ -636,7 +636,7 @@ class ScreenTest {
             "the question is a heading",
             SemanticsProperties.Heading in compose.onNodeWithText("Remove Sound Diary?").fetchSemanticsNode().config,
         )
-        clickInSheet("Remove Sound Diary")
+        clickInSheet("Remove")
         waitFor("Nothing here yet")
         assertEquals(emptyList<Any>(), gateway.apps())
     }
@@ -648,7 +648,7 @@ class ScreenTest {
         waitFor("Sound Diary")
         compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
         click("Remove Sound Diary")
-        clickInSheet("Remove Sound Diary")
+        clickInSheet("Remove")
         waitFor("Nothing here yet")
         waitForButton("Make")
         assertEquals(0, compose.onAllNodesWithText("Done").size())
@@ -663,8 +663,8 @@ class ScreenTest {
         compose.onNode(hasText("Quick Log") and hasClickAction()).performTouchInput { longClick() }
         click("Access for Quick Log")
         waitFor("Can read Quick Log")
-        compose.onNode(hasText("Remove Quick Log") and hasClickAction()).performScrollTo().performClick()
-        clickInSheet("Remove Quick Log")
+        compose.onNode(hasText("Remove app") and hasClickAction()).performScrollTo().performClick()
+        clickInSheet("Remove")
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Can read Quick Log").size() == 0 }
         waitFor("Sound Diary")
         assertEquals(listOf("Sound Diary"), tiles().map { it.first })
@@ -680,8 +680,8 @@ class ScreenTest {
         compose.onNode(hasText("Broken") and hasClickAction()).performTouchInput { longClick() }
         click("Access for Broken")
         waitForPart("Its description can't be read")
-        compose.onNode(hasText("Remove Broken") and hasClickAction()).performScrollTo().performClick()
-        clickInSheet("Remove Broken")
+        compose.onNode(hasText("Remove app") and hasClickAction()).performScrollTo().performClick()
+        clickInSheet("Remove")
         waitFor("Sound Diary")
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Broken").size() == 0 }
         assertEquals(listOf("Sound Diary"), tiles().map { it.first })

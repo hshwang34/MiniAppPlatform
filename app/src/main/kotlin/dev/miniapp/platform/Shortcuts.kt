@@ -57,6 +57,6 @@ object Shortcuts {
     class Icons(private val context: Context) : KeptForApps {
         override suspend fun appIds(): Set<String> = pinned(context)
         override suspend fun forget(appId: String) =
-            ShortcutManagerCompat.disableShortcuts(context, listOf(appId), "This mini-app was removed.")
+            ShortcutManagerCompat.disableShortcuts(context, listOf(appId), "This app was removed.")
     }
 }

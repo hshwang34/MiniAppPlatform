@@ -3,18 +3,26 @@ package dev.miniapp.platform.ui
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +35,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.miniapp.core.Actor
@@ -35,21 +44,28 @@ import dev.miniapp.core.Gateway
 import dev.miniapp.core.ReceiptSummary
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
+import dev.miniapp.design.Support
 import dev.miniapp.platform.PhoneClock
 import dev.miniapp.platform.assistant.DoorScope
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.web.MiniAppPage
+import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.AppScreen as AppFrame
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** @param close ends the session, and whatever else was made for this page. */
 class OpenApp(val session: AppSession, val page: MiniAppPage, val close: () -> Unit)
@@ -156,6 +172,25 @@ class AppViewModel @Inject constructor(
         }
     }
 
+    /** The app's name, known before its page is open, so the title doesn't arrive late. */
+    val name = MutableStateFlow("")
+
+    fun known(appId: String) = viewModelScope.launch {
+        try {
+            name.value = gateway.app(appId).name
+        } catch (_: Refusal) {
+            // The app is gone, and opening it says so.
+        }
+    }
+
+    /** What the app showed when the person left it, to look at while it opens. Null if something has changed since. */
+    internal suspend fun lastPicture(appId: String, dark: Boolean): ImageBitmap? = try {
+        val app = gateway.app(appId)
+        decode { screens.find(appId, dark, lastChange(app, gateway.activity(appId)))?.inputStream() }
+    } catch (_: Refusal) {
+        null
+    }
+
     override suspend fun prepare(id: String): Prepared {
         openedAt = PhoneClock.wallMillis()
         val session = gateway.openScreen(id)
@@ -170,9 +205,12 @@ class AppViewModel @Inject constructor(
 internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Boolean =
     history.any { (it.actor != Actor.TOUCH && it.savedAt >= openedAt) || (it.undoneAt ?: 0) >= openedAt }
 
-/** The app's page, or what went wrong with it. */
+/**
+ * The app's page, or what went wrong with it. Until the page has something to show, [waiting] stands in its place on a
+ * calm sheet, and then fades away over the page. Nothing spins. Only an app that takes long says that it is opening.
+ */
 @Composable
-internal fun Page(model: PageViewModel, id: String) {
+internal fun Page(model: PageViewModel, id: String, waiting: @Composable () -> Unit = {}) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -194,18 +232,39 @@ internal fun Page(model: PageViewModel, id: String) {
 
     val app = open
     val message = stopped ?: problem
-    when {
-        message != null -> Column(Modifier.padding(Space.L.dp)) { Failed(message) { model.open(id, activity) } }
-        app == null -> CircularProgressIndicator(
-            Modifier.padding(Space.L.dp).semantics { contentDescription = "Opening" },
-        )
-        else -> key(app) {
+    if (message != null) return Column(Modifier.padding(Space.L.dp)) { Failed(message) { model.open(id, activity) } }
+    Box(Modifier.fillMaxSize()) {
+        var drawn by remember(app) { mutableStateOf(false) }
+        if (app != null) key(app) {
             val inner by app.page.canGoBack.collectAsStateWithLifecycle()
             BackHandler(inner, app.page::goBack)
             AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize())
+            LaunchedEffect(Unit) {
+                // A page that never says so is shown all the same.
+                withTimeoutOrNull(SHOWN_ANYWAY_MILLIS) { app.page.drawn.first { it } }
+                drawn = true
+            }
+        }
+        // It lies over the page and fades away. The page itself is never faded, so it draws from its first moment.
+        val cover by animateFloatAsState(if (drawn) 0f else 1f, Motion.move(), label = "opening")
+        if (cover > 0f) Box(
+            Modifier.fillMaxSize().graphicsLayer { alpha = cover }.background(LocalPlatformColors.current.sheetInset)
+                .semantics { if (!drawn) contentDescription = "Opening" },
+        ) {
+            waiting()
+            var slow by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(SLOW_MILLIS)
+                slow = true
+            }
+            if (slow && !drawn) Support("Opening…", Modifier.align(Alignment.BottomCenter).padding(Space.XL.dp))
         }
     }
 }
+
+/** From here on, a wait is said in words. */
+private const val SLOW_MILLIS = 1000L
+private const val SHOWN_ANYWAY_MILLIS = 3000L
 
 /** What went wrong, where a screen would otherwise stay empty. */
 @Composable
@@ -214,10 +273,21 @@ internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArran
     MainButton("Try again", onAgain)
 }
 
+/** @param modifier where the screen takes the bounds that it shares with its tile on Home. */
 @Composable
-fun AppScreen(appId: String, navigation: NavController, model: AppViewModel = hiltViewModel()) {
+fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
+    val name by model.name.collectAsStateWithLifecycle()
+    LaunchedEffect(appId) { model.known(appId) }
     // On the way back, on the way to another screen and when the phone's own home screen comes.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.keepPicture() }
-    AppFrame(open?.session?.app?.name.orEmpty(), navigation::back, { navigation.open(AccessRoute(appId)) }) { Page(model, appId) }
+    Box(modifier.fillMaxSize()) {
+        AppFrame(open?.session?.app?.name ?: name, navigation::back, { navigation.open(AccessRoute(appId)) }) {
+            Page(model, appId) {
+                // The same picture as on its tile, so the tile seems to open.
+                val last by shownPicture(appId) { model.lastPicture(appId, it) }
+                (last as? Shown.Bitmap)?.let { AppPicture(it.image) }
+            }
+        }
+    }
 }

@@ -1,9 +1,12 @@
 package dev.miniapp.design
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,6 +33,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +42,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /** The one main action of a screen. */
@@ -45,12 +50,27 @@ import androidx.compose.ui.unit.dp
 fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
     WideButton(text, onClick, modifier, enabled, buttonColors(MaterialTheme.colorScheme.primary, onPrimary()))
 
+/** A second action. Its outline says that it can be tapped, on the background and on a card alike. */
 @Composable
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) =
     WideButton(
-        text, onClick, modifier, enabled, buttonColors(Color.Transparent, MaterialTheme.colorScheme.onSurface),
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
+        text, onClick, modifier, enabled, buttonColors(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.colorScheme.onSurface),
+        BorderStroke(1.5.dp, MaterialTheme.colorScheme.run { if (enabled) outline else outlineVariant }),
     )
+
+/** How much smaller something is under the finger. */
+const val PRESSED = 0.97f
+
+/**
+ * Gives way a little under the finger and comes back when it leaves. Only what is seen changes, so the tap itself is
+ * never held up.
+ */
+@Composable
+fun Modifier.pressed(touch: InteractionSource, enabled: Boolean = true, to: Float = PRESSED): Modifier {
+    val down by touch.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (down && enabled) to else 1f, Motion.tap(), label = "press")
+    return graphicsLayer { scaleX = scale; scaleY = scale }
+}
 
 @Composable
 private fun onPrimary() = MaterialTheme.colorScheme.onPrimary
@@ -89,7 +109,7 @@ fun WideButton(
     Button(
         onClick = onClick,
         // At least this high, so that large text makes it taller and is never cut.
-        modifier = modifier.fillMaxWidth().heightIn(min = Size.BUTTON.dp).then(focus),
+        modifier = modifier.fillMaxWidth().heightIn(min = Size.BUTTON.dp).pressed(interaction, enabled).then(focus),
         enabled = enabled,
         shape = shape,
         colors = colors,
@@ -101,15 +121,19 @@ fun WideButton(
 
 /** A small action beside something else. [description] tells a screen reader what it belongs to. */
 @Composable
-fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) = TextButton(
-    onClick = onClick,
-    enabled = enabled,
-    modifier = Modifier.heightIn(min = Size.TOUCH.dp)
-        .semantics { if (description != null) contentDescription = description },
-    shape = MaterialTheme.shapes.small,
-    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-) { Text(text) }
+fun SmallButton(text: String, onClick: () -> Unit, description: String? = null, enabled: Boolean = true) {
+    val touch = remember { MutableInteractionSource() }
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.heightIn(min = Size.TOUCH.dp).pressed(touch, enabled)
+            .semantics { if (description != null) contentDescription = description },
+        shape = MaterialTheme.shapes.small,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.run { if (enabled) outline else outlineVariant }),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        interactionSource = touch,
+    ) { Text(text) }
+}
 
 @Composable
 fun IconAction(@DrawableRes icon: Int, description: String, onClick: () -> Unit) =
@@ -127,9 +151,10 @@ fun ChoiceChip(text: String, selected: Boolean, enabled: Boolean = true, onClick
     border = FilterChipDefaults.filterChipBorder(enabled, selected, borderColor = MaterialTheme.colorScheme.outline),
 )
 
+/** @param maxLines where the room is fixed, the end of a long title gives way to three dots. A screen reader still gets all of it. */
 @Composable
-fun Heading(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge) =
-    Text(text, modifier.semantics { heading() }, style = style)
+fun Heading(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge, maxLines: Int = Int.MAX_VALUE) =
+    Text(text, modifier.semantics { heading() }, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 
 /** A line of less important text. */
 @Composable

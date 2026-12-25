@@ -53,7 +53,7 @@ class MakingChatTest {
         say("My whole year as one picture")
         tap("Every evening")
         waitFor("Which one is closest?")
-        tap("Start with this one")
+        tap("Start with this")
         waitFor("Your year in color.")
     }
 
@@ -88,7 +88,7 @@ class MakingChatTest {
         waitFor("Shall I build it?")
         assertReadableInTheDark("the check before building")
         tap("Build it")
-        waitFor("Approve this app")
+        waitFor("Approve")
         assertReadableInTheDark("the finished app")
     }
 
@@ -106,12 +106,12 @@ class MakingChatTest {
 
         tap("Finish")
         tap("Build it")
-        waitFor("Approve this app")
+        waitFor("Approve")
         assertEquals(0, count<BuilderEvent.Ready>())
-        tap("Approve this app")
-        waitFor("Check and install")
+        tap("Approve")
+        waitFor("Ready to install")
         assertEquals(emptyList<Int>(), installer.asked)
-        tap("Check and install")
+        tap("Install")
         waitFor("It's ready")
         assertEquals(listOf(1), installer.asked)
     }
@@ -159,8 +159,8 @@ class MakingChatTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("")
         tap("Finish")
         tap("Build it")
-        tap("Approve this app")
-        tap("Check and install")
+        tap("Approve")
+        tap("Install")
         waitFor("It's ready")
         Unit
     }
@@ -198,7 +198,7 @@ class MakingChatTest {
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Your own words are still here.") }
         assertEquals("My own idea", typed())
         suggest("Count my tea")
-        tap("Use it instead")
+        tap("Use it")
         waitForTyped("Count my tea")
         assertFalse(shows("Your own words are still here."))
     }

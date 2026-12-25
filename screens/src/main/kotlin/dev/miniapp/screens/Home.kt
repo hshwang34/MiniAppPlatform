@@ -8,8 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -36,7 +36,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,15 +56,22 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.LocalPlatformColors
+import dev.miniapp.design.Haptics
 import dev.miniapp.design.MainButton
-import dev.miniapp.design.MotionMillis
+import dev.miniapp.design.Motion
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Space
 import kotlinx.coroutines.flow.first
 
@@ -132,6 +142,7 @@ fun HomeScreen(
     BackHandler(state.arranging, actions.done)
     val density = LocalDensity.current
     var across by remember { mutableIntStateOf(2) }
+    val haptics = rememberHaptics()
     // With one tile in a row, both sizes look the same.
     val canResize = across > 1
     Frame(
@@ -142,7 +153,7 @@ fun HomeScreen(
                 Tool(R.drawable.ic_activity, "Activity", actions.history)
             }
         },
-        bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize) }) else null,
+        bottom = if (state.arranging) ({ ArrangeBar(state, actions, canResize, haptics) }) else null,
         bar = !state.arranging,
     ) {
         val scroll = rememberScrollState()
@@ -153,7 +164,8 @@ fun HomeScreen(
         // Outside what scrolls, so it is told wherever the tile is.
         state.whereabouts(state.moved, canResize)?.let { Text(it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall) }
         Scrolling(state = scroll) {
-            if (tiles?.isEmpty() == true) EmptyBoard(actions) else Lead(state.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
+            // Without a fact to tell, the tiles come first.
+            if (tiles?.isEmpty() == true) EmptyBoard(actions) else if (state.lead.isNotBlank()) Lead(state.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
             top()
             val invite = state.invite && !state.arranging && !tiles.isNullOrEmpty()
             if (tiles != null) Board(if (invite) tiles + INVITE else tiles, Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
@@ -162,10 +174,12 @@ fun HomeScreen(
                 Tile(
                     tile, place, modifier.then(tileMotion(tile.id)), largeText,
                     show = tile.id == state.show && !new,
+                    arrives = tile.id == state.show,
+                    haptics = haptics,
                     selected = if (state.arranging) tile.id == state.selected else null,
                     actions = actions,
                     changes = buildList {
-                        add("What the assistant may do" to { actions.access(tile.id) })
+                        add("Access" to { actions.access(tile.id) })
                         if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
                         if (place < tiles.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
                         if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
@@ -204,7 +218,7 @@ private fun EmptyBoard(actions: HomeActions) {
         Arrangement.spacedBy(Space.S.dp),
     ) {
         Lead("Nothing here yet")
-        Text("Find an app to try, or describe your own. It takes its place here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Try an app, or make your own.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         MainButton("Look around", actions.discover, Modifier.padding(top = Space.L.dp))
         QuietButton("Make an app", actions.make, Modifier.padding(top = Space.XS.dp))
     }
@@ -220,12 +234,47 @@ private fun Density.tilesAcross(width: Int): Int {
     return ((width + gap) / (SMALL_TILE.roundToPx() + gap)).coerceAtLeast(1)
 }
 
-/** Rows of small tiles. A wide one takes the place of two, and no tile moves up into a gap. Each is as high as the highest in its row. Tiles glide to a new place. */
+/**
+ * Rows of small tiles. A wide one takes the place of two, and no tile moves up into a gap. Each is as high as the
+ * highest in its row. Tiles glide to a new place. One that is gone fades where it was, while the others close the gap.
+ */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (HomeTile, Modifier) -> Unit) =
     LookaheadScope {
-        Layout({ for (item in tiles) key(item.id) { tile(item, Modifier.animateBounds(this@LookaheadScope)) } }, modifier.fillMaxWidth()) { parts, space ->
+        val before = remember { arrayOf(tiles) }
+        val leaving = remember { mutableStateListOf<HomeTile>() }
+        if (before[0] !== tiles) {
+            val here = tiles.map { it.id }.toSet()
+            leaving.removeAll { it.id in here }
+            // Only where the others stay. A board that is replaced whole has nothing to close up.
+            if (tiles.isNotEmpty()) leaving += before[0].filter { old -> old.id !in here && leaving.none { it.id == old.id } }
+            before[0] = tiles
+        }
+        // Where each tile was last placed, for the ones that leave.
+        val places = remember { mutableMapOf<String, IntRect>() }
+        val gone = leaving.toList()
+        Layout({
+            val here = tiles.map { it.id }.toSet()
+            for (item in tiles + gone) key(item.id) {
+                val left = item.id !in here
+                val shown = remember { Animatable(1f) }
+                if (left) LaunchedEffect(Unit) {
+                    shown.animateTo(0f, Motion.move())
+                    leaving.remove(item)
+                    places.remove(item.id)
+                }
+                // The same box in both cases, so a tile that leaves keeps its picture. Then it is only a picture of
+                // what was there: nothing in it can be tapped or read aloud.
+                Box(
+                    if (!left) Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle() })
+                    else Modifier.graphicsLayer { alpha = shown.value }.clearAndSetSemantics { }.pointerInput(Unit) {
+                        awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+                    },
+                    propagateMinConstraints = true,
+                ) { tile(item, Modifier) }
+            }
+        }, modifier.fillMaxWidth()) { parts, space ->
             val gap = Space.M.dp.roundToPx()
             val full = space.maxWidth
             val placed = mutableListOf<Triple<Placeable, Int, Int>>()
@@ -241,14 +290,23 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
                 val row = (next until end).map { parts[it] to places(tiles[it]).let { n -> if (n == across) full else small * n + gap * (n - 1) } }
                 val height = row.maxOf { (part, width) -> part.minIntrinsicHeight(width) }
                 var x = 0
-                for ((part, width) in row) {
+                for ((i, one) in row.withIndex()) {
+                    val (part, width) = one
                     placed += Triple(part.measure(Constraints.fixed(width, height)), x, y)
+                    places[tiles[next + i].id] = IntRect(x, y, x + width, y + height)
                     x += width + gap
                 }
                 y += height + gap
                 next = end
             }
-            layout(full, (y - gap).coerceAtLeast(0)) { for ((part, x, top) in placed) part.placeRelative(x, top) }
+            // Under the others, and they take no room.
+            val fading = gone.mapIndexedNotNull { i, item ->
+                places[item.id]?.let { parts[tiles.size + i].measure(Constraints.fixed(it.width, it.height)) to it }
+            }
+            layout(full, (y - gap).coerceAtLeast(0)) {
+                for ((part, was) in fading) part.placeRelative(was.left, was.top, zIndex = -1f)
+                for ((part, x, top) in placed) part.placeRelative(x, top)
+            }
         }
     }
 
@@ -262,6 +320,9 @@ private fun Tile(
     selected: Boolean?,
     actions: HomeActions,
     changes: List<Pair<String, () -> Unit>>,
+    /** True for an app that was just installed. It lands once. */
+    arrives: Boolean = false,
+    haptics: Haptics? = null,
     widget: @Composable () -> Unit,
 ) {
     val colors = LocalPlatformColors.current
@@ -272,15 +333,27 @@ private fun Tile(
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     // It follows the finger, and turns back at once if the finger leaves.
-    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, tween(MotionMillis.TAP), label = "press")
+    val scale by animateFloatAsState(if (pressed) 0.97f else 1f, Motion.tap(), label = "press")
+    // Saved, so that turning the phone doesn't let it land again.
+    var landed by rememberSaveable { mutableStateOf(false) }
+    val landing = remember { Animatable(if (arrives && !landed) 0f else 1f) }
+    LaunchedEffect(arrives) {
+        if (!arrives || landed) return@LaunchedEffect
+        landed = true
+        haptics?.confirm()
+        landing.snapTo(0f)
+        landing.animateTo(1f, Motion.lively())
+    }
     val press = Modifier.combinedClickable(
         interactionSource = touch,
         indication = null,
         role = Role.Button,
         onClickLabel = if (selected == null) "Open" else "Select",
         onLongClickLabel = if (selected == null) "Arrange" else null,
-        onLongClick = if (selected == null) ({ actions.arrange(tile.id) }) else null,
-        onClick = { if (selected == null) actions.open(tile.id) else actions.select(tile.id) },
+        onLongClick = if (selected == null) ({ haptics?.lift(); actions.arrange(tile.id) }) else null,
+        // The tile gives its own, so that picking one up always feels the same.
+        hapticFeedbackEnabled = haptics == null,
+        onClick = { if (selected == null) actions.open(tile.id) else { if (selected == false) haptics?.tick(); actions.select(tile.id) } },
     ).semantics {
         customActions = changes.map { (label, change) -> CustomAccessibilityAction(label) { change(); true } }
         if (selected != null) this.selected = selected
@@ -292,7 +365,13 @@ private fun Tile(
         else -> null
     }
     Surface(
-        modifier.bringIntoViewRequester(view).graphicsLayer { scaleX = scale; scaleY = scale }
+        modifier.bringIntoViewRequester(view)
+            .graphicsLayer {
+                val size = scale * (0.86f + 0.14f * landing.value)
+                scaleX = size
+                scaleY = size
+                alpha = landing.value.coerceIn(0f, 1f)
+            }
             .then(if (draft) Modifier.draftFrame() else Modifier.clip(shape)).then(press),
         shape = if (draft) RectangleShape else shape,
         color = if (draft) Color.Transparent else colors.sheet,
@@ -316,7 +395,7 @@ private fun Tile(
                 }
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = 14.dp)) {
-                Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink)
+                Text(tile.name, style = MaterialTheme.typography.titleMedium, color = if (draft) colors.draftText else colors.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
                     when (tile.status) {
                         TileStatus.STARTING -> "Starting…"
@@ -326,6 +405,7 @@ private fun Tile(
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = if (draft) colors.draftText else colors.inkSoft,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -333,25 +413,25 @@ private fun Tile(
 }
 
 @Composable
-private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolean) {
+private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolean, haptics: Haptics) {
     val tiles = state.tiles.orEmpty()
     val place = tiles.indexOfFirst { it.id == state.selected }
     val tile = tiles.getOrNull(place)
     Text(
         state.whereabouts(state.selected, canResize) ?: "Tap a tile to move or resize it.",
         Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
     FlowRow(Modifier.padding(vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
         if (tile != null) {
-            SmallButton("Earlier", { actions.move(tile.id, -1) }, enabled = place > 0)
-            SmallButton("Later", { actions.move(tile.id, 1) }, enabled = place < tiles.lastIndex)
-            if (canResize) SmallButton(if (tile.wide) "Small" else "Wide", { actions.resize(tile.id, !tile.wide) })
+            SmallButton("Earlier", { haptics.tick(); actions.move(tile.id, -1) }, enabled = place > 0)
+            SmallButton("Later", { haptics.tick(); actions.move(tile.id, 1) }, enabled = place < tiles.lastIndex)
+            if (canResize) SmallButton(if (tile.wide) "Small" else "Wide", { haptics.tick(); actions.resize(tile.id, !tile.wide) })
         }
         // Without opening the app, so that access can be turned off without running it.
         if (tile != null) SmallButton("Access", { actions.access(tile.id) }, "Access for ${tile.name}")
         if (tile != null) actions.remove?.let { remove -> SmallButton("Remove", { remove(tile.id) }, "Remove ${tile.name}") }
-        if (state.canUndoStep) SmallButton("Undo", actions.undoStep)
+        if (state.canUndoStep) SmallButton("Undo", { haptics.tick(); actions.undoStep() })
     }
     MainButton("Done", actions.done)
 }

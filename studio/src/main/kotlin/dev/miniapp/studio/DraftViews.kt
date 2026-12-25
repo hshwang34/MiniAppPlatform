@@ -35,6 +35,7 @@ import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.screens.CloserLook
 import dev.miniapp.screens.DrawnPart
@@ -132,7 +133,10 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
         val screen = screens[i]
         Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) { model.pictures.drawn(screen.picture) }
     }
+    val haptics = rememberHaptics()
     if (drafts.size > 1 && !typing) Versions(drafts.size, shown.number - 1, onShow = {
+        // Dragging across the versions asks for the same one many times.
+        if (it != shown.number - 1) haptics.tick()
         look.version = drafts[it].version
         look.part = null
     }) { i ->
@@ -156,13 +160,15 @@ internal fun ColumnScope.Closer(shown: Shown, model: StudioModel, look: Look) {
             }
         }
     }
+    val haptics = rememberHaptics()
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Space.L.dp),
         Arrangement.spacedBy(Space.S.dp),
     ) {
-        SmallButton("Back to the chat", { look.isCloser = false })
+        SmallButton("Back to chat", { look.isCloser = false })
         if (shown.draft.screens.size > 1) Row(Modifier.selectableGroup(), Arrangement.spacedBy(Space.S.dp)) {
             for (other in shown.draft.screens) ChoiceChip(plainLine(other.title), other.id == screen.id) {
+                if (other.id != screen.id) haptics.tick()
                 look.screen = other.id
                 look.part = null
             }
@@ -177,7 +183,7 @@ internal fun AboutWords(shown: Shown, look: Look) = Row(
 ) {
     val part = shown.part
     if (part == null) {
-        Support("Version ${shown.number}. Your next words change this one, and leave out what came after it.", Modifier.weight(1f))
+        Support("Version ${shown.number}. Your next words change this one and drop what came after.", Modifier.weight(1f))
         SmallButton("Newest", { look.version = null }, "Go to the newest version")
         return@Row
     }
