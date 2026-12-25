@@ -224,7 +224,7 @@ class CatalogTest {
     @Test
     fun `a credit leads to a plain https address, and the code checks that as well as the schema`() {
         assertEquals("https://open-meteo.com/", Catalog.standard.block("weather")!!.creditUrl)
-        assertNull(Catalog.standard.block("health")!!.creditUrl)
+        assertNull(everything.block("health")!!.creditUrl)
         // A catalog with a link in a folder is fine, and a service needs no link at all.
         Catalog.parse(block("weather") { it.with("creditUrl", JsonPrimitive("https://www.example.org/en/about/")) })
         Catalog.parse(block("weather") { it.with("creditUrl", null) })

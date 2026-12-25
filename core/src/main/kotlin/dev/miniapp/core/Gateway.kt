@@ -588,7 +588,7 @@ class Gateway(
             )
         } finally {
             session.close()
-        }
+        }.let { if (manifest.holdsOutsideText(catalog)) it.copy(result = markedFromOutside(it.result)) else it }
         if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") {
             writer?.itemExists?.let { exists ->
                 // It names a saved item, so read access must have been on until now.
