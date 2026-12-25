@@ -27,12 +27,14 @@ class Conversation(
         if (undone) dropSaved()
         talk += Turn.Person(said)
         talk += outcome.ran
+        // From an app that holds outside text, whatever was said can quote an item: the app's words for what was saved,
+        // close matches, or the model repeating what it read. The items stay in the marked results. What is kept as the
+        // assistant's turn, which the model later reads as its own words, is a fixed sentence, whatever the ending.
+        val fromOutside = outcome.ran.any { GatewayTools.FROM_OUTSIDE_KEY in it.result.orEmpty() }
         talk += Turn.Assistant(
             if (undone) TOOK_IT_BACK else when (outcome.ending) {
-                Ending.WORDS -> outcome.text
-                // What was saved is said with the item's name and values. From an app that holds outside text, those stay
-                // in the marked result, and are not kept as words that the model later reads as its own.
-                Ending.CHANGED -> if (outcome.ran.any { GatewayTools.FROM_OUTSIDE_KEY in it.result.orEmpty() }) SAVED_IT else outcome.text
+                Ending.WORDS -> if (fromOutside) ANSWERED_IT else outcome.text
+                Ending.CHANGED -> if (fromOutside) SAVED_IT else outcome.text
                 Ending.GAVE_UP, Ending.STOPPED -> NOT_DONE
             },
             outcome.about,
@@ -71,6 +73,7 @@ class Conversation(
         const val TAKEN_BACK = "takenBack"
         const val TOOK_IT_BACK = "That was taken back."
         const val SAVED_IT = "Saved."
+        const val ANSWERED_IT = "I answered from what the app holds."
         const val NOT_DONE = "That didn't work. Nothing was changed."
     }
 }
