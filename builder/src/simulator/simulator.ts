@@ -1,3 +1,4 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -325,11 +326,24 @@ export async function startSimulator(options: SimulatorOptions) {
     '/bridge': ({ number, text }) => ({ reply: open.get(number)?.session?.receive(text) ?? null }),
   };
 
+  const key = randomBytes(24).toString('base64url');
+  const same = (given: string, wanted: string) => given.length === wanted.length && timingSafeEqual(Buffer.from(given), Buffer.from(wanted));
+  // Cookies are not kept apart by port, so the name is.
+  const cookie = () => `simulator-${port(pages)}`;
+  const NO_KEY = 'Open the address that the simulator printed when it started. It holds a key, so that nothing else on this computer can use it.';
   const PAGE = { '/': 'page.html', '/page.css': 'page.css', '/page.js': 'page.js' } as Record<string, string>;
   async function handle(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const url = new URL(request.url ?? '/', origin());
     // Another site can reach this port too. Its requests name another host, or come from another origin.
     if (request.headers.host !== new URL(origin()).host) throw new Refused(403, 'Not from here.');
+    // Any program on this computer can reach this port, and what is said here is paid for. So nothing is shown or
+    // done without the key of the address that was printed. It becomes a cookie, and leaves the address bar.
+    if (request.method === 'GET' && url.pathname === '/' && url.searchParams.has('key')) {
+      if (!same(url.searchParams.get('key')!, key)) throw new Refused(403, NO_KEY);
+      response.writeHead(303, { Location: '/', 'Set-Cookie': `${cookie()}=${key}; HttpOnly; SameSite=Strict; Path=/`, 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+      return void response.end();
+    }
+    if (!(request.headers.cookie ?? '').split(/; */).some((part) => part.startsWith(`${cookie()}=`) && same(part.slice(cookie().length + 1), key))) throw new Refused(403, NO_KEY);
     const send = (status: number, body: string | Buffer, type: string, headers: Record<string, string> = {}) => {
       response.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', ...headers });
       response.end(body);
@@ -417,6 +431,10 @@ export async function startSimulator(options: SimulatorOptions) {
 
   return {
     url: origin(), appUrl,
+    /** The address to open. Only this one lets a browser in. */
+    entry: `${origin()}/?key=${key}`,
+    /** For code on this computer that asks without a browser, such as a test. */
+    cookie: `${cookie()}=${key}`,
     async close() {
       drawing?.stop.abort();
       building?.stop.abort();

@@ -94,7 +94,7 @@ npm run app -- new-code
 
 Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
 
-The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for each app or change.
+The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for one app, with all its drafts, builds and later changes.
 
 ```bash
 npm run serve:claude
@@ -116,7 +116,7 @@ The phone never gets what the AI wrote as markup. The service draws each draft i
 
 The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
 
-To set one limit for a whole app, with all its drafts, builds and later changes, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
+That limit of $5 for a whole app is the default with real AI. To set another, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
 
 ```bash
 npm run serve:pi -- --model anthropic/claude-opus-5-6 --most 3
@@ -170,7 +170,8 @@ Each step prints what the designer said and what you can do next:
 | `npm run make -- pixels say "Make the dots larger"` | Asks for a change to the newest draft. Add `v2` at the end to go back to that draft. After the app is signed, this starts its next version. |
 | `npm run make -- pixels ready` | Asks for the check before the build. Nothing is built before you pick `build`. |
 | `npm run make -- pixels show` | Prints everything so far. Costs nothing. |
-| `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. `gallery/words.json` gets the sentence the app was made from, by package ID. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
+| `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. Everything else comes from the version's listing, by package ID: `gallery/taglines.json` gets its tagline and `gallery/words.json` a general sentence such an app could be made from, never what the person wrote. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
+| `npm run make -- pixels listing <file>` | Gives a finished app the listing its build could not finish, from a `listing.json` as `template/AGENT.md` describes it. It is checked like any other, and nothing is built. |
 
 Where things end up, all in `.made/<name>/`:
 
@@ -190,6 +191,8 @@ Run one step at a time for one name.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
+The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
+
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
@@ -207,6 +210,8 @@ Run one step at a time for one name.
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
 | `src/browser/` | The browser, scenarios and layout checks |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
+| `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
+| `src/gallery.ts` | Writes what the Playground reads from a listing |
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
 

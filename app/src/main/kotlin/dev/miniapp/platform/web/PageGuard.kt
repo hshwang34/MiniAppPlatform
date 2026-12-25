@@ -46,7 +46,7 @@ internal object PageGuard {
 (() => {
   const { apply, defineProperty } = Reflect;
   const toLowerCase = String.prototype.toLowerCase;
-  const lastIndexOf = String.prototype.lastIndexOf;
+  const indexOf = String.prototype.indexOf;
   const slice = String.prototype.slice;
   const fixed = (target, name, value) =>
     defineProperty(target, name, { value, writable: false, configurable: false });
@@ -72,9 +72,15 @@ internal object PageGuard {
     __proto__: null,
     iframe: 1, frame: 1, frameset: 1, fencedframe: 1, portal: 1, object: 1, embed: 1,
   };
+  // Whatever stands after any colon is looked at, so it does not matter where a browser splits a name.
   const check = (name) => {
-    const local = apply(slice, name, [apply(lastIndexOf, name, [':']) + 1]);
-    if (blocked[apply(toLowerCase, local, [])]) throw new TypeError('Mini-apps cannot embed pages.');
+    let at = -1;
+    do {
+      const rest = apply(slice, name, [at + 1]);
+      if (blocked[apply(toLowerCase, rest, [])]) throw new TypeError('Mini-apps cannot embed pages.');
+      const next = apply(indexOf, rest, [':']);
+      at = next < 0 ? -1 : at + 1 + next;
+    } while (at >= 0);
   };
   const { createElement, createElementNS } = Document.prototype;
   fixed(Document.prototype, 'createElement', function (name, options) {
@@ -86,6 +92,14 @@ internal object PageGuard {
     const text = '' + name;
     check(text);
     return apply(createElementNS, this, [namespace, text, options]);
+  });
+
+  // A new document gets its first element without either of the two above.
+  const { createDocument } = DOMImplementation.prototype;
+  fixed(DOMImplementation.prototype, 'createDocument', function (namespace, name, doctype) {
+    const text = name === null ? '' : '' + name;
+    check(text);
+    return apply(createDocument, this, [namespace, text, doctype]);
   });
 
   const { define } = CustomElementRegistry.prototype;

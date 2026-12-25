@@ -7,13 +7,16 @@
  *   npm run make -- <name> say "<a change>" [v2] about the newest draft, or about an older one
  *   npm run make -- <name> ready [v2]           asks for the check before the build
  *   npm run make -- <name> show                 everything so far
- *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/
+ *   npm run make -- <name> gallery              signs the finished app with this checkout's key and puts it in gallery/,
+ *                                               with its tagline, its sentence and its two pictures
+ *   npm run make -- <name> listing <file>       gives a finished app the listing its build could not finish, without a build
  */
 import { existsSync } from 'node:fs';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { demoAgent } from './agent/demo.ts';
+import { toGallery } from './gallery.ts';
 import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
@@ -42,7 +45,7 @@ const { values, positionals: [name, action, ...rest] } = parseArgs({
   options: { agent: { type: 'string' }, model: { type: 'string' }, 'draft-model': { type: 'string' }, most: { type: 'string' } },
 });
 if (!name || !/^[a-z0-9][a-z0-9-]{0,40}$/.test(name)) fail('Give the app a short name in small letters, such as: npm run make -- pixels start "A year of days, one dot each"');
-if (!['start', 'pick', 'say', 'ready', 'show', 'gallery'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show or gallery.');
+if (!['start', 'pick', 'say', 'ready', 'show', 'gallery', 'listing'].includes(action ?? '')) fail('After the name comes start, pick, say, ready, show, gallery or listing.');
 
 const builder = join(import.meta.dirname, '..');
 const home = join(builder, '.made', name!);
@@ -66,7 +69,7 @@ if (action === 'start') {
 let agent: CodingAgent = demoAgent();
 let designers: Designers = scriptedDesigner;
 // Looking at what there is and signing it again cost nothing, so they need no key.
-if (settings.agent === 'pi' && action !== 'show' && action !== 'gallery') {
+if (settings.agent === 'pi' && !['show', 'gallery', 'listing'].includes(action!)) {
   // The key is read from the environment and taken out of it at once. It is never printed or written anywhere.
   const ai = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) ai.model(model);
@@ -124,20 +127,29 @@ try {
     const gallery = join(builder, '../gallery');
     await mkdir(gallery, { recursive: true });
     await copyFile(signed, join(gallery, basename(signed)));
-    const wordsFile = join(gallery, 'words.json');
-    const words = JSON.parse(await readFile(wordsFile, 'utf8').catch(() => '{}')) as Record<string, string>;
-    const first = entry.events.find((e) => e.type === 'said' && e.from === 'person');
-    words[appId!] = first?.type === 'said' ? first.text : '';
-    await writeFile(wordsFile, JSON.stringify(words, null, 2) + '\n');
-    console.log(`In the gallery: gallery/${basename(signed)}, made from "${words[appId!]}"`);
-    // The pictures the checks took of this exact version: 412 wide, as the phone shows it.
+    console.log(`In the gallery: gallery/${basename(signed)}`);
+    // Everything else comes from the listing and the pictures that this exact version was finished with.
+    const version = await versions.read(appId!, number!);
+    const kept = await versions.pictures(version);
+    // A version from before pictures were kept with it still has them in its preview.
     const shown = entry.events.findLast((e) => e.type === 'preview' && e.version === number);
-    for (const [description, file] of [['First screen, light', `${appId}.png`], ['First screen, dark', `${appId}-dark.png`]] as const) {
+    const fromPreview = async (description: string) => {
       const picture = shown?.type === 'preview' ? shown.pictures.find((p) => p.description === description) : undefined;
-      if (picture) await writeFile(join(gallery, file), await store.file(picture.fileId));
-      else await rm(join(gallery, file), { force: true });
-      console.log(picture ? `    ${description}: gallery/${file}` : `    No picture "${description}" of version ${number} was kept, so gallery/${file} is left out.`);
-    }
+      return picture ? store.file(picture.fileId) : undefined;
+    };
+    const light = kept.light ?? await fromPreview('First screen, light'), dark = kept.dark ?? await fromPreview('First screen, dark');
+    const said = await toGallery(gallery, appId!, { ...(version.listing ? { listing: version.listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
+    console.log(said.join('\n'));
+  }
+  if (action === 'listing') {
+    const { appId, version: number } = entry.project;
+    if (!appId || number === null) fail('This app is not finished yet. Approve its preview first.');
+    if (!rest[0]) fail('Which file? Give a listing.json, as template/AGENT.md describes it.');
+    const text = await readFile(rest[0]!, 'utf8').catch(() => fail(`${rest[0]} can't be read.`));
+    const said = entry.events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+    const { problems } = await versions.complete(appId!, number!, text, said);
+    if (problems.length) fail(`The listing was not kept:\n${problems.map((p) => `    ${p}`).join('\n')}`);
+    console.log(`Version ${number} now has its listing. Nothing was built.`);
   }
   const keep = async (fileId: string, file: string) => {
     await writeFile(join(home, file), await store.file(fileId));
@@ -158,12 +170,12 @@ try {
     proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
     question: (e: Extract<EventBody, { type: 'question' }>) => `A check failed: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
-    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}, version ${e.version}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
+    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
   };
-  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
+  for (const event of entry.events.slice(action === 'show' ? 0 : action === 'gallery' || action === 'listing' ? Infinity : before)) console.log(await (lines[event.type] as (e: EventBody) => Promise<string> | string)(event));
 
   const spent = entry.work.totalUsd ?? 0;
   await writeFile(join(home, 'cost.json'), JSON.stringify({ spentUsd: Number(spent.toFixed(4)), mostUsd: settings.mostUsd, agent: settings.agent, model: settings.model, draws: settings.draws }, null, 2) + '\n');

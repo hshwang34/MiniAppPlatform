@@ -18,7 +18,7 @@ try {
   const latest = values.continue ? (await readdir(home).catch(() => [])).filter((n) => n.startsWith('simulator-')).sort().at(-1) : undefined;
   const folder = join(home, latest ?? `simulator-${new Date().toISOString().slice(0, 19).replaceAll(':', '-')}`);
   const simulator = await startSimulator({ ai, agent: new PiAgent(ai), folder, draftModel, buildModel, log: (text) => console.error(text) });
-  console.log(`Open ${simulator.url} in Chrome. It uses your own AI key and costs money.\nEverything is kept in ${folder}\nPress Control-C to stop.`);
+  console.log(`Open ${simulator.entry} in Chrome. The key in it is new each time, and keeps other programs on this computer out. It uses your own AI key and costs money.\nEverything is kept in ${folder}\nPress Control-C to stop.`);
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
     process.on(signal, () => {

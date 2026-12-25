@@ -11,7 +11,7 @@ import { manyFrom, sampleValue } from '../src/samples.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import { collect } from '../src/source.ts';
 import { newAppId, Versions } from '../src/versions.ts';
-import { tempFolder, withFiles } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const { source: books } = await collect(join(import.meta.dirname, 'apps/books'));
@@ -107,7 +107,9 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   await assert.rejects(versions.add(finished(id, 2)), /finished first/);
   await assert.rejects(versions.add(finished(id, 4)), /finished first/);
   assert.deepEqual((await readdir(join(folder, id))).sort(), ['1', '2'], 'no drafts are left');
-  assert.deepEqual((await versions.read(id, 1)).source, books);
+  // A listing that nobody approved is not kept with the version, in any form.
+  assert.ok(books.has('listing.json'));
+  assert.deepEqual((await versions.read(id, 1)).source, new Map([...books].filter(([path]) => path !== 'listing.json')));
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
 });
 
@@ -140,7 +142,7 @@ test('make an app, change it, then go back without losing anything saved since',
     });
     assert.equal(report.outcome, 'ready', `${report.message} ${JSON.stringify(report.checks.at(-1))}`);
   };
-  await make('A book list', files(books));
+  await make('A book list', files(books), await template());
 
   // Version 2 adds a rating and one more status.
   const next = structuredClone(description);

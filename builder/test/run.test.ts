@@ -60,7 +60,7 @@ test('a good run is accepted with exactly the files that were checked', async (t
 });
 
 test('an agent that only claims success gets nothing accepted', async () => {
-  const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); } }]);
+  const { report, accepted, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); await h.write({ 'src/App.tsx': 'not what was asked for' }); } }]);
   assert.equal(report.outcome, 'checks-failed');
   assert.equal(report.message, "I couldn't finish building it. Nothing was installed.");
   assert.deepEqual(report.decision!.fixes, ['Try again', 'Make a simpler version']);
@@ -185,7 +185,7 @@ test('the agent can read the supplied files, in its folder and in its instructio
     await good(hands);
   } }]);
   assert.equal(report.outcome, 'ready');
-  assert.deepEqual(seen, [...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
+  assert.deepEqual(seen, ['back.ts', ...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
   for (const name of ['host.ts', 'ui.tsx']) {
     assert.ok(agent.jobs[0]!.instructions.includes(await readFile(join(import.meta.dirname, '../template/src/kit', name), 'utf8')), name);
   }
@@ -196,8 +196,11 @@ test('the agent can read the supplied files, in its folder and in its instructio
 test('progress says in plain words what is being fixed and what was tried', () => {
   assert.equal(fixing([{ group: 'types', message: 'src/App.tsx(5,7): error TS2322' }]), 'There is a mistake in the code. Fixing that now.');
   assert.equal(fixing([{ group: 'layout', message: 'the button is not 48 by 48' }]), 'Some buttons are too small to tap. Fixing that now.');
-  const scenarios = (...names: string[]) => Buffer.from(JSON.stringify({ scenarios: names.map((name) => ({ name })) }));
-  assert.equal(tried(scenarios('You can add a book', 'The list stays.')), 'Tried in the app, and it works: You can add a book. The list stays.');
-  const long = tried(scenarios(...Array.from({ length: 9 }, (_, i) => `${i} ${'x'.repeat(60)}`)));
+  assert.equal(tried({ proven: ['You can add a book', 'The list stays.'], looked: [] }), 'Tried in the app, and it works: You can add a book. The list stays.');
+  // Only what a try showed is called tried. The rest is said too, by what it is.
+  assert.equal(tried({ proven: ['You can add a book'], looked: ['A full shelf'] }, ['You can add a book.', 'It reminds you every evening.']),
+    'Tried in the app, and it works: You can add a book. Only looked at, with nothing tried: A full shelf. Not tried at all: It reminds you every evening.');
+  assert.equal(tried({ proven: [], looked: ['A full shelf'] }), 'Nothing was tried in the app. Only looked at: A full shelf.');
+  const long = tried({ proven: Array.from({ length: 9 }, (_, i) => `${i} ${'x'.repeat(60)}`), looked: [] });
   assert.ok(long.length <= 300 && / And \d more\.$/.test(long), long);
 });

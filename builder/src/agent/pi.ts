@@ -16,6 +16,13 @@ const RETRIES = 2;
 const WAIT_MS = 1000;
 /** Models like to write every file of a new app in one reply. If that is cut off, all of it is lost and paid for. */
 const MAX_REPLY = 32_000;
+/** A call that failed is answered with a warning when it comes again unchanged this often, and ends the run at the second number. */
+const SAME_WARNED = 3;
+const SAME_ENDS = 5;
+/** Replies in a row that were cut off. Each is paid for in full and leaves nothing behind. */
+const CUTS_END = 3;
+/** Replies with nothing in them that are asked for again, in one call to `run`. */
+const EMPTY_ASKED = 1;
 
 /**
  * Builds an app with any service the person has a key for. Pi runs the loop in this process. The model gets only our
@@ -47,6 +54,11 @@ export class PiAgent implements CodingAgent {
     let turns = 0;
     let status = 0;
     let limit: 'turns' | 'cost' | undefined;
+    let stuck: string | undefined;
+    const repeats = { call: '', times: 0 };
+    let cuts = 0;
+    let empty = 0;
+    const toolNames = [...fileTools(job.folder), ...job.tools].map((t) => t.name);
     const agent = new Agent({
       initialState: {
         systemPrompt: `${job.instructions}\n\nName your files from the app's folder, such as src/App.tsx.`,
@@ -56,6 +68,9 @@ export class PiAgent implements CodingAgent {
       },
       streamFn: this.ai.sender(job.budget, { maxReply: MAX_REPLY, onStatus: (seen) => { status = seen; } }),
       toolExecution: 'sequential', // A check must see every file that was written before it.
+      missingToolError: ({ name }) => `There is no tool called ${String(name).slice(0, 40)}. Your tools are: ${toolNames.join(', ')}. Nothing here can run commands or install packages.`,
+      // A call from a reply that was cut off can look whole and still hold half a file.
+      beforeToolCall: async ({ assistantMessage }) => (assistantMessage.stopReason === 'length' ? { block: true, reason: CUT_OFF } : undefined),
       identity: { attribution: null },
       finishTurn: ({ message, toolResults }) => {
         turns++;
@@ -63,7 +78,27 @@ export class PiAgent implements CodingAgent {
         const more = toolResults.length > 0 || message.stopReason === 'length';
         if (more) limit = spent() >= job.limits.costUsd ? 'cost' : turns >= job.limits.turns ? 'turns' : undefined;
         if (limit) return { action: 'end' };
-        if (message.stopReason === 'length' && !toolResults.length) agent.followUp(words('Your reply was cut off because it was too long. Go on in smaller steps.'));
+
+        const cut = message.stopReason === 'length';
+        cuts = cut ? cuts + 1 : 0;
+        if (cuts >= CUTS_END) stuck = 'Its replies were cut off again and again';
+        // The same call with the same answer can only fail the same way. Anything else in between starts the count again.
+        const calls = message.content.flatMap((c) => (c.type === 'toolCall' ? [c] : []));
+        for (const result of toolResults) {
+          const made = calls.find((c) => c.id === result.toolCallId);
+          const call = result.isError && made ? `${made.name} ${JSON.stringify(made.arguments)}` : '';
+          repeats.times = call && call === repeats.call ? repeats.times + 1 : call ? 1 : 0;
+          repeats.call = call;
+          if (repeats.times >= SAME_ENDS) stuck = 'It repeated a step that kept failing';
+        }
+        if (stuck) return { action: 'end' };
+
+        if (cut && toolResults.length) agent.steer(words(`${CUT_OFF} Write one file in each reply. Start a long file with a short first part, then add to it with edit_file.`));
+        else if (cut) agent.followUp(words('Your reply was cut off because it was too long. Go on in smaller steps.'));
+        else if (repeats.times === SAME_WARNED) agent.steer(words(`That was the same call for the ${SAME_WARNED}rd time, and it failed each time. It will fail again. Read the answer and the file once more, then do something different.`));
+        else if (!toolResults.length && message.stopReason === 'stop' && !message.content.some((c) => (c.type === 'text' && c.text.trim()) || c.type === 'toolCall') && empty++ < EMPTY_ASKED) {
+          agent.followUp(words('Your reply was empty. Go on with the work. When everything is done, say so in one sentence.'));
+        }
         return undefined;
       },
     });
@@ -122,6 +157,7 @@ export class PiAgent implements CodingAgent {
     if (signal.aborted) return yield finished('stopped');
     if (job.budget.refused) return yield finished('cost');
     if (limit) return yield finished(limit);
+    if (stuck) return yield finished('turns', stuck);
     const reply = last();
     if (!reply || failed(reply)) return yield finished('error', (reply && hopeless(reply, status)) ?? 'The AI service did not answer as it should');
     await mkdir(state, { recursive: true });
@@ -130,6 +166,7 @@ export class PiAgent implements CodingAgent {
   }
 }
 
+const CUT_OFF = 'Your reply was cut off because it was too long, so this call was not whole and nothing of it was saved.';
 const words = (text: string): AgentMessage => ({ role: 'user', content: text, timestamp: Date.now() });
 const failed = ({ stopReason }: AssistantMessage) => stopReason === 'error' || stopReason === 'aborted';
 

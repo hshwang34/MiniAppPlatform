@@ -158,7 +158,7 @@ class StudioScreenTest {
     fun nothingIsHandedOverWhileThePlatformCantBeAsked() = with(show()) {
         installer.answers = false
         approve()
-        waitFor("The platform didn't answer. Nothing was installed.")
+        waitFor("MiniApps didn't answer. Nothing was installed.")
         assertEquals(emptyList<Int>(), installer.asked)
         installer.answers = true
         tap("Check and install")

@@ -159,6 +159,8 @@ function measure(): string[] {
 
   const controls = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role=button], [role=link], [role=checkbox], [role=radio], [role=switch], [role=tab], [role=menuitem], [role=option]';
   let small = 0, covered = 0, faint = 0;
+  // A dialog that the browser itself holds in front makes everything behind it unreachable on purpose, until it closes.
+  const modal = [...document.querySelectorAll('dialog:modal')].filter(shown).at(-1);
   const { scrollX, scrollY } = window;
   for (const [i, target] of [...document.querySelectorAll(controls)].filter(shown).entries()) {
     const label = target.closest('label') ?? (target instanceof HTMLInputElement && /^(checkbox|radio)$/.test(target.type) ? target.labels?.[0] : undefined);
@@ -167,7 +169,7 @@ function measure(): string[] {
       found.push(`${name(target)} is ${Math.round(box.width)} by ${Math.round(box.height)}. Controls need at least 48 by 48.`);
     }
 
-    if (i < 60 && covered < 3) {
+    if (i < 60 && covered < 3 && (!modal || modal.contains(target))) {
       (label ?? target).scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const now = (label ?? target).getBoundingClientRect();
       const top = document.elementFromPoint(now.x + now.width / 2, now.y + now.height / 2);

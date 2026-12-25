@@ -17,6 +17,8 @@ export type EventBody =
   | { type: 'progress'; text: string }
   | {
       type: 'preview'; name: string; version: number; pictures: Picture[]; stores: { title: string; fields: string[] }[];
+      /** What kind of app it is, in a few words, as its card will say under the name. Left out when the listing is not complete. */
+      tagline?: string;
       tools: { title: string; description: string; changes: boolean }[]; resetsAccess: boolean; choices: Choice[];
     }
   | { type: 'question'; problem: string; question: string; stillWorks: string | null; choices: Choice[] }
@@ -25,7 +27,8 @@ export type EventBody =
       type: 'ready'; name: string; appId: string; version: number; resetsAccess: boolean;
       package: { fileId: string; fileName: string; bytes: number; sha256: string };
     }
-  | { type: 'stopped'; reason: StopReason; text: string; stillWorks: string | null }
+  /** `usedUp`: the app has cost all it may, so a message makes nothing more until the limit is raised where the builder runs. */
+  | { type: 'stopped'; reason: StopReason; text: string; stillWorks: string | null; usedUp?: true }
   | { type: 'ask'; question: string; choices: Choice[] }
   | { type: 'draft'; version: string; from: string | null; name: string; description: string; screens: DraftScreen[]; ideas: string[] }
   | { type: 'notes'; notes: Note[] }
