@@ -96,6 +96,7 @@ const quoted = (text: string) => [...text.matchAll(/"([^"]*)"|'([^']*)'/g)].redu
 const FUNCTIONS = new Set(('var calc min max clamp env attr counter rgb rgba hsl hsla oklch oklab lab lch color color-mix light-dark linear-gradient radial-gradient conic-gradient repeating-linear-gradient repeating-radial-gradient repeating-conic-gradient '
   + 'translate translatex translatey translatez translate3d scale scalex scaley rotate rotatex rotatey rotatez skew skewx skewy matrix perspective cubic-bezier steps linear minmax repeat fit-content circle ellipse inset polygon blur brightness contrast drop-shadow grayscale invert opacity saturate sepia hue-rotate').split(' '));
 const TAGS = new Set('a abbr article aside b blockquote br button caption code dd del details dialog div dl dt em fieldset figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img input ins label legend li main mark menu meter nav ol option output p pre progress q s section select small span strong sub summary sup table tbody td textarea tfoot th thead time tr u ul svg circle ellipse g line path polygon polyline rect text tspan from to'.split(' '));
+const PSEUDO = new Set('root hover active focus focus-visible focus-within checked disabled enabled empty first-child last-child only-child nth-child nth-last-child first-of-type last-of-type nth-of-type only-of-type not is where has before after placeholder placeholder-shown first-line first-letter marker selection open target required optional valid invalid backdrop -webkit-slider-thumb -webkit-slider-runnable-track -webkit-scrollbar -webkit-details-marker -webkit-progress-bar -webkit-progress-value -webkit-meter-bar -webkit-meter-optimum-value'.split(' '));
 const wordsIn = (text: string) => text.match(/[a-z]{2,}/gi)?.length ?? 0;
 
 /**
@@ -118,6 +119,7 @@ function speaks(head: string): boolean {
   if (head.length > 300 || quoted(head) > SIGNS) return true;
   if (/^@keyframes\b/i.test(head)) return !/^@keyframes\s+[\w-]{1,32}$/i.test(head);
   if (head.startsWith('@')) return !/^@(?:media|supports|container|layer|scope|property)\b/i.test(head) || wordsIn(head.replace(/\b(?:prefers|reduced|motion|color|scheme|min|max|width|height|and|not|only|screen|dark|light|reduce|media|orientation|portrait|landscape)\b/gi, '')) > 2;
+  if ([...head.matchAll(/[.#]([\w-]+)/g)].some((m) => m[1]!.length > 32 || wordsIn(m[1]!) > 4) || [...head.matchAll(/::?([a-z-]+)/gi)].some((m) => !PSEUDO.has(m[1]!.toLowerCase()))) return true;
   const names = head.replace(/\[[^\]]*\]/g, ' ').replace(/::?[a-z-]+/gi, ' ').replace(/[.#][\w-]+/g, ' ').match(/[a-z][\w-]*/gi) ?? [];
   return names.some((n) => !TAGS.has(n.toLowerCase()) && !/^(?:n|odd|even|of)$/i.test(n)) || [...head.matchAll(/\[([^\]]*)\]/g)].some((m) => wordsIn(m[1]!) > 3);
 }

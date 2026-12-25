@@ -127,12 +127,21 @@ const KEEP = (seen: boolean[]) => `(() => {
   FORM['text-anchor'] = /^(?:start|middle|end)$/;
   for (const n of 'viewBox x y x1 y1 x2 y2 cx cy r rx ry fx fy dx dy points offset pathLength fill-opacity stroke-width stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity stop-opacity opacity font-size font-weight letter-spacing'.split(' ')) FORM[n] = NUMBERS;
   // How much of a text can be read in a field without moving it.
-  const pen = new OffscreenCanvas(1, 1).getContext('2d');
   const room = (e, text) => {
-    const s = getComputedStyle(e), wide = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
-    pen.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
-    const lines = e.localName === 'textarea' ? Math.max(1, Math.floor((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / (parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2))) : 1;
-    return Math.floor(text.length * Math.min(1, lines * wide / (pen.measureText(text).width || 1)));
+    const s = getComputedStyle(e), copy = document.createElement('div'), many = e.localName === 'textarea';
+    const wide = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), high = many ? e.clientHeight - parseFloat(s.paddingTop) : e.clientHeight;
+    for (const p of ['font', 'letterSpacing', 'wordSpacing', 'textIndent', 'textTransform', 'lineHeight', 'direction', 'overflowWrap', 'wordBreak']) copy.style[p] = s[p];
+    Object.assign(copy.style, { position: 'fixed', left: 0, top: 0, width: wide + 'px', whiteSpace: many ? 'pre-wrap' : 'pre' });
+    copy.textContent = text;
+    document.body.append(copy);
+    const range = document.createRange(), node = copy.firstChild;
+    let i = 0;
+    for (; node && i < text.length; i++) {
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      if ([...range.getClientRects()].some((r) => r.width && (r.left < -1 || r.right > wide + 1 || r.bottom > high + 1))) break;
+    }
+    copy.remove();
+    return i;
   };
   const fits = (e, text) => room(e, text) >= text.length;
   for (const e of body.querySelectorAll('textarea')) e.textContent = e.textContent.slice(0, room(e, e.textContent));
