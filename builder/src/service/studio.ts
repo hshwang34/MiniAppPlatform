@@ -571,7 +571,7 @@ export class Studio {
       project.name = manifest.name;
       project.step = 'preview';
       // The words are the build agent's, so they are shown as text and cut short.
-      for (const { scenario, because } of replaced.slice(0, 5)) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
+      for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
       emit(entry, {
         type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest),
         resetsAccess: !!before && resetsAssistantAccess(before.manifest, manifest), choices: PREVIEW,

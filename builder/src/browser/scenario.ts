@@ -23,7 +23,7 @@ const shape = z.strictObject({
     name: text, data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).min(1).max(40),
   })).min(1).max(10),
   /** For a change to an app: scenarios of the version before that the change does away with, each with the reason. */
-  replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(10).optional(),
+  replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(5).optional(),
 });
 export type Replaced = NonNullable<z.infer<typeof shape>['replaced']>;
 export type Scenario = z.infer<typeof shape>['scenarios'][number];
@@ -42,6 +42,7 @@ export function readScenarios(source: string, manifest: Manifest): { scenarios: 
   const { scenarios, replaced = [] } = read.data;
   const steps = scenarios.flatMap((s) => s.steps);
   const problems: string[] = [];
+  if (new Set(replaced.map((r) => r.scenario)).size !== replaced.length) problems.push('scenario.json names a scenario twice under "replaced".');
   for (const step of steps) {
     if (step.do === 'callTool' && !manifest.tools.some((t) => t.name === step.tool)) problems.push(`scenario.json calls ${step.tool}, which is not in app.json.`);
   }

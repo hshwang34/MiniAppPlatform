@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { Budget } from './budget.ts';
@@ -139,18 +139,18 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
    */
   const check = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
     const putBack: Problem[] = [];
-    for (const [path, bytes] of options.kept ?? []) {
-      const now = await readFile(join(work, path)).catch(() => undefined);
-      if (now?.equals(bytes)) continue;
-      await mkdir(dirname(join(work, path)), { recursive: true });
-      await writeFile(join(work, path), bytes);
-      putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it was put back as it was. Put what you need into a file of your own.` });
-    }
-    const checked = await checkNow(final);
+    const checked = await checkNow(final, putBack);
     return checked.passed || !putBack.length ? checked : { ...checked, problems: [...putBack, ...checked.problems] };
   };
-  const checkNow = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
+  const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
     const { source, problems } = await collectLive(work, signal);
+    // Kept files are put back in the copy that is checked and delivered. Nothing is written into the agent's folder
+    // from here, because the agent could have made a link of any part of it.
+    for (const [path, bytes] of options.kept ?? []) {
+      if (source.get(path)?.equals(bytes)) continue;
+      source.set(path, bytes);
+      putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.` });
+    }
     const files = own(source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
