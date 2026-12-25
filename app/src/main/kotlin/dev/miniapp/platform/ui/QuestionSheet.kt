@@ -136,17 +136,15 @@ internal fun QuestionSheet(
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        // The handle would take the keyboard's focus, and a key would then close the question.
-        dragHandle = {
-            Box(Modifier.focusProperties { canFocus = !keys.noFocus }.onPreviewKeyEvent { keys.filtered && it.key in PRESSING }) {
-                BottomSheetDefaults.DragHandle()
-            }
-        },
+        // The sheet's own handle takes the keyboard's focus, and a key on it closes the question. The one drawn below
+        // looks the same and takes nothing.
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
         // Android then drops every touch that came through a window of another app lying over this one.
         DropObscuredTouches()
+        Box(Modifier.fillMaxWidth(), Alignment.Center) { BottomSheetDefaults.DragHandle() }
         Column(
             Modifier.testTag("question").guarded(guard).onPreviewKeyEvent { keys.filtered && it.key in PRESSING }
                 .padding(horizontal = Space.L.dp),
