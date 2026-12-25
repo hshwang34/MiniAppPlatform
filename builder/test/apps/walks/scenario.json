@@ -1,0 +1,16 @@
+{
+  "scenarios": [
+    { "name": "You can add a walk", "data": "examples", "steps": [
+      { "do": "type", "label": "Where to", "text": "Through the orchard" }, { "do": "tap", "role": "button", "name": "Add" },
+      { "do": "expectText", "text": "Through the orchard" }, { "do": "reload" }, { "do": "expectText", "text": "Through the orchard" }
+    ] },
+    { "name": "The week and tomorrow are shown once you allow it", "data": "examples", "access": "ask", "steps": [
+      { "do": "answerAccess", "answer": "allow", "operations": ["steps"] }, { "do": "expectText", "text": "steps in" }, { "do": "expectNoText", "text": "minutes asleep" },
+      { "do": "answerAccess", "answer": "allow" }, { "do": "expectText", "text": "Up to" }
+    ] },
+    { "name": "You can be reminded every day", "data": "examples", "steps": [
+      { "do": "tap", "role": "button", "name": "Remind me" }, { "do": "expectText", "text": "around 19:00" },
+      { "do": "expectNotification", "text": "Time for a walk", "at": "19:00", "repeat": "daily" }
+    ] }
+  ]
+}

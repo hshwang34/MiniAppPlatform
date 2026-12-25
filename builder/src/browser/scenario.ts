@@ -1,7 +1,9 @@
 import { z } from 'zod';
 import type { AppPage } from './browser.ts';
 import { firstLine } from './browser.ts';
-import type { JsonObject, Manifest } from '../manifest.ts';
+import { CASES, CATALOG, isOutside } from '../catalog.ts';
+import type { Conditions } from '../gateway/outside.ts';
+import type { Json, JsonObject, Manifest } from '../manifest.ts';
 
 const text = z.string().min(1).max(200);
 const index = z.number().int().min(1).optional().describe('Which one, counting from 1, when several match.');
@@ -18,10 +20,28 @@ const step = z.discriminatedUnion('do', [
     do: z.literal('callTool'), tool: text, input: z.record(z.string(), z.unknown()),
     expectText: text.optional(), expectChanges: z.number().int().min(0).max(20).optional(),
   }),
+  z.strictObject({ do: z.literal('answerAccess'), answer: z.enum(['allow', 'not_now']), operations: z.array(text).min(1).max(20).optional().describe('Only these stay ticked.') }),
+  z.strictObject({ do: z.literal('expectNotification'), text, at: z.string().regex(/^(\d{4}-\d{2}-\d{2}T)?\d{2}:\d{2}$/, 'Write 19:00 or 2026-07-16T19:00.').optional(), repeat: z.enum(['none', 'daily', 'weekly']).optional() }),
+  z.strictObject({ do: z.literal('moveTo'), latitude: z.number().min(-90).max(90), longitude: z.number().min(-180).max(180) }),
 ]);
+/** What the person and the services do in a scenario. What is left out is allowed and works. */
+const REFUSED = 'refused';
+const blockSettings = Object.fromEntries(CATALOG.map(({ name }) => [name, z.enum([REFUSED, ...CASES]).optional()]));
+const settings = {
+  /** "ask" lets the platform ask, and a step answers. */
+  access: z.enum(['allowed', 'ask', REFUSED]).optional(),
+  notifications: z.enum(['on', 'off', 'phone_off']).optional(),
+  /** The made-up answers of the app's own addresses, by the whole address. */
+  web: z.record(z.string(), z.union([
+    z.strictObject({ data: z.json() }),
+    z.strictObject({ refusal: z.enum(['OFFLINE', 'SERVICE_FAILED', 'LIMIT_REACHED']) }),
+  ])).optional(),
+  // One key for each block of the catalog. They are read by name, so their type is left out here.
+  ...(blockSettings as Record<never, never>),
+};
 const shape = z.strictObject({
   scenarios: z.array(z.strictObject({
-    name: text, data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).min(1).max(40),
+    name: text, data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).min(1).max(40), ...settings,
   })).min(1).max(10),
   /** For a change to an app: scenarios of the version before that the change does away with, each with the reason. */
   replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(5).optional(),
@@ -52,12 +72,46 @@ export function readScenarios(source: string, manifest: Manifest): { scenarios: 
       problems.push(`scenario.json needs a callTool step where ${tool.name} proposes a change.`);
     }
   }
+  problems.push(...scenarios.flatMap((s) => settingProblems(s, manifest)));
+  if (webAddresses(manifest).length && !scenarios.some((s) => Object.values(s.web ?? {}).some((answer) => 'data' in answer))) {
+    problems.push('scenario.json needs a scenario with "web": made-up answers of the app\'s own address, such as { "https://api.example.org/v1/today": { "data": { "open": true } } }.');
+  }
   const reloads = scenarios.some((s) => {
     const at = s.steps.findIndex((step) => step.do === 'reload');
     return at > 0 && s.steps.slice(at).some((step) => step.do === 'expectText' || step.do === 'expectCount');
   });
   if (manifest.dataTypes.length && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
   return { scenarios, replaced, problems };
+}
+
+const webAddresses = (manifest: Manifest) => manifest.access.flatMap((a) => (a.capability === 'web' ? a.addresses : []));
+const blockSetting = (scenario: Scenario, name: string) => (scenario as unknown as Record<string, string | undefined>)[name];
+
+function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
+  const wrong = (text: string) => `scenario.json, "${scenario.name}": ${text}`;
+  const asked = manifest.access.filter(isOutside), blocks = asked.flatMap((a) => (a.capability === 'block' ? [a.name] : []));
+  const addresses = webAddresses(manifest);
+  const problems = CATALOG.filter((b) => blockSetting(scenario, b.name) && !blocks.includes(b.name)).map((b) => wrong(`"${b.name}" is set, but app.json does not ask for it.`));
+  if (scenario.access && !asked.length) problems.push(wrong('"access" is set, but app.json asks for no block and no address.'));
+  for (const url of Object.keys(scenario.web ?? {})) if (!addresses.some((a) => url.startsWith(a))) problems.push(wrong(`${url} is not below an address in app.json.`));
+  for (const step of scenario.steps) {
+    if (step.do === 'answerAccess' && scenario.access !== 'ask') problems.push(wrong('answerAccess needs "access": "ask" beside "data".'));
+    if (step.do === 'moveTo' && !CATALOG.some((b) => blocks.includes(b.name) && b.operations.some((o) => o.result.properties?.latitude))) problems.push(wrong('moveTo needs a block that tells the position.'));
+  }
+  return problems;
+}
+
+/** What a scenario says about the person and the services, for the gateway. */
+export function conditionsOf(scenario: Scenario, manifest: Manifest): Conditions {
+  const names = manifest.access.filter(isOutside).map((a) => (a.capability === 'web' ? 'web' : a.name));
+  const set = (name: string) => (name === 'web' ? undefined : blockSetting(scenario, name));
+  const state = scenario.access === REFUSED ? 'off' : scenario.access === 'ask' ? undefined : 'allowed';
+  return {
+    grants: Object.fromEntries(names.flatMap((name) => (set(name) === REFUSED ? [[name, 'off' as const]] : state ? [[name, state] as const] : []))),
+    standIns: Object.fromEntries(names.flatMap((name) => (set(name) && set(name) !== REFUSED ? [[name, set(name)!]] : []))),
+    ...(scenario.notifications ? { notifications: scenario.notifications } : {}),
+    ...(scenario.web ? { web: scenario.web as Record<string, { data: Json } | { refusal: string }> } : {}),
+  };
 }
 
 const WAIT = 3000;
@@ -101,6 +155,26 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
         return undefined;
       }
       case 'reload': await app.settle(); await app.load(); return undefined;
+      case 'answerAccess': {
+        const { outside } = app.session.gateway;
+        const until = Date.now() + WAIT;
+        while (!outside.question && Date.now() < until) await page.waitForTimeout(50);
+        if (!outside.question) throw new Error('The app asks for nothing here. The question comes with the first call of a block or an address.');
+        const { ticks } = outside.question;
+        const unknown = step.operations?.find((o) => !ticks.some((t) => t.operation === o));
+        if (unknown) throw new Error(`The question has no "${unknown}" to tick.${ticks.length ? ` It has ${ticks.map((t) => t.operation).join(', ')}.` : ''}`);
+        outside.person(step.answer, step.operations);
+        break;
+      }
+      case 'expectNotification': {
+        const { outside } = app.session.gateway;
+        const fits = () => outside.notifications.some((n) => n.text.includes(step.text) && (!step.at || n.nextAt.endsWith(step.at)) && (!step.repeat || n.repeat === step.repeat));
+        const until = Date.now() + WAIT;
+        while (!fits() && Date.now() < until) await page.waitForTimeout(50);
+        if (!fits()) throw new Error(`No such notification is set. ${outside.notifications.length ? `There is ${outside.notifications.map((n) => `"${n.text}" at ${n.nextAt}, repeat ${n.repeat}`).join('; ')}.` : 'There is none.'}`);
+        return undefined;
+      }
+      case 'moveTo': app.session.gateway.outside.moveTo({ latitude: step.latitude, longitude: step.longitude }); break;
       case 'back': {
         const wrong = await pressBack(app);
         if (wrong) throw new Error(wrong);

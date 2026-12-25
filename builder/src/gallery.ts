@@ -2,6 +2,7 @@
 // typed by hand, and nothing comes from what the person wrote.
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { listed } from './catalog.ts';
 import type { Listing } from './listing.ts';
 
 const read = async (file: string) => JSON.parse(await readFile(file, 'utf8').catch(() => '{}')) as Record<string, string>;
@@ -22,7 +23,7 @@ export async function toGallery(gallery: string, appId: string, about: { listing
     else delete all[appId];
     await write(join(gallery, file), all);
   }
-  said.push(listing ? `    Tagline: ${listing.tagline}\n    Could be made from: ${listing.wish}`
+  said.push(listing ? `    Tagline: ${listing.tagline}\n    Could be made from: ${listing.wish}${listing.uses ? `\n    Uses: ${listed(listing.uses)}` : ''}`
     : '    This version has no listing, so the Playground shows only its name. Complete it with: npm run make -- <name> listing <file>');
   for (const [look, file] of [['light', `${appId}.png`], ['dark', `${appId}-dark.png`]] as const) {
     const png = pictures[look];

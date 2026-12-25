@@ -7,6 +7,7 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { usesOf } from '../catalog.ts';
 import { downloadGte, GTE_LEAST, gteSmall, hasGte } from './gte.ts';
 import { openLocal, Playground, type FindSimilar } from './playground.ts';
 
@@ -68,7 +69,8 @@ if (import.meta.main) {
     const { store, db, close } = await localPlayground();
     const apps = action === 'find'
       ? (await store.similar({ purpose: purpose!, action: act!, keeps: keeps! })).map((a) => ({ ...a, note: `closeness ${a.closeness.toFixed(3)}` }))
-      : (await db.query('select a.name, c.purpose, c.action, c.keeps, c.words as note from apps a join cards c on c.app_id = a.id order by a.name', [])) as { name: string; purpose: string; action: string; keeps: string; note: string }[];
+      : ((await db.query(`select a.name, c.purpose, c.action, c.keeps, c.words as note, (select v.manifest->'access' from versions v where v.app_id = a.id order by v.number desc limit 1) as access
+          from apps a join cards c on c.app_id = a.id order by a.name`, [])) as { name: string; purpose: string; action: string; keeps: string; note: string; access: { capability: string }[] | null }[]).map(({ access, note, ...a }) => ({ ...a, note: [note, ...usesOf(access ?? []).map((u) => `Uses ${u}`)].join('\n    ') }));
     console.log(apps.map((a) => `${a.name}\n    ${a.purpose}\n    ${a.action}\n    ${a.keeps}\n    ${a.note}`).join('\n') || 'No app is like this.');
     await close();
   } else {

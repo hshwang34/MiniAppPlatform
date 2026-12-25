@@ -9,7 +9,7 @@ import { explain, failedPart, fixing, tried } from '../src/explain.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
-import { tempFolder, template } from './helpers.ts';
+import { tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const PLAN = { decision: 'build', summary: 'A list.', assumptions: ['One list'], statements: ['a', 'b', 'c'] };
@@ -108,6 +108,79 @@ for (const [decision, outcome] of [['decline', 'declined'], ['offer_alternative'
   });
 }
 
+// What an app may use is what a person agreed to. The builder's own words in the same run never count.
+const SLEEP = { capability: 'block', name: 'health', operations: ['sleep'], days: 30, reason: 'Shows your nights.' };
+const WEB = { capability: 'web', addresses: ['https://api.example.org/v1/'], reason: 'Reads your list.' };
+const WEATHER = { capability: 'block', name: 'weather', operations: ['forecast'], reason: 'Shows tomorrow.' };
+const asking = (...access: object[]) => ({ 'app.json': JSON.stringify({ name: 'New app', ...(access.length ? { access } : {}), dataTypes: [], tools: [], examples: {} }) });
+const APPROVED = { ...PLAN, uses: { blocks: [{ name: 'health', operations: ['sleep'], days: 30 }] } } as RunOptions['plan'];
+/** Runs once without repairs, with an app that asks for `access`. */
+const asks = async (access: object[], options: Partial<RunOptions>) => {
+  const { report, accepted } = await go([{
+    async act(h) {
+      if (!options.plan) await h.call('submit_plan', PLAN);
+      await h.write({ 'src/App.tsx': 'good', ...asking(...access) });
+    },
+  }], { ...options, limits: { repairs: 0 } });
+  assert.equal(accepted.length, report.outcome === 'ready' ? 1 : 0);
+  return { outcome: report.outcome, problems: report.checks.at(-1)!.problems.join('\n'), plan: report.plan };
+};
+
+test('with a plan the person approved, the app asks for exactly what that plan names', async () => {
+  const start = withFiles(await template(), asking(WEB)); // The plan counts, and not what the app had before.
+  assert.equal((await asks([SLEEP], { plan: APPROVED, start })).outcome, 'ready');
+  assert.match((await asks([SLEEP, WEB], { plan: APPROVED, start })).problems, /asks for https:\/\/api\.example\.org\/v1\//);
+  assert.match((await asks([], { plan: APPROVED, start })).problems, /agreed that the app uses your sleep/);
+  assert.equal((await asks([WEB], { plan: PLAN as RunOptions['plan'], start })).outcome, 'checks-failed', 'a plan that names nothing means nothing');
+});
+
+test('an app that is changed without a new plan keeps exactly what it had', async () => {
+  const start = withFiles(await template(), asking(SLEEP, WEATHER));
+  const same = await asks([SLEEP, WEATHER], { start });
+  assert.equal(same.outcome, 'ready');
+  assert.deepEqual(same.plan!.uses, { blocks: [{ name: 'health', operations: ['sleep'], days: 30 }, { name: 'weather', operations: ['forecast'] }] }, 'the plan the person sees names it');
+  assert.match((await asks([SLEEP, WEATHER, WEB], { start })).problems, /asks for https:/);
+  assert.match((await asks([SLEEP], { start })).problems, /agreed that the app uses Weather/);
+  assert.match((await asks([{ ...SLEEP, days: 7 }, WEATHER], { start })).problems, /7 days/);
+  assert.match((await asks([SLEEP, { ...WEATHER, operations: ['forecast', 'past_days'] }], { start })).problems, /weather\.past_days/, 'also when a person would read the same words');
+  // When the start is a failed try, the caller says what was agreed, and what the try asked for doesn't count.
+  assert.equal((await asks([SLEEP, WEATHER], { start, uses: {} })).outcome, 'checks-failed');
+  assert.equal((await asks([], { start, uses: {} })).outcome, 'ready');
+});
+
+test('a new app without an approved plan may use no block and no web address', async () => {
+  assert.equal((await asks([], {})).outcome, 'ready');
+  assert.match((await asks([SLEEP], {})).problems, /names nothing of the kind/);
+  assert.match((await asks([WEB], {})).problems, /names nothing of the kind/);
+});
+
+test("the builder's own plan can't add anything to what the app may use", async () => {
+  const wider = { addresses: ['https://api.example.org/v1/'] };
+  const { report, accepted } = await go([{
+    async act(h) {
+      const refused = await h.call('submit_plan', { ...PLAN, uses: wider });
+      assert.ok(refused.isError && /can't say what the app uses/.test(refused.text), refused.text);
+      assert.match((await h.call('check_app')).text, /submit_plan first/);
+      assert.match((await h.call('submit_plan', PLAN)).text, /no block and no web address/);
+      await h.write({ 'src/App.tsx': 'good', ...asking(WEB) });
+    },
+  }], { limits: { repairs: 0 } });
+  assert.equal(report.outcome, 'checks-failed');
+  assert.equal(accepted.length, 0);
+  assert.equal(report.plan!.uses, undefined);
+
+  const other = await go([{
+    async act(h) {
+      const instead = { reason: "It can't.", summary: 'Only a list.', statements: ['a', 'b', 'c'] };
+      const refused = await h.call('not_possible', { ...instead, uses: wider });
+      assert.ok(refused.isError && /can't say what the app uses/.test(refused.text), refused.text);
+      await h.call('not_possible', instead);
+    },
+  }], { plan: APPROVED });
+  assert.equal(other.report.outcome, 'not-possible');
+  assert.deepEqual(other.report.plan!.uses, APPROVED!.uses, 'what is offered instead uses what was agreed');
+});
+
 test('every limit stops the run with nothing accepted', async () => {
   const cases: [string, Round, Partial<RunOptions>, RegExp][] = [
     ['time', { async act(h) { await good(h); await new Promise(() => {}); } }, { limits: { timeMs: 100 } }, /limit/],
@@ -185,7 +258,7 @@ test('the agent can read the supplied files, in its folder and in its instructio
     await good(hands);
   } }]);
   assert.equal(report.outcome, 'ready');
-  assert.deepEqual(seen, ['back.ts', ...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
+  assert.deepEqual(seen, ['back.ts', 'blocks.ts', 'connections.ts', ...['dots', 'label', 'mono', 'pixel', 'round', 'sans', 'serif', 'title'].map((font) => `font-${font}.css`), 'host.ts', 'main.tsx', 'style.css', 'theme.css', 'ui.tsx']);
   for (const name of ['host.ts', 'ui.tsx']) {
     assert.ok(agent.jobs[0]!.instructions.includes(await readFile(join(import.meta.dirname, '../template/src/kit', name), 'utf8')), name);
   }

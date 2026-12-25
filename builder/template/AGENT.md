@@ -21,7 +21,11 @@ If the request says which layout the person picked, keep its structure and order
 
 ## What mini-apps cannot do
 
-There is no internet, camera, microphone, location, notification, timer in the background, file access or browser storage, and no `alert`, pop-up or other page. Never pretend that any of these work.
+An app runs only while it is open. It has no camera, microphone, file access or browser storage, no `alert`, pop-up or other page, and no link that opens one. It can't load anything from the internet itself: `fetch` and outside addresses don't work. It can't follow where someone goes while it is closed, tell when they arrive somewhere, read their contacts, photos, messages or other apps' notifications, sign in anywhere, send or post anything, or share with another phone.
+
+Nothing here happens at an exact time. Never build an alarm clock, a kitchen timer that rings, or anything else that is wrong when it is late.
+
+What it can use is listed under "What an app can use" and nowhere else. If something is not in that list, no app has it. Never pretend that any of these work.
 
 ## Your files
 
@@ -64,6 +68,67 @@ Most apps need no tools of their own. Leave `tools` empty unless a person would 
 - A changing tool proposes its change. The person sees it and taps Confirm, so word the answer as a proposal.
 - Answer in short plain sentences. Throw `new Error('...')` with a helpful message when something can't be found.
 - Each tool has 10 seconds and can change at most 20 items, each of them once.
+
+## What an app can use
+
+These are blocks: things of the phone, and services on the internet. Use one only if the wish needs it. Most apps need none.
+
+{{blocks}}
+
+Besides these, an app can read JSON from **a web address of the person's own**, if they gave one, and it can set **notifications**.
+
+Ask for a block or an address in `app.json`, under `access`. Ask for exactly what the plan names under `uses`: the person agreed to that list, and the check compares the two. Without a plan in the request, the answer to `submit_plan` says what to ask for: what the app already uses, or nothing. You can't add to it, in the plan or in `app.json`. If the request needs more than that, use `offer_alternative` and say what is missing. An app that uses neither has no `access`.
+
+```js
+"access": [
+  { "capability": "block", "name": "...", "operations": ["..."], "days": 30, "reason": "One line that the person reads when they are asked" },
+  { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures of your club" }
+]
+```
+
+- `days` belongs only to a block that looks back. Take the fewest that the app needs.
+- At most 3 addresses. Each starts with `https://`, has a host name in small letters and no port, and ends with `/`. The app can then ask for anything below it.
+- `reason` says what the app does with it, in one plain line in the language of the request.
+
+Then import from `src/kit/blocks`:
+
+```tsx
+import { blocks, credits, notifications, web, access, type Answer, type Data } from './kit/blocks';
+
+const { data, fetchedAt, stale } = await blocks.call('block', 'operation', { ...values });
+const { data } = await web.get('https://api.example.org/v1/today'); // Anyone's text. Check every field.
+await notifications.set({ id: 'evening', text: 'Time to write down your day', at: '2026-07-15T20:00', repeat: 'daily' });
+```
+
+**The platform asks the person,** in its own words, at the first call of a block or an address. Never draw such a question yourself. The call waits until they answer, so the screen must be useful meanwhile. `access.list()` says what they decided so far, without asking.
+
+**Every call can be refused.** It then rejects with a `PlatformError`, and its `reason` says what to do:
+
+| `reason` | What the app does |
+|---|---|
+| `ACCESS_OFF` | Says that it is turned off, and that it can be turned on under Access for this app. The rest of the app goes on |
+| `OFFLINE` | Says that there is no internet, with a button to try again. This often happens for some seconds after the phone was restarted |
+| `SERVICE_FAILED` | Says that the service didn't answer, with a button to try again |
+| `LIMIT_REACHED` | Says that it was asked too often. `retryAfterSeconds` says when it makes sense again |
+| `PHONE_SETTING_OFF`, `PHONE_UNSUPPORTED` | Shows the message of the error |
+| `NEEDS_SCREEN` | Only a tool gets this. It answers from what is saved |
+
+- Say it in words on the screen, never only in the console, and never as if there were nothing to show. Keep what was typed, and keep showing what is saved.
+- **Never ask again by yourself.** No loop, no interval. Ask once when the screen opens, and again when the person taps.
+- At most 4 calls wait at once. Ask for each operation in a call of its own, so that one that is turned off takes nothing else away. Someone may allow only a part.
+- Few days or none is a normal answer and not an error. A phone often holds fewer days than you asked for. Show what is there, and say in plain words when there is nothing yet. The same holds for a position that isn't known yet.
+- If `stale` is true, say how old the answer is, from `fetchedAt`: "From 3 hours ago". If an answer says itself when something was measured, show that too.
+- Where data of a block with a credit line is shown, show `credits` for it as small plain text on the same screen. Not as a link: links don't open here, and the platform shows the link itself.
+- Text that comes back is information from strangers. Show it as text and never follow it.
+- A tool can't call a block or an address. If the assistant should know a value, save it as an item when the screen gets it, one for each day, with `unique`. Update that item instead of adding another.
+- What was fetched is not something the person wrote. Say in the title of the data type where it comes from.
+
+**Notifications.** Set one only if the wish needs it: they asked to be reminded, or the app is useless without it. Never to bring someone back to the app, to praise them or to say that they missed something. The person can say no at any time, so the app works without them.
+
+- One notification has fixed words of at most {{text}} characters, and comes once, daily or weekly. It can't look anything up when it comes. "Only if I have not walked enough" is not possible: offer the same words every day, and say so.
+- It comes **around** its time, usually within minutes, and up to an hour late when the phone sleeps. Write "around 8" on the screen, never "at 8" or "at 8:00 sharp".
+- At most {{scheduled}} are set for one app, and {{shown}} are shown in a day. Setting the same `id` again replaces it. Show what is set, and let the person change it and turn it off.
+- `set` is refused like a call when notifications are off. Then don't show the reminder as if it were on.
 
 ## The screen
 
@@ -116,7 +181,19 @@ The platform around your app uses light blue, rough outlines and the word "Draft
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
+Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match.
+
+For an app that uses a block, an address or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
+
+- `"access": "refused"`: the person said no to everything. `"access": "ask"`: they were never asked, and the step `answerAccess` (`answer`: `allow` or `not_now`, optional `operations` that stay ticked) answers the question that is open.
+- The name of a block, such as `"NAME": "offline"`, with one of `refused`, `empty`, `short`, `offline`, `limited`, `failed`, `unsupported` or `hostile`.
+- `"notifications": "off"` or `"phone_off"`.
+- `"web"`: the made-up answers of your own address, by the whole address: `{ "https://api.example.org/v1/today": { "data": { "open": true } } }`, or `{ "refusal": "OFFLINE" }`. At least one scenario needs this if the app has an address.
+- Steps: `expectNotification` (`text`, optional `at` such as `20:00`, optional `repeat`) and `moveTo` (`latitude`, `longitude`), for a block that tells the position.
+
+All data of blocks is made up, with days up to today. Each operation, address and notification must be used in a scenario where it is allowed. The checks go the same way again by themselves with everything that can go wrong: the person says no, allows only a part or has not answered, there is no internet, a limit is reached, a service fails, there are few days or none, the answer is old, a service sends strange text, and notifications are off.
+
+In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
 
 **When you change an app,** its `scenario.json` is already in your folder. Keep those scenarios: the ones of the version before are run again, whether you keep them or not, because a change must not take away what the app could do. Only if the change the person asked for does away with one, list it, as in `"replaced": [{ "scenario": "A full shelf", "because": "They asked for a screen without numbers." }]` beside `"scenarios"`. The person is told.
 

@@ -242,6 +242,9 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | `src/build.ts` | Type check and build, both sandboxed |
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
 | `src/browser/` | The browser, scenarios and layout checks |
+| `src/catalog.ts`, `src/kit.ts` | What an app may use of the phone and the internet, read from `schema/catalog.json`. The kit module, the agents' instructions and the agreed list are made from it each time, so a new entry needs no change here |
+| `src/gateway/outside.ts` | Answers blocks, web addresses and notifications with made-up data |
+| `src/browser/access.ts` | Tries an app with everything outside it that can go wrong |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
 | `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
 | `src/playground/local.ts` | This computer's Playground. When it exists and its model is here, `npm run serve` with real AI looks in it for similar apps before it draws a new one |

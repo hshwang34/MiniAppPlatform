@@ -3,13 +3,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp, type Web } from './build.ts';
 import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
+import { accessChecks, savedTexts, usesOutside, type Reached } from './browser/access.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector } from './browser/layout.ts';
-import { innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
+import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
 import type { Checked, Checker, Shot, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
+import { isOutside } from './catalog.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
+import type { Conditions, WebAnswer } from './gateway/outside.ts';
 import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
 import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
 import { KIT, type Problem, type Source } from './source.ts';
@@ -25,6 +28,8 @@ const OVER_MIDNIGHT_MS = 40 * 60_000;
 const NEXT_DAY = '2026-07-16';
 const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 const BROWSER_MS = 90_000;
+/** An app that uses something outside is opened many more times. */
+const OUTSIDE_MS = 150_000;
 const MAX_SHOTS = 4;
 /** How many buttons of the first screen the checker taps by itself. */
 const MAX_TAPS = 8;
@@ -109,19 +114,21 @@ export class AppChecker implements Checker {
 
     const browser = await AppBrowser.launch();
     const stop = () => void browser.close();
-    const time = AbortSignal.timeout(this.options.browserMs ?? BROWSER_MS);
+    const time = AbortSignal.timeout(this.options.browserMs ?? (manifest.access.some(isOutside) ? OUTSIDE_MS : BROWSER_MS));
     signal.addEventListener('abort', stop, { once: true });
     time.addEventListener('abort', stop, { once: true });
     try {
       const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots, agreed, earlier?.scenarios, replaced);
-      const groups: [Problem['group'], () => Promise<string[]>][] = [
+      const groups: [Problem['group'], () => Promise<string[]>, (() => boolean)?][] = [
         ['start', () => trial.starts()],
         ['data', () => trial.data(earlier?.samples)],
         ['tools', () => trial.tools()],
         ['scenario', () => trial.scenarios()],
+        ['access', () => trial.access(), () => trial.usesOutside],
         ['layout', () => trial.layout()],
       ];
-      for (const [group, work] of groups) {
+      for (const [group, work, applies] of groups) {
+        if (applies && !applies()) continue;
         ran.push(group);
         let messages: string[];
         try {
@@ -175,9 +182,23 @@ class Trial {
     this.shots = shots;
   }
 
-  private gateway(saved: Saved, look: Look): FakeGateway {
+  /** What the checks take for granted: all is allowed and works, and an address answers as the scenarios say. */
+  private get usual(): Conditions {
+    const web: Record<string, WebAnswer> = {};
+    for (const scenario of this.list) {
+      for (const [url, answer] of Object.entries(scenario.web ?? {})) if ('data' in answer && !(url in web)) web[url] = answer;
+    }
+    return { grants: Object.fromEntries(this.manifest.access.filter(isOutside).map((a) => [a.capability === 'web' ? 'web' : a.name, 'allowed' as const])), web };
+  }
+
+  private conditions(scenario: Scenario): Conditions {
+    const own = conditionsOf(scenario, this.manifest);
+    return { ...own, web: { ...this.usual.web, ...own.web } };
+  }
+
+  private gateway(saved: Saved, look: Look, conditions: Conditions = this.usual): FakeGateway {
     const now = toUtc(look);
-    const gateway = new FakeGateway(this.manifest, { now: () => now });
+    const gateway = new FakeGateway(this.manifest, { now: () => now, zone: look.zone, conditions });
     for (const [type, items] of Object.entries(saved)) gateway.seed(type, items, (i) => now - (items.length - i) * 60_000);
     return gateway;
   }
@@ -202,7 +223,7 @@ class Trial {
     const page = await this.browser.open(this.web, gateway.openScreen(), look);
     try {
       const found = page.problems.length ? [] : await work(page);
-      return [...page.problems, ...found, ...page.session.refusals.filter((r) => r.reason === 'INVALID_INPUT').map((r) => `The app sent something the platform refused: ${r.message}`)];
+      return [...page.problems, ...found, ...page.session.refusals.filter((r) => ['INVALID_INPUT', 'APP_ACCESS_MISSING'].includes(r.reason)).map((r) => `The app sent something the platform refused: ${r.message}`)];
     } finally {
       await page.close();
     }
@@ -344,7 +365,7 @@ class Trial {
    * What the scenarios did, as far as it can be seen from outside the app. `texts` starts with the screen before
    * the first step, then holds it after each step. `names` are the labels that only a screen reader says.
    */
-  private readonly seen: { wroteAt?: number; texts: string[]; names: string[] }[] = [];
+  private readonly seen: { wroteAt?: number; texts: string[]; names: string[]; at: Map<string, number> }[] = [];
 
   /**
    * A change must not take away what the app could do. The scenarios of the version before run once more, with the
@@ -382,8 +403,8 @@ class Trial {
   }
 
   /** Opens a page for work that hands back something other than problems. */
-  private async look<T>(saved: Saved, work: (app: AppPage, gateway: FakeGateway) => Promise<T>): Promise<T | undefined> {
-    const gateway = this.gateway(saved, PLACES[0]!);
+  private async look<T>(saved: Saved, work: (app: AppPage, gateway: FakeGateway) => Promise<T>, scenario?: Scenario): Promise<T | undefined> {
+    const gateway = this.gateway(saved, PLACES[0]!, scenario && this.conditions(scenario));
     const app = await this.browser.open(this.web, gateway.openScreen(), PLACES[0]!);
     try {
       return app.problems.length ? undefined : await work(app, gateway);
@@ -414,7 +435,7 @@ class Trial {
     const tried: Tried = { proven: [], looked: [] };
     for (const [i, scenario] of this.list.entries()) {
       const texts = this.seen[i]?.texts ?? [];
-      const acts = scenario.steps.flatMap((step, at) => (['tap', 'type', 'choose', 'callTool', 'back'].includes(step.do) ? [at] : []));
+      const acts = scenario.steps.flatMap((step, at) => (['tap', 'type', 'choose', 'callTool', 'back', 'answerAccess', 'moveTo'].includes(step.do) ? [at] : []));
       const proven = scenario.steps.some((step, at) => {
         if (step.do === 'callTool') return (step.expectChanges ?? 0) > 0;
         const after = texts[at + 1];
@@ -439,13 +460,15 @@ class Trial {
    */
   private async overnight(index: number): Promise<string[]> {
     const scenario = this.list[index]!;
-    const steps = scenario.steps.slice(0, this.seen[index]!.wroteAt! + 1).filter((step) => step.do === 'tap' || step.do === 'type' || step.do === 'choose');
+    const steps = scenario.steps.slice(0, this.seen[index]!.wroteAt! + 1).filter((step) => step.do === 'tap' || step.do === 'type' || step.do === 'choose' || step.do === 'answerAccess');
     const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
     const days = async (start: Look, waitMs: number) => {
-      const app = await this.browser.open(this.web, this.gateway(saved, start).openScreen(), start);
+      const gateway = this.gateway(saved, start, this.conditions(scenario));
+      const app = await this.browser.open(this.web, gateway.openScreen(), start);
       try {
         if (app.problems.length) return undefined;
         if (waitMs) {
+          gateway.outside.wait(waitMs / 1000);
           await app.page.clock.fastForward(waitMs);
           await app.settle();
         }
@@ -499,7 +522,7 @@ class Trial {
       const still = words.find((w) => this.has(text, w));
       if (still) return `${place} still shows ${JSON.stringify(still)}, which is not saved any more.`;
       return words.some((w) => this.has(text, swaps.get(w)!)) ? undefined : `${place} doesn't show ${JSON.stringify(swaps.get(words[0]!))}, which is saved in place of ${JSON.stringify(words[0])}.`;
-    });
+    }, where.scenario === undefined ? undefined : this.list[where.scenario]);
     return found ? [`With other items saved, ${found} The screen must show what is saved, whatever it is, and never words that are written into the app.`] : [];
   }
 
@@ -533,7 +556,7 @@ class Trial {
       if (!silent && !gone) return undefined;
       return `When saving fails, as when the phone has no room left, ${silent ? 'the screen says nothing' : ''}${silent && gone ? ' and ' : ''}${gone ? 'what was typed is gone' : ''}. `
         + `Seen in "${scenario.name}", step ${at + 1} (${showStep(step)}). Say in words that it was not saved, and keep what the person typed.`;
-    });
+    }, scenario);
     return found ? [found] : [];
   }
 
@@ -608,8 +631,9 @@ class Trial {
 
   private async runScenario(scenario: Scenario, look: Look, keep: boolean, note?: number, examples?: Saved) {
     const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : examples ?? this.examples;
-    const gateway = this.gateway(saved, look);
-    const seen: Trial['seen'][number] = { texts: [], names: [] };
+    const gateway = this.gateway(saved, look, this.conditions(scenario));
+    const seen: Trial['seen'][number] = { texts: [], names: [], at: new Map() };
+    const reach = (steps: number) => { for (const { what, answered } of gateway.outside.calls) if (answered && !seen.at.has(what)) seen.at.set(what, steps); };
     if (note !== undefined) this.seen[note] = seen;
     const record = async (page: AppPage) => {
       seen.texts.push(await this.textOf(page));
@@ -618,8 +642,10 @@ class Trial {
     };
     const problems = await this.screen(gateway, look, async (page) => {
       if (note !== undefined) await record(page);
+      reach(0);
       for (const [i, step] of scenario.steps.entries()) {
         const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
+        reach(i + 1);
         if (note !== undefined && !wrong) {
           if (seen.wroteAt === undefined && page.session.own.length) seen.wroteAt = i;
           await record(page);
@@ -667,6 +693,37 @@ class Trial {
       await page.settle();
     }
     return undefined;
+  }
+
+  private get reached(): Reached[] {
+    // Only where all is allowed and works does a scenario show the way to a screen that has its data.
+    return this.list.flatMap((scenario, i) => {
+      const { grants = {}, standIns = {}, notifications = 'on' } = conditionsOf(scenario, this.manifest);
+      const seen = this.seen[i];
+      return seen && !Object.values(grants).includes('off') && !Object.keys(standIns).length && notifications === 'on' ? [{ scenario, at: seen.at, texts: seen.texts }] : [];
+    });
+  }
+
+  get usesOutside() {
+    return usesOutside(this.manifest, this.reached);
+  }
+
+  /** What the app does when the person says no, when the internet is gone, and so on. */
+  async access(): Promise<string[]> {
+    const savedFor = (scenario: Scenario) => (scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples);
+    return accessChecks({
+      manifest: this.manifest, usual: (scenario) => ({ ...this.conditions(scenario), notifications: 'on' }), savedWords: (scenario) => savedTexts(savedFor(scenario)),
+      open: async (scenario, conditions, work) => {
+        const done: Awaited<ReturnType<typeof work>>[] = [];
+        const problems = await this.screen(this.gateway(savedFor(scenario), PLACES[0]!, conditions), PLACES[0]!, async (app) => {
+          done.push(await work(app, app.session.gateway));
+          return [];
+        });
+        return { ...(done.length ? { result: done[0]! } : {}), problems };
+      },
+      step: (app, gateway, step) => (step.do === 'callTool' ? this.toolStep(gateway, app, step, PLACES[0]!) : takeStep(app, step)),
+      textOf: (app) => this.textOf(app), inspect: (app) => this.inspect(app),
+    }, this.reached);
   }
 
   /** The same rules for every screen the checks reach, first at the normal text size and then at 200%. */

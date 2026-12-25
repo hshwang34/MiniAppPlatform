@@ -1,0 +1,15 @@
+{
+  "tagline": "Walking diary",
+  "card": {
+    "purpose": "Remember where your walks went",
+    "action": "Write down a walk and see the week",
+    "keeps": "Each walk with where it went and the day",
+    "words": ["walking diary", "walks", "strolls", "steps and sleep", "weather for a walk", "hiking notes", "step counter", "daily walk"]
+  },
+  "wish": "A diary of my walks next to my steps and the weather",
+  "asks": [
+    { "ask": "Where did I walk last week in Stride?", "tool": "walk.find" },
+    { "ask": "Add a walk along the river to Stride", "tool": "walk.add" },
+    { "ask": "Delete my last walk from Stride", "tool": "walk.delete" }
+  ]
+}

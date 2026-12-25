@@ -30,7 +30,7 @@ async function act(hands: Hands, job: AgentJob) {
   const said = (word: string) => job.request.includes(`[${word}]`);
   if (has('submit_plan')) {
     const plan = said('decline') ? { ...PLAN, decision: 'decline', reason: "I can't make this app." }
-      : said('alternative') && !job.request.includes('They agreed') ? { ...PLAN, decision: 'offer_alternative', reason: "Mini-apps can't use the internet." } : PLAN;
+      : said('alternative') && !job.request.includes('They agreed') ? { ...PLAN, decision: 'offer_alternative', reason: "A mini-app can't send anything over the internet." } : PLAN;
     await hands.call('submit_plan', plan);
     if (plan.decision !== 'build') return;
   }

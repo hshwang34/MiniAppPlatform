@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
+import { usesLines, usesOf } from '../catalog.ts';
 import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
@@ -14,8 +15,8 @@ import { describeApp, toolLabel, type BasicAction, type Manifest } from '../mani
 import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
-import type { Plan } from '../plan.ts';
-import { LIMITS, runBuilder, usd } from '../run.ts';
+import { wholeSummary, type Plan } from '../plan.ts';
+import { LIMITS, runBuilder, usd, usesOfApp } from '../run.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
@@ -282,7 +283,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left', 'uses'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -302,6 +303,7 @@ export class Studio {
         emit(entry, { type: 'answered', eventId, choice });
       }
     } else if (open.type === 'layouts') {
+      work.uses = work.plan?.uses ?? {}; // They saw the plan with the layouts.
       work.layout = work.sketches![open.choices.indexOf(picked)]!;
       delete work.sketches;
       go('building', 'build');
@@ -316,11 +318,13 @@ export class Studio {
       work.fix = undefined;
       work.agreed = undefined;
       delete work.left;
+      delete work.uses;
       stop(entry, 'discarded', 'Nothing was changed.');
     } else if (choice === 'no' || picked.label === LEAVE) {
       leave('Nothing was changed.');
     } else if (choice === 'yes') {
-      work.agreed = work.plan!.summary;
+      work.agreed = wholeSummary(work.plan!);
+      work.uses = work.plan!.uses ?? {};
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
     } else {
@@ -545,7 +549,7 @@ export class Studio {
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
       // This agreement is the latest word. What was left out or agreed to in an earlier try no longer counts.
-      for (const key of ['agree', 'agreed', 'left', 'fix'] as const) delete work[key];
+      for (const key of ['agree', 'agreed', 'left', 'fix', 'uses'] as const) delete work[key];
     });
   }
 
@@ -568,6 +572,8 @@ export class Studio {
     const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
+      // An unfinished try may ask for more than anyone agreed to, so what it asks for never counts.
+      uses: work.uses ?? usesOfApp(await this.base(started, false)),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
       start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
@@ -693,9 +699,9 @@ export class Studio {
   }
 
   /** What the agent starts from: an unfinished attempt, the app in the preview, the installed version or the template. */
-  private async base({ project, work }: Entry): Promise<Source> {
+  private async base({ project, work }: Entry, unfinished = true): Promise<Source> {
     const run = (n: number, name: string) => join(this.store.home(project.id), 'runs', String(n), name);
-    if (work.attempt) {
+    if (unfinished && work.attempt) {
       const { source, problems } = await collect(run(work.attempt, 'work')).catch(() => ({ source: new Map(), problems: [true] }));
       if (!problems.length) return source;
     }
@@ -763,7 +769,7 @@ function proposal(draft: Draft, guesses: string[], changes: string[]): { body: E
   };
   const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, CHANGE_LENGTH, CHANGE_TOLD);
   return { rest: [...guessed.rest, ...changed.rest], body: {
-    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
+    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: [...app.statements.slice(0, 8), ...usesLines(app.uses)].slice(0, 12).map((s) => s.slice(0, 300)),
     guesses: guessed.shown, changes: changed.shown, choices: PROPOSAL,
   } };
 }
@@ -836,8 +842,8 @@ const shownText = (text: string, most: number) => text.replace(/[\p{Cc}\p{Cf}\p{
 
 function showPlan(entry: Entry, plan: Plan) {
   entry.work.plan = plan;
-  const { summary, assumptions, statements } = plan;
-  emit(entry, { type: 'plan', summary, assumptions, statements });
+  const { assumptions, statements } = plan;
+  emit(entry, { type: 'plan', summary: wholeSummary(plan), assumptions, statements });
 }
 
 /** Handles a plan that doesn't build what was asked: a refusal, or one question about a closer version. */
@@ -863,8 +869,10 @@ const BASIC: Record<BasicAction, [string, (title: string) => string]> = {
   change: ['Change', (t) => `Changes one saved ${t}.`], delete: ['Delete', (t) => `Deletes one saved ${t}.`],
 };
 
-function abilities({ dataTypes, tools }: Manifest) {
+function abilities({ access, dataTypes, tools }: Manifest) {
+  const uses = usesOf(access);
   return {
+    ...(uses.length ? { uses } : {}),
     stores: dataTypes.map(({ title, schema }) => ({ title, fields: Object.entries(schema.properties ?? {}).map(([name, field]) => field.title ?? name) })),
     tools: [
       ...dataTypes.flatMap(({ title, basicTools }) => (Object.keys(BASIC) as BasicAction[]).filter((a) => !basicTools || basicTools.includes(a))
@@ -873,6 +881,9 @@ function abilities({ dataTypes, tools }: Manifest) {
     ],
   };
 }
+
+/** The names for `access` in app.json, which the lines for the person don't show. */
+const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : 'They agreed to no block and no web address, so app.json has no "access".');
 
 /** What the coding agent reads first. */
 export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left'>, change: boolean): string {
@@ -885,7 +896,7 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     photos ? `They added ${Math.min(photos, MAX_PHOTOS)} photos.` : '',
     work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
     layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
-    plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}` : '',
+    plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
     work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
   ].filter(Boolean).join('\n\n');

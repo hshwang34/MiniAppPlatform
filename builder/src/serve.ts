@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { CLAUDE_MODEL, claudeFromEnvironment } from './agent/claude.ts';
@@ -8,6 +8,7 @@ import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { instructions } from './kit.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { openSearch } from './playground/local.ts';
@@ -92,10 +93,9 @@ await mkdir(folder, { recursive: true, mode: 0o700 });
 await rm(join(folder, 'token'), { force: true }); // From before there were codes.
 const store = await Store.open(folder);
 const versions = new Versions(join(builder, '.apps'));
-const read = (name: string) => readFile(join(builder, 'template', name), 'utf8');
 const log = (message: string) => console.error(message);
 const studio = new Studio({
-  store, versions, agent, model, instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') },
+  store, versions, agent, model, instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') },
   template: (await collect(join(builder, 'template'))).source, sign: (version) => packageVersion(versions, version), log, ...(designers ? { designers } : {}), ...(mostUsd === undefined ? {} : { mostUsd }),
 });
 

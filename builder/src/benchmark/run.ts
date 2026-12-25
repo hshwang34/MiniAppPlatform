@@ -15,6 +15,7 @@ import { basename, join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 import { PiAgent } from '../agent/pi.ts';
 import { Ai } from '../ai/ai.ts';
+import { instructions } from '../kit.ts';
 import { closeSandbox } from '../sandbox.ts';
 import { counted, gradeApps, handedBy, locked, makeApps, readRun, saveRun, templateApp, type Run } from './bench.ts';
 import { BRIEFS } from './briefs.ts';
@@ -84,7 +85,7 @@ try {
         console.log(`At most $${run.limitUsd} for ${run.briefs.length * run.rounds} apps, and $${run.mostUsd} for one. Everything is kept in ${join('.evals/builder', basename(folder))}.`);
         const given = values['same-briefs'];
         await makeApps({
-          folder, run, briefs: BRIEFS, agent: (note) => new PiAgent(counted(ai!, note)), instructions: await readFile(join(import.meta.dirname, '../../template/AGENT.md'), 'utf8'),
+          folder, run, briefs: BRIEFS, agent: (note) => new PiAgent(counted(ai!, note)), instructions: await instructions('AGENT.md'),
           template: await templateApp(), ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }

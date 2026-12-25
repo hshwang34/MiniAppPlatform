@@ -22,6 +22,7 @@ import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { instructions } from './kit.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
@@ -77,9 +78,9 @@ if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].include
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
   agent = new PiAgent(own);
-  const instructions = await designerRules();
+  const rules = await designerRules();
   designers = async (saved) => {
-    const chat = new MockupChat({ ai: own, model: settings.draws, instructions, ...(saved ? { saved } : {}) });
+    const chat = new MockupChat({ ai: own, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
     if (saved) chat.use(settings.draws);
     return chat;
   };
@@ -89,11 +90,10 @@ await mkdir(join(home, 'pictures'), { recursive: true, mode: 0o700 });
 if (action === 'start') await writeFile(settingsFile, JSON.stringify(settings, null, 2) + '\n');
 const store = await Store.open(join(home, 'studio'));
 const versions = new Versions(join(home, 'apps'));
-const read = (file: string) => readFile(join(builder, 'template', file), 'utf8');
 const logs: string[] = [];
 const studio = new Studio({
   store, versions, agent, model: settings.model, designers, mostUsd: settings.mostUsd,
-  instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
+  instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message),
 });
 
@@ -187,7 +187,7 @@ try {
     proposal: (e: Extract<EventBody, { type: 'proposal' }>) => `Before the build, ${e.version} "${e.name}": ${e.summary}\n    It will: ${e.statements.join(' | ')}`
       + `${e.guesses.length ? `\n    Guessed: ${e.guesses.join(' | ')}` : ''}${e.changes.length ? `\n    Different in the app: ${e.changes.join(' | ')}` : ''}${choices(e.choices)}`,
     question: (e: Extract<EventBody, { type: 'question' }>) => `A check failed: ${e.problem}\n    ${e.question}${choices(e.choices)}`,
-    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
+    preview: async (e: Extract<EventBody, { type: 'preview' }>) => `The app passed its checks: ${e.name}${e.tagline ? ` (${e.tagline})` : ''}, version ${e.version}${e.uses ? `\n    Uses: ${e.uses.join(', ')}` : ''}\n    Tools: ${e.tools.map((t) => t.title).join(', ') || 'none of its own'}${
       (await Promise.all(e.pictures.map(async (p, i) => `\n    ${p.description}: ${await keep(p.fileId, `pictures/app-${e.version}-${i + 1}.png`)}`))).join('')}${choices(e.choices)}`,
     ready: async (e: Extract<EventBody, { type: 'ready' }>) => `Signed: ${e.name} (${e.appId}), version ${e.version}, ${e.package.bytes} bytes\n    ${await keep(e.package.fileId, e.package.fileName)}`,
     stopped: (e: Extract<EventBody, { type: 'stopped' }>) => `Stopped (${e.reason}): ${e.text}`,
