@@ -1,5 +1,6 @@
 package dev.miniapp.platform.ui
 
+import android.view.View
 import android.view.Window
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
@@ -35,10 +36,14 @@ internal class Held<K : Any>(private val set: (K, Boolean) -> Unit) {
 
 private val overlays = Held<Window> { window, hidden -> window.setHideOverlayWindows(hidden) }
 
+private val obscured = Held<View> { view, filtered -> view.filterTouchesWhenObscured = filtered }
+
 /**
  * For everything where a tap agrees to something. While it is shown, no other app can draw over this one, and a
  * touch that came through another app's window is dropped. Otherwise an app could cover a question or a switch with
  * its own words and leave only the button to see.
+ *
+ * A sheet has a window of its own, so it also calls [DropObscuredTouches] inside itself.
  */
 @Composable
 internal fun GuardedFromOverlays() {
@@ -47,11 +52,41 @@ internal fun GuardedFromOverlays() {
         window?.let(overlays::take)
         onDispose { window?.let(overlays::release) }
     }
+    DropObscuredTouches()
+}
+
+/**
+ * Makes Android drop every touch that came through another app's window, for the window this is shown in.
+ *
+ * The filter is set on everything above the view, up to the top of its window. Set on the view that holds a Compose
+ * screen it does nothing, because that view handles its touches without asking the filter. The views above it do ask.
+ */
+@Composable
+internal fun DropObscuredTouches() {
     val view = LocalView.current
     DisposableEffect(view) {
-        val before = view.filterTouchesWhenObscured
-        view.filterTouchesWhenObscured = true
-        // The view may belong to other screens too, which were as they were.
-        onDispose { view.filterTouchesWhenObscured = before }
+        val held = mutableListOf<View>()
+        fun hold() {
+            var next: View? = view
+            while (next != null) {
+                if (held.none { it === next }) {
+                    obscured.take(next)
+                    held += next
+                }
+                next = next.parent as? View
+            }
+        }
+        // What is above the view is only known once it is in its window.
+        val attached = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = hold()
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        }
+        hold()
+        view.addOnAttachStateChangeListener(attached)
+        onDispose {
+            view.removeOnAttachStateChangeListener(attached)
+            // The views may hold other screens too, which were as they were.
+            held.forEach(obscured::release)
+        }
     }
 }

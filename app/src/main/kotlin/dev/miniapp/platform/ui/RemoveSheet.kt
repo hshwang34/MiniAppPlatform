@@ -157,6 +157,8 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        // The sheet has a window of its own.
+        DropObscuredTouches()
         Column(Modifier.testTag("remove").padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
             // With large text the words scroll, and the buttons stay in reach.
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {

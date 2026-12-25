@@ -41,6 +41,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,7 +111,9 @@ class ConnectionsScreenTest {
         val wanted = hasText(button) and isEnabled()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
         Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
-        compose.onNode(wanted).performClick()
+        // A real tap. One from the test's own clock looks to the question like a touch from before it was shown.
+        val at = compose.onNode(wanted).fetchSemanticsNode().boundsInWindow.center
+        tapInFront(at.x, at.y)
         compose.waitUntil(TIMEOUT) { count(question) == 0 }
     }
 
@@ -209,13 +214,7 @@ class ConnectionsScreenTest {
         toggle("Steps")
         waitFor("It gets a summary for each day: the last 30 days, and new days when you open the app.")
         answer("Let Club runs read your health data?", "Allow")
-        waitFor("Let Club runs send your health data to this address?")
-        val keep = hasText("Keep them apart") and isEnabled()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(keep).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
-        // A touch counts only once the question has stood still, by the phone's own clock.
-        Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
-        compose.onNode(keep).performClick()
-        compose.waitUntil(TIMEOUT) { count("Let Club runs send your health data to this address?") == 0 }
+        answer("Let Club runs send your health data to this address?", "Keep them apart")
         delay(300)
         assertTrue(state(runs, "health") != AccessState.ALLOWED)
         assertEquals(AccessState.ALLOWED, state(runs, Grant.WEB))
@@ -238,25 +237,40 @@ class ConnectionsScreenTest {
             }
             found
         }
+        // The screen has drawn whatever it was going to draw.
+        compose.waitForIdle()
         assertFalse("no code of the app ran yet", pageOpen())
         val options = ActivityOptions.makeBasic()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
         }
         notice.notification.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
-        withTimeout(TIMEOUT) { while (!pageOpen()) delay(100) }
+        page()
     }
 
     // A screen that the person can't see
 
-    private suspend fun page(): WebView = withTimeout(TIMEOUT) {
+    /**
+     * The page of the app that is open. Waits through the test's own clock for the screen: the screen draws and
+     * starts its work only while the test asks it to, so waiting beside it would wait for nothing.
+     */
+    private fun page(): WebView {
         var page: WebView? = null
-        while (page == null) {
-            delay(100)
-            scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        try {
+            compose.waitUntil(TIMEOUT) {
+                scenario!!.onActivity { page = it.window.decorView.findWebView() }
+                page != null
+            }
+        } catch (_: ComposeTimeoutException) {
+            throw AssertionError("No page was opened. The screen shows: ${onScreen()}")
         }
-        page!!
+        return page!!
     }
+
+    /** Every text on the screen, for a failure that has to say what was there instead. */
+    private fun onScreen(): List<String> = compose.onAllNodes(hasText("", substring = true))
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text } }
 
     private suspend fun WebView.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
 

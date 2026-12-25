@@ -15,7 +15,6 @@ import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -90,7 +89,7 @@ class QuestionSheetTest {
         compose.onNodeWithText("Let Run planner use Weather?").assertIsDisplayed()
         compose.onNodeWithText("Open-Meteo also sees your internet address.").assertIsDisplayed()
         settle("Allow")
-        compose.onNodeWithText("Allow").performClick()
+        tap("Allow")
         compose.waitUntil(TIMEOUT) { answers.size == 1 }
         assertEquals(Answer(allowed = true), answers.single())
         assertEquals(0, closes.get())
@@ -99,7 +98,7 @@ class QuestionSheetTest {
     @Test
     fun notNowAllowsNothing() = show(service) {
         settle("Not now")
-        compose.onNodeWithText("Not now").performClick()
+        tap("Not now")
         compose.waitUntil(TIMEOUT) { closes.get() == 1 }
         assertTrue(answers.isEmpty())
     }
@@ -110,8 +109,8 @@ class QuestionSheetTest {
         val early = TouchGuard(now = { SystemClock.uptimeMillis() + 60_000 })
         show(service, early) {
             waitEnabled("Allow")
-            compose.onNodeWithText("Allow").performClick()
-            compose.onNodeWithText("Not now").performClick()
+            tap("Allow")
+            tap("Not now")
             instrumentation.waitForIdleSync()
             Thread.sleep(500)
             assertTrue(answers.isEmpty())
@@ -191,7 +190,7 @@ class QuestionSheetTest {
         tabAndPress()
         assertTrue(answers.isEmpty())
         // Both are still ticked: allowing now allows both.
-        compose.onNodeWithText("Allow").performClick()
+        tap("Allow")
         compose.waitUntil(TIMEOUT) { answers.size == 1 }
         assertEquals(Answer(allowed = true, operations = setOf("sleep", "heart_rate")), answers.single())
     }
@@ -298,24 +297,9 @@ class QuestionSheetTest {
     }
 
     /** Taps the middle of a button with a touch as Android delivers it, with [flags] as Android would set them. */
-    private fun tap(text: String, flags: Int) {
-        val bounds = compose.onNodeWithText(text).fetchSemanticsNode().boundsInWindow
-        instrumentation.runOnMainSync {
-            // The sheet has a window of its own, above the activity's.
-            val sheet = WindowInspector.getGlobalWindowViews().last { it.hasWindowFocus() }
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val properties = arrayOf(MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER })
-                val coords = arrayOf(MotionEvent.PointerCoords().apply { x = bounds.center.x; y = bounds.center.y; pressure = 1f; size = 1f })
-                val event = MotionEvent.obtain(
-                    now, now + if (action == MotionEvent.ACTION_UP) 50 else 0, action, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
-                    InputDevice.SOURCE_TOUCHSCREEN, flags,
-                )
-                sheet.dispatchTouchEvent(event)
-                event.recycle()
-            }
-        }
-        instrumentation.waitForIdleSync()
+    private fun tap(text: String, flags: Int = 0) {
+        val at = compose.onNodeWithText(text).fetchSemanticsNode().boundsInWindow.center
+        tapInFront(at.x, at.y, flags)
     }
 
     @Test
@@ -355,14 +339,15 @@ class QuestionSheetTest {
     fun eachHealthTypeIsTickedOnItsOwnAndNothingCanBeAllowedWithNone() = show(health) {
         compose.onNodeWithText("To compare your nights.", substring = true).assertIsDisplayed()
         settle("Allow")
-        compose.onNodeWithText("Heart rate").performClick()
-        compose.onNodeWithText("Sleep").performClick()
+        tap("Heart rate")
+        tap("Sleep")
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("Allow").assertIsNotEnabled().performClick()
+        compose.onNodeWithText("Allow").assertIsNotEnabled()
+        tap("Allow")
         assertTrue(answers.isEmpty())
-        compose.onNodeWithText("Sleep").performClick()
+        tap("Sleep")
         waitEnabled("Allow")
-        compose.onNodeWithText("Allow").performClick()
+        tap("Allow")
         compose.waitUntil(TIMEOUT) { answers.size == 1 }
         assertEquals(Answer(allowed = true, operations = setOf("sleep")), answers.single())
     }
@@ -371,7 +356,7 @@ class QuestionSheetTest {
     fun keepingApartIsWhatClosingMeansForSending() = show(sending) {
         compose.onNodeWithText("https://api.example.org/v1/").assertIsDisplayed()
         settle("Keep them apart")
-        compose.onNodeWithText("Keep them apart").performClick()
+        tap("Keep them apart")
         compose.waitUntil(TIMEOUT) { closes.get() == 1 }
         assertTrue(answers.isEmpty())
     }
@@ -379,7 +364,7 @@ class QuestionSheetTest {
     @Test
     fun allowSendingIsTheOnlyWayToAYes() = show(sending) {
         settle("Allow sending")
-        compose.onNodeWithText("Allow sending").performClick()
+        tap("Allow sending")
         compose.waitUntil(TIMEOUT) { answers.size == 1 }
         assertEquals(Answer(allowed = true), answers.single())
     }

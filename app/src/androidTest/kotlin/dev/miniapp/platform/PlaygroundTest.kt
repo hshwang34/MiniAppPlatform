@@ -199,7 +199,7 @@ class PlaygroundTest {
             assertNull(app.asker().open.value)
 
             // And a notification is refused as switched off, so Android is given nothing to show later.
-            val set = send(FakePageLoad(), "notifications/set", """{"id":"a","text":"Rain today","at":"2030-07-18T08:00"}""")
+            val set = send(FakePageLoad(), "notifications/set", """{"id":"a","text":"Rain today","at":"${java.time.LocalDate.now().plusDays(2)}T08:00","repeat":"none"}""")
             assertTrue(set, "ACCESS_OFF" in set)
         } finally {
             trial.close()
