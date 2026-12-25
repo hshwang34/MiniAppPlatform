@@ -45,7 +45,7 @@ export async function collectLive(folder: string, signal?: AbortSignal): Promise
 }
 
 /** Reads an app folder that nothing is changing. It follows no links and reads nothing outside `folder`. */
-export async function collect(folder: string): Promise<{ source: Source; problems: Problem[] }> {
+export async function collect(folder: string, stored = false): Promise<{ source: Source; problems: Problem[] }> {
   const root = await realpath(folder);
   const source: Source = new Map();
   const problems: Problem[] = [];
@@ -87,7 +87,9 @@ export async function collect(folder: string): Promise<{ source: Source; problem
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {
     if (!source.has(path)) refuse(`${path} is missing.`);
   }
-  for (const [path, content] of source) {
+  // The rules for how code is written hold for what an agent has just written. A version that passed the checks of
+  // its day is read as it is, or a new rule would make every older app unreadable for good.
+  for (const [path, content] of stored ? [] : source) {
     if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
     // A rule can also be written into the page from code, where the phone ignores it just the same.
     else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) {

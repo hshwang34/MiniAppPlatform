@@ -245,3 +245,36 @@ test('a listing that fails together with the app itself hands nothing over', asy
   assert.equal(run.report.outcome, 'checks-failed');
   assert.equal(run.accepted.length, 0);
 });
+
+const UNLISTED: Checker = { async check(source) {
+  if (source.get('src/App.tsx')!.includes('broken')) return { passed: false, problems: [{ group: 'types', message: 'App.tsx is broken.' }], ran: ['rules', 'types'], shots: [] };
+  return { ...pass(source), passed: false, problems: [{ group: 'listing', message: 'listing.json is missing.' }], ran: ['rules', 'listing'] };
+} };
+
+test('an app that works is handed over without its listing when the repair of the listing ends badly', async () => {
+  // The service fails in the repair round: no reply is prepared for it.
+  const failed = await build([PLAN, write('made'), DONE], { checker: UNLISTED });
+  assert.equal(failed.report.outcome, 'ready', failed.report.message);
+  assert.deepEqual(failed.report.unlisted, ['listing.json is missing.']);
+  assert.equal(failed.accepted.length, 1);
+  // The repair breaks the app itself. What worked before it is what the person gets.
+  const broke = await build([PLAN, write('made'), DONE, write('broken'), DONE, DONE], { checker: UNLISTED });
+  assert.equal(broke.report.outcome, 'ready', broke.report.message);
+  assert.equal(broke.accepted[0]!.get('src/App.tsx')!.toString(), 'made');
+  assert.deepEqual(broke.report.unlisted, ['listing.json is missing.']);
+});
+
+test('the person\'s own stop hands nothing over, also when an app without a listing was ready', async () => {
+  const stop = new AbortController();
+  const run = await build([PLAN, write('made'), DONE, () => { stop.abort(); return DONE; }], { checker: UNLISTED, signal: stop.signal });
+  assert.equal(run.report.outcome, 'stopped');
+  assert.equal(run.accepted.length, 0);
+});
+
+test('a design file that was put back does not hide that only the listing is missing', async () => {
+  const kept = new Map([['src/design.css', Buffer.from('.agreed { color: red; }\n')]]);
+  const run = await build([PLAN, write('.mine { color: blue; }\n', 'src/design.css'), write('made'), DONE, DONE, DONE], { start: new Map([...await template(), ...kept]), kept, checker: UNLISTED });
+  assert.equal(run.report.outcome, 'ready', run.report.message);
+  assert.deepEqual(run.report.unlisted, ['listing.json is missing.']);
+  assert.equal(run.accepted[0]!.get('src/design.css')!.toString(), '.agreed { color: red; }\n');
+});

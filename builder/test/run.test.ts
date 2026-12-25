@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { ScriptedAgent, type Hands, type Round } from '../src/agent/scripted.ts';
 import type { Checked, Checker } from '../src/checks.ts';
-import { fixing, tried } from '../src/explain.ts';
+import { explain, failedPart, fixing, tried } from '../src/explain.ts';
 import { runBuilder, type RunOptions } from '../src/run.ts';
 import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
@@ -191,6 +191,16 @@ test('the agent can read the supplied files, in its folder and in its instructio
   }
   const css = agent.jobs[0]!.instructions.split('src/kit/theme.css\n').at(-1)!;
   assert.ok(css.includes('--on-accent: var(--sheet);') && !css.includes('/*'), 'comments are refused in .css files, so none are shown');
+});
+
+test('a change that breaks what the app already does is told as that, and not as a new part to leave out', () => {
+  const gone = { group: 'scenario' as const, message: 'What the app could do before is gone: "You can add a book" no longer works: step 2 (tap "button" "Add"): There is no such button. Keep it working. Only if the change the person asked for replaces it, name "You can add a book" under "replaced" in scenario.json, with the reason.' };
+  const told = explain([gone], { hasEarlier: true });
+  assert.equal(told.problem, 'This change would break something the app already does: You can add a book.');
+  assert.deepEqual(told.fixes, ['Try again', 'Leave the app as it is']);
+  assert.equal(failedPart([`[scenario] ${gone.message}`]), undefined, 'it is not a part of the new plan');
+  // A part of the new plan that fails is still told as before.
+  assert.deepEqual(explain([{ group: 'scenario', message: '"Moods can be changed" at 2026-07-15 08:00 in Auckland: step 1: no' }]).fixes, ['Try again', 'Leave that part out']);
 });
 
 test('progress says in plain words what is being fixed and what was tried', () => {

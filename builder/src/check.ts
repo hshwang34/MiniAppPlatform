@@ -41,6 +41,8 @@ export interface CheckerOptions {
   browserMs?: number;
   /** The design the person agreed to, when there is one. It wins over what the agent would rather make. */
   agreed?: Agreed;
+  /** An earlier version is brought back as it was. What it says it replaced was settled then and is not judged again. */
+  goingBack?: boolean;
   /** What the person wrote. The listing may not repeat it, because an app can be shared. Whoever knows it must give it. */
   said?: string[];
 }
@@ -81,7 +83,7 @@ export class AppChecker implements Checker {
     unlisted = as('listing', listed.problems);
     // Both files are read before anything is refused, so that one check names the mistakes in both.
     const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
-    const unknown = replaced.filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
+    const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
     const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : [])];
     if (early.length) return failed(as('rules', early));
