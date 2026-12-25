@@ -95,6 +95,110 @@ data class ReceiptRow(
     val undoneBy: String? = null,
 )
 
+/** Since version 5. What the person decided about one block for one app. The sets and the map are JSON. */
+@Entity(
+    tableName = "grants",
+    primaryKeys = ["appId", "block"],
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class GrantRow(
+    val appId: String,
+    val block: String,
+    val state: String,
+    val operations: String,
+    val asked: String,
+    val choice: String?,
+    val consent: Int,
+    val decidedAt: Long,
+    val kept: String?,
+    val decided: String,
+)
+
+/** Since version 5. */
+@Entity(
+    tableName = "facts",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class FactsRow(
+    @PrimaryKey val appId: String,
+    val arrival: String,
+    val opened: Boolean,
+    val privateKinds: String,
+    val sending: String?,
+    val sendingKinds: String,
+    val sendingAddresses: String,
+    val notificationsOn: Boolean,
+    val shownDay: String?,
+    val shownCount: Int,
+)
+
+/** Since version 5. An answer that an app keeps for a while. */
+@Entity(
+    tableName = "cached",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("appId", "key", unique = true)],
+)
+data class CachedRow(
+    /** The order of keeping. An answer that is kept again gets a new one. */
+    @PrimaryKey(autoGenerate = true) val position: Long = 0,
+    val appId: String,
+    val block: String,
+    val key: String,
+    val data: String,
+    val fetchedAt: Long,
+)
+
+/** Since version 5. One line of an app's request log. */
+@Entity(
+    tableName = "request_log",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("appId", "id", unique = true)],
+)
+data class LogRow(
+    /** The order of the log. A line that is written again keeps its place. */
+    @PrimaryKey(autoGenerate = true) val position: Long = 0,
+    val id: String,
+    val appId: String,
+    val at: Long,
+    val what: String,
+    val sent: String?,
+    val outcome: String,
+    val times: Int,
+    val lastAt: Long,
+)
+
+/** Since version 5. When an app really asked for something, for the limits of an hour and a day. */
+@Entity(
+    tableName = "request_times",
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("appId", "what", "at")],
+)
+data class RequestTimeRow(
+    @PrimaryKey(autoGenerate = true) val position: Long = 0,
+    val appId: String,
+    val what: String,
+    val at: Long,
+)
+
+/** Since version 5. A notification that an app scheduled. The alarm is only a copy of this row. */
+@Entity(
+    tableName = "notifications",
+    primaryKeys = ["appId", "id"],
+    foreignKeys = [ForeignKey(AppRow::class, ["appId"], ["appId"], onDelete = ForeignKey.CASCADE)],
+)
+data class NotificationRow(
+    val appId: String,
+    val id: String,
+    val text: String,
+    val at: String,
+    val repeat: String,
+    val nextAt: String,
+)
+
+/** Since version 5. One row, which belongs to no app: what an assistant has read in the conversation that goes on. */
+@Entity(tableName = "carried")
+data class CarriedRow(@PrimaryKey val id: Int = 0, val kinds: String)
+
 /** In [ReceiptRow.undoneBy], where an undo writes over it. A column of its own would need another version. */
 internal const val BEFORE_REMOVED = "BEFORE_REMOVED"
 
@@ -249,6 +353,116 @@ interface PlatformDao {
 
     @Query("SELECT labels FROM receipts WHERE requestId IS NOT NULL AND savedAt >= :since")
     suspend fun requestedLabelsSince(since: Long): List<String>
+
+    @Query("SELECT * FROM grants WHERE appId = :appId AND block = :block")
+    suspend fun grant(appId: String, block: String): GrantRow?
+
+    @Query("SELECT * FROM grants WHERE appId = :appId ORDER BY block")
+    suspend fun grants(appId: String): List<GrantRow>
+
+    @Upsert
+    suspend fun putGrant(grant: GrantRow)
+
+    @Query("DELETE FROM grants WHERE appId = :appId AND block = :block")
+    suspend fun deleteGrant(appId: String, block: String)
+
+    @Query("DELETE FROM grants WHERE appId = :appId")
+    suspend fun deleteGrants(appId: String)
+
+    @Query("SELECT * FROM facts WHERE appId = :appId")
+    suspend fun facts(appId: String): FactsRow?
+
+    @Upsert
+    suspend fun putFacts(facts: FactsRow)
+
+    @Query("DELETE FROM facts WHERE appId = :appId")
+    suspend fun deleteFacts(appId: String)
+
+    @Query("SELECT * FROM cached WHERE appId = :appId AND `key` = :key")
+    suspend fun cached(appId: String, key: String): CachedRow?
+
+    @Insert
+    suspend fun addCached(answer: CachedRow)
+
+    @Query("DELETE FROM cached WHERE appId = :appId AND `key` = :key")
+    suspend fun deleteCachedKey(appId: String, key: String)
+
+    @Query(
+        "DELETE FROM cached WHERE appId = :appId AND position NOT IN " +
+            "(SELECT position FROM cached WHERE appId = :appId ORDER BY position DESC LIMIT :keep)",
+    )
+    suspend fun keepNewestCached(appId: String, keep: Int)
+
+    @Query("DELETE FROM cached WHERE appId = :appId AND block = :block")
+    suspend fun deleteCachedOf(appId: String, block: String)
+
+    @Query("DELETE FROM cached WHERE appId = :appId")
+    suspend fun deleteCached(appId: String)
+
+    @Query("SELECT * FROM request_log WHERE appId = :appId ORDER BY position DESC")
+    suspend fun requestLog(appId: String): List<LogRow>
+
+    @Insert
+    suspend fun addLogLine(line: LogRow)
+
+    /** @return how many lines there were to write over: 1 or 0. */
+    @Query(
+        "UPDATE request_log SET at = :at, what = :what, sent = :sent, outcome = :outcome, times = :times, " +
+            "lastAt = :lastAt WHERE appId = :appId AND id = :id",
+    )
+    suspend fun changeLogLine(
+        appId: String, id: String, at: Long, what: String, sent: String?, outcome: String, times: Int, lastAt: Long,
+    ): Int
+
+    /** Of the lines for [web] or of all others, whichever [isWeb] says. */
+    @Query(
+        "DELETE FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb AND position NOT IN (SELECT position " +
+            "FROM request_log WHERE appId = :appId AND (what = :web) = :isWeb ORDER BY position DESC LIMIT :keep)",
+    )
+    suspend fun keepNewestLogLines(appId: String, web: String, isWeb: Boolean, keep: Int)
+
+    @Query("DELETE FROM request_log WHERE appId = :appId AND id = :id")
+    suspend fun deleteLogLine(appId: String, id: String)
+
+    @Query("DELETE FROM request_log WHERE appId = :appId")
+    suspend fun deleteLog(appId: String)
+
+    @Query("SELECT at FROM request_times WHERE appId = :appId AND what = :what AND at >= :since ORDER BY at")
+    suspend fun requestTimes(appId: String, what: String, since: Long): List<Long>
+
+    @Insert
+    suspend fun addRequestTime(time: RequestTimeRow)
+
+    @Query("DELETE FROM request_times WHERE appId = :appId AND what = :what AND at < :before")
+    suspend fun deleteRequestTimesBefore(appId: String, what: String, before: Long)
+
+    // Only one, because two requests can be made in the same millisecond.
+    @Query(
+        "DELETE FROM request_times WHERE position = (SELECT MAX(position) FROM request_times " +
+            "WHERE appId = :appId AND what = :what AND at = :at)",
+    )
+    suspend fun removeRequestTime(appId: String, what: String, at: Long)
+
+    @Query("DELETE FROM request_times WHERE appId = :appId")
+    suspend fun deleteRequestTimes(appId: String)
+
+    @Query("SELECT * FROM notifications WHERE :appId IS NULL OR appId = :appId ORDER BY nextAt, id")
+    suspend fun notifications(appId: String?): List<NotificationRow>
+
+    @Upsert
+    suspend fun putNotification(notification: NotificationRow)
+
+    @Query("DELETE FROM notifications WHERE appId = :appId AND id = :id")
+    suspend fun deleteNotification(appId: String, id: String)
+
+    @Query("DELETE FROM notifications WHERE appId = :appId")
+    suspend fun deleteNotifications(appId: String)
+
+    @Query("SELECT kinds FROM carried WHERE id = 0")
+    suspend fun carried(): String?
+
+    @Upsert
+    suspend fun putCarried(carried: CarriedRow)
 }
 
 /**
@@ -261,12 +475,18 @@ class AskAgainForChanges : AutoMigrationSpec {
 }
 
 @Database(
-    entities = [AppRow::class, AccessRow::class, TileRow::class, RecordRow::class, ReceiptRow::class],
-    version = 4,
+    entities = [
+        AppRow::class, AccessRow::class, TileRow::class, RecordRow::class, ReceiptRow::class,
+        GrantRow::class, FactsRow::class, CachedRow::class, LogRow::class, RequestTimeRow::class,
+        NotificationRow::class, CarriedRow::class,
+    ],
+    version = 5,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4, spec = AskAgainForChanges::class),
+        // Only new tables. An app that was here before has no row in them, which reads as "nobody was asked".
+        AutoMigration(from = 4, to = 5),
     ],
 )
 abstract class PlatformDatabase : RoomDatabase() {
