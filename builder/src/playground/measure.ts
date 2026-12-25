@@ -37,7 +37,7 @@ for (const { id: app, ...card } of cards) {
 
 const results: (Asked & { found: Similar[]; place: number; closest: number })[] = [];
 for (const r of requests) {
-  const found = await playground.similar(r.wish, r.said, 20);
+  const found = await playground.similar(r.wish, 20);
   const right = [r.id, ...r.also];
   results.push({ ...r, found, place: found.findIndex((f) => right.includes(f.id)) + 1, closest: Math.max(...found.map((f) => f.closeness)) });
 }

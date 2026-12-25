@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { shownOnly } from '../browser/seen.ts';
 
 /** Words that are only read. Shortening them loses nothing that anyone agreed to. A line of the app is not one of them. */
-const READ_ONLY = new Set(['say', 'description', 'design', 'idea', 'ideas', 'name', 'title', 'label', 'detail', 'question', 'proof', 'fixes', 'thinks', 'best', 'worst', 'missing']);
+const READ_ONLY = new Set(['say', 'description', 'design', 'idea', 'ideas', 'name', 'title', 'label', 'detail', 'question', 'proof', 'fixes', 'thinks', 'best', 'worst', 'missing', 'same', 'different']);
 /** Lists of which any few will do. */
 const ANY_FEW = new Set(['ideas']);
 

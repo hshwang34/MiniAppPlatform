@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Manifest } from '../src/manifest.ts';
-import { entryOf, factsOf } from '../src/playground/submit.ts';
+import { entryOf } from '../src/playground/submit.ts';
 import type { StudioEvent } from '../src/service/contract.ts';
 
 const manifest = {
@@ -18,21 +18,13 @@ const events = at([
 ]);
 const card = { purpose: 'See how your days felt', action: 'Pick how the day was', keeps: 'Each day\'s mood and note', words: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'] };
 
-test('a card is written from what was agreed for this version, and not from the person\'s own words', () => {
-  const facts = factsOf(manifest, events);
-  assert.deepEqual(facts, {
-    name: 'Year wall', about: 'Your year.', notes: { for: 'first', moment: 'first', does: 'first', keeps: 'first', feel: 'first' },
-    statements: ['true in v2'], saved: ['Day: Mood, note'],
-  });
-  assert.doesNotMatch(JSON.stringify(facts), /divorce/);
-});
-
 test('an app is sent with the package that was signed for that version', () => {
   const entry = entryOf({ manifest, events, card, author: 'us', state: 'listed', mayRemix: true });
   assert.equal(entry.sha256, '1'.repeat(64));
   assert.deepEqual([entry.id, entry.version, entry.about, entry.moment, entry.statements, entry.card], [manifest.id, 1, 'Your year.', 'first', ['true in v2'], card]);
+  assert.doesNotMatch(JSON.stringify(entry), /divorce/, 'nothing the person wrote goes along');
 });
 
 test('an app that was never signed can\'t be sent', () => {
-  assert.throws(() => factsOf({ ...manifest, versionCode: 2 }, events), /not been signed/);
+  assert.throws(() => entryOf({ manifest: { ...manifest, versionCode: 2 }, events, card, author: 'us', state: 'listed', mayRemix: true }), /not been signed/);
 });

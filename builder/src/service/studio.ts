@@ -51,6 +51,8 @@ const HAS_VERSION = 'The version you have now still works.';
 const CONVERSATION = 'conversation.json';
 /** What the designer hears when the person says they are ready. */
 const READY = 'I like it. Is everything good to go?';
+/** What the designer hears when the person wants none of the apps that exist already. */
+const FRESH = 'None of these. I want my own.';
 const PROPOSAL: Choice[] = [{ id: 'build', label: 'Build it' }, { id: 'not-yet', label: 'Not yet' }];
 
 /** Leads each project from a request to a signed app, one project at a time. */
@@ -289,6 +291,9 @@ export class Studio {
       // The answer goes to the designer in words, as if the person had typed it.
       work.talk = { text: picked.label, photos: [] };
       go('designing', 'talk');
+    } else if (open.type === 'similar') {
+      work.talk = { text: FRESH, photos: [], fresh: true };
+      go('designing', 'talk');
     } else if (open.type === 'proposal') {
       if (choice === 'build') {
         work.agree = { version: open.version, changes: open.changes };
@@ -431,7 +436,7 @@ export class Studio {
   /** One round with the designer. What it wrote reaches the phone only as plain words, pictures and rectangles. */
   private async talk(id: string, signal: AbortSignal): Promise<boolean> {
     const { work, project, events } = this.store.get(id);
-    const { text, photos, about, ready = false } = work.talk!;
+    const { text, photos, about, ready = false, fresh = false } = work.talk!;
     const session = await this.session(id);
     session.allow(this.left(work));
     await this.report(id, ready ? 'Checking the draft' : session.versions.length ? 'Drawing' : 'Thinking about your app');
@@ -440,7 +445,7 @@ export class Studio {
     const usingApp = project.version !== null && !about && last('ready') > last('draft');
     const screen = session.current?.screens.find((s) => s.id === about?.screen);
     const round = await session.say({
-      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), photoNames: photos, ready,
+      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), photoNames: photos, ready, ...(fresh ? { fresh } : {}),
       ...(screen ? { on: { screen: screen.id, ...(about?.part ? { part: about.part } : {}) } } : {}), ...(usingApp ? { usingApp } : {}),
     }, { signal });
     await this.keep(id, session);
@@ -473,6 +478,11 @@ export class Studio {
         if (rest.length) say(`${rest.length > 1 ? 'More ideas' : 'One more idea'}, without a picture. Write a name to see it. ${rest.map((d) => `${d.name}: ${d.idea}`).join(' ')}`);
         const layouts = ideas.map((idea, i) => ({ choice: `d${i + 1}`, ...idea }));
         emit(entry, { type: 'layouts', layouts, choices: layouts.map(({ choice, name }) => ({ id: choice, label: name })) });
+      } else if (round.outcome === 'similar' && round.similar?.length) {
+        say(round.text);
+        const short = (words: string, most: number) => shortened(words.replace(/\s+/g, ' ').trim(), most);
+        const apps = round.similar.map(({ app, same, different }) => ({ appId: app.id, name: short(app.name, 80), about: short(app.about, 300) || app.purpose, same, different }));
+        emit(entry, { type: 'similar', apps, choices: [{ id: 'fresh', label: 'Start fresh' }] });
       } else if (round.outcome === 'shown') {
         say(round.text);
         for (const [i, draft] of drafts.entries()) emit(entry, { type: 'draft', ...draft, ideas: i === drafts.length - 1 ? (round.ideas ?? []).slice(0, 3).map((idea) => idea.slice(0, 120)) : [] });

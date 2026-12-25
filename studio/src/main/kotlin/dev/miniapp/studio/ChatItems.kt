@@ -29,6 +29,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -60,6 +61,7 @@ import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.Step
+import kotlinx.coroutines.launch
 
 /**
  * Everything around one item of the chat.
@@ -89,6 +91,7 @@ private val LocalScene = staticCompositionLocalOf<Scene> { error("Only inside th
 private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = item.event) {
     is BuilderEvent.Said -> FromBuilder(event) { Arriving(event.text) }
     is BuilderEvent.Ask -> Ask(event, item, scene.model)
+    is BuilderEvent.Similar -> Similar(event, item, scene.model)
     is BuilderEvent.Notes -> Notes(event)
     is BuilderEvent.Draft -> Drawn(event, item, scene)
     is BuilderEvent.Proposal -> Proposal(event, item, scene)
@@ -154,6 +157,28 @@ private fun Ask(event: BuilderEvent.Ask, item: ChatItem.FromBuilder, model: Stud
     }
     // Without a pick, the person's own words follow.
     event.choices.find { it.id == item.chosen }?.let { Picked(it.label) }
+}
+
+/** Apps that exist already. Only one that is on this phone can be opened, and a button that can't work isn't shown. */
+@Composable
+private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    val apps = event.apps.take(2)
+    val onPhone by produceState(emptySet<String>(), event.id, item.open) { if (item.open) value = model.onPhone(apps.map { it.appId }) }
+    val opening = rememberCoroutineScope()
+    var problem by remember { mutableStateOf(false) }
+    Rows(apps) { app ->
+        val name = plainLine(app.name)
+        PlainText(name, style = MaterialTheme.typography.titleMedium)
+        PlainText(plainLine(app.about, 300))
+        PlainText("Same: ${plainLine(app.same, 120)}")
+        PlainText("Different: ${plainLine(app.different, 120)}")
+        if (item.open && app.appId in onPhone) SmallButton("Open it", { opening.launch { problem = !model.openOther(app.appId) } }, "Open $name")
+    }
+    if (problem) Support("It couldn't be opened. Try again.")
+    if (item.open && event.choices.any { it.id == BuilderEvent.Similar.FRESH }) {
+        QuietButton("Start fresh", { model.choose(event, BuilderEvent.Similar.FRESH) })
+    }
+    if (item.chosen == BuilderEvent.Similar.FRESH) Picked("Start fresh")
 }
 
 @Composable

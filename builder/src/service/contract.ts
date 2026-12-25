@@ -9,6 +9,7 @@ export interface Picture { fileId: string; width: number; height: number; descri
 export interface Choice { id: string; label: string }
 export interface DraftPart { id: string; x: number; y: number; width: number; height: number; leadsTo?: string; name?: string }
 export interface DraftScreen { id: string; title: string; picture: Picture; parts: DraftPart[] }
+export interface SimilarApp { appId: string; name: string; about: string; same: string; different: string }
 export interface Note { about: 'for' | 'moment' | 'does' | 'keeps' | 'feel'; title: string; text: string; guess: boolean }
 export type EventBody =
   | { type: 'said'; from: 'person' | 'agent'; text: string; photos?: Picture[]; about?: About }
@@ -30,6 +31,8 @@ export type EventBody =
   /** `usedUp`: the app has cost all it may, so a message makes nothing more until the limit is raised where the builder runs. */
   | { type: 'stopped'; reason: StopReason; text: string; stillWorks: string | null; usedUp?: true }
   | { type: 'ask'; question: string; choices: Choice[] }
+  /** Apps that exist already. `name` and `about` come from the Playground, and only `same` and `different` from the designer. */
+  | { type: 'similar'; apps: SimilarApp[]; choices: Choice[] }
   | { type: 'draft'; version: string; from: string | null; name: string; description: string; screens: DraftScreen[]; ideas: string[] }
   | { type: 'notes'; notes: Note[] }
   | { type: 'proposal'; version: string; name: string; summary: string; statements: string[]; guesses: string[]; changes: string[]; choices: Choice[] };

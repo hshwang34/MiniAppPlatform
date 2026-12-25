@@ -1059,6 +1059,9 @@
         },
         {
           "$ref": "#/$defs/event_proposal"
+        },
+        {
+          "$ref": "#/$defs/event_similar"
         }
       ],
       "description": "GET /v1/projects/{id}/events?after=N, as server-sent events. `id` is the event's ID, `event` its type and `data` this object on one line. The stream stays open, with a comment line every 15 seconds. Last-Event-ID works in place of `after`. A phone must ignore types and fields it does not know."
@@ -1430,6 +1433,89 @@
           },
           "maxItems": 10,
           "description": "Only when an app exists already: what will be different in it."
+        },
+        "choices": {
+          "$ref": "#/$defs/choices"
+        },
+        "yourTurn": {
+          "const": true,
+          "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."
+        }
+      }
+    },
+    "event_similar": {
+      "type": "object",
+      "description": "Apps that exist already and are like what the person asked for. Sent at most once in a project, and before anything is drawn. Opens a choice: `fresh` goes on with an app of their own, and so does a message. Opening one of the apps is the phone's own doing and is not reported, so the choice stays open. The builder doesn't know which apps the phone can open.",
+      "required": [
+        "type",
+        "id",
+        "at",
+        "step",
+        "apps",
+        "choices"
+      ],
+      "properties": {
+        "type": {
+          "const": "similar"
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Counts up from 1 in each project, without gaps."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "step": {
+          "$ref": "#/$defs/step"
+        },
+        "apps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "type": "object",
+            "required": [
+              "appId",
+              "name",
+              "about",
+              "same",
+              "different"
+            ],
+            "properties": {
+              "appId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "The package's own ID. Plain data: look it up, and never use it as a file name or a command."
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "description": "From the Playground."
+              },
+              "about": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300,
+                "description": "From the Playground."
+              },
+              "same": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "Written by the designer."
+              },
+              "different": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "Written by the designer."
+              }
+            }
+          }
         },
         "choices": {
           "$ref": "#/$defs/choices"

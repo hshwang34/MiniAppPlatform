@@ -1,6 +1,6 @@
 # 014: A Playground on a server, with similar apps found first and remixing
 
-**Status:** building, part 1 done on one computer · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
+**Status:** building, part 1 done on one computer, part 2 written but not tried on a phone or with real AI · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
 On 2026-12-24 the owner chose the direction: Playground apps live in a server database with embeddings, the designer checks it before it draws, and people can remix what it finds. The owner approved it the same day (D-061 to D-065). Part 1 is built and runs on a computer, in `builder/.playground/`. Nothing is on a server yet: Supabase's free plan allows two active projects, and both are in use. The owner chose to go on locally. The builder runs on the same computer, so the server is needed only when phones load the Playground from it, in part 4. Numbers marked *(Proposed)* are first guesses, to be set by the tests below.
 
@@ -204,7 +204,15 @@ Parts 1 and 2 are the first detection. "Use it" works in part 2 only for apps th
 
 ## Plan for part 2: the check in the chat
 
-Planned on 2026-12-24, not built. The delegated lead (the coordinating session) approved it the same day, with the 3 seconds, the limit of 6 requests, the use of the general wish and the rule on what is sent. **The owner hasn't confirmed these answers yet.** It starts when part 1 is in `develop` and the current work on the designer has landed. It is written against that work (branch `designer-harness`).
+**Built on 2026-12-24, as planned below, with these differences and gaps:**
+- "Use it" is only "Open it" for now, and shows only for an app that is installed on the phone. An app that is in the phone's Playground but not installed has no button, because Studio can't ask the platform about it yet. That needs a new question in the door between the two apps.
+- The plan says that an app with neither button isn't offered. The builder can't know that, so the phone still shows the app, with "Start fresh".
+- The phone part was written without compiling it. Its tests haven't run.
+- No real AI has used the two tools, so how well the designer judges is unknown.
+- A round that fails after its search searches again the next time, because the designer has lost what was found. A search that failed isn't tried again.
+- While the builder's service runs, `submit` and `npm run playground` refuse, because the database is for one process at a time.
+
+Planned on 2026-12-24. The delegated lead (the coordinating session) approved it the same day, with the 3 seconds, the limit of 6 requests, the use of the general wish and the rule on what is sent. **The owner hasn't confirmed these answers yet.**
 
 **When it searches.** Once for each new app: when the designer knows what the app does and keeps, and before it draws anything. A clear first message is searched at once, and an unclear one after the designer's question. It never searches for a change to a finished app.
 
@@ -262,21 +270,21 @@ A button that can't work isn't shown. Until part 4 the phone has only its own Pl
 
 ## Acceptance criteria
 - [ ] The mood dashboard request offers Year wall, and says one true difference.
-- [ ] Every card keeps to the form, and one that doesn't is refused.
+- [x] Every card keeps to the form, and one that doesn't is refused.
 - [ ] A plant diary request doesn't offer a watering app as the same.
-- [ ] Nothing is drawn for a new app before the search has run or failed.
+- [x] Nothing is drawn for a new app before the search has run or failed.
 - [ ] With the server off, an app can be made as today, with at most 3 seconds of delay *(Proposed)*.
-- [ ] After "Start fresh", nothing is offered again in that project.
+- [x] After "Start fresh", nothing is offered again in that project.
 - [ ] Apps that wait or are hidden are never returned. Source is never handed out for an app that may not be remixed.
 - [ ] Nobody can write to the database with what is in the app or the builder.
 - [ ] A remix has a new ID, no data, and the original's name. The original is unchanged.
-- [ ] Hostile text in a card changes neither what the designer does nor which tools it has.
+- [ ] *(Tools: tested with a scripted AI. What the designer does: needs real AI.)* Hostile text in a card changes neither what the designer does nor which tools it has.
 
 ## Engineering decisions
 - **PGlite 0.6.4 with pgvector 0.2.0** (Apache 2.0), only for tests and measuring. It is Postgres inside Node, so the migration in `supabase/migrations/` is tested as it will run, without Docker.
 - **Our own word ranking,** a few lines of SQL. Postgres' `ts_rank` doesn't count rare words for more, and the usual BM25 extensions would have to be offered by the host.
 - **No fixed vector size** in the table, so another model needs no new table.
-- **`npm run make -- <name> card`** writes the card of a finished app. It leaves out the person's own messages. It wasn't tried with real AI yet, and goes away once the app builder writes the card (see the plan for part 2).
+- **The card comes only from the build's listing.** The command that wrote one apart, with an AI call, is gone.
 - **`npm run make -- <name> submit`** puts a finished app in this computer's Playground, and `npm run playground` lists and searches it. The cards of our four apps were written by an AI from the approved facts only.
 - **Transformers.js 4.3.2** (Apache 2.0) runs gte-small (MIT, 133 MB, not in the repository, checked by its hash). It is only for this computer and brings 440 MB of packages. On Supabase the model is built in.
 - **Left for the server:** the function that embeds and searches, and the upload of packages, pictures and source.

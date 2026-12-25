@@ -21,7 +21,7 @@ test('with the real model, the same idea in other words is found, a far one is n
   const again = await openLocal(folder);
   t.after(() => again.close());
   const later = new Playground(again, embedder, GTE_LEAST);
-  const found = async (purpose: string, action: string, keeps: string, said: string) => (await later.similar({ purpose, action, keeps }, said)).map((a) => a.id);
-  assert.deepEqual(await found('See your mood across the whole year', 'Choose a color for each day\'s mood', 'Daily moods with date and color', 'mood dashboard'), ['wall']);
-  assert.deepEqual(await found('Get an instrument in tune', 'Play a string and adjust it', 'Nothing, or a few settings', 'guitar tuner'), []);
+  const found = async (purpose: string, action: string, keeps: string) => (await later.similar({ purpose, action, keeps })).map((a) => a.id);
+  assert.deepEqual(await found('See your mood across the whole year', 'Choose a color for each day\'s mood', 'Daily moods with date and color'), ['wall']);
+  assert.deepEqual(await found('Get an instrument in tune', 'Play a string and adjust it', 'Nothing, or a few settings'), []);
 });

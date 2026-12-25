@@ -8,7 +8,7 @@
 - **Pictures and packages** come from `GET /v1/files/{fileId}` as plain bytes. A file never changes, so it can be kept.
 - **After losing the connection,** ask for events after the last one you showed. Events are saved before they are sent.
 - **One project is worked on at a time.** Others wait, with `running` true and a `progress` event that says so.
-- **Three events open a choice:** `layouts`, `preview` and `question`. Answer with the event's ID and one of its `choices`. It is closed once an `answered` event names it.
+- **Some events open a choice:** `layouts`, `preview` and `question`, and in the design conversation also `ask`, `similar` and `proposal`. Answer with the event's ID and one of its `choices`. It is closed once an `answered` event names it.
 - **Messages** need `running` to be false. After a picked layout, or once there is an app, a message changes the app. Before that it asks for other layouts.
 - **If signing fails,** the same preview opens again as a new event.
 - **Nothing is signed** until the person chooses `approve` on a `preview`. Installing still goes through the phone's own screen.
@@ -31,6 +31,7 @@ When `GET /v1/status` says `"flow": "design"`, a project starts with a conversat
 | What happens | Event | What the person can do |
 |---|---|---|
 | The designer asks something | `ask` | Pick one of its `choices`, or answer in a message |
+| Apps that exist already and do the same | `similar` | Open one on the phone, pick `fresh`, or send a message |
 | Two or three different ideas | `layouts` | Pick one, or send a message for others |
 | A drawing of the app | `draft` | Send a message to change it, or say they are ready |
 | What the designer knows so far | `notes` | Read it. A `guess` is something they never said |
@@ -38,6 +39,7 @@ When `GET /v1/status` says `"flow": "design"`, a project starts with a conversat
 | The build | `progress`, `question`, `preview`, `ready` | As before: one decision at a time, then approve |
 
 - **Going back.** Every draft has a `version`, such as `v3`, and never changes. The newest `draft` event is the draft in front, and `project.draft` names it. A message with `about.version` set to an older draft puts that one in front and changes it.
+- **Similar apps.** `similar` comes at most once in a project, before anything is drawn, and only when the builder has a Playground to look in. The builder doesn't know which of the apps a phone has, so the phone shows a button only for one that it can open. Opening one is not reported, and the choice stays open.
 - **Pointing.** A message may say what the person was looking at: `about.screen`, and `about.part` with a part's `id`.
 - **Ready.** `POST /v1/projects/{id}/ready` asks for the check before the build. It builds nothing. Only choosing `build` on a `proposal` starts a build, and only `approve` on a `preview` signs.
 - **A failed check** arrives as a `question`, with one decision.
