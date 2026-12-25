@@ -66,7 +66,7 @@ import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.connections.AccessSwitches
 import dev.miniapp.platform.connections.CompanionBroker
 import dev.miniapp.platform.connections.PlatformAsker
-import dev.miniapp.platform.connections.creditLink
+import dev.miniapp.platform.connections.AddressAnswer
 import dev.miniapp.platform.connections.named
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.result
@@ -97,6 +97,8 @@ class AccessViewModel @Inject constructor(
     private val gateway: Gateway,
     asker: PlatformAsker,
 ) : PlatformViewModel() {
+    /** The gateway's own, so that the screen names exactly what the gateway allows. */
+    val catalog get() = gateway.catalog
     val access = MutableStateFlow<AppAccess?>(null)
     private val switches = AccessSwitches(gateway, asker)
 
@@ -156,7 +158,7 @@ class AccessViewModel @Inject constructor(
 internal suspend fun Gateway.accessOf(appId: String): AppAccess {
     val app = app(appId)
     val manifest = try {
-        Manifest.parse(app.manifestText)
+        Manifest.parse(app.manifestText, catalog)
     } catch (_: Exception) {
         null
     }
@@ -176,6 +178,8 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
     val problem by model.problem.collectAsStateWithLifecycle()
     val notRemoved by removal.problem.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.load(appId) }
+    // Every switch here agrees to something, as a question does. So this screen has a question's protection.
+    GuardedFromOverlays()
     Removing(removal) {
         navigation.back()
         // The app's own screen has nothing to show any more.
@@ -233,14 +237,18 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 if (manifest != null && outside != null) {
                     for (block in outside.blocks) {
                         HorizontalDivider()
-                        BlockChoices(manifest, block) { on, operations -> model.setBlock(appId, block.name, on, operations) }
+                        BlockChoices(manifest, block, model.catalog) { on, operations -> model.setBlock(appId, block.name, on, operations) }
                     }
-                    if (manifest.services(Catalog.standard).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
+                    if (manifest.services(model.catalog).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
                         Support(CompanionBroker.NEEDS_COMPANION)
                     }
                     // Written from the app's description, so that it is true for this app.
-                    val approved = outside.blocks.any { it.name == Grant.WEB && it.state == AccessState.ALLOWED }
-                    for (line in reachLines(manifest, Catalog.standard, approved)) Support(line)
+                    val address = when (outside.blocks.find { it.name == Grant.WEB }?.state) {
+                        AccessState.ALLOWED -> AddressAnswer.ALLOWED
+                        AccessState.OFF -> AddressAnswer.OFF
+                        else -> AddressAnswer.NOT_ASKED
+                    }
+                    for (line in reachLines(manifest, model.catalog, address)) Support(line)
                 }
             }
             current.outside?.let { outside ->
@@ -258,7 +266,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 }
                 Panel {
                     Heading("What it asked for")
-                    RequestLog(outside.log)
+                    RequestLog(outside.log, model.catalog)
                 }
             }
             QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
@@ -270,10 +278,11 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
 
 /**
  * One block of the catalog, or the app's own addresses. A block with several types, such as health, has a switch for
- * each. The words under a switch are those of the question, so turning it on here agrees to the same thing.
+ * each. The words under a switch only say what it is. Turning one on shows the platform's question itself, the same
+ * one the app would bring up, and only a yes there turns it on. Turning one off needs no question.
  */
 @Composable
-private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boolean, Set<String>?) -> Unit) {
+private fun BlockChoices(manifest: Manifest, access: BlockAccess, catalog: Catalog, onChange: (Boolean, Set<String>?) -> Unit) {
     val on = access.state == AccessState.ALLOWED
     if (access.name == Grant.WEB) {
         val asked = manifest.access.firstOrNull { it.capability == Manifest.WEB }
@@ -287,7 +296,7 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boo
         for (address in manifest.webAddresses) Text(visibleText(address), fontFamily = FontFamily.Monospace)
         return
     }
-    val block = Catalog.standard.block(access.name) ?: return
+    val block = catalog.block(access.name) ?: return
     val reason = manifest.block(access.name)?.let { " The developer says: ${visibleText(it.reason)}" }.orEmpty()
     val types = block.operations.filter { it.name in access.declared }
     if (block.kind == BlockKind.PHONE && types.size > 1) {
@@ -307,20 +316,21 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boo
         Support(visibleText(credit))
         val context = LocalContext.current
         // A page can't open a link, so the platform shows where the data comes from.
-        block.creditLink()?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
+        // The catalog names the site, and it was checked when the catalog was read: https, a plain name, no query.
+        block.creditUrl?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
     }
 }
 
 /** The newest first. It says what was asked and where, and for the phone's own data only that it was read. */
 @Composable
-private fun RequestLog(log: List<LoggedRequest>) {
+private fun RequestLog(log: List<LoggedRequest>, catalog: Catalog) {
     if (log.isEmpty()) {
         Text("Nothing yet.")
         return
     }
     val context = LocalContext.current
     for (line in log) Column(Modifier.padding(vertical = Space.XS.dp)) {
-        Text(line.what(Catalog.standard))
+        Text(line.what(catalog))
         line.sent?.let { Support(visibleText(it)) }
         val time = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
         val first = DateUtils.formatDateTime(context, line.at, time)

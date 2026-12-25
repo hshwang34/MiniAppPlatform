@@ -12,7 +12,7 @@ class PlatformInstaller(private val platform: PlatformLink) : AppInstaller {
     override suspend fun installed(packageId: String): InstalledApp? = platform.installed(packageId)?.forStudio()
 
     override suspend fun install(app: FinishedApp): InstallOutcome {
-        val answer = platform.install(app.packageId, app.version, app.bytes)
+        val answer = platform.install(app.packageId, app.version, app.bytes, app.remix)
         return when (answer.result) {
             InstallResult.INSTALLED -> InstallOutcome.Installed(
                 answer.app?.forStudio() ?: throw PlatformAway(PlatformProblem.STOPPED),

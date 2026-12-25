@@ -27,33 +27,55 @@ import kotlinx.coroutines.withTimeoutOrNull
  * mini-app really schedules something, never at the first launch. The screen that is in front shows it.
  */
 @Singleton
-class NotificationPermission @Inject constructor(@ApplicationContext private val context: Context) {
-    private val saved = context.getSharedPreferences("notification-permission", Context.MODE_PRIVATE)
+class NotificationPermission internal constructor(
+    private val isGranted: () -> Boolean,
+    private val asked: AskedBefore,
+    private val waitMillis: Long = WAIT_MILLIS,
+) {
+    @Inject constructor(@ApplicationContext context: Context) : this(
+        { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
+        SavedAskedBefore(context),
+    )
+
+    /** Whether Android's question was shown before. It outlives the app's process. */
+    internal interface AskedBefore {
+        fun get(): Boolean
+        fun set()
+    }
 
     /** Set while Android's question should be on the screen. */
     internal val asking = MutableStateFlow<CompletableDeferred<Boolean>?>(null)
 
-    val granted: Boolean
-        get() = context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    val granted: Boolean get() = isGranted()
 
     /** False when the person said no, now or before, or when no screen is there to ask on. */
     internal suspend fun ask(): Boolean {
         if (granted) return true
         // Nobody is asked twice. The access screen says where to change it.
-        if (saved.getBoolean(ASKED, false) || asking.subscriptionCount.value == 0) return false
+        if (asked.get() || asking.subscriptionCount.value == 0) return false
         val answer = CompletableDeferred<Boolean>()
         if (!asking.compareAndSet(null, answer)) return false
-        saved.edit().putBoolean(ASKED, true).apply()
+        // Noted before the answer: a question that was shown and left open was asked as well.
+        asked.set()
         return try {
-            withTimeoutOrNull(WAIT_MILLIS) { answer.await() } == true
+            withTimeoutOrNull(waitMillis) { answer.await() } == true
         } finally {
             asking.compareAndSet(answer, null)
         }
     }
 
+    internal companion object {
+        const val WAIT_MILLIS = 60_000L
+    }
+}
+
+private class SavedAskedBefore(context: Context) : NotificationPermission.AskedBefore {
+    private val saved = context.getSharedPreferences("notification-permission", Context.MODE_PRIVATE)
+    override fun get() = saved.getBoolean(ASKED, false)
+    override fun set() = saved.edit().putBoolean(ASKED, true).apply()
+
     private companion object {
         const val ASKED = "asked"
-        const val WAIT_MILLIS = 60_000L
     }
 }
 

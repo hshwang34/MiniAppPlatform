@@ -1,7 +1,17 @@
 package dev.miniapp.core
 
+import dev.miniapp.core.testing.FakeAsker
+import dev.miniapp.core.testing.FakeBroker
+import dev.miniapp.core.testing.FakeClock
+import dev.miniapp.core.testing.FakeFiles
+import dev.miniapp.core.testing.InMemoryStore
+import dev.miniapp.core.testing.TestPackage
+import dev.miniapp.core.testing.TestSigner
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
@@ -201,6 +211,21 @@ class NotificationsTest {
     }
 
     @Test
+    fun `an app that this version can't read any more shows nothing, and its alarm is dropped`() = runTest {
+        val phone = Phone(backgroundScope)
+        // It reads health data, which the released version has switched off.
+        val app = phone.install(RECORDS, HEALTH)
+        val page = phone.open(app)
+        page.result("notifications/set", set("a", "2026-07-16T19:00", repeat = "daily"))
+        phone.notifier.scheduled.clear()
+        phone.clock.advance(8 * hour)
+        phone.withCatalog(dev.miniapp.catalog.Catalog.standard).notificationDue(app.appId, "a")
+        assertTrue(phone.notifier.shown.isEmpty())
+        assertTrue(phone.notifier.scheduled.isEmpty())
+        assertTrue(phone.store.read { it.notifications(app.appId) }.isEmpty())
+    }
+
+    @Test
     fun `a fired alarm with no saved row shows nothing`() = runTest {
         val (phone, app, page) = opened()
         phone.gateway.notificationDue(app.appId, "never_set")
@@ -216,6 +241,68 @@ class NotificationsTest {
         phone.gateway.notificationDue(app.appId, "b")
         assertTrue(phone.notifier.shown.isEmpty())
         assertTrue(phone.log(app).isEmpty())
+    }
+
+    // Removal while an alarm fires
+
+    @Test
+    fun `an app that is removed while its alarm fires shows nothing and gets no new alarm`() = runTest {
+        var between: (suspend () -> Unit)? = null
+        val phone = Phone(backgroundScope, wrap = { inner ->
+            object : Store by inner {
+                override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+                    val result = inner.transaction(block)
+                    between?.also { between = null }?.invoke()
+                    return result
+                }
+            }
+        })
+        val app = phone.install(RECORDS)
+        phone.open(app).result("notifications/set", set("a", "2026-07-16T19:00", repeat = "daily"))
+        phone.clock.advance(8 * hour)
+        val alarms = phone.notifier.scheduled.size
+        // The alarm has read its row and decided to show. Before it hands anything to Android, the app is removed.
+        between = { phone.gateway.remove(app.appId) }
+        phone.gateway.notificationDue(app.appId, "a")
+        assertTrue(phone.notifier.shown.isEmpty())
+        assertEquals(alarms, phone.notifier.scheduled.size)
+        assertEquals(listOf(app.appId), phone.notifier.forgotten)
+    }
+
+    @Test
+    fun `removal waits for a notification that is being shown, and takes it away afterwards`() = runTest {
+        val order = mutableListOf<String>()
+        val go = CompletableDeferred<Unit>()
+        val slow = object : Notifier {
+            override suspend fun allowed() = true
+            override suspend fun schedule(notification: AppNotification) = Unit
+            override suspend fun cancel(appId: String, id: String) = Unit
+            override suspend fun show(appName: String, notification: AppNotification) {
+                order += "show starts"
+                go.await()
+                order += "shown"
+            }
+            override suspend fun forget(appId: String) {
+                order += "forgotten"
+            }
+        }
+        val clock = FakeClock(wall = java.time.LocalDateTime.parse(NOON).toInstant(java.time.ZoneOffset.UTC).toEpochMilli())
+        val signer = TestSigner()
+        val outside = Outside(FakeBroker(), emptyMap(), slow, FakeAsker(), backgroundScope) { java.time.ZoneOffset.UTC }
+        val gateway = Gateway(InMemoryStore(), FakeFiles(), { error("No tool runs here") }, clock, outside = outside)
+        val manifest = manifestText("dev.miniapp.notes", "Notes", 1, "[$RECORDS]", formatVersion = 2)
+        val app = gateway.install(PackageReader(listOf(signer.publicKey)).read(TestPackage(manifest).build(signer).inputStream()))
+        Page(gateway.openScreen(app.appId)).result("notifications/set", set("a", "2026-07-16T19:00"))
+        clock.advance(8 * hour)
+        backgroundScope.launch { gateway.notificationDue(app.appId, "a") }
+        runCurrent()
+        backgroundScope.launch { gateway.remove(app.appId) }
+        runCurrent()
+        // Without taking turns, the removal would have cleaned up here, and the notification would come after it.
+        assertEquals(listOf("show starts"), order)
+        go.complete(Unit)
+        runCurrent()
+        assertEquals(listOf("show starts", "shown", "forgotten"), order)
     }
 
     @Test

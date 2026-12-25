@@ -81,12 +81,9 @@ internal class CompanionBroker(
             }
             val id = newId().take(MAX_ID)
             val text = withTimeoutOrNull(TIMEOUT_MILLIS) { one(port, id, send) }
-            // Late, or the door broke. The companion is told to stop, and whatever still comes is not looked at.
-            if (text == null) {
-                stop(port, id)
-                return Reply.Failed
-            }
-            return read(text, longest)
+            // Late, or the door broke. When it was late, the wait was cancelled, which told the companion to stop.
+            // Whatever still comes is not looked at.
+            return if (text == null) Reply.Failed else read(text, longest)
         } finally {
             done()
         }

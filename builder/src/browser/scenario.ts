@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { AppPage } from './browser.ts';
 import { firstLine } from './browser.ts';
-import { CASES, CATALOG, isOutside } from '../catalog.ts';
+import { CASES, CATALOG, isOutside, NOTHING_OUTSIDE, OWN_ADDRESSES } from '../catalog.ts';
 import type { Conditions } from '../gateway/outside.ts';
 import type { Json, JsonObject, Manifest } from '../manifest.ts';
 
@@ -92,7 +92,7 @@ function settingProblems(scenario: Scenario, manifest: Manifest): string[] {
   const asked = manifest.access.filter(isOutside), blocks = asked.flatMap((a) => (a.capability === 'block' ? [a.name] : []));
   const addresses = webAddresses(manifest);
   const problems = CATALOG.filter((b) => blockSetting(scenario, b.name) && !blocks.includes(b.name)).map((b) => wrong(`"${b.name}" is set, but app.json does not ask for it.`));
-  if (scenario.access && !asked.length) problems.push(wrong('"access" is set, but app.json asks for no block and no address.'));
+  if (scenario.access && !asked.length) problems.push(wrong(`"access" is set, but app.json asks for ${NOTHING_OUTSIDE}.`));
   for (const url of Object.keys(scenario.web ?? {})) if (!addresses.some((a) => url.startsWith(a))) problems.push(wrong(`${url} is not below an address in app.json.`));
   for (const step of scenario.steps) {
     if (step.do === 'answerAccess' && scenario.access !== 'ask') problems.push(wrong('answerAccess needs "access": "ask" beside "data".'));
@@ -159,7 +159,7 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
         const { outside } = app.session.gateway;
         const until = Date.now() + WAIT;
         while (!outside.question && Date.now() < until) await page.waitForTimeout(50);
-        if (!outside.question) throw new Error('The app asks for nothing here. The question comes with the first call of a block or an address.');
+        if (!outside.question) throw new Error(`The app asks for nothing here. The question comes with the first call of a block${OWN_ADDRESSES ? ' or an address' : ''}.`);
         const { ticks } = outside.question;
         const unknown = step.operations?.find((o) => !ticks.some((t) => t.operation === o));
         if (unknown) throw new Error(`The question has no "${unknown}" to tick.${ticks.length ? ` It has ${ticks.map((t) => t.operation).join(', ')}.` : ''}`);

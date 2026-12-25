@@ -8,7 +8,7 @@ import kotlinx.serialization.Serializable
  * Names that both apps have to agree on for Studio.
  *
  * To install, the companion starts [INSTALL_CLASS] for a result, with a link to the package as the data, a
- * permission to read that link, [EXTRA_PACKAGE_ID] and [EXTRA_VERSION]. The platform reads the package once,
+ * permission to read that link, [EXTRA_PACKAGE_ID], [EXTRA_VERSION] and, for a remix, [EXTRA_REMIX]. The platform reads the package once,
  * checks its own copy and asks the person. [EXTRA_ANSWER] holds a [StudioAnswer]. A result without one means
  * that it isn't known what happened, and the companion then asks [IStudioDoor.installed].
  */
@@ -24,6 +24,13 @@ object StudioDoor {
 
     const val EXTRA_PACKAGE_ID = "packageId"
     const val EXTRA_VERSION = "version"
+
+    /**
+     * True when the app was made from someone else's app. The platform then asks about its own addresses in the
+     * words for an app that wasn't made here. Left out, the app counts as the person's own, so a companion must set
+     * this whenever it can't rule a remix out.
+     */
+    const val EXTRA_REMIX = "remix"
     const val EXTRA_ANSWER = "answer"
 }
 

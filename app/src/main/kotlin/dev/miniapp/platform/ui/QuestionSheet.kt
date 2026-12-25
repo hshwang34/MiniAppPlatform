@@ -2,7 +2,6 @@ package dev.miniapp.platform.ui
 
 import android.Manifest
 import android.os.SystemClock
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +22,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -43,7 +41,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -96,12 +93,13 @@ internal fun Asking(model: AskingViewModel = hiltViewModel()) {
  * A yes here lets data leave the phone or be read, so the sheet guards against a yes that nobody meant:
  * - A touch that began before the sheet was fully shown and in front for a moment is ignored whole. It was aimed at
  *   the app below.
- * - No button takes keyboard focus, and Enter, Space and the center key do nothing, so a key that was held or sent
- *   answers nothing.
+ * - Neither a button nor the sheet's handle takes keyboard focus, and Enter, Space and the center key do nothing, so
+ *   a key that was held or sent answers nothing and closes nothing.
  * - A touch that passed through another app's window is dropped, and such windows are hidden while the sheet is open.
  * - Back, a swipe down and a tap beside the sheet all mean [onClose], which allows nothing.
  *
  * @param guard decides which touches count. Tests give their own clock.
+ * @param keys the two defenses against keys. Only a test leaves one out, to see that the other holds without it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -110,15 +108,13 @@ internal fun QuestionSheet(
     onAnswer: (Answer) -> Unit,
     onClose: () -> Unit,
     guard: TouchGuard = remember { TouchGuard(now = SystemClock::uptimeMillis) },
+    keys: KeyDefenses = KeyDefenses.BOTH,
 ) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
+    // Nothing may be drawn over the question or its buttons by another app. Counted, because the screen below
+    // may need the same, and must keep it when this sheet goes.
+    GuardedFromOverlays()
     var settled by remember { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -138,17 +134,16 @@ internal fun QuestionSheet(
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // See [SheetHandle].
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
-        val view = LocalView.current
         // Android then drops every touch that came through a window of another app lying over this one.
-        DisposableEffect(view) {
-            view.filterTouchesWhenObscured = true
-            onDispose {}
-        }
+        DropObscuredTouches()
+        SheetHandle()
         Column(
-            Modifier.testTag("question").guarded(guard).onPreviewKeyEvent { it.key in PRESSING }
+            Modifier.testTag("question").guarded(guard).onPreviewKeyEvent { keys.filtered && it.key in PRESSING }
                 .padding(horizontal = Space.L.dp),
             Arrangement.spacedBy(Space.L.dp),
         ) {
@@ -157,7 +152,7 @@ internal fun QuestionSheet(
                 Heading(words.title)
                 for (address in words.addresses) Text(address, fontFamily = FontFamily.Monospace)
                 for (tick in words.ticks) Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).focusProperties { canFocus = false }
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).focusProperties { canFocus = !keys.noFocus }
                         .toggleable(tick.name in ticked, enabled = settled, role = Role.Checkbox) { on ->
                             ticked = if (on) ticked + tick.name else ticked - tick.name
                         },
@@ -178,7 +173,7 @@ internal fun QuestionSheet(
             }
             // Nothing can be allowed with every box empty. "Not now" says that.
             val canAllow = settled && (words.ticks.isEmpty() || ticked.isNotEmpty())
-            val unfocused = Modifier.focusProperties { canFocus = false }
+            val unfocused = Modifier.focusProperties { canFocus = !keys.noFocus }
             val yes = @Composable { modifier: Modifier ->
                 if (words.noIsMain) QuietButton(words.yes, allow, modifier.then(unfocused), canAllow)
                 else MainButton(words.yes, allow, modifier.then(unfocused), canAllow)
@@ -226,6 +221,25 @@ private fun Modifier.guarded(guard: TouchGuard) = pointerInput(guard) {
             if (refused) event.changes.forEach { it.consume() }
         }
     }
+}
+
+/**
+ * What keeps a key from answering.
+ *
+ * @property noFocus nothing in the question takes the keyboard's focus, so there is nothing for a key to press.
+ * @property filtered the keys that press are taken away before anything in the question sees them.
+ */
+internal enum class KeyDefenses(val noFocus: Boolean, val filtered: Boolean) {
+    BOTH(true, true),
+
+    /** For tests only. */
+    ONLY_NO_FOCUS(true, false),
+
+    /** For tests only. */
+    ONLY_FILTERED(false, true),
+
+    /** For tests only: the control, in which a key does answer. */
+    NEITHER(false, false),
 }
 
 /** The keys that press whatever has the focus. */

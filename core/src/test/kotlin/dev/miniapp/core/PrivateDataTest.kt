@@ -107,7 +107,24 @@ class PrivateDataTest {
     }
 
     @Test
-    fun `closing the second question keeps them apart`() = runTest {
+    fun `a page that loads again under the second question keeps them apart`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(HEALTH, WEB)
+        phone.allow(app, "health")
+        val page = phone.open(app)
+        page.ticket("web/get", FIXTURES)
+        runCurrent()
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertTrue(phone.asker.question is Question.SendPrivate)
+        page.session.pageLoadEnded(page.load)
+        runCurrent()
+        assertEquals(Sending.APART, phone.facts(app).sending)
+        assertEquals(GrantState.OFF, phone.grant(app, Grant.WEB)!!.state)
+    }
+
+    @Test
+    fun `leaving the screen under the second question decides nothing, not even the first yes`() = runTest {
         val phone = Phone(backgroundScope)
         val app = phone.install(HEALTH, WEB)
         phone.allow(app, "health")
@@ -119,8 +136,10 @@ class PrivateDataTest {
         assertTrue(phone.asker.question is Question.SendPrivate)
         page.session.close()
         runCurrent()
-        assertEquals(Sending.APART, phone.facts(app).sending)
-        assertEquals(GrantState.OFF, phone.grant(app, Grant.WEB)!!.state)
+        assertNull(phone.asker.question)
+        assertNull(phone.facts(app).sending)
+        assertNull(phone.grant(app, Grant.WEB))
+        assertTrue(phone.broker.urls.isEmpty())
     }
 
     @Test
@@ -167,7 +186,8 @@ class PrivateDataTest {
         phone.allow(app, "health")
         phone.gateway.remove(app.appId)
         val again = phone.install(HEALTH, WEB)
-        assertEquals(AppFacts(arrival = Arrival.MADE_HERE), phone.facts(again))
+        // An own address brings text from outside, so that mark is there from the start again.
+        assertEquals(AppFacts(arrival = Arrival.MADE_HERE, heldOutsideText = true), phone.facts(again))
     }
 
     @Test
@@ -219,7 +239,7 @@ class PrivateDataTest {
     }
 
     @Test
-    fun `closing that question keeps them apart too`() = runTest {
+    fun `a page that loads again under that question keeps them apart too`() = runTest {
         val phone = Phone(backgroundScope)
         val app = phone.install(RECORDS, WEB)
         phone.allow(app, Grant.WEB)
@@ -228,7 +248,7 @@ class PrivateDataTest {
         page.ticket("web/get", FIXTURES)
         runCurrent()
         assertTrue(phone.asker.question is Question.SendPrivate)
-        page.session.close()
+        page.session.pageLoadEnded(page.load)
         runCurrent()
         assertEquals(Sending.APART, phone.facts(app).sending)
         assertEquals(GrantState.OFF, phone.grant(app, Grant.WEB)!!.state)

@@ -1,0 +1,51 @@
+{
+  "results": [
+    {
+      "id": 1000001,
+      "name": "Berlin",
+      "latitude": 52.52437,
+      "longitude": 13.41053,
+      "elevation": 74.0,
+      "feature_code": "PPLC",
+      "country_code": "DE",
+      "admin1_id": 1000002,
+      "timezone": "Europe/Berlin",
+      "population": 3426354,
+      "postcodes": ["10967", "13347"],
+      "country_id": 1000003,
+      "country": "Germany",
+      "admin1": "State of Berlin"
+    },
+    {
+      "id": 1000004,
+      "name": "Berlin",
+      "latitude": 44.46867,
+      "longitude": -71.18508,
+      "elevation": 311.0,
+      "feature_code": "PPL",
+      "country_code": "US",
+      "admin1_id": 1000005,
+      "admin2_id": 1000006,
+      "timezone": "America/New_York",
+      "population": 9367,
+      "postcodes": ["03570"],
+      "country_id": 1000007,
+      "country": "United States",
+      "admin1": "New Hampshire",
+      "admin2": "Coos"
+    },
+    {
+      "id": 1000008,
+      "name": "Berlingen",
+      "latitude": 47.67396,
+      "longitude": 9.01955,
+      "elevation": 401.0,
+      "feature_code": "PPL",
+      "country_code": "CH",
+      "timezone": "Europe/Zurich",
+      "country_id": 1000009,
+      "country": "Switzerland"
+    }
+  ],
+  "generationtime_ms": 0.6920099
+}

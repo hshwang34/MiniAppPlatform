@@ -12,8 +12,24 @@ import kotlinx.serialization.json.decodeFromJsonElement
  * Every block a mini-app may ask to use: a phone feature or an outside service. The platform, the companion and the
  * builder read the same file, so they can't disagree about what an operation takes and returns.
  */
-class Catalog private constructor(val blocks: List<Block>) {
+class Catalog private constructor(
+    private val known: List<Block>,
+    /** False until a web address of an app's own is finished and tested. Then a manifest that asks for one is refused. */
+    val ownAddresses: Boolean,
+) {
+    /**
+     * The blocks that are released. One that is not finished and tested is in the file, and for every app, check and
+     * screen it is not there.
+     */
+    val blocks: List<Block> = known.filter { it.released }
+
     private val byName = blocks.associateBy { it.name }
+
+    /**
+     * For tests only: this catalog with every block released and own addresses switched on, so that the rules for
+     * what is not released yet stay tested.
+     */
+    fun withEverythingReleased(): Catalog = Catalog(known.map { it.copy(released = true) }, ownAddresses = true)
 
     fun block(name: String): Block? = byName[name]
 
@@ -31,14 +47,17 @@ class Catalog private constructor(val blocks: List<Block>) {
         fun parse(text: String): Catalog {
             val element = json.parseToJsonElement(text)
             Schemas.catalog.firstProblem(element)?.let { wrong(it) }
-            val blocks = json.decodeFromJsonElement<Blocks>(element).blocks
+            val file = json.decodeFromJsonElement<CatalogFile>(element)
+            val blocks = file.blocks
             if (blocks.distinctBy { it.name }.size != blocks.size) wrong("two blocks have the same name")
             if (blocks.distinctBy { it.title.lowercase() }.size != blocks.size) wrong("two blocks have the same title")
+            // What is not released yet is checked too, so that switching it on can't bring in a mistake.
             blocks.forEach(::checkBlock)
-            return Catalog(blocks)
+            return Catalog(blocks, file.ownAddresses)
         }
 
         private fun checkBlock(block: Block) {
+            block.creditUrl?.let { if (!isPlainLink(it)) wrong("${block.name}: creditUrl is not a plain https address") }
             val operations = block.operations
             if (operations.distinctBy { it.name }.size != operations.size) wrong("${block.name} has an operation twice")
             if (operations.distinctBy { it.title.lowercase() }.size != operations.size) {
@@ -62,6 +81,31 @@ class Catalog private constructor(val blocks: List<Block>) {
                 if ((operation.usableFor ?: 0) < (operation.freshFor ?: 0)) wrong("$place: usableFor is less than freshFor")
             }
         }
+
+        /**
+         * True for an address that leads to one site and carries nothing: https, a host that is a name and not a
+         * number, no port, no name before the host, no query and nothing after a hash. Checked here as well as by the
+         * schema, and by other code than a pattern, because a person taps this link on the access screen.
+         */
+        internal fun isPlainLink(address: String): Boolean {
+            val parsed = try {
+                java.net.URI(address)
+            } catch (_: java.net.URISyntaxException) {
+                return false
+            }
+            val host = parsed.host ?: return false
+            val labels = host.split('.')
+            return parsed.scheme == "https" && parsed.rawAuthority == host && parsed.port == -1 &&
+                parsed.rawQuery == null && parsed.rawFragment == null && parsed.rawUserInfo == null &&
+                host == host.lowercase() && labels.size >= 2 && labels.all { LABEL.matches(it) } &&
+                // The last part of a real name starts with a letter. A number there would be an address of a machine.
+                labels.last().first().isLetter() &&
+                !parsed.rawPath.isNullOrEmpty() && PATH.matches(parsed.rawPath) && ".." !in parsed.rawPath &&
+                "//" !in parsed.rawPath && address == parsed.toString()
+        }
+
+        private val LABEL = Regex("[a-z0-9]([a-z0-9-]*[a-z0-9])?")
+        private val PATH = Regex("/[A-Za-z0-9._~/-]*")
 
         /** Describes the first place where unnamed fields or a value of any size would fit, or returns null. */
         private fun looseEnd(schema: JsonObject, place: String): String? {
@@ -98,7 +142,7 @@ class Catalog private constructor(val blocks: List<Block>) {
 }
 
 @Serializable
-private class Blocks(val blocks: List<Block>)
+private class CatalogFile(val ownAddresses: Boolean, val blocks: List<Block>)
 
 @Serializable
 enum class BlockKind {
@@ -113,10 +157,12 @@ enum class BlockKind {
  * @property service who runs it, as the question names them. Null for a phone block.
  * @property hosts the only hosts the companion may ask. For the question and a test: the request itself is code.
  * @property credit what an app must show beside the data.
+ * @property creditUrl where the credit leads, for the platform's access screen. Nothing is ever fetched from it.
  * @property auth `none` for now.
  * @property isPrivate true when what it reads is about the person, such as health. An app that declares it is a private app.
  * @property consent when it goes up, every grant for the block asks again.
  * @property maxDays the longest period an app may ask for. Null for a block that doesn't read days back.
+ * @property released false until the block is finished and tested. [Catalog.blocks] leaves it out until then.
  */
 @Serializable
 data class Block(
@@ -126,11 +172,13 @@ data class Block(
     val service: String? = null,
     val hosts: List<String> = emptyList(),
     val credit: String? = null,
+    val creditUrl: String? = null,
     val auth: String? = null,
     @SerialName("private") val isPrivate: Boolean,
     val consent: Int,
     val maxDays: Int? = null,
     val operations: List<Operation>,
+    val released: Boolean,
 ) {
     fun operation(name: String): Operation? = operations.find { it.name == name }
 }
@@ -165,7 +213,17 @@ data class Operation(
     private val gives by lazy { Schemas.of(result) }
 
     /** Describes the first problem, or returns null when an app may give these values. */
-    fun problemWith(values: JsonObject): String? = takes.firstProblem(values)
+    fun problemWith(values: JsonObject): String? = takes.firstProblem(values) ?: values.entries.firstNotNullOfOrNull { (name, value) ->
+        // A schema here can't say this, and a text that an app gives is sent on to a service.
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString && isFreeText(name) }?.content
+        if (text == null || isOneLine(text)) null else "$name must be one line of text that can be read"
+    }
+
+    /** True for a value that holds words of the app's choosing. A day, a time and a fixed word are checked by the schema. */
+    private fun isFreeText(name: String): Boolean {
+        val schema = (params["properties"] as? JsonObject)?.get(name) as? JsonObject ?: return false
+        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema && "const" !in schema
+    }
 
     /**
      * The values to use in place of the app's: each position made as coarse as the catalog says, so that an exact spot

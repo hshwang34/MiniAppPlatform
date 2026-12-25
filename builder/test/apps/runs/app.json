@@ -1,0 +1,37 @@
+{
+  "name": "Run planner",
+  "about": "The weather of the next days where you run, and a reminder in the morning.",
+  "recordsReason": "To keep the place where you run",
+  "access": [
+    { "capability": "block", "name": "weather", "operations": ["find_place", "forecast"], "reason": "Finds the place where you run and shows the weather of the next days there." }
+  ],
+  "dataTypes": [
+    {
+      "name": "place", "title": "Place", "alsoCalled": ["town", "city", "location"],
+      "search": {
+        "find": { "when": "Looking up the place the forecast is for.", "asks": ["Where do I run?", "Which place is my forecast for?", "Show my running place"] },
+        "add": { "when": "Choosing another place by its name and position.", "asks": ["Set my running place to Berlin", "I run in Lisbon now", "Use Oslo for my runs"] },
+        "change": { "when": "Correcting the saved place.", "asks": ["Rename my running place", "Fix the country of my place", "Correct the position of my place"] },
+        "delete": { "when": "Removing a saved place.", "asks": ["Delete my running place", "Remove Berlin from my places", "Forget where I run"] }
+      },
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["name", "latitude", "longitude"],
+        "properties": {
+          "name": { "type": "string", "title": "Name", "minLength": 1, "maxLength": 100 },
+          "region": { "type": "string", "title": "Region", "minLength": 1, "maxLength": 100 },
+          "country": { "type": "string", "title": "Country", "minLength": 1, "maxLength": 100 },
+          "latitude": { "type": "number", "title": "Latitude", "minimum": -90, "maximum": 90 },
+          "longitude": { "type": "number", "title": "Longitude", "minimum": -180, "maximum": 180 }
+        }
+      }
+    }
+  ],
+  "tools": [],
+  "examples": {
+    "place": [
+      { "name": "Aarhus", "region": "Central Jutland", "country": "Denmark", "latitude": 56.16, "longitude": 10.21 },
+      { "name": "Porto", "country": "Portugal", "latitude": 41.15, "longitude": -8.61 },
+      { "name": "Potsdam", "region": "Brandenburg", "country": "Germany", "latitude": 52.4, "longitude": 13.07 }
+    ]
+  }
+}

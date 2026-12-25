@@ -128,15 +128,22 @@ internal fun ConfirmSheet(change: PendingChange, onConfirm: () -> Unit, onCancel
             timeLeft = timeLeft(change)
         }
     }
+    // A yes here saves a change, so no other app may draw over it or pass a touch through its own window.
+    GuardedFromOverlays()
     ModalBottomSheet(
         onDismissRequest = onCancel,
         sheetState = sheet,
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // See [SheetHandle].
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        // The sheet has a window of its own.
+        DropObscuredTouches()
+        SheetHandle()
         BoxWithConstraints(Modifier.padding(horizontal = Space.L.dp)) {
             // How much text fits, whatever makes it little: a small screen, landscape or large text.
             val room = maxHeight / LocalDensity.current.fontScale

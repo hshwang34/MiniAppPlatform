@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { CATALOG, isOutside, operationKey, questionAbout, questionAboutSending, standIn, type Block, type BlockAccess, type Operation, type Question } from '../catalog.ts';
+import { CATALOG, isOutside, operationKey, questionAbout, questionAboutSending, standIn, textProblem, type Block, type BlockAccess, type Operation, type Question } from '../catalog.ts';
 import { firstProblem, isDay, UNSEEN, type Json, type JsonObject, type Manifest } from '../manifest.ts';
 import { Refusal } from './refusal.ts';
 
@@ -220,7 +220,7 @@ export class OutsideGateway {
       const values = params.params;
       if (!isObject(values)) return refuse('INVALID_INPUT', '"params" must be an object.');
       if (Buffer.byteLength(JSON.stringify(values)) > MAX_VALUES_BYTES) refuse('INVALID_INPUT', 'These values are larger than 2 KB.');
-      const wrong = firstProblem(found.params, values) ?? this.wrongPeriod(block, values);
+      const wrong = firstProblem(found.params, values) ?? textProblem(found, values) ?? this.wrongPeriod(block, values);
       if (wrong) refuse('INVALID_INPUT', `${what} can't use these values. ${wrong}`);
       if (found.live && asker.watches.size >= MAX_WATCHES) refuse('LIMIT_REACHED', `At most ${MAX_WATCHES} things can be followed at once.`);
       return this.waitsFor(asker, name, { call, operation, run: () => this.answer(block, found, values) }, found.live);

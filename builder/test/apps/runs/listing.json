@@ -1,0 +1,15 @@
+{
+  "tagline": "Weather for your runs",
+  "card": {
+    "purpose": "See which of the next days suits a run",
+    "action": "Search the place where you run and read its forecast",
+    "keeps": "The place you chose, with its name and position",
+    "words": ["running weather", "run planner", "forecast for a run", "jogging", "when to run", "rain this week", "morning run", "weather by place"]
+  },
+  "wish": "The weather of the next days where I run, and a reminder to go",
+  "asks": [
+    { "ask": "Where do I run in Run planner?", "tool": "place.find" },
+    { "ask": "Set my place in Run planner to Berlin", "tool": "place.add" },
+    { "ask": "Delete my place from Run planner", "tool": "place.delete" }
+  ]
+}

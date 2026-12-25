@@ -1,21 +1,34 @@
 package dev.miniapp.platform.install
 
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AppFiles
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Manifest
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.Refusal
 import dev.miniapp.core.Store
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.VerifiedPackage
+import dev.miniapp.platform.connections.Kept
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** What installing a package would do right now. Two are equal when a person would be told the same. */
-data class InstallPlan(val pkg: VerifiedPackage, val replaces: InstalledApp?, val turnsAccessOff: Boolean)
+/**
+ * @property kept for an update: what the person answered about blocks and addresses, as the update leaves it. The
+ * question words each line from it, so that it never asks for what was allowed long ago. Null for a new app.
+ */
+data class InstallPlan(
+    val pkg: VerifiedPackage,
+    val replaces: InstalledApp?,
+    val turnsAccessOff: Boolean,
+    val kept: Kept? = null,
+)
 
 data class Installed(val app: InstalledApp, val accessTurnedOff: Boolean)
 
@@ -26,6 +39,8 @@ class Installer(
     private val reader: PackageReader,
     private val clock: Clock,
     private val newApps: NewApps,
+    /** The gateway's catalog, which the install question reads too. */
+    val catalog: Catalog = gateway.catalog,
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =
@@ -43,12 +58,14 @@ class Installer(
                 val before = current?.let { tx.access(it.appId) } ?: AssistantAccess()
                 block(tx)
                 val after = current?.let { tx.access(it.appId) } ?: AssistantAccess()
-                plan = InstallPlan(pkg, current, before != after)
+                // Read after the update's own rules ran, so it is what will really be left.
+                val kept = current?.let { Kept.of(it.manifestOrNull(), tx.grants(it.appId), catalog) }
+                plan = InstallPlan(pkg, current, before != after, kept)
                 throw Undo()
             }
         }
         try {
-            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock).install(pkg, arrival)
+            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock, known = catalog).install(pkg, arrival)
         } catch (_: Undo) {
         }
         return plan
@@ -63,6 +80,12 @@ class Installer(
         val app = gateway.install(pkg, arrival)
         if (plan.replaces == null) newApps.add(app.appId)
         return Installed(app, plan.turnsAccessOff)
+    }
+
+    private fun InstalledApp.manifestOrNull() = try {
+        Manifest.parse(manifestText, catalog)
+    } catch (_: Refusal) {
+        null
     }
 
     private class Undo : Exception()

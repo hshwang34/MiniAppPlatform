@@ -147,7 +147,7 @@ The platform writes every word except the app's name and the line after "The app
 |---|---|
 | Uses no service | This app has no way to send it anywhere. |
 | Uses listed services | This app also uses Weather (Open-Meteo). What it reads can be sent there. |
-| Has an own address | None here. The question about sending follows on its own |
+| Has an own address | No line about the address here: the question about sending follows on its own, once the address is allowed. The line about listed services is still shown when the app uses any, also when the address was refused or not asked yet. The security review found that a made-up address otherwise hid it |
 
 **A listed service**
 

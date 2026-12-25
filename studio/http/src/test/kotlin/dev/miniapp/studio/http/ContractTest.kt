@@ -76,6 +76,13 @@ class ContractTest {
         assertEquals("dev.miniapp.made.fern" to "Fern diary", similar.apps.single().let { it.appId to it.name })
         assertEquals(listOf(BuilderEvent.Similar.FRESH), similar.choices.map { it.id })
 
+        // What the app would use is on the preview, where the person reads it before approving.
+        val preview = read.filterIsInstance<BuilderEvent.Preview>().single()
+        assertEquals(listOf("Weather (Open-Meteo)", "https://api.example.org/v1/"), preview.uses)
+        // And an app that uses nothing lists nothing.
+        val plain = events.map { ContractJson.decodeFromJsonElement(BuilderEvent.serializer(), it) }
+        assertEquals(emptyList<String>(), plain.filterIsInstance<BuilderEvent.Preview>().single().uses)
+
         val drafts = read.filterIsInstance<BuilderEvent.Draft>()
         assertEquals(listOf("v1" to null, "v2" to "v1", "v3" to "v2"), drafts.map { it.version to it.from })
         // Nothing in the example breaks a rule, so nothing is left out.

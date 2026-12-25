@@ -1008,6 +1008,45 @@ class ScreenTest {
         scenario = ActivityScenario.launch(intent)
     }
 
+    // A confirmation is a yes, so another app must not be able to tap it through its own window.
+
+    private fun tapInSheet(text: String, flags: Int = 0) {
+        val button = hasText(text) and hasClickAction() and isEnabled()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).size() == 1 }
+        val at = compose.onNode(button).fetchSemanticsNode().boundsInWindow.center
+        tapInFront(at.x, at.y, flags)
+    }
+
+    @Test
+    fun aTouchThroughAnotherAppsWindowConfirmsNothing() {
+        val confirmed = AtomicInteger()
+        val cancelled = AtomicInteger()
+        showSheet("Milk", expiresIn = 60_000, confirmed, cancelled)
+        tapInSheet("Add to Test", MotionEvent.FLAG_WINDOW_IS_OBSCURED)
+        tapInSheet("Don't add", MotionEvent.FLAG_WINDOW_IS_OBSCURED)
+        Thread.sleep(300)
+        assertEquals("a touch through an overlay confirmed", 0, confirmed.get())
+        assertEquals(0, cancelled.get())
+    }
+
+    @Test
+    fun controlTheSameTouchWithNothingOverItConfirms() {
+        val confirmed = AtomicInteger()
+        showSheet("Milk", expiresIn = 60_000, confirmed)
+        tapInSheet("Add to Test")
+        compose.waitUntil(TIMEOUT) { confirmed.get() == 1 }
+    }
+
+    @Test
+    fun noKeyClosesTheConfirmationThroughItsHandle() {
+        val cancelled = AtomicInteger()
+        showSheet("Milk", expiresIn = 60_000, cancelled = cancelled)
+        // The bar is there to see, and nothing can be done with it: it takes no focus and no click.
+        compose.onNode(hasContentDescription("Drag handle")).assertExists()
+        assertEquals(0, compose.onAllNodes(hasContentDescription("Drag handle") and hasClickAction()).size())
+        assertEquals(0, cancelled.get())
+    }
+
     /** Shows only the confirmation, which allows changes that would take long to make through an app. */
     private fun showSheet(
         text: String,

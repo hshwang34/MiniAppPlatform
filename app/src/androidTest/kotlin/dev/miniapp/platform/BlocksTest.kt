@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import dev.miniapp.catalog.Catalog
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
@@ -59,7 +60,7 @@ class BlocksTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val broker = FakeBroker()
-    private val asker = PlatformAsker()
+    private val asker = PlatformAsker(Catalog.standard.withEverythingReleased())
     private val clock = FakeClock(wall = System.currentTimeMillis())
     private val notifier = AppNotifier(context, NotificationPermission(context), Alarms(context), ZoneId::systemDefault)
     private val outside = Outside(broker, emptyMap(), notifier, asker, scope)
@@ -322,6 +323,8 @@ class BlocksTest {
         assertTrue(shown(app).isEmpty())
         clock.wall += 2 * 60 * 60 * 1000
         gateway.notificationDue(app.appId, "rain")
+        // Android lists a notification a moment after it was handed over.
+        withTimeout(TIMEOUT) { while (shown(app).isEmpty()) delay(20) }
         val notice = shown(app).single()
         assertEquals(AppNotifier.tag(app.appId, "rain"), notice.tag)
         assertEquals("Run planner", notice.notification.extras.getString(android.app.Notification.EXTRA_TITLE))
@@ -390,6 +393,8 @@ class BlocksTest {
         clock.wall += 2 * 60 * 60 * 1000
         gateway.notificationDue(app.appId, "rain")
         gateway.notificationDue(kept.appId, "rain")
+        // Android lists a notification a moment after it was handed over.
+        withTimeout(TIMEOUT) { while (shown(app).isEmpty() || shown(kept).isEmpty()) delay(20) }
         assertEquals(1, shown(app).size)
         assertTrue(alarmSet(app, "rain"))
 

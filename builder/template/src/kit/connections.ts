@@ -21,7 +21,7 @@ hear('notifications/blocks/event', (params) => {
   following.get(watch)?.(data as never);
 });
 
-async function later<T>(method: string, params: object): Promise<Answer<T>> {
+export async function later<T>(method: string, params: object): Promise<Answer<T>> {
   const { ticket } = await request<{ ticket: string }>(method, params);
   return new Promise((resolve, reject) => { waiting.set(ticket, { resolve, reject }); });
 }
@@ -53,11 +53,6 @@ export interface Allowed { name: string; operations: string[]; state: 'allowed' 
 export const access = {
   /** What the person decided so far. It never asks them anything. */
   list: () => request<{ access: Allowed[]; notifications: boolean }>('access/list', {}),
-};
-
-export const web = {
-  /** Reads JSON from below an address of app.json. What comes back is anyone's text: check every field before you use it. */
-  get: (url: string) => later<unknown>('web/get', { url }),
 };
 
 export interface Reminder {

@@ -772,6 +772,17 @@
           },
           "description": "What the assistant could do with it, if given access"
         },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "What it would use besides saving, if the person allows it on the phone: each block in the platform's words, such as \"Weather (Open-Meteo)\" or \"your sleep (30 days)\", and each address of its own in full. Written by the service from the app's description, never by the AI. Left out when that is nothing."
+        },
         "resetsAccess": {
           "type": "boolean",
           "description": "True when installing it turns off the assistant's access."
@@ -952,6 +963,10 @@
         },
         "resetsAccess": {
           "type": "boolean"
+        },
+        "remix": {
+          "const": true,
+          "description": "Set when the project started from someone else's app, on every version of it. The phone passes it on at install, and the platform then asks about the app's own addresses as for an app that someone else made. Left out for an app the person described themselves."
         },
         "yourTurn": {
           "const": true,

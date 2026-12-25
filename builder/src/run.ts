@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
-import { asOutside, listed, operationKey, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
+import { asOutside, listed, NOTHING_OUTSIDE, operationKey, OR_ADDRESS, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
@@ -138,7 +138,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const signal = AbortSignal.any([time, planned.signal, ...(options.signal ? [options.signal] : [])]);
   const say = (text: string) => options.onProgress?.(text);
   const uses = agreedUses(options);
-  const asksFor = usesLines(uses).length ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : 'The app uses no block and no web address, so app.json has no "access".';
+  const asksFor = usesLines(uses).length ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `The app uses ${NOTHING_OUTSIDE}, so app.json has no "access".`;
 
   // One for the whole run, so that repair rounds share what is left.
   const budget = new Budget(limits.costUsd - limits.reviewUsd);
@@ -384,7 +384,7 @@ export function notAgreed(uses: Uses, source: Source): Problem[] {
   const problem = (message: string): Problem => ({ group: 'rules', message: `app.json access: ${message}` });
   return [
     ...(more.length ? [problem(`It asks for ${listed(more)}, and the list the person agreed to ${agreed.length ? `says ${listed(agreed)}` : 'names nothing of the kind'}. Ask for exactly what was agreed.`)] : []),
-    ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days, or the address.`)] : []),
+    ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days${OR_ADDRESS && ','}${OR_ADDRESS}.`)] : []),
   ];
 }
 

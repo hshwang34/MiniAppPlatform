@@ -93,7 +93,7 @@ class CommandViewModel @Inject constructor(private val gateway: Gateway) : Platf
         // One app that can't be read any more must not keep the others from being used.
         val apps = gateway.apps().mapNotNull { app ->
             try {
-                AppTools(app, Manifest.parse(app.manifestText).offeredTools)
+                AppTools(app, Manifest.parse(app.manifestText, gateway.catalog).offeredTools)
             } catch (_: Refusal) {
                 null
             }

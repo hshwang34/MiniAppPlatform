@@ -1,5 +1,11 @@
 package dev.miniapp.platform
 
+import org.junit.Assert.assertSame
+import java.io.File
+import dev.miniapp.platform.data.DiskAppFiles
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.Gateway
+import dev.miniapp.catalog.Catalog
 import android.app.Activity
 import android.content.ContextWrapper
 import android.content.Intent
@@ -193,12 +199,50 @@ class InstallScreenTest {
         }
     }
 
-    private fun sheet(plan: InstallPlan, installs: AtomicInteger, closes: AtomicInteger, test: () -> Unit) =
+    // The catalog as it ships holds health and own addresses back.
+
+    @Test
+    fun withTheShippedCatalogTheQuestionNamesNoHealthAndNoAddress() {
+        val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"Counts your walks."}"""
+        val pkg = platform.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, health, BlocksTest.WEATHER, BlocksTest.WEB))
+        fun shown(text: String) = compose.onAllNodes(hasText(text, substring = true, ignoreCase = true))
+            .fetchSemanticsNodes(atLeastOneRootRequired = false).size
+        sheet(InstallPlan(pkg, null, turnsAccessOff = false), AtomicInteger(), AtomicInteger(), Catalog.standard) {
+            compose.waitUntil(5_000) { shown("Install Run planner?") > 0 }
+            compose.waitUntil(5_000) { shown("It can reach only Weather (Open-Meteo).") > 0 }
+            for (held in listOf("health", "steps", "sleep", "walks", "address", "example.org", "fixtures")) {
+                assertEquals("the question says \"$held\"", 0, shown(held))
+            }
+        }
+        // Control: the same package with everything released names both.
+        sheet(InstallPlan(pkg, null, turnsAccessOff = false), AtomicInteger(), AtomicInteger()) {
+            compose.waitUntil(5_000) { shown("Your health data") > 0 }
+            compose.waitUntil(5_000) { shown(BlocksTest.ADDRESS) > 0 }
+        }
+    }
+
+    @Test
+    fun aPackageThatNeedsWhatTheShippedCatalogHoldsBackIsRefused() = runBlocking<Unit> {
+        val health = """{"capability":"block","name":"health","operations":["steps"],"days":7,"reason":"Counts your walks."}"""
+        // The gateway and the installer as the app that people get has them.
+        val shipped = Gateway(platform.store, DiskAppFiles(File(context.cacheDir, "shipped")), { error("Nothing runs") }, PhoneClock)
+        assertSame(Catalog.standard, shipped.catalog)
+        for (asked in listOf(health, BlocksTest.WEB)) {
+            val pkg = platform.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, asked))
+            val refusal = runCatching { shipped.install(pkg) }.exceptionOrNull()
+            assertTrue("$asked: $refusal", refusal is Refusal && "This app needs a newer version of MiniApps." in refusal.message.orEmpty())
+        }
+        assertEquals(emptyList<Any>(), shipped.apps())
+    }
+
+    private fun sheet(
+        plan: InstallPlan, installs: AtomicInteger, closes: AtomicInteger, catalog: Catalog = platform.catalog, test: () -> Unit,
+    ) =
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity {
                 it.setContent {
                     PlatformTheme {
-                        InstallSheet(plan, "Studio", { installs.incrementAndGet() }, { closes.incrementAndGet() })
+                        InstallSheet(plan, "Studio", catalog, { installs.incrementAndGet() }, { closes.incrementAndGet() })
                     }
                 }
             }

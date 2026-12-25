@@ -24,6 +24,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 
+/**
+ * The catalog with every block released and own addresses on. Tests use it so that the rules for health and own
+ * addresses stay proven while the standard catalog keeps them switched off.
+ */
+internal val everything: Catalog = Catalog.standard.withEverythingReleased()
+
 internal const val NOON = "2026-07-16T12:00"
 internal const val RECORDS = """{"capability":"records","reason":"Keeps your notes."}"""
 internal const val WEATHER =
@@ -49,8 +55,8 @@ internal const val FIXTURES = """{"url":"${ADDRESS}fixtures?team=7"}"""
  * @param wrap for a test that watches the store.
  */
 internal class Phone(
-    scope: CoroutineScope,
-    private val catalog: Catalog = Catalog.standard,
+    private val scope: CoroutineScope,
+    private val catalog: Catalog = everything,
     now: String = NOON,
     private val zone: ZoneId = ZoneOffset.UTC,
     wrap: (Store) -> Store = { it },
@@ -75,6 +81,12 @@ internal class Phone(
 
     /** The gateway of a process that started again: nothing in memory, and the same store. */
     fun restarted() = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
+
+    /** The gateway of a version of the platform that knows other blocks, over the same store. */
+    fun withCatalog(other: Catalog) = Gateway(
+        store, files, { toolCode(it) }, clock,
+        outside = Outside(broker, mapOf("health" to health, "location" to location), notifier, asker, scope, other) { zone },
+    )
 
     init {
         broker.call = { block, operation, _ -> standIn(block, operation) }
@@ -188,11 +200,11 @@ internal class Late(private val message: JsonObject) {
 internal fun kotlinx.serialization.json.JsonElement.reason(): String? =
     (this as? JsonObject)?.get("data")?.jsonObject?.get("reason")?.jsonPrimitive?.content
 
-/** The standard catalog with one more block, or with a changed one. */
+/** The catalog with one more block, or with a changed one. Everything in it is released. */
 internal fun catalogWith(change: (List<JsonObject>) -> List<JsonObject>): Catalog {
     val standard = json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject
     val blocks = (standard.getValue("blocks") as JsonArray).map { it.jsonObject }
-    return Catalog.parse(JsonObject(standard + ("blocks" to JsonArray(change(blocks)))).toString())
+    return Catalog.parse(JsonObject(standard + ("blocks" to JsonArray(change(blocks)))).toString()).withEverythingReleased()
 }
 
 /** A phone block that keeps sending, as location will. A position has an age, and "none yet" is an answer too. */
@@ -206,7 +218,7 @@ internal val LOCATION = json.parseToJsonElement(
         "latitude":{"type":"number","minimum":-90,"maximum":90},
         "longitude":{"type":"number","minimum":-180,"maximum":180},
         "ageSeconds":{"type":"integer","minimum":0,"maximum":86400}}},
-      "text":false,"live":true,"perHour":60,"perDay":300}]}
+      "text":false,"live":true,"perHour":60,"perDay":300}],"released":true}
     """,
 ).jsonObject
 

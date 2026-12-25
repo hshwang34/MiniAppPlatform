@@ -33,12 +33,15 @@ import dev.miniapp.core.DataType
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
+import dev.miniapp.platform.ui.DropObscuredTouches
+import dev.miniapp.platform.ui.SheetHandle
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.platform.connections.addressAnswer
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.usesLines
 import dev.miniapp.screens.SmallButton
@@ -55,10 +58,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * Shows only what was read from the signed package, never a word that Studio sent. Closing it installs nothing.
  *
  * @param from where the package comes from, in the platform's own words.
+ * @param catalog the installer's, so that the question names exactly what the gateway will allow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
@@ -88,14 +92,19 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // See [SheetHandle].
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        SheetHandle()
+        // The sheet has a window of its own. A touch that came through another app's window installs nothing.
+        DropObscuredTouches()
         Column(Modifier.padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, from, name, verb) }
+            ) { Contents(plan, from, catalog, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
                 MainButton("$verb $name", onClick = {
@@ -117,7 +126,7 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
 
 /** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
-private fun Contents(plan: InstallPlan, from: String, name: String, verb: String) {
+private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
@@ -134,12 +143,13 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
         Text("This version asks for something different. You can turn access on again after the update.")
     }
     Part("What $name can use") {
-        // Written from the package and the catalog, so that it is true for this app. Nothing is on yet: the app asks
-        // for each block and address when it first needs it.
-        val uses = remember(plan) { usesLines(manifest, Catalog.standard) }
+        // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
+        // A new app has nothing on yet: it asks for each block and address when it first needs it. An update keeps
+        // what was answered, and what it adds is named as new.
+        val uses = remember(plan, catalog) { usesLines(manifest, catalog, plan.kept) }
         if (uses.isEmpty()) Text("Nothing on this phone.")
         for (line in uses) Text(line)
-        for (line in remember(plan) { reachLines(manifest, Catalog.standard, addressApproved = false) }) Support(line)
+        for (line in remember(plan, catalog) { reachLines(manifest, catalog, addressAnswer(plan.kept)) }) Support(line)
     }
     if (manifest.dataTypes.isNotEmpty()) Part("What it saves on this phone") {
         for (type in manifest.dataTypes) {

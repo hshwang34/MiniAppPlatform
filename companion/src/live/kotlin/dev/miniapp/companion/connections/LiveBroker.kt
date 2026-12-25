@@ -65,6 +65,8 @@ internal class LiveBroker(
 
     override fun get(request: WebRequest, asking: Asking): ConnectionReply {
         return answer {
+            // The platform asks for none while they are off. This app has the internet, so it trusts only its own check.
+            if (!catalog.ownAddresses) throw Refused("This version reads no address of an app.")
             val address = addressToRead(request.url, request.addresses) ?: throw Refused("Not below an approved address.")
             if (!isOnline()) return ConnectionReply(ConnectionStatus.OFFLINE)
             val read = readJson(web.get(address, setOf(address.host), MAX_GET_BYTES, asking))

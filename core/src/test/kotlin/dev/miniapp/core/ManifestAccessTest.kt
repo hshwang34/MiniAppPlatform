@@ -71,9 +71,9 @@ class ManifestAccessTest {
             "../app/src/androidTest/assets/probe-app/manifest.json",
             "../app/src/androidTest/assets/hostile-app/manifest.json",
         )
-        for (path in fixtures) assertEquals(path, 1, Manifest.parse(File(path).readText()).formatVersion)
-        assertEquals(listOf(AccessRequest(Manifest.RECORDS, "Save your notes.")), Manifest.parse(manifestText()).access)
-        assertEquals(emptyList<AccessRequest>(), Manifest.parse(manifestText(access = "[]")).access)
+        for (path in fixtures) assertEquals(path, 1, parse(File(path).readText()).formatVersion)
+        assertEquals(listOf(AccessRequest(Manifest.RECORDS, "Save your notes.")), parse(manifestText()).access)
+        assertEquals(emptyList<AccessRequest>(), parse(manifestText(access = "[]")).access)
     }
 
     @Test
@@ -86,15 +86,15 @@ class ManifestAccessTest {
         assertInvalid("another format", manifestText(formatVersion = 3))
         assertInvalid("no format", manifestText().replace("\"formatVersion\": 1,", ""))
         // Its reason was never checked for line breaks. An app that is installed must stay readable.
-        assertNotNull(Manifest.parse(manifestText(access = """[{"capability":"records","reason":"One\nTwo"}]""")))
+        assertNotNull(parse(manifestText(access = """[{"capability":"records","reason":"One\nTwo"}]""")))
     }
 
     @Test
     fun `format 2 reads each of the three shapes`() {
-        for (one in listOf(records, health, weather, web)) assertEquals(1, Manifest.parse(format2(one)).access.size)
-        assertEquals(emptyList<AccessRequest>(), Manifest.parse(format2()).access)
+        for (one in listOf(records, health, weather, web)) assertEquals(1, parse(format2(one)).access.size)
+        assertEquals(emptyList<AccessRequest>(), parse(format2()).access)
 
-        val manifest = Manifest.parse(format2(records, health, weather, web))
+        val manifest = parse(format2(records, health, weather, web))
         assertEquals(listOf("records", "block", "block", "web"), manifest.access.map { it.capability })
         assertEquals(AccessRequest(Manifest.RECORDS, "Keeps your nights."), manifest.access.first())
         val asked = manifest.block("health")!!
@@ -109,17 +109,17 @@ class ManifestAccessTest {
 
     @Test
     fun `says whether an app is private or can get text from outside`() {
-        val plain = Manifest.parse(manifestText())
-        assertFalse(plain.isPrivate())
-        assertFalse(plain.holdsOutsideText())
+        val plain = parse(manifestText())
+        assertFalse(plain.isPrivate(everything))
+        assertFalse(plain.holdsOutsideText(everything))
         assertEquals(emptyList<String>(), plain.webAddresses)
-        val forecast = Manifest.parse(format2(records, weather))
-        assertFalse(forecast.isPrivate())
-        assertFalse(forecast.holdsOutsideText())
-        assertTrue(Manifest.parse(format2(health)).isPrivate())
-        assertTrue(Manifest.parse(format2(weather, health)).isPrivate())
-        assertTrue(Manifest.parse(format2(web)).holdsOutsideText())
-        assertFalse(Manifest.parse(format2(web)).isPrivate())
+        val forecast = parse(format2(records, weather))
+        assertFalse(forecast.isPrivate(everything))
+        assertFalse(forecast.holdsOutsideText(everything))
+        assertTrue(parse(format2(health)).isPrivate(everything))
+        assertTrue(parse(format2(weather, health)).isPrivate(everything))
+        assertTrue(parse(format2(web)).holdsOutsideText(everything))
+        assertFalse(parse(format2(web)).isPrivate(everything))
     }
 
     @Test
@@ -129,7 +129,7 @@ class ManifestAccessTest {
             "weather.tomorrow" to """{"capability":"block","name":"weather","operations":["forecast","tomorrow"],"reason":"Shows the weather."}""",
         )
         for ((name, access) in unknown) {
-            val refusal = assertThrows(name, Refusal::class.java) { Manifest.parse(format2(access)) }
+            val refusal = assertThrows(name, Refusal::class.java) { parse(format2(access)) }
             assertEquals(name, RefusalCode.PACKAGE_BAD_MANIFEST, refusal.code)
             assertTrue(refusal.message, refusal.message.contains("needs a newer version"))
             assertTrue(refusal.message, refusal.message.contains("\"$name\""))
@@ -163,7 +163,32 @@ class ManifestAccessTest {
             "thirteen items" to format2(*Array(13) { weather }),
         )
         for ((reason, text) in wrong) assertInvalid(reason, text)
-        assertEquals(3, Manifest.parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]"""))).webAddresses.size)
+        assertEquals(3, parse(format2(web.replace("]", ""","https://b.example.org/","https://c.example.org/"]"""))).webAddresses.size)
+    }
+
+    @Test
+    fun `a block that is not released is refused like one that isn't there`() {
+        val refusal = assertThrows(Refusal::class.java) { Manifest.parse(format2(records, health)) }
+        assertEquals(RefusalCode.PACKAGE_BAD_MANIFEST, refusal.code)
+        assertTrue(refusal.message, refusal.message.contains("needs a newer version of MiniApps"))
+        assertTrue(refusal.message, refusal.message.contains("\"health\""))
+        // Beside a block that is released, too.
+        assertThrows(Refusal::class.java) { Manifest.parse(format2(weather, health)) }
+        assertEquals(2, Manifest.parse(format2(records, weather)).access.size)
+        assertFalse(parse(format2(health)).isPrivate(Catalog.standard))
+    }
+
+    @Test
+    fun `an address of its own is refused while the catalog has them switched off`() {
+        for (access in listOf(format2(web), format2(records, weather, web))) {
+            val refusal = assertThrows(Refusal::class.java) { Manifest.parse(access) }
+            assertEquals(RefusalCode.PACKAGE_BAD_MANIFEST, refusal.code)
+            assertTrue(refusal.message, refusal.message.contains("needs a newer version of MiniApps"))
+            assertTrue(refusal.message, refusal.message.contains("\"web\""))
+        }
+        // Format 1 never had one, and what it says under access was never read.
+        assertEquals(1, Manifest.parse(manifestText()).formatVersion)
+        assertEquals(1, parse(format2(web)).webAddresses.size)
     }
 
     /** Needs a catalog with more blocks than there are yet. With today's, thirteen items would be refused for a block twice. */
@@ -171,20 +196,20 @@ class ManifestAccessTest {
     fun `twelve items are allowed and no more`() {
         val first = json.parseToJsonElement(File("../schema/catalog.json").readText()).jsonObject.getValue("blocks").jsonArray.first().jsonObject
         val blocks = List(13) { JsonObject(first + mapOf("name" to JsonPrimitive("w$it"), "title" to JsonPrimitive("W$it"))) }
-        val catalog = Catalog.parse(JsonObject(mapOf("blocks" to JsonArray(blocks))).toString())
+        val catalog = Catalog.parse(JsonObject(mapOf("ownAddresses" to JsonPrimitive(false), "blocks" to JsonArray(blocks))).toString())
         val items = List(13) { """{"capability":"block","name":"w$it","operations":["forecast"],"reason":"A reason."}""" }
-        assertEquals(12, Manifest.parse(format2(*items.take(12).toTypedArray()), catalog).access.size)
-        val refusal = assertThrows(Refusal::class.java) { Manifest.parse(format2(*items.toTypedArray()), catalog) }
+        assertEquals(12, parse(format2(*items.take(12).toTypedArray()), catalog).access.size)
+        val refusal = assertThrows(Refusal::class.java) { parse(format2(*items.toTypedArray()), catalog) }
         assertFalse(refusal.message, refusal.message.contains("newer version"))
         // The same app on a platform that doesn't have these blocks.
-        assertThrows(Refusal::class.java) { Manifest.parse(format2(items.first())) }
+        assertThrows(Refusal::class.java) { parse(format2(items.first())) }
     }
 
     @Test
     fun `accepts a plain https address and refuses every other`() {
         for (address in goodAddresses) {
             assertNull(address, webAddressProblem(address))
-            assertEquals(listOf(address), Manifest.parse(format2(web.replace("https://api.example.org/v1/", address))).webAddresses)
+            assertEquals(listOf(address), parse(format2(web.replace("https://api.example.org/v1/", address))).webAddresses)
         }
         for ((reason, address) in badAddresses) {
             assertNotNull(reason, webAddressProblem(address))
@@ -210,9 +235,9 @@ class ManifestAccessTest {
 
     @Test
     fun `the same asks in another order are still the same`() {
-        val before = Manifest.parse(format2(records, health, weather, web))
+        val before = parse(format2(records, health, weather, web))
         val turned = health.replace("""["sleep","heart_rate"]""", """["heart_rate","sleep"]""")
-        assertTrue(before.asksForSameAs(Manifest.parse(format2(web, weather, turned, records))))
+        assertTrue(before.asksForSameAs(parse(format2(web, weather, turned, records))))
         val changed = mapOf(
             "one more type" to format2(records, health.replace("\"sleep\",", "\"sleep\",\"steps\","), weather, web),
             "a shorter period" to format2(records, health.replace("30", "7"), weather, web),
@@ -222,13 +247,16 @@ class ManifestAccessTest {
             "one block less" to format2(records, health, web),
             "no address" to format2(records, health, weather),
         )
-        for ((reason, text) in changed) assertFalse(reason, before.asksForSameAs(Manifest.parse(text)))
+        for ((reason, text) in changed) assertFalse(reason, before.asksForSameAs(parse(text)))
     }
+
+    /** With everything released, so that the rules for health and own addresses are the ones that are tested. */
+    private fun parse(text: String, catalog: Catalog = everything) = Manifest.parse(text, catalog)
 
     private fun format2(vararg access: String) = manifestText(access = access.joinToString(",", "[", "]"), formatVersion = 2)
 
     private fun assertInvalid(reason: String, text: String) {
-        val refusal = assertThrows(reason, Refusal::class.java) { Manifest.parse(text) }
+        val refusal = assertThrows(reason, Refusal::class.java) { parse(text) }
         assertEquals(reason, RefusalCode.PACKAGE_BAD_MANIFEST, refusal.code)
     }
 }

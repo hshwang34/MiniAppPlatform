@@ -1,6 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { CATALOG, listed, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
+import { CATALOG, listed, OWN_ADDRESSES, serviceName, usesLines, type Block, type Operation } from './catalog.ts';
 import type { ValueSchema } from './manifest.ts';
 import { OUTSIDE_LIMITS } from './gateway/outside.ts';
 
@@ -42,11 +42,11 @@ const blockTypes = (catalog: Block[]) => `export interface Blocks {\n${catalog.m
   `    ${o.name}: {\n      values: ${typeText(o.params, '      ')};\n      data: ${typeText(o.result, '      ')};\n    };`).join('\n')}\n  };`).join('\n')}\n}`;
 
 /** `src/kit/blocks.ts`, which the app imports. */
-export function kitModule(catalog = CATALOG): string {
+export function kitModule(catalog = CATALOG, ownAddresses = OWN_ADDRESSES): string {
   const live = catalog.flatMap((b) => b.operations.filter((o) => o.live).map((o) => `${b.name}.${o.name}`));
   return `// Made from the platform's catalog. Every block an app may use, with its values and answers.
-import { call${live.length ? ', follow' : ''}, type Answer } from './connections';
-export { access, notifications, web, type Allowed, type Answer, type Reminder } from './connections';
+import { call${live.length ? ', follow' : ''}${ownAddresses ? ', later' : ''}, type Answer } from './connections';
+export { access, notifications, type Allowed, type Answer, type Reminder } from './connections';
 
 ${blockTypes(catalog)}
 type Part<B extends keyof Blocks, O extends keyof Blocks[B], P extends string> = Blocks[B][O] extends Record<P, infer T> ? T : never;
@@ -64,7 +64,12 @@ ${live.length ? `  /** Only for ${live.join(', ')}. Returns a function that stop
   watch: <B extends keyof Blocks & string, O extends keyof Blocks[B] & string>(block: B, operation: O, values: Values<B, O>, onData: (data: Data<B, O>) => void, onEnd: (error: Error) => void): (() => void) =>
     follow(block, operation, values as object, onData, onEnd),
 ` : ''}};
-`;
+${ownAddresses ? `
+export const web = {
+  /** Reads JSON from below an address of app.json. What comes back is anyone's text: check every field before you use it. */
+  get: (url: string) => later<unknown>('web/get', { url }),
+};
+` : ''}`;
 }
 
 /** Every file of the kit that is text, with the one that is made here. */
@@ -100,8 +105,11 @@ export const designersBlocks = (catalog = CATALOG) => catalog.map((block) => [
 /** The agreed line for a made-up app, so that the example is written as the real line is. */
 const example = (catalog: Block[]) => usesLines({ blocks: [catalog.find((b) => b.maxDays), catalog.find((b) => b.kind === 'service')].filter((b) => !!b).map((b) => ({ name: b.name, operations: [b.operations[0]!.name] })) }, catalog)[0] ?? '';
 
+/** In a text of the template, `{{#own}}…{{/own}}` holds what is only true while an app may have an address of its own. */
+const OWN = /\{\{#own\}\}([\s\S]*?)\{\{\/own\}\}/g;
+
 /** Puts the parts that are made from the catalog into a text of the template. */
-export const filled = (text: string, catalog = CATALOG) => text.replaceAll('{{blocks}}', () => buildersBlocks(catalog)).replaceAll('{{uses}}', () => designersBlocks(catalog))
+export const filled = (text: string, catalog = CATALOG, ownAddresses = OWN_ADDRESSES) => text.replace(OWN, (_, kept: string) => (ownAddresses ? kept : '')).replaceAll('{{blocks}}', () => buildersBlocks(catalog)).replaceAll('{{uses}}', () => designersBlocks(catalog))
   .replaceAll('{{uses-example}}', () => example(catalog))
   .replaceAll('{{scheduled}}', String(OUTSIDE_LIMITS.MAX_SCHEDULED)).replaceAll('{{shown}}', String(OUTSIDE_LIMITS.MAX_SHOWN_A_DAY)).replaceAll('{{text}}', String(OUTSIDE_LIMITS.MAX_TEXT));
 

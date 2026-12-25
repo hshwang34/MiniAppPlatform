@@ -140,7 +140,7 @@ npm run app -- new-code
 
 Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
 
-The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for one app, with all its drafts, builds and later changes.
+The stand-in makes one of two prepared apps, whatever you describe: a run planner that uses the weather block if your first words speak of runs or weather (try "A run planner with the weather"), and else a shelf of books. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for one app, with all its drafts, builds and later changes.
 
 ```bash
 npm run serve:claude

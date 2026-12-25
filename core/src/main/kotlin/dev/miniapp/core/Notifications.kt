@@ -1,8 +1,11 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.Catalog
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -58,6 +61,22 @@ internal class Notifications(
     private val newId: () -> String,
     private val outside: Outside?,
 ) {
+    /**
+     * Whatever is handed to Android for an app, and the removal of an app, take turns. Otherwise an alarm that fires
+     * while its app is removed could read its row, wait, and then show a notification or set an alarm for an app
+     * that is gone, after everything of it was taken away.
+     */
+    private val posting = Mutex()
+
+    /**
+     * Hands something to Android for an app that is still there. Looked up under the lock: a removal either was
+     * done before, and then nothing is handed over, or it waits for this and takes it away again.
+     */
+    private suspend fun post(appId: String, act: suspend (Notifier) -> Unit) {
+        val notifier = outside?.notifier ?: return
+        posting.withLock { if (store.read { it.app(appId) } != null) act(notifier) }
+    }
+
     private class Due(val appName: String, val show: AppNotification?, val again: AppNotification?)
 
     suspend fun set(app: InstalledApp, live: suspend (ReadTransaction) -> Unit, params: JsonObject): JsonObject {
@@ -95,7 +114,7 @@ internal class Notifications(
             )
             tx.putNotification(notification)
         }
-        outside.notifier.schedule(notification)
+        post(app.appId) { it.schedule(notification) }
         return notification.toJson()
     }
 
@@ -137,6 +156,11 @@ internal class Notifications(
         val due = store.transaction { tx ->
             val app = tx.app(appId) ?: return@transaction null
             val notification = tx.notifications(appId).find { it.id == id } ?: return@transaction null
+            // An app that this version can't read any more can't be opened either. It says nothing, and stops trying.
+            if (!readable(app, outside.catalog)) {
+                tx.deleteNotification(appId, id)
+                return@transaction null
+            }
             val facts = tx.facts(appId)
             if (!facts.notificationsOn) return@transaction null
             val time = localTime(notification.nextAt) ?: now
@@ -157,8 +181,17 @@ internal class Notifications(
                 Due(app.name, notification, again)
             }
         } ?: return
-        due.again?.let { outside.notifier.schedule(it) }
-        due.show?.let { outside.notifier.show(due.appName, it) }
+        post(appId) { notifier ->
+            due.again?.let { notifier.schedule(it) }
+            due.show?.let { notifier.show(due.appName, it) }
+        }
+    }
+
+    private fun readable(app: InstalledApp, catalog: Catalog) = try {
+        Manifest.parse(app.manifestText, catalog)
+        true
+    } catch (_: Refusal) {
+        false
     }
 
     /** The person's switch for one app. Off takes the alarms back and keeps the rows. On sets them again. */
@@ -190,10 +223,11 @@ internal class Notifications(
                 else notification.copy(nextAt = after(time, notification.repeat, zone).toString()).also { tx.putNotification(it) }
             }
         }
-        for (notification in all) outside.notifier.schedule(notification)
+        for (notification in all) post(notification.appId) { it.schedule(notification) }
     }
 
-    suspend fun removed(appId: String) {
+    /** Called after the transaction that removed the app. Waits for whatever is being shown for it, then takes all of it away. */
+    suspend fun removed(appId: String) = posting.withLock {
         try {
             outside?.notifier?.forget(appId)
         } catch (_: Exception) {

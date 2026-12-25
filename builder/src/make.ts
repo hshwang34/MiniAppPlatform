@@ -60,7 +60,7 @@ let settings: Settings;
 if (action === 'start') {
   if (existsSync(settingsFile)) fail(`There is already an app called ${name}. Choose another name, or go on with pick, say, ready or show.`);
   const agent = values.agent ?? 'scripted';
-  if (agent !== 'scripted' && agent !== 'pi') fail('Use --agent scripted (free, always the same prepared app) or --agent pi (real AI).');
+  if (agent !== 'scripted' && agent !== 'pi') fail('Use --agent scripted (free, one of two prepared apps) or --agent pi (real AI).');
   const mostUsd = Number(values.most ?? MOST_USD);
   if (!(mostUsd > 0 && mostUsd <= 50)) fail('--most is the most this app may cost in US dollars, such as 3.');
   if (agent === 'pi' && !values.model) fail('Real AI needs a model for the build, such as: --model anthropic/claude-opus-5-6');

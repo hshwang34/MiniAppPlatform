@@ -1,5 +1,6 @@
 package dev.miniapp.platform.connections
 
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
@@ -23,6 +24,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
+/**
+ * The catalog with every block released and own addresses on. The tests use it, so that the questions and words for
+ * health and own addresses stay proven while the catalog as it ships holds them back.
+ */
+internal val everything: Catalog = Catalog.standard.withEverythingReleased()
+
 internal const val RECORDS = """{"capability":"records","reason":"Keeps your notes."}"""
 internal const val WEATHER =
     """{"capability":"block","name":"weather","operations":["forecast","past_days"],"reason":"Shows the weather."}"""
@@ -36,8 +43,8 @@ internal const val STEPS =
     """{"block":"health","operation":"steps","params":{"from":"2026-07-10","to":"2026-07-16"}}"""
 
 /** A description in format 2 that asks for [access], given as the entries of the list. */
-internal fun manifestText(vararg access: String, name: String = "Notes", id: String = "dev.miniapp.notes") = """
-{"formatVersion": 2, "id": "$id", "name": "$name", "version": "1.0", "versionCode": 1,
+internal fun manifestText(vararg access: String, name: String = "Notes", id: String = "dev.miniapp.notes", version: Int = 1) = """
+{"formatVersion": 2, "id": "$id", "name": "$name", "version": "$version.0", "versionCode": $version,
  "access": ${access.joinToString(",", "[", "]")},
  "dataTypes": [{"name": "note", "title": "Note", "schema": {
    "type": "object", "properties": {"text": {"type": "string", "maxLength": 100}},
@@ -58,11 +65,13 @@ internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Ou
     val clock = FakeClock(wall = Instant.parse("2026-07-16T12:00:00Z").toEpochMilli())
     val gateway = Gateway(
         store, FakeFiles(), { error("No tool runs here") }, clock,
-        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope),
+        outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope, everything),
     )
 
-    fun pack(vararg access: String, name: String = "Notes"): VerifiedPackage =
-        PackageReader(listOf(signer.publicKey)).read(TestPackage(manifestText(*access, name = name)).build(signer).inputStream())
+    val reader = PackageReader(listOf(signer.publicKey), everything)
+
+    fun pack(vararg access: String, name: String = "Notes", version: Int = 1, id: String = "dev.miniapp.notes"): VerifiedPackage =
+        reader.read(TestPackage(manifestText(*access, name = name, id = id, version = version)).build(signer).inputStream())
 
     suspend fun install(vararg access: String, name: String = "Notes"): InstalledApp =
         gateway.install(pack(*access, name = name), Arrival.MADE_HERE)

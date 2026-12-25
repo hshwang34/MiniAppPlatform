@@ -3,7 +3,9 @@ package dev.miniapp.platform.connections
 import dev.miniapp.catalog.Block
 import dev.miniapp.catalog.BlockKind
 import dev.miniapp.catalog.Catalog
+import dev.miniapp.core.AccessRequest
 import dev.miniapp.core.Grant
+import dev.miniapp.core.GrantState
 import dev.miniapp.core.LoggedRequest
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.Outcome
@@ -40,19 +42,121 @@ private fun Manifest.reads(block: Block): String {
 }
 
 /**
+ * An app's reason as it is shown: one short run of words. It is the only sentence here that an app wrote, so it gets
+ * no way to look like more than that. Every run of spaces of any kind is one plain space, because a row of wide or
+ * unbreakable spaces could push the rest of it onto a line of its own, where it would read like the platform's. And
+ * it is cut, so that it stays a few lines under the platform's words and never pushes them out of sight.
+ */
+internal fun reason(text: String): String {
+    val one = visibleText(text).replace(SPACES, " ").trim()
+    if (one.codePointCount(0, one.length) <= MAX_REASON) return one
+    var cut = one.substring(0, one.offsetByCodePoints(0, MAX_REASON))
+    // Not through a code such as ⟦U+200B⟧, which would leave signs that mean nothing.
+    val code = cut.lastIndexOf('⟦')
+    if (code >= 0 && cut.indexOf('⟧', code) < 0) cut = cut.substring(0, code)
+    return cut.trimEnd() + "…"
+}
+
+/** Every space separator of Unicode, such as U+00A0, U+2003 and U+3000. A tab or a line break is shown as a code. */
+private val SPACES = Regex("\\p{Zs}+")
+
+/** In characters. About four lines on a phone. */
+internal const val MAX_REASON = 160
+
+/**
+ * What stands for an app that is updated: the description that the person's answers were given for, and the answers
+ * that the update keeps.
+ *
+ * @property before null when the old description can't be read any more. Then everything is asked again.
+ * @property grants what is left after the update's own rules, and still counts for this catalog.
+ */
+data class Kept(val before: Manifest?, val grants: List<Grant>) {
+    fun grant(block: String): Grant? = grants.find { it.block == block }
+
+    internal companion object {
+        /** @param grants as they are saved. One that was given for less than the catalog asks now counts as not asked. */
+        fun of(before: Manifest?, grants: List<Grant>, catalog: Catalog) = Kept(
+            before,
+            grants.filter { grant ->
+                val needed = if (grant.block == Grant.WEB) Grant.WEB_CONSENT else catalog.block(grant.block)?.consent
+                needed != null && grant.consent >= needed
+            },
+        )
+    }
+}
+
+/** Where the person's answer about an app's own addresses stands. */
+internal enum class AddressAnswer { ALLOWED, OFF, NOT_ASKED }
+
+internal fun addressAnswer(kept: Kept?): AddressAnswer = when (kept?.grant(Grant.WEB)?.state) {
+    GrantState.ALLOWED -> AddressAnswer.ALLOWED
+    GrantState.OFF -> AddressAnswer.OFF
+    null -> AddressAnswer.NOT_ASKED
+}
+
+/**
  * One line for each thing the app asks to use, for the install question and the access screen. The reason is the
  * developer's, and it is the only part an app chose.
+ *
+ * @param kept for an update. Then each line says what is true for it: allowed before, turned off, still to be asked,
+ * or new in this update. Null for an app that is not on the phone, where nothing was answered yet.
  */
-internal fun usesLines(manifest: Manifest, catalog: Catalog): List<String> = manifest.access.mapNotNull { request ->
-    val says = " The developer says: ${visibleText(request.reason)}"
-    when (request.capability) {
-        Manifest.RECORDS -> "Its own saved data.$says"
-        Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { block ->
-            if (block.kind == BlockKind.SERVICE) "${block.named()}.$says"
-            else manifest.reads(block).replaceFirstChar { it.uppercase() } + ", if you allow it.$says"
+internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null): List<String> =
+    manifest.access.mapNotNull { request ->
+        val says = " The developer says: ${reason(request.reason)}"
+        when (request.capability) {
+            Manifest.RECORDS -> "Its own saved data.$says"
+            Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { block ->
+                val what = if (block.kind == BlockKind.SERVICE) block.named()
+                else manifest.reads(block).replaceFirstChar { it.uppercase() }
+                what + blockStands(block, request, kept) + says
+            }
+            // Nothing is said about what this version holds back.
+            Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(manifest, kept) + says
+            else -> null
         }
-        Manifest.WEB -> listed(request.addresses.map(::visibleText)) + ", if you allow it.$says"
-        else -> null
+    }
+
+private const val ASKS = ", if you allow it."
+private const val ALLOWED = ", which you allowed."
+private const val TURNED_OFF = ", which you turned off."
+
+/** How the sentence about a block ends: with what the person answered, or with what this update adds. */
+private fun blockStands(block: Block, asked: AccessRequest, kept: Kept?): String {
+    // A listed service is asked about at its first use too, but its line has always been its name alone.
+    val notAsked = if (block.kind == BlockKind.SERVICE) "." else ASKS
+    val before = kept?.before ?: return notAsked
+    val was = before.block(block.name) ?: return ". New in this update, so it asks you first."
+    if (block.maxDays != null && (asked.days ?: block.maxDays!!) > (was.days ?: block.maxDays!!)) {
+        return ". New in this update: a longer period, so it asks you again."
+    }
+    val grant = kept.grant(block.name) ?: return notAsked
+    if (grant.state == GrantState.OFF) return TURNED_OFF
+    val titles = { names: Collection<String> -> listed(block.operations.filter { it.name in names }.map { small(it.title) }) }
+    val added = asked.operations.filter { it !in grant.asked }
+    val allowed = asked.operations.filter { it in grant.operations }
+    return when {
+        added.isNotEmpty() -> (if (allowed.isEmpty()) "" else ". You allowed ${titles(allowed)}") +
+            ". New in this update: ${titles(added)}, so it asks you first."
+        allowed.isEmpty() -> TURNED_OFF
+        allowed.size < asked.operations.size -> ". You allowed only ${titles(allowed)}."
+        else -> ALLOWED
+    }
+}
+
+private fun addressStands(manifest: Manifest, kept: Kept?): String {
+    val before = kept?.before ?: return ASKS
+    val addresses = manifest.webAddresses
+    return when {
+        before.webAddresses.isEmpty() -> ". New in this update, so it asks you first."
+        before.webAddresses.toSet() != addresses.toSet() ->
+            if (addresses.size == 1) ". New in this update: the address changed, so it asks you again."
+            else ". New in this update: the addresses changed, so it asks you again."
+        else -> when (addressAnswer(kept)) {
+            AddressAnswer.ALLOWED -> ALLOWED
+            AddressAnswer.OFF -> TURNED_OFF
+            AddressAnswer.NOT_ASKED -> ASKS
+        }
     }
 }
 
@@ -60,22 +164,29 @@ internal fun usesLines(manifest: Manifest, catalog: Catalog): List<String> = man
  * The sentence about the internet, which has to be true for this app. An app without a service or an address can't
  * use the internet at all. For any other, it names everything the app can reach, and an own address in full.
  *
- * @param addressApproved whether the person said yes to the app's own addresses. Always false before an install.
+ * @param address what the person answered about the app's own addresses. Nothing, before an install.
  */
-internal fun reachLines(manifest: Manifest, catalog: Catalog, addressApproved: Boolean): List<String> {
+internal fun reachLines(manifest: Manifest, catalog: Catalog, address: AddressAnswer): List<String> {
     val services = manifest.services(catalog).map { it.named() }
-    val addresses = manifest.webAddresses.map(::visibleText)
+    val addresses = if (catalog.ownAddresses) manifest.webAddresses.map(::visibleText) else emptyList()
     if (services.isEmpty() && addresses.isEmpty()) return listOf("It can't use the internet, your files or other mini-apps.")
     val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
     val own = listed(addresses)
+    val onlyServices = "It can reach only ${listed(services)}. $nothingElse"
     return when {
-        addresses.isEmpty() -> listOf("It can reach only ${listed(services)}. $nothingElse")
-        services.isEmpty() && addressApproved -> listOf("It can reach only $own, which you approved. $nothingElse")
-        services.isEmpty() -> listOf("It asks to reach $own, and can't until you allow it. $nothingElse")
-        addressApproved -> listOf("It can reach only ${listed(services)}. $nothingElse", "It can also reach $own, which you approved.")
+        addresses.isEmpty() -> listOf(onlyServices)
+        services.isEmpty() -> when (address) {
+            AddressAnswer.ALLOWED -> listOf("It can reach only $own, which you approved. $nothingElse")
+            AddressAnswer.OFF -> listOf("It asks to reach $own, and can't, because you turned that off. $nothingElse")
+            AddressAnswer.NOT_ASKED -> listOf("It asks to reach $own, and can't until you allow it. $nothingElse")
+        }
         else -> listOf(
-            "It can reach only ${listed(services)}. $nothingElse",
-            "It also asks to reach $own, and can't until you allow it.",
+            onlyServices,
+            when (address) {
+                AddressAnswer.ALLOWED -> "It can also reach $own, which you approved."
+                AddressAnswer.OFF -> "It also asks to reach $own, and can't, because you turned that off."
+                AddressAnswer.NOT_ASKED -> "It also asks to reach $own, and can't until you allow it."
+            },
         )
     }
 }
@@ -140,21 +251,6 @@ internal fun Block.says(names: List<String>): List<String> {
     return if (kind == BlockKind.SERVICE) says + "${service ?: title} also sees your internet address." else says
 }
 
-/**
- * Where the credit of a service leads, such as `https://open-meteo.com/`. The catalog holds the credit as words. A
- * link is made only from a site that those words name and that the service's own hosts belong to, so the words can
- * never send anyone elsewhere. Null when they name no such site.
- */
-internal fun Block.creditLink(): String? {
-    val words = credit ?: return null
-    val site = SITE.findAll(words).map { it.value.lowercase() }.firstOrNull { named ->
-        hosts.any { it == named || it.endsWith(".$named") }
-    }
-    return site?.let { "https://$it/" }
-}
-
-private val SITE = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+")
-
 private fun phone(app: String, question: Question.UseBlock): QuestionWords {
     val block = question.block
     val health = block.name == HEALTH
@@ -164,17 +260,19 @@ private fun phone(app: String, question: Question.UseBlock): QuestionWords {
         else -> "It gets ${days(question.days!!)}, and new days when you open the app."
     }
     val goes = when {
+        // Whatever else the app has: what it reads can leave through a service that it uses, so this is always said.
+        question.alsoUses.isNotEmpty() ->
+            "This app also uses ${listed(question.alsoUses.map { it.named() })}. What it reads can be sent there."
         // Then the question about sending follows on its own, and says more than a line here could.
         question.hasOwnAddress -> null
-        question.alsoUses.isEmpty() -> "This app has no way to send it anywhere."
-        else -> "This app also uses ${listed(question.alsoUses.map { it.named() })}. What it reads can be sent there."
+        else -> "This app has no way to send it anywhere."
     }
     val several = question.operations.size > 1
     return QuestionWords(
         title = if (health) "Let $app read your health data?" else "Let $app use your ${small(block.title)}?",
         ticks = if (several) question.operations.map { Tick(it.name, it.title) } else emptyList(),
         lines = listOfNotNull(question.operations.singleOrNull()?.says, period, goes),
-        reason = visibleText(question.reason),
+        reason = reason(question.reason),
         yes = "Allow",
         no = "Not now",
     )

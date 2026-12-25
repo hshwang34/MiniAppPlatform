@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.platform.playground.ReadyApps
 import android.app.Application
 import android.app.KeyguardManager
@@ -86,7 +87,7 @@ object PlatformModule {
     @Singleton
     fun gateway(
         @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
-        asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope,
+        asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope, catalog: Catalog,
     ): Gateway {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
         // The only way out of this app, which has no internet: the companion, asked for one listed service or one
@@ -98,6 +99,7 @@ object PlatformModule {
             notifier = notifier,
             asker = asker,
             scope = scope,
+            catalog = catalog,
         )
         return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked }, outside = outside)
     }
@@ -140,7 +142,8 @@ object PlatformModule {
     fun readyApps(@ApplicationContext context: Context, reader: PackageReader) = ReadyApps(reader, ReadyApps.Assets(context))
 
     @Provides
-    fun packageReader(): PackageReader = PackageReader(
+    fun packageReader(catalog: Catalog): PackageReader = PackageReader(
         BuildConfig.TRUSTED_KEYS.split(',').filter { it.isNotEmpty() }.map { Base64.decode(it, Base64.DEFAULT) },
+        catalog,
     )
 }

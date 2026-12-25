@@ -18,12 +18,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
 import dev.miniapp.core.AccessState
 import dev.miniapp.core.AppNotification
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.Grant
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Repeat
@@ -32,9 +35,15 @@ import dev.miniapp.platform.connections.TouchGuard
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.notify.AppNotifier
+import dev.miniapp.platform.ui.AppViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import androidx.compose.ui.test.ComposeTimeoutException
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,8 +82,8 @@ class ConnectionsScreenTest {
         fixtures.close()
     }
 
-    private suspend fun install(name: String, vararg access: String): InstalledApp =
-        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, into = gateway)
+    private suspend fun install(name: String, vararg access: String, arrival: Arrival = Arrival.MADE_HERE): InstalledApp =
+        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, arrival, into = gateway)
 
     /** As Android's settings open it for one app's notifications. It leads to that app's access screen. */
     private fun openAccess(of: InstalledApp) {
@@ -96,6 +105,18 @@ class ConnectionsScreenTest {
         compose.onNode(switch).performScrollTo().performClick()
     }
 
+    /** Waits for the platform's question, lets it stand still by the phone's own clock, and taps one of its buttons. */
+    private fun answer(question: String, button: String) {
+        waitFor(question)
+        val wanted = hasText(button) and isEnabled()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
+        // A real tap. One from the test's own clock looks to the question like a touch from before it was shown.
+        val at = compose.onNode(wanted).fetchSemanticsNode().boundsInWindow.center
+        tapInFront(at.x, at.y)
+        compose.waitUntil(TIMEOUT) { count(question) == 0 }
+    }
+
     private suspend fun state(of: InstalledApp, block: String) = gateway.appAccess(of.appId).blocks.single { it.name == block }.state
 
     private suspend fun until(condition: suspend () -> Boolean) = withTimeout(TIMEOUT) { while (!condition()) delay(50) }
@@ -104,7 +125,7 @@ class ConnectionsScreenTest {
 
     @Test
     fun theAccessScreenNamesWhatAnAppCanReachAndNeverSaysItHasNoInternet() = runBlocking<Unit> {
-        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB)
+        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB, arrival = Arrival.FILE)
         openAccess(planner)
         val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
         waitFor("It can reach only Weather (Open-Meteo). $nothingElse")
@@ -116,9 +137,19 @@ class ConnectionsScreenTest {
         waitFor("Open open-meteo.com")
         waitFor("Nothing yet.")
 
-        // Nobody was asked yet, so everything is off. The address goes on, and the sentence follows.
+        // Nobody was asked yet, so everything is off. The switch shows the question that the app would bring up,
+        // with what it says about an address that someone else chose. "Not now" there changes nothing.
         assertEquals(AccessState.NOT_ASKED, state(planner, Grant.WEB))
         toggle("Its own address")
+        waitFor("Let Run planner connect to this address?")
+        waitFor("Anything you save in this app can be sent there. We don't know who runs it or what they do with it.")
+        waitFor("Someone else chose this address.")
+        answer("Let Run planner connect to this address?", "Not now")
+        delay(300)
+        assertEquals(AccessState.NOT_ASKED, state(planner, Grant.WEB))
+        // With a yes the address goes on, and the sentence follows.
+        toggle("Its own address")
+        answer("Let Run planner connect to this address?", "Connect")
         until { state(planner, Grant.WEB) == AccessState.ALLOWED }
         waitFor("It can also reach ${BlocksTest.ADDRESS}, which you approved.")
         assertEquals(0, count("can't use the internet", substring = true))
@@ -137,7 +168,7 @@ class ConnectionsScreenTest {
         val pkg = fixtures.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB))
         val plain = fixtures.read(BlocksTest.manifest("Notes", BlocksTest.RECORDS))
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Run planner?")
             waitFor("Weather (Open-Meteo). The developer says: Shows the weather.")
             waitFor("${BlocksTest.ADDRESS}, if you allow it. The developer says: Loads the fixtures.")
@@ -146,7 +177,7 @@ class ConnectionsScreenTest {
             assertEquals(0, count("can't use the internet", substring = true))
         }
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Notes?")
             waitFor("It can't use the internet, your files or other mini-apps.")
         }
@@ -159,9 +190,13 @@ class ConnectionsScreenTest {
         val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER)
         openAccess(planner)
         toggle("Weather (Open-Meteo)")
+        waitFor("Open-Meteo also sees your internet address.")
+        answer("Let Run planner use Weather?", "Allow")
         until { state(planner, "weather") == AccessState.ALLOWED }
+        // Off needs no question.
         toggle("Weather (Open-Meteo)")
         until { state(planner, "weather") == AccessState.OFF }
+        assertTrue(app.asker().open.value == null)
         assertTrue(gateway.appAccess(planner.appId).facts.notificationsOn)
         toggle("Can notify you")
         until { !gateway.appAccess(planner.appId).facts.notificationsOn }
@@ -173,16 +208,13 @@ class ConnectionsScreenTest {
         val runs = install("Club runs", BlocksTest.RECORDS, health, BlocksTest.WEB)
         openAccess(runs)
         toggle("Its own address")
+        answer("Let Club runs connect to this address?", "Connect")
         until { state(runs, Grant.WEB) == AccessState.ALLOWED }
-        // Each type has its own switch.
+        // Each type has its own switch, and its question says how far back it reads.
         toggle("Steps")
-        waitFor("Let Club runs send your health data to this address?")
-        val keep = hasText("Keep them apart") and isEnabled()
-        compose.waitUntil(TIMEOUT) { compose.onAllNodes(keep).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
-        // A touch counts only once the question has stood still, by the phone's own clock.
-        Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
-        compose.onNode(keep).performClick()
-        compose.waitUntil(TIMEOUT) { count("Let Club runs send your health data to this address?") == 0 }
+        waitFor("It gets a summary for each day: the last 30 days, and new days when you open the app.")
+        answer("Let Club runs read your health data?", "Allow")
+        answer("Let Club runs send your health data to this address?", "Keep them apart")
         delay(300)
         assertTrue(state(runs, "health") != AccessState.ALLOWED)
         assertEquals(AccessState.ALLOWED, state(runs, Grant.WEB))
@@ -205,13 +237,96 @@ class ConnectionsScreenTest {
             }
             found
         }
+        // The screen has drawn whatever it was going to draw.
+        compose.waitForIdle()
         assertFalse("no code of the app ran yet", pageOpen())
         val options = ActivityOptions.makeBasic()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
         }
         notice.notification.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
-        withTimeout(TIMEOUT) { while (!pageOpen()) delay(100) }
+        page()
+    }
+
+    // A screen that the person can't see
+
+    /**
+     * The page of the app that is open. Waits through the test's own clock for the screen: the screen draws and
+     * starts its work only while the test asks it to, so waiting beside it would wait for nothing.
+     */
+    private fun page(): WebView {
+        var page: WebView? = null
+        try {
+            compose.waitUntil(TIMEOUT) {
+                scenario!!.onActivity { page = it.window.decorView.findWebView() }
+                page != null
+            }
+        } catch (_: ComposeTimeoutException) {
+            throw AssertionError("No page was opened. The screen shows: ${onScreen()}")
+        }
+        return page!!
+    }
+
+    /** Every text on the screen, for a failure that has to say what was there instead. */
+    private fun onScreen(): List<String> = compose.onAllNodes(hasText("", substring = true))
+        .fetchSemanticsNodes(atLeastOneRootRequired = false)
+        .flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { text -> text.text } }
+
+    private suspend fun WebView.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
+
+    /** Asks for something that only a screen the person can see gets, and returns the answer as the page got it. */
+    private suspend fun WebView.asks(): String = withTimeout(TIMEOUT) {
+        val before = run("window.got.length").toInt()
+        run("send('notifications/list', {})")
+        while (run("window.got.length").toInt() == before) delay(20)
+        run("JSON.stringify(window.got[window.got.length - 1])")
+    }
+
+    @Test
+    fun aPageOfAScreenThatIsCoveredIsRefusedUntilThePersonIsBack() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS)
+        scenario = ActivityScenario.launch(Shortcuts.intent(context, planner.appId))
+        val page = page().also { it.ready() }
+        assertTrue(page.asks(), "result" in page.asks())
+        // Stopped: another activity lies over it, or the person went to the home screen.
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        val hidden = page.asks()
+        assertTrue(hidden, "NEEDS_SCREEN" in hidden)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        val back = page.asks()
+        assertTrue(back, "result" in back && "NEEDS_SCREEN" !in back)
+    }
+
+    @Test
+    fun aPageThatFinishesOpeningAfterItsScreenWasCoveredStartsHidden() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        lateinit var model: AppViewModel
+        // The screen is covered first, and only then the page finishes opening. No event comes after that.
+        scenario!!.onActivity {
+            model = ViewModelProvider(it)[AppViewModel::class.java]
+            model.shown(false)
+            model.open(planner.appId, it)
+        }
+        try {
+            val open = withTimeout(TIMEOUT) { model.open.filterNotNull().first() }
+            val page = open.page.view.also { it.ready() }
+            val hidden = page.asks()
+            assertTrue(hidden, "NEEDS_SCREEN" in hidden)
+            scenario!!.onActivity { model.shown(true) }
+            val back = page.asks()
+            assertTrue(back, "result" in back && "NEEDS_SCREEN" !in back)
+            // And a page that is opened again while hidden is hidden again.
+            scenario!!.onActivity {
+                model.shown(false)
+                model.open(planner.appId, it)
+            }
+            val again = withTimeout(TIMEOUT) { model.open.filterNotNull().first { it !== open } }
+            val second = again.page.view.also { it.ready() }.asks()
+            assertTrue(second, "NEEDS_SCREEN" in second)
+        } finally {
+            scenario!!.onActivity { model.close() }
+        }
     }
 
     private fun pageOpen(): Boolean {

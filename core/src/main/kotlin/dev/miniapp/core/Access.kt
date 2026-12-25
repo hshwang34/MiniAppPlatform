@@ -57,6 +57,12 @@ enum class Arrival {
     MADE_HERE,
     PLAYGROUND,
     FILE,
+
+    /**
+     * Made in Studio on this phone from someone else's app. Its addresses may still be the ones the other person
+     * chose, and nothing says whether the person looked at them, so it counts as someone else's.
+     */
+    REMIX,
 }
 
 /** The answer to the question about private data and an own address. */
@@ -74,6 +80,8 @@ enum class Sending { APART, BOTH }
  * it was never asked about, whatever [sending] says.
  * @property sendingAddresses the addresses a yes named.
  * @property shownDay the day [shownCount] counts notifications for, by the phone's own calendar.
+ * @property heldOutsideText the mark "holds text from outside": a version of the app could get text that someone
+ * outside wrote, and may have saved it. Like [privateKinds] it goes only when the app is removed.
  */
 data class AppFacts(
     val arrival: Arrival = Arrival.FILE,
@@ -85,6 +93,7 @@ data class AppFacts(
     val notificationsOn: Boolean = true,
     val shownDay: String? = null,
     val shownCount: Int = 0,
+    val heldOutsideText: Boolean = false,
 )
 
 /** One question of the platform. The words are the platform's. Only [app]'s name and a reason come from the app. */
@@ -97,7 +106,7 @@ sealed interface Question {
      * @property operations what is asked about now, in the catalog's order. For health, the types to tick.
      * @property days for a block that reads days back: how many days before the person's yes.
      * @property alsoUses the listed services the app uses, for the line that says where the data can go.
-     * @property hasOwnAddress then that line stays out, and [SendPrivate] follows on its own.
+     * @property hasOwnAddress then [SendPrivate] follows on its own. The line about [alsoUses] is shown all the same.
      */
     data class UseBlock(
         override val app: InstalledApp,
@@ -176,7 +185,7 @@ data class AppAccess(val blocks: List<BlockAccess>, val facts: AppFacts, val log
 
 internal enum class Use { ALLOWED, OFF, ASK }
 
-/** Ends a call that waits for a question when its screen is hidden. Nobody answered, so nothing is saved. */
+/** Ends a call that waits for a question when its screen is hidden or left. Nobody answered, so nothing is saved. */
 internal class ScreenHidden : CancellationException("The screen is not shown any more")
 
 /** The rules for grants, the questions, the mark for private data and what an update keeps. */
@@ -305,15 +314,7 @@ internal class Rights(
                         val before = grant(tx, app.appId, block)?.asked.orEmpty()
                         // The operation was asked about, so only its sending is open.
                         if (operation in before) Ask(null) else Ask(
-                            Question.UseBlock(
-                                app, block,
-                                operations = block.operations.filter { it.name in asked.operations && it.name !in before },
-                                reason = asked.reason,
-                                days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
-                                alsoUses = scope.manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }
-                                    .filter { it.kind == BlockKind.SERVICE },
-                                hasOwnAddress = addresses.isNotEmpty(),
-                            ),
+                            useBlock(app, scope.manifest, block, asked) { it !in before },
                         )
                     }
                 }
@@ -348,13 +349,7 @@ internal class Rights(
             when (useOfWeb(tx, app.appId, addresses)) {
                 Use.ALLOWED -> null
                 Use.OFF -> throw accessOff(app.name, OWN_ADDRESS)
-                Use.ASK -> if (webGrant(tx, app.appId) != null) Ask(null) else Ask(
-                    Question.UseAddress(
-                        app, addresses,
-                        reason = scope.manifest.access.find { it.capability == Manifest.WEB }?.reason.orEmpty(),
-                        chosenBySomeoneElse = tx.facts(app.appId).arrival != Arrival.MADE_HERE,
-                    ),
-                )
+                Use.ASK -> if (webGrant(tx, app.appId) != null) Ask(null) else Ask(useAddress(tx, app, scope.manifest))
             }
         } ?: return@oneAtATime
         settle(
@@ -372,13 +367,57 @@ internal class Rights(
         store.read { tx -> if (useOfWeb(tx, app.appId, addresses) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS) }
     }
 
+    /**
+     * The question about a block, for a page's first call and for the person's switch alike. One place writes it, so
+     * that a yes on the access screen is a yes to the same words.
+     *
+     * @param open which of the operations the app asks for are asked about now.
+     */
+    private fun useBlock(app: InstalledApp, manifest: Manifest, block: Block, asked: AccessRequest, open: (String) -> Boolean) =
+        Question.UseBlock(
+            app, block,
+            operations = block.operations.filter { it.name in asked.operations && open(it.name) },
+            reason = asked.reason,
+            days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
+            alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }.filter { it.kind == BlockKind.SERVICE },
+            hasOwnAddress = manifest.webAddresses.isNotEmpty(),
+        )
+
+    private suspend fun useAddress(tx: ReadTransaction, app: InstalledApp, manifest: Manifest) = Question.UseAddress(
+        app, manifest.webAddresses,
+        reason = manifest.access.find { it.capability == Manifest.WEB }?.reason.orEmpty(),
+        chosenBySomeoneElse = tx.facts(app.appId).arrival != Arrival.MADE_HERE,
+    )
+
+    /**
+     * The question that the person must say yes to before this switch goes on: the one the app's page would get,
+     * for what the switch would add. Null when it adds nothing to what is allowed.
+     *
+     * @param operations those that are on afterwards. Null means all the app asks for.
+     */
+    suspend fun switchQuestion(
+        tx: ReadTransaction, app: InstalledApp, manifest: Manifest, name: String, operations: Set<String>?,
+    ): Question? {
+        if (name == Grant.WEB) {
+            if (manifest.webAddresses.isEmpty()) throw notDeclared(app.name, name)
+            return if (webGrant(tx, app.appId)?.state == GrantState.ALLOWED) null else useAddress(tx, app, manifest)
+        }
+        val asked = manifest.block(name)
+        val block = catalog.block(name)
+        if (asked == null || block == null) throw notDeclared(app.name, name)
+        val on = grant(tx, app.appId, block)?.takeIf { it.state == GrantState.ALLOWED }?.operations.orEmpty()
+        val wanted = operations ?: asked.operations.toSet()
+        return useBlock(app, manifest, block, asked) { it in wanted && it !in on }.takeIf { it.operations.isNotEmpty() }
+    }
+
     private suspend fun oneAtATime(appId: String, ask: suspend () -> Unit) =
         asking.getOrPut(appId) { Mutex() }.withLock { ask() }
 
     /**
      * Asks [first] and, when that was allowed and brings private data and an own address together, the question about
-     * sending. A question that was closed is saved as its "no", so that an app can't bring it back by loading its
-     * page again. A question that went away because the screen was hidden was not answered, and nothing is saved.
+     * sending. A question that the person closed, or that ended because the page was loaded again, is saved as its
+     * "no", so that an app can't bring it back by loading its page again. A question that went away because the
+     * screen was hidden or left was not answered, and nothing is saved.
      */
     private suspend fun settle(
         first: Question?,
@@ -573,12 +612,15 @@ internal class Rights(
      * @param sendPrivate the question from [sendingQuestion] that the person said yes to. The yes is saved for what
      * that question named. If the app was updated or holds more since it was shown, the switch is refused whole, so
      * that the question is asked again.
+     * @param shown the question from [switchQuestion] that the person said yes to. It was written for one version of
+     * the app. After an update it is not what stands now, and the switch is refused whole.
      * @return the grant as it was before.
      */
     suspend fun switch(
         tx: Transaction, app: InstalledApp, manifest: Manifest, name: String, on: Boolean,
-        operations: Set<String>?, choice: String?, sendPrivate: Question.SendPrivate?,
+        operations: Set<String>?, choice: String?, sendPrivate: Question.SendPrivate?, shown: Question? = null,
     ): Grant? {
+        if (shown != null && (shown.app.appId != app.appId || shown.app.revision != app.revision)) throw askAgain(app.name)
         val before = tx.facts(app.appId)
         // Also when the switch would need no yes any more: the person answered about another state of the app.
         if (sendPrivate != null && !answers(sendPrivate, app, before.privateKinds, manifest.webAddresses)) {
@@ -660,9 +702,11 @@ internal class Rights(
      * Marks an app as one that has held private data. For what an assistant copied into it. No yes to sending named
      * these kinds, so an address of the app is asked about again before it is read.
      */
-    suspend fun mark(tx: Transaction, appId: String, kinds: Set<String>) {
+    suspend fun mark(tx: Transaction, appId: String, kinds: Set<String>, outsideText: Boolean = false) {
         val facts = tx.facts(appId)
-        if (!facts.privateKinds.containsAll(kinds)) tx.putFacts(appId, facts.copy(privateKinds = facts.privateKinds + kinds))
+        // Text from outside is its own mark: it changes how an assistant is told, not what the app may send.
+        val next = facts.copy(privateKinds = facts.privateKinds + kinds, heldOutsideText = facts.heldOutsideText || outsideText)
+        if (next != facts) tx.putFacts(appId, next)
     }
 
     private fun kinds(block: Block, operations: Set<String>) = operations.map { kind(block, it) }.toSet()
@@ -718,6 +762,9 @@ internal class Rights(
             // The answer about sending named the addresses.
             if (!sameAddresses) next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
         }
+        // A saved copy can't be told from the rest, so the mark stays when an update drops what brought the text. An
+        // old description that can't be read any more may have asked for anything.
+        if (now.holdsOutsideText(catalog) || update && before?.holdsOutsideText(catalog) != false) next = next.copy(heldOutsideText = true)
         if (next != facts) tx.putFacts(app.appId, next)
     }
 

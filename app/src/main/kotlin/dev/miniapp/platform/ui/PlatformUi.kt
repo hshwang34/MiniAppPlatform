@@ -1,6 +1,5 @@
 package dev.miniapp.platform.ui
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -17,7 +16,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -227,13 +225,9 @@ private fun Question(add: AddViewModel) {
     val asked by add.asked.collectAsStateWithLifecycle()
     val now = asked ?: return
     val plan by now.question.plan.collectAsStateWithLifecycle()
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
-    plan?.let { InstallSheet(it, now.from, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
+    // Nothing may be drawn over the question or its buttons by another app.
+    GuardedFromOverlays()
+    plan?.let { InstallSheet(it, now.from, add.catalog, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
 }
 
 private fun NavController.isInFirstLaunch() = try {

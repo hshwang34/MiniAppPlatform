@@ -1,5 +1,6 @@
 // What an app may use is read from the catalog everywhere: in the manifest, the kit, the instructions, the agreed list, the
 // platform's question and the listing. A new entry in the catalog must need no change here.
+import './everything.ts';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';

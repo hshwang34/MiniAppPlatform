@@ -51,9 +51,8 @@ class InstallActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Nothing may be drawn over the question or its buttons by another app.
         window.setHideOverlayWindows(true)
-        // Studio builds what the person described on this phone. It has no way yet to say that an app is a remix of
-        // someone else's, so every app from it counts as made here.
-        val question = InstallQuestion(installer, scope, Arrival.MADE_HERE).also { question = it }
+        val arrival = arrivalFromStudio(remix = intent.getBooleanExtra(StudioDoor.EXTRA_REMIX, false))
+        val question = InstallQuestion(installer, scope, arrival).also { question = it }
         question.read(packageId, intent.getIntExtra(StudioDoor.EXTRA_VERSION, 0)) {
             contentResolver.openInputStream(link) ?: throw IOException("No file")
         }
@@ -61,7 +60,7 @@ class InstallActivity : ComponentActivity() {
         setContent {
             PlatformTheme { MainLook {
                 val plan by question.plan.collectAsStateWithLifecycle()
-                plan?.let { InstallSheet(it, "Studio", onInstall = { question.install(it) }, onClose = { question.leave() }) }
+                plan?.let { InstallSheet(it, "Studio", installer.catalog, onInstall = { question.install(it) }, onClose = { question.leave() }) }
             } }
         }
     }
@@ -77,6 +76,13 @@ class InstallActivity : ComponentActivity() {
         if (!isFinishing && !isChangingConfigurations) question?.leave()
     }
 }
+
+/**
+ * Studio builds what the person described on this phone, so its apps count as made here. A remix started from
+ * someone else's app and may still have that person's addresses, so it is asked about like an app from outside.
+ * The gateway keeps that mark through later versions that come without it.
+ */
+internal fun arrivalFromStudio(remix: Boolean): Arrival = if (remix) Arrival.REMIX else Arrival.MADE_HERE
 
 /**
  * True only for a link into the companion's own folder of packages. The platform reads a link with its own
