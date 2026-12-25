@@ -39,6 +39,7 @@ import dev.miniapp.platform.ui.Asking
 import dev.miniapp.platform.ui.AskingViewModel
 import dev.miniapp.platform.ui.QuestionSheet
 import android.os.CancellationSignal
+import android.view.accessibility.AccessibilityNodeInfo
 import kotlinx.coroutines.CompletableDeferred
 import java.time.Instant
 import java.time.ZoneId
@@ -278,6 +279,84 @@ class LocationTest {
         page.close()
     }
 
+    // Android's real question, on the app's real screen for questions
+
+    /** What was in front when Android's question was looked for, for the message of a test that didn't find it. */
+    @Volatile private var inFront = "nothing"
+
+    private fun buttons(node: AccessibilityNodeInfo): List<String> =
+        (if (node.isClickable) listOf("${node.viewIdResourceName} \"${node.text}\"") else emptyList()) +
+            (0 until node.childCount).flatMap { index -> node.getChild(index)?.let(::buttons).orEmpty() }
+
+    /** Taps a button of Android's own permission question, if it is in front. */
+    private fun tapAndroids(id: String, vararg words: String): Boolean {
+        val root = instrumentation.uiAutomation.rootInActiveWindow ?: return false
+        inFront = "${root.packageName}: " + buttons(root).joinToString()
+        val button = root.findAccessibilityNodeInfosByViewId("com.android.permissioncontroller:id/$id").firstOrNull()
+            ?: words.firstNotNullOfOrNull { root.findAccessibilityNodeInfosByText(it).firstOrNull() }
+            ?: return false
+        return button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    /**
+     * A call for the position from a page, with the screen that the app itself shows questions on: the platform's
+     * sheet, then Android's question through the real launcher. Returns what the page was sent.
+     *
+     * @param androids taps the answer on Android's question, and says whether it found it.
+     */
+    private fun askedOnTheRealScreen(androids: () -> Boolean): JsonObject {
+        assertFalse(MISSING, granted())
+        val app = runBlocking { install(WHERE) }
+        val page = runBlocking { platform.open(app).also { it.ready() } }
+        return ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity {
+                it.setContent { PlatformTheme { Asking(AskingViewModel(asker, NotificationPermission(context), permission)) } }
+            }
+            runBlocking { page.run("send('blocks/call', $CURRENT)") }
+            // The platform's own question first.
+            compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText("Allow") and isEnabled()).fetchSemanticsNodes().size == 1 }
+            compose.onNodeWithText("Let Run planner use your location?").assertIsDisplayed()
+            assertNull("Android was asked before the platform's yes", permission.asking.value)
+            Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
+            val at = compose.onNodeWithText("Allow").fetchSemanticsNode().boundsInWindow.center
+            tapInFront(at.x, at.y)
+            // Then Android's, which the screen puts up by itself.
+            try {
+                compose.waitUntil(TIMEOUT) { androids() }
+            } catch (e: Throwable) {
+                throw AssertionError("Android's question was not found. In front: $inFront", e)
+            }
+            compose.waitUntil(TIMEOUT) { runBlocking { page.run("window.late.length") } != "0" }
+            runBlocking { page.late().single().also { page.close() } }
+        }
+    }
+
+    @Test
+    fun a4_dontAllowOnAndroidsQuestionIsThePhonesSetting() {
+        val late = askedOnTheRealScreen { tapAndroids("permission_deny_button", "Don’t allow", "Don't allow") }
+        assertEquals("PHONE_SETTING_OFF", late.reason())
+        assertFalse(granted())
+        assertNull(permission.asking.value)
+    }
+
+    @Test
+    fun a5_allowOnAndroidsQuestionGivesThePositionToTheCallThatWaited() {
+        // After the no of the test before, Android still shows its question: one no ends nothing.
+        val late = askedOnTheRealScreen {
+            // The position is given to Android only once its question was answered. A test that may give positions
+            // is granted the permission by Android without any question.
+            tapAndroids("permission_allow_foreground_only_button", "While using the app").also { tapped ->
+                if (tapped) standAt(EXACT_LATITUDE, EXACT_LONGITUDE)
+            }
+        }
+        assertNull(late.toString(), late.reason())
+        val data = late.data()
+        assertNull("Android took the test's position", notFed)
+        assertEquals(data.toString(), setOf("latitude", "longitude", "accuracyMeters", "at"), data.keys)
+        assertTrue(granted())
+        assertNull(permission.asking.value)
+    }
+
     // With it
 
     /** With the app on the screen, as Android wants it before it gives a position. */
@@ -386,26 +465,6 @@ class LocationTest {
         val geo = page.run("window.geo")
         assertFalse(geo, "got" in geo)
         page.close()
-    }
-
-    @Test
-    fun b4_theScreenPutsAndroidsQuestionAndTheAnswerComesBack() {
-        // Android has said yes already, so its question answers at once and shows nothing. What is tested is the way
-        // from a call that finds the permission missing, through the real launcher on the screen, and back.
-        allowAndroid()
-        var first = true
-        val asks = LocationPermission({ if (first) false.also { first = false } else granted() })
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity {
-                it.setContent { PlatformTheme { Asking(AskingViewModel(asker, NotificationPermission(context), asks)) } }
-            }
-            runBlocking {
-                withTimeout(TIMEOUT) { while (asks.asking.subscriptionCount.value == 0) delay(20) }
-                // Far less than the minute after which an open question is given up: the launcher answered.
-                assertTrue(withTimeout(10_000) { asks.ask() })
-                assertNull(asks.asking.value)
-            }
-        }
     }
 
     @Test
