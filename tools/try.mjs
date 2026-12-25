@@ -61,7 +61,7 @@ for (const [name, folder] of [['MiniApps Assistant', 'companion'], ['MiniApps', 
     'If Android says the signatures differ, this phone has a copy from another computer. Removing that copy also deletes its mini-apps.');
 }
 step('Connecting the phone to this computer', adbPath, adb('reverse', 'tcp:8737', 'tcp:8737'));
-step('Opening MiniApps', adbPath, adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER', '-p', 'dev.miniapp.platform'));
+step('Opening MiniApps', adbPath, adb('shell', 'am', 'start', '-W', '-n', 'dev.miniapp.platform/.MainActivity'));
 
 console.log('\nStarting the builder. Tap + in MiniApps, choose your computer, and type the pairing code from below.\n');
 const service = values.ai
