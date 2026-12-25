@@ -33,6 +33,7 @@ import dev.miniapp.core.DataType
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
+import dev.miniapp.platform.ui.DropObscuredTouches
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.QuietButton
@@ -92,6 +93,8 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        // The sheet has a window of its own. A touch that came through another app's window installs nothing.
+        DropObscuredTouches()
         Column(Modifier.padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.M.dp)) {
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),

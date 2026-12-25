@@ -108,7 +108,9 @@ class ConnectionsScreenTest {
         val wanted = hasText(button) and isEnabled()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
         Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
-        compose.onNode(wanted).performClick()
+        // A real tap. One from the test's own clock looks to the question like a touch from before it was shown.
+        val at = compose.onNode(wanted).fetchSemanticsNode().boundsInWindow.center
+        tapInFront(at.x, at.y)
         compose.waitUntil(TIMEOUT) { count(question) == 0 }
     }
 

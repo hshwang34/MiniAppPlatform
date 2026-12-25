@@ -133,6 +133,33 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     }
 }
 
+/**
+ * A tap as a finger makes it: sent to the window in front, with the phone's own time. The taps of the screen tests
+ * carry the test's clock, which the platform's questions rightly take for touches from before they were shown.
+ *
+ * @param x and [y] are places in that window.
+ * @param flags as Android sets them, such as the one for a touch that came through another app's window.
+ */
+fun tapInFront(x: Float, y: Float, flags: Int = 0) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    instrumentation.runOnMainSync {
+        // A sheet has a window of its own, above the activity's.
+        val front = android.view.inspector.WindowInspector.getGlobalWindowViews().last { it.hasWindowFocus() }
+        val down = android.os.SystemClock.uptimeMillis()
+        for (action in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            val properties = arrayOf(android.view.MotionEvent.PointerProperties().apply { id = 0; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER })
+            val coords = arrayOf(android.view.MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f })
+            val event = android.view.MotionEvent.obtain(
+                down, down + if (action == android.view.MotionEvent.ACTION_UP) 50 else 0, action, 1, properties, coords, 0, 0, 1f, 1f, 0, 0,
+                android.view.InputDevice.SOURCE_TOUCHSCREEN, flags,
+            )
+            front.dispatchTouchEvent(event)
+            event.recycle()
+        }
+    }
+    instrumentation.waitForIdleSync()
+}
+
 /** The first launch shows only once, and only to someone without apps. */
 fun firstLaunchIsDone(context: Context, done: Boolean) {
     context.getSharedPreferences(FirstViewModel.PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(FirstViewModel.DONE, done).commit()
@@ -144,6 +171,15 @@ suspend fun WebView.run(script: String): String = withContext(Dispatchers.Main) 
 
 class OpenPage(val session: AppSession, val page: MiniAppPage) {
     suspend fun run(script: String): String = page.view.run(script)
+
+    /**
+     * Until the app's own page is there and finished. Asking only whether "the document" is finished is not enough:
+     * right after opening, that can still be the empty document every WebView starts with, and the next question
+     * then lands in the new page before anything of it exists, even before the script that guards it has run.
+     */
+    suspend fun loaded() = withTimeout(20_000) {
+        while (run("location.origin === '${page.origin}' && document.readyState === 'complete' && !!document.body") != "true") delay(50)
+    }
 
     suspend fun waitForText(text: String) = withTimeout(10_000) {
         while (text !in run("document.body ? document.body.textContent : ''")) delay(50)

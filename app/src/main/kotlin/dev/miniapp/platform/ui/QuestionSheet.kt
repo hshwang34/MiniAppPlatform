@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +24,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +43,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -95,8 +95,8 @@ internal fun Asking(model: AskingViewModel = hiltViewModel()) {
  * A yes here lets data leave the phone or be read, so the sheet guards against a yes that nobody meant:
  * - A touch that began before the sheet was fully shown and in front for a moment is ignored whole. It was aimed at
  *   the app below.
- * - No button takes keyboard focus, and Enter, Space and the center key do nothing, so a key that was held or sent
- *   answers nothing.
+ * - Neither a button nor the sheet's handle takes keyboard focus, and Enter, Space and the center key do nothing, so
+ *   a key that was held or sent answers nothing and closes nothing.
  * - A touch that passed through another app's window is dropped, and such windows are hidden while the sheet is open.
  * - Back, a swipe down and a tap beside the sheet all mean [onClose], which allows nothing.
  *
@@ -136,15 +136,17 @@ internal fun QuestionSheet(
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // The handle would take the keyboard's focus, and a key would then close the question.
+        dragHandle = {
+            Box(Modifier.focusProperties { canFocus = !keys.noFocus }.onPreviewKeyEvent { keys.filtered && it.key in PRESSING }) {
+                BottomSheetDefaults.DragHandle()
+            }
+        },
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
-        val view = LocalView.current
         // Android then drops every touch that came through a window of another app lying over this one.
-        DisposableEffect(view) {
-            view.filterTouchesWhenObscured = true
-            onDispose {}
-        }
+        DropObscuredTouches()
         Column(
             Modifier.testTag("question").guarded(guard).onPreviewKeyEvent { keys.filtered && it.key in PRESSING }
                 .padding(horizontal = Space.L.dp),

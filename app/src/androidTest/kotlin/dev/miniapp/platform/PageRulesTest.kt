@@ -152,7 +152,7 @@ class PageRulesTest {
         val app = platform.install("probe-app")
         val page = platform.open(app)
         try {
-            withTimeout(20_000) { while (page.run("document.readyState") != "\"complete\"") kotlinx.coroutines.delay(50) }
+            page.loaded()
             val found = Json.parseToJsonElement(Json.decodeFromString<String>(page.run(freshRealms))).jsonObject
                 .mapValues { (_, attempt) -> attempt.jsonObject.mapValues { it.value.toString().trim('"') } }
             assertEquals("every attempt was made: $found", 18, found.keys.count { !it.endsWith(" left") && it != "popup" })
@@ -175,12 +175,43 @@ class PageRulesTest {
         }
     }
 
+    /**
+     * A page that opens right after another one closed gets a new browser process. The guard has to be in place
+     * there as on the first page, with the bridge, and without a trace in the page.
+     */
+    @Test
+    fun everyPageIsGuardedAlsoOneThatOpensRightAfterAnotherClosed() = runBlocking<Unit> {
+        val seen = mutableListOf<String>()
+        repeat(6) {
+            val fresh = TestPlatform()
+            val app = fresh.install("probe-app")
+            val page = fresh.open(app)
+            try {
+                page.loaded()
+                seen += page.run(
+                    """
+                    (() => { try { return [typeof navigator.getBattery, typeof navigator.connection, typeof RTCPeerConnection,
+                      typeof localStorage, typeof indexedDB, typeof miniappHost, document.querySelectorAll('script').length,
+                      document.compatMode].join(' '); } catch (e) { return 'failed: ' + e; } })()
+                    """.trimIndent(),
+                )
+            } finally {
+                page.close()
+                fresh.deleteFiles(app)
+                fresh.close()
+            }
+        }
+        // Nothing that was taken away is there, the bridge is, and the page is as its maker wrote it.
+        val scripts = seen.first().split(' ').getOrNull(6)
+        assertEquals(List(6) { "\"undefined undefined undefined undefined undefined object $scripts CSS1Compat\"" }, seen)
+    }
+
     @Test
     fun aMiniAppPageCanReadNoneOfThem() = runBlocking<Unit> {
         val app = platform.install("probe-app")
         val page = platform.open(app)
         try {
-            withTimeout(20_000) { while (page.run("document.readyState") != "\"complete\"") kotlinx.coroutines.delay(50) }
+            page.loaded()
             val found = read(page.run(probe))
             assertEquals(
                 mapOf(
