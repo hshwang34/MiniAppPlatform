@@ -1,5 +1,11 @@
 package dev.miniapp.platform.ui
 
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
 import android.view.View
 import android.view.Window
 import androidx.activity.compose.LocalActivity
@@ -90,3 +96,11 @@ internal fun DropObscuredTouches() {
         }
     }
 }
+
+/**
+ * The small bar at the top of a sheet. The sheet's own one takes the keyboard's focus, and a key on it closes the
+ * sheet. This one looks the same and takes nothing, so a sheet that uses it passes `dragHandle = null`.
+ */
+@Composable
+@OptIn(ExperimentalMaterial3Api::class)
+internal fun SheetHandle() = Box(Modifier.fillMaxWidth(), Alignment.Center) { BottomSheetDefaults.DragHandle() }

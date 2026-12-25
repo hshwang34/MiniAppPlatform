@@ -154,9 +154,12 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
         shape = RoundedCornerShape(topStart = Radius.SHEET.dp, topEnd = Radius.SHEET.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        // See [SheetHandle].
+        dragHandle = null,
     ) {
         val focused = LocalWindowInfo.current.isWindowFocused
         SideEffect { inFront = focused }
+        SheetHandle()
         // The sheet has a window of its own.
         DropObscuredTouches()
         Column(Modifier.testTag("remove").padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
