@@ -15,7 +15,7 @@ import type { Plan } from '../plan.ts';
 import { LIMITS, runBuilder } from '../run.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
-import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step } from './contract.ts';
+import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
 import { emit, type Entry, type Store, type Work } from './store.ts';
 
 export interface StudioOptions {
@@ -481,15 +481,17 @@ export class Studio {
 
   /** Takes the agreed draft as the plan, the layout and the design that the build starts from. */
   private async agreed(id: string) {
-    const { agree } = this.store.get(id).work;
+    const { work: { agree }, events } = this.store.get(id);
     if (!agree) return;
     const session = await this.session(id);
     session.look(agree.version);
-    const said = [...session.said, ...(agree.changes.length ? [`Agreed: this will be different in the app. ${agree.changes.join(' ')}`] : [])];
+    const changes = changesRead(events, agree.changes);
+    const said = [...session.said, ...(changes.length ? [`Agreed: this will be different in the app. ${changes.join(' ')}`] : [])];
+    // Not every photo they ever sent: one that came with a cancelled wish, or with a draft they left, is not part of it.
+    const photos = session.photoNames;
     const approved = await session.submit();
     await this.keep(id, session);
     await this.store.change(id, ({ work }) => {
-      const photos = work.said.flatMap((s) => s.photos);
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
       delete work.agree;
@@ -656,6 +658,20 @@ const notesOf = (brief: Brief): Note[] => (Object.keys(ABOUT) as Topic[]).flatMa
   return known ? [{ about, title: ABOUT[about], text: known.text.slice(0, 300), guess: !!known.guess }] : [];
 });
 
+const CHANGE_LENGTH = 200, CHANGE_TOLD = 'This will be different too:';
+
+/** The changes as the person read them before they agreed: what the last check listed, with the full words of those told in the chat just above it. */
+function changesRead(events: StudioEvent[], listed: string[]): string[] {
+  const full: string[] = [];
+  for (let i = events.findLastIndex((e) => e.type === 'proposal') - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.type !== 'said' || e.from !== 'agent' || !e.text.startsWith(`${CHANGE_TOLD} `)) break;
+    full.unshift(e.text.slice(CHANGE_TOLD.length + 1));
+  }
+  const cut = new Set(full.map((line) => shortened(line, CHANGE_LENGTH)));
+  return [...listed.filter((line) => !cut.has(line)), ...full];
+}
+
 /** The check before a build. `rest` says in words what its lists have no room for: a person can't agree to what they don't see. */
 function proposal(draft: Draft, guesses: string[], changes: string[]): { body: EventBody; rest: string[] } {
   const app = plain(draft.app);
@@ -663,7 +679,7 @@ function proposal(draft: Draft, guesses: string[], changes: string[]): { body: E
     const shown = all.slice(0, most).map((line) => shortened(line, longest));
     return { shown, rest: all.filter((line, i) => shown[i] !== line).map((line) => `${intro} ${line}`) };
   };
-  const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, 200, 'This will be different too:');
+  const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, CHANGE_LENGTH, CHANGE_TOLD);
   return { rest: [...guessed.rest, ...changed.rest], body: {
     type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
     guesses: guessed.shown, changes: changed.shown, choices: PROPOSAL,
