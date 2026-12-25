@@ -39,7 +39,7 @@ function each(css: string, change: (rule: Rule) => Rule | undefined): string {
   if (!rules) return css;
   let changed = false;
   const go = (list: Rule[]): Rule[] => list.flatMap((rule) => {
-    const next = rule.inside ? { ...rule, inside: go(rule.inside) } : change(rule);
+    const next = rule.inside ? (speaks(rule.head) ? undefined : { ...rule, inside: go(rule.inside) }) : change(rule);
     if (!next || (next.inside ? !next.inside.length : !next.body.trim())) { changed = true; return []; }
     if (next.head !== rule.head || next.body !== rule.body) changed = true;
     return [next];
@@ -93,18 +93,43 @@ export function without(css: string, gone: Set<string>): string {
 /** This many signs in quotes are a mark or a unit. More is a sentence. */
 const SIGNS = 12;
 const quoted = (text: string) => [...text.matchAll(/"([^"]*)"|'([^']*)'/g)].reduce((sum, m) => sum + (m[1] ?? m[2])!.length, 0);
+const FUNCTIONS = new Set(('var calc min max clamp env attr counter rgb rgba hsl hsla oklch oklab lab lch color color-mix light-dark linear-gradient radial-gradient conic-gradient repeating-linear-gradient repeating-radial-gradient repeating-conic-gradient '
+  + 'translate translatex translatey translatez translate3d scale scalex scaley rotate rotatex rotatey rotatez skew skewx skewy matrix perspective cubic-bezier steps linear minmax repeat fit-content circle ellipse inset polygon blur brightness contrast drop-shadow grayscale invert opacity saturate sepia hue-rotate').split(' '));
+const TAGS = new Set('a abbr article aside b blockquote br button caption code dd del details dialog div dl dt em fieldset figcaption figure footer h1 h2 h3 h4 h5 h6 header hr i img input ins label legend li main mark menu meter nav ol option output p pre progress q s section select small span strong sub summary sup table tbody td textarea tfoot th thead time tr u ul svg circle ellipse g line path polygon polyline rect text tspan from to'.split(' '));
+const wordsIn = (text: string) => text.match(/[a-z]{2,}/gi)?.length ?? 0;
+
 /**
  * True for a declaration that could say something in words. A style sheet is no place for sentences: nobody sees them
  * there, and the build reads them. A picture inside a style sheet can hold words too.
  */
 function tells(declaration: string): boolean {
-  const name = property(declaration), value = declaration.slice(declaration.indexOf(':') + 1);
-  if (/\burl\(\s*["']?(?!#)/i.test(value) || name.length > 40) return true;
+  const at = declaration.indexOf(':'), name = property(declaration), value = declaration.slice(at + 1);
+  if (at < 0 || !/^-{0,2}[a-z][a-z0-9-]*$/.test(name) || wordsIn(name) > (name.startsWith('--') ? 2 : 5) || value.length > 600 || /\burl\(\s*["']?(?!#)/i.test(value)) return true;
   if (name === 'font' || name === 'font-family') return value.length > 160;
-  if (quoted(value) > (name.startsWith('grid-template') || name === 'grid' ? 80 : SIGNS)) return true;
-  const most = name.startsWith('--') ? 2 : /^(?:animation|transition|will-change|grid)/.test(name) ? 10 : 4;
-  return Math.max(0, ...value.replace(/"[^"]*"|'[^']*'/g, ' 0 ').split(/[^a-zA-Z\s-]+/).map((run) => run.trim().split(/\s+/).filter(Boolean).length)) > most;
+  const areas = name.startsWith('grid-template') || name === 'grid', plain = value.replace(/"[^"]*"|'[^']*'/g, ' ');
+  if (quoted(value) > (areas ? 80 : SIGNS) || /["'\\]/.test(plain)) return true;
+  if ([...plain.matchAll(/([a-z-][\w-]*)\(/gi)].some((m) => !FUNCTIONS.has(m[1]!.toLowerCase())) || [...plain.matchAll(/--([\w-]+)/g)].some((m) => wordsIn(m[1]!) > 2 || m[1]!.length > 24)) return true;
+  const own = plain.replace(/--[\w-]+/g, ' ').replace(/[a-z-][\w-]*\(/gi, ' ').replace(/#[0-9a-f]{3,8}\b|-?[\d.]+(?:e-?\d+)?[a-z%]*/gi, ' ');
+  return wordsIn(own) > (name.startsWith('--') ? 2 : /^(?:animation|transition|will-change|grid|background|mask)/.test(name) ? 12 : 5);
 }
+
+/** True when a selector or the start of a group names something that isn't there, which could be a sentence. */
+function speaks(head: string): boolean {
+  if (head.length > 300 || quoted(head) > SIGNS) return true;
+  if (/^@keyframes\b/i.test(head)) return !/^@keyframes\s+[\w-]{1,32}$/i.test(head);
+  if (head.startsWith('@')) return !/^@(?:media|supports|container|layer|scope|property)\b/i.test(head) || wordsIn(head.replace(/\b(?:prefers|reduced|motion|color|scheme|min|max|width|height|and|not|only|screen|dark|light|reduce|media|orientation|portrait|landscape)\b/gi, '')) > 2;
+  const names = head.replace(/\[[^\]]*\]/g, ' ').replace(/::?[a-z-]+/gi, ' ').replace(/[.#][\w-]+/g, ' ').match(/[a-z][\w-]*/gi) ?? [];
+  return names.some((n) => !TAGS.has(n.toLowerCase()) && !/^(?:n|odd|even|of)$/i.test(n)) || [...head.matchAll(/\[([^\]]*)\]/g)].some((m) => wordsIn(m[1]!) > 3);
+}
+
+/** True when anything inside a group, such as `@keyframes`, could say something. */
+const anySays = (body: string): boolean => {
+  const inside = body.includes('{') ? rulesOf(body) : undefined;
+  return inside ? inside.some((r) => split(r.head, ',').some(speaks) || anySays(r.body)) : body.includes('{') || split(body, ';').some(tells);
+};
+
+/** Whether we can read a style sheet to its end. What we can't read, a browser would still make something of. */
+export const isWhole = (css: string) => !!rulesOf(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 
 export const known = (font: string, own: boolean) => /\binherit\b|var\(/i.test(font) || (own && ['Instrument Sans', ...Object.values(LETTERS)].some((name) => font.toLowerCase().includes(name.toLowerCase())));
 
@@ -115,8 +140,8 @@ export const known = (font: string, own: boolean) => /\binherit\b|var\(/i.test(f
 export function tidyCss(css: string, own: boolean, limits: Limits): string {
   return each(css, (rule) => {
     if (/^@(import|font-face|charset|namespace)\b/i.test(rule.head)) return undefined;
-    if (rule.head.startsWith('@') || rule.body.includes('{')) return rule.body.split(/[;{}]/).some((d) => d.includes(':') && tells(d)) ? undefined : rule;
-    const all = split(rule.head, ',').filter((s) => quoted(s) <= SIGNS);
+    if (rule.head.startsWith('@') || rule.body.includes('{')) return speaks(rule.head) || anySays(rule.body) ? undefined : rule;
+    const all = split(rule.head, ',').filter((s) => !speaks(s));
     const kept = own ? all.filter((s) => ownClass(s) || s === ':root' || /^(from|to|\d+(\.\d+)?%)$/.test(s)) : all;
     if (!kept.length) return undefined;
     const before = split(rule.body, ';');

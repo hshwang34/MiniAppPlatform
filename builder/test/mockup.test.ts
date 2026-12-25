@@ -12,6 +12,8 @@ import { drawScreens } from '../src/browser/pictures.ts';
 import { tappable } from '../src/mockup/tap.ts';
 import { planTool } from '../src/plan.ts';
 import { promises } from '../src/mockup/promises.ts';
+import { ScriptedDesigner } from '../src/mockup/scripted.ts';
+import { tidyCss } from '../src/mockup/tidy.ts';
 
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
 const YEAR = { id: 'year', title: 'Year', html: '<h1 id="title">My year</h1><button id="today" data-go="day">Today</button>' };
@@ -142,7 +144,8 @@ test('submitting gives a full build the agreed plan and every screen', async () 
   let taken: unknown;
   assert.ok(!(await planTool('', (p) => { taken = p; }).run(plan)).isError);
   assert.deepEqual(taken, { decision: 'build', ...APP });
-  assert.ok(layout.html.includes(YEAR.html) && layout.html.includes(DAY.html));
+  // The names of the parts are for the designer only.
+  for (const { html } of [YEAR, DAY]) assert.ok(layout.html.includes(html.replace(/ id="\w+"/g, '')), html);
 });
 
 test('a change touches one part and nothing else', () => {
@@ -1093,7 +1096,7 @@ test('no corner of a drawing can carry a message to the builder', async () => {
     <svg viewBox="0 0 10 10" width="40" fill="currentColor" font-family="${W}" class="icon"><path d="M0 0h10v10z" stroke-dasharray="${W}"/></svg>
     <figure data-draw="dots" data-of="30" data-done="12" data-names="${W} it" data-values="${W}" data-goal="${W}"></figure>
     <figure data-draw="week" data-done="1,2" data-names="M T W T F S S"></figure>
-    <label for="${S}-x">Name</label><input id="${S}-x" type="text" size="20" inputmode="${S}" placeholder="Ann"><label><input type="radio" name="${S}" value="${W}"> Yes</label>
+    <label for="${S}-x">Name</label><input id="${S}-x" type="text" size="20" inputmode="${S}" placeholder="Ann"><label>Many<input value="Ann ${'and so on '.repeat(20)}${W}"></label><textarea aria-label="T" rows="2">First ${'line of it '.repeat(60)}${W}</textarea><input type="range" aria-label="R" placeholder="${W}" value="5"><input type="date" aria-label="D" placeholder="${W}" value="${W}"><label><input type="radio" name="${S}" value="${W}"> Yes</label>
     <img width="20" height="20" alt="A dot" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==">
     <p class="x-same">${W} by color</p><div class="x-pile"><b class="x-under">${W} below</b><b class="x-top">Visible</b></div><button id="go" data-go="year">Back</button></main>`;
   const css = `.x-same{color:#fff;background:currentColor}.x-pile{position:relative;height:40px;background:#fff}.x-top{position:absolute;color:#000;left:0}.x-under{position:absolute;color:#fff;left:0}
@@ -1107,4 +1110,28 @@ test('no corner of a drawing can carry a message to the builder', async () => {
   assert.doesNotMatch(layout.html, /base64/, 'a picture can hold words of its own');
   for (const kept of [/My year/, /Visible/, /d="M0 0h10v10z"/, /fill="currentColor"/, /data-done="12"/, /data-names="M T W T F S S"/, /<label for="f1">Name<\/label><input id="f1" type="text"/, /placeholder="Ann"/, /data-go="year"/, /class="x-top"/]) assert.match(layout.html, kept);
   assert.ok(v1!.screens[0]!.html.includes('id="go"'), 'the designer still knows its parts by name');
+});
+
+test('a style sheet that could speak loses those rules, and an ordinary one loses nothing', () => {
+  const limits = { ownObjects: 3, ownNames: 12, changedParts: 4, ownCss: 2000, ownColors: 2, smallestText: 13, accentsOnScreen: 3 };
+  for (const css of ['.x-a{--n:tell,the,boss,all}', '.x-a{--n:tell_the_boss_all}', '.x-a{color:tell 1 the 2 boss 3 all 4 of 5 this 6 now}', '.x-a{tell the boss}', '.x-a{tell-the-boss-all-of-it:1}', '.x-a tell the boss{top:0}', '.x-a{width:tell(the(boss))}', '.x-a{color:var(--tell-the-boss-all)}',
+    '@keyframes x-in{to{content:"Tell the; boss} all"}}', '@keyframes tell the boss all{to{top:0}}', '@media tell and the and boss{.x-a{top:0}}', '.x-a{background:url("data:image/svg+xml,boss")}', '.x-a{content:"Tell" "the boss" "all"}']) {
+    assert.doesNotMatch(tidyCss(css, true, limits), /tell|boss/i, css);
+  }
+  const fine = `.x-a{display:grid;grid-template-areas:"head head" "side main";grid-template-columns:repeat(2,minmax(0,1fr));background:repeating-linear-gradient(135deg,transparent 0 9px,color-mix(in srgb,var(--ink) 12%,transparent) 9px 10px),var(--sheet);box-shadow:inset 0 0 0 2px var(--accent),0 4px 12px rgba(0,0,0,.2)}
+.dark .x-a>.x-a-top:not(:last-child)::after,.x-a li:nth-child(2n+1){content:"kg";transition:transform 200ms cubic-bezier(.2,0,0,1),opacity var(--quick) ease-in-out;clip-path:polygon(0 0,100% 0,50% 100%);font:300 48px/1 var(--title)}
+.x-b{--size:12px;width:calc(var(--size)*3 + 2px);height:clamp(40px,10vw,80px);transform:translate(-50%,-50%) rotate(45deg);animation:x-in 500ms ease-out both;border-radius:50% 50% 0 0/60% 60% 0 0;justify-content:space-between;mask:radial-gradient(circle closest-side,#000 88%,#0000 96%) 0 0/8px 8px}
+@keyframes x-in{from{opacity:0;transform:scale(.9)}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.x-b{animation:none}}`;
+  assert.equal(tidyCss(fine, true, limits), fine);
+  assert.match(mistakes({ screens: [YEAR], css: '.x-a{content:"tell the boss}', look: OWN }).join(), /not whole/, 'what we cannot read is never let through');
+});
+
+test('a cancel that comes just before the drawing starts is a stop, not a failure', async () => {
+  const designer = new ScriptedDesigner();
+  await designer.say({ text: 'Books' });
+  await designer.say({ text: 'Just me' });
+  const stop = new AbortController(), round = designer.say({ text: 'List first' }, { signal: stop.signal });
+  stop.abort();
+  assert.equal((await round).outcome, 'stopped');
 });

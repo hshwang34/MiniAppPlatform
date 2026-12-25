@@ -112,8 +112,9 @@ export class ScriptedDesigner implements Designer {
     }
     if (!now) this.addFirst = /add first/i.test(text);
     const mockup = shelf(this.addFirst, now ? text : '');
-    const drawn = await drawScreens(mockup.screens, await dressed(mockup, mockup.look), signal ?? new AbortController().signal);
-    if (signal?.aborted) return end({ outcome: 'stopped', text: 'Stopped.' });
+    const drawn = await drawScreens(mockup.screens, await dressed(mockup, mockup.look), signal ?? new AbortController().signal)
+      .catch((error: unknown) => { if (signal?.aborted) return undefined; throw error; });
+    if (!drawn || signal?.aborted) return end({ outcome: 'stopped', text: 'Stopped.' });
     if (drawn.problems.length) return end({ outcome: 'failed', text: 'The prepared drawing could not be made. Nothing was changed.' });
     const version: Version = { ...mockup, id: `v${this.versions.length + 1}`, ...(now ? { from: now.id } : {}), app: APP, pictures: drawn.pictures, sharp: drawn.sharp, parts: drawn.parts, seen: drawn.seen };
     this.versions.push(version);

@@ -6,7 +6,7 @@ import type { Part } from '../browser/pictures.ts';
 import { shortened } from './fit.ts';
 import { drawn, ICON_NAMES, INSTRUMENT_NAMES, type Limits } from './house.ts';
 import { impossible } from './promises.ts';
-import { compact, ownClass, split, tidyHtml, without } from './tidy.ts';
+import { compact, isWhole, ownClass, split, tidyHtml, without } from './tidy.ts';
 import { COLORS, dressed, LETTERS, lookOf, THEMES, type ColorName, type Look, type ThemeName } from './looks.ts';
 
 /** One screen of a mockup. `data-go="id"` on anything in it leads to another screen. An `id` makes it a part that can be changed alone. */
@@ -262,6 +262,7 @@ function found({ screens, css = '', look, limits }: Pick<Mockup, 'screens' | 'cs
   const inside = fieldInside(css);
   return [
     ...(screens.length ? [] : ['A mockup needs a screen.']),
+    ...(isWhole(css) ? [] : ['The css is not whole: a bracket or a quote is missing. Send it again.']),
     ...(screens.length > 6 ? ['A mockup has at most 6 screens.'] : []),
     ...(css.length > 20_000 || screens.some((s) => s.html.length > 20_000) ? ['A screen or the CSS is longer than 20,000 characters.'] : []),
     ...(strange.length ? [own ? `The phone doesn't have the letters in "${strange[0]!.slice(0, 60)}". It has ${letters.join(', ')}. Name one of them in font-family.` : 'Leave out font-family. The phone only has the letters of the theme.'] : []),

@@ -126,6 +126,17 @@ const KEEP = (seen: boolean[]) => `(() => {
   for (const n of ['fill-rule', 'clip-rule']) FORM[n] = /^(?:evenodd|nonzero)$/;
   FORM['text-anchor'] = /^(?:start|middle|end)$/;
   for (const n of 'viewBox x y x1 y1 x2 y2 cx cy r rx ry fx fy dx dy points offset pathLength fill-opacity stroke-width stroke-dasharray stroke-dashoffset stroke-miterlimit stroke-opacity stop-opacity opacity font-size font-weight letter-spacing'.split(' ')) FORM[n] = NUMBERS;
+  // How much of a text can be read in a field without moving it.
+  const pen = new OffscreenCanvas(1, 1).getContext('2d');
+  const room = (e, text) => {
+    const s = getComputedStyle(e), wide = e.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    pen.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+    const lines = e.localName === 'textarea' ? Math.max(1, Math.floor((e.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom)) / (parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.2))) : 1;
+    return Math.floor(text.length * Math.min(1, lines * wide / (pen.measureText(text).width || 1)));
+  };
+  const fits = (e, text) => room(e, text) >= text.length;
+  for (const e of body.querySelectorAll('textarea')) e.textContent = e.textContent.slice(0, room(e, e.textContent));
+  for (const o of body.querySelectorAll('select option')) o.textContent = o.textContent.trim().slice(0, Math.max(1, room(o.closest('select'), o.textContent.trim())));
   // Names that hold a field and its label together are needed, but what they are called is not.
   const names = new Map(), renamed = (kind, name) => names.get(kind + name) ?? names.set(kind + name, kind + (1 + [...names.keys()].filter((k) => k[0] === kind).length)).get(kind + name);
   const wanted = new Set([...body.querySelectorAll('label[for]')].map((e) => e.getAttribute('for')));
@@ -134,7 +145,12 @@ const KEEP = (seen: boolean[]) => `(() => {
     else if (name === 'for' || (name === 'id' && wanted.has(value))) e.setAttribute(name, renamed('f', value));
     else if (name === 'name' && e.localName === 'input') e.setAttribute(name, renamed('g', value));
     else if (name === 'aria-label') { if (e.textContent.trim()) e.removeAttribute(name); else e.setAttribute(name, value.slice(0, 40)); }
-    else if ((name === 'value' || name === 'placeholder') && e.matches('input:not([type=checkbox],[type=radio]),textarea')) { if (name === 'value' && e.type === 'range' && !NUMBERS.test(value)) e.removeAttribute(name); }
+    else if ((name === 'value' || name === 'placeholder') && e.matches('input:not([type=checkbox],[type=radio]),textarea')) {
+      // Only these show what is typed. A date or a slider shows something else.
+      const typed = e.localName === 'textarea' || /^(?:text|search|tel|email|url)$/.test(e.type), form = /^(?:number|range)$/.test(e.type) ? NUMBERS : e.type === 'color' ? /^#[0-9a-fA-F]{6}$/ : /^[\\dT:W.-]{1,25}$/;
+      if (typed ? !fits(e, value) : name === 'value' ? !form.test(value) : e.type !== 'number' || !fits(e, value)) e.setAttribute(name, typed ? value.slice(0, room(e, value)) : '');
+      if (!e.getAttribute(name)) e.removeAttribute(name);
+    }
     // Only a week shows these names.
     else if (name === 'data-names' && e.dataset.draw !== 'week') e.removeAttribute(name);
     else if (!Object.hasOwn(FORM, name) || !FORM[name].test(value)) e.removeAttribute(name);
