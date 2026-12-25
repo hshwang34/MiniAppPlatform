@@ -38,6 +38,8 @@ import dev.miniapp.design.Space
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.screens.BottomPanel
 import dev.miniapp.design.Support
+import dev.miniapp.design.WideButton
+import dev.miniapp.design.buttonColors
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
@@ -108,8 +110,9 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
             val project = asked ?: return@AnimatedVisibility
             BottomPanel("Remove this chat?", { removing = null }) {
                 Column(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
-                    if (project.installed != null) Text("The installed app stays.")
-                    MainButton("Remove", {
+                    // What goes, and what doesn't. It can't be brought back, so the button has the color for deleting.
+                    Text(if (project.installed != null) "Its words and drawings go. The installed app stays." else "Its words and drawings go.")
+                    RemoveButton("Remove", {
                         removing = null
                         scope.launch {
                             try {
@@ -129,6 +132,11 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
     }
 }
 
+/** The one button here that deletes for good, in the same color as the platform's button for removing an app. */
+@Composable
+private fun RemoveButton(text: String, onClick: () -> Unit) =
+    WideButton(text, onClick, Modifier, true, buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError))
+
 /** The box for a new app. What is in it is kept, and goes nowhere without a tap on Send. */
 @Composable
 private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
@@ -141,18 +149,18 @@ private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (pr
     val conversation = remember(project) { Conversation(project) }
     val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: model.isOnPhone
     val handed by studio.handed.collectAsStateWithLifecycle()
-    fun take(words: String) {
-        model.message.setTextAndPlaceCursorAtEnd(words)
-        studio.handed.value = null
+    // Taken from where they wait, so they are put in once, whoever else shows them.
+    fun take() {
+        studio.takeHanded()?.let { model.message.setTextAndPlaceCursorAtEnd(it) }
     }
     // Only an empty box takes them by itself. Words that someone is writing are never replaced.
-    LaunchedEffect(handed) { handed?.let { if (model.message.text.isBlank()) take(it) } }
+    LaunchedEffect(handed) { if (handed != null && model.message.text.isBlank()) take() }
     Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
         handed?.takeIf { model.message.text.isNotBlank() }?.let { words ->
             Support("You also chose “$words”. Your own words are still here.")
             Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp)) {
-                SmallButton("Use it", { take(words) })
-                SmallButton("Keep mine", { studio.handed.value = null })
+                SmallButton("Use it", ::take)
+                SmallButton("Keep mine", studio::forgetSuggestion)
             }
         }
         if (scripted) Support(DEMO_NOTE)
@@ -189,15 +197,15 @@ private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> U
         if (studio.demo != null) {
             QuietButton("Try the demo", onClick = {
                 val key = ProjectStore.newKey(demo = true)
-                val words = handed
+                // The idea that waited goes into the demo's message field, as words that were typed and not sent. From
+                // this tap on it waits for nothing, so no later chat gets it too. Only a tap on Send sends it.
+                val words = studio.takeHanded()
                 if (words == null) onOpen(key) else starting.launch {
-                    // The idea that waited goes into the demo's message field, as words that were typed and not sent.
-                    // It then waits for nothing, and it is still only a tap on Send that sends it.
                     try {
                         studio.store.update(key) { it.copy(draft = it.draft.copy(text = words)) }
-                        studio.handed.value = null
                     } catch (_: IOException) {
                         // It couldn't be kept, so it goes on waiting.
+                        studio.handBack(words)
                     }
                     onOpen(key)
                 }

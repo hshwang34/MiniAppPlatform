@@ -50,23 +50,19 @@ class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
 @Singleton
 class TileFaces @Inject constructor() {
     private val pictures = HashMap<Pair<String, Boolean>, WeakReference<ImageBitmap>>()
-    private val saved = HashMap<String, Int>()
     private val names = HashMap<String, String>()
 
-    /** @param picture null for a tile that shows only what is counted. */
-    internal fun show(appId: String, name: String, savedItems: Int, dark: Boolean, picture: ImageBitmap?) {
+    /** @param picture null for a tile that shows only the app's name. */
+    internal fun show(appId: String, name: String, dark: Boolean, picture: ImageBitmap?) {
         names[appId] = name
-        saved[appId] = savedItems
         if (picture == null) pictures.remove(appId to dark) else pictures[appId to dark] = WeakReference(picture)
     }
 
     internal fun picture(appId: String, dark: Boolean): ImageBitmap? = pictures[appId to dark]?.get()
-    internal fun savedItems(appId: String): Int? = saved[appId]
     internal fun name(appId: String): String? = names[appId]
 
     internal fun keepOnly(appIds: Set<String>) {
         pictures.keys.retainAll { it.first in appIds }
-        saved.keys.retainAll(appIds)
         names.keys.retainAll(appIds)
     }
 }

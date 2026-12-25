@@ -6,6 +6,9 @@
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@color/board</item>
+        <!-- Coming from Studio's bar, Studio's screen stays until this one has drawn, so the bar is never missing.
+             Android still shows its opening screen for a start from the phone's home screen. -->
+        <item name="android:windowDisablePreview">true</item>
     </style>
     <style name="Theme.Platform.Question">
         <item name="android:windowIsTranslucent">true</item>

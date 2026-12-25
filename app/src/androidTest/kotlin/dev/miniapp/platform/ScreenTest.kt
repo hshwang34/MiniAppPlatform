@@ -605,7 +605,7 @@ class ScreenTest {
         click("Remove Quick Log")
         waitFor("Remove Quick Log?")
         waitForPart("2 saved items and its history. This can't be undone.")
-        clickInSheet("Keep it")
+        clickInSheet("Keep")
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Remove Quick Log?").size() == 0 }
         assertEquals(others + ("Quick Log" to TileSize.SMALL), tiles())
 

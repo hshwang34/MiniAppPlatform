@@ -11,5 +11,8 @@
     </style>
     <style name="Theme.Companion.Studio">
         <item name="android:windowBackground">@color/board</item>
+        <!-- No empty window stands in while Studio starts. The platform's screen, with the same bar, stays until
+             Studio has drawn its own. -->
+        <item name="android:windowDisablePreview">true</item>
     </style>
 </resources>

@@ -16,6 +16,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.serialization.Serializable
 
 /**
@@ -87,7 +88,7 @@ class Studio(
     /** Replaced in tests, which can't speak. */
     internal var dictation: (Context) -> Dictation = ::AndroidDictation
 
-    /** An idea from the platform, until it is in the message field of the start screen. */
+    /** An idea from the platform, until it is in a message field. Read it to show it, and [takeHanded] to use it. */
     internal val handed = MutableStateFlow<String?>(null)
 
     /**
@@ -97,6 +98,22 @@ class Studio(
     fun suggest(words: String) {
         handed.value = handedWords(words) ?: return
         toStart.tryEmit(Unit)
+    }
+
+    /**
+     * The idea that waits, for whoever puts it into a message field. It is given out once: after this, nothing waits, so
+     * the same words can't end up in a second chat.
+     */
+    internal fun takeHanded(): String? = handed.getAndUpdate { null }
+
+    /** The words could not be kept where they were meant to go, so they wait again, unless newer ones came meanwhile. */
+    internal fun handBack(words: String) {
+        handed.compareAndSet(null, words)
+    }
+
+    /** The person left Studio for good without using the idea that waited. It does not come back the next time. */
+    fun forgetSuggestion() {
+        handed.value = null
     }
 
     internal val toStart = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
@@ -125,6 +142,27 @@ class Studio(
     /** Kept until the screen is there to hear it, which it may not be yet when Android has just made it again. */
     internal val asked = Channel<Unit>(Channel.CONFLATED)
 
+    /**
+     * True while the chat in front has nothing left to do: its app is finished and installed. Someone who leaves it
+     * finds the start screen when they come back.
+     */
+    @Volatile
+    var chatIsOver = false
+        internal set
+
+    /**
+     * Studio is no longer on the screen. A chat with nothing left to do gives way to the start right then, and not only
+     * when the person comes back, so the chat is never seen once more on the way in. A chat that is under way stays.
+     */
+    fun left() {
+        if (chatIsOver) leftOver.trySend(Unit)
+    }
+
+    internal val leftOver = Channel<Unit>(Channel.CONFLATED)
+
+    /** True while it is not known yet which screen answers a new request for Make. See [again]. */
+    val isDeciding get() = deciding
+
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -138,7 +176,7 @@ class Studio(
      */
     internal suspend fun refreshInstalled() {
         for (project in store.all.first()) {
-            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId)
+            val ids = setOfNotNull(project.installed?.packageId, project.handedOver?.packageId, project.elsewhere?.packageId)
             if (ids.isEmpty()) continue
             val answers = ids.associateWith { installer.installed(it) }
             store.update(project.key) { it.withInstalled(answers) }

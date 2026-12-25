@@ -235,9 +235,39 @@ class ConversationTest {
         val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
         assertEquals("Installed. Open to change it", installed.status)
         assertEquals("Checked name", installed.title)
-        assertEquals("My year", project(said).copy(firstWords = "My year").title)
-        // The builder's name for a draft never stands in the title.
-        assertEquals("New app", ready.title)
+    }
+
+    @Test
+    fun `a chat has one name, the app's as soon as it has one`() {
+        assertEquals("New app", Project("key").title)
+        val words = project(said).copy(firstWords = "A list of small habits that I can tick off every single evening")
+        assertEquals("the first words, cut to one line", "A list of small habits that I can tick o…", words.title)
+        // A drawing alone names nothing yet.
+        val draft = BuilderEvent.Draft(2, Step.DESIGNING, "v1", name = "Habit year", description = "", screens = emptyList())
+        assertEquals("My year", project(said, draft).copy(firstWords = "My year").title)
+        val proposal = BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Habit\nyear", "A year of habits.", emptyList(), emptyList(), emptyList(), emptyList())
+        assertEquals("the name from the check before the build", "Habit year", project(said, draft, proposal).copy(firstWords = "My year").title)
+        val ready = project(said, file(1)).copy(firstWords = "My year")
+        assertEquals("Year", ready.title)
+        assertEquals("the platform's checked name comes first", "Checked name", ready.copy(installed = InstalledApp("a.b", "Checked name", 1)).title)
+    }
+
+    @Test
+    fun `an app that is on the phone from somewhere else has nothing to install, in the list too`() {
+        val ready = project(said, file(1))
+        val same = ready.copy(elsewhere = InstalledApp("a.b", "Year", 1))
+        assertEquals("Already on this phone", same.status)
+        assertEquals(InstalledApp("a.b", "Year", 1), same.alreadyThere(file(1)))
+        assertFalse("nothing waits for the person", same.isUnderWay)
+        assertEquals("Already on this phone", ready.copy(elsewhere = InstalledApp("a.b", "Year", 3)).status)
+        // An older one can be replaced, and another app is no reason at all.
+        assertEquals("Ready to install", ready.copy(elsewhere = InstalledApp("a.b", "Year", 0)).status)
+        assertEquals("Ready to install", ready.copy(elsewhere = InstalledApp("c.d", "Other", 1)).status)
+        // What the platform says now counts: removed there, it can be installed from here again.
+        assertEquals("Ready to install", same.withInstalled(mapOf("a.b" to null)).status)
+        assertEquals("the platform wasn't asked about it", "Already on this phone", same.withInstalled(emptyMap()).status)
+        val installed = same.copy(handedOver = HandedOver("a.b", 2)).withInstalled(mapOf("a.b" to InstalledApp("a.b", "Year", 2)))
+        assertNull("this chat's own version arrived", installed.elsewhere)
     }
 
     @Test

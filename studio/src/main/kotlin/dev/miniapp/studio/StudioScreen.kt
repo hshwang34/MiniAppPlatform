@@ -140,8 +140,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     val closer = look.isCloser && shown?.screen != null && conversation.open == null
     BackHandler(closer) { look.isCloser = false }
     Frame(
-        // Only the platform's checked name is a name. The person's first words are right below, in the talk.
-        project.installed?.name ?: "New app",
+        // The same name as in the list of chats: the app's once it has one, and the person's first words until then.
+        project.title,
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
             if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
@@ -283,6 +283,22 @@ private fun Thread(
                     snapshotFlow { list.layoutInfo.viewportSize }.drop(1).collectLatest { list.animateScrollToItem(to) }
                 }
             }
+        }
+    }
+    // The room for the talk changes after the words have arrived: the drawings above unfold with a spring, the keyboard
+    // comes, a line about the work appears. A talk that rested at its end keeps its end in view, by as much as the room
+    // shrank. This is no scroll of its own, so it never stops one that is under way.
+    LaunchedEffect(list) {
+        var height = -1
+        var items = 0
+        var atEnd = false
+        snapshotFlow { Triple(list.layoutInfo.viewportSize.height, list.canScrollForward, list.layoutInfo.totalItemsCount) }.collect { (now, more, total) ->
+            if (atEnd && now < height && !finger) list.dispatchRawDelta((height - now).toFloat())
+            // While the room goes on shrinking, the talk is one frame behind its end and still belongs there. A new
+            // item is another matter: it is shown from its top, by the scroll above.
+            atEnd = !more || atEnd && now != height && total == items
+            height = now
+            items = total
         }
     }
     val still = reducedMotion()

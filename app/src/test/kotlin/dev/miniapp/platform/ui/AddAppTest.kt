@@ -50,8 +50,9 @@ class AddAppTest {
     private var version = 1
     private val mayRead = CountDownLatch(1)
 
-    private fun pack(version: Int) = TestPackage(
-        """{"formatVersion":1,"id":"test.notes","name":"Notes","version":"$version","versionCode":$version,"access":[],"dataTypes":[],"tools":[]}""",
+    private fun pack(version: Int, reason: String? = null) = TestPackage(
+        """{"formatVersion":1,"id":"test.notes","name":"Notes","version":"$version","versionCode":$version,
+            "access":[${reason?.let { """{"capability":"records","reason":"$it"}""" }.orEmpty()}],"dataTypes":[],"tools":[]}""",
     ).build(signer)
 
     private fun model() = AddViewModel(
@@ -125,6 +126,27 @@ class AddAppTest {
         gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
         model.new.waitFor { it == null }
         assertEquals("nothing is left to tell", emptyList<String>(), NewApps(kept).waiting.value)
+    }
+
+    @Test
+    fun anUpdateThatTurnedAccessOffIsMentionedAsThat() = runBlocking<Unit> {
+        val installer = Installer(store, gateway, reader, clock, newApps)
+        val app = installer.install(installer.read { pack(1, "Keep notes.").inputStream() }).app
+        newApps.introduced(listOf(app.appId))
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
+        // The same access as before: nothing was turned off, so there is nothing to tell.
+        installer.install(installer.read { pack(2, "Keep notes.").inputStream() })
+        assertEquals(emptyList<String>(), newApps.waiting.value)
+        assertTrue(installer.install(installer.read { pack(3, "Something else.").inputStream() }).accessTurnedOff)
+        // Android may end the platform while the person is still in Studio.
+        newApps = NewApps(kept)
+        val model = model()
+        assertEquals("Notes", model.new.waitFor { it != null }?.name)
+        assertEquals("it is not told as a new app", setOf(app.appId), model.turnedOff.value)
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
+        model.new.waitFor { it == null }
+        assertEquals(emptySet<String>(), model.turnedOff.value)
+        assertEquals("nothing is left to tell", emptyList<String>(), kept.ids)
     }
 
     @Test

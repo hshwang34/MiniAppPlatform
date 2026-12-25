@@ -12,6 +12,7 @@ import dev.miniapp.studio.connection.BuilderConnection
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.OpensChoice
 import dev.miniapp.studio.connection.BuilderProblem
+import dev.miniapp.studio.connection.ScriptedBuilder
 import dev.miniapp.studio.connection.isFileId
 import java.io.IOException
 import java.security.MessageDigest
@@ -68,6 +69,14 @@ internal fun beforeInstall(project: Project, ready: BuilderEvent.Ready, there: I
     project.installed == null && !replace -> InstallState.Replaces(there)
     else -> null
 }
+
+/**
+ * The version that the demo would build after [proposal], or null when a real builder asks, whose next version nobody
+ * knows before it is built. The demo counts on from the last version it finished in this chat, and starts at 1.
+ */
+internal fun demoVersion(project: Project, proposal: BuilderEvent.Proposal, onPhone: Boolean): Int? =
+    if (!onPhone || proposal.id > project.scriptedUpTo) null
+    else (project.events.filterIsInstance<BuilderEvent.Ready>().lastOrNull()?.version ?: 0) + 1
 
 /** Puts unsent words back. Someone can already be typing before they have been read, and those words stay too. */
 internal fun TextFieldState.putBack(unsent: String) {
@@ -288,7 +297,11 @@ internal class StudioModel(
             ?: return InstallState.Failed("MiniApps didn't answer. Nothing was installed.")
         // Someone who agreed to replace it is not asked again when the platform then says no for another reason.
         if (replace) replacing += ready.appId
-        beforeInstall(project, ready, answer.getOrNull(), replace = ready.appId in replacing)?.let { return it }
+        val before = beforeInstall(project, ready, answer.getOrNull(), replace = ready.appId in replacing)
+        // Kept with the chat, so that the list of chats and a later visit say the same as this card.
+        val there = (before as? InstallState.AlreadyThere)?.app
+        store.update(key) { it.copy(elsewhere = there) }
+        before?.let { return it }
 
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
         val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
@@ -297,7 +310,7 @@ internal class StudioModel(
         val app = finishedApp(ready, bytes)
         return when (val outcome = askPlatform { studio.installer.install(app) }) {
             is InstallOutcome.Installed -> {
-                store.update(key) { it.copy(installed = outcome.app, handedOver = null) }
+                store.update(key) { it.copy(installed = outcome.app, handedOver = null, elsewhere = null) }
                 InstallState.Done(outcome.assistantAccessTurnedOff)
             }
             is InstallOutcome.Declined -> {
@@ -332,6 +345,16 @@ internal class StudioModel(
         viewModelScope.launch {
             if (!openOther(app.packageId)) install.value = InstallState.Failed("MiniApps couldn't open it. Try again.")
         }
+    }
+
+    /**
+     * The demo's app, when it is on this phone already in the version that the demo would build after [proposal], or in
+     * a newer one. The platform would refuse to install over it, so the build would change nothing. Null in every other
+     * case, also when the platform doesn't answer.
+     */
+    suspend fun builtAlready(proposal: BuilderEvent.Proposal): InstalledApp? {
+        val next = project.value?.let { demoVersion(it, proposal, isOnPhone) } ?: return null
+        return askPlatform { studio.installer.installed(ScriptedBuilder.APP_ID) }?.takeIf { it.version >= next }
     }
 
     /** Which of these are on this phone. One that the platform doesn't answer for counts as not there. */

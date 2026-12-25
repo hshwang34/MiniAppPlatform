@@ -271,6 +271,27 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
     PlainList("What it will do", event.statements)
     PlainList("What I guessed", event.guesses)
     if (event.changes.isNotEmpty()) Text("Your app stays as it is until you approve the new one.")
+    // The demo makes the same app every time. Once that is on the phone, this says so before the build and not after
+    // it. Only the demo has to ask the platform, and its buttons come with the answer, so none changes under a finger.
+    val asks = remember(event.id) { demoVersion(scene.project, event, scene.model.isOnPhone) != null }
+    var known by remember(event.id) { mutableStateOf(!asks) }
+    var there by remember(event.id) { mutableStateOf<InstalledApp?>(null) }
+    LaunchedEffect(event.id) {
+        if (asks) there = scene.model.builtAlready(event)
+        known = true
+    }
+    if (!known) return@FromBuilder
+    there?.let { app ->
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(Space.M.dp)) {
+            Text("${app.name} is already on this phone. Building it again changes nothing.")
+            if (scene.install is InstallState.Failed) Text(scene.install.message)
+        }
+        MainButton("Open ${app.name}", { scene.model.openThere(app) })
+        if (event.choices.any { it.id == BuilderEvent.Proposal.BUILD }) {
+            QuietButton("Build anyway", { scene.model.choose(event, BuilderEvent.Proposal.BUILD) })
+        }
+        return@FromBuilder
+    }
     if (event.choices.any { it.id == BuilderEvent.Proposal.BUILD }) {
         MainButton("Build it", { scene.model.choose(event, BuilderEvent.Proposal.BUILD) })
     }
@@ -444,11 +465,14 @@ private fun Ready(
         }
         return
     }
-    if (install is InstallState.AlreadyThere) {
+    // Also for someone who comes back to the chat later. What the platform said then is kept with it.
+    val there = (install as? InstallState.AlreadyThere)?.app ?: project.alreadyThere(event)
+    if (there != null) {
         SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            Heading(install.app.name)
-            Text(if (install.newer) "A newer version is already on this phone." else "Already on this phone.")
-            MainButton("Open ${install.app.name}", onClick = { model.openThere(install.app) })
+            Heading(there.name)
+            Text(if (there.version > event.version) "A newer version is already on this phone." else "Already on this phone.")
+            if (install is InstallState.Failed) Text(install.message)
+            MainButton("Open ${there.name}", onClick = { model.openThere(there) })
         }
         return
     }

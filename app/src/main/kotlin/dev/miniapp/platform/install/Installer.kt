@@ -78,7 +78,7 @@ class Installer(
     suspend fun install(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): Installed {
         val plan = check(pkg, arrival)
         val app = gateway.install(pkg, arrival)
-        if (plan.replaces == null) newApps.add(app.appId)
+        if (plan.replaces == null) newApps.add(app.appId) else if (plan.turnsAccessOff) newApps.addTurnedOff(app.appId)
         return Installed(app, plan.turnsAccessOff)
     }
 

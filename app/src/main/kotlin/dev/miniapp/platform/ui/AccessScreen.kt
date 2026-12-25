@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,18 +23,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -205,8 +208,19 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             val name = current.app.name
             val context = LocalContext.current
             var missing by remember { mutableStateOf(ChangeNotices.missingPermission(context)) }
-            val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            var askedAt by remember { mutableLongStateOf(0L) }
+            val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 missing = ChangeNotices.missingPermission(context)
+                // After two refusals Android answers at once and asks nobody. Then only the settings are left.
+                if (!granted && SystemClock.elapsedRealtime() - askedAt < ASKED_NOBODY_MILLIS) notificationSettings(context)
+            }
+            // Android's own question comes only from this button, whose words say what it is about.
+            val turnOn = {
+                val permission = missing
+                if (permission == null) notificationSettings(context) else {
+                    askedAt = SystemClock.elapsedRealtime()
+                    ask.launch(permission)
+                }
             }
             var whereGranted by remember { mutableStateOf(model.location.granted) }
             // The person may come back from the settings.
@@ -221,20 +235,12 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     model.set(appId) { it.copy(read = on) }
                 }
                 HorizontalDivider()
-                Choice(
-                    "Can make changes",
-                    "Saves at once, deletions too. Undo in Activity. Needs reading too.",
-                    current.assistant.change,
-                    // With reading off, "on" alone would promise more than the assistant can do.
-                    says = changesWithoutReading(current.assistant, current.manifest, name),
-                ) { on ->
+                // One sentence, and a true one for each way the two switches can stand.
+                Choice("Can make changes", changesLine(current.assistant, current.manifest, name), current.assistant.change) { on ->
                     model.set(appId) { it.copy(change = on) }
-                    if (on) missing?.let(ask::launch)
                 }
-                if (current.assistant.change && missing != null) {
-                    Support("Notifications are off, so no notification with Undo follows a change.")
-                    SmallButton("Turn on notifications", { notificationSettings(context) })
-                }
+                // Said once on this screen: under Notifications, where there is such a card.
+                if (current.outside == null && current.assistant.change && missing != null) NoticesOff(true, turnOn)
             }
             Panel {
                 Heading("What $name can use")
@@ -272,12 +278,9 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 Panel {
                     Heading("Notifications")
                     // The phone's own setting decides first. While it is off, the switch below changes nothing, so it
-                    // can't be used. It still shows what was chosen, which holds again once the setting is on.
+                    // can't be used and doesn't look on. What was chosen holds again once the setting is on.
                     val off = missing != null
-                    if (off) {
-                        Support("Notifications are off for MiniApps in the phone's settings.")
-                        SmallButton("Open settings", { notificationSettings(context) })
-                    }
+                    if (off) NoticesOff(current.assistant.change, turnOn)
                     Choice(
                         "Can notify you",
                         // The channel is silent by decision. Said plainly, so nobody waits for a sound.
@@ -373,56 +376,76 @@ private fun openLink(context: Context, link: String) = try {
 }
 
 /**
- * What "Can make changes" gives while "Can read" is off, in the gateway's own terms: adding an item needs no reading,
- * the platform's change and delete do, and an action of the app's own runs either way. Null when the switch alone
- * says what is true.
+ * What "Can make changes" means as the two switches stand, in the gateway's own terms: adding an item needs no
+ * reading, the platform's change and delete do, and an action of the app's own runs either way. While the switch is
+ * off, it says what turning it on would allow.
  *
  * @param manifest null when the app's description can't be read. Then the assistant has no tools for it at all.
  */
-internal fun changesWithoutReading(access: AssistantAccess, manifest: Manifest?, name: String): String? {
-    if (!access.change || access.read) return null
+internal fun changesLine(access: AssistantAccess, manifest: Manifest?, name: String): String {
+    val on = access.change
     val usable = manifest?.offeredTools.orEmpty().filter { !it.readOnly }
+    if (access.read && usable.isNotEmpty()) {
+        return if (on) "It saves at once, deletions too, and you can undo in Activity."
+        else "It would save at once, deletions too, and you could undo in Activity."
+    }
     val adds = usable.any { it.provider == ToolProvider.PLATFORM && it.annotations.destructive != true }
     val own = usable.any { it.provider == ToolProvider.APP }
-    return "On. Without reading, it " + when {
-        adds && own -> "can only add items and use $name's own actions."
-        adds -> "can only add items."
-        own -> "can only use $name's own actions."
-        else -> "can't change anything."
+    val only = when {
+        adds && own -> "add items and use $name's own actions"
+        adds -> "add items"
+        own -> "use $name's own actions"
+        else -> return if (usable.isEmpty()) "$name has nothing the assistant can change." else "Without reading, it ${if (on) "can't" else "couldn't"} change anything."
     }
+    return "Without reading, it ${if (on) "can" else "could"} only $only, with Undo in Activity."
 }
+
+/** The one notice about Android's own setting. It names what is lost by it. */
+@Composable
+private fun NoticesOff(changes: Boolean, onTurnOn: () -> Unit) {
+    Support(
+        if (changes) "Notifications are off for MiniApps, so no notification with Undo follows a change."
+        else "Notifications are off for MiniApps in the phone's settings.",
+    )
+    SmallButton("Turn on notifications", onTurnOn)
+}
+
+/** An answer that comes sooner than this was given by Android itself, without a question. */
+private const val ASKED_NOBODY_MILLIS = 400L
 
 /** Where Android's permissions for MiniApps are, location among them. */
 private fun appSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
 )
 
-/** Android stops showing its question after two refusals, so this always leads to the settings. */
+/** Android stops showing its question after two refusals. This always works. */
 private fun notificationSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
 )
 
 /**
  * @param state what a screen reader says in place of "on" or "off", where that alone would mislead.
- * @param says the same, where everybody needs to read it: it then stands under the title, at the switch.
  */
 @Composable
 private fun Choice(
-    title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, says: String? = null, onChange: (Boolean) -> Unit,
+    title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, onChange: (Boolean) -> Unit,
 ) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .semantics { (says ?: state)?.let { stateDescription = it } }
+            .semantics { state?.let { stateDescription = it } }
             .padding(vertical = Space.S.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title)
-            // A screen reader hears it as the state of the switch, so it is not read a second time.
-            if (says != null) Text(says, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall)
             Support(detail)
         }
-        Switch(checked = on, onCheckedChange = null, enabled = enabled)
+        // One that can't be used never looks on. Its outline stays, in dark too, so the row still reads as a switch.
+        val quiet = MaterialTheme.colorScheme.outlineVariant
+        Switch(
+            checked = on && enabled, onCheckedChange = null, enabled = enabled,
+            colors = SwitchDefaults.colors(disabledUncheckedTrackColor = Color.Transparent, disabledUncheckedBorderColor = quiet, disabledUncheckedThumbColor = quiet),
+        )
     }
 }

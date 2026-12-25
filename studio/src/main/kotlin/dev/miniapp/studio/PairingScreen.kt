@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -34,6 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -67,7 +69,8 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
     // Closed at first: most of it is done once, and the code is what this screen is for.
     var steps by rememberSaveable { mutableStateOf(false) }
 
-    Frame("Your computer", onBack) {
+    // No title in the bar: the sentence below is the title, and names the computer itself.
+    Frame("", onBack) {
         Scrolling {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.L.dp)) {
                 Column(
@@ -118,15 +121,21 @@ internal val CONNECTING = listOf(
 
 @Composable
 private fun HowToConnect() = Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(Space.M.dp)) {
+    // Every number has the same room, as wide as the widest digit at this text size, so all steps begin on one edge.
+    val numbers = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
+    val room = with(LocalDensity.current) { (numbers.fontSize * NUMBER_ROOM).toDp() }
     CONNECTING.forEachIndexed { i, step ->
-        Row(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(Space.M.dp)) {
-            Text("${i + 1}", style = MaterialTheme.typography.titleSmall)
-            Text(step)
+        Row(Modifier.semantics(mergeDescendants = true) { }, Arrangement.spacedBy(Space.S.dp)) {
+            Text("${i + 1}", Modifier.width(room).alignByBaseline(), style = numbers)
+            Text(step, Modifier.weight(1f).alignByBaseline())
         }
     }
     Support("“npm run serve” is free and makes only a prepared app. Real apps need an AI key, and each one costs money. See the builder's README.")
     Support("USB debugging lets that computer control this phone. Turn it off when you're done.")
 }
+
+/** The room for a step's number, in parts of its text size. One digit needs about 0.6. */
+private const val NUMBER_ROOM = 1f
 
 private val PairingStep.title
     get() = when (this) {

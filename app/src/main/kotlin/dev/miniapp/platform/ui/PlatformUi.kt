@@ -30,6 +30,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -70,8 +71,11 @@ import dev.miniapp.design.Space
 import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.platform.install.InstallSheet
+import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.screens.BottomPanel
+import dev.miniapp.screens.DesignArt
 import dev.miniapp.screens.Frame
+import dev.miniapp.screens.IdeaSheet
 import dev.miniapp.screens.Licenses
 import dev.miniapp.screens.LicensesScreen
 import dev.miniapp.screens.MainLook
@@ -154,6 +158,11 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
     // What just happened, in a few words. It is told above the bar, whichever screen is left to tell it.
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
     val still = reducedMotion()
+    // A place that is on its way in while another screen is still the current one: a back gesture uncovers it before
+    // it is let go. Its bar belongs to it from then on, and leaves again if the gesture is given up.
+    var coming by remember { mutableStateOf<Place?>(null) }
+    // An idea from the Playground that was tapped, by its ID. It is asked about before anything is made.
+    var idea by rememberSaveable { mutableStateOf<String?>(null) }
     fun leaveFirst() {
         first.finish()
         if (navigation.isInFirstLaunch()) {
@@ -186,15 +195,25 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     composable<FirstRoute> { FirstLaunch(first, onTry = { navigation.open(TryRoute(it)) }, onMake = ::make, onLeave = ::leaveFirst) }
                     composable<LibraryRoute> {
                         val visible = this
+                        if (it.id == direct) Asked(shown) { direct = null }
+                        Coming(Place.HOME) { coming = it }
                         LibraryScreen(
                             navigation, add, arranging, { arranging = it }, { make(null) }, { go(Place.DISCOVER) },
                             // No tile grows into a screen that a request opens.
                             tileMotion = { if (direct != null && navigation.currentBackStackEntry?.id == direct) Modifier else shared.appBounds(it, visible, still) },
                         )
                     }
-                    composable<PlaygroundRoute> { PlaygroundScreen(onOpen = { navigation.open(TryRoute(it)) }, onMake = ::make) }
+                    composable<PlaygroundRoute> {
+                        if (it.id == direct) Asked(shown) { direct = null }
+                        Coming(Place.DISCOVER) { coming = it }
+                        PlaygroundScreen(onOpen = { navigation.open(TryRoute(it)) }, onMake = ::make, onIdea = { idea = it })
+                    }
                     composable<TryRoute> { entry -> TryAppScreen(entry.toRoute<TryRoute>().packageId, navigation, add) }
-                    composable<YouRoute> { YouPlace(navigation, add) }
+                    composable<YouRoute> {
+                        if (it.id == direct) Asked(shown) { direct = null }
+                        Coming(Place.YOU) { coming = it }
+                        YouPlace(navigation, add)
+                    }
                     composable<CommandRoute> { CommandScreen(navigation) }
                     composable<ActivityRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
@@ -205,13 +224,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                         val asked = it.id == direct
                         if (asked) Asked(shown) { direct = null }
                         val appId = it.toRoute<AppRoute>().appId
-                        // Until the screen first stands still at its full size. The tile's bounds can go on
-                        // moving a moment after the screen itself counts as arrived. A back gesture that is given
-                        // up is no arrival: the page stays in the picture then.
-                        var stood by remember { mutableStateOf(false) }
-                        val arriving = !stood && (transition.currentState == EnterExitState.PreEnter || shared.isTransitionActive)
-                        if (!arriving) SideEffect { stood = true }
-                        AppScreen(appId, navigation, if (asked) Modifier else shared.appBounds(appId, this, still, above = true), arriving)
+                        AppScreen(appId, navigation, if (asked) Modifier else shared.appBounds(appId, this, still, above = true))
                     }
                     composable<AccessRoute> {
                         if (it.id == direct) Asked(shown) { direct = null }
@@ -247,7 +260,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             here.hasRoute<LibraryRoute>() -> Place.HOME
             here.hasRoute<PlaygroundRoute>() -> Place.DISCOVER
             here.hasRoute<YouRoute>() -> Place.YOU
-            else -> null
+            else -> coming
         }
         // The place it shows while it leaves.
         var last by remember { mutableStateOf(Place.HOME) }
@@ -268,6 +281,15 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     studioMissing = false
                     if (navigation.isInFirstLaunch()) first.look() else go(Place.DISCOVER)
                 }, Modifier.padding(top = Space.S.dp))
+            }
+        }
+        val picked = IDEAS.find { it.idea.id == idea }
+        // The one it shows while it leaves.
+        var lastIdea by remember { mutableStateOf(picked) }
+        if (picked != null) lastIdea = picked
+        AnimatedVisibility(picked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
+            lastIdea?.let { shown ->
+                IdeaSheet(shown.idea, onMake = { idea = null; make(shown.idea.words) }, onClose = { idea = null }) { DesignArt(shown.design) }
             }
         }
         Notice(
@@ -306,7 +328,9 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             when (route) {
                 LibraryRoute, PlaygroundRoute, YouRoute -> {
                     go(if (route == LibraryRoute) Place.HOME else if (route == YouRoute) Place.YOU else Place.DISCOVER)
-                    shown()
+                    // The place stands there at once, like any screen that is asked for: the person comes from another
+                    // app, and the place that was left here is not seen on the way.
+                    direct = navigation.currentBackStackEntry?.id
                 }
                 else -> {
                     navigation.navigate(route) { popUpTo(LibraryRoute) }
@@ -314,6 +338,20 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                 }
             }
         }
+    }
+}
+
+/**
+ * Tells [to] this place while it arrives or stands, and null again once it leaves or is gone. During a back gesture
+ * the place arrives before it is the current screen.
+ */
+@Composable
+private fun AnimatedVisibilityScope.Coming(place: Place, to: (Place?) -> Unit) {
+    val tell by rememberUpdatedState(to)
+    val arriving = transition.targetState == EnterExitState.Visible
+    DisposableEffect(arriving) {
+        if (arriving) tell(place)
+        onDispose { if (arriving) tell(null) }
     }
 }
 

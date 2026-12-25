@@ -60,7 +60,7 @@ class PlaygroundViewModel @Inject constructor(private val gateway: Gateway, priv
 }
 
 @Composable
-fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: PlaygroundViewModel = hiltViewModel()) {
+fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, onIdea: (String) -> Unit = {}, model: PlaygroundViewModel = hiltViewModel()) {
     val ready by model.ready.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -69,7 +69,7 @@ fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: 
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(
         query, apps.about(query, { it.name }) { model.texts[it.id].orEmpty() }, ideas.about(query, { it.name }) { "${it.name} ${it.tagline} ${it.words}" },
     )
-    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake), top = { ProblemCard(problem, model::dismissProblem) }) { id ->
+    BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake, pick = { onIdea(it.id) }), top = { ProblemCard(problem, model::dismissProblem) }) { id ->
         PlaygroundArt(id, apps.find { it.id == id }?.name.orEmpty(), words = null, named = false, model.pictures)
     }
 }

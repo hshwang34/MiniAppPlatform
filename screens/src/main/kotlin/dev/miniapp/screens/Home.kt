@@ -149,7 +149,8 @@ fun HomeScreen(
     // With one tile in a row, both sizes look the same.
     val canResize = across > 1
     Frame(
-        "",
+        // The same quiet title as the other two places, so Home never starts with an empty row.
+        if (isShort()) "" else Place.HOME.title,
         actions = {
             if (!state.arranging) {
                 if ((tiles?.size ?: 0) > 1) Tool(R.drawable.ic_arrange, "Arrange") { actions.arrange(null) }

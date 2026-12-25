@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
@@ -46,6 +47,7 @@ import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
 import dev.miniapp.platform.Shortcuts
 import dev.miniapp.platform.install.Remover
+import dev.miniapp.screens.Tool
 import dev.miniapp.screens.isShort
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -183,7 +185,11 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
         Column(Modifier.testTag("remove").padding(horizontal = Space.L.dp), Arrangement.spacedBy(Space.L.dp)) {
             // With large text the words scroll, and the buttons stay in reach.
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
-                Heading("Remove ${question.name}?")
+                // As every sheet that asks: the question, and a way out beside it.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Heading("Remove ${question.name}?", Modifier.weight(1f), MaterialTheme.typography.titleMedium)
+                    Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onKeep)
+                }
                 for (line in question.lines) Text(line)
             }
             val remove = @Composable { modifier: Modifier ->
@@ -194,11 +200,11 @@ internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep:
                 }, modifier, settled)
             }
             if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-                QuietButton("Keep it", onKeep, Modifier.weight(1f))
+                QuietButton("Keep", onKeep, Modifier.weight(1f))
                 remove(Modifier.weight(1f))
             } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                 remove(Modifier)
-                QuietButton("Keep it", onKeep)
+                QuietButton("Keep", onKeep)
             }
         }
     }

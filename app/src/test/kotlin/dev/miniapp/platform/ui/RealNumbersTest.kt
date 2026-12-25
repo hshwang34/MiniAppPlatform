@@ -57,7 +57,10 @@ class RealNumbersTest {
         assertEquals("", lead(board()))
         // Each tile already says that nothing is saved.
         assertEquals("", lead(board(0, 0)))
-        assertEquals("*1 saved item*", lead(board(1, 0)))
+        // One tile says it all.
+        assertEquals("", lead(board(1)))
+        assertEquals("", lead(board(12)))
+        assertEquals("*1 saved item* in one app", lead(board(1, 0)))
         assertEquals("*5 saved items* in one app", lead(board(5, 0)))
         assertEquals("*7 saved items* in 2 apps", lead(board(5, 2, 0)))
     }

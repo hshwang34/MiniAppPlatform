@@ -23,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -154,6 +155,7 @@ fun SearchBox(
 ) {
     val colors = LocalPlatformColors.current
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
+    val keyboard = LocalSoftwareKeyboardController.current
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
         Row(Modifier.heightIn(min = 52.dp).padding(start = Space.L.dp), verticalAlignment = Alignment.CenterVertically) {
             if (onGo == null) Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = colors.inkSoft)
@@ -162,7 +164,8 @@ fun SearchBox(
                 BasicTextField(
                     text, onType, Modifier.fillMaxWidth().semantics { contentDescription = hint },
                     textStyle = style, cursorBrush = SolidColor(colors.ink), singleLine = true, keyboardOptions = KeyboardOptions(imeAction = if (onGo == null) ImeAction.Search else ImeAction.Go),
-                    keyboardActions = KeyboardActions(onSearch = { defaultKeyboardAction(ImeAction.Search) }, onGo = { onGo?.invoke() }),
+                    // What was found is there already, so the search key only gets the keyboard out of its way.
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }, onGo = { onGo?.invoke() }),
                 )
             }
             when {

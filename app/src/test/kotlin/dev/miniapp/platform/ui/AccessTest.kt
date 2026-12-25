@@ -14,7 +14,6 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -43,21 +42,35 @@ class AccessTest {
     @Test
     fun changesWithoutReadingAreSaidAsWhatTheyAre() {
         val changeOnly = AssistantAccess(change = true)
-        assertEquals("On. Without reading, it can only add items.", changesWithoutReading(changeOnly, manifest(all), "Days"))
+        assertEquals("Without reading, it can only add items, with Undo in Activity.", changesLine(changeOnly, manifest(all), "Days"))
         assertEquals(
-            "On. Without reading, it can only add items and use Days's own actions.",
-            changesWithoutReading(changeOnly, manifest(all, ownAction), "Days"),
+            "Without reading, it can only add items and use Days's own actions, with Undo in Activity.",
+            changesLine(changeOnly, manifest(all, ownAction), "Days"),
         )
-        assertEquals("On. Without reading, it can only use Days's own actions.", changesWithoutReading(changeOnly, manifest(""""find","change"""", ownAction), "Days"))
-        assertEquals("On. Without reading, it can't change anything.", changesWithoutReading(changeOnly, manifest(""""find","delete""""), "Days"))
-        assertEquals("On. Without reading, it can't change anything.", changesWithoutReading(changeOnly, null, "Days"))
+        assertEquals(
+            "Without reading, it can only use Days's own actions, with Undo in Activity.",
+            changesLine(changeOnly, manifest(""""find","change"""", ownAction), "Days"),
+        )
+        assertEquals("Without reading, it can't change anything.", changesLine(changeOnly, manifest(""""find","delete""""), "Days"))
+        assertEquals("Days has nothing the assistant can change.", changesLine(changeOnly, null, "Days"))
+    }
+
+    /** Before the switch is on, the same facts are told as what it would allow. */
+    @Test
+    fun whileOffTheSwitchSaysWhatItWouldAllow() {
+        assertEquals("Without reading, it could only add items, with Undo in Activity.", changesLine(AssistantAccess(), manifest(all), "Days"))
+        assertEquals("Without reading, it couldn't change anything.", changesLine(AssistantAccess(), manifest(""""find","delete""""), "Days"))
+        assertEquals(
+            "It would save at once, deletions too, and you could undo in Activity.",
+            changesLine(AssistantAccess(read = true), manifest(all), "Days"),
+        )
     }
 
     @Test
-    fun theSwitchAloneSaysTheRestTruthfully() {
-        for (access in listOf(AssistantAccess(), AssistantAccess(read = true), AssistantAccess(read = true, change = true))) {
-            assertNull("$access", changesWithoutReading(access, manifest(all), "Days"))
-        }
+    fun withReadingTheSwitchSaysAllOfIt() {
+        val both = AssistantAccess(read = true, change = true)
+        assertEquals("It saves at once, deletions too, and you can undo in Activity.", changesLine(both, manifest(all), "Days"))
+        assertEquals("Days has nothing the assistant can change.", changesLine(both, null, "Days"))
     }
 
     /** The sentence and the tools the assistant is really offered can't drift apart. */

@@ -174,7 +174,8 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                         FirstStep.GAP -> {
                             // Something close exists, so only the first of these would be untrue.
                             Say(if (state.near == null) "Nobody has made that yet" else "Then let's make yours")
-                            Soft("Describe it, then pick how it looks.")
+                            // What they typed is the description already.
+                            Soft(if (state.words.isBlank()) "Describe it, then pick how it looks." else "Next, pick how it looks.")
                             Choices("Make it", actions.make, "Keep looking", actions.look)
                         }
                         FirstStep.JOIN -> {

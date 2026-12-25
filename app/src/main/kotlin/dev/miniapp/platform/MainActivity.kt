@@ -1,6 +1,7 @@
 package dev.miniapp.platform
 
 import android.app.Notification
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
@@ -9,6 +10,7 @@ import android.os.SystemClock
 import android.view.View
 import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
@@ -29,6 +31,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Before anything else, so every screen's own Back comes first and this is only left with Back on a place.
+        onBackPressedDispatcher.addCallback(toLauncher)
+        toLauncher.isEnabled = overStudio
         if (savedInstanceState == null) requested.value = requestedScreen(intent)
         if (requested.value != null) arriveAtOnce()
         // Android's opening screen stays until it is known which screen comes first, so no empty board shows between
@@ -38,6 +43,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private var ready = false
+
+    /**
+     * Back on Home leaves MiniApps. Once the bar in Studio has brought this screen to the front, Studio's own task
+     * lies under it, and Android would show that one next. So the phone's home screen is asked for by name.
+     */
+    private val toLauncher = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            try {
+                startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: ActivityNotFoundException) {
+                moveTaskToBack(true)
+            }
+        }
+    }
 
     /**
      * Draws nothing until [ready] is true again. What was on the screen before, here or in the app the person comes
@@ -91,7 +110,10 @@ class MainActivity : ComponentActivity() {
             AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: YouRoute
         }
         // Any app can ask for this too. It only opens one of the platform's own places.
-        else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE))
+        else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE)).also {
+            overStudio = true
+            toLauncher.isEnabled = true
+        }
         else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
 
     /** The making chat is in the companion, and the bar there leads back here. */
@@ -100,5 +122,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_PLACE = Door.EXTRA_PLACE
         private const val MAX_WAIT_MILLIS = 2000L
         private const val MAX_SWITCH_MILLIS = 500L
+
+        /** True once another app's bar has brought this one to the front. It stays so while the process lives. */
+        private var overStudio = false
     }
 }

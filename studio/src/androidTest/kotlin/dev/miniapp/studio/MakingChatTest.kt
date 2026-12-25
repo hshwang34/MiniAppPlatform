@@ -116,6 +116,25 @@ class MakingChatTest {
     }
 
     @Test
+    fun aSecondRunOfTheDemoSaysBeforeTheBuildThatItsAppIsAlreadyOnThePhone() = with(chat()) {
+        // As an earlier demo chat left it.
+        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "Practice year", 1))
+        toTheDrawing()
+        tap("Finish")
+        waitFor("Practice year is already on this phone. Building it again changes nothing.")
+        assertFalse(shows("Build it") || shows("Not yet"))
+        tap("Open Practice year")
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.opened == listOf(ScriptedBuilder.APP_ID) }
+        assertEquals(0, count<BuilderEvent.Preview>())
+        // Building is still possible, and ends where this said it would.
+        tap("Build anyway")
+        tap("Approve")
+        waitFor("Already on this phone.")
+        assertEquals("the platform is never asked to install it", emptyList<Int>(), installer.asked)
+        assertEquals("Already on this phone", host!!.projects().single().status)
+    }
+
+    @Test
     fun aTapSaysWhichPartTheNextWordsAreAbout() = with(chat()) {
         toTheDrawing()
         act("Your year")

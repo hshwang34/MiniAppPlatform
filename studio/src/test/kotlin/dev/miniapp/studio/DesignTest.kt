@@ -86,6 +86,48 @@ class DesignTest {
     }
 
     @Test
+    fun `an idea from the platform is put into a message field once`() {
+        val installer = object : AppInstaller {
+            override suspend fun installed(packageId: String): InstalledApp? = null
+            override suspend fun install(app: FinishedApp): InstallOutcome = InstallOutcome.Declined
+            override suspend fun open(packageId: String) = false
+        }
+        val studio = Studio(java.io.File("build/tmp/no-studio"), pairing = null, demo = null, installer)
+        studio.suggest(" Count my water today. ")
+        assertEquals("shown while it waits", "Count my water today.", studio.handed.value)
+        assertEquals("Count my water today.", studio.takeHanded())
+        assertNull("a second chat gets nothing", studio.takeHanded())
+        assertNull(studio.handed.value)
+
+        // It couldn't be kept where it was meant to go, so it waits again. Newer words are not replaced by it.
+        studio.handBack("Count my water today.")
+        assertEquals("Count my water today.", studio.handed.value)
+        studio.suggest("My moods")
+        studio.handBack("Count my water today.")
+        assertEquals("My moods", studio.handed.value)
+
+        // The person closed Studio without using it.
+        studio.forgetSuggestion()
+        assertNull(studio.takeHanded())
+    }
+
+    @Test
+    fun `the demo knows which version it would build, and a real builder's is not guessed`() {
+        val proposal = BuilderEvent.Proposal(3, Step.DESIGNING, "v1", "Practice year", "A year.", emptyList(), emptyList(), emptyList(), emptyList())
+        val demo = listOf(said, draft(2, 1), proposal).fold(Project("key", serverId = "p_1", scripted = true)) { all, event -> all.receive(event) }
+        assertEquals("the first build of a chat", 1, demoVersion(demo, proposal, onPhone = true))
+        val ready = BuilderEvent.Ready(5, Step.READY, "Practice year", "a.b", 1, BuilderEvent.PackageFile("f_1", "a", 1, "00"), false)
+        val again = proposal.copy(id = 6)
+        assertEquals("a change counts on from the version made here", 2, demoVersion(demo.receive(ready).receive(again), again, onPhone = true))
+        assertNull("a computer's builder", demoVersion(demo, proposal, onPhone = false))
+        assertNull("real answers took over from the demo", demoVersion(demo.copy(scriptedUpTo = 2), proposal, onPhone = true))
+        // With version 1 on the phone, the first build would be refused as already there, and a change would not.
+        val there = InstalledApp("a.b", "Practice year", 1)
+        assertTrue(there.version >= demoVersion(demo, proposal, onPhone = true)!!)
+        assertFalse(there.version >= demoVersion(demo.receive(ready).receive(again), again, onPhone = true)!!)
+    }
+
+    @Test
     fun `it is the person's turn only when the builder says so`() {
         val question = BuilderEvent.Ask(2, Step.DESIGNING, "What first?", listOf(Choice("a", "My books")), yourTurn = true)
         val picked = BuilderEvent.Answered(3, Step.DESIGNING, 2, "a")

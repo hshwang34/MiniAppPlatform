@@ -9,6 +9,8 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -48,6 +51,12 @@ class StudioActivity : ComponentActivity(), StudioScreen {
     private var checked by mutableStateOf(false)
     private var problem by mutableStateOf<PlatformProblem?>(null)
 
+    /** True once the first screen is there to be drawn. */
+    private var shown = false
+
+    /** Until when the window's picture may be held back, in milliseconds since the phone started. */
+    private var holdUntil = 0L
+
     private val install = registerForActivityResult(StartActivityForResult()) {
         platform.answered(it.data?.getStringExtra(StudioDoor.EXTRA_ANSWER))
     }
@@ -66,6 +75,13 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         }
         // After Android made this screen again, the words have been handed over already.
         if (savedInstanceState == null) suggest(intent)
+        // The person comes from the platform's screen, which stays in view until this window has drawn. So the first
+        // picture waits for the screen that answers, and is never an empty one. Not for long: a slow start still shows
+        // the ground and the bar.
+        hold()
+        findViewById<View>(android.R.id.content).viewTreeObserver.addOnPreDrawListener {
+            SystemClock.uptimeMillis() >= holdUntil || shown && !app.studio.isDeciding
+        }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 // A platform that is only slow must not close what the person is working on.
@@ -76,8 +92,9 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         setContent {
             val now = problem
             // Before the first check, someone else's app could still be what opened this.
-            if (now == null && checked) StudioApp(app.studio, onPlace = ::go)
+            if (now == null && checked) StudioApp(app.studio, onPlace = ::go, onShown = { shown = true })
             else PlatformTheme {
+                SideEffect { shown = true }
                 Surface(Modifier.fillMaxSize()) { if (now != null) Message("Studio can't open", now.sentence) }
             }
         }
@@ -88,11 +105,35 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         // The person tapped Make in the platform while a chat was still open here.
         app.studio.again()
         suggest(intent)
+        // Nothing is drawn until it is known which screen answers.
+        hold()
+    }
+
+    private fun hold() {
+        holdUntil = SystemClock.uptimeMillis() + HOLD_MILLIS
     }
 
     /** What the person typed or picked in the platform. It only fills the message field. */
     private fun suggest(intent: Intent) {
+        // Android starts a screen that was closed with the intent it had, when it is opened from the list of recent
+        // apps. Those words were handed over once already.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(EXTRA_WORDS)?.let(app.studio::suggest)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        // Back on the start screen closes Studio. An idea that still waited there was not wanted.
+        if (isFinishing) app.studio.forgetSuggestion()
+        // Android keeps a picture of this screen and shows it when the person comes back, before anything here can
+        // draw. A chat with nothing left to do gives way to the start then, so no picture of it is kept.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!app.studio.chatIsOver)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Not when the phone is only turned, which makes this screen again as it was.
+        if (!isChangingConfigurations) app.studio.left()
     }
 
     /** Opens one of the platform's places, and only in the real platform. It looks like the same app, so nothing moves. */
@@ -113,6 +154,9 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
         const val EXTRA_PLACE = "place"
         const val PLATFORM_ACTIVITY = "dev.miniapp.platform.MainActivity"
+
+        /** The longest that the first picture waits for its screen. */
+        const val HOLD_MILLIS = 300L
     }
 
     override fun onDestroy() {

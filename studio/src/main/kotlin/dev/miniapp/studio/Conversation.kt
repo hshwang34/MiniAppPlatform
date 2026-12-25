@@ -175,11 +175,25 @@ private fun About.inWords(drafts: List<BuilderEvent.Draft>): String? {
 }
 
 /**
- * The installed app's checked name, or else the person's own first words. The builder's name for a draft is not
- * used, because this stands where the platform speaks.
+ * The one name of a chat, in its top bar and in the list of chats: the installed app's checked name, or else the name
+ * the app was given in its newest check before a build, preview or finished version, or else the person's own first
+ * words. A name for a drawing alone is not used, because the designer may still change it with every answer.
  */
 internal val Project.title: String
-    get() = installed?.name ?: plainLine(firstWords.ifEmpty { draft.text }, 40).ifEmpty { "New app" }
+    get() = installed?.name ?: named ?: plainLine(firstWords.ifEmpty { draft.text }, MAX_TITLE).ifEmpty { "New app" }
+
+private val Project.named: String?
+    get() = events.asReversed().firstNotNullOfOrNull {
+        when (it) {
+            is BuilderEvent.Proposal -> it.name
+            is BuilderEvent.Preview -> it.name
+            is BuilderEvent.Ready -> it.name
+            else -> null
+        }
+    }?.let { plainLine(it, MAX_TITLE) }?.takeIf(String::isNotBlank)
+
+/** A title is one line, here and in the list. */
+private const val MAX_TITLE = 40
 
 /** One line for the Library: what this project is waiting for. */
 internal val Project.status: String
@@ -196,7 +210,8 @@ internal val Project.status: String
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
             now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet" else "Installed. Drawing ${now.drafts.size} isn't built yet"
-            last is BuilderEvent.Ready && installed?.version != last.version -> "Ready to install"
+            // The same words as the card in the chat, which offers nothing to install either.
+            last is BuilderEvent.Ready && installed?.version != last.version -> if (alreadyThere(last) != null) ALREADY_THERE else "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED
             else -> "In progress"
@@ -204,9 +219,10 @@ internal val Project.status: String
     }
 
 private const val INSTALLED = "Installed. Open to change it"
+private const val ALREADY_THERE = "Already on this phone"
 
-/** The newest version is on the phone, and nothing waits for the person. */
-internal val Project.isFinished get() = status == INSTALLED
+/** The newest version is on the phone, or one that keeps it from being installed, and nothing waits for the person. */
+internal val Project.isFinished get() = status.let { it == INSTALLED || it == ALREADY_THERE }
 
 /**
  * True while there is something to go on with: it is still drawn or built, it waits for an answer or an install, or

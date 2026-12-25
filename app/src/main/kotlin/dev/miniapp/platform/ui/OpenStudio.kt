@@ -40,7 +40,10 @@ private fun Context.openInCompanion(intent: Intent, companion: OtherApp): Boolea
     false
 }
 
-internal fun studioIntent(): Intent = Intent("dev.miniapp.action.STUDIO").setPackage(Door.COMPANION_PACKAGE)
+// Never the same intent as the one Studio was last opened with. For that one, Android would first show the picture
+// it kept of Studio's last screen, which can be a chat that is over.
+internal fun studioIntent(): Intent = Intent("dev.miniapp.action.STUDIO").setPackage(Door.COMPANION_PACKAGE).putExtra(EXTRA_MAKE, true)
 
 private const val EXTRA_WORDS = "words"
 private const val MAX_WORDS = 500
+private const val EXTRA_MAKE = "make"

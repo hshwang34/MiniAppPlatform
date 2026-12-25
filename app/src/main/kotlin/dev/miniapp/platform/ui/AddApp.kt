@@ -45,8 +45,11 @@ class AddViewModel @Inject constructor(
     /** The package ID of an app that was just installed, until its tile has been shown. */
     val added = MutableStateFlow<String?>(null)
 
-    /** An app that is new on this phone, wherever it came from. The assistant can't use it until the person says so. */
+    /** An app that is new on this phone, wherever it came from, or one that an update took the assistant's access from. The assistant can't use it until the person says so. */
     val new = MutableStateFlow<InstalledApp?>(null)
+
+    /** Apps that are told about because an update turned the assistant's access off, and not because they are new. */
+    val turnedOff get() = newApps.turnedOff
 
     /** From the tap until there is a question or a reason why not. */
     val checking = MutableStateFlow(false)

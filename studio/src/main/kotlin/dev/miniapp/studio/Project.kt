@@ -47,6 +47,11 @@ internal data class Project(
     val returned: Draft? = null,
     /** The app from this project that is on the phone. */
     val installed: InstalledApp? = null,
+    /**
+     * The app of the same name that the platform had when this chat last asked, and that this chat didn't install. While
+     * it is the version made here or a newer one, there is nothing to install, and the list of chats says so too.
+     */
+    val elsewhere: InstalledApp? = null,
     /** What the platform was asked to install, until it is known what became of it. */
     val handedOver: HandedOver? = null,
     /** The previews that the person approved on this phone. The builder's own word for it is not enough. */
@@ -77,10 +82,15 @@ internal data class Project(
     /** What is really on the phone, which can differ from what this project last heard. Only [answers] count. */
     fun withInstalled(answers: Map<String, InstalledApp?>): Project {
         val arrived = handedOver?.let { answers[it.packageId] }?.takeIf { it.version == handedOver.version }
-        if (arrived != null) return copy(installed = arrived, handedOver = null)
-        return if (installed == null || installed.packageId !in answers) this
-        else copy(installed = answers[installed.packageId])
+        if (arrived != null) return copy(installed = arrived, handedOver = null, elsewhere = null)
+        val there = if (elsewhere != null && elsewhere.packageId in answers) answers[elsewhere.packageId] else elsewhere
+        return if (installed == null || installed.packageId !in answers) copy(elsewhere = there)
+        else copy(installed = answers[installed.packageId], elsewhere = there)
     }
+
+    /** What is on the phone instead of [ready], which would be refused: the same version or a newer one, from somewhere else. */
+    fun alreadyThere(ready: BuilderEvent.Ready): InstalledApp? =
+        elsewhere?.takeIf { it.packageId == ready.appId && it.version >= ready.version }
 
     /** Adds the next event. Old progress lines go, because only the newest says what is happening now. */
     fun receive(event: BuilderEvent) = copy(

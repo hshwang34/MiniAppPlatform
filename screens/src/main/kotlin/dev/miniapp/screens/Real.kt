@@ -1,6 +1,5 @@
 package dev.miniapp.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.DragInteraction
@@ -23,9 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -68,7 +65,25 @@ data class Idea(
 
 data class BrowseState(val query: String, val ready: List<ReadyApp>, val ideas: List<Idea>)
 
-class BrowseActions(val search: (String) -> Unit, val open: (String) -> Unit, /** Starts making an app from these words. */ val make: (String) -> Unit)
+class BrowseActions(
+    val search: (String) -> Unit, val open: (String) -> Unit, /** Starts making an app from these words. */ val make: (String) -> Unit,
+    /** An idea was tapped. Whoever shows [IdeaSheet] asks there before anything is made. */
+    val pick: (Idea) -> Unit = { make(it.words) },
+)
+
+/**
+ * One idea, before it is made: its drawing and its sentence, and the same two ways on as in the first launch.
+ *
+ * @param art draws the idea.
+ */
+@Composable
+fun IdeaSheet(idea: Idea, onMake: () -> Unit, onClose: () -> Unit, art: @Composable () -> Unit) = BottomPanel(idea.name, onClose) {
+    Box(Modifier.padding(top = Space.S.dp).fillMaxWidth().height(if (isShort()) 96.dp else 148.dp).draftFrame().clearAndSetSemantics { }) { art() }
+    // Blue alone never says that something is a draft.
+    Text("An idea: “${idea.words}”", Modifier.padding(vertical = Space.M.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    MainButton("Make it", onMake)
+    QuietButton("Keep looking", onClose, Modifier.padding(top = Space.S.dp))
+}
 
 /** The Playground while everything in it is on the phone. What a search finds comes directly under the box. */
 @Composable
@@ -95,7 +110,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
                     repeat(columns) { column ->
                         Column(Modifier.weight(1f), Arrangement.spacedBy(Space.XL.dp)) {
                             state.ideas.filterIndexed { i, _ -> i % columns == column }.forEachIndexed { row, idea ->
-                                Column(Modifier.tappable("Make it") { actions.make(idea.words) }) {
+                                Column(Modifier.tappable("See the idea") { actions.pick(idea) }) {
                                     Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
                                     Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
                                     Support(idea.tagline)
@@ -236,28 +251,15 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
 }
 
 /**
- * A pencil stroke for each saved thing, in groups of five. It is what the platform itself knows about an app, so it
- * is there for every app and never made up. The number is in words below it.
+ * What a tile shows before there is a picture of its app: the app's name, as large as a title. Nothing in it looks
+ * like something that is still loading, because nothing is.
  */
 @Composable
-fun Tally(count: Int, modifier: Modifier = Modifier) {
-    val colors = LocalPlatformColors.current
-    Canvas(modifier.fillMaxSize().padding(Space.L.dp).clearAndSetSemantics { }) {
-        val step = 9.dp.toPx()
-        val group = 5 * step + 9.dp.toPx()
-        val tall = 26.dp.toPx()
-        val line = tall + 10.dp.toPx()
-        val lean = 3.dp.toPx()
-        val across = ((size.width + 9.dp.toPx()) / group).toInt().coerceAtLeast(1)
-        val rows = ((size.height + 10.dp.toPx()) / line).toInt().coerceAtLeast(1)
-        // With nothing saved, the first five places are still open.
-        val drawn = if (count == 0) 5 else minOf(count, across * rows * 5)
-        for (i in 0 until drawn) {
-            val x = i / 5 % across * group + i % 5 * step + 2.dp.toPx()
-            val y = i / 5 / across * line
-            drawLine(if (count == 0) colors.line else colors.ink, Offset(x, y + tall), Offset(x + lean, y), 2.5.dp.toPx(), StrokeCap.Round)
-        }
-    }
+fun NameFace(name: String) = Box(Modifier.fillMaxSize().background(LocalPlatformColors.current.sheet).clearAndSetSemantics { }) {
+    Text(
+        name, Modifier.padding(Space.L.dp), LocalPlatformColors.current.ink,
+        style = MaterialTheme.typography.titleLarge, maxLines = 3, overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /**

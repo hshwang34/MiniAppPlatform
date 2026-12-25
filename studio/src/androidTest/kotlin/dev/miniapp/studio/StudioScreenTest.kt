@@ -213,6 +213,35 @@ class StudioScreenTest {
         tap("Open My other app")
         compose.waitUntil(StudioHost.TIMEOUT) { installer.opened == listOf(ScriptedBuilder.APP_ID) }
         waitFor("Already on this phone.")
+        // The list of chats says the same, and so does the chat when it is opened again.
+        assertEquals("Already on this phone", projects().single().status)
+        restart()
+        waitFor("Already on this phone.")
+        assertFalse(shows("Ready to install"))
+    }
+
+    @Test
+    fun theNewestReplyIsInViewAfterTheFirstDrawingArrived() = with(
+        show(StudioHost(compose) { ScriptedBuilder(it, { null }, kotlin.time.Duration.parse("30ms"), designs = true) }),
+    ) {
+        say("My whole year as one picture")
+        tap("Every evening")
+        waitFor("Which one is closest?")
+        tap("Start with this")
+        // Not scrolled to by the test: the talk itself has to keep its newest words in view while the drawings above
+        // it unfold.
+        val reply = hasText("Your year in color. Tap today to open it.")
+        compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(reply).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(StudioHost.TIMEOUT) {
+            compose.waitForIdle()
+            runCatching { compose.onNode(reply).assertIsDisplayed() }.isSuccess
+        }
+        compose.onNode(hasText("Make today stand out") and hasClickAction()).assertIsDisplayed()
+        // It stays there once everything has come to rest.
+        Thread.sleep(1_000)
+        compose.onNode(reply).assertIsDisplayed()
+        compose.onNode(hasText("Make today stand out") and hasClickAction()).assertIsDisplayed()
+        Unit
     }
 
     @Test
@@ -249,6 +278,7 @@ class StudioScreenTest {
         val row = hasText("My year") and hasClickAction()
         compose.onNode(row).performTouchInput { longClick() }
         waitFor("Remove this chat?")
+        waitFor("Its words and drawings go.")
         assertFalse("nothing was installed from it", shows("The installed app stays."))
         tap("Keep")
         compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove this chat?") }

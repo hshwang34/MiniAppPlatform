@@ -6,11 +6,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -21,12 +30,14 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import dev.miniapp.design.Motion
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
+import dev.miniapp.screens.PlacesBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -40,12 +51,14 @@ import kotlinx.serialization.Serializable
  * All of Studio, for the app that holds it to put on a screen.
  *
  * @param onPlace leaves for one of the platform's places. Studio itself is [Place.MAKE].
+ * @param onShown called once the first screen is there to be drawn. Until then only the ground and the bar are.
  */
 @Composable
-fun StudioApp(studio: Studio, onPlace: (Place) -> Unit) = PlatformTheme { MainLook { Studio(studio, onPlace) } }
+fun StudioApp(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit = {}) =
+    PlatformTheme { MainLook { Studio(studio, onPlace, onShown) } }
 
 @Composable
-private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
+private fun Studio(studio: Studio, onPlace: (Place) -> Unit, onShown: () -> Unit) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(studio, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -92,29 +105,60 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
             arrival.cuts = false
         }
     }
+    // Studio left the screen with a chat in front that has nothing left to do. The start takes its place now, so that
+    // it is what comes back. Nothing is drawn while Studio is away, so this is seen as little as the change itself.
+    LaunchedEffect(studio, navigation) {
+        for (left in studio.leftOver) {
+            if (navigation.currentBackStackEntry?.destination?.hasRoute<ProjectRoute>() != true) continue
+            arrival.cuts = true
+            navigation.popBackStack(HomeRoute, false)
+            repeat(2) { withFrameNanos { } }
+            arrival.cuts = false
+        }
+    }
+    // Whether the chat in front is one that gives way. Known at any moment, for whoever has to decide at once.
+    val front by navigation.currentBackStackEntryAsState()
+    val open = front?.takeIf { it.destination.hasRoute<ProjectRoute>() }?.toRoute<ProjectRoute>()?.key
+    LaunchedEffect(studio, open) {
+        studio.chatIsOver = false
+        if (open != null) studio.store.project(open).collect { studio.chatIsOver = !it.isUnderWay }
+    }
     // A screen further in comes a short way from the end side, and Back sends it there again. The pop pair is also
     // what a back gesture moves by hand, before it is let go.
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
-    NavHost(
-        navigation, startDestination = HomeRoute,
-        modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
-        enterTransition = { slideInHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeIn(Motion.move()) },
-        exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },
-        popEnterTransition = { fadeIn(Motion.move()) },
-        popExitTransition = {
-            if (arrival.cuts) fadeOut(snap())
-            else slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move())
-        },
-    ) {
-        composable<HomeRoute> {
-            StartScreen(studio, onPlace, openPairing) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
-        }
-        composable<ProjectRoute> {
-            StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.popBackStack(HomeRoute, false) }, openPairing)
-        }
-        composable<PairingRoute> { entry ->
-            // Leaving twice in a row must not leave the screen behind it too.
-            studio.pairing?.let { PairingScreen(it) { navigation.popBackStack(entry.toRoute<PairingRoute>(), true) } }
+    val shown by rememberUpdatedState(onShown)
+    // The bar of the four places is the same in the platform and here, and the person arrives through it. So it is
+    // drawn before anything that has to be read or decided first, and under everything: the start screen then fades in
+    // over a bar that is already there, and every other screen covers it. It is only a picture. The bar that is used
+    // and read aloud is the start screen's own.
+    Box(Modifier.fillMaxSize()) {
+        if (studio.deciding || front == null || front?.destination?.hasRoute<HomeRoute>() == true) Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).clearAndSetSemantics { },
+        ) { PlacesBar(Place.MAKE, { }, Modifier.align(Alignment.BottomCenter)) }
+        NavHost(
+            navigation, startDestination = HomeRoute,
+            modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
+            enterTransition = { slideInHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeIn(Motion.move()) },
+            exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },
+            popEnterTransition = { fadeIn(Motion.move()) },
+            popExitTransition = {
+                if (arrival.cuts) fadeOut(snap())
+                else slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move())
+            },
+        ) {
+            composable<HomeRoute> {
+                SideEffect { shown() }
+                StartScreen(studio, onPlace, openPairing) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
+            }
+            composable<ProjectRoute> {
+                SideEffect { shown() }
+                StudioScreen(studio, it.toRoute<ProjectRoute>().key, { navigation.popBackStack(HomeRoute, false) }, openPairing)
+            }
+            composable<PairingRoute> { entry ->
+                SideEffect { shown() }
+                // Leaving twice in a row must not leave the screen behind it too.
+                studio.pairing?.let { PairingScreen(it) { navigation.popBackStack(entry.toRoute<PairingRoute>(), true) } }
+            }
         }
     }
 }

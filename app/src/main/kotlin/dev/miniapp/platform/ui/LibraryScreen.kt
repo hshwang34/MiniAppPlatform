@@ -59,7 +59,7 @@ import dev.miniapp.screens.HomeScreen
 import dev.miniapp.screens.HomeState
 import dev.miniapp.screens.HomeTile
 import dev.miniapp.screens.SmallButton
-import dev.miniapp.screens.Tally
+import dev.miniapp.screens.NameFace
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
@@ -176,6 +176,7 @@ fun LibraryScreen(
     board?.forEach { known[it.app.appId] = it }
     val new = board?.find { it.app.packageId == added }?.app?.appId
     val unknown by add.new.collectAsStateWithLifecycle()
+    val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
     // It has been seen once the person leaves.
     DisposableEffect(new) { onDispose { if (new != null) add.shown() } }
 
@@ -209,6 +210,7 @@ fun LibraryScreen(
             // Part of the board, so it is there when the person comes back and never rises over the way home.
             NewAppCard(
                 unknown.takeIf { !arranging }?.let { visibleText(it.name) },
+                updated = unknown?.appId in turnedOff,
                 // It stays until access is given there, or until it is closed.
                 onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
                 // Setting the assistant up gives it no access to this app, so the card is still true afterwards.
@@ -235,7 +237,7 @@ fun LibraryScreen(
 }
 
 /**
- * The app as the person left it. Before that, and once something else has changed it, only what the platform can count.
+ * The app as the person left it. Before that, and once something else has changed it, its name.
  *
  * @param keep true while tiles are arranged or one fades away. Its picture then stays as it was, because moving or
  * removing a tile is no news about what is in the app, and a tile that turns blank under the finger looks broken.
@@ -251,11 +253,11 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean) {
     val kept = last.takeIf { keep }
     val dark = isSystemInDarkTheme()
     // Told as soon as it is known, so the app's screen opens on what this tile shows.
-    if (now != Shown.Loading) SideEffect { model.faces.show(tile.app.appId, tile.app.name, tile.savedItems, dark, (now as? Shown.Bitmap)?.image) }
+    if (now != Shown.Loading) SideEffect { model.faces.show(tile.app.appId, tile.app.name, dark, (now as? Shown.Bitmap)?.image) }
     when {
         now is Shown.Bitmap -> AppPicture(now.image)
         kept != null -> AppPicture(kept)
-        now == Shown.None -> Tally(tile.savedItems)
+        now == Shown.None -> NameFace(tile.app.name)
         else -> Unit
     }
 }
@@ -264,12 +266,14 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean) {
  * Without this, nobody would know that the assistant can use the app, and that it may not yet.
  *
  * @param name null when there is no new app to tell about.
+ * @param updated true for an app that is not new: an update turned the access off that the assistant had.
  */
 @Composable
-private fun NewAppCard(name: String?, onAccess: () -> Unit, onSetUp: (() -> Unit)?, onClose: () -> Unit) {
-    // The name it shows while it leaves.
+private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, onSetUp: (() -> Unit)?, onClose: () -> Unit) {
+    // What it shows while it leaves.
     var last by remember { mutableStateOf(name.orEmpty()) }
-    if (name != null) last = name
+    var wasUpdated by remember { mutableStateOf(updated) }
+    if (name != null) { last = name; wasUpdated = updated }
     AnimatedVisibility(
         name != null,
         enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
@@ -277,12 +281,16 @@ private fun NewAppCard(name: String?, onAccess: () -> Unit, onSetUp: (() -> Unit
     ) {
         Panel(Modifier.padding(bottom = Space.XL.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("The assistant can't use $last until you allow it.", Modifier.weight(1f))
+                Text(
+                    if (wasUpdated) "The update turned off the assistant's access to $last." else "The assistant can't use $last until you allow it.",
+                    Modifier.weight(1f),
+                )
                 Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
             }
             FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
                 SmallButton("Choose access", onAccess)
-                if (onSetUp != null) SmallButton("Set up the assistant", onSetUp)
+                // Someone whose assistant had access has set it up already.
+                if (onSetUp != null && !wasUpdated) SmallButton("Set up the assistant", onSetUp)
             }
         }
     }
@@ -303,10 +311,9 @@ internal fun lead(board: List<BoardApp>): String {
     val items = board.sumOf { it.savedItems }
     val using = board.count { it.savedItems > 0 }
     return when {
-        board.isEmpty() -> ""
-        // Every tile says so already.
-        items == 0 -> ""
-        items == 1 -> "*1 saved item*"
+        // One tile says it all, and so does every tile with nothing saved.
+        board.size < 2 || items == 0 -> ""
+        items == 1 -> "*1 saved item* in one app"
         using == 1 -> "*$items saved items* in one app"
         else -> "*$items saved items* in $using apps"
     }

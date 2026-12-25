@@ -90,6 +90,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -169,7 +170,8 @@ fun StartedRow(
         // A finished picture is mostly white. In the dark, a thin line keeps its edge from glaring.
         else Box(place.then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture).then(if (isSystemInDarkTheme()) Modifier.border(1.dp, colors.line, SmallPicture) else Modifier))) { art() }
         Column(Modifier.weight(1f).padding(start = Space.S.dp)) {
-            Text(name, style = MaterialTheme.typography.titleSmall)
+            // One line, as in the top bar of its chat. The line below says the rest.
+            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Support(line)
         }
     }
