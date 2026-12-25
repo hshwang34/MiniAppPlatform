@@ -115,6 +115,10 @@ internal class Phone(
         for (block in blocks) gateway.setBlockAccess(app.appId, block, on = true)
     }
 
+    /** The person says yes on the access screen to sending what the app holds now. */
+    suspend fun allowSending(app: InstalledApp) =
+        gateway.answerAboutSending(app.appId, Sending.BOTH, gateway.sendingQuestion(app.appId, Grant.WEB))
+
     suspend fun facts(app: InstalledApp) = store.read { it.facts(app.appId) }
     suspend fun grant(app: InstalledApp, block: String) = store.read { it.grant(app.appId, block) }
     suspend fun log(app: InstalledApp) = store.read { it.requestLog(app.appId) }

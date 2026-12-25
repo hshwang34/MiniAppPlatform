@@ -64,7 +64,7 @@ class SendingCoverageTest {
         assertEquals(both, question.kinds)
         assertEquals(steps, question.covered)
         assertEquals(listOf(ADDRESS), question.addresses)
-        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps", "sleep"), sendPrivate = true)
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps", "sleep"), sendPrivate = question)
         assertEquals(both, phone.facts(app).sendingKinds)
         assertNull(phone.gateway.sendingQuestion(app.appId, "health", setOf("steps", "sleep")))
         val ticket = page.ticket(params = SLEEP)
@@ -174,7 +174,7 @@ class SendingCoverageTest {
         val phone = Phone(backgroundScope)
         val app = phone.install(HEALTH, WEB)
         phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps"))
-        phone.gateway.answerAboutSending(app.appId, Sending.BOTH)
+        phone.allowSending(app)
         phone.allow(app, Grant.WEB)
         assertEquals(steps, phone.facts(app).sendingKinds)
         assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.setBlockAccess(app.appId, "health", on = true) }
@@ -182,5 +182,111 @@ class SendingCoverageTest {
         phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = false)
         assertNull(phone.gateway.sendingQuestion(app.appId, Grant.WEB))
         phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = true)
+    }
+
+    // A yes is for the question that was shown
+
+    private val nothingMore = """{"capability":"block","name":"health","operations":["steps","sleep","weight"],"days":30,"reason":"Shows your steps."}"""
+
+    /** Health with only steps on, the address on, and a yes to sending the steps. */
+    private suspend fun stepsAndAddress(phone: Phone, vararg access: String): InstalledApp {
+        val app = phone.install(*access)
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("steps"))
+        phone.allowSending(app)
+        phone.allow(app, Grant.WEB)
+        return app
+    }
+
+    @Test
+    fun `an update that changes the address between the question and the yes leaves nothing allowed`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = stepsAndAddress(phone, HEALTH, WEB)
+        val all = setOf("steps", "sleep")
+        val forSwitch = phone.gateway.sendingQuestion(app.appId, "health", all)!!
+        phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = false)
+        phone.gateway.answerAboutSending(app.appId, Sending.APART)
+        val forAnswer = phone.gateway.sendingQuestion(app.appId, Grant.WEB)!!
+        assertEquals(listOf(ADDRESS), forAnswer.addresses)
+        // While the question is on the screen, the app is updated and reads from somewhere else.
+        val updated = phone.install(HEALTH, WEB.replace("/v1/", "/v2/"), versionCode = 2)
+        val before = phone.grant(updated, "health")
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.setBlockAccess(updated.appId, "health", on = true, operations = all, sendPrivate = forSwitch)
+        }
+        assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.answerAboutSending(updated.appId, Sending.BOTH, forAnswer) }
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.setBlockAccess(updated.appId, Grant.WEB, on = true, sendPrivate = forAnswer)
+        }
+        assertEquals(before, phone.grant(updated, "health"))
+        assertNull(phone.grant(updated, Grant.WEB))
+        val facts = phone.facts(updated)
+        assertTrue(facts.sending != Sending.BOTH && facts.sendingKinds.isEmpty() && facts.sendingAddresses.isEmpty())
+        // The question as it stands now names the new address, and a yes to that one counts.
+        val now = phone.gateway.sendingQuestion(updated.appId, Grant.WEB)!!
+        assertEquals(listOf("https://api.example.org/v2/"), now.addresses)
+        phone.gateway.setBlockAccess(updated.appId, Grant.WEB, on = true, sendPrivate = now)
+        assertEquals(setOf("https://api.example.org/v2/"), phone.facts(updated).sendingAddresses)
+    }
+
+    @Test
+    fun `an update that adds a kind between the question and the yes leaves nothing allowed`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = stepsAndAddress(phone, HEALTH, WEB)
+        val question = phone.gateway.sendingQuestion(app.appId, "health", null)!!
+        assertEquals(both, question.kinds)
+        // The update asks for one more type. The switch means "all the app asks for", and that is more now.
+        val updated = phone.install(nothingMore, WEB, versionCode = 2)
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.setBlockAccess(updated.appId, "health", on = true, sendPrivate = question)
+        }
+        assertEquals(setOf("steps"), phone.grant(updated, "health")!!.operations)
+        assertEquals(steps, phone.facts(updated).sendingKinds)
+        assertEquals(steps, phone.facts(updated).privateKinds)
+        // Even for only what the old question named: it was asked about another version of the app.
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.setBlockAccess(updated.appId, "health", on = true, operations = setOf("steps", "sleep"), sendPrivate = question)
+        }
+        assertEquals(setOf("steps"), phone.grant(updated, "health")!!.operations)
+    }
+
+    @Test
+    fun `a kind the app got between the question and the yes is not covered by it`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = stepsAndAddress(phone, RECORDS, HEALTH, WEB)
+        val all = setOf("steps", "sleep")
+        val question = phone.gateway.sendingQuestion(app.appId, "health", all)!!
+        // Meanwhile an assistant that had read where the person was changed this app.
+        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).let { facts -> facts.copy(privateKinds = facts.privateKinds + "location.watch") }) }
+        assertRefusal(RefusalCode.ACCESS_OFF) {
+            phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = all, sendPrivate = question)
+        }
+        assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.answerAboutSending(app.appId, Sending.BOTH, question) }
+        assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.answerAboutSending(app.appId, Sending.BOTH) }
+        assertEquals(setOf("steps"), phone.grant(app, "health")!!.operations)
+        assertEquals(steps, phone.facts(app).sendingKinds)
+    }
+
+    @Test
+    fun `at first use, a yes does not cover a kind the app got while the question was open`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(RECORDS, HEALTH, WEB)
+        phone.allow(app, Grant.WEB)
+        val page = phone.open(app)
+        val ticket = page.ticket(params = STEPS)
+        runCurrent()
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertEquals(both, (phone.asker.question as Question.SendPrivate).kinds)
+        phone.store.transaction { it.putFacts(app.appId, it.facts(app.appId).copy(privateKinds = setOf("location.watch"))) }
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        // Nothing was decided, so nothing was read, and the next call asks again.
+        assertEquals("ACCESS_OFF", page.answer(ticket).reason)
+        assertTrue(phone.health.requests.isEmpty())
+        assertNull(phone.grant(app, "health"))
+        assertNull(phone.facts(app).sending)
+        page.ticket(params = STEPS)
+        runCurrent()
+        assertTrue(phone.asker.question is Question.UseBlock)
     }
 }

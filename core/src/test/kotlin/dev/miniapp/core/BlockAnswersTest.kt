@@ -371,7 +371,7 @@ class BlockAnswersTest {
         phone.broker.get = { Reply.Ok(json.parseToJsonElement("""{"fixtures":[]}""")) }
         val app = phone.install(WEATHER, HEALTH, WEB)
         phone.allow(app, "weather", "health")
-        phone.gateway.answerAboutSending(app.appId, Sending.BOTH)
+        phone.allowSending(app)
         phone.allow(app, Grant.WEB)
         val page = phone.open(app)
         repeat(3) {

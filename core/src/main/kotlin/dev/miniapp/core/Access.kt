@@ -332,7 +332,7 @@ internal class Rights(
                         else Question.SendPrivate(app, addresses, kinds, readsNow = true, covered = covered(facts, addresses))
                     }
                 },
-                save = { answer, sending -> saveBlock(app, block, first, answer, sending, addresses) },
+                save = { answer, sending, shown -> saveBlock(app, block, first, answer, sending, shown, addresses) },
             )
             store.read { tx ->
                 if (useOfBlock(tx, app.appId, block, operation, addresses) != Use.ALLOWED) throw accessOff(app.name, block.title)
@@ -367,7 +367,7 @@ internal class Rights(
                     )
                 }
             },
-            save = { answer, sending -> saveWeb(app, ask.first != null, answer, sending, addresses) },
+            save = { answer, sending, shown -> saveWeb(app, ask.first != null, answer, sending, shown, addresses) },
         )
         store.read { tx -> if (useOfWeb(tx, app.appId, addresses) != Use.ALLOWED) throw accessOff(app.name, OWN_ADDRESS) }
     }
@@ -384,11 +384,13 @@ internal class Rights(
         first: Question?,
         visible: () -> Unit,
         second: suspend (Answer) -> Question.SendPrivate?,
-        save: suspend (Answer, Sending?) -> Unit,
+        save: suspend (Answer, Sending?, Question.SendPrivate?) -> Unit,
     ) {
         val asker = asker ?: refuse(RefusalCode.PHONE_UNSUPPORTED, "This version of MiniApps can't ask for that.")
         var answer = if (first == null) Answer(allowed = true) else Answer.NOT_NOW
         var sending: Sending? = null
+        // The question about sending as the person saw it. A yes is saved for that, and for nothing else.
+        var shown: Question.SendPrivate? = null
         // Which question is on the screen: 1 or 2, or 0 for none.
         var open = 0
         try {
@@ -401,6 +403,7 @@ internal class Rights(
             val next = if (answer.allowed) second(answer) else null
             if (next != null) {
                 visible()
+                shown = next
                 open = 2
                 sending = if (asker.ask(next).allowed) Sending.BOTH else Sending.APART
                 open = 0
@@ -411,7 +414,7 @@ internal class Rights(
                 val closed = if (open == 1) Answer.NOT_NOW else answer
                 withContext(NonCancellable) {
                     try {
-                        save(closed, if (open == 2) Sending.APART else null)
+                        save(closed, if (open == 2) Sending.APART else null, shown)
                     } catch (_: Refusal) {
                         // The app is gone or was updated, so there is nothing to keep.
                     }
@@ -420,7 +423,7 @@ internal class Rights(
             throw e
         }
         // The person answered. Whatever ends the call now, the answer is kept.
-        withContext(NonCancellable) { save(answer, sending) }
+        withContext(NonCancellable) { save(answer, sending, shown) }
     }
 
     private fun ticked(question: Question.UseBlock, answer: Answer): Set<String> {
@@ -434,7 +437,7 @@ internal class Rights(
      */
     private suspend fun saveBlock(
         app: InstalledApp, block: Block, first: Question.UseBlock?, answer: Answer, sending: Sending?,
-        addresses: List<String>,
+        shown: Question.SendPrivate?, addresses: List<String>,
     ) = store.transaction { tx ->
         tx.requireRevision(app.appId, app.revision)
         val before = tx.facts(app.appId)
@@ -451,9 +454,11 @@ internal class Rights(
             val holds = together(before, before.privateKinds, addresses) != Use.ALLOWED
             when {
                 covers(before, all, addresses) -> {}
-                sending == Sending.BOTH -> facts = yes(facts, all, addresses)
                 // Nobody answered about sending, because it only became a question meanwhile. Nothing is decided.
-                sending == null -> return@transaction
+                sending == null || shown == null -> return@transaction
+                // A yes counts for what the question named. If the app holds more by now, it is asked again.
+                sending == Sending.BOTH ->
+                    if (answers(shown, app, all, addresses)) facts = yes(facts, shown.kinds, addresses) else return@transaction
                 // Kept apart. An app that holds private data keeps reading it, so there the address goes off.
                 holds -> {
                     turnOff(tx, app.appId, Grant.WEB)
@@ -491,7 +496,8 @@ internal class Rights(
     }
 
     private suspend fun saveWeb(
-        app: InstalledApp, asked: Boolean, answer: Answer, sending: Sending?, addresses: List<String>,
+        app: InstalledApp, asked: Boolean, answer: Answer, sending: Sending?, shown: Question.SendPrivate?,
+        addresses: List<String>,
     ) = store.transaction { tx ->
         tx.requireRevision(app.appId, app.revision)
         val before = tx.facts(app.appId)
@@ -499,9 +505,10 @@ internal class Rights(
         when {
             asked && !answer.allowed -> tx.putGrant(webGrant(app.appId, on = false))
             !mixes -> if (asked) tx.putGrant(webGrant(app.appId, on = true))
-            sending == Sending.BOTH -> {
+            // A yes counts for what the question named. If the app holds more by now, nothing is decided.
+            sending == Sending.BOTH -> if (shown != null && answers(shown, app, before.privateKinds, addresses)) {
                 if (asked) tx.putGrant(webGrant(app.appId, on = true))
-                tx.putFacts(app.appId, yes(before, before.privateKinds, addresses))
+                tx.putFacts(app.appId, yes(before, shown.kinds, addresses))
             }
             // For an app that has held private data, the address is the newer one and goes off.
             sending == Sending.APART -> {
@@ -527,6 +534,15 @@ internal class Rights(
         val block = catalog.block(grant.block)
         block?.isPrivate == true && current(grant, block.consent)?.state == GrantState.ALLOWED
     }
+
+    /**
+     * True when [question] is the one that stands now: asked for this version of the app, naming every kind that is
+     * needed now, and exactly the addresses of now. An update or a new mark since it was shown makes it another
+     * question, which the person has not answered.
+     */
+    private fun answers(question: Question.SendPrivate, app: InstalledApp, needed: Set<String>, addresses: List<String>) =
+        question.app.appId == app.appId && question.app.revision == app.revision &&
+            question.kinds.containsAll(needed) && question.addresses.toSet() == addresses.toSet()
 
     // The person's own switches
 
@@ -554,21 +570,27 @@ internal class Rights(
      * refused, unless the person has said yes to sending exactly that.
      *
      * @param operations for health, the types that are on. Null means all the app asks for.
-     * @param sendPrivate the person said yes to [sendingQuestion] for this switch, just now.
+     * @param sendPrivate the question from [sendingQuestion] that the person said yes to. The yes is saved for what
+     * that question named. If the app was updated or holds more since it was shown, the switch is refused whole, so
+     * that the question is asked again.
      * @return the grant as it was before.
      */
     suspend fun switch(
         tx: Transaction, app: InstalledApp, manifest: Manifest, name: String, on: Boolean,
-        operations: Set<String>?, choice: String?, sendPrivate: Boolean,
+        operations: Set<String>?, choice: String?, sendPrivate: Question.SendPrivate?,
     ): Grant? {
         val before = tx.facts(app.appId)
+        // Also when the switch would need no yes any more: the person answered about another state of the app.
+        if (sendPrivate != null && !answers(sendPrivate, app, before.privateKinds, manifest.webAddresses)) {
+            throw askAgain(app.name)
+        }
         var facts = before
         val addresses = manifest.webAddresses
         if (name == Grant.WEB) {
             if (addresses.isEmpty()) throw notDeclared(app.name, name)
             if (on && together(before, before.privateKinds, addresses) != Use.ALLOWED) {
-                if (!sendPrivate) throw sendingFirst(app.name)
-                facts = yes(facts, before.privateKinds, addresses)
+                if (sendPrivate == null) throw sendingFirst(app.name)
+                facts = yes(facts, sendPrivate.kinds, addresses)
             }
             val was = webGrant(tx, app.appId)
             tx.putGrant(webGrant(app.appId, on))
@@ -583,8 +605,9 @@ internal class Rights(
         if (block.isPrivate && allowed.isNotEmpty() && addressAllowed(tx, app.appId)) {
             val all = before.privateKinds + kinds(block, allowed)
             if (!covers(before, all, addresses)) {
-                if (!sendPrivate) throw sendingFirst(app.name)
-                facts = yes(facts, all, addresses)
+                if (sendPrivate == null) throw sendingFirst(app.name)
+                if (!sendPrivate.kinds.containsAll(all)) throw askAgain(app.name)
+                facts = yes(facts, sendPrivate.kinds, addresses)
             }
         }
         val grant = grant(tx, app.appId, block)
@@ -606,13 +629,19 @@ internal class Rights(
     }
 
     /**
-     * The person's answer about sending, given or changed on the access screen. A yes covers what the app holds now
-     * and the addresses it has now.
+     * The person's answer about sending, given or changed on the access screen. A yes covers what [question] named,
+     * and is refused when that is not what stands now.
+     *
+     * @param question from [sendingQuestion] for `web`. Needed for a yes.
      */
-    suspend fun answerAboutSending(tx: Transaction, appId: String, sending: Sending, addresses: List<String>) {
+    suspend fun answerAboutSending(
+        tx: Transaction, app: InstalledApp, sending: Sending, question: Question.SendPrivate?, addresses: List<String>,
+    ) {
+        val appId = app.appId
         val facts = tx.facts(appId)
         if (sending == Sending.BOTH) {
-            tx.putFacts(appId, yes(facts, facts.privateKinds, addresses))
+            if (question == null || !answers(question, app, facts.privateKinds, addresses)) throw askAgain(app.name)
+            tx.putFacts(appId, yes(facts, question.kinds, addresses))
         } else {
             tx.putFacts(appId, no(facts))
             if (facts.privateKinds.isNotEmpty()) turnOff(tx, appId, Grant.WEB)
@@ -711,6 +740,11 @@ internal fun accessOff(appName: String, what: String) = Refusal(
 
 internal fun notDeclared(appName: String, what: String) =
     Refusal(RefusalCode.APP_ACCESS_MISSING, "$appName did not ask to use $what.")
+
+private fun askAgain(appName: String) = Refusal(
+    RefusalCode.ACCESS_OFF,
+    "$appName has changed since this was asked, so nothing was turned on. Look at the question again.",
+)
 
 private fun sendingFirst(appName: String) = Refusal(
     RefusalCode.ACCESS_OFF,

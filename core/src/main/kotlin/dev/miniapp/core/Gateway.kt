@@ -405,11 +405,13 @@ class Gateway(
      *
      * @param operations for health, the types that are on. Null means all the app asks for.
      * @param choice for location: `approximate` or `precise`.
-     * @param sendPrivate the person was shown [sendingQuestion] for this switch and said yes, just now.
+     * @param sendPrivate the question from [sendingQuestion] that the person was shown for this switch and said yes
+     * to. The yes counts for exactly that question. If the app was updated or holds more private data since, the
+     * switch is refused with [RefusalCode.ACCESS_OFF] and nothing changes: get the question again and show it.
      */
     suspend fun setBlockAccess(
         appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
-        sendPrivate: Boolean = false,
+        sendPrivate: Question.SendPrivate? = null,
     ) {
         var choiceChanged = false
         val app = store.transaction { tx ->
@@ -431,7 +433,7 @@ class Gateway(
 
     /**
      * The question about private data and an own address that stands before this switch, or null when the switch can
-     * just go on. The access screen shows it, and calls [setBlockAccess] with `sendPrivate` after a yes.
+     * just go on. The access screen shows it, and hands it back to [setBlockAccess] as `sendPrivate` after a yes.
      */
     suspend fun sendingQuestion(appId: String, block: String, operations: Set<String>? = null): Question.SendPrivate? =
         store.read { tx ->
@@ -440,14 +442,17 @@ class Gateway(
         }
 
     /**
-     * The person's answer to the question about private data and an own address, from the access screen. A yes
-     * covers what the app has been able to read until now and the addresses it has now, and nothing that comes
-     * later. With [Sending.APART], the address of an app that has held private data goes off.
+     * The person's answer to the question about private data and an own address, from the access screen. With
+     * [Sending.APART], the address of an app that has held private data goes off.
+     *
+     * @param question for [Sending.BOTH]: the question from [sendingQuestion] for `web` that the person said yes to.
+     * The yes covers what it named and nothing that came later. If it is not the question that stands now, this is
+     * refused with [RefusalCode.ACCESS_OFF] and nothing changes.
      */
-    suspend fun answerAboutSending(appId: String, sending: Sending) {
+    suspend fun answerAboutSending(appId: String, sending: Sending, question: Question.SendPrivate? = null) {
         store.transaction { tx ->
             val app = tx.requireApp(appId)
-            rights.answerAboutSending(tx, appId, sending, app.manifestOrNull()?.webAddresses.orEmpty())
+            rights.answerAboutSending(tx, app, sending, question, app.manifestOrNull()?.webAddresses.orEmpty())
         }
         changed()
     }

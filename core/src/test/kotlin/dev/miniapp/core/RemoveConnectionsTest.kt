@@ -42,7 +42,7 @@ class RemoveConnectionsTest {
         val apps = listOf("notes" to "Notes", "other" to "Other").map { (id, name) ->
             val app = phone.install(RECORDS, WEATHER, HEALTH, WEB, id = "dev.miniapp.$id", name = name)
             phone.allow(app, "weather", "health")
-            phone.gateway.answerAboutSending(app.appId, Sending.BOTH)
+            phone.allowSending(app)
             phone.allow(app, Grant.WEB)
             val page = phone.open(app)
             page.ticket()

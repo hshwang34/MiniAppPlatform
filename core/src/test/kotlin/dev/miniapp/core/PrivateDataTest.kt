@@ -178,7 +178,7 @@ class PrivateDataTest {
         phone.allow(app, "health")
         assertRefusal(RefusalCode.ACCESS_OFF) { phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = true) }
         assertNull(phone.grant(app, Grant.WEB))
-        phone.gateway.answerAboutSending(app.appId, Sending.BOTH)
+        phone.allowSending(app)
         phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = true)
         val page = phone.open(app)
         val ticket = page.ticket("web/get", FIXTURES)

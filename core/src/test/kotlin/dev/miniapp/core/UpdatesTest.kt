@@ -129,7 +129,7 @@ class UpdatesTest {
         val phone = Phone(backgroundScope)
         val app = phone.install(HEALTH, WEB)
         phone.allow(app, "health")
-        phone.gateway.answerAboutSending(app.appId, Sending.BOTH)
+        phone.allowSending(app)
         phone.allow(app, Grant.WEB)
         val updated = phone.install(HEALTH, WEB.replace("/v1/", "/v2/"), versionCode = 2)
         assertEquals(mapOf("health" to AccessState.ALLOWED, Grant.WEB to AccessState.NOT_ASKED), states(phone, updated))
