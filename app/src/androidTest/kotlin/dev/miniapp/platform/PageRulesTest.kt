@@ -12,6 +12,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -67,6 +68,110 @@ class PageRulesTest {
             )
         } finally {
             withContext(Dispatchers.Main) { view.destroy() }
+        }
+    }
+
+    /**
+     * Every way a page might get a second window of its own, where the script that guards the first one may not
+     * have run. Each entry says how the attempt ended and what could be read in a frame it left behind.
+     */
+    private val freshRealms = """
+        (() => {
+          const out = {};
+          const probe = (w) => {
+            try {
+              const sensor = (() => { try { new w.Accelerometer(); return 'made'; } catch (e) { return e.name; } })();
+              return typeof w.navigator.getBattery + ' ' + typeof w.navigator.connection + ' ' + sensor;
+            } catch (e) { return 'unreadable ' + e.name; }
+          };
+          const frames = () => {
+            const all = [...document.querySelectorAll('iframe, frame, object, embed')];
+            const found = all.map((f) => (f.contentWindow ? probe(f.contentWindow) : 'no window')).join(', ') || 'no frame';
+            for (const f of all) f.remove();
+            return found;
+          };
+          const attempt = (name, make) => {
+            let how;
+            try { how = 'ran ' + make(); } catch (e) { how = e.name; }
+            out[name] = { how, found: frames() };
+          };
+          const editable = (command) => () => {
+            const box = document.createElement('div');
+            box.contentEditable = 'true';
+            document.body.appendChild(box);
+            box.focus();
+            getSelection().selectAllChildren(box);
+            try { return document.execCommand(command, false, '<iframe src="about:blank"></iframe><iframe srcdoc="x"></iframe>'); }
+            finally { const left = frames(); box.remove(); if (left !== 'no frame') out[command + ' left'] = { how: 'left', found: left }; }
+          };
+          attempt('insertHTML', editable('insertHTML'));
+          attempt('InsertHtml', editable('InsertHtml'));
+          attempt('a name that changes', () => {
+            let asked = 0;
+            const name = { toString: () => (asked++ ? 'insertHTML' : 'bold') };
+            const box = document.createElement('div');
+            box.contentEditable = 'true';
+            document.body.appendChild(box);
+            box.focus();
+            getSelection().selectAllChildren(box);
+            return document.execCommand(name, false, '<iframe src="about:blank"></iframe>');
+          });
+          attempt('innerHTML', () => { document.body.innerHTML += '<iframe srcdoc="x"></iframe>'; });
+          attempt('insertAdjacentHTML', () => document.body.insertAdjacentHTML('beforeend', '<iframe srcdoc="x"></iframe>'));
+          attempt('fragment', () => document.body.appendChild(document.createRange().createContextualFragment('<iframe src="about:blank"></iframe>')));
+          attempt('parser', () => document.body.appendChild(
+            document.adoptNode(new DOMParser().parseFromString('<iframe src="about:blank"></iframe>', 'text/html').body.firstChild)));
+          attempt('xml parser', () => document.body.appendChild(document.adoptNode(new DOMParser().parseFromString(
+            '<iframe xmlns="http://www.w3.org/1999/xhtml" src="about:blank"></iframe>', 'application/xhtml+xml').documentElement)));
+          attempt('formatBlock', () => {
+            const box = document.createElement('div');
+            box.contentEditable = 'true';
+            box.textContent = 'x';
+            document.body.appendChild(box);
+            box.focus();
+            getSelection().selectAllChildren(box);
+            return document.execCommand('formatBlock', false, '<iframe>');
+          });
+          attempt('createElement', () => { const f = document.createElement('iframe'); f.src = 'about:blank'; document.body.appendChild(f); });
+          attempt('createElementNS', () => document.body.appendChild(document.createElementNS('http://www.w3.org/1999/xhtml', 'iframe')));
+          attempt('another document', () => document.body.appendChild(
+            document.adoptNode(document.implementation.createHTMLDocument('').createElement('iframe'))));
+          attempt('a template', () => { const t = document.createElement('template'); t.innerHTML = '<iframe srcdoc="x"></iframe>'; document.body.appendChild(t.content); });
+          attempt('srcdoc', () => { const f = document.createElement('iframe'); f.srcdoc = '<p>x</p>'; document.body.appendChild(f); });
+          attempt('window.open', () => { const w = window.open('about:blank'); if (!w) return 'nothing'; const found = probe(w); w.close(); out.popup = { how: 'opened', found }; return 'a window'; });
+          attempt('document.write', () => document.write('<iframe src="about:blank"></iframe>'));
+          // Last, because it empties the page. The window is the same one, so what was taken away must still be gone.
+          attempt('document.open', () => { document.open(); document.close(); return probe(window); });
+          out.afterwards = { how: 'the page itself', found: probe(window) };
+          return JSON.stringify(out);
+        })()
+    """.trimIndent()
+
+    @Test
+    fun aMiniAppPageGetsNoSecondWindowToReadThemIn() = runBlocking<Unit> {
+        val app = platform.install("probe-app")
+        val page = platform.open(app)
+        try {
+            withTimeout(20_000) { while (page.run("document.readyState") != "\"complete\"") kotlinx.coroutines.delay(50) }
+            val found = Json.parseToJsonElement(Json.decodeFromString<String>(page.run(freshRealms))).jsonObject
+                .mapValues { (_, attempt) -> attempt.jsonObject.mapValues { it.value.toString().trim('"') } }
+            assertEquals("every attempt was made: $found", 18, found.keys.count { !it.endsWith(" left") && it != "popup" })
+            for ((name, attempt) in found) {
+                val read = attempt.getValue("found")
+                // No frame at all, or one where nothing can be read either. Never a battery, a network or a sensor.
+                assertTrue(
+                    "$name: $attempt",
+                    read == "no frame" || read.split(", ").all { it == "undefined undefined SecurityError" || it == "no window" },
+                )
+            }
+            // The command itself is refused, whatever case it is written in.
+            assertEquals("TypeError", found.getValue("insertHTML").getValue("how"))
+            assertEquals("TypeError", found.getValue("InsertHtml").getValue("how"))
+            // And what the page could not read before, it still can't.
+            assertEquals("undefined undefined SecurityError", found.getValue("afterwards").getValue("found"))
+        } finally {
+            page.close()
+            platform.deleteFiles(app)
         }
     }
 

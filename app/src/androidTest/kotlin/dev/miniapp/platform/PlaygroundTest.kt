@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import dagger.hilt.android.EntryPointAccessors
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.core.testing.FakePageLoad
 import dev.miniapp.core.visibleText
 import dev.miniapp.platform.playground.Ready
 import java.io.File
@@ -36,6 +37,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -165,6 +167,45 @@ class PlaygroundTest {
         withTimeout(TIMEOUT) { while (File(context.filesDir, "trials").list().orEmpty().isNotEmpty()) delay(50) }
         assertEquals(1, gateway.board().single().savedItems)
         assertEquals("the trial isn't in the history", 1, gateway.activity().size)
+    }
+
+    @Test
+    fun aTrialGetsMadeUpAnswersAndAsksSendsAndSchedulesNothing() = runBlocking<Unit> {
+        val manifest = BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB)
+        val trial = app.trials().start(fixtures.read(manifest))
+        try {
+            val bridge = ScreenBridge(trial.session)
+            suspend fun send(load: FakePageLoad, method: String, params: String) =
+                bridge.onMessage("""{"jsonrpc":"2.0","id":1,"method":"$method","params":$params}""", load).orEmpty()
+            suspend fun FakePageLoad.late() = withTimeout(TIMEOUT) {
+                while (posted.isEmpty()) delay(20)
+                posted.single()
+            }
+
+            // A listed service answers at once with the answer packed with the catalog. With the app's real outside,
+            // the question would open here and the call would wait for it.
+            val weather = FakePageLoad()
+            val first = send(weather, "blocks/call", BlocksTest.FORECAST)
+            assertTrue(first, "\"result\"" in first)
+            val answer = weather.late()
+            assertTrue(answer, "\"result\"" in answer && "\"error\"" !in answer)
+            assertNull("the trial asked the person", app.asker().open.value)
+
+            // An address of its own stays off, and nobody is asked.
+            val web = FakePageLoad()
+            val own = send(web, "web/get", """{"url":"${BlocksTest.ADDRESS}fixtures"}""")
+            val refused = if ("\"error\"" in own) own else web.late()
+            assertTrue(refused, "ACCESS_OFF" in refused)
+            assertNull(app.asker().open.value)
+
+            // And a notification is refused as switched off, so Android is given nothing to show later.
+            val set = send(FakePageLoad(), "notifications/set", """{"id":"a","text":"Rain today","at":"2030-07-18T08:00"}""")
+            assertTrue(set, "ACCESS_OFF" in set)
+        } finally {
+            trial.close()
+        }
+        // Nothing of it reached the real gateway.
+        assertTrue(gateway.apps().none { it.name == "Run planner" })
     }
 
     @Test
