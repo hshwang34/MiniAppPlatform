@@ -90,8 +90,20 @@ A mini-app is one signed file: a Vite bundle and a `manifest.json` ([schema](sch
 - Each app gets its own WebView profile and origin, and one page runs at a time.
 - The content security policy allows only the app's own files, with `connect-src 'none'` and Trusted Types.
 - WebRTC, frames and browser storage are removed before the app's code runs. The missing `INTERNET` permission is the real network boundary, and the rest are guards.
+- The motion sensors, the battery and the kind of network are closed too. A page could read them without any permission.
 - The page reaches data only through a JSON-RPC bridge to the gateway.
 - The phone checks the signature and every file's hash before it installs a package.
+
+**Blocks: what an app can use beyond its own data.** A mini-app has no network of its own. It asks the gateway for a *block* from the [catalog](schema/catalog.json), such as the weather, or for an address of its own that is fixed when the app is built and can only be read ([brief](docs/product/briefs/015-connections.md)).
+
+- The platform app still has no `INTERNET` permission. It passes the request to the companion over a second AIDL door, and the request never says which mini-app asked. The companion fetches only from the catalog's hosts, or from the address you approved.
+- You are asked at the first use, for each app, in the platform's own words. The question ignores touches until it has stood still for a moment, takes no keys, and counts closing as "Not now". After "Not now" the app can't ask again.
+- An app's access screen has a switch for each block, each health type and its notifications, the sentence about what it can reach, and a log of what it asked for. The install question shows the same sentence. Only an app without a service or an address is said to be unable to use the internet.
+- An app can schedule notifications while it is open. They are quiet, carry the app's name, are limited to 6 a day and can be switched off for each app. No code of the app runs when one is due.
+- An app that holds private data, or asks for some, is hidden from the older assistant, whose answers leave the phone.
+- Trying an app in the Playground asks nothing and sends nothing. Blocks answer with made-up data from the catalog.
+
+Health and location are in the catalog's plan and not built yet.
 
 ## The gateway
 
@@ -217,6 +229,7 @@ The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder]
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
+| Blocks (weather, an app's own address) and notifications | Built, with automated tests. Not tried on a real phone, and never yet against the real weather service from the platform app |
 | On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
@@ -257,6 +270,8 @@ Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package 
 The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
 
 The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
+
+**The two apps must be signed with the same key.** Each door between them is protected by a permission that only apps with the platform's signature get. The platform app defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install the platform app (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two apps are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
 
 A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
 
