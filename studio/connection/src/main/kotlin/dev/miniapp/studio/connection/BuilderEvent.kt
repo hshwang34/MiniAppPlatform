@@ -190,7 +190,13 @@ sealed interface BuilderEvent {
     @SerialName("progress")
     data class Progress(override val id: Int, override val step: Step = Step.OTHER, val text: String, override val yourTurn: Boolean = false) : BuilderEvent
 
-    /** The app passed its checks. Nothing is signed until the person chooses [APPROVE]. */
+    /**
+     * The app passed its checks. Nothing is signed until the person chooses [APPROVE].
+     *
+     * @property uses what the app uses besides what it keeps: listed services, what it reads of the person's own, and
+     * web addresses in full. The builder writes these lines from the app's description, never the AI. Empty for an
+     * app that uses none, and from a builder that doesn't say.
+     */
     @Serializable
     @SerialName("preview")
     data class Preview(
@@ -204,6 +210,7 @@ sealed interface BuilderEvent {
         val resetsAccess: Boolean,
         override val choices: List<Choice>,
         override val yourTurn: Boolean = false,
+        val uses: List<String> = emptyList(),
     ) : OpensChoice {
         companion object {
             const val APPROVE = "approve"

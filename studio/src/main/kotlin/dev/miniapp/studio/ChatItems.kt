@@ -344,6 +344,8 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         "What it would keep on this phone",
         event.stores.map { if (it.fields.isEmpty()) it.title else "${it.title}: ${it.fields.joinToString()}" },
     )
+    // Before it is approved, so that nobody learns only at the install question that it reaches out of the phone.
+    PlainList("What it would use, if you allow it", event.uses)
     PlainList(
         "What the assistant could do, if you allow it",
         event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
