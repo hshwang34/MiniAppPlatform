@@ -106,6 +106,8 @@ sealed interface Question {
      * @property operations what is asked about now, in the catalog's order. For health, the types to tick.
      * @property days for a block that reads days back: how many days before the person's yes.
      * @property alsoUses the listed services the app uses, for the line that says where the data can go.
+     * @property alsoReads for a listed service: the private kinds the app has held or may read, such as
+     * `location.current`, for the line that says what can go to the service.
      * @property hasOwnAddress then [SendPrivate] follows on its own. The line about [alsoUses] is shown all the same.
      */
     data class UseBlock(
@@ -116,6 +118,7 @@ sealed interface Question {
         val days: Int?,
         val alsoUses: List<Block>,
         val hasOwnAddress: Boolean,
+        val alsoReads: List<String> = emptyList(),
     ) : Question
 
     /** @property chosenBySomeoneElse adds "Someone else chose this address." */
@@ -314,7 +317,7 @@ internal class Rights(
                         val before = grant(tx, app.appId, block)?.asked.orEmpty()
                         // The operation was asked about, so only its sending is open.
                         if (operation in before) Ask(null) else Ask(
-                            useBlock(app, scope.manifest, block, asked) { it !in before },
+                            useBlock(app, scope.manifest, block, asked, privateOf(tx, app.appId)) { it !in before },
                         )
                     }
                 }
@@ -373,7 +376,10 @@ internal class Rights(
      *
      * @param open which of the operations the app asks for are asked about now.
      */
-    private fun useBlock(app: InstalledApp, manifest: Manifest, block: Block, asked: AccessRequest, open: (String) -> Boolean) =
+    private fun useBlock(
+        app: InstalledApp, manifest: Manifest, block: Block, asked: AccessRequest, reads: List<String>,
+        open: (String) -> Boolean,
+    ) =
         Question.UseBlock(
             app, block,
             operations = block.operations.filter { it.name in asked.operations && open(it.name) },
@@ -381,7 +387,22 @@ internal class Rights(
             days = if (block.maxDays == null) null else asked.days ?: block.maxDays,
             alsoUses = manifest.access.mapNotNull { catalog.block(it.name.orEmpty()) }.filter { it.kind == BlockKind.SERVICE },
             hasOwnAddress = manifest.webAddresses.isNotEmpty(),
+            // A service that comes to an app later, in an update, can be sent what the app read before.
+            alsoReads = if (block.kind == BlockKind.SERVICE) reads else emptyList(),
         )
+
+    /**
+     * The private kinds an app has held, by its mark, or may read now, by what the person allowed. In the catalog's
+     * order, and after it what the catalog no longer has.
+     */
+    private suspend fun privateOf(tx: ReadTransaction, appId: String): List<String> {
+        val allowed = tx.grants(appId).filter { it.state == GrantState.ALLOWED }.flatMap { grant ->
+            catalog.block(grant.block)?.takeIf { it.isPrivate }?.let { kinds(it, grant.operations) }.orEmpty()
+        }
+        val all = tx.facts(appId).privateKinds + allowed
+        val order = catalog.blocks.flatMap { block -> block.operations.map { kind(block, it.name) } }
+        return order.filter { it in all } + (all - order.toSet()).sorted()
+    }
 
     private suspend fun useAddress(tx: ReadTransaction, app: InstalledApp, manifest: Manifest) = Question.UseAddress(
         app, manifest.webAddresses,
@@ -407,7 +428,8 @@ internal class Rights(
         if (asked == null || block == null) throw notDeclared(app.name, name)
         val on = grant(tx, app.appId, block)?.takeIf { it.state == GrantState.ALLOWED }?.operations.orEmpty()
         val wanted = operations ?: asked.operations.toSet()
-        return useBlock(app, manifest, block, asked) { it in wanted && it !in on }.takeIf { it.operations.isNotEmpty() }
+        return useBlock(app, manifest, block, asked, privateOf(tx, app.appId)) { it in wanted && it !in on }
+            .takeIf { it.operations.isNotEmpty() }
     }
 
     private suspend fun oneAtATime(appId: String, ask: suspend () -> Unit) =

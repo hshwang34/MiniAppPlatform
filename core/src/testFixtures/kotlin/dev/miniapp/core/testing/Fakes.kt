@@ -86,9 +86,18 @@ class FakeBroker : Broker {
 class FakePhoneBlock : PhoneBlock {
     val requests = mutableListOf<PhoneRequest>()
     var answer: suspend (PhoneRequest) -> Reply = { Reply.Unsupported }
+
+    /** What the phone asks the person first. A test makes it wait. */
+    var prepare: suspend (PhoneRequest) -> Unit = {}
+    var prepared = 0
     val events = MutableSharedFlow<Reply>(extraBufferCapacity = 16)
     var watching = 0
     var flow: (() -> Flow<Reply>)? = null
+
+    override suspend fun prepare(request: PhoneRequest) {
+        prepared++
+        prepare.invoke(request)
+    }
 
     override suspend fun answer(request: PhoneRequest): Reply {
         requests += request

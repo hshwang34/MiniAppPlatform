@@ -89,6 +89,13 @@ class PhoneRequest(
 
 /** Answers the operations of one phone block, such as health. The gateway has checked every right before it asks. */
 interface PhoneBlock {
+    /**
+     * What the phone itself has to ask the person before it can answer, such as Android's own permission. Called
+     * after the platform's yes and before [answer], only for a screen that the person can see, and ended when that
+     * screen is covered. A person may take their time: it is not part of the time a call may take.
+     */
+    suspend fun prepare(request: PhoneRequest) {}
+
     suspend fun answer(request: PhoneRequest): Reply
 
     /** For an operation that keeps sending. It ends when the collector is cancelled. */
@@ -237,8 +244,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     @Volatile
     private var shown = true
 
-    /** @property block the block's name, or `web`. */
-    private class Call(val job: Job, val block: String, val load: PageLoad)
+    /**
+     * @property block the block's name, or `web`.
+     * @property phone true for a phone block. What reads the phone ends when the screen is covered.
+     */
+    private class Call(val job: Job, val block: String, val load: PageLoad, val phone: Boolean)
 
     private sealed interface End
     private class Data(val data: JsonElement, val fetchedAt: Long, val stale: Boolean, val keep: String? = null) : End
@@ -321,11 +331,12 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
     /**
      * The screen is covered or gone from view. Nothing is asked, read or handed over until [show]. What keeps
      * sending ends. A call that waits for a question ends too: the question goes away, and because nobody answered
-     * it, nothing is saved.
+     * it, nothing is saved. And a call to a phone block ends, so that nothing of the phone is still being read, and
+     * nothing is left listening, for an app that nobody sees.
      */
     fun hide() {
         shown = false
-        val stopped = synchronized(lock) { watches + waiting.filterKeys { it in asking } }
+        val stopped = synchronized(lock) { watches + waiting.filter { (ticket, call) -> ticket in asking || call.phone } }
         for ((ticket, call) in stopped) fail(ticket, call, notShown(), ScreenHidden())
     }
 
@@ -429,7 +440,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             rights.useOfBlock(tx, appId, block, operationName, addresses).also { if (it == Use.ALLOWED) requireRoom(tx, plan) }
         }
         if (use == Use.OFF) throw accessOff(scope.app.name, block.title)
-        return start(outside, from, name, operation.live) { ticket ->
+        return start(outside, from, name, operation.live, phone = phone != null) { ticket ->
             if (use == Use.ASK) whileAsking(ticket) { visible -> rights.decideBlock(scope, block, operationName, visible) }
             if (phone == null) {
                 fetch(plan) { outside.broker.call(name, operationName, values) }
@@ -441,6 +452,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
                     )
                 }
                 request = made
+                // Android's own question, if the block has one. Like ours it waits for the person and not for the clock.
+                whileAsking(ticket) { visible ->
+                    visible()
+                    phone.prepare(made)
+                }
                 if (operation.live) watch(ticket, plan, block, phone.watch(made)) else fetch(plan, block) { phone.answer(made) }
             }
         }
@@ -554,7 +570,8 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
      * @param live for an operation that keeps sending.
      */
     private fun start(
-        outside: Outside, from: PageLoad?, block: String, live: Boolean, work: suspend (ticket: String) -> End?,
+        outside: Outside, from: PageLoad?, block: String, live: Boolean, phone: Boolean = false,
+        work: suspend (ticket: String) -> End?,
     ): JsonObject {
         val page = checkNotNull(from) { "The page host gave no page load, so a late answer has no way back." }
         val ticket = screens.newId()
@@ -570,7 +587,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
                     RefusalCode.LIMIT_REACHED, "${scope.app.name} can follow only $MAX_LIVE things at once.",
                 )
                 else -> {
-                    val call = Call(job, block, page)
+                    val call = Call(job, block, page, phone)
                     waiting[ticket] = call
                     if (live) watches[ticket] = call
                     null
