@@ -20,6 +20,9 @@ export interface Similar extends Wish {
   id: string; name: string; author: string; mayRemix: boolean; about: string; moment: string; feel: string; statements: string[]; closeness: number;
 }
 
+/** Looks for apps like a wish. The wish is all that it is given: never what the person wrote, and nothing from a photo. */
+export type FindSimilar = (wish: Wish) => Promise<Similar[]>;
+
 /** The apps that everybody can find. */
 export class Playground {
   private readonly db: Db;
@@ -40,11 +43,11 @@ export class Playground {
     await this.db.query('select submit_app($1::jsonb)', [JSON.stringify(row)]);
   }
 
-  /** The closest apps, best first, or none. `said` is what the person wrote. */
-  async similar(wish: Wish, said: string, most = 5): Promise<Similar[]> {
+  /** The closest apps, best first, or none. */
+  async similar(wish: Wish, most = 5): Promise<Similar[]> {
     refuse(wishProblems(wish));
     const [embedding] = await this.embedder.embed([embedded(wish)]);
-    const rows = await this.db.query('select * from similar_apps($1, $2, $3, $4, $5, $6)', [`${embedded(wish)}. ${said}`, JSON.stringify(embedding), this.embedder.id, FORM, this.least, most]);
+    const rows = await this.db.query('select * from similar_apps($1, $2, $3, $4, $5, $6)', [embedded(wish), JSON.stringify(embedding), this.embedder.id, FORM, this.least, most]);
     return rows.map(({ may_remix, ...row }) => ({ ...row, mayRemix: may_remix }) as unknown as Similar);
   }
 }

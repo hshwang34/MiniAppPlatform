@@ -75,7 +75,7 @@ begin
       entry->>'about', entry->>'moment', entry->>'feel', (entry->>'embedding')::extensions.vector);
 end $$;
 
--- The listed apps that are closest to a wish. `said` is the wish and the person's own words.
+-- The listed apps that are closest to a wish. `said` is the text of the wish, and never the person's own words.
 -- Two searches each make a ranking, and the ranks are added up. The sum gives only the order: something is always first.
 -- So `least` is about the closeness of the embeddings, from -1 to 1, and drops everything that isn't really alike.
 create function public.similar_apps(said text, wish extensions.vector, model text, form integer, least_close double precision, most integer)

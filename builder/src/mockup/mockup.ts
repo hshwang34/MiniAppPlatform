@@ -72,6 +72,17 @@ const lines = z.array(z.strictObject({
   text: z.string().max(600).describe('The whole new line. Empty removes it.'),
 })).max(20);
 
+/** The app's name and words come from the Playground, so only what is compared is written here. */
+export const offerShape = z.strictObject({
+  say: say.describe('One short sentence: there is already an app like this.'),
+  apps: z.array(z.strictObject({
+    id: z.string().max(200).describe('Exactly as find_similar gave it.'),
+    same: z.string().trim().min(1).max(120).describe('What it does that they asked for, in one short sentence.'),
+    different: z.string().trim().min(1).max(120).describe('One real difference from what they asked for, in one short sentence.'),
+  })).min(1).max(2),
+  learned: learned.optional(),
+});
+
 export const buildShape = z.strictObject({
   say: say.describe('One or two short sentences that sum up what they are about to get.'),
   changes: z.array(z.string().min(1).max(200)).max(10).optional().describe('Only when the real app exists: everything that will be different in it, each in one short sentence.'),

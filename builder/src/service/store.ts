@@ -10,7 +10,7 @@ export interface Work {
   /** What happens when it is this project's turn. */
   next: 'talk' | 'design' | 'build' | 'sign';
   /** What the designer hears when it is this project's turn. */
-  talk?: { text: string; photos: string[]; about?: About; ready?: boolean };
+  talk?: { text: string; photos: string[]; about?: About; ready?: boolean; fresh?: boolean };
   /** The draft the person asked to have built, until the build takes it up. */
   agree?: { version: string; changes: string[] };
   /** The agreed design as a style sheet, which the build starts with. */
