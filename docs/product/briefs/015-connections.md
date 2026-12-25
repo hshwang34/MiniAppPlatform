@@ -1,8 +1,8 @@
 # 015: Building blocks: phone features and outside services for mini-apps
 
-**Status:** draft, waiting for the owner · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
+**Status:** approved by the owner on 2026-12-24, building waits for tests 3 and 10 · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
-Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). What is left is the approval of the plan itself. No product code is written before the plan is approved. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
+Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). The owner approved the plan as a whole on 2026-12-24. Product code starts when tests 3 and 10 have passed. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
 
 The first draft of this plan was narrow: reminders, weather and exchange rates. The owner asked for more: health data, location and internet APIs, so that people can build experiences around them. This version starts from those experiences. Health data is no longer refused.
 
