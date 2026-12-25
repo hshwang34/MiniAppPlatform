@@ -34,7 +34,12 @@ import dev.miniapp.platform.connections.TouchGuard
 import dev.miniapp.platform.notify.Alarms
 import dev.miniapp.platform.notify.AppNotifier
 import dev.miniapp.platform.notify.NotificationPermission
+import dev.miniapp.platform.connections.awaitOnce
+import dev.miniapp.platform.ui.Asking
+import dev.miniapp.platform.ui.AskingViewModel
 import dev.miniapp.platform.ui.QuestionSheet
+import android.os.CancellationSignal
+import kotlinx.coroutines.CompletableDeferred
 import java.time.Instant
 import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicInteger
@@ -73,7 +78,8 @@ import org.junit.runners.MethodSorters
  * as it is when a person uses a mini-app.
  *
  * The tests run by name. Those without Android's permission come first: taking a permission away again would end the
- * test's own process, so it is only ever given, and a test that needs it missing is skipped when it is there.
+ * test's own process, so it is only ever given here. Whoever runs the tests takes it away before they start, or
+ * installs the app anew, and a test that needs it missing fails when it is there, so that it can't pass unseen.
  */
 @RunWith(AndroidJUnit4::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
@@ -89,21 +95,14 @@ class LocationTest {
     private val notifier = AppNotifier(context, NotificationPermission(context), Alarms(context), ZoneId::systemDefault)
     private val phone = AndroidLocation(context)
 
-    /** Whether Android's question was shown is kept only for this test, so the app's own note of it stays as it was. */
-    private class Kept(var asked: Boolean) : LocationPermission.AskedBefore {
-        override fun get() = asked
-        override fun set() {
-            asked = true
-        }
-    }
-
-    private val kept = Kept(asked = false)
-    private val permission = LocationPermission(::granted, kept)
+    private val permission = LocationPermission(::granted)
     private val platform = TestPlatform(
         outside = Outside(broker, mapOf(LOCATION to LocationBlock(phone, permission)), notifier, asker, scope),
         clock = FakeClock(wall = System.currentTimeMillis()),
     )
     private var mocked: String? = null
+    private val fed = AtomicInteger()
+    @Volatile private var notFed: Exception? = null
 
     private fun granted() =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -154,7 +153,7 @@ class LocationTest {
             permission.asking.collect { wanted ->
                 if (wanted != null) {
                     shown.incrementAndGet()
-                    wanted.complete(granted())
+                    permission.answered(granted())
                 }
             }
         }
@@ -185,7 +184,7 @@ class LocationTest {
         // Again and again, because Android hands a new position on only now and then.
         scope.launch {
             while (isActive) {
-                runCatching {
+                try {
                     manager.setTestProviderLocation(
                         source!!,
                         Location(source).apply {
@@ -196,6 +195,11 @@ class LocationTest {
                             elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
                         },
                     )
+                    fed.incrementAndGet()
+                } catch (e: Exception) {
+                    // Kept for the test to fail on. A position that was never given must not look like "none yet".
+                    notFed = e
+                    return@launch
                 }
                 delay(300)
             }
@@ -212,6 +216,7 @@ class LocationTest {
 
     @Test
     fun a1_afterNotNowAndroidIsNotAskedAndNothingIsRead() = runBlocking<Unit> {
+        assertFalse(MISSING, granted())
         val shown = screenForAndroidsQuestion()
         val app = install(WHERE)
         val page = platform.open(app).also { it.ready() }
@@ -230,7 +235,6 @@ class LocationTest {
         open.answer(Answer.NOT_NOW)
         assertEquals("ACCESS_OFF", page.late().single().reason())
         assertEquals(0, shown.get())
-        assertFalse(kept.asked)
         assertEquals(GrantState.OFF, platform.store.read { it.grant(app.appId, LOCATION) }?.state)
         // It stays. The next call asks nobody.
         page.run("send('blocks/call', $CURRENT)")
@@ -242,7 +246,7 @@ class LocationTest {
 
     @Test
     fun a2_androidIsAskedOnlyAfterTheYesAndItsNoIsThePhonesSetting() = runBlocking<Unit> {
-        assumeTrue("Android's permission is not given yet", !granted())
+        assertFalse(MISSING, granted())
         val shown = screenForAndroidsQuestion()
         val app = install(WHERE)
         val page = platform.open(app).also { it.ready() }
@@ -252,25 +256,25 @@ class LocationTest {
         open.answer(Answer(allowed = true))
         assertEquals("PHONE_SETTING_OFF", page.late().single().reason())
         assertEquals(1, shown.get())
-        // The platform's yes stays. Android is not asked a second time.
+        // The platform's yes stays. One no doesn't end it: Android is asked again with the next call, and decides
+        // itself when it stops showing its question.
         assertEquals(GrantState.ALLOWED, platform.store.read { it.grant(app.appId, LOCATION) }?.state)
         page.run("send('blocks/call', $CURRENT)")
         assertEquals("PHONE_SETTING_OFF", page.late(2).last().reason())
-        assertEquals(1, shown.get())
+        assertEquals(2, shown.get())
         assertNull(asker.open.value)
         page.close()
     }
 
     @Test
     fun a3_withNoScreenToAskOnNothingIsAskedOrRead() = runBlocking<Unit> {
-        assumeTrue("Android's permission is not given yet", !granted())
+        assertFalse(MISSING, granted())
         val app = install(WHERE)
         val page = platform.open(app).also { it.ready() }
         page.run("send('blocks/call', $CURRENT)")
         question().answer(Answer(allowed = true))
         assertEquals("PHONE_SETTING_OFF", page.late().single().reason())
-        // Not noted as asked, so the question can still come once a screen is there for it.
-        assertFalse(kept.asked)
+        assertNull(permission.asking.value)
         page.close()
     }
 
@@ -290,6 +294,8 @@ class LocationTest {
         page.run("send('blocks/call', $CURRENT)")
         question().answer(Answer(allowed = true))
         val data = page.late().single().data()
+        assertNull("Android took the test's position", notFed)
+        assertTrue("the test gave Android a position", fed.get() > 0)
         // Android was not asked again: it had said yes.
         assertEquals(0, shown.get())
         // The test gave Android an exact spot, to five metres. The page gets the area.
@@ -333,16 +339,87 @@ class LocationTest {
         // The app has a real position in hand now, and still nothing has left the phone.
         val position = page.late().single().data()
         assertEquals(position.toString(), setOf("latitude", "longitude", "accuracyMeters", "at"), position.keys)
+        assertNull("Android took the test's position", notFed)
         assertTrue(broker.calls.isEmpty())
-        page.run("send('blocks/call', ${BlocksTest.FORECAST})")
+        // The app asks for the forecast of the place it was given.
+        val latitude = position.getValue("latitude").jsonPrimitive.content
+        val longitude = position.getValue("longitude").jsonPrimitive.content
+        page.run("""send('blocks/call', {"block":"weather","operation":"forecast","params":{"latitude":$latitude,"longitude":$longitude,"days":2}})""")
         val second = question()
         assertEquals("Let Run planner use Weather?", second.words.title)
+        // The app has read the position by now, and the question about the service says that it can go there.
+        assertEquals("This app also reads your location. It can be sent there.", second.words.lines.last())
         // Nothing left the phone before this yes.
         assertTrue(broker.calls.isEmpty())
         second.answer(Answer(allowed = true))
         assertTrue("result" in page.late(2).last().getValue("params").jsonObject)
-        assertEquals("weather" to "forecast", broker.calls.single().let { it.first to it.second })
+        val sent = broker.calls.single()
+        assertEquals("weather" to "forecast", sent.first to sent.second)
+        // What the service gets is the rounded area and nothing of the exact spot the test stood at.
+        assertEquals(latitude.toBigDecimal().stripTrailingZeros(), sent.third.getValue("latitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros())
+        assertEquals(longitude.toBigDecimal().stripTrailingZeros(), sent.third.getValue("longitude").jsonPrimitive.content.toBigDecimal().stripTrailingZeros())
+        assertTrue(sent.third.toString(), latitude.toBigDecimal().stripTrailingZeros().scale() <= 2 && longitude.toBigDecimal().stripTrailingZeros().scale() <= 2)
+        assertFalse(sent.third.toString(), "520008" in sent.third.toString() || "404954" in sent.third.toString())
         page.close()
+    }
+
+    @Test
+    fun b3_thePageGetsNoPositionFromTheBrowserItself() = onScreen {
+        // Android has given MiniApps the permission. The page's own way to a position must stay shut all the same:
+        // it would go past the platform's question, the rounding and the log.
+        allowAndroid()
+        standAt(EXACT_LATITUDE, EXACT_LONGITUDE)
+        val app = install(WHERE)
+        val page = platform.open(app).also { it.ready() }
+        page.run(
+            """
+            window.geo = 'waiting';
+            try {
+              navigator.geolocation.getCurrentPosition(
+                function (p) { window.geo = 'got ' + p.coords.latitude; },
+                function (e) { window.geo = 'refused ' + e.code; },
+                { timeout: 3000 });
+            } catch (e) { window.geo = 'threw'; }
+            """.trimIndent(),
+        )
+        delay(5_000)
+        val geo = page.run("window.geo")
+        assertFalse(geo, "got" in geo)
+        page.close()
+    }
+
+    @Test
+    fun b4_theScreenPutsAndroidsQuestionAndTheAnswerComesBack() {
+        // Android has said yes already, so its question answers at once and shows nothing. What is tested is the way
+        // from a call that finds the permission missing, through the real launcher on the screen, and back.
+        allowAndroid()
+        var first = true
+        val asks = LocationPermission({ if (first) false.also { first = false } else granted() })
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity {
+                it.setContent { PlatformTheme { Asking(AskingViewModel(asker, NotificationPermission(context), asks)) } }
+            }
+            runBlocking {
+                withTimeout(TIMEOUT) { while (asks.asking.subscriptionCount.value == 0) delay(20) }
+                // Far less than the minute after which an open question is given up: the launcher answered.
+                assertTrue(withTimeout(10_000) { asks.ask() })
+                assertNull(asks.asking.value)
+            }
+        }
+    }
+
+    @Test
+    fun b5_cancellingAWaitTellsAndroidToStopListening() = runBlocking<Unit> {
+        val signals = CompletableDeferred<CancellationSignal>()
+        val waiting = scope.launch { awaitOnce<Location>(60_000) { signal, _ -> signals.complete(signal) } }
+        val signal = withTimeout(TIMEOUT) { signals.await() }
+        assertFalse(signal.isCanceled)
+        waiting.cancel()
+        withTimeout(TIMEOUT) { while (!signal.isCanceled) delay(20) }
+        // And when the time runs out without a position.
+        val late = CompletableDeferred<CancellationSignal>()
+        assertNull(awaitOnce<Location>(200) { again, _ -> late.complete(again) })
+        assertTrue(late.await().isCanceled)
     }
 
     // The sheet
@@ -377,6 +454,7 @@ class LocationTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        const val MISSING = "Android's permission for location must be missing when these tests start"
         const val EXACT_LATITUDE = 52.520008
         const val EXACT_LONGITUDE = 13.404954
         const val WHERE =
