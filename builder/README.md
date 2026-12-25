@@ -94,6 +94,20 @@ Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, 
 - It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
 - The prices of the first real run may differ. The estimate comes from a few single builds.
 
+### Read what an agent did, step by step
+
+Both trials keep a trace of each app or person in the run's folder, under `traces/`:
+
+- `<name>.jsonl` holds one line for each step, written as it happens, so a crash or Ctrl+C loses nothing before it. A `request` has its purpose, model, settings and only the messages that its conversation has not had before. An `answer` has the text, reasoning and tool calls, tokens, dollars, seconds and errors. A `tool` has its input, output and time. A `check` has everything it found, and `outcome` is the end.
+- `<name>.html` shows the same with a timeline. `report.html` links to it, and `--report <run>` writes it again. It holds its pictures itself, runs no script and loads nothing.
+- `pictures/` and `instructions/` hold each file once, named after its SHA-256.
+
+Each trace begins with what is needed to do it again: the commit, whether files were changed, the models, the instructions and the number of the format. In the builder's trace, a request is for the first version, a repair (after a failed check) or the last touches (after a passed one). In the designer's, it is for the designer, the person or the judge. An app that was stopped and made again has both tries in one file, and the summary counts the last. A request that failed without a known price is shown with the whole amount that was set aside for it, as the budget counts it.
+
+Tracing only listens: agents get the same with and without it, and if it can't write, it says so once and the work goes on. It is on for these two trials and nowhere else, because what people write to the Studio is private. API keys are taken out of everything it writes. Still, `.evals/` holds whole conversations and stays on this computer. The older Claude SDK agent is not traced, because the trials don't use it.
+
+The code is small and our own (`src/trace/`), and needs no new package. Messages keep the form Pi gives them, and requests and tools are noted from Pi's own requests and events. Pi's session file belongs to its command line program, which we don't use, and has no place for our checks, budget or roles. OpenTelemetry's conventions for generative AI divide the work the same way (`chat` and `execute_tool`), so a trace could be exported later. But they are still marked as in development, and a span is written only when it ends, so a crash would lose the request that was open. Showing one would also need another program or service.
+
 ## Put an app on a phone
 
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
