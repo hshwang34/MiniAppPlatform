@@ -15,8 +15,10 @@ const voice = ['uv', 'run', '--locked', '--extra', 'typed'];
 const parts = {
   decisions: { run: decisions },
   android: {
-    // The last four Gradle otherwise runs only when it makes an app: no internet permission, and a license text for every library.
+    // What follows the lint Gradle otherwise runs only when it makes an app: no internet permission, no location beyond
+    // the approximate one in any build, also the one for tests, and a license text for every library.
     commands: [['.', './gradlew', '--continue', 'test', 'lint', ':app:checkDebugHasNoInternet', ':app:checkReleaseHasNoInternet',
+      ':app:checkDebugLocationIsApproximate', ':app:checkReleaseLocationIsApproximate', ':app:checkIsolationLocationIsApproximate',
       ':app:writeReleaseThirdPartyNotices', ':companion:writeReleaseThirdPartyNotices']],
     count: gradleTests,
   },

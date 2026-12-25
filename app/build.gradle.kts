@@ -177,6 +177,8 @@ androidComponents {
         if (variant.buildType == "isolation") return@onVariants
         val check = tasks.register<CheckNoInternet>("check${name}HasNoInternet") {
             manifest = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.MERGED_MANIFEST)
+            // Whoever checks the one checks the other: the gate and CI call this task by name.
+            dependsOn(approximate)
         }
         tasks.matching { it.name in producers }.configureEach { dependsOn(check) }
     }
