@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.Catalog
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
@@ -44,6 +45,8 @@ data class PendingChange(
     /** On [Clock.monotonicMillis]. */
     val expiresAt: Long,
     internal val revision: String,
+    /** The private data the assistant had read when it proposed this. The changed app gets the mark for it. */
+    internal val carries: Set<String> = emptySet(),
     internal val blockedBy: Refusal? = null,
     /**
      * Why this can't be saved as things are now, for the preview. Like the rest of this class, it is
@@ -91,8 +94,14 @@ private fun platformResult(text: String) = buildJsonObject {
  *
  * Every rule that guards a write is checked inside the same [Store.transaction] as the write.
  *
+ * It is also the only route from a mini-app to the phone and the internet: grants, limits, the kept answers and the
+ * request log live here. Every check that guards a read or a send is made inside the [Store.transaction] that also
+ * writes the log line and the count.
+ *
  * @param isLocked whether the phone is locked. The assistant then changes and undoes nothing, because nobody could see
  * it. The person's own changes don't depend on this.
+ * @param outside what blocks, own addresses and notifications need. Without it a page is told that this version can't
+ * do that, and everything else works as before.
  */
 class Gateway(
     private val store: Store,
@@ -101,7 +110,20 @@ class Gateway(
     private val clock: Clock,
     private val newId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
     private val isLocked: () -> Boolean = { false },
+    private val outside: Outside? = null,
 ) {
+    private val catalog = outside?.catalog ?: Catalog.standard
+    private val rights = Rights(store, clock, catalog, outside?.asker)
+    private val notifications = Notifications(store, clock, newId, outside)
+    private val screens = Screens(store, clock, newId, outside, rights, notifications)
+
+    /**
+     * The private data that an assistant has read in this conversation, as the kinds of the mark. Whatever app it
+     * changes after that gets the mark too, because the platform can't follow a value once an assistant holds it.
+     * Only in memory: it ends with [assistantConversationEnded] or with the process.
+     */
+    private val carried: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
      * Entries are only read or changed inside a store transaction. [remove] is the exception, and there the app is
@@ -142,7 +164,8 @@ class Gateway(
 
     // Installing
 
-    suspend fun install(pkg: VerifiedPackage): InstalledApp {
+    /** @param arrival how this version came to the phone. Only for the words of the question about its own addresses. */
+    suspend fun install(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): InstalledApp {
         val manifest = pkg.manifest
         val installed = store.transaction { tx ->
             val current = tx.appByPackage(manifest.id)
@@ -177,6 +200,7 @@ class Gateway(
             tx.putApp(app)
             tx.setTiles(arrange(board, tx.apps()))
             if (current != null && !current.agreedTo(manifest)) tx.setAccess(app.appId, AssistantAccess())
+            rights.installed(tx, app, before = current?.manifestOrNull(), now = manifest, arrival, update = current != null)
             app
         }
         files.deleteOtherRevisions(installed.appId, installed.revision)
@@ -188,10 +212,12 @@ class Gateway(
      * True when [update] asks for nothing new. An old description that can't be read any more, because the rules became
      * stricter, counts as different. Otherwise the app could never be repaired by an update.
      */
-    private fun InstalledApp.agreedTo(update: Manifest) = try {
-        Manifest.parse(manifestText).asksForSameAs(update)
+    private fun InstalledApp.agreedTo(update: Manifest) = manifestOrNull()?.asksForSameAs(update) == true
+
+    private fun InstalledApp.manifestOrNull() = try {
+        Manifest.parse(manifestText, catalog)
     } catch (_: Refusal) {
-        false
+        null
     }
 
     private suspend fun ReadTransaction.requireDistinctName(manifest: Manifest) {
@@ -226,6 +252,10 @@ class Gateway(
             )
         }
         timesOff.remove(appId)
+        // Its grants, kept answers, log and notifications went in the same transaction. What runs or waits goes now.
+        screens.removed(appId)
+        rights.removed(appId)
+        notifications.removed(appId)
         changed()
         try {
             deleteLeftFiles()
@@ -337,7 +367,7 @@ class Gateway(
     /** Opens a session for the visible screen, where the person's own saves happen immediately. */
     suspend fun openScreen(appId: String): AppSession {
         val app = app(appId)
-        val scope = AppScope(app, Manifest.parse(app.manifestText), forAssistant = false)
+        val scope = AppScope(app, Manifest.parse(app.manifestText, catalog), forAssistant = false)
         val writer = SavingWriter(
             scope, newId, clock, store,
             save = { tx, change ->
@@ -347,7 +377,108 @@ class Gateway(
         )
         // Only this app's changes, because an app must not notice when another one is used.
         val changes = changesElsewhere.map { it[appId] ?: 0 }.distinctUntilChanged().drop(1).map { }
-        return AppSession(scope, RecordReader(scope, store.readOnly), writer, changes)
+        if (outside != null && !store.read { it.facts(appId).opened }) store.transaction { tx ->
+            tx.requireApp(appId)
+            tx.putFacts(appId, tx.facts(appId).copy(opened = true))
+        }
+        return AppSession(scope, RecordReader(scope, store.readOnly), writer, changes, screens.open(scope))
+    }
+
+    /**
+     * Opens a session for a page that only draws the app's tile. It reads the app's saved items and nothing else:
+     * it can't save, use a block, read an address or schedule a notification.
+     */
+    suspend fun openTile(appId: String): AppSession {
+        val app = app(appId)
+        val scope = AppScope(app, Manifest.parse(app.manifestText, catalog), forAssistant = false)
+        return AppSession(scope, RecordReader(scope, store.readOnly), writer = null)
+    }
+
+    // Blocks, own addresses and notifications: what the person sees and decides
+
+    /** Everything the access screen of one app shows. It never asks. */
+    suspend fun appAccess(appId: String): AppAccess = store.read { tx ->
+        val app = tx.requireApp(appId)
+        AppAccess(rights.list(tx, appId, Manifest.parse(app.manifestText, catalog)), tx.facts(appId), tx.requestLog(appId))
+    }
+
+    /**
+     * The person's switch for one block of one app, or for its own addresses as the block [Grant.WEB]. Off takes
+     * effect at the next call, and ends a running watch at once.
+     *
+     * Turning on what would bring private data and an own address together is refused with
+     * [RefusalCode.ACCESS_OFF], until [answerAboutSending] was called with [Sending.BOTH].
+     *
+     * @param operations for health, the types that are on. Null means all the app asks for.
+     * @param choice for location: `approximate` or `precise`.
+     */
+    suspend fun setBlockAccess(
+        appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
+    ) {
+        val app = store.transaction { tx ->
+            tx.requireApp(appId).also {
+                rights.switch(tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice)
+            }
+        }
+        // Also when only some types stay on: the watch can be started again for what is left.
+        if (!on || operations != null) screens.switchedOff(appId, block, app.name, catalog.block(block)?.title ?: block)
+        changed()
+    }
+
+    /**
+     * The person's answer to the question about private data and an own address, from the access screen. With
+     * [Sending.APART], the address of an app that has held private data goes off.
+     */
+    suspend fun answerAboutSending(appId: String, sending: Sending) {
+        store.transaction { tx ->
+            tx.requireApp(appId)
+            rights.answerAboutSending(tx, appId, sending)
+        }
+        changed()
+    }
+
+    /** The person's switch for the notifications of one app. */
+    suspend fun setNotifications(appId: String, on: Boolean) {
+        notifications.switch(appId, on)
+        changed()
+    }
+
+    /**
+     * An alarm for a notification has fired. The saved rows decide whether anything is shown, and the next alarm of
+     * a repeating one is set from here. Call this for every alarm, and show nothing any other way.
+     */
+    suspend fun notificationDue(appId: String, id: String) = notifications.due(appId, id)
+
+    /**
+     * Sets every alarm again from the saved rows. Call it after the phone restarted, after the platform was updated
+     * and after the time or the time zone changed.
+     */
+    suspend fun setNotificationsAgain() = notifications.setAgain()
+
+    /** Everything that is scheduled, in every app. */
+    suspend fun scheduledNotifications(): List<AppNotification> = store.read { it.notifications(null) }
+
+    // Assistants and private data
+
+    /**
+     * True for an app that the older assistant, whose answers leave the phone, must not see at all: one that has
+     * held private data, or that asks for a private block and so may hold some at any moment. Its door answers for
+     * such an app as if it were not installed. There is no switch for this.
+     */
+    suspend fun hiddenFromOutsideAssistant(appId: String): Boolean = store.read { tx ->
+        val app = tx.app(appId) ?: return@read true
+        // An app whose description can't be read is hidden too, because nobody can tell what it asks for.
+        tx.facts(appId).privateKinds.isNotEmpty() || app.manifestOrNull()?.isPrivate(catalog) != false
+    }
+
+    /** The assistant has forgotten what it read, so what it changes from now on carries no private data. */
+    fun assistantConversationEnded() {
+        carried.clear()
+    }
+
+    /** Remembers that an assistant can now hold what this app has read. Only called inside a store transaction. */
+    private suspend fun ReadTransaction.noteRead(appId: String) {
+        if (access(appId).read) carried += facts(appId).privateKinds
     }
 
     // Tools
@@ -360,14 +491,19 @@ class Gateway(
      */
     suspend fun callTool(appId: String, toolName: String, arguments: JsonObject): ToolOutcome {
         val app = app(appId)
-        val manifest = Manifest.parse(app.manifestText)
+        val manifest = Manifest.parse(app.manifestText, catalog)
         val basic = manifest.basicTools.find { it.tool.name == toolName }
         val tool = basic?.tool ?: manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
         val needsRead = tool.readOnly || basic?.needsRead == true
         val offBefore = store.transaction {
             it.requireToolAccess(app, tool, needsRead)
-            if (!tool.readOnly) requireUnlocked()
+            if (!tool.readOnly) {
+                if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
+                requireUnlocked()
+            }
+            // Before the tool runs, because its answer, its error and its refusals can all hold what is saved.
+            it.noteRead(appId)
             timesOff[appId] ?: TimesOff()
         }
         firstProblem(tool.inputSchema, arguments)?.let {
@@ -436,6 +572,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
+                carries = carried.toSet(),
                 conflict = tx.findDuplicate(app.appId, manifest.dataTypes, changes)?.reason,
             )
             waiting[change.changeId] = change
@@ -468,8 +605,12 @@ class Gateway(
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
                 if (requestId != null) requireUnlocked()
-                val manifest = Manifest.parse(app.manifestText)
+                val manifest = Manifest.parse(app.manifestText, catalog)
+                // What is saved in an app with an own address can be sent there, so no assistant writes into one.
+                if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
+                    // The assistant may have copied what it read elsewhere.
+                    rights.mark(tx, app.appId, change.carries + carried)
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -600,6 +741,8 @@ class Gateway(
             val now = clock.wallMillis()
             for (receipt in receipts) tx.markUndone(receipt.changeId, now, by)
             for ((appId, ofApp) in receipts.groupBy { it.appId }) tx.reverse(appId, ofApp, now)
+            // What comes back can be told to the assistant that asked.
+            if (by != null) for (appId in receipts.map { it.appId }.distinct()) tx.noteRead(appId)
             // Read back and not worked out, so that it is what is really saved.
             tx.inWords(receipts).map { app ->
                 val items = receipts.filter { it.appId == app.appId }.flatMap { it.changes }.distinctBy { it.recordId }
@@ -846,6 +989,12 @@ internal fun changeNeedsRead(appName: String) = Refusal(
 internal fun assistantChangeOff(appName: String) = Refusal(
     RefusalCode.ASSISTANT_CHANGE_OFF,
     "The assistant isn't allowed to change $appName. You can turn this on in Access.",
+)
+
+private fun neverChangedByAssistant(appName: String) = Refusal(
+    RefusalCode.ASSISTANT_CHANGE_OFF,
+    "The assistant can't change $appName, because this app can send what is saved in it to an address of its own. " +
+        "It can still read it.",
 )
 
 private fun goneFromHistory() =

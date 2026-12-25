@@ -20,14 +20,34 @@ class AppSession internal constructor(
     internal val writer: RecordWriter?,
     /** Emits when someone other than this app's open screen changed the app's data. */
     internal val changedElsewhere: Flow<Unit> = emptyFlow(),
+    /**
+     * The mark of the visible screen. Only a session that has it can use a block, read an address or schedule a
+     * notification. A tool run and a page that only draws a tile have none, whatever their page says.
+     */
+    internal val calls: Calls? = null,
 ) {
     val app: InstalledApp get() = scope.app
 
     internal fun requireWriter() = writer
         ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
+    /** Also ends every call that is still waiting, and every watch. */
     fun close() {
         scope.closed = true
+        calls?.close()
+    }
+
+    /**
+     * The person can't see the app's screen any more: it is covered by another screen or left. Watches end, and until
+     * [show] nothing is read, sent or handed over. Not for the platform's own question or Android's, which lie over
+     * the app only while the person answers them.
+     */
+    fun hide() {
+        calls?.hide()
+    }
+
+    fun show() {
+        calls?.show()
     }
 }
 
@@ -36,9 +56,14 @@ internal class AppScope(val app: InstalledApp, val manifest: Manifest, val forAs
     @Volatile
     var closed = false
 
-    suspend fun requireLive(tx: ReadTransaction) {
+    /** Still open, and the app neither removed nor updated since. */
+    suspend fun requireOpen(tx: ReadTransaction) {
         if (closed) refuse(RefusalCode.SESSION_CLOSED, "${app.name} was closed.")
         tx.requireRevision(app.appId, app.revision)
+    }
+
+    suspend fun requireLive(tx: ReadTransaction) {
+        requireOpen(tx)
         if (manifest.access.none { it.capability == Manifest.RECORDS }) {
             refuse(RefusalCode.APP_ACCESS_MISSING, "${app.name} did not ask to save data.")
         }

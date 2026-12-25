@@ -155,13 +155,26 @@ interface ReadTransaction {
     suspend fun recordStamp(appId: String): String
     /** The size of an app's receipts, as the sum of [Receipt.sizeBytes]. */
     suspend fun receiptUsage(appId: String): Usage
+    /** What the person decided about one block for one app. Null when nobody was asked. An own address is the block `web`. */
+    suspend fun grant(appId: String, block: String): Grant?
+    suspend fun grants(appId: String): List<Grant>
+    /** What else is kept about an app. One that has nothing saved yet gets what a new [AppFacts] holds. */
+    suspend fun facts(appId: String): AppFacts
+    suspend fun cached(appId: String, key: String): CachedAnswer?
+    /** The app's last calls, newest first. */
+    suspend fun requestLog(appId: String): List<LoggedRequest>
+    /** When the app really asked for [what], at [since] or later, oldest first. */
+    suspend fun requestTimes(appId: String, what: String, since: Long): List<Long>
+    /** By [AppNotification.nextAt], then by id. Those of every app when [appId] is null. */
+    suspend fun notifications(appId: String?): List<AppNotification>
 }
 
 interface Transaction : ReadTransaction {
     suspend fun putApp(app: InstalledApp)
     /**
-     * Also deletes everything that belongs to the app: its access, tile, records and receipts. Requests that are older
-     * than the newest one in this app that is not undone get [Receipt.beforeRemoved].
+     * Also deletes everything that belongs to the app: its access, tile, records and receipts, and its grants, facts,
+     * kept answers, request log, request times and notifications. Requests that are older than the newest one in this
+     * app that is not undone get [Receipt.beforeRemoved].
      */
     suspend fun deleteApp(appId: String)
     /** @param decided whether the person decided about changes. If not, [changesTurnedOff] stays as it is. */
@@ -176,6 +189,23 @@ interface Transaction : ReadTransaction {
     /** Also marks what the same request saved elsewhere as [Receipt.incomplete], unless this one was undone. */
     suspend fun deleteOldestReceipt(appId: String)
     suspend fun markUndone(changeId: String, undoneAt: Long, by: UndoneBy? = null)
+    /** Replaces the grant of the same app and block. */
+    suspend fun putGrant(grant: Grant)
+    suspend fun deleteGrant(appId: String, block: String)
+    suspend fun putFacts(appId: String, facts: AppFacts)
+    /** Replaces the answer with the same key. Keeps the newest [CachedAnswer.MAX_KEPT] of the app. */
+    suspend fun putCached(answer: CachedAnswer)
+    /** Deletes what the app kept from one block. */
+    suspend fun deleteCached(appId: String, block: String)
+    /** Adds a line, or replaces the one with the same id. Keeps the newest [LoggedRequest.MAX_KEPT] of the app. */
+    suspend fun putLogLine(line: LoggedRequest)
+    /** Times older than a day are never asked for again, so they may be deleted here. */
+    suspend fun addRequestTime(appId: String, what: String, at: Long)
+    /** Takes one time back, for a request that turned out not to be made. */
+    suspend fun removeRequestTime(appId: String, what: String, at: Long)
+    /** Replaces the notification with the same app and id. */
+    suspend fun putNotification(notification: AppNotification)
+    suspend fun deleteNotification(appId: String, id: String)
 }
 
 /** Data access without any way to write. */

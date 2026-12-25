@@ -57,12 +57,14 @@ enum class RefusalCode {
  * @property code for the platform and the app's own screen. It can reveal saved data, so an assistant never gets it.
  * @property message written for the person using the phone.
  * @property forAssistant the only part an assistant may be given. It can say more or less than [message].
+ * @property retryAfterSeconds with [RefusalCode.LIMIT_REACHED], when it is known how long to wait.
  */
 class Refusal(
     val code: RefusalCode,
     override val message: String,
     cause: Throwable? = null,
     val forAssistant: String = message,
+    val retryAfterSeconds: Int? = null,
 ) : Exception(message, cause) {
     companion object {
         /** All an assistant hears when the reason would reveal saved data that it may not read. */

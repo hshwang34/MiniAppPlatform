@@ -40,3 +40,40 @@ internal fun webAddressProblem(address: String): String? {
         else -> null
     }
 }
+
+private val pathBelow = Regex("""([A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*""")
+private val queryBelow = Regex("""([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*""")
+internal const val MAX_BELOW_CHARS = 2048
+
+/**
+ * The address to ask for, or null when [url] is not exactly below one of [addresses]. An app adds only a path of plain
+ * parts and a query, together at most [MAX_BELOW_CHARS].
+ *
+ * The declared address ends with `/`, so whatever starts with it has the same scheme and host, and neither a user name
+ * nor a port. What follows may not lead out again: no `..`, no escaped character in the path, which could be a slash
+ * or a dot, no empty part and nothing after `#`. Then the address is taken apart once more by other code and put
+ * together again, and only what comes out the same is asked for.
+ */
+internal fun webUrlBelow(url: String, addresses: List<String>): String? {
+    val address = addresses.find { url.startsWith(it) && webAddressProblem(it) == null } ?: return null
+    val below = url.substring(address.length)
+    if (below.length > MAX_BELOW_CHARS) return null
+    val path = below.substringBefore('?')
+    val query = if ('?' in below) below.substringAfter('?') else null
+    if (!pathBelow.matches(path) || path.split('/').any { it == "." || it == ".." }) return null
+    if (query != null && !queryBelow.matches(query)) return null
+    val uri = try {
+        URI(url)
+    } catch (_: URISyntaxException) {
+        return null
+    }
+    val base = URI(address)
+    val sameHost = uri.scheme == "https" && uri.rawUserInfo == null && uri.port == -1 && uri.host == base.host
+    // Java says nothing about whether these can be missing, so the types are written out.
+    val rawPath: String? = uri.rawPath
+    val rawQuery: String? = uri.rawQuery
+    if (!sameHost || uri.rawFragment != null || rawPath != base.rawPath + path || rawQuery != query) return null
+    if (uri.normalize().rawPath != rawPath) return null
+    val rebuilt = "https://${uri.host}$rawPath" + if (query == null) "" else "?$query"
+    return rebuilt.takeIf { it == url }
+}

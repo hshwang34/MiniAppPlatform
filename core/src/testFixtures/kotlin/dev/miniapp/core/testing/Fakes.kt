@@ -1,9 +1,23 @@
 package dev.miniapp.core.testing
 
+import dev.miniapp.core.Answer
+import dev.miniapp.core.AppFacts
 import dev.miniapp.core.AppFiles
+import dev.miniapp.core.AppNotification
+import dev.miniapp.core.Asker
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.Broker
+import dev.miniapp.core.CachedAnswer
 import dev.miniapp.core.Clock
+import dev.miniapp.core.Grant
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.LoggedRequest
+import dev.miniapp.core.Notifier
+import dev.miniapp.core.PageLoad
+import dev.miniapp.core.PhoneBlock
+import dev.miniapp.core.PhoneRequest
+import dev.miniapp.core.Question
+import dev.miniapp.core.Reply
 import dev.miniapp.core.Receipt
 import dev.miniapp.core.Record
 import dev.miniapp.core.RecordPosition
@@ -14,7 +28,12 @@ import dev.miniapp.core.Tile
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.Usage
 import dev.miniapp.core.UndoneBy
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.serialization.json.JsonObject
 import kotlinx.coroutines.sync.withLock
 
 class FakeClock(var wall: Long = 1_000_000, var monotonic: Long = 0) : Clock {
@@ -42,6 +61,109 @@ class FakeFiles : AppFiles {
     }
 }
 
+/** Answers what a test says, and remembers what was asked. It never learns which app asked. */
+class FakeBroker : Broker {
+    val calls = mutableListOf<Triple<String, String, JsonObject>>()
+    val urls = mutableListOf<String>()
+    var call: suspend (block: String, operation: String, values: JsonObject) -> Reply = { _, _, _ -> Reply.Failed }
+    var get: suspend (url: String) -> Reply = { Reply.Failed }
+
+    override suspend fun call(block: String, operation: String, values: JsonObject): Reply {
+        calls += Triple(block, operation, values)
+        return call.invoke(block, operation, values)
+    }
+
+    override suspend fun get(url: String, addresses: List<String>): Reply {
+        urls += url
+        return get.invoke(url)
+    }
+}
+
+/** A phone block that answers what a test says. [events] feeds an operation that keeps sending. */
+class FakePhoneBlock : PhoneBlock {
+    val requests = mutableListOf<PhoneRequest>()
+    var answer: suspend (PhoneRequest) -> Reply = { Reply.Unsupported }
+    val events = MutableSharedFlow<Reply>(extraBufferCapacity = 16)
+    var watching = 0
+
+    override suspend fun answer(request: PhoneRequest): Reply {
+        requests += request
+        return answer.invoke(request)
+    }
+
+    override fun watch(request: PhoneRequest): Flow<Reply> = flow {
+        requests += request
+        watching++
+        try {
+            events.collect { emit(it) }
+        } finally {
+            watching--
+        }
+    }
+}
+
+class FakeNotifier : Notifier {
+    var allowed = true
+    val scheduled = mutableListOf<AppNotification>()
+    val cancelled = mutableListOf<Pair<String, String>>()
+    val shown = mutableListOf<Pair<String, AppNotification>>()
+    val forgotten = mutableListOf<String>()
+
+    override suspend fun allowed() = allowed
+    override suspend fun schedule(notification: AppNotification) {
+        scheduled += notification
+    }
+    override suspend fun cancel(appId: String, id: String) {
+        cancelled += appId to id
+    }
+    override suspend fun show(appName: String, notification: AppNotification) {
+        shown += appName to notification
+    }
+    override suspend fun forget(appId: String) {
+        forgotten += appId
+    }
+}
+
+/** Keeps each question open until the test answers it, as a person would. */
+class FakeAsker : Asker {
+    val asked = mutableListOf<Question>()
+    private var open: CompletableDeferred<Answer>? = null
+
+    /** The question that is on the screen now, or null. */
+    val question: Question? get() = if (open == null) null else asked.last()
+
+    /** How many questions went away without an answer, because the wait for them was cancelled. */
+    var closed = 0
+
+    override suspend fun ask(question: Question): Answer {
+        check(open == null) { "Two questions at once" }
+        asked += question
+        val answer = CompletableDeferred<Answer>()
+        open = answer
+        try {
+            return answer.await()
+        } catch (e: Throwable) {
+            closed++
+            throw e
+        } finally {
+            open = null
+        }
+    }
+
+    fun answer(answer: Answer) {
+        checkNotNull(open) { "No question is open" }.complete(answer)
+    }
+}
+
+/** One load of a page, which keeps what it was sent later. */
+class FakePageLoad : PageLoad {
+    val posted = mutableListOf<String>()
+
+    override fun post(text: String) {
+        posted += text
+    }
+}
+
 /** Keeps the same promises as the real store: one transaction at a time, and rollback on failure. */
 class InMemoryStore : Store {
     private data class State(
@@ -52,6 +174,12 @@ class InMemoryStore : Store {
         val tiles: List<Tile> = emptyList(),
         val records: Map<Pair<String, String>, Record> = emptyMap(),
         val receipts: List<Receipt> = emptyList(),
+        val grants: Map<Pair<String, String>, Grant> = emptyMap(),
+        val facts: Map<String, AppFacts> = emptyMap(),
+        val cached: List<CachedAnswer> = emptyList(),
+        val log: List<LoggedRequest> = emptyList(),
+        val requestTimes: List<Triple<String, String, Long>> = emptyList(),
+        val notifications: Map<Pair<String, String>, AppNotification> = emptyMap(),
     )
 
     private val lock = Mutex()
@@ -103,7 +231,70 @@ class InMemoryStore : Store {
                 records = state.records.filterKeys { it.first != appId },
                 receipts = (state.receipts - receipts.toSet())
                     .map { if (it in older) it.copy(beforeRemoved = true) else it },
+                grants = state.grants.filterKeys { it.first != appId },
+                facts = state.facts - appId,
+                cached = state.cached.filter { it.appId != appId },
+                log = state.log.filter { it.appId != appId },
+                requestTimes = state.requestTimes.filter { it.first != appId },
+                notifications = state.notifications.filterKeys { it.first != appId },
             )
+        }
+
+        override suspend fun grant(appId: String, block: String) = state.grants[appId to block]
+        override suspend fun grants(appId: String) = state.grants.values.filter { it.appId == appId }
+        override suspend fun putGrant(grant: Grant) {
+            state = state.copy(grants = state.grants + ((grant.appId to grant.block) to grant))
+        }
+        override suspend fun deleteGrant(appId: String, block: String) {
+            state = state.copy(grants = state.grants - (appId to block))
+        }
+
+        override suspend fun facts(appId: String) = state.facts[appId] ?: AppFacts()
+        override suspend fun putFacts(appId: String, facts: AppFacts) {
+            state = state.copy(facts = state.facts + (appId to facts))
+        }
+
+        override suspend fun cached(appId: String, key: String) =
+            state.cached.find { it.appId == appId && it.key == key }
+        override suspend fun putCached(answer: CachedAnswer) {
+            val others = state.cached.filter { it.appId != answer.appId }
+            val own = state.cached.filter { it.appId == answer.appId && it.key != answer.key } + answer
+            state = state.copy(cached = others + own.takeLast(CachedAnswer.MAX_KEPT))
+        }
+        override suspend fun deleteCached(appId: String, block: String) {
+            state = state.copy(cached = state.cached.filterNot { it.appId == appId && it.block == block })
+        }
+
+        override suspend fun requestLog(appId: String) = state.log.filter { it.appId == appId }.asReversed()
+        override suspend fun putLogLine(line: LoggedRequest) {
+            val others = state.log.filter { it.appId != line.appId }
+            val own = state.log.filter { it.appId == line.appId }
+            val next = if (own.any { it.id == line.id }) own.map { if (it.id == line.id) line else it } else own + line
+            state = state.copy(log = others + next.takeLast(LoggedRequest.MAX_KEPT))
+        }
+
+        override suspend fun requestTimes(appId: String, what: String, since: Long) =
+            state.requestTimes.filter { it.first == appId && it.second == what && it.third >= since }
+                .map { it.third }.sorted()
+        override suspend fun addRequestTime(appId: String, what: String, at: Long) {
+            state = state.copy(requestTimes = state.requestTimes + Triple(appId, what, at))
+        }
+        override suspend fun removeRequestTime(appId: String, what: String, at: Long) {
+            // Only one, because two requests can be made in the same millisecond.
+            val index = state.requestTimes.lastIndexOf(Triple(appId, what, at))
+            if (index >= 0) state = state.copy(requestTimes = state.requestTimes.filterIndexed { i, _ -> i != index })
+        }
+
+        override suspend fun notifications(appId: String?) = state.notifications.values
+            .filter { appId == null || it.appId == appId }
+            .sortedWith(compareBy<AppNotification> { it.nextAt }.thenBy { it.id })
+        override suspend fun putNotification(notification: AppNotification) {
+            state = state.copy(
+                notifications = state.notifications + ((notification.appId to notification.id) to notification),
+            )
+        }
+        override suspend fun deleteNotification(appId: String, id: String) {
+            state = state.copy(notifications = state.notifications - (appId to id))
         }
 
         override suspend fun access(appId: String) = state.access[appId] ?: AssistantAccess()
