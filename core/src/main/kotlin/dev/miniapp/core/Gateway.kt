@@ -117,7 +117,8 @@ class Gateway(
     /** For a gateway without [outside] that must know the same blocks as one with it, such as the trial of an install. */
     known: Catalog? = null,
 ) {
-    private val catalog = known ?: outside?.catalog ?: Catalog.standard
+    /** The blocks this gateway knows. Every screen and check of the app reads this one, so none can say something else. */
+    val catalog: Catalog = known ?: outside?.catalog ?: Catalog.standard
     private val rights = Rights(store, clock, catalog, outside?.asker)
     private val notifications = Notifications(store, clock, newId, outside)
     private val screens = Screens(store, clock, newId, outside, rights, notifications)
@@ -164,7 +165,8 @@ class Gateway(
 
     /** @param arrival how this version came to the phone. Only for the words of the question about its own addresses. */
     suspend fun install(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): InstalledApp {
-        val manifest = pkg.manifest
+        // Whoever read the package checked it against a catalog of their own. This gateway's is the one that counts.
+        val manifest = Manifest.parse(pkg.manifestText, catalog)
         val installed = store.transaction { tx ->
             val current = tx.appByPackage(manifest.id)
             if (current != null) {

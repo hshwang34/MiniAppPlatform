@@ -66,7 +66,7 @@ class AssistantDoor(
         val access = gateway.assistantAccess(appId)
         val app = allowedApp(appId) ?: return DoorTools(JsonArray(emptyList()))
         val manifest = try {
-            Manifest.parse(app.manifestText)
+            Manifest.parse(app.manifestText, gateway.catalog)
         } catch (_: Refusal) {
             // An update can repair it. Until then it has no tools, and the other apps keep theirs.
             return DoorTools(JsonArray(emptyList()))
@@ -110,7 +110,7 @@ class AssistantDoor(
         val arguments = parse(argumentsText)
             ?: return refused(RefusalCode.INVALID_INPUT.name, "The input is not readable, or it is too long.")
         val app = allowedApp(appId) ?: return unknownApp()
-        val reads = Manifest.parse(app.manifestText).tool(toolName)?.readOnly == true
+        val reads = Manifest.parse(app.manifestText, gateway.catalog).tool(toolName)?.readOnly == true
         if (!reads && isLocked()) return locked()
         return when (val outcome = gateway.callTool(appId, toolName, arguments)) {
             is ToolOutcome.NeedsConfirmation -> save(requestId, appId, outcome.change, caller)

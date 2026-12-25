@@ -31,9 +31,7 @@ internal class OpenQuestion(val question: Question, val words: QuestionWords, pr
  * asked stops waiting, for example because the app's screen was left, the question goes away with no answer.
  */
 @Singleton
-class PlatformAsker internal constructor(private val catalog: Catalog) : Asker {
-    @Inject constructor() : this(Catalog.standard)
-
+class PlatformAsker @Inject constructor(private val catalog: Catalog) : Asker {
     private val one = Mutex()
     private val _open = MutableStateFlow<OpenQuestion?>(null)
     internal val open: StateFlow<OpenQuestion?> = _open.asStateFlow()

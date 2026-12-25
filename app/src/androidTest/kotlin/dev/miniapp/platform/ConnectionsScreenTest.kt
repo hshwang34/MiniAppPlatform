@@ -168,7 +168,7 @@ class ConnectionsScreenTest {
         val pkg = fixtures.read(BlocksTest.manifest("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB))
         val plain = fixtures.read(BlocksTest.manifest("Notes", BlocksTest.RECORDS))
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Run planner?")
             waitFor("Weather (Open-Meteo). The developer says: Shows the weather.")
             waitFor("${BlocksTest.ADDRESS}, if you allow it. The developer says: Loads the fixtures.")
@@ -177,7 +177,7 @@ class ConnectionsScreenTest {
             assertEquals(0, count("can't use the internet", substring = true))
         }
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
-            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", {}, {}) } } }
+            shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(plain, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Notes?")
             waitFor("It can't use the internet, your files or other mini-apps.")
         }

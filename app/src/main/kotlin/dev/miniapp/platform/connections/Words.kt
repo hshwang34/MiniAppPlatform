@@ -111,7 +111,8 @@ internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null)
                 else manifest.reads(block).replaceFirstChar { it.uppercase() }
                 what + blockStands(block, request, kept) + says
             }
-            Manifest.WEB -> listed(request.addresses.map(::visibleText)) + addressStands(manifest, kept) + says
+            // Nothing is said about what this version holds back.
+            Manifest.WEB -> if (!catalog.ownAddresses) null else listed(request.addresses.map(::visibleText)) + addressStands(manifest, kept) + says
             else -> null
         }
     }
@@ -167,7 +168,7 @@ private fun addressStands(manifest: Manifest, kept: Kept?): String {
  */
 internal fun reachLines(manifest: Manifest, catalog: Catalog, address: AddressAnswer): List<String> {
     val services = manifest.services(catalog).map { it.named() }
-    val addresses = manifest.webAddresses.map(::visibleText)
+    val addresses = if (catalog.ownAddresses) manifest.webAddresses.map(::visibleText) else emptyList()
     if (services.isEmpty() && addresses.isEmpty()) return listOf("It can't use the internet, your files or other mini-apps.")
     val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
     val own = listed(addresses)

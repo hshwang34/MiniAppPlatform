@@ -42,6 +42,12 @@ android {
     }
     testBuildType = "isolation"
 
+    // What the builds that people get share, and the test build replaces: which catalog the app is wired with.
+    sourceSets {
+        getByName("debug").kotlin.directories.add("src/shipped/kotlin")
+        getByName("release").kotlin.directories.add("src/shipped/kotlin")
+    }
+
     // The assistant writes to Android's log when something breaks, and there is none in a unit test.
     testOptions.unitTests.isReturnDefaultValues = true
     buildFeatures {

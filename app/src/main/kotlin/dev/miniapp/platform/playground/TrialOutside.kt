@@ -26,7 +26,7 @@ import kotlinx.serialization.json.JsonObject
  * What an app gets in a trial in place of the world outside: the made-up answers that are packed with the catalog.
  * A trial asks nothing, sends nothing, reads nothing real and schedules nothing.
  */
-internal fun trialOutside(scope: CoroutineScope, catalog: Catalog = Catalog.standard, clock: Clock = Clock.systemDefaultZone()) = Outside(
+internal fun trialOutside(scope: CoroutineScope, catalog: Catalog, clock: Clock = Clock.systemDefaultZone()) = Outside(
     broker = object : Broker {
         override suspend fun call(block: String, operation: String, values: JsonObject) = standIn(block, operation, clock)
 

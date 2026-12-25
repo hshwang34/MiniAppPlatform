@@ -58,10 +58,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * Shows only what was read from the signed package, never a word that Studio sent. Closing it installs nothing.
  *
  * @param from where the package comes from, in the platform's own words.
+ * @param catalog the installer's, so that the question names exactly what the gateway will allow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit, onClose: () -> Unit) {
+internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onInstall: () -> Unit, onClose: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
     // A second tap meant for Studio could otherwise land on Install while the sheet slides up.
@@ -103,7 +104,7 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, from, name, verb) }
+            ) { Contents(plan, from, catalog, name, verb) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
                 MainButton("$verb $name", onClick = {
@@ -125,7 +126,7 @@ internal fun InstallSheet(plan: InstallPlan, from: String, onInstall: () -> Unit
 
 /** Everything the person agrees to. Only a long list of tools starts as a summary, with the whole list one tap away. */
 @Composable
-private fun Contents(plan: InstallPlan, from: String, name: String, verb: String) {
+private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: String, verb: String) {
     val manifest = plan.pkg.manifest
     val version = visibleText(manifest.version)
     Column {
@@ -145,10 +146,10 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
         // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
         // A new app has nothing on yet: it asks for each block and address when it first needs it. An update keeps
         // what was answered, and what it adds is named as new.
-        val uses = remember(plan) { usesLines(manifest, Catalog.standard, plan.kept) }
+        val uses = remember(plan, catalog) { usesLines(manifest, catalog, plan.kept) }
         if (uses.isEmpty()) Text("Nothing on this phone.")
         for (line in uses) Text(line)
-        for (line in remember(plan) { reachLines(manifest, Catalog.standard, addressAnswer(plan.kept)) }) Support(line)
+        for (line in remember(plan, catalog) { reachLines(manifest, catalog, addressAnswer(plan.kept)) }) Support(line)
     }
     if (manifest.dataTypes.isNotEmpty()) Part("What it saves on this phone") {
         for (type in manifest.dataTypes) {

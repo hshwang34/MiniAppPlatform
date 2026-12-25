@@ -227,7 +227,7 @@ private fun Question(add: AddViewModel) {
     val plan by now.question.plan.collectAsStateWithLifecycle()
     // Nothing may be drawn over the question or its buttons by another app.
     GuardedFromOverlays()
-    plan?.let { InstallSheet(it, now.from, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
+    plan?.let { InstallSheet(it, now.from, add.catalog, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
 }
 
 private fun NavController.isInFirstLaunch() = try {

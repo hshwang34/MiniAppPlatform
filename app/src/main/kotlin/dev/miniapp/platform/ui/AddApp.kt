@@ -39,6 +39,7 @@ class AddViewModel @Inject constructor(
     private val readyApps: ReadyApps,
     @DoorScope private val scope: CoroutineScope,
 ) : PlatformViewModel() {
+    val catalog get() = installer.catalog
     val asked = MutableStateFlow<Asked?>(null)
 
     /** The package ID of an app that was just installed, until its tile has been shown. */

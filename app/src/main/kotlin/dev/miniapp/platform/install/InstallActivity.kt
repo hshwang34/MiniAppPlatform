@@ -60,7 +60,7 @@ class InstallActivity : ComponentActivity() {
         setContent {
             PlatformTheme { MainLook {
                 val plan by question.plan.collectAsStateWithLifecycle()
-                plan?.let { InstallSheet(it, "Studio", onInstall = { question.install(it) }, onClose = { question.leave() }) }
+                plan?.let { InstallSheet(it, "Studio", installer.catalog, onInstall = { question.install(it) }, onClose = { question.leave() }) }
             } }
         }
     }

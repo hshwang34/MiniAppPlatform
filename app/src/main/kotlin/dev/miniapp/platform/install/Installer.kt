@@ -39,8 +39,8 @@ class Installer(
     private val reader: PackageReader,
     private val clock: Clock,
     private val newApps: NewApps,
-    /** The gateway's catalog. Only a test gives another one. */
-    private val catalog: Catalog = Catalog.standard,
+    /** The gateway's catalog, which the install question reads too. */
+    val catalog: Catalog = gateway.catalog,
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =

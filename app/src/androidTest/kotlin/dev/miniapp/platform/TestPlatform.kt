@@ -51,7 +51,7 @@ import org.junit.Assert.assertEquals
 class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock: Clock = PhoneClock) : Closeable {
     /**
      * The catalog with every block released and own addresses on. The tests use it, so that health and own addresses
-     * stay proven while the catalog as it ships holds them back. The app's own screens still read the standard one.
+     * stay proven while the catalog as it ships holds them back. A screen shown by a test gets this one passed in.
      */
     val catalog: Catalog = Catalog.standard.withEverythingReleased()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -69,6 +69,7 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     val gateway = Gateway(
         store, files, HiddenPageExecutor(context, files), clock,
         outside = outside?.run { Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone) },
+        known = catalog,
     )
 
     val reader = PackageReader(listOf(signer.publicKey), catalog)
