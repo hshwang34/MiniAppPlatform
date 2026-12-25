@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { AppBrowser } from '../browser/browser.ts';
 import { buildApp, type Web } from '../build.ts';
-import { describeApp, type Manifest } from '../manifest.ts';
+import { describeApp, type AppDescription, type Manifest } from '../manifest.ts';
 import type { Source } from '../source.ts';
 import { BROKEN, GOOD, OTHERS } from './apps.ts';
 import { BRIEFS, SHELF } from './briefs.ts';
@@ -11,14 +11,14 @@ import { grade } from './grade.ts';
 
 const ALL = [...BRIEFS, SHELF];
 
-export async function build(source: Source): Promise<{ web: Web; manifest: Manifest }> {
-  const { manifest, problems } = describeApp(source.get('app.json')!.toString(), { id: 'dev.miniapp.made.selftest', versionCode: 1 });
-  if (!manifest) throw new Error(problems.join('\n'));
+export async function build(source: Source, id = 'dev.miniapp.made.selftest'): Promise<{ web: Web; manifest: Manifest; description: AppDescription }> {
+  const { app, manifest, problems } = describeApp(source.get('app.json')!.toString(), { id, versionCode: 1 });
+  if (!manifest || !app) throw new Error(problems.join('\n'));
   const folder = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-selftest-'));
   try {
     const { web, problems: wrong } = await buildApp(source, manifest, folder);
     if (!web) throw new Error(wrong.map((p) => p.message).join('\n'));
-    return { web, manifest };
+    return { web, manifest, description: app };
   } finally {
     await rm(folder, { recursive: true, force: true });
   }

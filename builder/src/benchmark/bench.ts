@@ -4,16 +4,18 @@ import type { CodingAgent } from '../agent/types.ts';
 import type { Ai } from '../ai/ai.ts';
 import { AppBrowser } from '../browser/browser.ts';
 import type { Web } from '../build.ts';
-import { AppChecker, type Saved } from '../check.ts';
-import type { Checker } from '../checks.ts';
+import { DESIGN, type Agreed } from '../check.ts';
+import { firstScreens, type Checker } from '../checks.ts';
 import { Ledger } from '../evaluate/ledger.ts';
-import type { AppDescription, Manifest } from '../manifest.ts';
+import { LISTING, readListing as readBuilt } from '../listing.ts';
+import type { Manifest } from '../manifest.ts';
 import { runBuilder, type Outcome } from '../run.ts';
 import { collect, writeSource, type Source } from '../source.ts';
-import { writeWeb } from '../versions.ts';
+import { Versions, writeWeb } from '../versions.ts';
 import { baseApp, handOver, type Brief, type Handed } from './briefs.ts';
 import { grade, type Grade } from './grade.ts';
 import { gradeListing, readListing } from './listing.ts';
+import { build } from './selftest.ts';
 
 /** One request to the AI service. */
 export interface Call { seconds: number; input: number; cached: number; stored: number; output: number }
@@ -101,7 +103,8 @@ export interface MakeOptions {
   template: Source;
   /** The briefs as an earlier run handed them over, to change nothing but the builder. */
   handed?: (brief: Brief) => Promise<Handed>;
-  checker?: (identity: { id: string; versionCode: number }, earlier?: { dataTypes: AppDescription['dataTypes']; samples: Saved }) => Checker;
+  /** The product's own, unless a test brings another. It is told what the Studio tells it. */
+  checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   signal?: AbortSignal;
   say?: (text: string) => void;
 }
@@ -113,7 +116,7 @@ const HOPELESS = /out of credit|key was refused/;
  * Builds every app of the run that is not there yet, one after the other. The most an app can cost is set aside in the
  * run's own ledger before it starts, so the limit holds even if this is stopped in the middle and started again.
  */
-export async function makeApps({ folder, run, briefs, agent, instructions, template, handed = handOver, checker = (identity, earlier) => new AppChecker({ identity, ...(earlier ? { earlier } : {}) }), signal, say = () => {} }: MakeOptions): Promise<void> {
+export async function makeApps({ folder, run, briefs, agent, instructions, template, handed = handOver, checker, signal, say = () => {} }: MakeOptions): Promise<void> {
   const ledger = await Ledger.open(join(folder, 'spent.json'), run.limitUsd);
   for (let round = 1; round <= run.rounds; round++) {
     for (const id of run.briefs) {
@@ -130,18 +133,23 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       await rm(home, { recursive: true, force: true }); // Left by a try that was stopped.
       await mkdir(home, { recursive: true, mode: 0o700 });
       await writeFile(join(home, 'handed.json'), JSON.stringify(given, null, 1));
-      const base = brief.base ? await baseApp(brief.base) : undefined;
-      const start = new Map([...base ?? template, ...(given.design ? [['src/design.css', Buffer.from(given.design)] as const] : [])]);
-      const earlier = base && { dataTypes: (JSON.parse(base.get('app.json')!.toString()) as AppDescription).dataTypes, samples: brief.saved ?? {} };
+      // From here on everything is as in Studio.build, so that the builder is measured as people get it.
+      const appId = `dev.miniapp.made.b${id.replace(/[^a-z]/g, '')}`, versions = new Versions(join(home, 'versions'));
+      const before = brief.base ? await finishedBefore(versions, appId, await baseApp(brief.base)) : undefined;
+      const kept = given.design ? new Map([[DESIGN, Buffer.from(given.design)]]) : undefined;
+      const agreed = given.design ? { css: given.design, ...(given.html ? { html: given.html } : {}) } : undefined;
       const report = await runBuilder({
-        request: given.request, plan: given.plan, agent: agent((call) => calls.push(call)), model: run.model, instructions, start, hasEarlier: !!base,
-        checker: checker({ id: `dev.miniapp.made.b${id.replace(/[^a-z]/g, '')}`, versionCode: base ? 2 : 1 }, earlier),
+        request: given.request, plan: given.plan, agent: agent((call) => calls.push(call)), model: run.model, instructions,
+        start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before,
+        checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),
         limits: { costUsd: run.mostUsd, reviewUsd: 0 }, keepIn: home, ...(signal ? { signal } : {}),
-        accept: async (app, _report, shots) => {
-          await writeSource(app.source, join(home, 'app'));
+        accept: async (app, { unlisted }, shots) => {
+          // As in the product, a listing that was refused to the end is not kept, so nothing can take it for a finished one.
+          await writeSource(new Map([...app.source].filter(([path]) => path !== LISTING || !unlisted)), join(home, 'app'));
           await writeWeb(app.web, join(home, 'web'));
           await mkdir(join(home, 'shots'), { recursive: true });
           for (const { name: shot, png } of shots) await writeFile(join(home, 'shots', `${shot.replace(/[^\w -]/g, '_')}.png`), png);
+          for (const [look, png] of Object.entries(firstScreens(shots))) await writeFile(join(home, 'shots', `${look}.png`), png);
           await writeFile(join(home, 'manifest.json'), JSON.stringify(app.manifest, null, 1));
         },
       });
@@ -164,6 +172,14 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       await saveRun(folder, run);
     }
   }
+}
+
+/** The app that a brief changes, as a version that was finished earlier. */
+async function finishedBefore(versions: Versions, id: string, source: Source) {
+  const { web, manifest, description } = await build(source, id);
+  const { listing } = readBuilt(source.get(LISTING)?.toString(), manifest, { examples: description.examples, said: [] });
+  await versions.add({ source, web, manifest, description }, listing ? { listing } : {});
+  return versions.read(id, 1);
 }
 
 /** Grades the finished apps of a run, from what is kept of them. Nothing is built, and nothing costs money. */
