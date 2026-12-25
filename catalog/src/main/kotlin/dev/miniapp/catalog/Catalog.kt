@@ -174,9 +174,11 @@ data class Operation(
     fun rounded(values: JsonObject): JsonObject = JsonObject(
         values.mapValues { (name, value) ->
             val decimals = positions[name]
-            val number = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBigDecimalOrNull()
+            // Read as a plain number first. A text such as 1e-500000000 fits every range, and rounding it exactly
+            // would need more memory than the phone has.
+            val number = (value as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
             if (decimals == null || number == null) value
-            else JsonPrimitive(number.setScale(decimals, RoundingMode.HALF_EVEN).toDouble())
+            else JsonPrimitive(number.toBigDecimal().setScale(decimals, RoundingMode.HALF_EVEN).toDouble())
         },
     )
 

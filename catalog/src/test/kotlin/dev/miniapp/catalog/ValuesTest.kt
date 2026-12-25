@@ -58,6 +58,13 @@ class ValuesTest {
     }
 
     @Test
+    fun `a number written to cost memory is rounded like any other`() {
+        val rounded = forecast.rounded(values("""{"latitude":1e-500000000,"longitude":13.4049e0,"days":1}"""))
+        assertEquals(0.0, rounded.getValue("latitude").jsonPrimitive.double, 0.0)
+        assertEquals(13.4, rounded.getValue("longitude").jsonPrimitive.double, 0.0)
+    }
+
+    @Test
     fun `a rounded position still fits at the edge of the map`() {
         val rounded = forecast.rounded(values("""{"latitude":89.999,"longitude":-179.999,"days":1}"""))
         assertEquals(90.0, rounded.getValue("latitude").jsonPrimitive.double, 0.0)
