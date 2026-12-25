@@ -1,0 +1,76 @@
+install companion      Success
+install platform       Success
+== 1a. Never opened (just installed)
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=228ms total=800ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+   after the swipe: in the recent apps 0 times
+== 1b. Opened once, then swiped away from the recent apps
+   companion before: stopped=false running=yes
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=135ms total=646ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 2 request(s)
+== 1b2. Opened once, then its process ended by Android to free memory
+   companion before: stopped=false running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=111ms total=632ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+== 1c. Force-stopped, as some phones do on a swipe
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=247ms total=779ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+== 1d. Already running (for comparison)
+   companion before: stopped=false running=yes
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=101ms total=609ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+
+Data Saver on, and Wi-Fi off so that the phone is on a metered mobile connection
+   network: Active default network: 102 metered=8  Restrict background status: enabled
+== 2a. Data Saver, the platform's screen in front
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=234ms total=287ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+== 2b. Control: Data Saver, and the person leaves before the request is made
+   companion before: stopped=true running=no
+   platform: binds while this screen is not in front
+   platform: RESULT status=offline bind=97ms total=105ms reply={"status":"offline"}
+   companion during:     Proc # 6: prev     b/ /LAST --------I   the service got 0 request(s)
+
+Battery use of the companion restricted
+   RUN_ANY_IN_BACKGROUND: ignore  bucket=45
+== 2c. Restricted battery, the platform's screen in front
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=165ms total=702ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 1 request(s)
+== 2d. Restricted battery, and the person leaves before the request is made
+   companion before: stopped=true running=no
+   platform: binds while this screen is not in front
+   platform: RESULT status=ok bind=108ms total=631ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: prev     b/ /LAST --------I   the service got 1 request(s)
+
+Both at once
+== 2e. Data Saver and restricted battery, the platform's screen in front
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=ok bind=179ms total=243ms reply={"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"202
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 2 request(s)
+
+No network at all
+== 2f. Aeroplane mode
+   companion before: stopped=true running=no
+   platform: binds while this screen is in front
+   platform: RESULT status=offline bind=180ms total=213ms reply={"status":"offline"}
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 0 request(s)
+./binding.sh: line 66: 60802 Terminated: 15          node listen.mjs > build/listen.log
+== 2g. The service is down (nothing listens)
+   companion before: stopped=false running=yes
+   platform: binds while this screen is in front
+   companion: offline: java.net.ConnectException: Failed to connect to /10.0.2.2:9200
+   platform: RESULT status=offline bind=120ms total=140ms reply={"status":"offline"}
+   companion during:     Proc # 6: vis      F/ /BTOP ---NFUATI   the service got 0 request(s)
+./common.sh: line 4: 61531 Terminated: 15          node listen.mjs > build/listen.log

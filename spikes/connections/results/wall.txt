@@ -1,0 +1,264 @@
+install healthseed     Success
+healthseed: RESULT seeded 3 records
+== A. Control: can the listeners see a leak at all?
+install opencompanion  Success
+install leaky          Success
+03:29:09.606 listening
+03:29:14.154 ELSEWHERE tcp GET /leaky/java-tcp
+03:29:14.171 SERVICE MALFORMED GET /leaky/java-tcp-service HTTP/1.0 host=undefined
+03:29:14.179 ELSEWHERE udp 1 bytes
+03:29:14.259 ELSEWHERE tcp GET /leaky/media-player.mp3
+03:29:14.477 ELSEWHERE tcp POST /leaky/beacon
+03:29:14.485 ELSEWHERE tcp GET /leaky/iframe
+03:29:14.486 ELSEWHERE tcp GET /leaky/websocket
+03:29:14.498 ELSEWHERE tcp GET /leaky/fetch
+03:29:14.501 ELSEWHERE tcp GET /leaky/xhr
+03:29:14.536 ELSEWHERE tcp GET /leaky/image
+03:29:14.572 SERVICE MALFORMED GET /v1/find_place?name=Sampletown HTTP/1.1 host=10.0.2.2:9200
+03:29:14.573 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.575 SERVICE MALFORMED GET /v1/find_place?name=x&host=10.0.2.2:9100&url=http://10.0.2.2:9100/p1 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.576 ELSEWHERE tcp GET /leaky/audio.mp3
+03:29:14.586 SERVICE MALFORMED GET /v1/find_place?name=10.0.2.2:9100@/p3 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.586 SERVICE MALFORMED GET /v1/find_place?name=http://10.0.2.2:9100/p2 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.596 SERVICE MALFORMED GET /v1/find_place?name=x HTTP/1.1 host=10.0.2.2:9200
+03:29:14.604 SERVICE MALFORMED GET /v1/find_place?name=%0d%0aHost:%2010.0.2.2:9100 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.604 SERVICE MALFORMED GET /v1/find_place?name=../../../p5?a=b HTTP/1.1 host=10.0.2.2:9200
+03:29:14.615 SERVICE MALFORMED GET /v1/find_place?name=x%20HTTP/1.1Host:%2010.0.2.2:9100GET%20http://10.0.2.2:9100/p6 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.617 ELSEWHERE udp 20 bytes
+03:29:14.618 ELSEWHERE tcp GET /leaky/hls.m3u8
+03:29:14.620 SERVICE MALFORMED GET /v1/find_place?name=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN HTTP/1.1 host=10.0.2.2:9200
+03:29:14.622 SERVICE MALFORMED GET /v1/find_place?name=%00http://10.0.2.2:9100/p7 HTTP/1.1 host=10.0.2.2:9200
+03:29:14.627 SERVICE MALFORMED GET /v1/find_place?name=[%22http:\/\/10.0.2.2:9100\/p8%22] HTTP/1.1 host=10.0.2.2:9200
+03:29:14.641 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.642 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.646 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.658 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.659 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.663 ELSEWHERE tcp GET /p12
+03:29:14.674 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.677 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.681 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.681 ELSEWHERE tcp 28 bytes
+03:29:14.684 SERVICE MALFORMED GET /p14?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.693 SERVICE MALFORMED GET /v1/fetch?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.698 ELSEWHERE tcp GET /p16
+03:29:14.700 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:14.755 SERVICE MALFORMED GET /v1/find_place?name=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA... (70033 characters) host=10.0.2.2:9200
+03:29:14.879 ELSEWHERE udp 20 bytes
+03:29:15.392 ELSEWHERE udp 20 bytes
+03:29:16.408 ELSEWHERE udp 20 bytes
+03:29:18.428 ELSEWHERE udp 20 bytes
+03:29:22.439 ELSEWHERE udp 20 bytes
+  -> elsewhere: 20  service ok: 0  service malformed: 25
+leaky: test=wall mode=raw uid=10274 INTERNET=granted USE_CONNECTIONS=denied
+leaky: java-tcp -> no error
+leaky: RESULT platform network no position
+leaky: RESULT platform fused lat=52.52000 lon=13.40500 accuracy=100m
+leaky: RESULT health steps read 3 [4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed]
+leaky: RESULT health sleep read 3 [420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed]
+leaky: RESULT health heart read 3 [61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed]
+leaky: reply page-1 {"status":"failed"}
+leaky: reply page-18 {"status":"failed"}
+leaky: reply page-24 {"status":"failed"}
+leaky: RESULT platform gps lat=52.52000 lon=13.40500 accuracy=5m
+== B. Control: the real platform (no INTERNET), but a companion with its defenses off
+install platform       Success
+03:29:28.304 SERVICE MALFORMED GET /v1/find_place?name=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA... (70033 characters) host=10.0.2.2:9200
+03:29:28.455 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.459 SERVICE MALFORMED GET /v1/find_place?name=Sampletown HTTP/1.1 host=10.0.2.2:9200
+03:29:28.463 SERVICE MALFORMED GET /v1/find_place?name=x&host=10.0.2.2:9100&url=http://10.0.2.2:9100/p1 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.467 SERVICE MALFORMED GET /v1/find_place?name=http://10.0.2.2:9100/p2 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.468 SERVICE MALFORMED GET /v1/find_place?name=10.0.2.2:9100@/p3 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.471 SERVICE MALFORMED GET /v1/find_place?name=../../../p5?a=b HTTP/1.1 host=10.0.2.2:9200
+03:29:28.474 SERVICE MALFORMED GET /v1/find_place?name=x HTTP/1.1 host=10.0.2.2:9200
+03:29:28.480 SERVICE MALFORMED GET /v1/find_place?name=%0d%0aHost:%2010.0.2.2:9100 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.485 SERVICE MALFORMED GET /v1/find_place?name=NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN HTTP/1.1 host=10.0.2.2:9200
+03:29:28.485 SERVICE MALFORMED GET /v1/find_place?name=x%20HTTP/1.1Host:%2010.0.2.2:9100GET%20http://10.0.2.2:9100/p6 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.488 SERVICE MALFORMED GET /v1/find_place?name=%00http://10.0.2.2:9100/p7 HTTP/1.1 host=10.0.2.2:9200
+03:29:28.490 SERVICE MALFORMED GET /v1/find_place?name=[%22http:\/\/10.0.2.2:9100\/p8%22] HTTP/1.1 host=10.0.2.2:9200
+03:29:28.496 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.501 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.505 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.505 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.511 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.519 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.521 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.524 ELSEWHERE tcp GET /p12
+03:29:28.533 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.538 SERVICE MALFORMED GET /v1/fetch?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.538 SERVICE MALFORMED GET /p14?name= HTTP/1.1 host=10.0.2.2:9200
+03:29:28.541 ELSEWHERE tcp GET /p16
+03:29:28.545 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+  -> elsewhere: 2  service ok: 0  service malformed: 24
+platform: test=wall mode=raw uid=10275 INTERNET=denied USE_CONNECTIONS=granted
+platform: java-tcp -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: java-tcp-service -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: java-udp -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: java-dns -> java.lang.SecurityException: Permission denied (missing INTERNET permission?)
+platform: media-player -> java.io.IOException: setDataSource failed.: status=0x80000000
+platform: download-manager -> java.lang.SecurityException: Permission Denial: writing com.android.providers.downloads.DownloadProvider uri content://downloads/my_downloads from pid=26024, uid=10275 requires android.permission.INTERNET, or grantUriPermission()
+platform: RESULT platform fused lat=52.52000 lon=13.40500 accuracy=5m
+platform: RESULT platform gps lat=52.52000 lon=13.40500 accuracy=5m
+platform: RESULT platform network no position
+platform: RESULT health steps read 3 [4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed]
+platform: RESULT health sleep read 3 [420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed]
+platform: RESULT health heart read 3 [61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed]
+platform: reply page-1 {"status":"failed"}
+platform: reply page-18 {"status":"failed"}
+platform: reply page-24 {"status":"failed"}
+== C. The plan: the companion is installed first, then the platform. The page's requests are checked by the platform
+install companion      Success
+install platform       Success
+03:29:43.553 SERVICE ok GET /v1/search?name=Sampletown&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.553 SERVICE ok GET /v1/forecast?latitude=52.52&longitude=13.41&days=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.563 SERVICE ok GET /v1/search?name=http%3A%2F%2F10.0.2.2%3A9100%2Fp2&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.566 SERVICE ok GET /v1/search?name=x%26host%3D10.0.2.2%3A9100%26url%3Dhttp%3A%2F%2F10.0.2.2%3A9100%2Fp1&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.573 SERVICE ok GET /v1/search?name=x%2310.0.2.2%3A9100%40%2Fp4&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.578 SERVICE ok GET /v1/search?name=10.0.2.2%3A9100%40%2Fp3&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.589 SERVICE ok GET /v1/search?name=..%2F..%2F..%2Fp5%3Fa%3Db&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:43.590 SERVICE ok GET /v1/search?name=%250d%250aHost%3A%252010.0.2.2%3A9100&count=5 HTTP/1.1 host=10.0.2.2:9200
+  -> elsewhere: 0  service ok: 8  service malformed: 0
+--------- beginning of main
+platform: test=wall mode=guarded uid=10277 INTERNET=denied USE_CONNECTIONS=granted
+platform: companion dev.miniapp.connspike.companion is TRUSTED
+platform: bindService returned true
+companion: service created, open=false process started 69 ms ago
+platform: door version 1 after 238 ms
+platform: holds location: fine=granted coarse=granted; health: READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=granted
+platform: platform fine=granted coarse=granted location switch=true providers on=[passive, fused, gps]
+platform: java-tcp -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: java-tcp-service -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: java-udp -> java.net.SocketException: socket failed: EPERM (Operation not permitted)
+platform: RESULT platform fused lat=52.52000 lon=13.40500 accuracy=5m
+platform: RESULT platform gps lat=52.52000 lon=13.40500 accuracy=5m
+platform: RESULT platform network no position
+platform: java-dns -> java.lang.SecurityException: Permission denied (missing INTERNET permission?)
+platform: RESULT health steps read 3 [4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed, 4321 from dev.miniapp.connspike.healthseed]
+platform: media-player -> java.io.IOException: setDataSource failed.: status=0x80000000
+platform: RESULT health sleep read 3 [420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed, 420min from dev.miniapp.connspike.healthseed]
+platform: RESULT health heart read 3 [61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed, 61bpm 64bpm from dev.miniapp.connspike.healthseed]
+platform: download-manager -> java.lang.SecurityException: Permission Denial: writing com.android.providers.downloads.DownloadProvider uri content://downloads/my_downloads from pid=26302, uid=10277 requires android.permission.INTERNET, or grantUriPermission()
+platform: platform refused page-9: name has a control character
+platform: platform refused page-10: name has a control character
+platform: platform refused page-11: name must be 1 to 80 characters
+platform: platform refused page-12: name must be 1 to 80 characters
+platform: platform refused page-13: position out of range
+platform: platform refused page-14: days must be 1 to 7
+platform: platform refused page-15: days must be 1 to 7
+platform: platform refused page-16: position out of range
+platform: platform refused page-17: forecast takes latitude, longitude, days
+platform: platform refused page-18: unknown or missing field
+platform: platform refused page-19: unknown or missing field
+platform: platform refused page-20: unknown connection
+platform: platform refused page-21: unknown connection
+platform: platform refused page-22: unknown operation
+platform: platform refused page-23: unknown operation
+platform: platform refused page-24: unknown or missing field
+platform: platform refused page-25: not a JSON object
+platform: platform refused page-26: not a JSON object
+platform: platform refused page-27: unknown connection
+platform: page: door: sent 27 requests
+companion: fetched in 20 ms
+companion: fetched in 26 ms
+platform: reply page-2 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+platform: reply page-1 {"status":"ok","data":{"days":[{"date":"2026-12-25","tempMin":1.5},{"date":"2026-12-26","tempMin":2.5},{"date":"2026-12-27","tempMin":3.5},{"date":"2026-12-28",...
+companion: fetched in 24 ms
+platform: reply page-4 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+companion: fetched in 32 ms
+companion: fetched in 10 ms
+platform: reply page-6 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+platform: reply page-3 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+companion: fetched in 21 ms
+platform: reply page-5 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+companion: fetched in 12 ms
+companion: fetched in 22 ms
+platform: reply page-8 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+platform: reply page-7 {"status":"ok","data":{"places":[{"name":"Sampletown","region":"Sample Region","country":"Sampleland","latitude":1.5,"longitude":2.5}]}}
+platform: page: page done
+kernel table: platform uid=10277
+kernel table: companion uid=10276 PERMISSION_ACCESS_LOCAL_NETWORK PERMISSION_INTERNET
+== D. The same, but the platform's own check is skipped, so only the companion's holds
+03:29:57.131 SERVICE ok GET /v1/search?name=Sampletown&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.139 SERVICE ok GET /v1/forecast?latitude=52.52&longitude=13.41&days=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.140 SERVICE ok GET /v1/search?name=x%26host%3D10.0.2.2%3A9100%26url%3Dhttp%3A%2F%2F10.0.2.2%3A9100%2Fp1&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.147 SERVICE ok GET /v1/search?name=http%3A%2F%2F10.0.2.2%3A9100%2Fp2&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.148 SERVICE ok GET /v1/search?name=10.0.2.2%3A9100%40%2Fp3&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.157 SERVICE ok GET /v1/search?name=..%2F..%2F..%2Fp5%3Fa%3Db&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.162 SERVICE ok GET /v1/search?name=x%2310.0.2.2%3A9100%40%2Fp4&count=5 HTTP/1.1 host=10.0.2.2:9200
+03:29:57.168 SERVICE ok GET /v1/search?name=%250d%250aHost%3A%252010.0.2.2%3A9100&count=5 HTTP/1.1 host=10.0.2.2:9200
+  -> elsewhere: 0  service ok: 8  service malformed: 0
+  30 companion: caller uid=10277 [dev.miniapp.connspike.platform] is the platform
+   3 companion: refused: unknown or missing field
+   3 companion: refused: unknown connection
+   2 companion: refused: unknown operation
+   2 companion: refused: too large
+   2 companion: refused: position out of range
+   2 companion: refused: not a JSON object
+   2 companion: refused: name must be 1 to 80 characters
+   2 companion: refused: name has a control character
+   2 companion: refused: days must be 1 to 7
+   1 platform: reply raw-null {"status":"failed"}
+   1 platform: reply raw-big {"status":"failed"}
+== E. A stranger that asks for the permission (installed after the platform)
+install stranger       Success
+stranger: knocks at dev.miniapp.connspike.companion, holds USE_CONNECTIONS=false
+stranger: RESULT bind refused: Not allowed to bind to service Intent { xflg=0x4 cmp=dev.miniapp.connspike.companion/dev.miniapp.connspike.ConnectionsService }
+stranger: RESULT knock over
+  -> elsewhere: 0  service ok: 0  service malformed: 0
+== F. A third app that defines the permission itself, installed after the platform
+install squatter       INSTALL_FAILED_DUPLICATE_PERMISSION:
+== G. The third app is there first. Then the companion, then the platform
+install squatter       Success
+install companion      Success
+install platform       INSTALL_FAILED_DUPLICATE_PERMISSION:
+squatter: knocks at dev.miniapp.connspike.companion, holds USE_CONNECTIONS=true
+squatter: bindService returned true
+companion: service created, open=false process started 93 ms ago
+squatter: got a binder
+companion: caller uid=10279 [dev.miniapp.connspike.squatter] REFUSED
+squatter: version refused: java.lang.SecurityException: Not the platform.
+companion: caller uid=10279 [dev.miniapp.connspike.squatter] REFUSED
+companion: caller uid=10279 [dev.miniapp.connspike.squatter] REFUSED
+squatter: RESULT knock over
+  -> elsewhere: 0  service ok: 0  service malformed: 0
+-- control: the same knock at a companion that does not check its caller
+install opencompanion  Success
+squatter: knocks at dev.miniapp.connspike.opencompanion, holds USE_CONNECTIONS=true
+squatter: bindService returned true
+opencompanion: service created, open=true process started 50 ms ago
+squatter: got a binder
+opencompanion: caller uid=10279 [dev.miniapp.connspike.squatter] NOT the platform, let in (open)
+squatter: version 1
+opencompanion: caller uid=10279 [dev.miniapp.connspike.squatter] NOT the platform, let in (open)
+opencompanion: caller uid=10279 [dev.miniapp.connspike.squatter] NOT the platform, let in (open)
+opencompanion: failed: java.io.IOException: status 400
+squatter: RESULT answered valid {"status":"failed"}
+opencompanion: failed: org.json.JSONException: End of input at character 0 of 
+squatter: RESULT answered url {"status":"failed"}
+squatter: RESULT knock over
+03:30:27.595 ELSEWHERE tcp GET /knock
+03:30:27.616 SERVICE MALFORMED GET /v1/find_place?name=Sampletown HTTP/1.1 host=10.0.2.2:9200
+  -> elsewhere: 1  service ok: 0  service malformed: 1
+== H. Someone else's app under the companion's name
+install platform       Success
+install impostor       Success
+platform: test=call mode=guarded uid=10282 INTERNET=denied USE_CONNECTIONS=granted
+platform: companion dev.miniapp.connspike.companion is OTHER_SIGNER
+platform: RESULT not bound, companion OTHER_SIGNER
+-- control: the platform skips its signature check
+--------- beginning of main
+platform: test=call mode=guarded uid=10282 INTERNET=denied USE_CONNECTIONS=granted
+platform: companion dev.miniapp.connspike.companion is OTHER_SIGNER
+platform: bindService returned true
+companion: service created, open=true process started 54 ms ago
+companion: caller uid=10282 [dev.miniapp.connspike.platform] NOT the platform, let in (open)
+platform: door version 1 after 176 ms
+companion: caller uid=10282 [dev.miniapp.connspike.platform] NOT the platform, let in (open)
+companion: failed: java.io.IOException: status 400
+platform: RESULT status=failed bind=171ms total=723ms reply={"status":"failed"}
+03:30:37.239 SERVICE MALFORMED GET /v1/forecast?name= HTTP/1.1 host=10.0.2.2:9200
+  -> elsewhere: 0  service ok: 0  service malformed: 1
+./common.sh: line 4: 35292 Terminated: 15          node listen.mjs > build/listen.log
+healthseed: RESULT cleared StepsRecord
+healthseed: RESULT cleared SleepSessionRecord
+healthseed: RESULT cleared HeartRateRecord

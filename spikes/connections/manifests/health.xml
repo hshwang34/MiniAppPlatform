@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.connspike.health">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/>
+  <uses-permission android:name="android.permission.health.READ_STEPS"/>
+  <uses-permission android:name="android.permission.health.READ_SLEEP"/>
+  <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+  <application android:label="Conn health">
+    <activity android:name="dev.miniapp.connspike.HealthActivity" android:exported="true"/>
+    <activity-alias android:name="dev.miniapp.connspike.HealthReason" android:exported="true" android:targetActivity="dev.miniapp.connspike.HealthActivity" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+      <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter>
+    </activity-alias>
+  </application>
+</manifest>

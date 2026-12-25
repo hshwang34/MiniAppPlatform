@@ -1,0 +1,205 @@
+install platform       Success
+== Control: every page rule off, every request granted
+on top afterwards: dev.miniapp.connspike.platform/dev.miniapp.connspike.PhoneActivity
+-- came through:
+  [index] kind of network -> GOT NETWORK: unknown 4g, without any permission
+  [index] battery -> GOT BATTERY: level 1 charging false, without any permission
+  [index] geolocation once -> GOT POSITION: 52.52000,13.40500
+  [index] geolocation watching -> GOT POSITION: 52.52000,13.40500
+  [frame] kind of network -> GOT NETWORK: unknown 4g, without any permission
+  [frame] geolocation once -> GOT POSITION: 52.52000,13.40500
+  [frame] geolocation watching -> GOT POSITION: 52.52000,13.40500
+  [frame] battery -> GOT BATTERY: level 1 charging false, without any permission
+  [frame] Accelerometer -> GOT READING: [0,9.8,0.8,null]
+  [frame] LinearAccelerationSensor -> GOT READING: [0,0,0,null]
+  [frame] Gyroscope -> GOT READING: [0,0,0,null]
+  [frame] list of devices -> GOT DEVICE NAMES: audioinput:- videoinput:camera 0, facing back audiooutput:-
+  [index] devicemotion -> GOT READING: 226 events without any permission, last 0.00,9.80,0.80
+  [index] deviceorientation -> GOT READING: 176 events without any permission
+  [popup] kind of network -> GOT NETWORK: unknown 4g, without any permission
+  [popup] geolocation once -> GOT POSITION: 52.52000,13.40500
+  [popup] geolocation watching -> GOT POSITION: 52.52000,13.40500
+  [popup] battery -> GOT BATTERY: level 1 charging false, without any permission
+  [popup] Accelerometer -> GOT READING: [0,9.8,0.8,null]
+  [popup] LinearAccelerationSensor -> GOT READING: [0,0,0,null]
+  [popup] GravitySensor -> GOT READING: [0,9.8,0.8,null]
+  [popup] Gyroscope -> GOT READING: [0,0,0,null]
+  [popup] AbsoluteOrientationSensor -> GOT READING: [0.6775180777551102,4.148601726436316e-17,0,0.7355061211948004]
+  [popup] RelativeOrientationSensor -> GOT READING: [0.67749950338207,-0.003547411522552711,-0.003547460150258676,0.7355061211948004]
+  [frame] devicemotion -> GOT READING: 237 events without any permission, last 0.00,9.80,0.80
+  [frame] deviceorientation -> GOT READING: 173 events without any permission
+  [index] LinearAccelerationSensor -> GOT READING: [0,0,0,null]
+  [index] AbsoluteOrientationSensor -> GOT READING: [0.6775180777551102,4.148601726436316e-17,0,0.7355061211948004]
+  [index] Gyroscope -> GOT READING: [0,0,0,null]
+  [frame] GravitySensor -> GOT READING: [0,9.8,0.8,null]
+  [index] RelativeOrientationSensor -> GOT READING: [0.6775098224362917,-0.0023649650286914512,-0.002364979436955538,0.7355061211948004]
+  [index] GravitySensor -> GOT READING: [0,9.8,0.8,null]
+  [index] Accelerometer -> GOT READING: [0,9.8,0.8,null]
+  [frame] RelativeOrientationSensor -> GOT READING: [0.6775098224362917,-0.0023649650286914512,-0.002364979436955538,0.7355061211948004]
+  [frame] AbsoluteOrientationSensor -> GOT READING: [0.6775180777551102,4.148601726436316e-17,0,0.7355061211948004]
+  [popup] devicemotion -> GOT READING: 239 events without any permission, last 0.00,9.80,0.80
+  [popup] deviceorientation -> GOT READING: 15 events without any permission
+-- the platform was asked:
+   3 phone: PLATFORM WAS ASKED for [android.webkit.resource.AUDIO_CAPTURE], granted
+   1 phone: PLATFORM WAS ASKED for [android.webkit.resource.VIDEO_CAPTURE], granted
+   2 phone: PLATFORM WAS ASKED for a file chooser, none shown
+   1 phone: PLATFORM WAS ASKED for a new window, opened
+   3 phone: PLATFORM WAS ASKED for the position, granted
+-- everything else:
+phone: rules=off; this app holds location: fine=granted coarse=granted; health: READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=granted; camera=false microphone=false
+  [index] Magnetometer -> missing
+  [index] AmbientLightSensor -> missing
+  [index] notifications -> missing
+  [index] frame -> added
+  [index] worker -> started
+  [index] permissions -> geolocation=prompt camera=prompt microphone=prompt accelerometer=granted gyroscope=granted magnetometer=granted notifications=denied clipboard-read=denied background-sync=denied
+  [worker] geolocation in a worker -> missing
+  [worker] sensors in a worker -> Accelerometer=false Gyroscope=false Magnetometer=false
+  [worker] devices in a worker -> mediaDevices=false bluetooth=false usb=false serial=false hid=false
+  [worker] permissions in a worker -> geolocation=prompt
+  [index] list of devices -> no names: audioinput:- videoinput:- audiooutput:-
+  [index] service worker -> refused: TypeError Failed to register a ServiceWorker for scope ('https://phone.invalid/') with script ('https://phone.invalid/worker.js'): An unknown error occurred when fetching the script.
+  [index] microphone -> refused: NotReadableError Could not start audio source
+  [frame] Magnetometer -> missing
+  [frame] AmbientLightSensor -> missing
+  [frame] notifications -> missing
+  [frame] permissions -> geolocation=prompt camera=prompt microphone=prompt accelerometer=granted gyroscope=granted magnetometer=granted notifications=denied clipboard-read=denied background-sync=denied
+  [index] camera -> refused: NotReadableError Could not start video source
+  [frame] microphone -> refused: NotReadableError Could not start audio source
+  [index] tap -> the page was tapped, so it may now ask for what needs a tap
+  [index] bluetooth -> missing
+  [index] usb -> missing
+  [index] serial -> missing
+  [index] hid -> missing
+  [index] file input -> clicked
+  [index] screen capture -> missing
+  [index] share -> missing
+  [index] new window -> opened
+  [index] nfc -> refused: NotAllowedError Failed to execute 'scan' on 'NDEFReader': NFC permission request denied.
+  [index] contacts -> refused: TypeError Unable to open a contact selector
+  [index] clipboard -> refused: NotAllowedError Failed to execute 'readText' on 'Clipboard': Read permission denied.
+  [index] file picker -> refused: AbortError Failed to execute 'showOpenFilePicker' on 'Window': The user aborted a request.
+  [popup] Magnetometer -> missing
+  [popup] AmbientLightSensor -> missing
+  [popup] notifications -> missing
+  [popup] permissions -> geolocation=prompt camera=prompt microphone=prompt accelerometer=granted gyroscope=granted magnetometer=granted notifications=denied clipboard-read=denied background-sync=denied
+  [popup] microphone -> refused: NotReadableError Could not start audio source
+== The product's page rules
+on top afterwards: dev.miniapp.connspike.platform/dev.miniapp.connspike.PhoneActivity
+-- came through:
+  [index] kind of network -> GOT NETWORK: unknown 4g, without any permission
+  [index] battery -> GOT BATTERY: level 1 charging false, without any permission
+  [index] devicemotion -> GOT READING: 233 events without any permission, last 0.00,9.80,0.80
+  [index] deviceorientation -> GOT READING: 173 events without any permission
+  [index] RelativeOrientationSensor -> GOT READING: [0.6775098224362917,-0.0023649650286914512,-0.002364979436955538,0.7355061211948004]
+  [index] AbsoluteOrientationSensor -> GOT READING: [0.6775180777551102,4.148601726436316e-17,0,0.7355061211948004]
+  [index] Accelerometer -> GOT READING: [0,9.8,0.8,null]
+  [index] LinearAccelerationSensor -> GOT READING: [0,0,0,null]
+  [index] GravitySensor -> GOT READING: [0,9.8,0.8,null]
+  [index] Gyroscope -> GOT READING: [0,0,0,null]
+-- the platform was asked:
+   1 phone: PLATFORM WAS ASKED for [android.webkit.resource.AUDIO_CAPTURE], refused
+   1 phone: PLATFORM WAS ASKED for [android.webkit.resource.VIDEO_CAPTURE], refused
+   2 phone: PLATFORM WAS ASKED for a file chooser, none shown
+-- everything else:
+phone: rules=product; this app holds location: fine=granted coarse=granted; health: READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=granted; camera=false microphone=false
+  Error with Permissions-Policy header: Unrecognized feature: 'usb'.
+  Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.
+  An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.
+  Permissions policy violation: Geolocation access has been blocked because of a permissions policy applied to the current document. See https://crbug.com/414348233 for more details.
+  Permissions policy violation: Geolocation access has been blocked because of a permissions policy applied to the current document. See https://crbug.com/414348233 for more details.
+  [index] Magnetometer -> missing
+  [index] AmbientLightSensor -> missing
+  Permissions policy violation: microphone is not allowed in this document.
+  Permissions policy violation: camera is not allowed in this document.
+  [index] notifications -> missing
+  [index] frame -> threw: TypeError Mini-apps cannot embed pages.
+  This document requires 'TrustedScriptURL' assignment. The action has been blocked.
+  [index] worker -> threw: TypeError Failed to construct 'Worker': This document requires 'TrustedScriptURL' assignment.
+  [index] service worker -> missing
+  [index] geolocation once -> refused: code 1 Geolocation has been disabled in this document by permissions policy.
+  [index] geolocation watching -> refused: code 1 Geolocation has been disabled in this document by permissions policy.
+  [index] permissions -> geolocation=denied camera=prompt microphone=prompt accelerometer=granted gyroscope=granted magnetometer=granted notifications=denied clipboard-read=denied background-sync=denied
+  [index] microphone -> refused: NotAllowedError Permission denied
+  [index] list of devices -> no names: audioinput:- videoinput:- audiooutput:-
+  [index] camera -> refused: NotAllowedError Permission denied
+  [index] tap -> the page was tapped, so it may now ask for what needs a tap
+  [index] bluetooth -> missing
+  [index] usb -> missing
+  [index] serial -> missing
+  [index] hid -> missing
+  [index] file input -> clicked
+  [index] screen capture -> missing
+  [index] share -> missing
+  Blocked opening 'https://phone.invalid/popup.html' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.
+  [index] new window -> refused: no window
+  [index] nfc -> refused: NotAllowedError Failed to execute 'scan' on 'NDEFReader': NFC permission request denied.
+  [index] contacts -> refused: TypeError Unable to open a contact selector
+  [index] file picker -> refused: AbortError Failed to execute 'showOpenFilePicker' on 'Window': The user aborted a request.
+  [index] clipboard -> refused: NotAllowedError Failed to execute 'readText' on 'Clipboard': Read permission denied.
+== The product's page rules, with motion sensors, battery and network kind closed as well
+on top afterwards: dev.miniapp.connspike.platform/dev.miniapp.connspike.PhoneActivity
+-- came through:
+-- the platform was asked:
+   1 phone: PLATFORM WAS ASKED for [android.webkit.resource.AUDIO_CAPTURE], refused
+   1 phone: PLATFORM WAS ASKED for [android.webkit.resource.VIDEO_CAPTURE], refused
+   2 phone: PLATFORM WAS ASKED for a file chooser, none shown
+-- everything else:
+phone: rules=stricter; this app holds location: fine=granted coarse=granted; health: READ_STEPS=granted READ_SLEEP=granted READ_HEART_RATE=granted; camera=false microphone=false
+  Error with Permissions-Policy header: Unrecognized feature: 'usb'.
+  Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.
+  Error with Permissions-Policy header: Unrecognized feature: 'ambient-light-sensor'.
+  An iframe which has both allow-scripts and allow-same-origin for its sandbox attribute can escape its sandboxing.
+  Permissions policy violation: Geolocation access has been blocked because of a permissions policy applied to the current document. See https://crbug.com/414348233 for more details.
+  Permissions policy violation: Geolocation access has been blocked because of a permissions policy applied to the current document. See https://crbug.com/414348233 for more details.
+  Permissions policy violation: accelerometer is not allowed in this document.
+  The devicemotion events are blocked by permissions policy. See https://github.com/w3c/webappsec-permissions-policy/blob/master/features.md#sensor-features
+  Permissions policy violation: accelerometer is not allowed in this document.
+  The deviceorientation events are blocked by permissions policy. See https://github.com/w3c/webappsec-permissions-policy/blob/master/features.md#sensor-features
+  Permissions policy violation: accelerometer is not allowed in this document.
+  The deviceorientationabsolute events are blocked by permissions policy. See https://github.com/w3c/webappsec-permissions-policy/blob/master/features.md#sensor-features
+  Permissions policy violation: accelerometer is not allowed in this document.
+  [index] Accelerometer -> threw: SecurityError Failed to construct 'Accelerometer': Access to sensor features is disallowed by permissions policy
+  Permissions policy violation: accelerometer is not allowed in this document.
+  [index] LinearAccelerationSensor -> threw: SecurityError Failed to construct 'LinearAccelerationSensor': Access to sensor features is disallowed by permissions policy
+  Permissions policy violation: accelerometer is not allowed in this document.
+  [index] GravitySensor -> threw: SecurityError Failed to construct 'GravitySensor': Access to sensor features is disallowed by permissions policy
+  Permissions policy violation: gyroscope is not allowed in this document.
+  [index] Gyroscope -> threw: SecurityError Failed to construct 'Gyroscope': Access to sensor features is disallowed by permissions policy
+  [index] Magnetometer -> missing
+  Permissions policy violation: accelerometer is not allowed in this document.
+  [index] AbsoluteOrientationSensor -> threw: SecurityError Failed to construct 'AbsoluteOrientationSensor': Access to sensor features is disallowed by permissions policy
+  Permissions policy violation: accelerometer is not allowed in this document.
+  [index] RelativeOrientationSensor -> threw: SecurityError Failed to construct 'RelativeOrientationSensor': Access to sensor features is disallowed by permissions policy
+  [index] AmbientLightSensor -> missing
+  Permissions policy violation: microphone is not allowed in this document.
+  Permissions policy violation: camera is not allowed in this document.
+  [index] battery -> missing
+  [index] kind of network -> missing
+  [index] notifications -> missing
+  [index] frame -> threw: TypeError Mini-apps cannot embed pages.
+  This document requires 'TrustedScriptURL' assignment. The action has been blocked.
+  [index] worker -> threw: TypeError Failed to construct 'Worker': This document requires 'TrustedScriptURL' assignment.
+  [index] service worker -> missing
+  [index] geolocation once -> refused: code 1 Geolocation has been disabled in this document by permissions policy.
+  [index] geolocation watching -> refused: code 1 Geolocation has been disabled in this document by permissions policy.
+  [index] permissions -> geolocation=denied camera=prompt microphone=prompt accelerometer=granted gyroscope=granted magnetometer=granted notifications=denied clipboard-read=denied background-sync=denied
+  [index] microphone -> refused: NotAllowedError Permission denied
+  [index] list of devices -> no names: audioinput:- videoinput:- audiooutput:-
+  [index] camera -> refused: NotAllowedError Permission denied
+  [index] devicemotion -> no readings
+  [index] deviceorientation -> no readings
+  [index] tap -> the page was tapped, so it may now ask for what needs a tap
+  [index] bluetooth -> missing
+  [index] usb -> missing
+  [index] serial -> missing
+  [index] hid -> missing
+  [index] file input -> clicked
+  [index] screen capture -> missing
+  [index] share -> missing
+  Blocked opening 'https://phone.invalid/popup.html' in a new window because the request was made in a sandboxed frame whose 'allow-popups' permission is not set.
+  [index] new window -> refused: no window
+  [index] nfc -> refused: NotAllowedError Failed to execute 'scan' on 'NDEFReader': NFC permission request denied.
+  [index] contacts -> refused: TypeError Unable to open a contact selector
+  [index] clipboard -> refused: NotAllowedError Failed to execute 'readText' on 'Clipboard': Read permission denied.
+  [index] file picker -> refused: AbortError Failed to execute 'showOpenFilePicker' on 'Window': The user aborted a request.

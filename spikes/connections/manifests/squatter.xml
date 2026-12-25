@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.connspike.squatter">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/>
+  <permission android:name="dev.miniapp.connspike.USE_CONNECTIONS" android:protectionLevel="normal"/>
+  <uses-permission android:name="dev.miniapp.connspike.USE_CONNECTIONS"/>
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- Android 17 asks for this to reach 10.0.2.2, the computer that plays the service. A real service is a public host. -->
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+  <queries><package android:name="dev.miniapp.connspike.companion"/><package android:name="dev.miniapp.connspike.opencompanion"/><package android:name="dev.miniapp.connspike.platform"/></queries>
+  <application android:label="Conn squatter" android:usesCleartextTraffic="true">
+    <activity android:name="dev.miniapp.connspike.KnockActivity" android:exported="true"/>
+  </application>
+</manifest>
