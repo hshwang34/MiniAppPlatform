@@ -144,4 +144,94 @@ class OutsideTextTest {
         assertNull(result["_meta"])
         assertTrue("a\u200Bb" in result.toString() || "a\\u200Bb" in result.toString() || "a\\u200bb" in result.toString())
     }
+
+    private fun values(vararg pairs: Pair<String, Any>) = JsonObject(pairs.associate { (name, value) ->
+        name to if (value is Int) JsonPrimitive(value) else JsonPrimitive(value.toString())
+    })
+
+    /** Saves what the assistant asked for, as the assistant's own paths do. */
+    private suspend fun Phone.saved(app: InstalledApp, request: String, tool: String, vararg pairs: Pair<String, Any>): SavedChanges {
+        val change = (gateway.callTool(app.appId, tool, values(*pairs)) as ToolOutcome.NeedsConfirmation).change
+        gateway.confirm(change.changeId, request)
+        return gateway.savedBy(request).single()
+    }
+
+    private fun assertMarked(told: JsonObject) {
+        assertEquals(FROM_OUTSIDE, told.getValue("fromOutside").jsonPrimitive.content)
+        val whole = told.toString()
+        assertTrue(whole, "Ber⟦U+202E⟧nil" in whole)
+        for (hidden in listOf("\u202E", "\u200B", "\u2066", "\u0007", "\\n", "\\u")) assertFalse(whole, hidden in whole)
+    }
+
+    @Test
+    fun `what an assistant is told about a change, a deletion and an undo is marked data from outside too`() = runTest {
+        val phone = Phone(backgroundScope, Catalog.standard)
+        val app = phone.install(RECORDS, PLACES)
+        phone.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+        val id = phone.open(app).result("records/create", """{"type":"note","data":{"text":${JsonPrimitive(HOSTILE)}}}""")
+            .getValue("id").jsonPrimitive.content
+
+        val changed = phone.saved(app, "request-1", "change-note", "_id" to id, "_version" to 1, "text" to "$HOSTILE!")
+        assertTrue(changed.fromOutside)
+        assertMarked(changed.forAssistant(mayRead = true))
+        assertEquals(FROM_OUTSIDE, changed.forAssistant(mayRead = false).getValue("fromOutside").jsonPrimitive.content)
+
+        val undone = phone.gateway.undoLastRequest().single()
+        assertMarked(undone.forAssistant(mayRead = true))
+
+        val deleted = phone.saved(app, "request-2", "delete-note", "_id" to id, "_version" to 3)
+        assertMarked(deleted.forAssistant(mayRead = true))
+        assertMarked(phone.gateway.savedAs(phone.gateway.activity(app.appId).first().changeId).forAssistant(mayRead = true))
+        assertMarked(phone.gateway.undoLastRequest().single().forAssistant(mayRead = true))
+    }
+
+    @Test
+    fun `an update that drops the place search leaves the mark, because the saved names stay`() = runTest {
+        val phone = Phone(backgroundScope, Catalog.standard)
+        val first = phone.install(RECORDS, PLACES)
+        assertTrue(phone.facts(first).heldOutsideText)
+        phone.gateway.setAssistantAccess(first.appId, AssistantAccess(read = true, change = true))
+        val id = phone.open(first).result("records/create", """{"type":"note","data":{"text":${JsonPrimitive(HOSTILE)}}}""")
+            .getValue("id").jsonPrimitive.content
+
+        val app = phone.install(RECORDS, versionCode = 2)
+        assertFalse(Manifest.parse(app.manifestText).holdsOutsideText())
+        assertTrue(phone.facts(app).heldOutsideText)
+        assertTrue(phone.gateway.holdsOutsideText(app.appId))
+        phone.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+        val found = phone.gateway.callTool(app.appId, "find-note", JsonObject(emptyMap())) as ToolOutcome.Completed
+        assertTrue(found.fromOutside)
+        assertEquals(FROM_OUTSIDE, found.forAssistant.getValue("content").jsonArray[0].jsonObject.getValue("text").jsonPrimitive.content)
+        assertTrue(JsonPrimitive(SHOWN).toString() in found.forAssistant.getValue("structuredContent").toString())
+        assertMarked(phone.saved(app, "request-1", "delete-note", "_id" to id, "_version" to 1).forAssistant(mayRead = true))
+        // And a later version without anything from outside keeps it too.
+        assertTrue(phone.facts(phone.install(RECORDS, versionCode = 3)).heldOutsideText)
+    }
+
+    @Test
+    fun `an app that never could get outside text has no mark`() = runTest {
+        val phone = Phone(backgroundScope, Catalog.standard)
+        val app = phone.install(RECORDS, WEATHER)
+        assertFalse(phone.facts(app).heldOutsideText)
+        assertFalse(phone.gateway.holdsOutsideText(app.appId))
+        assertFalse(phone.facts(phone.install(RECORDS, versionCode = 2)).heldOutsideText)
+    }
+
+    @Test
+    fun `an answer that is too large only in its visible form is refused whole`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEB)
+        phone.allow(app, Grant.WEB)
+        val page = phone.open(app)
+        // Three bytes each as they come, eight as a code.
+        val hidden = "\u200B".repeat(20_000)
+        phone.broker.get = { Reply.Ok(JsonPrimitive(hidden)) }
+        val ticket = page.ticket("web/get", FIXTURES)
+        runCurrent()
+        assertEquals("SERVICE_FAILED", page.answer(ticket).reason)
+        phone.broker.get = { Reply.Ok(JsonPrimitive("a\u200Bb")) }
+        val small = page.ticket("web/get", """{"url":"${ADDRESS}other"}""")
+        runCurrent()
+        assertEquals(JsonPrimitive("a⟦U+200B⟧b"), page.answer(small).data)
+    }
 }

@@ -749,7 +749,11 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             reply.data.toString().encodeToByteArray().size > plan.maxBytes -> No(failed())
             plan.problem(reply.data) != null -> No(failed())
             // The one place where text from outside comes in. What is kept and what a page gets is already visible.
-            else -> Data(plan.outsideText?.let { outsideText(reply.data, it) } ?: reply.data, now, stale = false, keep = reply.keep)
+            // A code is longer than the character it stands for, so the size is checked once more.
+            else -> (plan.outsideText?.let { outsideText(reply.data, it) } ?: reply.data).let { data ->
+                if (data !== reply.data && data.toString().encodeToByteArray().size > plan.maxBytes) No(failed())
+                else Data(data, now, stale = false, keep = reply.keep)
+            }
         }
         Reply.Offline -> No(Refusal(RefusalCode.OFFLINE, "There is no connection right now."))
         Reply.Failed -> No(failed())

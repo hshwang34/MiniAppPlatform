@@ -186,7 +186,8 @@ class PrivateDataTest {
         phone.allow(app, "health")
         phone.gateway.remove(app.appId)
         val again = phone.install(HEALTH, WEB)
-        assertEquals(AppFacts(arrival = Arrival.MADE_HERE), phone.facts(again))
+        // An own address brings text from outside, so that mark is there from the start again.
+        assertEquals(AppFacts(arrival = Arrival.MADE_HERE, heldOutsideText = true), phone.facts(again))
     }
 
     @Test
