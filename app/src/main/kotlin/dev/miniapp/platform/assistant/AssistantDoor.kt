@@ -154,32 +154,17 @@ class AssistantDoor(
         when {
             isLocked() -> locked()
             !oneUndo.allows(requestId) -> refused("ONE_UNDO", OneUndo.REASON)
-            touchesHidden() -> nothingToUndo()
-            else -> undo { gateway.undoLastRequest(during = requestId) }
+            // The gateway looks at whether the app is hidden in the same transaction that would undo. Looked at
+            // here first, an app could get its mark in between and still be undone and named.
+            else -> undo { gateway.undoLastRequest(during = requestId, forOutsideAssistant = true) }
         }
     }
-
-    /**
-     * True when the request that an undo would take back changed an app that is hidden from this door. An undo
-     * changes the app again and answers with what it brought back, so it stays with the person, in Activity.
-     */
-    private suspend fun touchesHidden(): Boolean {
-        val last = gateway.activity().firstOrNull { it.requestId != null && it.undoneAt == null }?.requestId ?: return false
-        return gateway.savedBy(last).any { gateway.hiddenFromOutsideAssistant(it.appId) }
-    }
-
-    /** The gateway's own words for when there is nothing, so that this says nothing about a hidden app. */
-    private fun nothingToUndo() = DoorResult(
-        DoorStatus.REFUSED,
-        message = "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
-    )
 
     /** From the notice in the assistant's own window. The agent can't ask for this. */
     suspend fun undoShown(requestId: String, caller: Caller) = answer(caller) {
         when {
             isLocked() -> locked()
-            touchesHidden() -> nothingToUndo()
-            else -> undo { gateway.undoLastRequest(only = requestId) }
+            else -> undo { gateway.undoLastRequest(only = requestId, forOutsideAssistant = true) }
         }
     }
 

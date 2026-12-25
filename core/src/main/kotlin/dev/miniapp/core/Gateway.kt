@@ -408,16 +408,18 @@ class Gateway(
      * @param sendPrivate the question from [sendingQuestion] that the person was shown for this switch and said yes
      * to. The yes counts for exactly that question. If the app was updated or holds more private data since, the
      * switch is refused with [RefusalCode.ACCESS_OFF] and nothing changes: get the question again and show it.
+     * @param shown the question from [switchQuestion] that the person said yes to for this switch. If the app was
+     * updated since, the switch is refused the same way.
      */
     suspend fun setBlockAccess(
         appId: String, block: String, on: Boolean, operations: Set<String>? = null, choice: String? = null,
-        sendPrivate: Question.SendPrivate? = null,
+        sendPrivate: Question.SendPrivate? = null, shown: Question? = null,
     ) {
         var choiceChanged = false
         val app = store.transaction { tx ->
             tx.requireApp(appId).also {
                 val before = rights.switch(
-                    tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice, sendPrivate,
+                    tx, it, Manifest.parse(it.manifestText, catalog), block, on, operations, choice, sendPrivate, shown,
                 )
                 choiceChanged = choice != null && before != null && before.choice != choice
             }
@@ -430,6 +432,19 @@ class Gateway(
         }
         changed()
     }
+
+    /**
+     * The question that the access screen shows before it turns this switch on: the very one the app's page would
+     * get at its first call, for what the switch adds. So a yes there agrees to the same words. Null when the switch
+     * adds nothing to what is allowed. Hand it back to [setBlockAccess] as `shown` after a yes.
+     *
+     * @param operations those that are on afterwards. Null means all the app asks for.
+     */
+    suspend fun switchQuestion(appId: String, block: String, operations: Set<String>? = null): Question? =
+        store.read { tx ->
+            val app = tx.requireApp(appId)
+            rights.switchQuestion(tx, app, Manifest.parse(app.manifestText, catalog), block, operations)
+        }
 
     /**
      * The question about private data and an own address that stands before this switch, or null when the switch can
@@ -485,10 +500,12 @@ class Gateway(
      * held private data, or that asks for a private block and so may hold some at any moment. Its door answers for
      * such an app as if it were not installed. There is no switch for this.
      */
-    suspend fun hiddenFromOutsideAssistant(appId: String): Boolean = store.read { tx ->
-        val app = tx.app(appId) ?: return@read true
+    suspend fun hiddenFromOutsideAssistant(appId: String): Boolean = store.read { it.hiddenFromOutside(appId) }
+
+    private suspend fun ReadTransaction.hiddenFromOutside(appId: String): Boolean {
+        val app = app(appId) ?: return true
         // An app whose description can't be read is hidden too, because nobody can tell what it asks for.
-        tx.facts(appId).privateKinds.isNotEmpty() || app.manifestOrNull()?.isPrivate(catalog) != false
+        return facts(appId).privateKinds.isNotEmpty() || app.manifestOrNull()?.isPrivate(catalog) != false
     }
 
     /**
@@ -726,9 +743,13 @@ class Gateway(
      * nothing is undone.
      * @param during the request that asks for this. If it has saved something itself, nothing is undone, because the
      * newest request would be this one and "the one before" would be a guess.
+     * @param forOutsideAssistant true for the older assistant, whose answers leave the phone. Then a request that
+     * changed an app which is hidden from it ([hiddenFromOutsideAssistant]) is not undone, and the refusal is the one
+     * for nothing to undo, so it says nothing about that app. Decided in the transaction that would undo: an app that
+     * gets its mark a moment before is hidden in time.
      */
     suspend fun undoLastRequest(
-        only: String? = null, during: String? = null,
+        only: String? = null, during: String? = null, forOutsideAssistant: Boolean = false,
     ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
         requireUnlocked()
         if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
@@ -750,11 +771,11 @@ class Gateway(
         val last = tx.lastRequested()?.takeIf { it.savedAt >= lastDay }
         if (last == null) {
             if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
-            refuse(
-                RefusalCode.UNDO_NOT_POSSIBLE,
-                "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
-            )
+            throw nothingToUndo()
         }
+        // Before anything else is said about this request. An undo changes the app again and answers with what it
+        // brought back, so for a hidden app it stays with the person, in Activity.
+        if (forOutsideAssistant && tx.wholeRequest(last).any { tx.hiddenFromOutside(it.appId) }) throw nothingToUndo()
         if (only != null && last.requestId != only) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "This was already undone, or something newer was saved. Activity shows it.",
@@ -763,6 +784,11 @@ class Gateway(
         if (whole.any { it.beforeRemoved }) throw lastWasRemoved()
         whole.onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
     }
+
+    private fun nothingToUndo() = Refusal(
+        RefusalCode.UNDO_NOT_POSSIBLE,
+        "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
+    )
 
     private fun requireUnlocked() {
         if (isLocked()) refuse(RefusalCode.PHONE_LOCKED, "The phone is locked, so nothing was changed.")

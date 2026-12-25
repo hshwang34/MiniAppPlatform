@@ -18,6 +18,20 @@ class PreviewUsesTest {
         assertEquals(listOf("Weather (Open-Meteo)", "https://api.example.org/v1/"), uses)
     }
 
+    private fun ready(remix: String) = ContractJson.decodeFromString<BuilderEvent>(
+        """
+        {"type":"ready","id":9,"at":"2026-12-22T09:09:00Z","step":"ready","name":"Run planner","appId":"dev.miniapp.made.a1b2c3d4e5f6",
+         "version":1,"package":{"fileId":"f_dddddddddddddddddddddddddddddddd","fileName":"run-planner-1.miniapp","bytes":1,
+         "sha256":"0000000000000000000000000000000000000000000000000000000000000000"},"resetsAccess":false$remix}
+        """,
+    ) as BuilderEvent.Ready
+
+    @Test
+    fun `a finished app says when it is a remix, and is the person's own otherwise`() {
+        assertEquals(true, ready(""","remix":true""").remix)
+        assertEquals(false, ready("").remix)
+    }
+
     @Test
     fun `an app that uses nothing, or an older builder, lists nothing`() {
         assertEquals(emptyList<String>(), preview("").uses)

@@ -2,7 +2,6 @@ package dev.miniapp.platform.ui
 
 import android.content.Context
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -136,12 +134,8 @@ internal fun Removing(model: RemoveViewModel, onRemoved: () -> Unit) {
 internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
+    // Nothing may be drawn over the question or its buttons by another app.
+    GuardedFromOverlays()
     // A second tap on what opened this could otherwise land on the remove button while the sheet slides up.
     var settled by remember { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }

@@ -43,6 +43,12 @@
           "items": { "type": "string", "maxLength": 100, "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$" }
         },
         "credit": { "description": "What an app must show beside the data.", "$ref": "#/$defs/line" },
+        "creditUrl": {
+          "description": "Where the credit leads, for the platform's access screen. A page can't open a link. Nothing is ever fetched from it: https, a plain host name, no port, no name before the host, no query and nothing after a hash.",
+          "type": "string",
+          "maxLength": 200,
+          "pattern": "^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\\.[a-z]([a-z0-9-]*[a-z0-9])?/([A-Za-z0-9._~-]+/?)*$"
+        },
         "auth": { "description": "Keys and sign-in come later. An older platform must refuse a block that needs one.", "enum": ["none"] },
         "private": { "description": "True when what it reads is about the person: health, location. An app that declares it is a private app.", "type": "boolean" },
         "consent": { "description": "When it goes up, every grant for the block asks again.", "type": "integer", "minimum": 1 },
@@ -65,6 +71,7 @@
           "service": false,
           "hosts": false,
           "credit": false,
+          "creditUrl": false,
           "auth": false,
           "operations": { "items": { "properties": { "freshFor": false, "usableFor": false } } }
         }

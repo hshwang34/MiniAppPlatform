@@ -244,7 +244,7 @@ internal class StudioModel(
         val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
         store.update(key) { it.copy(handedOver = HandedOver(ready.appId, ready.version)) }
         install.value = InstallState.Asking
-        val app = FinishedApp(ready.appId, ready.version, bytes)
+        val app = finishedApp(ready, bytes)
         return when (val outcome = askPlatform { studio.installer.install(app) }) {
             is InstallOutcome.Installed -> {
                 store.update(key) { it.copy(installed = outcome.app, handedOver = null) }

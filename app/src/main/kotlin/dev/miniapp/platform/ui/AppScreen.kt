@@ -25,6 +25,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -60,6 +61,19 @@ abstract class PageViewModel : PlatformViewModel() {
 
     private var opening: Job? = null
 
+    /**
+     * Whether the person can see this screen. Kept here and not only told to the session of the moment: a page that
+     * finishes opening after the screen was covered must start hidden, or it could read and ask behind whatever
+     * covers it.
+     */
+    @Volatile private var visible = true
+
+    /** Called with every change, and once before a page is opened. */
+    fun shown(now: Boolean) {
+        visible = now
+        open.value?.session?.let { if (now) it.show() else it.hide() }
+    }
+
     /** @param profile the browser profile, and [host] the web origin. Neither may be shared with another app. */
     class Prepared(val session: AppSession, val folder: File, val profile: String, val host: String, val close: () -> Unit)
 
@@ -93,6 +107,9 @@ abstract class PageViewModel : PlatformViewModel() {
             throw e
         }
         open.value = OpenApp(app.session, page, app.close)
+        // Whatever happened to the screen while this was opening. From here on, [shown] finds the session itself.
+        // Both run on the main thread, so no change can fall between the two.
+        if (!visible) app.session.hide()
         page.load()
     }
 
@@ -162,12 +179,18 @@ internal fun Page(model: PageViewModel, id: String) {
     val activity = LocalContext.current
 
     // The page belongs to the activity's context, so it lives only as long as this screen.
-    LaunchedEffect(id) { model.open(id, activity) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(id) {
+        // No event comes for the state the screen is in already.
+        model.shown(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
+        model.open(id, activity)
+    }
     DisposableEffect(id) { onDispose(model::close) }
     // Covered by another screen or left: the app reads and sends nothing until the person is back. Stopped and not
     // paused, because the platform's own question and Android's lie over the app only while they are answered.
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.open.value?.session?.hide() }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.open.value?.session?.show() }
+    // The model keeps it, so that it also holds for a page that is still opening.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.shown(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.shown(true) }
 
     val app = open
     val message = stopped ?: problem

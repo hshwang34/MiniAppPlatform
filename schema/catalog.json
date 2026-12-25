@@ -2,7 +2,7 @@
   "blocks": [
     {
       "name": "weather", "kind": "service", "title": "Weather",
-      "service": "Open-Meteo", "hosts": ["api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "auth": "none",
+      "service": "Open-Meteo", "hosts": ["api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "creditUrl": "https://open-meteo.com/", "auth": "none",
       "private": false, "consent": 1,
       "operations": [
         {

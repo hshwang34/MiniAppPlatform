@@ -66,7 +66,7 @@ import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.connections.AccessSwitches
 import dev.miniapp.platform.connections.CompanionBroker
 import dev.miniapp.platform.connections.PlatformAsker
-import dev.miniapp.platform.connections.creditLink
+import dev.miniapp.platform.connections.AddressAnswer
 import dev.miniapp.platform.connections.named
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.result
@@ -176,6 +176,8 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
     val problem by model.problem.collectAsStateWithLifecycle()
     val notRemoved by removal.problem.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.load(appId) }
+    // Every switch here agrees to something, as a question does. So this screen has a question's protection.
+    GuardedFromOverlays()
     Removing(removal) {
         navigation.back()
         // The app's own screen has nothing to show any more.
@@ -239,8 +241,12 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                         Support(CompanionBroker.NEEDS_COMPANION)
                     }
                     // Written from the app's description, so that it is true for this app.
-                    val approved = outside.blocks.any { it.name == Grant.WEB && it.state == AccessState.ALLOWED }
-                    for (line in reachLines(manifest, Catalog.standard, approved)) Support(line)
+                    val address = when (outside.blocks.find { it.name == Grant.WEB }?.state) {
+                        AccessState.ALLOWED -> AddressAnswer.ALLOWED
+                        AccessState.OFF -> AddressAnswer.OFF
+                        else -> AddressAnswer.NOT_ASKED
+                    }
+                    for (line in reachLines(manifest, Catalog.standard, address)) Support(line)
                 }
             }
             current.outside?.let { outside ->
@@ -270,7 +276,8 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
 
 /**
  * One block of the catalog, or the app's own addresses. A block with several types, such as health, has a switch for
- * each. The words under a switch are those of the question, so turning it on here agrees to the same thing.
+ * each. The words under a switch only say what it is. Turning one on shows the platform's question itself, the same
+ * one the app would bring up, and only a yes there turns it on. Turning one off needs no question.
  */
 @Composable
 private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boolean, Set<String>?) -> Unit) {
@@ -307,7 +314,8 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boo
         Support(visibleText(credit))
         val context = LocalContext.current
         // A page can't open a link, so the platform shows where the data comes from.
-        block.creditLink()?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
+        // The catalog names the site, and it was checked when the catalog was read: https, a plain name, no query.
+        block.creditUrl?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
     }
 }
 

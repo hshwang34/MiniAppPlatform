@@ -29,6 +29,8 @@ export type EventBody =
   | {
       type: 'ready'; name: string; appId: string; version: number; resetsAccess: boolean;
       package: { fileId: string; fileName: string; bytes: number; sha256: string };
+      /** Set when the project started from someone else's app. The phone passes it on, and the platform asks in stronger words. */
+      remix?: true;
     }
   /** `usedUp`: the app has cost all it may, so a message makes nothing more until the limit is raised where the builder runs. */
   | { type: 'stopped'; reason: StopReason; text: string; stillWorks: string | null; usedUp?: true }

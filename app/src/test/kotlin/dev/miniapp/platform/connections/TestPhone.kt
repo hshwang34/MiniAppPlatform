@@ -36,8 +36,8 @@ internal const val STEPS =
     """{"block":"health","operation":"steps","params":{"from":"2026-07-10","to":"2026-07-16"}}"""
 
 /** A description in format 2 that asks for [access], given as the entries of the list. */
-internal fun manifestText(vararg access: String, name: String = "Notes", id: String = "dev.miniapp.notes") = """
-{"formatVersion": 2, "id": "$id", "name": "$name", "version": "1.0", "versionCode": 1,
+internal fun manifestText(vararg access: String, name: String = "Notes", id: String = "dev.miniapp.notes", version: Int = 1) = """
+{"formatVersion": 2, "id": "$id", "name": "$name", "version": "$version.0", "versionCode": $version,
  "access": ${access.joinToString(",", "[", "]")},
  "dataTypes": [{"name": "note", "title": "Note", "schema": {
    "type": "object", "properties": {"text": {"type": "string", "maxLength": 100}},
@@ -61,8 +61,10 @@ internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Ou
         outside = outside?.invoke(scope) ?: Outside(broker, mapOf("health" to health), notifier, asker, scope),
     )
 
-    fun pack(vararg access: String, name: String = "Notes"): VerifiedPackage =
-        PackageReader(listOf(signer.publicKey)).read(TestPackage(manifestText(*access, name = name)).build(signer).inputStream())
+    val reader = PackageReader(listOf(signer.publicKey))
+
+    fun pack(vararg access: String, name: String = "Notes", version: Int = 1, id: String = "dev.miniapp.notes"): VerifiedPackage =
+        reader.read(TestPackage(manifestText(*access, name = name, id = id, version = version)).build(signer).inputStream())
 
     suspend fun install(vararg access: String, name: String = "Notes"): InstalledApp =
         gateway.install(pack(*access, name = name), Arrival.MADE_HERE)

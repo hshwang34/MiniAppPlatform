@@ -958,6 +958,10 @@
           "changes": true
         }
       ],
+      "uses": [
+        "Weather (Open-Meteo)",
+        "https://api.example.org/v1/"
+      ],
       "resetsAccess": false,
       "choices": [
         {

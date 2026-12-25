@@ -84,8 +84,11 @@ class CatalogTest {
     /** The request is code in the companion. A catalog that could say where to ask would be a way to ask anywhere. */
     @Test
     fun `holds no address`() {
-        assertFalse(file.contains("://"))
-        assertFalse(file.contains("www."))
+        // Except the link of a credit, which a person may tap on the access screen and nothing ever asks.
+        val links = Catalog.standard.blocks.mapNotNull { it.creditUrl }
+        val rest = links.fold(file) { text, link -> text.replace("\"creditUrl\": \"$link\"", "") }
+        assertFalse(rest.contains("://"))
+        assertFalse(rest.contains("www."))
         for (host in Catalog.standard.blocks.flatMap { it.hosts }) assertFalse(host, host.contains("/") || host.contains(":"))
     }
 
@@ -104,6 +107,18 @@ class CatalogTest {
             "a service without hosts" to block("weather") { it.with("hosts", null) },
             "a service without a credit" to block("weather") { it.with("credit", null) },
             "an address as a host" to block("weather") { it.with("hosts", json.parseToJsonElement("""["https://api.open-meteo.com/v1/"]""")) },
+            "a credit link with http" to block("weather") { it.with("creditUrl", JsonPrimitive("http://open-meteo.com/")) },
+            "a credit link with another scheme" to block("weather") { it.with("creditUrl", JsonPrimitive("intent://open-meteo.com/")) },
+            "a credit link with a query" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/?ref=1")) },
+            "a credit link with a hash" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/#a")) },
+            "a credit link with a port" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com:8443/")) },
+            "a credit link with a name before the host" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com@evil.example/")) },
+            "a credit link to a number" to block("weather") { it.with("creditUrl", JsonPrimitive("https://203.0.113.7/")) },
+            "a credit link to a name without a dot" to block("weather") { it.with("creditUrl", JsonPrimitive("https://localhost/")) },
+            "a credit link without a path" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com")) },
+            "a credit link with capitals in the host" to block("weather") { it.with("creditUrl", JsonPrimitive("https://Open-Meteo.com/")) },
+            "a credit link that goes up" to block("weather") { it.with("creditUrl", JsonPrimitive("https://open-meteo.com/a/../b/")) },
+            "a phone block with a credit link" to block("health") { it.with("creditUrl", JsonPrimitive("https://example.org/")) },
             "a key, which this version can't keep" to block("weather") { it.with("auth", JsonPrimitive("key")) },
             "a phone block with a service" to block("health") { it.with("service", JsonPrimitive("Someone")) },
             "a phone block with hosts" to block("health") { it.with("hosts", json.parseToJsonElement("""["example.org"]""")) },
@@ -132,6 +147,27 @@ class CatalogTest {
             "a position on a phone's days" to operation("health", "steps") { it.with("positions", json.parseToJsonElement("""{"from":2}""")) },
         )
         for ((reason, text) in wrong) assertThrows(reason, IllegalArgumentException::class.java) { Catalog.parse(text) }
+    }
+
+    @Test
+    fun `a credit leads to a plain https address, and the code checks that as well as the schema`() {
+        assertEquals("https://open-meteo.com/", Catalog.standard.block("weather")!!.creditUrl)
+        assertNull(Catalog.standard.block("health")!!.creditUrl)
+        // A catalog with a link in a folder is fine, and a service needs no link at all.
+        Catalog.parse(block("weather") { it.with("creditUrl", JsonPrimitive("https://www.example.org/en/about/")) })
+        Catalog.parse(block("weather") { it.with("creditUrl", null) })
+        for (good in listOf("https://open-meteo.com/", "https://www.example.org/en/about", "https://a-b.example.co.uk/x_y/~z/1.0/")) {
+            assertTrue(good, Catalog.isPlainLink(good))
+        }
+        val bad = listOf(
+            "http://open-meteo.com/", "HTTPS://open-meteo.com/", "https://open-meteo.com", "https://open-meteo.com/?a=1",
+            "https://open-meteo.com/#a", "https://open-meteo.com:443/", "https://user@open-meteo.com/",
+            "https://open-meteo.com@evil.example/", "https://203.0.113.7/", "https://[2001:db8::1]/", "https://localhost/",
+            "https://open-meteo.com./", "https://open-meteo.com/a/../b", "https://open-meteo.com//evil.example/",
+            "https://open-meteo.com/%2e%2e/", "https://open-meteo.com/a b", "javascript:alert(1)", "intent://open-meteo.com/",
+            "https://Open-Meteo.com/", "https:///open-meteo.com/", "",
+        )
+        for (address in bad) assertFalse(address, Catalog.isPlainLink(address))
     }
 
     /** So that the refusals above are not all for some other reason. */

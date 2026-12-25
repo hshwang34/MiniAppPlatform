@@ -36,7 +36,8 @@ internal object PageGuard {
      * WebRTC works in spite of a content security policy and `blockNetworkLoads`.
      *
      * An empty frame would bring a fresh copy back, and `frame-src` does not cover empty frames, so this
-     * also stops script from making one. Frames written in the page are refused at install.
+     * also stops script from making one. Frames written in the page are refused at install. The editing command
+     * that turns text into elements is refused too: it is one more way to a frame, and no page here needs it.
      *
      * It also removes browser storage, which would get around the gateway's storage limits. Whatever is
      * left anyway is deleted when the page closes, see [BrowserStorage].
@@ -108,6 +109,15 @@ internal object PageGuard {
     const text = name === null ? '' : '' + name;
     check(text);
     return apply(createDocument, this, [namespace, text, doctype]);
+  });
+
+  // In a field that can be edited, this command turns text into elements, a frame among them.
+  const { execCommand } = Document.prototype;
+  fixed(Document.prototype, 'execCommand', function (command, showUi, value) {
+    // Read once, so that it can't be one name when it is looked at and another when it is used.
+    const name = apply(toLowerCase, '' + command, []);
+    if (name === 'inserthtml') throw new TypeError('Mini-apps cannot insert HTML.');
+    return apply(execCommand, this, [name, showUi, value]);
   });
 
   const { define } = CustomElementRegistry.prototype;

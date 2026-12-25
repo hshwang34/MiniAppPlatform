@@ -2,6 +2,7 @@ package dev.miniapp.studio
 
 import android.content.Context
 import dev.miniapp.studio.connection.BuilderConnection
+import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
 import java.io.IOException
@@ -39,8 +40,16 @@ interface AppInstaller {
     suspend fun open(packageId: String): Boolean
 }
 
-/** @param packageId and [version] are what the person approved in Studio. The package itself is unchecked. */
-class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray)
+/**
+ * @param packageId and [version] are what the person approved in Studio. The package itself is unchecked.
+ * @param remix true when it was made from someone else's app. The platform then asks about its addresses in the
+ * words for an app that someone else made.
+ */
+class FinishedApp(val packageId: String, val version: Int, val bytes: ByteArray, val remix: Boolean = false)
+
+/** What is handed to the platform for a finished app. A remix keeps its mark on the way. */
+internal fun finishedApp(ready: BuilderEvent.Ready, bytes: ByteArray) =
+    FinishedApp(ready.appId, ready.version, bytes, remix = ready.remix)
 
 /** As the platform knows it from a checked package. */
 @Serializable

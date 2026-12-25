@@ -39,6 +39,7 @@ import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Radius
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.platform.connections.addressAnswer
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.usesLines
 import dev.miniapp.screens.SmallButton
@@ -134,12 +135,13 @@ private fun Contents(plan: InstallPlan, from: String, name: String, verb: String
         Text("This version asks for something different. You can turn access on again after the update.")
     }
     Part("What $name can use") {
-        // Written from the package and the catalog, so that it is true for this app. Nothing is on yet: the app asks
-        // for each block and address when it first needs it.
-        val uses = remember(plan) { usesLines(manifest, Catalog.standard) }
+        // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
+        // A new app has nothing on yet: it asks for each block and address when it first needs it. An update keeps
+        // what was answered, and what it adds is named as new.
+        val uses = remember(plan) { usesLines(manifest, Catalog.standard, plan.kept) }
         if (uses.isEmpty()) Text("Nothing on this phone.")
         for (line in uses) Text(line)
-        for (line in remember(plan) { reachLines(manifest, Catalog.standard, addressApproved = false) }) Support(line)
+        for (line in remember(plan) { reachLines(manifest, Catalog.standard, addressAnswer(plan.kept)) }) Support(line)
     }
     if (manifest.dataTypes.isNotEmpty()) Part("What it saves on this phone") {
         for (type in manifest.dataTypes) {

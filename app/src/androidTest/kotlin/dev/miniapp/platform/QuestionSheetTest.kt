@@ -7,10 +7,12 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.inspector.WindowInspector
 import androidx.activity.compose.setContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -22,6 +24,7 @@ import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.connections.QuestionWords
 import dev.miniapp.platform.connections.Tick
 import dev.miniapp.platform.connections.TouchGuard
+import dev.miniapp.platform.ui.KeyDefenses
 import dev.miniapp.platform.ui.QuestionSheet
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -57,18 +60,20 @@ class QuestionSheetTest {
         yes = "Allow sending", no = "Keep them apart", noIsMain = true,
     )
 
-    private fun show(words: QuestionWords, guard: TouchGuard? = null, test: (ActivityScenario<MainActivity>) -> Unit) =
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            scenario.onActivity {
-                it.setContent {
-                    PlatformTheme {
-                        if (guard == null) QuestionSheet(words, { answers += it }, { closes.incrementAndGet() })
-                        else QuestionSheet(words, { answers += it }, { closes.incrementAndGet() }, guard)
-                    }
+    private fun show(
+        words: QuestionWords, guard: TouchGuard? = null, keys: KeyDefenses = KeyDefenses.BOTH,
+        test: (ActivityScenario<MainActivity>) -> Unit,
+    ) = ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+        scenario.onActivity {
+            it.setContent {
+                PlatformTheme {
+                    if (guard == null) QuestionSheet(words, { answers += it }, { closes.incrementAndGet() }, keys = keys)
+                    else QuestionSheet(words, { answers += it }, { closes.incrementAndGet() }, guard, keys)
                 }
             }
-            test(scenario)
         }
+        test(scenario)
+    }
 
     private fun waitEnabled(text: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text) and isEnabled()).fetchSemanticsNodes().size == 1 }
@@ -125,6 +130,148 @@ class QuestionSheetTest {
         instrumentation.waitForIdleSync()
         Thread.sleep(300)
         assertTrue(answers.isEmpty())
+        assertEquals(0, closes.get())
+    }
+
+    // The two defenses against keys, each without the other. The control shows that a key answers when both are gone,
+    // so the tests after it would fail if their one defense were taken out of the sheet.
+
+    private val pressing = listOf(
+        KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DPAD_CENTER,
+    )
+
+    private fun focusedNodes() = compose.onAllNodes(isFocused()).fetchSemanticsNodes().size
+
+    /** Moves the keyboard's focus as far as it will go, then presses with every key that presses. */
+    private fun tabAndPress(): Int {
+        var focused = 0
+        repeat(4) {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_TAB)
+            instrumentation.waitForIdleSync()
+            focused = maxOf(focused, focusedNodes())
+            if (focused > 0 && answers.isEmpty() && closes.get() == 0) {
+                // On whatever has the focus now.
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+                instrumentation.waitForIdleSync()
+            }
+        }
+        for (key in pressing) instrumentation.sendKeyDownUpSync(key)
+        instrumentation.waitForIdleSync()
+        Thread.sleep(300)
+        return focused
+    }
+
+    @Test
+    fun controlWithNeitherDefenseAKeyAnswers() = show(service, keys = KeyDefenses.NEITHER) {
+        settle("Allow")
+        assertTrue("a button took the focus", tabAndPress() > 0)
+        compose.waitUntil(TIMEOUT) { answers.size + closes.get() > 0 }
+    }
+
+    @Test
+    fun withNothingToFocusNoKeyAnswersEvenUnfiltered() = show(service, keys = KeyDefenses.ONLY_NO_FOCUS) {
+        settle("Allow")
+        assertEquals("nothing in the question takes the focus", 0, tabAndPress())
+        assertTrue(answers.isEmpty())
+        assertEquals(0, closes.get())
+    }
+
+    @Test
+    fun withTheKeysFilteredAFocusedButtonIsNotPressed() = show(service, keys = KeyDefenses.ONLY_FILTERED) {
+        settle("Allow")
+        // The focus does move here, as in the control. The keys still press nothing.
+        assertTrue("a button took the focus", tabAndPress() > 0)
+        assertTrue(answers.isEmpty())
+        assertEquals(0, closes.get())
+    }
+
+    @Test
+    fun aTickedBoxIsNotChangedByAKeyEither() = show(health, keys = KeyDefenses.ONLY_FILTERED) {
+        settle("Allow")
+        tabAndPress()
+        assertTrue(answers.isEmpty())
+        // Both are still ticked: allowing now allows both.
+        compose.onNodeWithText("Allow").performClick()
+        compose.waitUntil(TIMEOUT) { answers.size == 1 }
+        assertEquals(Answer(allowed = true, operations = setOf("sleep", "heart_rate")), answers.single())
+    }
+
+    // Touches that began too early
+
+    private fun center(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInWindow.center
+
+    /** The sheet's own window, which lies above the activity's. */
+    private fun sheetWindow() = WindowInspector.getGlobalWindowViews().last()
+
+    /**
+     * Sends one step of a touch to the sheet as Android would, with every finger that is on the glass.
+     *
+     * @param fingers where each finger is, by its number.
+     * @param changed the finger that went down or up in this step.
+     */
+    private fun touch(downAt: Long, action: Int, fingers: Map<Int, Offset>, changed: Int) {
+        val ids = fingers.keys.sorted()
+        val properties = ids.map { MotionEvent.PointerProperties().apply { id = it; toolType = MotionEvent.TOOL_TYPE_FINGER } }
+        val coords = ids.map { MotionEvent.PointerCoords().apply { x = fingers.getValue(it).x; y = fingers.getValue(it).y; pressure = 1f; size = 1f } }
+        val masked = if (action == MotionEvent.ACTION_POINTER_DOWN || action == MotionEvent.ACTION_POINTER_UP) {
+            action or (ids.indexOf(changed) shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        } else action
+        instrumentation.runOnMainSync {
+            val event = MotionEvent.obtain(
+                downAt, SystemClock.uptimeMillis(), masked, ids.size, properties.toTypedArray(), coords.toTypedArray(), 0, 0, 1f, 1f,
+                0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0,
+            )
+            sheetWindow().dispatchTouchEvent(event)
+            event.recycle()
+        }
+        instrumentation.waitForIdleSync()
+    }
+
+    /** Until the sheet is fully up, which is the moment from which it counts the time to settle. */
+    private fun waitForTheSheet(text: String) {
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().size == 1 }
+        instrumentation.runOnMainSync { check(WindowInspector.getGlobalWindowViews().size >= 2) { "The sheet has no window yet" } }
+    }
+
+    @Test
+    fun aFingerThatWentDownBeforeTheQuestionSettledAllowsNothingWhenItLifts() = show(service) {
+        waitForTheSheet("Allow")
+        // Aimed at whatever was there before the question. It lands where "Allow" now is.
+        val at = center("Allow")
+        val down = SystemClock.uptimeMillis()
+        touch(down, MotionEvent.ACTION_DOWN, mapOf(0 to at), 0)
+        // The question settles under the finger, and its buttons can be pressed by now.
+        settle("Allow")
+        touch(down, MotionEvent.ACTION_MOVE, mapOf(0 to at), 0)
+        touch(down, MotionEvent.ACTION_UP, mapOf(0 to at), 0)
+        Thread.sleep(300)
+        assertTrue("a touch from before the question answered it", answers.isEmpty())
+        assertEquals(0, closes.get())
+        // The same finger, put down again now, does answer. So it was the early start that was refused.
+        val again = SystemClock.uptimeMillis()
+        touch(again, MotionEvent.ACTION_DOWN, mapOf(0 to at), 0)
+        touch(again, MotionEvent.ACTION_UP, mapOf(0 to at), 0)
+        compose.waitUntil(TIMEOUT) { answers.size == 1 }
+    }
+
+    @Test
+    fun aSecondFingerOfATouchThatBeganTooEarlyAllowsNothing() = show(service) {
+        waitForTheSheet("Allow")
+        val resting = center("Let Run planner use Weather?")
+        val down = SystemClock.uptimeMillis()
+        touch(down, MotionEvent.ACTION_DOWN, mapOf(0 to resting), 0)
+        settle("Allow")
+        // The first finger never left. A second one taps "Allow" and then "Not now", long after the question settled.
+        for (button in listOf("Allow", "Not now")) {
+            val both = mapOf(0 to resting, 1 to center(button))
+            touch(down, MotionEvent.ACTION_POINTER_DOWN, both, 1)
+            touch(down, MotionEvent.ACTION_POINTER_UP, both, 1)
+        }
+        // And the first finger slides onto the button and lifts there.
+        touch(down, MotionEvent.ACTION_MOVE, mapOf(0 to center("Allow")), 0)
+        touch(down, MotionEvent.ACTION_UP, mapOf(0 to center("Allow")), 0)
+        Thread.sleep(300)
+        assertTrue("part of a touch from before the question answered it", answers.isEmpty())
         assertEquals(0, closes.get())
     }
 
