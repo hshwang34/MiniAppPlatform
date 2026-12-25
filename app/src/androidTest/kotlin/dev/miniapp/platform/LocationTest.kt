@@ -310,7 +310,8 @@ class LocationTest {
         val page = runBlocking { platform.open(app).also { it.ready() } }
         return ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity {
-                it.setContent { PlatformTheme { Asking(AskingViewModel(asker, NotificationPermission(context), permission)) } }
+                val model = AskingViewModel(asker, NotificationPermission(context), permission)
+                it.setContent { PlatformTheme { Asking(model) } }
             }
             runBlocking { page.run("send('blocks/call', $CURRENT)") }
             // The platform's own question first.
