@@ -304,7 +304,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
         throw new Stop('agent-failed', `The AI service stopped before the app was ready. Nothing was installed.${detail ? ` (${detail})` : ''}`);
       }
       if (ended === 'cost' || report.estimatedCostUsd > limits.costUsd) {
-        throw new Stop('limit', `I stopped before the app was ready, because the next step could have cost more than the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
+        throw new Stop('limit', `I stopped before the app was ready, because ${report.estimatedCostUsd > limits.costUsd ? 'it passed' : 'the next step could have passed'} the limit of ${usd(limits.costUsd)}. ${usd(report.estimatedCostUsd)} was spent. Nothing was installed.`);
       }
       if (ended === 'turns') throw new Stop('limit', 'This took too many steps, so I stopped. Nothing was installed.');
       if (!plan) throw new Stop('agent-failed', 'The agent did not make a plan. Nothing was installed.');
