@@ -230,7 +230,7 @@ The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder]
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
-| Blocks (weather with place search) and notifications | Built, with automated tests. Not tried on a real phone, and never yet against the real weather service from the platform app |
+| Blocks (weather with place search) and notifications | Built, with automated tests. A run planner made in Studio showed a real forecast in the emulator. Not tried on a real phone |
 | On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |

@@ -1,8 +1,8 @@
 # 015: Building blocks: phone features and outside services for mini-apps
 
-**Status:** approved by the owner on 2026-12-24, tests 1 to 10 ran in the emulator, building has started · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
+**Status:** approved by the owner on 2026-12-24, weather and notifications are built and tried in the emulator · **Owner:** PM · **PR:** none · **Updated:** 2026-12-25
 
-Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). The owner approved the plan as a whole on 2026-12-24. Tests 1 to 10 under "Test before building" ran on an emulator on 2026-12-24, none on a real phone. "What the tests found" lists the results and what they changed here. Tests 11 to 15 have not run.
+The weather with place search, notifications, the questions and the access screen are built. Health and own web addresses are built in part and switched off. The rest is a plan. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). The owner approved the plan as a whole on 2026-12-24. Tests 1 to 10 under "Test before building" ran on an emulator on 2026-12-24, none on a real phone. "What the tests found" lists the results and what they changed here. Tests 11 to 15 have not run.
 
 The first draft of this plan was narrow: reminders, weather and exchange rates. The owner asked for more: health data, location and internet APIs, so that people can build experiences around them. This version starts from those experiences. Health data is no longer refused.
 
