@@ -105,7 +105,7 @@ class PlaygroundTest {
     /** Studio installs through its own screen, and the person comes to the homepage later. */
     @Test
     fun anAppFromStudioIsIntroducedOnTheHomepage() = runBlocking<Unit> {
-        val installed = app.installer().run { install(read { fixtures.packageOf("quick-log").inputStream() }) }.app
+        val installed = app.installer().install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())).app
         launch()
         waitFor("Use Quick Log with the assistant?")
         assertEquals("nothing is allowed by itself", AssistantAccess(), gateway.assistantAccess(installed.appId))
