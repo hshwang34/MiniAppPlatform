@@ -2,10 +2,11 @@
 // writes it as listing.json in the same run. It is text from an AI, so it is only ever data: every part has a length
 // limit, nothing unseen may be in it, and it never decides what an app may do.
 import { z } from 'zod';
-import { cardProblems, cardShape, count, type Card } from './card.ts';
+import { cardProblems, wishShape, type Card } from './playground/card.ts';
 import { sameWords, UNSEEN, type BasicAction, type JsonObject, type Manifest, type SearchWords } from './manifest.ts';
 import { wordFields } from './samples.ts';
 
+const count = (text: string) => text.trim().split(/\s+/).length;
 export const LISTING = 'listing.json';
 /** A request to the assistant, with the tool it should lead to: a tool of the app, or "<data type>.<find|add|change|delete>". */
 export interface Ask { ask: string; tool: string }
@@ -30,7 +31,8 @@ const COPIED = 8;
 
 const shape = z.strictObject({
   tagline: z.string().max(120),
-  card: cardShape,
+  // The card's form and its checks live in playground/card.ts alone. Here the search words only get a size, because this is data from an AI.
+  card: wishShape.extend({ words: z.array(z.string().max(60)).max(40) }),
   wish: z.string().max(200),
   asks: z.array(z.strictObject({ ask: z.string().max(120), tool: z.string().max(80) })).max(6),
 });

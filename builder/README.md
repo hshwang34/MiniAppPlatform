@@ -210,7 +210,7 @@ The agent writes `listing.json` in the same run: how the app is shown and found.
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
 | `src/browser/` | The browser, scenarios and layout checks |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
-| `src/listing.ts`, `src/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
+| `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
 | `src/gallery.ts` | Writes what the Playground reads from a listing |
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
