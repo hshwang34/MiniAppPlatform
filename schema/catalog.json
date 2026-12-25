@@ -93,11 +93,11 @@
               "places": {
                 "type": "array", "maxItems": 5, "description": "The places with that name, the likeliest first. None is an answer too.",
                 "items": {
-                  "type": "object", "additionalProperties": false, "required": ["name", "country", "latitude", "longitude"],
+                  "type": "object", "additionalProperties": false, "required": ["name", "latitude", "longitude"],
                   "properties": {
                     "name": { "type": "string", "minLength": 1, "maxLength": 100 },
                     "region": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The state or province. Left out where the service has none." },
-                    "country": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "country": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Left out where the service names none." },
                     "latitude": { "type": "number", "minimum": -90, "maximum": 90, "description": "Rounded to two decimals, which is about a kilometre." },
                     "longitude": { "type": "number", "minimum": -180, "maximum": 180, "description": "Rounded to two decimals." }
                   }

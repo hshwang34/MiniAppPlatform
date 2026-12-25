@@ -134,6 +134,7 @@ class CatalogTest {
         assertNull(search.problemWithAnswer(places(berlin, berlin, berlin, berlin, berlin)))
         assertNull(search.problemWithAnswer(places()))
         assertNull(search.problemWithAnswer(places(berlin.with("region", null))))
+        assertNull(search.problemWithAnswer(places(berlin.with("country", null))))
         assertNull(search.problemWithAnswer(places(berlin.with("name", JsonPrimitive("x".repeat(100))))))
         val wrong = mapOf(
             "six places" to places(berlin, berlin, berlin, berlin, berlin, berlin),
@@ -142,7 +143,7 @@ class CatalogTest {
             "a country that is too long" to places(berlin.with("country", JsonPrimitive("x".repeat(101)))),
             "no name" to places(berlin.with("name", null)),
             "an empty name" to places(berlin.with("name", JsonPrimitive(""))),
-            "no country" to places(berlin.with("country", null)),
+            "an empty country" to places(berlin.with("country", JsonPrimitive(""))),
             "no position" to places(berlin.with("longitude", null)),
             "a position off the map" to places(berlin.with("latitude", JsonPrimitive(90.5))),
             "a field of its own" to places(berlin.with("population", JsonPrimitive(3426354))),
@@ -224,7 +225,7 @@ class CatalogTest {
     @Test
     fun `a credit leads to a plain https address, and the code checks that as well as the schema`() {
         assertEquals("https://open-meteo.com/", Catalog.standard.block("weather")!!.creditUrl)
-        assertNull(Catalog.standard.block("health")!!.creditUrl)
+        assertNull(everything.block("health")!!.creditUrl)
         // A catalog with a link in a folder is fine, and a service needs no link at all.
         Catalog.parse(block("weather") { it.with("creditUrl", JsonPrimitive("https://www.example.org/en/about/")) })
         Catalog.parse(block("weather") { it.with("creditUrl", null) })

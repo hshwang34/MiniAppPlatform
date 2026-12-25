@@ -16,11 +16,11 @@ import org.junit.Test
 
 /** The platform's sentences about what an app can reach and read. They carry much of the safety, so each is pinned. */
 class WordsTest {
-    private val catalog = Catalog.standard
+    private val catalog = everything
     private val weather = catalog.block("weather")!!
     private val health = catalog.block("health")!!
 
-    private fun manifest(vararg access: String) = Manifest.parse(manifestText(*access))
+    private fun manifest(vararg access: String) = Manifest.parse(manifestText(*access), catalog)
     private fun app(name: String) = InstalledApp("a", "dev.miniapp.notes", name, "1.0", 1, "r1", "s", "{}", 0)
 
     // The sentence about the internet

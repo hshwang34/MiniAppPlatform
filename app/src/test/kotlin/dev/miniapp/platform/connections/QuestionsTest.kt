@@ -33,7 +33,7 @@ class QuestionsTest {
 
     @Test
     fun `a second question waits until the first is answered`() = runTest {
-        val asker = PlatformAsker(Catalog.standard)
+        val asker = PlatformAsker(everything)
         val first = async { asker.ask(address("one")) }
         val second = async { asker.ask(address("two")) }
         runCurrent()
@@ -51,7 +51,7 @@ class QuestionsTest {
 
     @Test
     fun `closing a question allows nothing, and only the first answer counts`() = runTest {
-        val asker = PlatformAsker(Catalog.standard)
+        val asker = PlatformAsker(everything)
         val asked = async { asker.ask(address("one")) }
         runCurrent()
         val open = asker.open.value!!
@@ -64,7 +64,7 @@ class QuestionsTest {
 
     @Test
     fun `a question goes away when whoever asked stops waiting`() = runTest {
-        val asker = PlatformAsker(Catalog.standard)
+        val asker = PlatformAsker(everything)
         val left = async { asker.ask(address("one")) }
         val next = async { asker.ask(address("two")) }
         runCurrent()
@@ -139,7 +139,7 @@ class QuestionsTest {
     @Test
     fun `a remix from Studio is asked about in the words for someone else's app, also in its later versions`() = runTest {
         suspend fun TestPhone.lastLine(appId: String) =
-            words(gateway.switchQuestion(appId, Grant.WEB)!!, Catalog.standard).lines.last()
+            words(gateway.switchQuestion(appId, Grant.WEB)!!, everything).lines.last()
 
         val phone = TestPhone(backgroundScope)
         val remix = phone.gateway.install(phone.pack(RECORDS, WEB), arrivalFromStudio(remix = true))
@@ -166,7 +166,7 @@ class QuestionsTest {
         for (name in listOf("weather", "health", Grant.WEB)) assertNull(state(phone, app, name))
         assertEquals(3, asked.size)
 
-        val words = asked.map { words(it, Catalog.standard) }
+        val words = asked.map { words(it, everything) }
         assertEquals("Let Notes use Weather?", words[0].title)
         assertTrue("Open-Meteo also sees your internet address." in words[0].lines)
         assertEquals("Let Notes read your health data?", words[1].title)
@@ -214,7 +214,7 @@ class QuestionsTest {
             phone.asker.answer(Answer.NOT_NOW)
             runCurrent()
         }
-        assertEquals(phone.asker.asked.map { words(it, Catalog.standard) }, onScreen.map { words(it, Catalog.standard) })
+        assertEquals(phone.asker.asked.map { words(it, everything) }, onScreen.map { words(it, everything) })
         assertEquals(phone.asker.asked, onScreen)
     }
 

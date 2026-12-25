@@ -5,6 +5,7 @@ import android.webkit.WebView
 import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.AppSession
 import dev.miniapp.core.Arrival
 import dev.miniapp.core.AssistantAccess
@@ -48,6 +49,11 @@ import org.junit.Assert.assertEquals
  * @param clock the gateway's time. A test that waits for a notification gives its own.
  */
 class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock: Clock = PhoneClock) : Closeable {
+    /**
+     * The catalog with every block released and own addresses on. The tests use it, so that health and own addresses
+     * stay proven while the catalog as it ships holds them back. The app's own screens still read the standard one.
+     */
+    val catalog: Catalog = Catalog.standard.withEverythingReleased()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     val context: Context = instrumentation.targetContext
     private val signer = TestSigner()
@@ -60,9 +66,12 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     private val root = File(context.filesDir, "test-miniapps")
     private val files = DiskAppFiles(root)
     val store = RoomStore(database)
-    val gateway = Gateway(store, files, HiddenPageExecutor(context, files), clock, outside = outside)
+    val gateway = Gateway(
+        store, files, HiddenPageExecutor(context, files), clock,
+        outside = outside?.run { Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone) },
+    )
 
-    val reader = PackageReader(listOf(signer.publicKey))
+    val reader = PackageReader(listOf(signer.publicKey), catalog)
     /** Kept only as long as this object. */
     val newApps = NewApps(object : NewApps.Kept {
         override fun read() = emptyList<String>()

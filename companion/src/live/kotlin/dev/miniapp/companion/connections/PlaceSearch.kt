@@ -56,7 +56,8 @@ internal object PlaceSearch {
             buildJsonObject {
                 put("name", text(place, "name") ?: throw Refused("A place has no name."))
                 text(place, "admin1")?.let { put("region", it) }
-                put("country", text(place, "country") ?: throw Refused("A place has no country."))
+                // The service leaves an empty field out. One such place must not fail the whole search.
+                text(place, "country")?.let { put("country", it) }
                 put("latitude", rounded(place, "latitude", 90))
                 put("longitude", rounded(place, "longitude", 180))
             }

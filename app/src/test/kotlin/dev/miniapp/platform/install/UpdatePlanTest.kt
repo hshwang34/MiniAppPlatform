@@ -1,5 +1,6 @@
 package dev.miniapp.platform.install
 
+import dev.miniapp.platform.connections.everything
 import dev.miniapp.catalog.Catalog
 import dev.miniapp.core.GrantState
 import dev.miniapp.platform.connections.ADDRESS
@@ -31,10 +32,11 @@ class UpdatePlanTest {
             override fun read() = emptyList<String>()
             override fun write(appIds: List<String>) = Unit
         }),
+        everything,
     )
 
-    private fun lines(plan: InstallPlan) = usesLines(plan.pkg.manifest, Catalog.standard, plan.kept) +
-        reachLines(plan.pkg.manifest, Catalog.standard, addressAnswer(plan.kept))
+    private fun lines(plan: InstallPlan) = usesLines(plan.pkg.manifest, everything, plan.kept) +
+        reachLines(plan.pkg.manifest, everything, addressAnswer(plan.kept))
 
     @Test
     fun `a new app has no answers, and everything is still to be asked`() = runTest {

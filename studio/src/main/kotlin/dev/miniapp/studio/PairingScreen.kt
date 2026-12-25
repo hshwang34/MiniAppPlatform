@@ -98,7 +98,7 @@ private fun HowToConnect() = Column(Modifier.fillMaxWidth(), Arrangement.spacedB
             Text(step)
         }
     }
-    Support("“npm run serve” is for trying this out. It costs nothing, but it always makes the same prepared app. To make what you describe, your computer needs an AI key, and each app costs money. The README in the builder folder explains how.")
+    Support("“npm run serve” is for trying this out. It costs nothing, but it makes only a prepared app: a run planner if you ask for runs or weather, and else a shelf of books. To make what you describe, your computer needs an AI key, and each app costs money. The README in the builder folder explains how.")
     Support("USB debugging lets that computer control this phone. Turn it off again when you don't need it.")
 }
 

@@ -123,16 +123,20 @@ class PlaceSearchTest {
     }
 
     @Test
-    fun `a region is the only field that a place may be without`() {
+    fun `a place may be without a region or a country, and without nothing else`() {
         assertFalse("region" in search(first("admin1", null)).getValue("places").jsonArray[0].jsonObject)
         assertFalse("region" in search(first("admin1", JsonNull)).getValue("places").jsonArray[0].jsonObject)
         assertFalse("region" in search(first("admin1", JsonPrimitive(""))).getValue("places").jsonArray[0].jsonObject)
-        for (field in listOf("name", "country", "latitude", "longitude")) {
+        for (missing in listOf(null, JsonNull, JsonPrimitive(""))) {
+            val place = search(first("country", missing)).getValue("places").jsonArray[0].jsonObject
+            assertFalse("country" in place)
+            assertEquals(JsonPrimitive("Berlin"), place["name"])
+        }
+        for (field in listOf("name", "latitude", "longitude")) {
             refused(first(field, null))
             refused(first(field, JsonNull))
         }
         refused(first("name", JsonPrimitive("")))
-        refused(first("country", JsonPrimitive("")))
     }
 
     @Test
