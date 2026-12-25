@@ -11,7 +11,9 @@ import dev.miniapp.core.Receipt
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.SavedChanges
 import dev.miniapp.core.Tool
+import dev.miniapp.core.FROM_OUTSIDE
 import dev.miniapp.core.ToolOutcome
+import dev.miniapp.core.outsideText
 import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.ValueKind
 import dev.miniapp.core.visibleText
@@ -131,14 +133,16 @@ class GatewayTools(
                 call.tool == UNDO.name -> undo(requestId)
                 used == null -> Ran.Refused("There is no such tool, or it may not be used.")
                 else -> when (val outcome = gateway.callTool(used.app.appId, used.tool.name, call.values)) {
-                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change)
+                    // What was just saved is read from the receipt, as it was written.
+                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change).fromOutside(used, visible = false)
                     is ToolOutcome.NothingToChange -> Ran.Refused("There was nothing to change.")
                     is ToolOutcome.Completed -> when {
                         // An app's own changing tool can finish without changing anything. That must not look saved.
                         changes -> Ran.Refused("Nothing was changed.")
                         outcome.found == null -> Ran.Done(outcome.result).also { gave(used.app.appId) }
                         else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation).also { gave(used.app.appId) }
-                    }
+                    // What a tool returned is in its visible form already.
+                    }.fromOutside(used, visible = true)
                 }
             }
         } catch (e: Refusal) {
@@ -146,6 +150,14 @@ class GatewayTools(
             Ran.Refused(e.forAssistant)
         }
     }
+
+    /**
+     * For an app that holds text someone outside the phone wrote. Every result is built here, from parts, so this is
+     * the one place that all of them pass: the model reads first that it is data, and reads the text in its visible form.
+     */
+    private suspend fun Ran.fromOutside(used: Offered, visible: Boolean): Ran = if (this !is Ran.Done || !gateway.holdsOutsideText(used.app.appId)) this else copy(
+        result = JsonObject(mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + if (visible) result else outsideText(result, Int.MAX_VALUE) as JsonObject),
+    )
 
     private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject,
         situation: Situation): Ran {
@@ -398,6 +410,8 @@ class GatewayTools(
         private val BREAKS = Regex("""[\s\p{Z}\p{Cc}]+""")
         /** The app part of the assistant's own tools. No app gets this name. */
         private const val OWN = "assistant"
+        /** In a result, before everything else. No field of an item is at that level. */
+        const val FROM_OUTSIDE_KEY = "fromOutside"
         private const val MOST_VALUES = 6
         private const val LONGEST_VALUE = 80
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */

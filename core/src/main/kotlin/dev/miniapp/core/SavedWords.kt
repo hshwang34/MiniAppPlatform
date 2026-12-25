@@ -1,6 +1,7 @@
 package dev.miniapp.core
 
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -13,13 +14,20 @@ data class SavedChanges(
     val changes: List<SavedChange>,
     /** Only after an undo: each item as it is saved now. [changes] is then what was taken back. */
     val now: List<ItemNow>? = null,
+    /** True for an app that holds text from outside. Then an assistant gets all of this in its visible form, with a line that says so. */
+    val fromOutside: Boolean = false,
 ) {
     /** For example "Deleted 3 Days from Mood Year". Deletions come first, because they matter most. */
     fun inWords(names: Boolean = true): String = changes.alike(names)
         .joinToString(". ") { "${it.kind.done} ${it.what} ${it.kind.place} ${visibleText(appName)}" }
 
     /** For the assistant, which gets the contents only while it may read the app. */
-    fun forAssistant(mayRead: Boolean): JsonObject = buildJsonObject {
+    fun forAssistant(mayRead: Boolean): JsonObject = told(mayRead).let {
+        if (!fromOutside) it
+        else JsonObject(mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE) as JsonObject)
+    }
+
+    private fun told(mayRead: Boolean): JsonObject = buildJsonObject {
         if (now != null) {
             // Never the contents that were taken back. The assistant would tell them as if they were still there.
             put("takenBack", inWords(names = mayRead))

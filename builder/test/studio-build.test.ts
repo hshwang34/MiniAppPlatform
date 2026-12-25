@@ -1,5 +1,6 @@
 // From the agreed draft to the build, in the real Studio service: prepared replies stand in for the designer, a script
 // for the build agent and a stand-in for the checks. Nothing leaves this computer.
+import './everything.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';

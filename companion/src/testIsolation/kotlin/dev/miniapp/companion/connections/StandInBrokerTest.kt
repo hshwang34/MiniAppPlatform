@@ -29,7 +29,8 @@ class StandInBrokerTest {
     fun `every operation of a service is answered from its stand-in, with days counted from today`() {
         val services = Catalog.standard.blocks.filter { it.hosts.isNotEmpty() }
         for (block in services) for (operation in block.operations) {
-            val reply = call(block.name, operation.name, """{"latitude":52.52,"longitude":13.41,"days":7}""")
+            val values = if (operation.name == "find_place") """{"name":"Berlin"}""" else """{"latitude":52.52,"longitude":13.41,"days":7}"""
+            val reply = call(block.name, operation.name, values)
             assertEquals("${block.name}.${operation.name}", ConnectionStatus.OK, reply.status)
             assertNull(operation.problemWithAnswer(reply.data!!))
         }

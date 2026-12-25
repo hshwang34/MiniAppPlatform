@@ -114,13 +114,15 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     )
 
     private fun FactsRow.toFacts() = AppFacts(
-        Arrival.entries.find { it.name == arrival } ?: Arrival.FILE, opened, Json.decodeFromString(privateKinds),
+        Arrival.entries.find { it.name == arrival } ?: Arrival.FILE, opened,
+        Json.decodeFromString<Set<String>>(privateKinds) - HELD_OUTSIDE_TEXT,
         when (sending) {
             null -> null
             Sending.BOTH.name -> Sending.BOTH
             else -> Sending.APART
         },
         Json.decodeFromString(sendingKinds), Json.decodeFromString(sendingAddresses), notificationsOn, shownDay, shownCount,
+        heldOutsideText = HELD_OUTSIDE_TEXT in Json.decodeFromString<Set<String>>(privateKinds),
     )
 
     private fun AppRow.toApp() = InstalledApp(
@@ -230,7 +232,8 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
 
     override suspend fun putFacts(appId: String, facts: AppFacts) = dao.putFacts(
         FactsRow(
-            appId, facts.arrival.name, facts.opened, Json.encodeToString(facts.privateKinds), facts.sending?.name,
+            appId, facts.arrival.name, facts.opened,
+            Json.encodeToString(if (facts.heldOutsideText) facts.privateKinds + HELD_OUTSIDE_TEXT else facts.privateKinds), facts.sending?.name,
             Json.encodeToString(facts.sendingKinds), Json.encodeToString(facts.sendingAddresses), facts.notificationsOn,
             facts.shownDay, facts.shownCount,
         ),

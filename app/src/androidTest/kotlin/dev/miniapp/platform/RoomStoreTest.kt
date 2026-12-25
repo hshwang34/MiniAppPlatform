@@ -531,10 +531,14 @@ class RoomStoreTest {
         val facts = AppFacts(
             Arrival.MADE_HERE, opened = true, privateKinds = setOf("health.sleep", "location"), sending = Sending.BOTH,
             sendingKinds = setOf("health.sleep"), sendingAddresses = setOf("https://api.example.org/v1/"),
-            notificationsOn = false, shownDay = "2026-07-16", shownCount = 4,
+            notificationsOn = false, shownDay = "2026-07-16", shownCount = 4, heldOutsideText = true,
         )
         store.transaction { it.putFacts("a", facts) }
         assertEquals(facts, store.read { it.facts("a") })
+        // The mark for outside text is kept beside the private kinds and is none of them.
+        store.transaction { it.putFacts("b", AppFacts(heldOutsideText = true)) }
+        assertEquals(AppFacts(heldOutsideText = true), store.read { it.facts("b") })
+        store.transaction { it.putFacts("b", AppFacts()) }
         assertEquals(AppFacts(), store.read { it.facts("b") })
         val apart = facts.copy(arrival = Arrival.PLAYGROUND, sending = Sending.APART, shownDay = null)
         store.transaction { it.putFacts("a", apart) }

@@ -257,6 +257,8 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         val perDay: Int?,
         val maxBytes: Int,
         val problem: (JsonElement) -> String?,
+        /** For an answer that holds text from outside: the most characters one text keeps. Null for numbers and fixed words. */
+        val outsideText: Int? = null,
         /** Everything that must hold when something is read, sent or handed to the page. */
         val guard: suspend (ReadTransaction) -> Unit,
     )
@@ -420,6 +422,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             freshFor = operation.freshFor ?: 0, usableFor = operation.usableFor ?: 0,
             perHour = operation.perHour, perDay = operation.perDay, maxBytes = MAX_ANSWER_BYTES,
             problem = operation::problemWithAnswer, guard = guard,
+            outsideText = if (operation.text) MAX_OUTSIDE_TEXT else null,
         )
         val use = store.read { tx ->
             live(tx)
@@ -496,6 +499,8 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             what = Grant.WEB, block = Grant.WEB, key = cacheKey(Grant.WEB, url), sent = url,
             freshFor = 0, usableFor = WEB_USABLE_SECONDS, perHour = WEB_PER_HOUR, perDay = null,
             maxBytes = MAX_WEB_BYTES, problem = { null }, guard = guard,
+            // Its size is limited as a whole, so no single text is cut.
+            outsideText = MAX_WEB_BYTES,
         )
         val use = store.read { tx ->
             live(tx)
@@ -743,7 +748,12 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             tooDeep(reply.data, MAX_DEPTH) -> No(failed())
             reply.data.toString().encodeToByteArray().size > plan.maxBytes -> No(failed())
             plan.problem(reply.data) != null -> No(failed())
-            else -> Data(reply.data, now, stale = false, keep = reply.keep)
+            // The one place where text from outside comes in. What is kept and what a page gets is already visible.
+            // A code is longer than the character it stands for, so the size is checked once more.
+            else -> (plan.outsideText?.let { outsideText(reply.data, it) } ?: reply.data).let { data ->
+                if (data !== reply.data && data.toString().encodeToByteArray().size > plan.maxBytes) No(failed())
+                else Data(data, now, stale = false, keep = reply.keep)
+            }
         }
         Reply.Offline -> No(Refusal(RefusalCode.OFFLINE, "There is no connection right now."))
         Reply.Failed -> No(failed())

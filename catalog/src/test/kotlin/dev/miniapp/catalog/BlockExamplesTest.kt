@@ -114,7 +114,7 @@ class BlockExamplesTest {
             val access = (session.part("given")["access"] ?: examples.getValue("access")).jsonArray.map { it.jsonObject }
             val declared = access.associate { (it.text("name") ?: it.text("capability")!!) to it.list("operations") }
             for (asked in access.filter { it.text("capability") == "block" }) {
-                val block = Catalog.standard.block(asked.text("name")!!)
+                val block = everything.block(asked.text("name")!!)
                 if (block == null || asked.list("operations").any { block.operation(it) == null }) wrong += "declares ${asked.text("name")}, which is not in the catalog"
             }
             // What a session is given first, and every change of it later.
@@ -140,7 +140,7 @@ class BlockExamplesTest {
             val asked = mutableMapOf<String, Operation>()
             session.exchanges().forEachIndexed { i, exchange ->
                 val call = exchange.part("send").takeIf { it.text("method") == "blocks/call" }?.part("params")
-                val operation = call?.let { Catalog.standard.operation(it.text("block").orEmpty(), it.text("operation").orEmpty()) }
+                val operation = call?.let { everything.operation(it.text("block").orEmpty(), it.text("operation").orEmpty()) }
                 if (call != null && operation != null) {
                     val values = call["params"] as? JsonObject
                     val fits = values != null && operation.problemWith(values) == null

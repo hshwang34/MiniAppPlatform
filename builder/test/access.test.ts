@@ -1,4 +1,5 @@
 // An app that uses something outside its saved items is tried with everything that can go wrong, whatever its scenarios say.
+import './everything.ts';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { after, describe, test } from 'node:test';

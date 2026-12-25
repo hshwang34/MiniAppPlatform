@@ -1,4 +1,4 @@
-import { CATALOG, type Uses } from '../catalog.ts';
+import { CATALOG, OR_ADDRESS, type Uses } from '../catalog.ts';
 
 /**
  * What no app here can do, and how a sentence promises it. English only: in other languages, the designer's instructions
@@ -11,7 +11,7 @@ const IMPOSSIBLE: [what: string, promise: RegExp, unless?: (uses: Uses) => boole
   // A notification has fixed words and a fixed time. It can't wait for something to happen.
   ['notify anyone when something happens, only at a time set beforehand', /\b(?:notif(?:y|ies)|reminds?|alerts?|pings?) (?:you|me|us) (?:when|if|as soon as|once|unless) (?:the (?:weather|price|temperature)|it (?:rains?|snows?|gets)|you(?:'re| are)? (?:arrive|leave|near|get to|haven't|have not|forget|forgot)|someone|your (?:friend|partner))\b/i],
   ['send anything or share with another phone', /\bsync(?:s|ed|hroni[sz]es?)?\b|\b(?:in|to|from) the cloud\b|\b(?:posts?|saves?|saved|buys?|plays?) (?:\w+ ){0,3}online\b|\bbacks? up (?:\w+ )?to\b|\b(?:their|his|her) own phones?\b|\bon (?:their|his|her|another|both|each other's|everyone's) (?:\w+ )?(?:phones?|devices?)\b|\bshared account\b|\b(?:sign|log)s? in\b|\buploads? \w+|\b(?:sends?|share|shares|e-?mails?) (?:\w+ ){0,4}(?:to|with) (?:your|my|a|the|other|another|friends?|family|others|someone|everyone)\b|\bother (?:phones?|people's phones?)\b/i],
-  ['get anything from the internet unless `uses` names the block or the address it comes from', /\bfrom the (?:internet|web)\b|\b(?:on|from|over) the web\b|\b(?:looks?|finds?|searche?s?|goes?) (?:\w+ ){0,3}online\b|\btoday['’]s (?:weather|forecast)\b|\bweather forecast\b|\blive (?:weather|scores?|prices?|news|traffic|data|results)\b|\bdownloads? \w+/i, outside],
+  [`get anything from the internet unless \`uses\` names the block${OR_ADDRESS} it comes from`, /\bfrom the (?:internet|web)\b|\b(?:on|from|over) the web\b|\b(?:looks?|finds?|searche?s?|goes?) (?:\w+ ){0,3}online\b|\btoday['’]s (?:weather|forecast)\b|\bweather forecast\b|\blive (?:weather|scores?|prices?|news|traffic|data|results)\b|\bdownloads? \w+/i, outside],
   ['use the camera or keep photos', /\b(?:takes?|taking|snaps?|adds?|attach(?:es)?|uploads?) (?:\w+ ){0,2}(?:photos?|pictures?|selfies?)\b(?! you describe)|\bsnaps? (?:your|my|a|the)\b|\bcamera\b|\bscans?\b|\bbarcodes?\b|\bQR\b/i],
   ['use the microphone', /\bmicrophone\b|\brecords? (?:\w+ ){0,2}(?:audio|voices?|voice notes?|voice memos?)\b|\bit listens?\b|\blistens? to (?:you|your voice)\b/i],
   ['know where the phone is', /\bGPS\b|\btracks? (?:your|my) (?:location|route|position)\b|\b(?:your|my) current location\b|\b(?:route|run|ride|walk|trip)s? (?:\w+ ){0,3}on a map\b|\bknows? where (?:you|I) (?:are|am)\b/i, (uses) => !!uses.blocks?.some((b) => b.name === 'location')],

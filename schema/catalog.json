@@ -1,9 +1,11 @@
 {
+  "ownAddresses": false,
   "blocks": [
     {
       "name": "weather", "kind": "service", "title": "Weather",
-      "service": "Open-Meteo", "hosts": ["api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "creditUrl": "https://open-meteo.com/", "auth": "none",
+      "service": "Open-Meteo", "hosts": ["api.open-meteo.com", "geocoding-api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "creditUrl": "https://open-meteo.com/", "auth": "none",
       "private": false, "consent": 1,
+      "released": true,
       "operations": [
         {
           "name": "forecast", "title": "Forecast",
@@ -75,12 +77,42 @@
             }
           },
           "text": false, "live": false, "freshFor": 21600, "usableFor": 604800, "perHour": 30, "perDay": 200
+        },
+        {
+          "name": "find_place", "title": "Place search",
+          "says": "It asks Open-Meteo for places by name. That sends the name you search for.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "The name of a town or a place, or how it starts. One line." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["places"],
+            "properties": {
+              "places": {
+                "type": "array", "maxItems": 5, "description": "The places with that name, the likeliest first. None is an answer too.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["name", "latitude", "longitude"],
+                  "properties": {
+                    "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+                    "region": { "type": "string", "minLength": 1, "maxLength": 100, "description": "The state or province. Left out where the service has none." },
+                    "country": { "type": "string", "minLength": 1, "maxLength": 100, "description": "Left out where the service names none." },
+                    "latitude": { "type": "number", "minimum": -90, "maximum": 90, "description": "Rounded to two decimals, which is about a kilometre." },
+                    "longitude": { "type": "number", "minimum": -180, "maximum": 180, "description": "Rounded to two decimals." }
+                  }
+                }
+              }
+            }
+          },
+          "text": true, "live": false, "freshFor": 86400, "usableFor": 2592000, "perHour": 30, "perDay": 200
         }
       ]
     },
     {
       "name": "health", "kind": "phone", "title": "Health",
       "private": true, "consent": 1, "maxDays": 30,
+      "released": false,
       "operations": [
         {
           "name": "steps", "title": "Steps",

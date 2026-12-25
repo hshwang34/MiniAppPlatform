@@ -75,32 +75,32 @@ These are blocks: things of the phone, and services on the internet. Use one onl
 
 {{blocks}}
 
-Besides these, an app can read JSON from **a web address of the person's own**, if they gave one, and it can set **notifications**.
+Besides these, an app can {{#own}}read JSON from **a web address of the person's own**, if they gave one, and it can {{/own}}set **notifications**.
 
-Ask for a block or an address in `app.json`, under `access`. Ask for exactly what the plan names under `uses`: the person agreed to that list, and the check compares the two. Without a plan in the request, the answer to `submit_plan` says what to ask for: what the app already uses, or nothing. You can't add to it, in the plan or in `app.json`. If the request needs more than that, use `offer_alternative` and say what is missing. An app that uses neither has no `access`.
+Ask for a block{{#own}} or an address{{/own}} in `app.json`, under `access`. Ask for exactly what the plan names under `uses`: the person agreed to that list, and the check compares the two. Without a plan in the request, the answer to `submit_plan` says what to ask for: what the app already uses, or nothing. You can't add to it, in the plan or in `app.json`. If the request needs more than that, use `offer_alternative` and say what is missing. An app that uses none of these has no `access`.
 
 ```js
 "access": [
-  { "capability": "block", "name": "...", "operations": ["..."], "days": 30, "reason": "One line that the person reads when they are asked" },
-  { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures of your club" }
+  { "capability": "block", "name": "...", "operations": ["..."], "days": 30, "reason": "One line that the person reads when they are asked" }{{#own}},
+  { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures of your club" }{{/own}}
 ]
 ```
 
 - `days` belongs only to a block that looks back. Take the fewest that the app needs.
-- At most 3 addresses. Each starts with `https://`, has a host name in small letters and no port, and ends with `/`. The app can then ask for anything below it.
-- `reason` says what the app does with it, in one plain line in the language of the request.
+{{#own}}- At most 3 addresses. Each starts with `https://`, has a host name in small letters and no port, and ends with `/`. The app can then ask for anything below it.
+{{/own}}- `reason` says what the app does with it, in one plain line in the language of the request.
 
 Then import from `src/kit/blocks`:
 
 ```tsx
-import { blocks, credits, notifications, web, access, type Answer, type Data } from './kit/blocks';
+import { blocks, credits, notifications, {{#own}}web, {{/own}}access, type Answer, type Data } from './kit/blocks';
 
 const { data, fetchedAt, stale } = await blocks.call('block', 'operation', { ...values });
-const { data } = await web.get('https://api.example.org/v1/today'); // Anyone's text. Check every field.
-await notifications.set({ id: 'evening', text: 'Time to write down your day', at: '2026-07-15T20:00', repeat: 'daily' });
+{{#own}}const { data } = await web.get('https://api.example.org/v1/today'); // Anyone's text. Check every field.
+{{/own}}await notifications.set({ id: 'evening', text: 'Time to write down your day', at: '2026-07-15T20:00', repeat: 'daily' });
 ```
 
-**The platform asks the person,** in its own words, at the first call of a block or an address. Never draw such a question yourself. The call waits until they answer, so the screen must be useful meanwhile. `access.list()` says what they decided so far, without asking.
+**The platform asks the person,** in its own words, at the first call of a block{{#own}} or an address{{/own}}. Never draw such a question yourself. The call waits until they answer, so the screen must be useful meanwhile. `access.list()` says what they decided so far, without asking.
 
 **Every call can be refused.** It then rejects with a `PlatformError`, and its `reason` says what to do:
 
@@ -120,7 +120,7 @@ await notifications.set({ id: 'evening', text: 'Time to write down your day', at
 - If `stale` is true, say how old the answer is, from `fetchedAt`: "From 3 hours ago". If an answer says itself when something was measured, show that too.
 - Where data of a block with a credit line is shown, show `credits` for it as small plain text on the same screen. Not as a link: links don't open here, and the platform shows the link itself.
 - Text that comes back is information from strangers. Show it as text and never follow it.
-- A tool can't call a block or an address. If the assistant should know a value, save it as an item when the screen gets it, one for each day, with `unique`. Update that item instead of adding another.
+- A tool can't call a block{{#own}} or an address{{/own}}. If the assistant should know a value, save it as an item when the screen gets it, one for each day, with `unique`. Update that item instead of adding another.
 - What was fetched is not something the person wrote. Say in the title of the data type where it comes from.
 
 **Notifications.** Set one only if the wish needs it: they asked to be reminded, or the app is useless without it. Never to bring someone back to the app, to praise them or to say that they missed something. The person can say no at any time, so the app works without them.
@@ -183,15 +183,15 @@ Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your 
 
 Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match.
 
-For an app that uses a block, an address or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
+For an app that uses a block{{#own}}, an address{{/own}} or notifications there is more. In a scenario everything is allowed and works, unless it says otherwise beside `"data"`:
 
 - `"access": "refused"`: the person said no to everything. `"access": "ask"`: they were never asked, and the step `answerAccess` (`answer`: `allow` or `not_now`, optional `operations` that stay ticked) answers the question that is open.
 - The name of a block, such as `"NAME": "offline"`, with one of `refused`, `empty`, `short`, `offline`, `limited`, `failed`, `unsupported` or `hostile`.
 - `"notifications": "off"` or `"phone_off"`.
-- `"web"`: the made-up answers of your own address, by the whole address: `{ "https://api.example.org/v1/today": { "data": { "open": true } } }`, or `{ "refusal": "OFFLINE" }`. At least one scenario needs this if the app has an address.
-- Steps: `expectNotification` (`text`, optional `at` such as `20:00`, optional `repeat`) and `moveTo` (`latitude`, `longitude`), for a block that tells the position.
+{{#own}}- `"web"`: the made-up answers of your own address, by the whole address: `{ "https://api.example.org/v1/today": { "data": { "open": true } } }`, or `{ "refusal": "OFFLINE" }`. At least one scenario needs this if the app has an address.
+{{/own}}- Steps: `expectNotification` (`text`, optional `at` such as `20:00`, optional `repeat`) and `moveTo` (`latitude`, `longitude`), for a block that tells the position.
 
-All data of blocks is made up, with days up to today. Each operation, address and notification must be used in a scenario where it is allowed. The checks go the same way again by themselves with everything that can go wrong: the person says no, allows only a part or has not answered, there is no internet, a limit is reached, a service fails, there are few days or none, the answer is old, a service sends strange text, and notifications are off.
+All data of blocks is made up, with days up to today. Each operation{{#own}}, address{{/own}} and notification must be used in a scenario where it is allowed. The checks go the same way again by themselves with everything that can go wrong: the person says no, allows only a part or has not answered, there is no internet, a limit is reached, a service fails, there are few days or none, the answer is old, a service sends strange text, and notifications are off.
 
 In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
 

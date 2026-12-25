@@ -12,8 +12,24 @@ import kotlinx.serialization.json.decodeFromJsonElement
  * Every block a mini-app may ask to use: a phone feature or an outside service. The platform, the companion and the
  * builder read the same file, so they can't disagree about what an operation takes and returns.
  */
-class Catalog private constructor(val blocks: List<Block>) {
+class Catalog private constructor(
+    private val known: List<Block>,
+    /** False until a web address of an app's own is finished and tested. Then a manifest that asks for one is refused. */
+    val ownAddresses: Boolean,
+) {
+    /**
+     * The blocks that are released. One that is not finished and tested is in the file, and for every app, check and
+     * screen it is not there.
+     */
+    val blocks: List<Block> = known.filter { it.released }
+
     private val byName = blocks.associateBy { it.name }
+
+    /**
+     * For tests only: this catalog with every block released and own addresses switched on, so that the rules for
+     * what is not released yet stay tested.
+     */
+    fun withEverythingReleased(): Catalog = Catalog(known.map { it.copy(released = true) }, ownAddresses = true)
 
     fun block(name: String): Block? = byName[name]
 
@@ -31,11 +47,13 @@ class Catalog private constructor(val blocks: List<Block>) {
         fun parse(text: String): Catalog {
             val element = json.parseToJsonElement(text)
             Schemas.catalog.firstProblem(element)?.let { wrong(it) }
-            val blocks = json.decodeFromJsonElement<Blocks>(element).blocks
+            val file = json.decodeFromJsonElement<CatalogFile>(element)
+            val blocks = file.blocks
             if (blocks.distinctBy { it.name }.size != blocks.size) wrong("two blocks have the same name")
             if (blocks.distinctBy { it.title.lowercase() }.size != blocks.size) wrong("two blocks have the same title")
+            // What is not released yet is checked too, so that switching it on can't bring in a mistake.
             blocks.forEach(::checkBlock)
-            return Catalog(blocks)
+            return Catalog(blocks, file.ownAddresses)
         }
 
         private fun checkBlock(block: Block) {
@@ -124,7 +142,7 @@ class Catalog private constructor(val blocks: List<Block>) {
 }
 
 @Serializable
-private class Blocks(val blocks: List<Block>)
+private class CatalogFile(val ownAddresses: Boolean, val blocks: List<Block>)
 
 @Serializable
 enum class BlockKind {
@@ -144,6 +162,7 @@ enum class BlockKind {
  * @property isPrivate true when what it reads is about the person, such as health. An app that declares it is a private app.
  * @property consent when it goes up, every grant for the block asks again.
  * @property maxDays the longest period an app may ask for. Null for a block that doesn't read days back.
+ * @property released false until the block is finished and tested. [Catalog.blocks] leaves it out until then.
  */
 @Serializable
 data class Block(
@@ -159,6 +178,7 @@ data class Block(
     val consent: Int,
     val maxDays: Int? = null,
     val operations: List<Operation>,
+    val released: Boolean,
 ) {
     fun operation(name: String): Operation? = operations.find { it.name == name }
 }
@@ -193,7 +213,17 @@ data class Operation(
     private val gives by lazy { Schemas.of(result) }
 
     /** Describes the first problem, or returns null when an app may give these values. */
-    fun problemWith(values: JsonObject): String? = takes.firstProblem(values)
+    fun problemWith(values: JsonObject): String? = takes.firstProblem(values) ?: values.entries.firstNotNullOfOrNull { (name, value) ->
+        // A schema here can't say this, and a text that an app gives is sent on to a service.
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString && isFreeText(name) }?.content
+        if (text == null || isOneLine(text)) null else "$name must be one line of text that can be read"
+    }
+
+    /** True for a value that holds words of the app's choosing. A day, a time and a fixed word are checked by the schema. */
+    private fun isFreeText(name: String): Boolean {
+        val schema = (params["properties"] as? JsonObject)?.get(name) as? JsonObject ?: return false
+        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema && "const" !in schema
+    }
 
     /**
      * The values to use in place of the app's: each position made as coarse as the catalog says, so that an exact spot

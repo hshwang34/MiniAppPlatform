@@ -202,6 +202,12 @@ data class CarriedRow(@PrimaryKey val id: Int = 0, val kinds: String)
 /** In [ReceiptRow.undoneBy], where an undo writes over it. A column of its own would need another version. */
 internal const val BEFORE_REMOVED = "BEFORE_REMOVED"
 
+/**
+ * In [FactsRow.privateKinds], for [dev.miniapp.core.AppFacts.heldOutsideText]. A column of its own would need another
+ * version. No kind of private data can have this name, because a kind is a block, a dot and an operation.
+ */
+internal const val HELD_OUTSIDE_TEXT = "~outside text"
+
 /** A [ReceiptRow] without the saved contents. */
 data class ReceiptSummaryRow(
     val changeId: String,

@@ -52,7 +52,7 @@ class WeatherConnectorTest {
         val address = WeatherConnector.address("forecast", values(days = 3))
         assertEquals("https", address.scheme)
         assertEquals("api.open-meteo.com", address.host)
-        assertEquals(Catalog.standard.block("weather")!!.hosts, listOf(address.host))
+        assertTrue(address.host in Catalog.standard.block("weather")!!.hosts)
         assertEquals("/v1/forecast", address.encodedPath)
         assertEquals(setOf("latitude", "longitude", "timezone", "daily", "forecast_days"), address.queryParameterNames)
         assertEquals("52.52", address.queryParameter("latitude"))

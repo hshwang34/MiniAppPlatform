@@ -18,7 +18,7 @@ import org.junit.Test
 
 class StandInTest {
     private val clock = at("2026-07-16T10:00:00Z")
-    private val operations = Catalog.standard.blocks.flatMap { block -> block.operations.map { block to it } }
+    private val operations = everything.blocks.flatMap { block -> block.operations.map { block to it } }
 
     @Test
     fun `every operation has a stand-in with the six cases`() {

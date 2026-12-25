@@ -80,6 +80,8 @@ enum class Sending { APART, BOTH }
  * it was never asked about, whatever [sending] says.
  * @property sendingAddresses the addresses a yes named.
  * @property shownDay the day [shownCount] counts notifications for, by the phone's own calendar.
+ * @property heldOutsideText the mark "holds text from outside": a version of the app could get text that someone
+ * outside wrote, and may have saved it. Like [privateKinds] it goes only when the app is removed.
  */
 data class AppFacts(
     val arrival: Arrival = Arrival.FILE,
@@ -91,6 +93,7 @@ data class AppFacts(
     val notificationsOn: Boolean = true,
     val shownDay: String? = null,
     val shownCount: Int = 0,
+    val heldOutsideText: Boolean = false,
 )
 
 /** One question of the platform. The words are the platform's. Only [app]'s name and a reason come from the app. */
@@ -757,6 +760,9 @@ internal class Rights(
             // The answer about sending named the addresses.
             if (!sameAddresses) next = next.copy(sending = null, sendingKinds = emptySet(), sendingAddresses = emptySet())
         }
+        // A saved copy can't be told from the rest, so the mark stays when an update drops what brought the text. An
+        // old description that can't be read any more may have asked for anything.
+        if (now.holdsOutsideText(catalog) || update && before?.holdsOutsideText(catalog) != false) next = next.copy(heldOutsideText = true)
         if (next != facts) tx.putFacts(app.appId, next)
     }
 

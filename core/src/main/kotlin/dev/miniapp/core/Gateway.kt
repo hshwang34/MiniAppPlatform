@@ -65,6 +65,8 @@ sealed interface ToolOutcome {
         val result: JsonObject,
         /** The same result for the person, when a platform tool found something. */
         val found: FoundItems? = null,
+        /** True for an app that holds text from outside. Then [result] is in its visible form and says so itself. */
+        val fromOutside: Boolean = false,
     ) : ToolOutcome {
         override val forAssistant get() = result
     }
@@ -112,8 +114,10 @@ class Gateway(
     private val newId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
     private val isLocked: () -> Boolean = { false },
     private val outside: Outside? = null,
+    /** For a gateway without [outside] that must know the same blocks as one with it, such as the trial of an install. */
+    known: Catalog? = null,
 ) {
-    private val catalog = outside?.catalog ?: Catalog.standard
+    private val catalog = known ?: outside?.catalog ?: Catalog.standard
     private val rights = Rights(store, clock, catalog, outside?.asker)
     private val notifications = Notifications(store, clock, newId, outside)
     private val screens = Screens(store, clock, newId, outside, rights, notifications)
@@ -502,6 +506,18 @@ class Gateway(
      */
     suspend fun hiddenFromOutsideAssistant(appId: String): Boolean = store.read { it.hiddenFromOutside(appId) }
 
+    /**
+     * True for an app that holds text that someone outside the phone wrote: it can get such text now, or a version
+     * of it could. Whatever an assistant is given from it is data from outside. An app whose description can't be
+     * read counts too.
+     */
+    suspend fun holdsOutsideText(appId: String): Boolean = store.read { it.holdsOutsideText(appId) }
+
+    private suspend fun ReadTransaction.holdsOutsideText(appId: String): Boolean {
+        val app = app(appId) ?: return true
+        return facts(appId).heldOutsideText || app.manifestOrNull()?.holdsOutsideText(catalog) != false
+    }
+
     private suspend fun ReadTransaction.hiddenFromOutside(appId: String): Boolean {
         val app = app(appId) ?: return true
         // An app whose description can't be read is hidden too, because nobody can tell what it asks for.
@@ -553,8 +569,10 @@ class Gateway(
         val tool = basic?.tool ?: manifest.tool(toolName)
             ?: refuse(RefusalCode.TOOL_NOT_FOUND, "${app.name} has no tool called $toolName.")
         val needsRead = tool.readOnly || basic?.needsRead == true
+        var fromOutside = true
         val offBefore = store.transaction {
             it.requireToolAccess(app, tool, needsRead)
+            fromOutside = it.holdsOutsideText(appId)
             if (!tool.readOnly) {
                 if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
                 requireUnlocked()
@@ -588,7 +606,7 @@ class Gateway(
             )
         } finally {
             session.close()
-        }
+        }.let { if (fromOutside) it.copy(result = markedFromOutside(it.result), fromOutside = true) else it }
         if ((completed.result["isError"] as? JsonPrimitive)?.content == "true") {
             writer?.itemExists?.let { exists ->
                 // It names a saved item, so read access must have been on until now.
@@ -904,7 +922,7 @@ class Gateway(
         receipts.groupBy { it.appId }.map { (appId, ofApp) ->
             val app = requireApp(appId)
             val types = Manifest.savedTypes(app.manifestText)
-            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(types) })
+            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(types) }, fromOutside = holdsOutsideText(appId))
         }
 
     private fun changedElsewhere(appId: String) =

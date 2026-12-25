@@ -116,7 +116,7 @@ try {
   await store.sweep();
   console.log(`The builder is ready on this computer.
 
-Agent:          ${agent.name}${agent.name === 'scripted' ? ' (always makes the same prepared app, for free)' : ` (${model}, at most $${mostUsd} for one app with all its drafts, builds and changes)`}
+Agent:          ${agent.name}${agent.name === 'scripted' ? ' (makes a prepared app for free: a run planner if you ask for runs or weather, and else a shelf of books)' : ` (${model}, at most $${mostUsd} for one app with all its drafts, builds and changes)`}
 Starts with:    ${designers ? `the design conversation (${draws === 'scripted' ? 'prepared, for free' : draws})` : 'a plan and layouts'}
 Similar apps:   ${search ? 'looked for in this computer\'s Playground before anything is drawn' : 'not looked for'}
 Pairing code:   ${showCode(pairing.token)}
