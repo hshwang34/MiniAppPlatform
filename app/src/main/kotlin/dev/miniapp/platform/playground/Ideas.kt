@@ -43,21 +43,48 @@ private val SMALL_WORDS = setOf(
 private fun roots(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+"))
     .filter { it.length > 2 && it !in SMALL_WORDS }.map { it.removeSuffix("ing").removeSuffix("es").removeSuffix("s") }.filter { it.length > 2 }.toSet()
 
-/** The things that share the most words with [query], best first. Things that share none are left out. */
-internal fun <T> List<T>.about(query: String, text: (T) -> String): List<T> = matches(query, text).map { it.first }
+/** Every word that was typed, however short. */
+private fun words(text: String) = text.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+
+/**
+ * How well a name answers what was typed so far: 2 if it starts with it, 1 if each word typed starts one of its
+ * words, else 0. Here a single letter counts and so does "day", because someone who types a name means the name.
+ * One or many is the same.
+ */
+internal fun nameFit(query: String, name: String): Int {
+    val typed = words(query)
+    val has = words(name)
+    return when {
+        // "days" also finds a "Day".
+        typed.isEmpty() || !typed.all { word -> has.any { it.startsWith(word) || word.length > 3 && it.startsWith(word.removeSuffix("s")) } } -> 0
+        has.joinToString(" ").startsWith(typed.joinToString(" ")) -> 2
+        else -> 1
+    }
+}
+
+/**
+ * The things that [query] names or is about, best first: a name that starts with it, then a name with such a word,
+ * then the ones that share the most words with it. Things that fit in neither way are left out.
+ *
+ * @param name what the thing is called. Without it, only what it is about counts.
+ */
+internal fun <T> List<T>.about(query: String, name: (T) -> String = { "" }, text: (T) -> String): List<T> = matches(query, name, text).map { it.first }
 
 /** The one that fits best. If several fit equally well, one that is [ready] comes first. */
-internal fun <T> List<T>.closest(query: String, text: (T) -> String, ready: (T) -> Boolean): T? {
-    val found = matches(query, text)
+internal fun <T> List<T>.closest(query: String, text: (T) -> String, name: (T) -> String = { "" }, ready: (T) -> Boolean): T? {
+    val found = matches(query, name, text)
     val best = found.filter { it.second == found.first().second }.map { it.first }
     return best.find(ready) ?: best.firstOrNull()
 }
 
-/** With how many of the words fit, the most first. */
-private fun <T> List<T>.matches(query: String, text: (T) -> String): List<Pair<T, Int>> {
+/** A name that fits counts more than any number of shared words. */
+private const val NAMED = 1000
+
+/** With how well each fits, the best first. */
+private fun <T> List<T>.matches(query: String, name: (T) -> String, text: (T) -> String): List<Pair<T, Int>> {
     val asked = roots(query)
     return map { thing ->
         val has = roots(text(thing))
-        thing to asked.count { word -> has.any { it.startsWith(word) || word.startsWith(it) } }
+        thing to nameFit(query, name(thing)) * NAMED + asked.count { word -> has.any { it.startsWith(word) || word.startsWith(it) } }
     }.filter { it.second > 0 }.sortedByDescending { it.second }
 }

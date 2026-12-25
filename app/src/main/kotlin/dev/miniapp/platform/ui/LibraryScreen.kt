@@ -2,7 +2,20 @@ package dev.miniapp.platform.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.IntSize
+import dev.miniapp.assistant.door.OtherApp
+import dev.miniapp.core.visibleText
+import dev.miniapp.design.Motion
+import dev.miniapp.screens.Tool
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
@@ -158,6 +171,7 @@ fun LibraryScreen(
     val known = remember { mutableMapOf<String, BoardApp>() }
     board?.forEach { known[it.app.appId] = it }
     val new = board?.find { it.app.packageId == added }?.app?.appId
+    val unknown by add.new.collectAsStateWithLifecycle()
     // It has been seen once the person leaves.
     DisposableEffect(new) { onDispose { if (new != null) add.shown() } }
 
@@ -188,6 +202,13 @@ fun LibraryScreen(
             remove = { removal.ask(it) },
         ),
         top = {
+            // Part of the board, so it is there when the person comes back and never rises over the way home.
+            NewAppCard(
+                unknown.takeIf { !arranging }?.let { visibleText(it.name) },
+                onAccess = { unknown?.let { add.introduced(); navigation.open(AccessRoute(it.appId)) } },
+                onSetUp = if (context.companion() == OtherApp.TRUSTED) ({ add.introduced(); context.openAssistantSetUp() }) else null,
+                onClose = add::introduced,
+            )
             if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
                 ProblemCard(problem) { model.dismissProblem(); removal.dismissProblem() }
                 if (changesOff.isNotEmpty()) ChangesOffCard(changesOff.map { it.name }) { allow ->
@@ -230,6 +251,34 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean) {
     }
 }
 
+/**
+ * Without this, nobody would know that the assistant can use the app, and that it may not yet.
+ *
+ * @param name null when there is no new app to tell about.
+ */
+@Composable
+private fun NewAppCard(name: String?, onAccess: () -> Unit, onSetUp: (() -> Unit)?, onClose: () -> Unit) {
+    // The name it shows while it leaves.
+    var last by remember { mutableStateOf(name.orEmpty()) }
+    if (name != null) last = name
+    AnimatedVisibility(
+        name != null,
+        enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
+        exit = shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeOut(Motion.tap()),
+    ) {
+        Panel(Modifier.padding(bottom = Space.XL.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("The assistant can't use $last until you allow it.", Modifier.weight(1f))
+                Tool(dev.miniapp.screens.R.drawable.ic_close, "Close", onClose)
+            }
+            FlowRow(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
+                SmallButton("Choose access", onAccess)
+                if (onSetUp != null) SmallButton("Set up the assistant", onSetUp)
+            }
+        }
+    }
+}
+
 /** When what an app shows may last have changed: by a save, by an undo or by a new version of it. */
 internal fun lastChange(app: InstalledApp, history: List<ReceiptSummary>): Long =
     (history.flatMap { listOfNotNull(it.savedAt, it.undoneAt) } + app.installedAt).max()
@@ -248,9 +297,9 @@ internal fun lead(board: List<BoardApp>): String {
         board.isEmpty() -> ""
         // Every tile says so already.
         items == 0 -> ""
-        items == 1 -> "*1 item* saved"
-        using == 1 -> "*$items items* saved in one app"
-        else -> "*$items items* saved in $using apps"
+        items == 1 -> "*1 saved item*"
+        using == 1 -> "*$items saved items* in one app"
+        else -> "*$items saved items* in $using apps"
     }
 }
 

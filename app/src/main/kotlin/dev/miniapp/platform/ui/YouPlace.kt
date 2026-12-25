@@ -33,6 +33,7 @@ import dev.miniapp.screens.MineApp
 import dev.miniapp.screens.MineScreen
 import dev.miniapp.screens.MineState
 import dev.miniapp.screens.Scrolling
+import dev.miniapp.screens.isShort
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -102,7 +103,7 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
         model.load()
         onPauseOrDispose {}
     }
-    val now = state ?: return Frame("", bar = true) { problem?.let { Scrolling { Failed(it) { model.dismissProblem(); model.load() } } } }
+    val now = state ?: return Frame(if (isShort()) "" else "You", bar = true) { problem?.let { Scrolling { Failed(it) { model.dismissProblem(); model.load() } } } }
     MineScreen(
         now,
         MineActions(

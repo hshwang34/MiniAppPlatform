@@ -76,6 +76,8 @@ class StudioActivity : ComponentActivity(), StudioScreen {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // The person tapped Make in the platform while a chat was still open here.
+        app.studio.again()
         suggest(intent)
     }
 

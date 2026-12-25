@@ -108,10 +108,9 @@ class MakingChatTest {
         tap("Build it")
         waitFor("Approve")
         assertEquals(0, count<BuilderEvent.Ready>())
-        tap("Approve")
-        waitFor("Ready to install")
         assertEquals(emptyList<Int>(), installer.asked)
-        tap("Install")
+        // Approving here is what hands the app to the platform. Its question, answered with yes, installs it.
+        tap("Approve")
         waitFor("It's ready")
         assertEquals(listOf(1), installer.asked)
     }
@@ -135,7 +134,7 @@ class MakingChatTest {
         toTheDrawing()
         tap("Make today stand out")
         waitForVersions(2)
-        act("Version 1")
+        act("Drawing 1")
         waitFor("Your next words change this one")
         say("Go on from here")
         waitForVersions(3)
@@ -160,7 +159,6 @@ class MakingChatTest {
         tap("Finish")
         tap("Build it")
         tap("Approve")
-        tap("Install")
         waitFor("It's ready")
         Unit
     }

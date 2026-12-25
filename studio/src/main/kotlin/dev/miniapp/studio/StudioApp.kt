@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -55,6 +56,13 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
     val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
     // Words from the platform belong on the start screen, whatever is open.
     LaunchedEffect(studio, navigation) { studio.toStart.collect { navigation.popBackStack(HomeRoute, false) } }
+    // Make was asked for again. Only a chat with nothing left to do gives way to the start.
+    LaunchedEffect(studio, navigation) {
+        for (ask in studio.asked) {
+            val open = navigation.currentBackStackEntry?.takeIf { it.destination.hasRoute<ProjectRoute>() } ?: continue
+            if (!studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.popBackStack(HomeRoute, false)
+        }
+    }
     // A screen further in comes a short way from the end side, and Back sends it there again. The pop pair is also
     // what a back gesture moves by hand, before it is let go.
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1

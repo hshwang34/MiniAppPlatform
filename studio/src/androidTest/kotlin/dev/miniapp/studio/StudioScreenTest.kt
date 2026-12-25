@@ -70,10 +70,10 @@ class StudioScreenTest {
 
         waitFor("What it would keep on this phone")
         waitFor("What the assistant could do, if you allow it")
+        waitFor("The demo wrote this.")
+        assertEquals("the platform is asked only after Approve", emptyList<Int>(), installer.asked)
+        // The platform's own question follows at once. Its answer, which is yes here, is what installs.
         tap("Approve")
-        waitFor("It wasn't made from your words")
-        assertEquals(emptyList<Int>(), installer.asked)
-        tap("Install")
         waitFor("It's ready")
         // The name is the platform's, not the one the builder gave.
         waitFor("Open Checked name")
@@ -83,7 +83,6 @@ class StudioScreenTest {
         say("Add a note to each day")
         waitFor("turns off the assistant's access")
         tap("Approve")
-        tap("Install")
         waitFor("Version 2 is on this phone")
         waitFor("the assistant's access is off")
         assertEquals(listOf(1, 2), installer.asked)
@@ -103,11 +102,11 @@ class StudioScreenTest {
         assertEquals(emptyList<String>(), installer.opened)
     }
 
+    /** Approving in the open chat hands the app to the platform, which then asks. */
     private fun StudioHost.approve() {
         say("My year")
         tap("Use this layout")
         tap("Approve")
-        tap("Install")
     }
 
     @Test
@@ -115,9 +114,29 @@ class StudioScreenTest {
         installer.answer = { InstallOutcome.Declined }
         approve()
         compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 1 }
+        // It is not asked a second time by itself. From here on the button is the way.
+        waitFor("Ready to install")
+        Thread.sleep(500)
+        assertEquals(listOf(1), installer.asked)
         tap("Install")
         compose.waitUntil(StudioHost.TIMEOUT) { installer.asked.size == 2 }
         assertFalse(shows("It's ready"))
+    }
+
+    @Test
+    fun anAppApprovedInAnEarlierVisitWaitsForTheInstallButton() = with(show()) {
+        // The platform can't be asked, so the first try fails and the app is still to be installed.
+        installer.answers = false
+        approve()
+        waitFor("MiniApps didn't answer. Nothing was installed.")
+        installer.answers = true
+        restart()
+        waitFor("Ready to install")
+        Thread.sleep(500)
+        assertEquals("opening the chat again asks nothing", emptyList<Int>(), installer.asked)
+        tap("Install")
+        waitFor("It's ready")
+        assertEquals(listOf(1), installer.asked)
     }
 
     @Test
@@ -172,7 +191,7 @@ class StudioScreenTest {
     fun replacingAnAppFromElsewhereIsSaidFirst() = with(show()) {
         installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 1))
         approve()
-        waitFor("My other app, version 1, is already on this phone")
+        waitFor("My other app, version 1, is on this phone and didn't come from this chat")
         assertEquals(emptyList<Int>(), installer.asked)
         tap("Replace")
         waitFor("It's ready")
@@ -202,9 +221,33 @@ class StudioScreenTest {
     }
 
     @Test
+    fun makeAgainLeavesAChatThatIsUnderWayAndClosesAFinishedOne() = with(StudioHost(compose)) {
+        host = this
+        show(home = true)
+        tap("Try the demo")
+        say("My year")
+        waitFor("Pick a layout")
+        again()
+        Thread.sleep(500)
+        assertTrue("the chat is still open", shows("Pick a layout"))
+        assertFalse(shows("Try the demo"))
+
+        tap("Use this layout")
+        tap("Approve")
+        waitFor("It's ready")
+        again()
+        waitFor("Change one you made")
+        waitFor("Try the demo")
+        // It can still be opened by name.
+        tap("Checked name")
+        waitFor("It's ready")
+        Unit
+    }
+
+    @Test
     fun anImpossibleRequestOffersTheClosestVersion(): Unit = with(show()) {
         say("Use the camera to find the colour")
-        waitFor("Mini-apps can't use the camera yet.")
+        waitFor("Apps can't use the camera yet.")
         compose.onNode(hasText("Do this") and hasClickAction()).assertIsNotEnabled()
         tap("Make the closest version")
         tap("Do this")
@@ -359,7 +402,7 @@ class StudioScreenTest {
         waitFor("Pick a layout")
         tap("Use this layout")
         waitFor("Approve")
-        val picture = hasContentDescription("Picture from your computer: The whole year", substring = true)
+        val picture = hasContentDescription("Picture: The whole year", substring = true)
         // It is loaded after its card is there.
         compose.waitUntil(StudioHost.TIMEOUT) { compose.onAllNodes(picture).fetchSemanticsNodes().isNotEmpty() }
         compose.onNode(picture).performScrollTo().assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))

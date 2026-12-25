@@ -189,6 +189,20 @@ class MiniAppPage private constructor(
         return picture.takeUnless { it.isBlank() }
     }
 
+    /**
+     * The color at the lower edge of what the page shows now, where the phone's gesture area begins. Null if it shows
+     * nothing yet. One dot of the page is drawn for it, so nothing is asked of the app's own code.
+     */
+    fun edgeColor(): Int? {
+        if (closed || view.width == 0 || view.height == 0) return null
+        val dot = createBitmap(1, 1)
+        dot.applyCanvas {
+            translate(-view.scrollX.toFloat(), -(view.scrollY + view.height - 1).toFloat())
+            view.draw(this)
+        }
+        return dot[0, 0].takeIf { it ushr 24 == 0xFF }
+    }
+
     /** Stops the app's code for good. The page counts as live until its process has ended. */
     fun close() {
         if (closed) return

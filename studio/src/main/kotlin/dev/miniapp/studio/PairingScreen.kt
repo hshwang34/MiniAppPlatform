@@ -1,5 +1,11 @@
 package dev.miniapp.studio
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,12 +38,15 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
 import dev.miniapp.screens.QuietButton
 import dev.miniapp.screens.Frame
@@ -51,6 +64,8 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
     LaunchedEffect(pairing) { snapshotFlow { code.text.toString() }.drop(1).collect { pairing.forgetMistake() } }
     LaunchedEffect(state.needsCode) { if (!state.needsCode) code.clearText() }
     val checking = state.step == PairingStep.CHECKING
+    // Closed at first: most of it is done once, and the code is what this screen is for.
+    var steps by rememberSaveable { mutableStateOf(false) }
 
     Frame("Your computer", onBack) {
         Scrolling {
@@ -62,7 +77,6 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                     Heading(state.step.title, style = MaterialTheme.typography.headlineLarge)
                     Text(state.step.advice)
                 }
-                if (state.step == PairingStep.NOT_PAIRED || state.step == PairingStep.NOT_FOUND) HowToConnect()
                 if (state.needsCode && state.step != PairingStep.NOT_FORGOTTEN) {
                     CodeField(code)
                     MainButton("Connect", { pairing.enter(code.text.toString()) }, enabled = !checking && code.text.isNotBlank())
@@ -71,6 +85,18 @@ internal fun PairingScreen(pairing: Pairing, onBack: () -> Unit) {
                 }
                 // Something else may have answered for a while, so the code can still be the right one.
                 if (state.needsCode && state.hasToken) QuietButton("Try again", pairing::check)
+                // One place in the column, so that the closed steps leave no gap behind.
+                if (state.step == PairingStep.NOT_PAIRED || state.step == PairingStep.NOT_FOUND) Column {
+                    QuietButton(
+                        "Setup steps", { steps = !steps },
+                        Modifier.semantics { stateDescription = if (steps) "Expanded" else "Collapsed" },
+                    )
+                    AnimatedVisibility(
+                        steps,
+                        enter = fadeIn(Motion.move()) + expandVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                        exit = fadeOut(Motion.move()) + shrinkVertically(Motion.settle(IntSize.VisibilityThreshold)),
+                    ) { Box(Modifier.padding(top = Space.L.dp)) { HowToConnect() } }
+                }
                 if (state.hasToken || state.step == PairingStep.NOT_FORGOTTEN) {
                     QuietButton("Unpair", pairing::unpair)
                     Support("Your apps and chats stay on this phone. Pair again to go on with them.")
@@ -120,14 +146,14 @@ private val PairingStep.title
 private val PairingStep.advice
     get() = when (this) {
         PairingStep.NOT_PAIRED ->
-            "Your computer makes the apps. Connect it once, then enter the code it shows."
+            "Run the builder on your computer, then enter the code it shows."
         PairingStep.TYPO -> "It has a typing mistake. The code is 9 groups of 3 characters."
         PairingStep.CHECKING -> "It must prove it knows the code before this phone sends it anything."
         PairingStep.PAIRED -> "Studio can make apps now. It checks your computer each time it connects."
         PairingStep.WRONG_CODE ->
             "Enter the code your computer shows now. The one you entered was not sent."
         PairingStep.NOT_FOUND ->
-            "Nothing answers yet. Go through these steps, then try again."
+            "Nothing answers yet. Check the setup steps, then try again."
         PairingStep.SOMETHING_ELSE ->
             "Something else answered, so your code was not sent. Update MiniApps on your computer and restart it. " +
                 "If it stays, another app on this phone may be in the way."

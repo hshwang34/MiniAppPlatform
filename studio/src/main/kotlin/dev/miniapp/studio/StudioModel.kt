@@ -197,7 +197,10 @@ internal class StudioModel(
     fun choose(event: OpensChoice, choice: String) = act { project ->
         project.takeIf { Conversation(it).open?.id == event.id }?.add(Action.Choose(event.id, choice))?.let {
             when {
-                event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE -> it.copy(approved = it.approved + event.id)
+                event is BuilderEvent.Preview && choice == BuilderEvent.Preview.APPROVE -> {
+                    direct.approved(event)
+                    it.copy(approved = it.approved + event.id)
+                }
                 // The one moment of a build that this phone knows for itself.
                 event is BuilderEvent.Proposal && choice == BuilderEvent.Proposal.BUILD -> it.copy(buildStarted = System.currentTimeMillis())
                 else -> it
@@ -217,6 +220,19 @@ internal class StudioModel(
 
     // Installing
 
+    private val direct = DirectInstall()
+
+    /**
+     * Something arrived from the builder. If it is the app that the person approved in this chat a moment ago, the
+     * platform's question opens at once, as if they had tapped Install. In every other case the card with its button waits.
+     *
+     * @param inFront true while this chat is what the person looks at.
+     */
+    fun arrived(inFront: Boolean) {
+        val ready = project.value?.let { direct.opens(it, inFront) } ?: return
+        install(ready)
+    }
+
     /**
      * The person tapped Install. The platform then checks the package and asks them itself. Goes on when they
      * leave this screen, because the platform's screen covers it.
@@ -230,7 +246,10 @@ internal class StudioModel(
             install.value = try {
                 fetchAndInstall(ready, replace)
             } catch (_: BuilderProblem) {
-                InstallState.Failed("Couldn't get the app from your computer. Nothing was installed.")
+                InstallState.Failed(
+                    if (isOnPhone) "Couldn't get the demo app. Nothing was installed."
+                    else "Couldn't get the app from your computer. Nothing was installed.",
+                )
             } catch (_: IOException) {
                 InstallState.Failed("This phone couldn't save the app. Free some space, then try again.")
             }

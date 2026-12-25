@@ -3,8 +3,10 @@ package dev.miniapp.platform.ui
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +20,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -47,6 +52,7 @@ import dev.miniapp.core.ScreenBridge
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
+import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.PhoneClock
@@ -208,9 +214,13 @@ internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Bool
 /**
  * The app's page, or what went wrong with it. Until the page has something to show, [waiting] stands in its place on a
  * calm sheet, and then fades away over the page. Nothing spins. Only an app that takes long says that it is opening.
+ *
+ * @param arriving true while the screen still grows out of its tile. The page is then left out of the picture and
+ * [waiting] stays: a page that has just been made can't be drawn at another size, and paints over what is around it.
+ * @param onGround tells the color at the page's lower edge once it shows something, for what lies below the page.
  */
 @Composable
-internal fun Page(model: PageViewModel, id: String, waiting: @Composable () -> Unit = {}) {
+internal fun Page(model: PageViewModel, id: String, arriving: Boolean = false, onGround: (Color?) -> Unit = {}, waiting: @Composable () -> Unit = {}) {
     val open by model.open.collectAsStateWithLifecycle()
     val stopped by model.stopped.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
@@ -234,17 +244,29 @@ internal fun Page(model: PageViewModel, id: String, waiting: @Composable () -> U
     val message = stopped ?: problem
     if (message != null) return Column(Modifier.padding(Space.L.dp)) { Failed(message) { model.open(id, activity) } }
     Box(Modifier.fillMaxSize()) {
-        var drawn by remember(app) { mutableStateOf(false) }
+        var ready by remember(app) { mutableStateOf(false) }
+        val drawn = ready && !arriving
+        val dark = isSystemInDarkTheme()
+        val ground by rememberUpdatedState(onGround)
         if (app != null) key(app) {
             val inner by app.page.canGoBack.collectAsStateWithLifecycle()
             BackHandler(inner, app.page::goBack)
-            AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize())
+            // Laid out and able to take a tap from the start, and only left out of the picture.
+            AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize().drawWithContent { if (!arriving) drawContent() })
             LaunchedEffect(Unit) {
                 // A page that never says so is shown all the same.
                 withTimeoutOrNull(SHOWN_ANYWAY_MILLIS) { app.page.drawn.first { it } }
-                drawn = true
+                ready = true
+            }
+            // A page follows light and dark by itself, so its color is looked at again.
+            LaunchedEffect(drawn, dark) {
+                if (!drawn) return@LaunchedEffect
+                // After the frame in which the page first shows.
+                delay(MotionMillis.MOVE.toLong())
+                ground(app.page.edgeColor()?.let(::Color))
             }
         }
+        DisposableEffect(app) { onDispose { ground(null) } }
         // It lies over the page and fades away. The page itself is never faded, so it draws from its first moment.
         val cover by animateFloatAsState(if (drawn) 0f else 1f, Motion.move(), label = "opening")
         if (cover > 0f) Box(
@@ -273,17 +295,23 @@ internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArran
     MainButton("Try again", onAgain)
 }
 
-/** @param modifier where the screen takes the bounds that it shares with its tile on Home. */
+/**
+ * @param modifier where the screen takes the bounds that it shares with its tile on Home.
+ * @param arriving true while it still grows out of that tile.
+ */
 @Composable
-fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, model: AppViewModel = hiltViewModel()) {
+fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, arriving: Boolean = false, model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
     val name by model.name.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.known(appId) }
     // On the way back, on the way to another screen and when the phone's own home screen comes.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { model.keepPicture() }
+    // What the page ends in goes on under the phone's gesture area. Until that is known, it is the sheet it opens on.
+    var ground by remember { mutableStateOf<Color?>(null) }
+    val below by animateColorAsState(ground ?: LocalPlatformColors.current.sheetInset, Motion.move(), label = "below")
     Box(modifier.fillMaxSize()) {
-        AppFrame(open?.session?.app?.name ?: name, navigation::back, { navigation.open(AccessRoute(appId)) }) {
-            Page(model, appId) {
+        AppFrame(open?.session?.app?.name ?: name, navigation::back, { navigation.open(AccessRoute(appId)) }, below) {
+            Page(model, appId, arriving, { ground = it }) {
                 // The same picture as on its tile, so the tile seems to open.
                 val last by shownPicture(appId) { model.lastPicture(appId, it) }
                 (last as? Shown.Bitmap)?.let { AppPicture(it.image) }

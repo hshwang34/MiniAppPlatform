@@ -92,16 +92,16 @@ class PlaygroundTest {
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
         click("Install")
         waitFor("Nothing saved yet")
-        waitFor("Use $name with the assistant?")
+        waitFor("The assistant can't use $name until you allow it.")
         val added = gateway.apps().single()
         assertEquals(ready.pkg.manifest.id, added.packageId)
         assertEquals("the assistant's access starts off", AssistantAccess(), gateway.assistantAccess(added.appId))
         click("Choose access")
-        compose.waitUntil(TIMEOUT) { count("Use $name with the assistant?") == 0 }
+        compose.waitUntil(TIMEOUT) { count("The assistant can't use $name until you allow it.") == 0 }
         assertEquals("looking at the choices allows nothing", AssistantAccess(), gateway.assistantAccess(added.appId))
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Nothing saved yet")
-        assertEquals("it is asked once", 0, count("Use $name with the assistant?"))
+        assertEquals("it is asked once", 0, count("The assistant can't use $name until you allow it."))
     }
 
     /** Studio installs through its own screen, and the person comes to the homepage later. */
@@ -109,13 +109,13 @@ class PlaygroundTest {
     fun anAppFromStudioIsIntroducedOnTheHomepage() = runBlocking<Unit> {
         val installed = app.installer().install(fixtures.reader.read(fixtures.packageOf("quick-log").inputStream())).app
         launch()
-        waitFor("Use Quick Log with the assistant?")
+        waitFor("The assistant can't use Quick Log until you allow it.")
         assertEquals("nothing is allowed by itself", AssistantAccess(), gateway.assistantAccess(installed.appId))
         click("Choose access")
-        compose.waitUntil(TIMEOUT) { count("Use Quick Log with the assistant?") == 0 }
+        compose.waitUntil(TIMEOUT) { count("The assistant can't use Quick Log until you allow it.") == 0 }
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Nothing saved yet")
-        assertEquals("it is asked once", 0, count("Use Quick Log with the assistant?"))
+        assertEquals("it is asked once", 0, count("The assistant can't use Quick Log until you allow it."))
     }
 
     @Test
@@ -148,7 +148,7 @@ class PlaygroundTest {
         compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
         assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
         waitFor("Nothing saved yet")
-        assertEquals("an update is nothing new to the assistant", 0, count("Use $name with the assistant?"))
+        assertEquals("an update is nothing new to the assistant", 0, count("The assistant can't use $name until you allow it."))
     }
 
     @Test
@@ -227,7 +227,7 @@ class PlaygroundTest {
         waitFor("Is something missing?")
         click("To Home")
         waitFor("Nothing saved yet")
-        assertEquals("one thing at a time", 0, count("Use $name with the assistant?"))
+        assertEquals("one thing at a time", 0, count("The assistant can't use $name until you allow it."))
         scenario!!.close()
         app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
         launch()

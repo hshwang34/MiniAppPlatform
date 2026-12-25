@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,6 +40,8 @@ import dev.miniapp.screens.StartedRow
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.Picture
 import dev.miniapp.studio.connection.safe
+import java.io.IOException
+import kotlinx.coroutines.launch
 
 /** Where making starts: say it, or go on with something. It is one of the four places, and the others are the platform's. */
 @Composable
@@ -122,10 +125,12 @@ private fun IdeaBox(studio: Studio, key: String, onPair: () -> Unit, onOpen: (pr
 private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) =
     Column(Modifier.fillMaxWidth().padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
         val handed by studio.handed.collectAsStateWithLifecycle()
+        val starting = rememberCoroutineScope()
         if (pairing == null) {
             Support("This version can't connect to a computer, so it can't make real apps.")
         } else {
-            handed?.let { Support("“$it” will be here once your computer is connected.") }
+            // Only while it does wait. Once the demo has taken the idea, this is gone.
+            handed?.let { Support("“$it” waits until your computer is connected.") }
             Support(
                 if (pairing.hasToken) "Pair your computer again. Nothing you made or sent is lost."
                 else "Your computer makes the apps. Connect it first.",
@@ -133,7 +138,21 @@ private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> U
             MainButton(if (pairing.hasToken) "Pair again" else "Connect your computer", onPair)
         }
         if (studio.demo != null) {
-            QuietButton("Try the demo", onClick = { onOpen(ProjectStore.newKey(demo = true)) })
+            QuietButton("Try the demo", onClick = {
+                val key = ProjectStore.newKey(demo = true)
+                val words = handed
+                if (words == null) onOpen(key) else starting.launch {
+                    // The idea that waited goes into the demo's message field, as words that were typed and not sent.
+                    // It then waits for nothing, and it is still only a tap on Send that sends it.
+                    try {
+                        studio.store.update(key) { it.copy(draft = it.draft.copy(text = words)) }
+                        studio.handed.value = null
+                    } catch (_: IOException) {
+                        // It couldn't be kept, so it goes on waiting.
+                    }
+                    onOpen(key)
+                }
+            })
             Support("Shows how making an app works. Answers are prepared, with no AI.")
         }
     }
@@ -141,7 +160,8 @@ private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> U
 @Composable
 private fun Started(title: String, projects: List<Project>, studio: Studio, onOpen: (projectKey: String) -> Unit) {
     if (projects.isEmpty()) return
-    Heading(title, Modifier.padding(top = Space.S.dp, bottom = Space.L.dp), MaterialTheme.typography.titleSmall)
+    // The rows bring their own space above and below.
+    Heading(title, Modifier.padding(top = Space.S.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
     for (project in projects) key(project.key) {
         val connection = studio.connection(project.key)
         val picture = remember(project) { project.newestPicture }

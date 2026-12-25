@@ -26,6 +26,17 @@ class FirstSearchTest {
         assertEquals(emptyList<Piece>(), matching("  ", pieces))
     }
 
+    @Test fun oneLetterFindsANameAndNothingElse() {
+        assertEquals(listOf("plants", "tea"), matching("t", pieces).map { it.id })
+        assertEquals(listOf("books"), matching("o", pieces).map { it.id })
+        assertEquals("water is in a sentence only", emptyList<Piece>(), matching("w", pieces))
+    }
+
+    @Test fun aNameCountsMoreThanTheSentence() {
+        val two = listOf(Piece("a", "Garden Log", null, "Time my tea", 1f), Piece("b", "Tea Timer", null, "", 1f))
+        assertEquals(listOf("b", "a"), matching("tea", two).map { it.id })
+    }
+
     @Test fun onlyAFewAreOffered() {
         val many = List(8) { Piece("p$it", "Plant $it", null, "", 1f) }
         assertEquals(3, matching("plant", many).size)

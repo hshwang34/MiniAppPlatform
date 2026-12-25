@@ -97,7 +97,12 @@ class FirstActions(
     /** Goes on with the person's own words, although something close exists. */
     val own: () -> Unit,
     val make: () -> Unit, val home: () -> Unit,
+    /** Goes on to making an app from these words. */
+    val describe: (String) -> Unit = {},
 )
+
+/** From this many letters on, what was typed can be what an app is made from. */
+const val WORDS_TO_MAKE = 2
 
 /** How far the person has come, and the way out. It stays above every step. */
 @Composable
@@ -201,17 +206,22 @@ private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
     var asked by rememberSaveable { mutableStateOf(false) }
     Say(if (state.added) "Is something missing?" else "Tap one you like")
     Soft(if (state.added) "Say what you'd like help with." else "Or say what you need.")
-    val go = { if (text.isNotBlank()) actions.search(text.trim()) }
+    val typed = text.trim()
+    val go = { if (typed.isNotEmpty()) actions.search(typed) }
     SearchBox(text, { text = it }, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background, onGo = go)
     AnimatedVisibility(asked || state.added, enter = expandVertically(Motion.settle()) + fadeIn(Motion.move()), exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.tap())) {
+        val found = matching(text, state.pieces)
+        // One letter that names nothing is no app to make yet. The ideas stay until there is something to offer.
+        val enough = typed.length >= WORDS_TO_MAKE
         // One row that scrolls sideways, whatever is in it. So typing changes what is offered and never how high the panel is.
-        AnimatedContent(text.isBlank(), Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "found") { blank ->
+        AnimatedContent(found.isEmpty() && !enough, Modifier.padding(top = Space.S.dp), transitionSpec = { fadeIn(Motion.move()) togetherWith fadeOut(Motion.tap()) }, label = "found") { blank ->
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
                 if (blank) state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) }
                 else {
                     // What is on the wall answers while the person types.
-                    for (piece in matching(text, state.pieces)) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
-                    SmallButton("Search", go)
+                    for (piece in found) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
+                    // It says what it does: these words become an app.
+                    if (enough) SmallButton("Make ${inQuotes(typed)}", { actions.describe(typed) }, "Make an app from “$typed”")
                 }
             }
         }
@@ -228,13 +238,19 @@ private fun Arriving(content: @Composable () -> Unit) {
 
 private val WORD = Regex("[^\\p{L}\\p{N}]+")
 
-/** The few apps whose name or sentence has a word that starts like one the person typed. The best come first. */
+/**
+ * The few apps that answer what the person typed. A word that starts a word of the name counts double, and there one
+ * letter is enough. In the sentence, only a word of three letters or more is looked for. The best come first.
+ */
 internal fun matching(text: String, pieces: List<Piece>, most: Int = 3): List<Piece> {
-    val said = text.lowercase().split(WORD).filter { it.length >= 3 }
+    val said = text.lowercase().split(WORD).filter { it.isNotEmpty() }
     if (said.isEmpty()) return emptyList()
     return pieces.filter { !it.mine }.map { piece ->
-        val about = "${piece.name} ${piece.words}".lowercase().split(WORD)
-        piece to said.count { word -> about.any { it.startsWith(word) } }
+        val name = piece.name.lowercase().split(WORD)
+        val about = piece.words.lowercase().split(WORD)
+        piece to said.sumOf { word ->
+            if (name.any { it.startsWith(word) }) 2 else if (word.length >= 3 && about.any { it.startsWith(word) }) 1 else 0
+        }
     }.filter { it.second > 0 }.sortedByDescending { it.second }.take(most).map { it.first }
 }
 

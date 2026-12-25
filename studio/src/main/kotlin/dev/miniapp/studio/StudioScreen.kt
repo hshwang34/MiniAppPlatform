@@ -2,15 +2,18 @@ package dev.miniapp.studio
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,6 +37,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,8 +61,11 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.design.Heading
@@ -112,6 +119,9 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     val conversation = remember(project) { Conversation(project) }
     val install by model.install.collectAsStateWithLifecycle()
     Felt(project, install)
+    // The app that was approved here a moment ago goes straight to the platform's question, if this chat is in front.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(project.lastEventId) { model.arrived(inFront = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     // What it says now, or what it was when this project last heard from it.
     val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: (model.isOnPhone || project.scripted)
 
@@ -121,7 +131,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     val closer = look.isCloser && shown?.screen != null && conversation.open == null
     BackHandler(closer) { look.isCloser = false }
     Frame(
-        if (conversation.items.isEmpty()) "New app" else project.title,
+        // Only the platform's checked name is a name. The person's first words are right below, in the talk.
+        project.installed?.name ?: "New app",
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
             if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
@@ -164,7 +175,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
                     hint = when {
                         conversation.items.isEmpty() -> START_HINT
                         shown?.part != null -> "Say what to change about it"
-                        shown != null && !shown.isNewest -> "Say what to change in version ${shown.number}"
+                        shown != null && !shown.isNewest -> "Say what to change in drawing ${shown.number}"
                         conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
                         conversation.open is BuilderEvent.Similar -> "Or say what yours should do"
                         conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
@@ -225,8 +236,27 @@ private fun Thread(
 ) {
     val list = rememberLazyListState()
     val count = conversation.items.size + if (project.gone) 1 else 0
-    // Also when the last card changes what it is, as it does once the app is installed: it grows.
-    LaunchedEffect(count, conversation.open?.id, install::class) { if (count > 0) list.animateScrollToItem(count - 1) }
+    val last = conversation.items.lastOrNull()
+    // A card that waits for the person shows its action, which is at its end. The drawings above already show its top.
+    val waits = last is ChatItem.FromBuilder && (last.open || last.event is BuilderEvent.Ready && last.newest)
+    val held by list.interactionSource.collectIsDraggedAsState()
+    val finger by rememberUpdatedState(held)
+    var opened by remember { mutableStateOf(false) }
+    // One scroll for each arrival: a new last item, a card that opens, and a card that grows, as it does with what
+    // became of an install.
+    LaunchedEffect(last?.id, count, waits, install::class) {
+        if (count == 0) return@LaunchedEffect
+        // The last place in the list is the end of the talk. Any other item is shown from its top.
+        val to = if (waits) count else count - 1
+        when {
+            // What was there when the chat opened is simply there.
+            !opened -> list.scrollToItem(to)
+            // A finger on the talk decides where it is.
+            !finger -> list.animateScrollToItem(to)
+        }
+        opened = true
+    }
+    val still = reducedMotion()
     // Words that were already here appear at once when the person comes back.
     var read by rememberSaveable { mutableIntStateOf(project.lastEventId) }
     LaunchedEffect(project.lastEventId) {
@@ -242,6 +272,7 @@ private fun Thread(
     LazyColumn(
         modifier.fillMaxWidth().softEdges(MaterialTheme.colorScheme.background).testTag("thread"),
         state = list,
+        // With the place after the last item, the end of the talk rests well clear of the soft edge.
         contentPadding = PaddingValues(Space.L.dp),
         verticalArrangement = Arrangement.spacedBy(Space.L.dp),
     ) {
@@ -251,15 +282,25 @@ private fun Thread(
                 Text("Say it in your own words. A photo helps.")
             }
         }
-        itemsIndexed(conversation.items, key = { _, item -> item.id }) { i, item ->
+        // A card that closes is another item than the open one, so the one fades out as the other fades in.
+        itemsIndexed(conversation.items, key = { _, item -> if (item is ChatItem.FromBuilder && item.open) "${item.id}-open" else item.id }) { i, item ->
+            // The person's own words come in when they are sent, and not again when the builder confirms them.
+            val enters = arrivals.isNew(item.id) && (item !is ChatItem.FromPerson || item.sending)
             val scene = Scene(
                 model, project, conversation, install, look,
                 fresh = item is ChatItem.FromBuilder && item.event.id > read,
                 startsRun = conversation.items.getOrNull(i - 1) !is ChatItem.FromBuilder,
-                // The person's own words come in when they are sent, and not again when the builder confirms them.
-                enters = arrivals.isNew(item.id) && (item !is ChatItem.FromPerson || item.sending),
+                enters = enters,
             )
-            ChatItemView(item, scene)
+            // What leaves fades, and what stays glides to its new place. A new item has its own way in. The person's
+            // words never fade: once the builder has them they are another item with the same look, and must not blink.
+            val fades = item !is ChatItem.FromPerson
+            val moving = if (still) Modifier else Modifier.animateItem(
+                fadeInSpec = if (fades && !enters) Motion.move<Float>() else null,
+                placementSpec = Motion.settle(IntOffset.VisibilityThreshold),
+                fadeOutSpec = if (fades) Motion.move<Float>() else null,
+            )
+            Box(moving) { ChatItemView(item, scene) }
         }
         if (project.gone) item("gone") {
             SpacedPanel {
@@ -270,6 +311,8 @@ private fun Thread(
                 )
             }
         }
+        // Scrolling here shows the end of the last card, however tall it is.
+        if (count > 0) item("end") { Spacer(Modifier.height(1.dp)) }
     }
 }
 

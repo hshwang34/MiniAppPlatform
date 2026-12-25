@@ -168,7 +168,7 @@ internal class Conversation(project: Project) {
 private fun About.inWords(drafts: List<BuilderEvent.Draft>): String? {
     val at = drafts.indexOfFirst { it.version == version }
     if (at < 0) return null
-    val older = if (at < drafts.lastIndex) "version ${at + 1}" else null
+    val older = if (at < drafts.lastIndex) "drawing ${at + 1}" else null
     val title = drafts[at].screens.find { it.id == screen }?.let { plainLine(it.title) }
     val place = if (part == null) null else if (title == null) "a part" else "a part of $title"
     return listOfNotNull(place, older).takeIf { it.isNotEmpty() }?.joinToString(" in ", "About ")
@@ -195,7 +195,7 @@ internal val Project.status: String
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
-            now.canFinish -> "Version ${now.drafts.size} is drawn"
+            now.canFinish -> "Drawing ${now.drafts.size}. Not built yet"
             last is BuilderEvent.Ready && installed?.version != last.version -> "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED
@@ -207,3 +207,10 @@ private const val INSTALLED = "Installed. Open to change it"
 
 /** The newest version is on the phone, and nothing waits for the person. */
 internal val Project.isFinished get() = status == INSTALLED
+
+/**
+ * True while there is something to go on with: it is still drawn or built, it waits for an answer or an install, or
+ * words for it are written and not sent. Someone who asks for Make again finds such a chat as they left it. After
+ * that, they find the start.
+ */
+internal val Project.isUnderWay get() = !gone && (!isFinished || !draft.isEmpty)

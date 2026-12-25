@@ -32,6 +32,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -218,7 +220,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 HorizontalDivider()
                 Choice(
                     "Can make changes",
-                    "They save at once, deletions too. Undo them in Activity. To change or delete, it must also read.",
+                    "Saves at once, deletions too. Undo in Activity. Needs reading too.",
                     current.assistant.change,
                 ) { on ->
                     model.set(appId) { it.copy(change = on) }
@@ -264,23 +266,28 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             current.outside?.let { outside ->
                 Panel {
                     Heading("Notifications")
+                    // The phone's own setting decides first. While it is off, the switch below changes nothing, so it
+                    // can't be used. It still shows what was chosen, which holds again once the setting is on.
+                    val off = missing != null
+                    if (off) {
+                        Support("Notifications are off for MiniApps in the phone's settings.")
+                        SmallButton("Open settings", { notificationSettings(context) })
+                    }
                     Choice(
                         "Can notify you",
                         // The channel is silent by decision. Said plainly, so nobody waits for a sound.
-                        "Without sound. $name writes the line and sets the time while you use it. At most 6 a day.",
+                        "Without sound. $name writes them and sets the time. Up to 6 a day.",
                         outside.facts.notificationsOn,
+                        enabled = !off,
+                        state = if (!off) null else if (outside.facts.notificationsOn) "On, but notifications are off in settings" else "Off, and notifications are off in settings",
                     ) { on -> model.setNotifications(appId, on) }
-                    if (outside.facts.notificationsOn && missing != null) {
-                        Support("Notifications are off for MiniApps in the phone's settings, so none are shown.")
-                        SmallButton("Open settings", { notificationSettings(context) })
-                    }
                 }
                 Panel {
                     Heading("What it asked for")
                     RequestLog(outside.log, model.catalog)
                 }
             }
-            QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
+            QuietButton("Add to phone's home screen", onClick = { model.addShortcut(current.app) })
             QuietButton("Remove app", onClick = { removal.ask(appId) })
             Support("Version ${current.app.version}")
         }
@@ -370,10 +377,12 @@ private fun notificationSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
 )
 
+/** @param state what a screen reader says in place of "on" or "off", where that alone would mislead. */
 @Composable
-private fun Choice(title: String, detail: String, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun Choice(title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, onChange: (Boolean) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, role = Role.Switch, onValueChange = onChange)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .semantics { if (state != null) stateDescription = state }
             .padding(vertical = Space.S.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -382,6 +391,6 @@ private fun Choice(title: String, detail: String, on: Boolean, onChange: (Boolea
             Text(title)
             Support(detail)
         }
-        Switch(checked = on, onCheckedChange = null)
+        Switch(checked = on, onCheckedChange = null, enabled = enabled)
     }
 }

@@ -51,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -94,6 +95,7 @@ private val LocalUnderBar = compositionLocalOf { 0.dp }
  * @param title empty where the screen starts with a sentence of its own.
  * @param bar true if the bar with the four places floats over this screen.
  * @param onBack null on the first screen, whose title is larger.
+ * @param below what is painted under the phone's gesture area, where the content ends in a color of its own.
  */
 @Composable
 fun Frame(
@@ -102,11 +104,18 @@ fun Frame(
     bar: Boolean = false,
     actions: (@Composable RowScope.() -> Unit)? = null,
     bottom: (@Composable ColumnScope.() -> Unit)? = null,
+    below: Color = Color.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) = CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
+    val gestures = WindowInsets.safeDrawing
+    val density = LocalDensity.current
     // It paints the background, so it also says which color can be read on it. Text would be black in dark mode.
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .drawBehind {
+                val inset = gestures.getBottom(density).toFloat()
+                if (below.isSpecified && inset > 0f) drawRect(below, Offset(0f, size.height - inset), size.copy(height = inset))
+            }
             // What scrolls goes on under the floating bar.
             .windowInsetsPadding(if (bar) WindowInsets.safeDrawing.exclude(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)) else WindowInsets.safeDrawing),
     ) {

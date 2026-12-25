@@ -67,7 +67,7 @@ fun PlaygroundScreen(onOpen: (String) -> Unit, onMake: (String) -> Unit, model: 
     val apps = ready ?: return Frame("Playground", bar = true) { problem?.let { Scrolling { Failed(it) { model.load() } } } }
     val ideas = ideasBeside(apps.map { it.name })
     val state = if (query.isBlank()) BrowseState("", apps, ideas) else BrowseState(
-        query, apps.about(query) { model.texts[it.id].orEmpty() }, ideas.about(query) { "${it.name} ${it.tagline} ${it.words}" },
+        query, apps.about(query, { it.name }) { model.texts[it.id].orEmpty() }, ideas.about(query, { it.name }) { "${it.name} ${it.tagline} ${it.words}" },
     )
     BrowseScreen(state, BrowseActions({ query = it }, onOpen, onMake), top = { ProblemCard(problem, model::dismissProblem) }) { id ->
         PlaygroundArt(id, apps.find { it.id == id }?.name.orEmpty(), words = null, named = false, model.pictures)

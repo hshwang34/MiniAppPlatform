@@ -85,7 +85,7 @@ internal fun rememberLook(drafts: Int): Look {
     return look
 }
 
-/** @property number as the person counts the versions, from 1. */
+/** @property number as the person counts the drawings, from 1. */
 internal data class Shown(val draft: Draft, val number: Int, val isNewest: Boolean, val screen: DraftScreen?, val part: DraftPart?) {
     /** @param closer true when only this one screen is in view. */
     fun about(closer: Boolean) = About(draft.version, screen?.id.takeIf { closer || part != null }, part?.id)
@@ -120,7 +120,7 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
     val link by model.sync.link.collectAsStateWithLifecycle()
     val screens = shown.draft.screens
     val fontScale = LocalDensity.current.fontScale
-    if (screens.isEmpty()) Support("This version can't be shown.", Modifier.padding(Space.L.dp))
+    if (screens.isEmpty()) Support("This drawing can't be shown.", Modifier.padding(Space.L.dp))
     else DrawnScreens(
         screens.map { it.drawn(shown.draft) },
         // The talk needs its room when the keyboard is open or the text is large.
@@ -134,12 +134,13 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
         Loaded(screen.picture.fileId, screen.inWords(), Modifier.fillMaxSize(), again = link) { model.pictures.drawn(screen.picture) }
     }
     val haptics = rememberHaptics()
+    // They are drawings here. Only a built app has versions.
     if (drafts.size > 1 && !typing) Versions(drafts.size, shown.number - 1, onShow = {
-        // Dragging across the versions asks for the same one many times.
+        // Dragging across the drawings asks for the same one many times.
         if (it != shown.number - 1) haptics.tick()
         look.version = drafts[it].version
         look.part = null
-    }) { i ->
+    }, name = "Drawing") { i ->
         drafts[i].screens.firstOrNull()?.picture?.let { picture ->
             Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop, again = link) { model.pictures.drawn(picture, Pictures.SMALL) }
         }
@@ -183,12 +184,12 @@ internal fun AboutWords(shown: Shown, look: Look) = Row(
 ) {
     val part = shown.part
     if (part == null) {
-        Support("Version ${shown.number}. Your next words change this one and drop what came after.", Modifier.weight(1f))
-        SmallButton("Newest", { look.version = null }, "Go to the newest version")
+        Support("Drawing ${shown.number}. Your next words change this one and drop what came after.", Modifier.weight(1f))
+        SmallButton("Newest", { look.version = null }, "Go to the newest drawing")
         return@Row
     }
     Box(Modifier.size(12.dp).border(2.dp, LocalPlatformColors.current.draftLine, CircleShape))
-    val version = if (shown.isNewest) "" else ", version ${shown.number}"
+    val version = if (shown.isNewest) "" else ", drawing ${shown.number}"
     Text("${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
     shown.draft.screens.find { it.id == part.leadsTo }?.let { next ->
         SmallButton("Follow", {

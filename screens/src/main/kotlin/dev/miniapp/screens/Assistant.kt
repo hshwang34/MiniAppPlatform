@@ -18,6 +18,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -115,8 +116,13 @@ fun HistoryScreen(entries: List<HistoryEntry>, onBack: () -> Unit, onUndo: (Int)
     }
 }
 
-/** The frame around an open mini-app. Everything under the bar belongs to the app. */
+/**
+ * The frame around an open mini-app. Everything under the bar belongs to the app.
+ *
+ * @param below the color the app's page ends in. It goes on under the phone's gesture area, so the page reaches the
+ * edge of the screen while nothing of it lies where it can't be tapped.
+ */
 @Composable
-fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, app: @Composable () -> Unit) = Frame(
-    name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) },
+fun AppScreen(name: String, onBack: () -> Unit, onAccess: () -> Unit, below: Color = Color.Unspecified, app: @Composable () -> Unit) = Frame(
+    name, onBack, actions = { Tool(R.drawable.ic_access, "Access for $name", onAccess) }, below = below,
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }

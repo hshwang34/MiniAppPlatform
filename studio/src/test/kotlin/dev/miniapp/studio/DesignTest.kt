@@ -67,8 +67,8 @@ class DesignTest {
         val project = listOf(said, draft(2, 1), draft(3, 2)).fold(Project("key", serverId = "p_1")) { all, event -> all.receive(event) }
         fun about(about: About) = (Conversation(project.copy(outbox = listOf(Outgoing("request-1", Action.Say("Bigger", about = about))))).items.last() as ChatItem.FromPerson).about
         assertNull(about(About("v2")))
-        assertEquals("About version 1", about(About("v1")))
-        assertEquals("About a part of My shelf in version 1", about(About("v1", "shelf", "p1")))
+        assertEquals("About drawing 1", about(About("v1")))
+        assertEquals("About a part of My shelf in drawing 1", about(About("v1", "shelf", "p1")))
     }
 
     @Test

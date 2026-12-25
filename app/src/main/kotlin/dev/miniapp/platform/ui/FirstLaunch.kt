@@ -32,6 +32,7 @@ import dev.miniapp.screens.FirstState
 import dev.miniapp.screens.FirstStep
 import dev.miniapp.screens.GalleryState
 import dev.miniapp.screens.Piece
+import dev.miniapp.screens.WORDS_TO_MAKE
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -98,12 +99,19 @@ class FirstViewModel @Inject constructor(
 
     fun come(idea: String) = state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
 
+    /** Of two that fit equally well, the one that can be tried comes before one that would have to be made. */
+    private fun FirstState.closest(text: String) = pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }, { it.name }) { !isIdea(it.id) }
+
     fun search(text: String) = state.update { now ->
-        // Of two that fit equally well, the one that can be tried comes before one that would have to be made.
-        val best = now.pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }) { !isIdea(it.id) }
+        val best = now.closest(text)
+        // A letter or two that fits nothing is the start of a word, and no app that nobody has made.
+        if (best == null && text.trim().length < WORDS_TO_MAKE) return@update now
         val step = if (best == null) FirstStep.GAP else if (isIdea(best.id)) FirstStep.IDEA else FirstStep.FITS
         now.copy(step = step, words = text, near = best)
     }
+
+    /** Goes on to making with these words, whatever is close to them. */
+    fun describe(text: String) = state.update { now -> now.copy(step = FirstStep.GAP, words = text, near = now.closest(text)) }
 
     /** Goes on with the person's own words. */
     fun own() = state.update { it.copy(step = FirstStep.GAP) }
@@ -148,7 +156,7 @@ fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?
                 state,
                 FirstActions(
                     look = model::look, open = { if (model.isIdea(it)) model.come(it) else onTry(it) }, search = model::search,
-                    idea = { model.search(MISSING[it]) }, own = model::own,
+                    idea = { model.search(MISSING[it]) }, own = model::own, describe = model::describe,
                     make = { onMake(if (state.step == FirstStep.IDEA) state.near?.words else state.words) }, home = onLeave,
                 ),
                 model.gallery,

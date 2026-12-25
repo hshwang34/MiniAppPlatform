@@ -9,6 +9,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -96,6 +97,17 @@ class Studio(
     }
 
     internal val toStart = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /**
+     * The person asked for Make again while Studio was still open on a chat. A chat that is under way stays as they
+     * left it. One whose app is finished and installed gives way to the start screen, where the next app begins.
+     */
+    fun again() {
+        asked.trySend(Unit)
+    }
+
+    /** Kept until the screen is there to hear it, which it may not be yet when Android has just made it again. */
+    internal val asked = Channel<Unit>(Channel.CONFLATED)
 
     /** For work that must finish after its screen is gone. */
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

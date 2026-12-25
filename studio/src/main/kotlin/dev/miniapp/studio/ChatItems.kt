@@ -202,12 +202,17 @@ private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, mod
 
 @Composable
 private fun Notes(event: BuilderEvent.Notes) = FromBuilder(event) {
+    val notes = event.notes.take(5)
     Text("What I know so far")
-    Rows(event.notes.take(5)) { note ->
-        PlainText(plainLine(note.title, 40), style = MaterialTheme.typography.titleSmall)
+    Rows(notes) { note ->
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically) {
+            PlainText(plainLine(note.title, 40), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            if (note.guess) Support("guess")
+        }
         PlainText(note.text)
-        if (note.guess) Support("My guess. Tell me if it's different.")
     }
+    // Said once for the card. Each line that is a guess has its mark.
+    if (notes.any { it.guess }) Support("My guess. Tell me if it's different.")
 }
 
 /** The drawing itself is at the top. This says what changed in it. */
@@ -218,7 +223,7 @@ private fun Drawn(event: BuilderEvent.Draft, item: ChatItem.FromBuilder, scene: 
     val shown = scene.look.at(scene.conversation) ?: return@FromBuilder
     if (shown.draft.version != event.version) {
         val number = scene.conversation.drafts.indexOfFirst { it.version == event.version } + 1
-        SmallButton("Show version $number", {
+        SmallButton("Show drawing $number", {
             haptics.tick()
             scene.look.version = event.version
             scene.look.part = null
@@ -240,7 +245,8 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
     if (!item.open) {
         Text(
             when (item.chosen) {
-                BuilderEvent.Proposal.BUILD -> "You chose to build version $number."
+                // The app has versions. What the designer drew before it has numbers of its own.
+                BuilderEvent.Proposal.BUILD -> if (number > 0) "Building from drawing $number." else "You chose to build it."
                 BuilderEvent.Proposal.NOT_YET -> "You wanted to change more before building."
                 else -> "This check is closed. Nothing was built from it."
             },
@@ -249,7 +255,7 @@ private fun Proposal(event: BuilderEvent.Proposal, item: ChatItem.FromBuilder, s
     }
     Heading("Shall I build it?", style = MaterialTheme.typography.headlineLarge)
     val built = if (event.changes.isEmpty()) "Nothing is built yet." else "This change isn't built yet."
-    Support(if (number > 0) "Version $number. $built" else built)
+    Support(if (number > 0) "Drawing $number. $built" else built)
     PlainText(plainLine(event.name), style = MaterialTheme.typography.titleMedium)
     PlainText(event.summary)
     PlainList("What changes in your app", event.changes)
@@ -351,6 +357,8 @@ private fun Question(event: BuilderEvent.Question, item: ChatItem.FromBuilder, m
 
 @Composable
 private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: StudioModel) = FromBuilder(event) {
+    // A stand-in on the phone is not the person's computer, and nothing here may say that it is.
+    val wrote = if (event.id <= LocalScene.current.project.scriptedUpTo) "The demo" else "Your computer"
     PlainText(plainLine(event.name), style = MaterialTheme.typography.titleLarge)
     if (!item.open) {
         Text(
@@ -363,7 +371,7 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         return@FromBuilder
     }
     if (item.signingFailed) {
-        Text("Your computer couldn't sign the app. Nothing was installed. Approve it again.")
+        Text("$wrote couldn't sign the app. Nothing was installed. Approve it again.")
     }
     Support("Version ${event.version}. Built and checked. Not installed yet.")
     Row(
@@ -381,7 +389,7 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
     )
     if (event.resetsAccess) Text("Installing it turns off the assistant's access, because the app changed.")
-    Support("Your computer wrote this. MiniApps checks the app itself before it installs.")
+    Support("$wrote wrote this. MiniApps checks the app itself before it installs.")
     if (event.choices.any { it.id == Preview.APPROVE }) {
         MainButton("Approve", onClick = { model.choose(event, Preview.APPROVE) })
     }
@@ -419,7 +427,7 @@ private fun Ready(
                 ?.pictures?.firstOrNull()?.let { picture ->
                     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
                     Loaded(
-                        picture.fileId, "Picture from your computer: ${plainLine(picture.description, 300)}",
+                        picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
                         Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture),
                     ) { model.pictures.drawn(picture) }
                 }
@@ -466,7 +474,7 @@ private fun Ready(
 private fun BuilderPicture(picture: Picture, model: StudioModel, modifier: Modifier) {
     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
     Loaded(
-        picture.fileId, "Picture from your computer: ${plainLine(picture.description, 300)}",
+        picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
         modifier.aspectRatio(ratio).draftFrame(),
     ) { model.pictures.drawn(picture) }
 }

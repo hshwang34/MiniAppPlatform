@@ -241,6 +241,20 @@ class ConversationTest {
     }
 
     @Test
+    fun `asking for Make again leaves a chat that is under way, and no other`() {
+        assertTrue("nothing sent yet", Project("key").isUnderWay)
+        assertTrue("being made", project(said).isUnderWay)
+        assertTrue("waits for an answer", project(said, question).isUnderWay)
+        val ready = project(said, file(1))
+        assertTrue("waits for its install", ready.isUnderWay)
+        val installed = ready.copy(installed = InstalledApp("a.b", "Checked name", 1))
+        assertFalse("finished and installed", installed.isUnderWay)
+        assertTrue("words for a change are written", installed.copy(draft = Draft("Larger squares")).isUnderWay)
+        assertTrue("a change is being made", installed.receive(said.copy(id = 20)).isUnderWay)
+        assertFalse("the computer no longer has it", project(said).copy(gone = true).isUnderWay)
+    }
+
+    @Test
     fun `text from the builder hides nothing`() {
         assertEquals("Pay⟦U+202E⟧now", plain("Pay\u202Enow"))
         assertEquals("<b>One</b>\nTwo", plain("<b>One</b>\r\nTwo  \n"))

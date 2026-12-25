@@ -27,7 +27,9 @@ internal fun Context.companion(): OtherApp = OtherApp.find(this, Door.COMPANION_
 
 private fun Context.openInCompanion(intent: Intent, companion: OtherApp): Boolean = try {
     if (companion == OtherApp.TRUSTED) startActivity(
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        // The bar there stands where the bar here stands, so the screen changes in place. Android moves a whole
+        // other app in from the side unless it is told not to.
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
         // It looks like the same app, so nothing slides in.
         ActivityOptionsCompat.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle(),
     )

@@ -4,6 +4,9 @@ import android.app.Notification
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,7 +29,19 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) requested.value = requestedScreen(intent)
-        setContent { PlatformUi(requested) }
+        // Android's opening screen stays until it is known which screen comes first, so no empty board shows between
+        // the two. Never for long: whatever goes wrong, the app is shown.
+        var ready = false
+        val since = SystemClock.uptimeMillis()
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!ready && SystemClock.uptimeMillis() - since < MAX_WAIT_MILLIS) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        setContent { PlatformUi(requested, onReady = { ready = true }) }
     }
 
     /** The activity stays when dark mode is switched, so the system bar icons have to follow by hand. */
@@ -54,5 +69,6 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val ACTION_PLACE = Door.ACTION_PLACE
         const val EXTRA_PLACE = Door.EXTRA_PLACE
+        private const val MAX_WAIT_MILLIS = 2000L
     }
 }

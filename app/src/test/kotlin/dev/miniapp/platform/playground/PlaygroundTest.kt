@@ -100,6 +100,37 @@ class PlaygroundTest {
     }
 
     @Test
+    fun aNameIsFoundByTheStartOfAnyOfItsWords() {
+        fun find(query: String) = IDEAS.map { it.idea }.about(query, { it.name }) { "${it.name} ${it.tagline} ${it.words}" }.map(Idea::name)
+        assertEquals(setOf("Good Days", "Guitar Days", "Laundry Day"), find("day").toSet())
+        assertEquals(setOf("Good Days", "Guitar Days", "Laundry Day"), find("Days").toSet())
+        assertEquals("one letter is enough", listOf("Guitar Days", "Good Days", "Eight Glasses"), find("g"))
+        assertEquals("a name that starts with it comes first", "Tea Shelf", find("tea").first())
+        assertEquals("the words in any order", listOf("Good Days"), find("days go"))
+        assertEquals("the name before what it is about", listOf("Herb Wheel", "Where Next"), find("wheel"))
+        assertEquals("a sentence is no name", emptyList<String>(), find("show me something for every day"))
+        assertEquals(emptyList<String>(), find("x"))
+    }
+
+    @Test
+    fun aNameFitsBestFromItsStart() {
+        assertEquals(2, nameFit("good d", "Good Days"))
+        assertEquals(1, nameFit("days", "Good Days"))
+        assertEquals(0, nameFit("good night", "Good Days"))
+        assertEquals(0, nameFit(" ", "Good Days"))
+        assertEquals(0, nameFit("day", ""))
+    }
+
+    @Test
+    fun theClosestIsTheOneThatWasNamed() {
+        val ideas = IDEAS.map { it.idea }
+        fun closest(query: String) = ideas.closest(query, { "${it.name} ${it.words}" }, { it.name }) { false }?.name
+        assertEquals("Laundry Day", closest("laundry"))
+        assertEquals("Thirsty Plants", closest("t"))
+        assertNull(closest("q"))
+    }
+
+    @Test
     fun aBetterIdeaComesBeforeAnAppThatHardlyFits() {
         val all = listOf("idea: books I lent", "app: books I read", "app: books and films I read")
         fun closest(query: String) = all.closest(query, { it }) { it.startsWith("app") }

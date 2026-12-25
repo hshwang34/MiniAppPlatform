@@ -71,6 +71,7 @@ import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Haptics
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
+import dev.miniapp.design.reducedMotion
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Space
 import kotlinx.coroutines.flow.first
@@ -163,30 +164,55 @@ fun HomeScreen(
         LaunchedEffect(state.told) { if (state.told != null) scroll.animateScrollTo(0) }
         // Outside what scrolls, so it is told wherever the tile is.
         state.whereabouts(state.moved, canResize)?.let { Text(it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall) }
+        // The last tile fades where it was. Only then the empty place says what to do.
+        val still = reducedMotion()
+        val before = remember { arrayOf(state) }
+        var last by remember { mutableStateOf<HomeState?>(null) }
+        if (before[0] != state) {
+            if (!still && tiles?.isEmpty() == true && before[0].tiles?.size == 1) last = before[0] else if (!tiles.isNullOrEmpty()) last = null
+            before[0] = state
+        }
+        val going = remember { Animatable(1f) }
+        LaunchedEffect(last) {
+            if (last == null) return@LaunchedEffect
+            going.snapTo(1f)
+            going.animateTo(0f, Motion.move())
+            last = null
+        }
+        val held = last
+        val now = held ?: state
+        val shown = now.tiles
         Scrolling(state = scroll) {
-            // Without a fact to tell, the tiles come first.
-            if (tiles?.isEmpty() == true) EmptyBoard(actions) else if (state.lead.isNotBlank()) Lead(state.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
-            top()
-            val invite = state.invite && !state.arranging && !tiles.isNullOrEmpty()
-            if (tiles != null) Board(if (invite) tiles + INVITE else tiles, Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
-                if (tile === INVITE) return@Board Invite(modifier, actions.make)
-                val place = tiles.indexOf(tile)
-                Tile(
-                    tile, place, modifier.then(tileMotion(tile.id)), largeText,
-                    show = tile.id == state.show && !new,
-                    arrives = tile.id == state.show,
-                    haptics = haptics,
-                    selected = if (state.arranging) tile.id == state.selected else null,
-                    actions = actions,
-                    changes = buildList {
-                        add("Access" to { actions.access(tile.id) })
-                        if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
-                        if (place < tiles.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
-                        if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
-                        actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
-                    },
-                    widget = { widget(tile.id, tile.wide || largeText) },
-                )
+            // What fades is only a picture of what was there: nothing in it can be tapped or read aloud.
+            Column(
+                if (held == null) Modifier else Modifier.graphicsLayer { alpha = going.value }.clearAndSetSemantics { }.pointerInput(Unit) {
+                    awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+                },
+            ) {
+                // Without a fact to tell, the tiles come first.
+                if (shown?.isEmpty() == true) EmptyBoard(actions) else if (now.lead.isNotBlank()) Lead(now.lead, Modifier.padding(top = Space.S.dp, bottom = Space.XXL.dp))
+                top()
+                val invite = now.invite && !now.arranging && !shown.isNullOrEmpty()
+                if (shown != null) Board(if (invite) shown + INVITE else shown, Modifier.onSizeChanged { across = density.tilesAcross(it.width) }) { tile, modifier ->
+                    if (tile === INVITE) return@Board Invite(modifier, actions.make)
+                    val place = shown.indexOf(tile)
+                    Tile(
+                        tile, place, modifier.then(tileMotion(tile.id)), largeText,
+                        show = tile.id == now.show && !new,
+                        arrives = tile.id == now.show,
+                        haptics = haptics,
+                        selected = if (now.arranging) tile.id == now.selected else null,
+                        actions = actions,
+                        changes = buildList {
+                            add("Access" to { actions.access(tile.id) })
+                            if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
+                            if (place < shown.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
+                            if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
+                            actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
+                        },
+                        widget = { widget(tile.id, tile.wide || largeText) },
+                    )
+                }
             }
         }
     }
@@ -213,8 +239,11 @@ private fun Invite(modifier: Modifier, onMake: () -> Unit) = Column(
 
 @Composable
 private fun EmptyBoard(actions: HomeActions) {
+    // It fades in, also after the last tile has faded away.
+    val there = remember { Animatable(0f) }
+    LaunchedEffect(there) { there.animateTo(1f, Motion.move()) }
     Column(
-        Modifier.fillMaxWidth().padding(top = Space.S.dp),
+        Modifier.fillMaxWidth().padding(top = Space.S.dp).graphicsLayer { alpha = there.value },
         Arrangement.spacedBy(Space.S.dp),
     ) {
         Lead("Nothing here yet")

@@ -125,7 +125,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
 }
 
 /** What was typed, short enough for a button. */
-private fun inQuotes(words: String) = "“" + (if (words.length > MAKE_WORDS) words.take(MAKE_WORDS - 1).trimEnd() + "…" else words) + "”"
+internal fun inQuotes(words: String) = "“" + (if (words.length > MAKE_WORDS) words.take(MAKE_WORDS - 1).trimEnd() + "…" else words) + "”"
 
 private const val MAKE_WORDS = 18
 
@@ -190,17 +190,18 @@ class MineActions(
     /** Opens the assistant's own set-up. Null if the app that it is in isn't on this phone. */
     val setUp: (() -> Unit)?,
     val licenses: () -> Unit,
-    /** Both are for testing, and null where nobody tests. */
+    /** Both are for developers, and null in a build that people get. */
     val install: (() -> Unit)? = null, val command: (() -> Unit)? = null,
 )
 
 /** What the person and the assistant did this week, and what the assistant may do. There is no account yet. */
 @Composable
-fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Unit = {}) = Frame("", bar = true) {
+fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Unit = {}) = Frame(if (isShort()) "" else "You", bar = true) {
     Scrolling {
         top()
-        if (state.measures.isEmpty()) Lead("No changes this week") else Measures(state.measures)
-        QuietButton("See every change", actions.history, Modifier.padding(top = Space.XL.dp))
+        Section("Activity", first = true)
+        if (state.measures.isEmpty()) Text("No changes this week", color = MaterialTheme.colorScheme.onSurfaceVariant) else Measures(state.measures)
+        QuietButton("See every change", actions.history, Modifier.padding(top = Space.L.dp))
         if (state.apps.isNotEmpty()) {
             Section("What the assistant may do")
             Rows(state.apps) { app ->
@@ -224,7 +225,7 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
         }
         val tests = listOf(Triple("Install an app", "From a file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
             .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
-        if (tests.isNotEmpty()) Section("For testing")
+        if (tests.isNotEmpty()) Section("Developer")
         if (tests.isNotEmpty()) Rows(tests) { (title, line, act) ->
             Column(Modifier.fillMaxWidth().tappable(onClick = act)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)

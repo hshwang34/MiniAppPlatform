@@ -11,6 +11,7 @@ import dev.miniapp.screens.AskState
 import dev.miniapp.screens.Asking
 import dev.miniapp.screens.FirstState
 import dev.miniapp.screens.FirstStep
+import dev.miniapp.screens.WORDS_TO_MAKE
 import dev.miniapp.screens.GalleryState
 import dev.miniapp.screens.Meeting
 import dev.miniapp.screens.Piece
@@ -75,10 +76,20 @@ class FirstLaunch(private val demo: Demo, private val scope: CoroutineScope) {
         demo.back()
     }
     fun search(text: String) {
+        val found = closest(text)
+        // A letter that fits nothing is the start of a word, and no app that nobody has made.
+        if (found == null && text.trim().length < WORDS_TO_MAKE) return
+        idea = null
+        words = text.replaceFirstChar(Char::uppercase)
+        near = found
+        step = if (near != null) FirstStep.FITS else FirstStep.GAP
+    }
+    /** Goes on to making with these words, whatever is close to them. */
+    fun describe(text: String) {
         idea = null
         words = text.replaceFirstChar(Char::uppercase)
         near = closest(text)
-        step = if (near != null) FirstStep.FITS else FirstStep.GAP
+        step = FirstStep.GAP
     }
     fun idea(i: Int) { idea = IDEAS[i]; near = null; words = IDEAS[i].text; step = FirstStep.GAP }
     fun own() { step = FirstStep.GAP }

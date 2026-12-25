@@ -1,6 +1,9 @@
 package dev.miniapp.studio
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -51,14 +54,23 @@ class PairingScreenTest {
     @Test
     fun fromNotPairedToARealApp() = with(show()) {
         tap("Connect your computer")
-        waitFor("enter the pairing code that it shows")
+        waitFor("then enter the code it shows")
+        // The steps are there for whoever needs them, and closed until then.
+        val steps = compose.onNode(hasText("Setup steps") and hasClickAction())
+        assertFalse(shows("turn on USB debugging"))
+        steps.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Collapsed"))
+        tap("Setup steps")
         waitFor("turn on USB debugging")
+        for (fact in listOf("makes only a prepared app", "lets that computer control this phone")) waitFor(fact)
+        steps.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Expanded"))
+        tap("Setup steps")
+        compose.waitUntil(StudioHost.TIMEOUT) { !shows("turn on USB debugging") }
         compose.onNode(hasText("Connect") and hasClickAction()).assertIsNotEnabled()
         enter("first-oj")
         waitFor("It has a typing mistake.")
         assertEquals(0, door.checks)
         enter("other-ok")
-        waitFor("Enter the code that it shows now. The one you entered was not sent.")
+        waitFor("Enter the code your computer shows now. The one you entered was not sent.")
         assertNull(tokens.kept)
         enter("first-ok")
         waitFor("Studio can make apps now.")
@@ -76,6 +88,7 @@ class PairingScreenTest {
         door.instead = DoorAnswer.NotFound
         enter("first-ok")
         waitFor("Nothing answers yet.")
+        tap("Setup steps")
         waitFor("Connect this phone to the computer with a USB cable.")
         for (first in listOf("npm run setup", "node ../tools/keygen.mjs", "npm run serve", "makes only a prepared app")) waitFor(first)
         door.instead = DoorAnswer.SomethingElse
