@@ -1068,3 +1068,58 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Each was measured, with a control, in spikes/connections/
 
 **Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-090: Motion has one small system: springs for what travels, and nothing that loops or delays a tap
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Every screen change was the same fade, and waits showed a looping line.
+
+- **Springs for screens, sheets and tiles; timed fades for what only appears; a tile grows into its app; back follows the gesture** (recommended): Each movement says where something came from or what changed, and a tap or a back gesture can turn it around at any point
+- Timed transitions everywhere: Simple, but a second tap has to wait for the first movement
+- A motion library: Compose and Android already have what is needed
+
+**Why:** The owner asked for Android motion with a purpose and no jitter. The values are in the design system and in one file of code. With animations removed, the final state appears at once. Seen in the emulator only.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-091: Words are cut first: one name for one thing, buttons of one to three words
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Most screens explained what they already showed, and the same thing had several names.
+
+- **A writing guide with rules, a list of names and examples** (recommended): Shorter screens. Access, cost and deletion texts keep every fact a decision needs
+- Polish each text where it stands: Keeps the length, and the names drift apart again
+
+**Why:** The owner asked for concise writing. The guide is the Words section of the design system. People read "app", never "mini-app".
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-092: The build wait lists only the steps the computer really reported
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** A build takes about seven minutes with real AI, and the wait was one line of text.
+
+- **The reported steps in order, finished ones in ink, with the minutes so far** (recommended): True progress, and something to follow. How much is left stays unknown
+- A progress bar or a percentage: Nobody knows how long a build takes, so it would be made up
+- Example steps while waiting: Would claim work that may not be happening
+
+**Why:** It never shows more than is known. Approving a build and installing it stay two separate taps, and the platform's own question stays, so nothing is installed by one mistaken tap.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-093: App notifications stay silent, and Access says so plainly
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Reminders from apps arrive without sound and were missed in a hand test.
+
+- **Keep them silent, and write "Without sound" in Access** (recommended): Keeps what D-088 decided. People may still miss a reminder
+- A sound for reminders: Easier to notice, but D-088 turned down sound by default, and Android can't raise an existing channel
+- A choice for each app: Fits both, but needs a new channel and a new switch
+
+**Why:** Only the words changed. Whether reminders should make a sound is open for the owner.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
