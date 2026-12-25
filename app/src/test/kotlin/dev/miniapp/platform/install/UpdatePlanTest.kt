@@ -84,7 +84,7 @@ class UpdatePlanTest {
         assertEquals(
             listOf(
                 "Its own saved data. The developer says: Keeps your notes.",
-                "Your health data: steps, sleep and weight, the last 30 days. You allowed steps and sleep. " +
+                "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
                     "New in this update: weight, so it asks you first. The developer says: Shows your steps.",
                 "Weather (Open-Meteo). New in this update, so it asks you first. The developer says: Shows the weather.",
                 "https://other.example.org/v2/. New in this update: the address changed, so it asks you again. " +

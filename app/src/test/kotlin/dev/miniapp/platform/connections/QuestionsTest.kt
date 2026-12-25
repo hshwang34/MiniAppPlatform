@@ -149,7 +149,7 @@ class QuestionsTest {
         assertEquals("Someone else chose this address.", phone.lastLine(next.appId))
 
         // What the person described themselves has no such line.
-        val own = phone.gateway.install(phone.pack(RECORDS, WEB, id = "dev.miniapp.own"), arrivalFromStudio(remix = false))
+        val own = phone.gateway.install(phone.pack(RECORDS, WEB, name = "Own list", id = "dev.miniapp.own"), arrivalFromStudio(remix = false))
         assertTrue(phone.lastLine(own.appId) != "Someone else chose this address.")
     }
 

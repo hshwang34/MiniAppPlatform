@@ -151,7 +151,8 @@ class WordsTest {
         )
         assertEquals(
             listOf(
-                "Your health data: steps, sleep and weight, the last 30 days. You allowed steps and sleep. " +
+                // The types stand in the catalog's order wherever a person reads them, whatever order the app wrote them in.
+                "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
                     "New in this update: weight, so it asks you first. The developer says: Shows your steps.",
             ),
             update(arrayOf(HEALTH), arrayOf(healthMore), grant("health", "steps", "sleep")),

@@ -277,12 +277,14 @@ class AccessTest {
         assertNull(phone.gateway.switchQuestion(app.appId, "health", setOf("sleep")))
         val more = phone.gateway.switchQuestion(app.appId, "health", setOf("sleep", "steps")) as Question.UseBlock
         assertEquals(listOf("steps"), more.operations.map { it.name })
-        phone.allow(app, "weather", Grant.WEB)
-        assertNull(phone.gateway.switchQuestion(app.appId, "weather"))
-        assertNull(phone.gateway.switchQuestion(app.appId, Grant.WEB))
+        // An app without private data, so that its address needs no second question about sending.
+        val open = phone.install(WEATHER, WEB, id = "dev.miniapp.open", name = "Open")
+        phone.allow(open, "weather", Grant.WEB)
+        assertNull(phone.gateway.switchQuestion(open.appId, "weather"))
+        assertNull(phone.gateway.switchQuestion(open.appId, Grant.WEB))
         // Switched off, it is asked about again in full.
-        phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = false)
-        assertNotNull(phone.gateway.switchQuestion(app.appId, Grant.WEB))
+        phone.gateway.setBlockAccess(open.appId, Grant.WEB, on = false)
+        assertNotNull(phone.gateway.switchQuestion(open.appId, Grant.WEB))
         // What the app never asked for has no switch.
         val plain = phone.install(RECORDS, id = "dev.miniapp.plain", name = "Plain")
         for (name in listOf("weather", Grant.WEB)) {
