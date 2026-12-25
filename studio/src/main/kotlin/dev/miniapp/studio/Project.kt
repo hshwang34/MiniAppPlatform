@@ -202,17 +202,23 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
      */
     suspend fun remove(key: String) = lock.withLock {
         val all = loaded()
-        withContext(Dispatchers.IO) {
-            if (!folder(key).deleteRecursively() && folder(key).exists()) throw IOException("Couldn't remove $key")
-        }
+        // Marked first, so that nothing still following it writes into the folder while it goes.
         removed += key
+        val gone = withContext(Dispatchers.IO) { folder(key).deleteRecursively() || !folder(key).exists() }
+        if (!gone) {
+            removed -= key
+            throw IOException("Couldn't remove $key")
+        }
         projects.value = all - key
     }
 
     suspend fun addPhoto(key: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {
         val name = "${UUID.randomUUID()}.jpg"
-        folder(key).mkdirs()
-        photo(key, name).replaceWith(jpeg)
+        if (key !in removed) {
+            folder(key).mkdirs()
+            photo(key, name).replaceWith(jpeg)
+            if (key in removed) folder(key).deleteRecursively()
+        }
         name
     }
 
@@ -229,8 +235,11 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
         return loading.getOrPut(kept) { Mutex() }.withLock {
             withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null } ?: load().also { bytes ->
                 withContext(Dispatchers.IO) {
+                    if (key in removed) return@withContext
                     folder(key).mkdirs()
                     kept.replaceWith(bytes)
+                    // Removed while this was written: nothing of it stays.
+                    if (key in removed) folder(key).deleteRecursively()
                 }
             }
         }

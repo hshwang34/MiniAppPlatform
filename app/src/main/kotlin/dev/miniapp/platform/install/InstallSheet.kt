@@ -151,7 +151,8 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
                 }
             }
         }
-        Text("${changed ?: "This version asks for something different."} Turn access on again after the update.")
+        // The names are a help only: other details can differ too, and the full list follows.
+        Text("${changed?.let { "$it All it asks for is below." } ?: "This version asks for something different."} Turn access on again after the update.")
     }
     Part("What $name can use") {
         // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
@@ -190,10 +191,13 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
 internal fun changedInUpdate(old: Manifest, new: Manifest, catalog: Catalog): String? {
     fun named(manifest: Manifest): Set<String> = buildSet {
         for (type in manifest.dataTypes) {
-            add(visibleText(type.title))
-            for (field in type.fieldTitles()) add(visibleText("$field in ${type.title}"))
+            // An app's own words stay in quotes, so they can't read as the platform's sentence.
+            val title = "“${visibleText(type.title)}”"
+            add(title)
+            for (field in type.fieldTitles()) add("“${visibleText(field)}” in $title")
         }
-        for (tool in shownTools(manifest)) if (tool.own) add("“${tool.name}”")
+        // With what it may do, so that an action that starts to change or delete counts as new.
+        for (tool in shownTools(manifest)) if (tool.own) add(tool.line)
         for (request in manifest.access) when (request.capability) {
             Manifest.RECORDS -> add("its own saved data")
             Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { add(it.named()) }

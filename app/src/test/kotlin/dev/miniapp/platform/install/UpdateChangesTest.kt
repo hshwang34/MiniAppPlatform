@@ -27,15 +27,15 @@ class UpdateChangesTest {
 
     @Test
     fun aNewFieldIsNamedWithItsItem() =
-        assertEquals("New: Note in Day.", changed(manifest(listOf(day)), manifest(listOf(dayWithNote))))
+        assertEquals("New: “Note” in “Day”.", changed(manifest(listOf(day)), manifest(listOf(dayWithNote))))
 
     @Test
     fun aNewKindOfItemIsNamedOnce() =
-        assertEquals("New: Walk.", changed(manifest(listOf(day)), manifest(listOf(day, walk))))
+        assertEquals("New: “Walk”.", changed(manifest(listOf(day)), manifest(listOf(day, walk))))
 
     @Test
     fun whatIsGoneIsNamedToo() = assertEquals(
-        "New: Weather (Open-Meteo). Gone: Note in Day, “Clear all”.",
+        "New: Weather (Open-Meteo). Gone: “Note” in “Day”, “Clear all” (can change or delete what you saved).",
         changed(manifest(listOf(dayWithNote), listOf(clear)), manifest(listOf(day), access = listOf(records, weather))),
     )
 
