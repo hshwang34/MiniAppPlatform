@@ -172,19 +172,50 @@ class AccessTest {
     }
 
     @Test
-    fun `closing the screen while the question is open counts as not now`() = runTest {
+    fun `leaving the screen while the question is open saves nothing, and it is asked again`() = runTest {
         val phone = Phone(backgroundScope)
         val app = phone.install(WEATHER)
         val page = phone.open(app)
         page.ticket()
         runCurrent()
         assertNotNull(phone.asker.question)
+        // Another screen, another activity or an intent took the screen away. Nobody said "Not now".
         page.session.close()
         runCurrent()
         assertNull(phone.asker.question)
         assertEquals(1, phone.asker.closed)
-        assertEquals(GrantState.OFF, phone.grant(app, "weather")!!.state)
+        assertNull(phone.grant(app, "weather"))
         assertTrue(page.later().isEmpty())
+        // So the question comes again, and a yes then works.
+        val again = phone.open(app)
+        val ticket = again.ticket()
+        runCurrent()
+        assertEquals(2, phone.asker.asked.size)
+        phone.asker.answer(Answer(allowed = true))
+        runCurrent()
+        assertNotNull(again.answer(ticket).data)
+    }
+
+    @Test
+    fun `a page that ends its own load while the question is open has said not now`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER)
+        val page = phone.open(app)
+        page.ticket()
+        runCurrent()
+        assertNotNull(phone.asker.question)
+        // The host saw the load end, and the new page sends nothing. Otherwise an app could close every question
+        // by loading itself again, and ask until the person gives in.
+        page.session.pageLoadEnded(page.load)
+        runCurrent()
+        assertNull(phone.asker.question)
+        assertEquals(GrantState.OFF, phone.grant(app, "weather")!!.state)
+        // Leaving after that changes nothing about it.
+        page.session.close()
+        runCurrent()
+        assertEquals(GrantState.OFF, phone.grant(app, "weather")!!.state)
+        assertEquals("ACCESS_OFF", phone.open(app).refused("blocks/call", FORECAST))
+        assertEquals(1, phone.asker.asked.size)
     }
 
     @Test

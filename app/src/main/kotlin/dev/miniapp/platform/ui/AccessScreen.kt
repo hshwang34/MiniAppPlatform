@@ -66,7 +66,7 @@ import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.connections.AccessSwitches
 import dev.miniapp.platform.connections.CompanionBroker
 import dev.miniapp.platform.connections.PlatformAsker
-import dev.miniapp.platform.connections.creditLink
+import dev.miniapp.platform.connections.AddressAnswer
 import dev.miniapp.platform.connections.named
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.result
@@ -239,8 +239,12 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                         Support(CompanionBroker.NEEDS_COMPANION)
                     }
                     // Written from the app's description, so that it is true for this app.
-                    val approved = outside.blocks.any { it.name == Grant.WEB && it.state == AccessState.ALLOWED }
-                    for (line in reachLines(manifest, Catalog.standard, approved)) Support(line)
+                    val address = when (outside.blocks.find { it.name == Grant.WEB }?.state) {
+                        AccessState.ALLOWED -> AddressAnswer.ALLOWED
+                        AccessState.OFF -> AddressAnswer.OFF
+                        else -> AddressAnswer.NOT_ASKED
+                    }
+                    for (line in reachLines(manifest, Catalog.standard, address)) Support(line)
                 }
             }
             current.outside?.let { outside ->
@@ -307,7 +311,8 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boo
         Support(visibleText(credit))
         val context = LocalContext.current
         // A page can't open a link, so the platform shows where the data comes from.
-        block.creditLink()?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
+        // The catalog names the site, and it was checked when the catalog was read: https, a plain name, no query.
+        block.creditUrl?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
     }
 }
 

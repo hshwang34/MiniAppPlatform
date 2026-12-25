@@ -299,8 +299,18 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         asking.clear()
     }
 
+    /**
+     * The screen is left: the person went to another screen, or it was taken away under them. A question that is
+     * open goes away, and because nobody answered it, nothing is saved, as in [hide]. Only the person's own "Not
+     * now", their closing of the question, or the page loading again ([ended]) is saved as a no.
+     */
     fun close() {
-        cancelAll()
+        val (asked, rest) = synchronized(lock) {
+            val asked = waiting.filterKeys { it in asking }.values.map { it.job }.toSet()
+            drain().partition { it in asked }
+        }
+        asked.forEach { it.cancel(ScreenHidden()) }
+        rest.forEach { it.cancel() }
         screens.closed(this)
     }
 

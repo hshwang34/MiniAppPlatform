@@ -31,7 +31,10 @@ class AppSession internal constructor(
     internal fun requireWriter() = writer
         ?: refuse(RefusalCode.TOOL_READ_ONLY, "This tool may only read, so it can't save anything.")
 
-    /** Also ends every call that is still waiting, and every watch. */
+    /**
+     * Also ends every call that is still waiting, and every watch. A question that is open goes away with no
+     * answer, and nothing is saved for it: leaving a screen is not the person's "Not now".
+     */
     fun close() {
         scope.closed = true
         calls?.close()

@@ -18,6 +18,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.room3.executeSQL
 import androidx.room3.useWriterConnection
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +34,10 @@ import dev.miniapp.platform.connections.TouchGuard
 import dev.miniapp.platform.install.InstallPlan
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.platform.notify.AppNotifier
+import dev.miniapp.platform.ui.AppViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
@@ -212,6 +217,74 @@ class ConnectionsScreenTest {
         }
         notice.notification.contentIntent.send(context, 0, null, null, null, null, options.toBundle())
         withTimeout(TIMEOUT) { while (!pageOpen()) delay(100) }
+    }
+
+    // A screen that the person can't see
+
+    private suspend fun page(): WebView = withTimeout(TIMEOUT) {
+        var page: WebView? = null
+        while (page == null) {
+            delay(100)
+            scenario!!.onActivity { page = it.window.decorView.findWebView() }
+        }
+        page!!
+    }
+
+    private suspend fun WebView.ready() = withTimeout(TIMEOUT) { while (run("window.ready === true") != "true") delay(20) }
+
+    /** Asks for something that only a screen the person can see gets, and returns the answer as the page got it. */
+    private suspend fun WebView.asks(): String = withTimeout(TIMEOUT) {
+        val before = run("window.got.length").toInt()
+        run("send('notifications/list', {})")
+        while (run("window.got.length").toInt() == before) delay(20)
+        run("JSON.stringify(window.got[window.got.length - 1])")
+    }
+
+    @Test
+    fun aPageOfAScreenThatIsCoveredIsRefusedUntilThePersonIsBack() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS)
+        scenario = ActivityScenario.launch(Shortcuts.intent(context, planner.appId))
+        val page = page().also { it.ready() }
+        assertTrue(page.asks(), "result" in page.asks())
+        // Stopped: another activity lies over it, or the person went to the home screen.
+        scenario!!.moveToState(Lifecycle.State.CREATED)
+        val hidden = page.asks()
+        assertTrue(hidden, "NEEDS_SCREEN" in hidden)
+        scenario!!.moveToState(Lifecycle.State.RESUMED)
+        val back = page.asks()
+        assertTrue(back, "result" in back && "NEEDS_SCREEN" !in back)
+    }
+
+    @Test
+    fun aPageThatFinishesOpeningAfterItsScreenWasCoveredStartsHidden() = runBlocking<Unit> {
+        val planner = install("Run planner", BlocksTest.RECORDS)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        lateinit var model: AppViewModel
+        // The screen is covered first, and only then the page finishes opening. No event comes after that.
+        scenario!!.onActivity {
+            model = ViewModelProvider(it)[AppViewModel::class.java]
+            model.shown(false)
+            model.open(planner.appId, it)
+        }
+        try {
+            val open = withTimeout(TIMEOUT) { model.open.filterNotNull().first() }
+            val page = open.page.view.also { it.ready() }
+            val hidden = page.asks()
+            assertTrue(hidden, "NEEDS_SCREEN" in hidden)
+            scenario!!.onActivity { model.shown(true) }
+            val back = page.asks()
+            assertTrue(back, "result" in back && "NEEDS_SCREEN" !in back)
+            // And a page that is opened again while hidden is hidden again.
+            scenario!!.onActivity {
+                model.shown(false)
+                model.open(planner.appId, it)
+            }
+            val again = withTimeout(TIMEOUT) { model.open.filterNotNull().first { it !== open } }
+            val second = again.page.view.also { it.ready() }.asks()
+            assertTrue(second, "NEEDS_SCREEN" in second)
+        } finally {
+            scenario!!.onActivity { model.close() }
+        }
     }
 
     private fun pageOpen(): Boolean {

@@ -24,6 +24,8 @@ export interface Operation {
 export interface Block {
   name: string; kind: 'service' | 'phone'; title: string;
   service?: string; hosts?: string[]; credit?: string; auth?: string;
+  /** Where the credit leads. Only the platform's access screen shows it as a link: an app shows the credit as plain text. */
+  creditUrl?: string;
   /** Health, location and other things that belong to the person. */
   private: boolean;
   consent: number; maxDays?: number;

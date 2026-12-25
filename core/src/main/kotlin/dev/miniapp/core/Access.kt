@@ -97,7 +97,7 @@ sealed interface Question {
      * @property operations what is asked about now, in the catalog's order. For health, the types to tick.
      * @property days for a block that reads days back: how many days before the person's yes.
      * @property alsoUses the listed services the app uses, for the line that says where the data can go.
-     * @property hasOwnAddress then that line stays out, and [SendPrivate] follows on its own.
+     * @property hasOwnAddress then [SendPrivate] follows on its own. The line about [alsoUses] is shown all the same.
      */
     data class UseBlock(
         override val app: InstalledApp,
@@ -176,7 +176,7 @@ data class AppAccess(val blocks: List<BlockAccess>, val facts: AppFacts, val log
 
 internal enum class Use { ALLOWED, OFF, ASK }
 
-/** Ends a call that waits for a question when its screen is hidden. Nobody answered, so nothing is saved. */
+/** Ends a call that waits for a question when its screen is hidden or left. Nobody answered, so nothing is saved. */
 internal class ScreenHidden : CancellationException("The screen is not shown any more")
 
 /** The rules for grants, the questions, the mark for private data and what an update keeps. */
@@ -377,8 +377,9 @@ internal class Rights(
 
     /**
      * Asks [first] and, when that was allowed and brings private data and an own address together, the question about
-     * sending. A question that was closed is saved as its "no", so that an app can't bring it back by loading its
-     * page again. A question that went away because the screen was hidden was not answered, and nothing is saved.
+     * sending. A question that the person closed, or that ended because the page was loaded again, is saved as its
+     * "no", so that an app can't bring it back by loading its page again. A question that went away because the
+     * screen was hidden or left was not answered, and nothing is saved.
      */
     private suspend fun settle(
         first: Question?,
