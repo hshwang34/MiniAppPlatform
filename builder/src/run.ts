@@ -38,7 +38,8 @@ export interface Report {
   model: string;
   instructions: string;
   plan?: Plan;
-  checks: { final: boolean; passed: boolean; ran: string[]; problems: string[] }[];
+  /** `crashed`: the check itself failed. Its text can name folders on this computer, so it never goes to an agent. */
+  checks: { final: boolean; passed: boolean; ran: string[]; problems: string[]; crashed?: true }[];
   estimatedCostUsd: number;
   startedAt: string;
   seconds: number;
@@ -258,7 +259,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       } catch (error) {
         // This goes to the AI service, and an error can name folders on this computer. The full text stays in the report.
         if (signal.aborted) return { isError: true, text: 'The run was stopped.' };
-        noted({ final: false, passed: false, ran: [], problems: [String(error)] }, from);
+        noted({ final: false, passed: false, ran: [], problems: [String(error)], crashed: true }, from);
         return { isError: true, text: 'The check itself failed. This is not a problem in your app. Try once more, then stop.' };
       } finally {
         checking = false;
@@ -270,7 +271,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     report.outcome = error instanceof Stop ? error.outcome : 'agent-failed';
     report.message = error instanceof Stop ? error.message : 'Something went wrong while making the app. Nothing was installed.';
     delete report.files;
-    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)] });
+    if (!(error instanceof Stop)) report.checks.push({ final: true, passed: false, ran: [], problems: [String(error)], crashed: true });
   };
   try {
     await writeSource(new Map([...options.start, ...kit]), work); // An app's own source never holds the kit.

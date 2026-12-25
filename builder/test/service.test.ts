@@ -45,6 +45,7 @@ const quick = (versions: Versions, compared: (number | null)[]) => async (id: st
   return {
     async check(source): Promise<Checked> {
       const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id, versionCode });
+      if (source.get('src/App.tsx')!.includes('data-crash')) throw new Error('ENOENT /Users/someone/private');
       if (source.get('src/App.tsx')!.includes('data-broken')) return { passed: false, ran: ['types'], shots: [], problems: [{ group: versionCode > 1 ? 'data' : 'types', message: 'missing is not defined' }] };
       const web = new Map([['index.html', Buffer.from(`<p>${versionCode}</p>`)]]);
       return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First screen', png: Buffer.from(PNG, 'base64') }], app: { source, description: app!, manifest: manifest!, web } };
@@ -998,12 +999,14 @@ test('going on after the limit starts from the unfinished files and what their l
       const file = join(job.folder, 'src/half.ts');
       builds.push({ request: job.request, found: await readFile(file, 'utf8').catch(() => undefined) });
       await writeFile(file, 'export const half = 1;\n');
-      await writeFile(join(job.folder, 'app.json'), '{ "name": ');
-      await check.run({});
+      for (const mark of ['data-broken', 'data-crash']) {
+        await writeFile(join(job.folder, 'src/App.tsx'), `export const App = () => <p ${mark} />;\n`);
+        await check.run({});
+      }
       yield { type: 'finished', reason: 'cost', session: '', costUsd: 0.6 };
     },
   };
-  const s = await service(t, { agent, real: true });
+  const s = await service(t, { agent });
   const { projectId: id } = await s.post('projects', { text: 'A list' });
   const drawn = (await s.until(id, 'layouts')).at(-1)!;
   await s.post(`projects/${id}/choices`, { eventId: drawn.id, choice: 'layout-1' });
@@ -1015,5 +1018,6 @@ test('going on after the limit starts from the unfinished files and what their l
   assert.equal(builds[0]!.found, undefined);
   assert.doesNotMatch(builds[0]!.request, /earlier try/);
   assert.equal(builds[1]!.found, 'export const half = 1;\n');
-  assert.match(builds[1]!.request, /holds an earlier try that was not finished[\s\S]*Its last check said:\n.*app\.json/);
+  assert.match(builds[1]!.request, /holds an earlier try that was not finished[\s\S]*Its last check said:\n.*missing is not defined/);
+  assert.doesNotMatch(builds[1]!.request, /ENOENT|someone/, 'the error of a check that broke can name folders here');
 });
