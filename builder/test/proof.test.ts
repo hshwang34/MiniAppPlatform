@@ -44,7 +44,7 @@ test('an app that shows an apology where the saved items belong is refused', asy
   await refused({
     'src/App.tsx': swap('{books?.length === 0', '{!!books?.length && <p>Sorry, your books could not be shown.</p>}\n      {books?.length === 0').replace(/      \{!!books\?\.length && <p>\{books[\s\S]*?<\/ul>\n/, '').replace("import { format, parseISO } from 'date-fns';\nimport { BookOpen } from 'lucide-react';\n", ''),
     'scenario.json': scenarios({ name: 'You can add a book and it is still there tomorrow', data: 'examples', steps: [see('Book shelf'), ...ADD, TOOL, { do: 'reload' }, see('Book shelf')] }),
-  }, /Nothing that is saved is shown/);
+  }, /Nothing that is saved is shown.*one saved item fewer/);
 });
 
 test('an app that says nothing when saving fails, and empties what was typed, is refused', async () => {
@@ -73,4 +73,28 @@ test('a correct app that lists its items only after a tap still passes', async (
     ),
   });
   assert.ok(afterTap.passed, afterTap.text);
+});
+
+test('a change that takes away what the app could do before is refused, unless it names what the change replaces', async () => {
+  const before = JSON.parse(books.get('app.json')!.toString()) as { dataTypes: never[]; examples: Record<string, never[]> };
+  const old = JSON.parse(books.get('scenario.json')!.toString()) as { scenarios: { name: string }[] };
+  const options = {
+    identity: { id: 'dev.miniapp.made.books', versionCode: 2 },
+    earlier: { dataTypes: before.dataTypes, samples: before.examples, scenarios: { list: old.scenarios as never[], examples: before.examples } },
+  };
+  // The new version no longer says how many books there are, and no longer has the scenario that looked for it.
+  const calmer = { 'src/App.tsx': swap('      {!!books?.length && <p>{books.length} books</p>}\n', '') };
+  const left = old.scenarios.filter((s) => s.name !== 'A full shelf');
+  const lost = await check({ ...calmer, 'scenario.json': JSON.stringify({ scenarios: left }) }, options);
+  assert.ok(!lost.passed, 'the count is gone and nothing said so');
+  assert.match(lost.text, /"A full shelf".*no longer works.*"replaced"/s);
+
+  const said = await check({ ...calmer, 'scenario.json': JSON.stringify({ scenarios: left, replaced: [{ scenario: 'A full shelf', because: 'The person asked for a screen without numbers.' }] }) }, options);
+  assert.ok(said.passed, said.text);
+  assert.deepEqual(said.replaced, [{ scenario: 'A full shelf', because: 'The person asked for a screen without numbers.' }]);
+
+  const invented = await check({ 'scenario.json': JSON.stringify({ ...old, replaced: [{ scenario: 'Sharing with friends', because: 'It was never there at all.' }] }) }, options);
+  assert.match(invented.text, /"Sharing with friends".*not a scenario of the version before/);
+  const unchanged = await check({}, options);
+  assert.ok(unchanged.passed, unchanged.text);
 });

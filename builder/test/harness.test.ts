@@ -210,3 +210,18 @@ test('mistakes in app.json and in scenario.json are named in one check, not one 
   assert.match(problems, /needs "about"/);
   assert.match(problems, /scenario\.json/);
 });
+
+test('a file that the agent may not change is put back before every check, and the model hears it when the check fails', async () => {
+  const kept = new Map([['src/design.css', Buffer.from('.agreed { color: red; }\n')]]);
+  const start = new Map([...await template(), ...kept]);
+  const seen: string[] = [];
+  const checker: Checker = { async check(source) {
+    seen.push(source.get('src/design.css')?.toString() ?? 'gone');
+    return source.get('src/App.tsx')!.includes('broken') ? { passed: false, problems: [{ group: 'types', message: 'App.tsx is broken.' }], ran: ['rules', 'types'], shots: [] } : pass(source);
+  } };
+  const run = await build([PLAN, write('.mine { color: blue; }\n', 'src/design.css'), write('broken'), call('check_app'), write('made now'), DONE], { start, kept, checker });
+  assert.equal(run.report.outcome, 'ready');
+  assert.deepEqual([...new Set(seen)], ['.agreed { color: red; }\n'], 'no check ever saw another file');
+  assert.equal(run.accepted[0]!.get('src/design.css')!.toString(), '.agreed { color: red; }\n');
+  assert.match(run.all().join('\n'), /src\/design\.css was changed.*put back/s);
+});

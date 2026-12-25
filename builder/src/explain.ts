@@ -22,10 +22,13 @@ const LAYOUT: [RegExp, string][] = [
   [/./, 'Some of it is hard to use with a screen reader.'],
 ];
 
+/** The one fix that asks for the same app once more. Every other one asks for less, or for something else. */
+export const AGAIN = 'Try again';
+
 /** Uses only the first problem. The rest stay in the report for whoever wants the detail. */
 export function explain(problems: Problem[], options: { hasEarlier?: boolean } = {}): Decision {
   const { group, message } = problems[0] ?? { group: 'build', message: '' };
-  const again = 'Try again';
+  const again = AGAIN;
   const stillWorks = options.hasEarlier ? 'The version you have now still works.' : null;
   const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({ problem, stillWorks, question: 'What should I do?', fixes });
   switch (group) {

@@ -711,8 +711,9 @@ test('the conversation goes on after a restart, and can be cancelled while the d
 
 test('an app stops at its own cost limit, whatever each draft and build may spend', async (t) => {
   const allowed: number[] = [];
+  const folder = await tempFolder(t);
   const s = await service(t, {
-    mostUsd: 1,
+    mostUsd: 1, folder,
     designers: async (saved) => {
       const designer = await scriptedDesigner(saved);
       const say = designer.say.bind(designer);
@@ -733,6 +734,19 @@ test('an app stops at its own cost limit, whatever each draft and build may spen
   assert.ok(stopped.type === 'stopped' && stopped.reason === 'limit');
   assert.match(stopped.text, /reached its limit of \$1 for everything made for it.*--most/);
   assert.equal((await s.until(id, 'draft')).filter((e) => e.type === 'draft').length, 1, 'nothing more was drawn');
+  assert.equal(stopped.usedUp, true, 'the phone can tell this from an attempt that took too long');
+  await s.close();
+
+  // Started again with the same limit, the app stays closed. With a higher one, the conversation opens again.
+  const same = await service(t, { mostUsd: 1, folder, designers: scriptedDesigner });
+  assert.equal((await same.until(id, 'stopped')).at(-1)!.id, stopped.id);
+  await same.close();
+  const raised = await service(t, { mostUsd: 5, folder, designers: scriptedDesigner });
+  const open = (await raised.until(id, 'stopped', stopped.id)).at(-1)!;
+  assert.ok(open.type === 'stopped' && open.reason === 'interrupted' && !open.usedUp);
+  assert.match(open.text, /limit is now \$5.*message to go on/);
+  await raised.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
+  assert.equal((await raised.until(id, 'draft', open.id)).at(-1)!.type, 'draft');
 });
 
 test('the cost of an app is kept across its versions, and the events say whose turn it is and what was meant', async (t) => {

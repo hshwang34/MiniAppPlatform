@@ -12,6 +12,8 @@ export interface Checked {
   shots: Shot[];
   /** Present only when everything passed. */
   app?: CheckedApp;
+  /** What the earlier version could do and this one, as it says itself, does away with. For the person to see. */
+  replaced?: { scenario: string; because: string }[];
 }
 
 export interface CheckedApp { source: Source; description: AppDescription; manifest: Manifest; web: Web }

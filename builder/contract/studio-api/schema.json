@@ -1003,6 +1003,10 @@
             "null"
           ]
         },
+        "usedUp": {
+          "const": true,
+          "description": "Set with reason limit when the app has cost all it may. A message makes nothing more until the limit is raised where the builder runs. Without it, limit means that one attempt took too long or cost too much, and a message goes on."
+        },
         "yourTurn": {
           "const": true,
           "description": "Set on the last event of an answer: nothing is running, and the next move is the person's. Events before it in the same answer don't have it."

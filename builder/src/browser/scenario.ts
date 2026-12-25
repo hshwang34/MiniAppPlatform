@@ -22,21 +22,24 @@ const shape = z.strictObject({
   scenarios: z.array(z.strictObject({
     name: text, data: z.enum(['empty', 'examples', 'many']), steps: z.array(step).min(1).max(40),
   })).min(1).max(10),
+  /** For a change to an app: scenarios of the version before that the change does away with, each with the reason. */
+  replaced: z.array(z.strictObject({ scenario: text, because: z.string().min(10).max(300) })).max(10).optional(),
 });
+export type Replaced = NonNullable<z.infer<typeof shape>['replaced']>;
 export type Scenario = z.infer<typeof shape>['scenarios'][number];
 export type Step = z.infer<typeof step>;
 
 /** Scenarios are data, never code, so the agent cannot run anything outside the page. */
-export function readScenarios(source: string, manifest: Manifest): { scenarios: Scenario[]; problems: string[] } {
+export function readScenarios(source: string, manifest: Manifest): { scenarios: Scenario[]; replaced: Replaced; problems: string[] } {
   let raw: unknown;
   try {
     raw = JSON.parse(source);
   } catch (error) {
-    return { scenarios: [], problems: [`scenario.json is not valid JSON: ${(error as Error).message}`] };
+    return { scenarios: [], replaced: [], problems: [`scenario.json is not valid JSON: ${(error as Error).message}`] };
   }
   const read = shape.safeParse(raw);
-  if (!read.success) return { scenarios: [], problems: [`scenario.json: ${z.prettifyError(read.error)}`] };
-  const { scenarios } = read.data;
+  if (!read.success) return { scenarios: [], replaced: [], problems: [`scenario.json: ${z.prettifyError(read.error)}`] };
+  const { scenarios, replaced = [] } = read.data;
   const steps = scenarios.flatMap((s) => s.steps);
   const problems: string[] = [];
   for (const step of steps) {
@@ -52,7 +55,7 @@ export function readScenarios(source: string, manifest: Manifest): { scenarios: 
     return at > 0 && s.steps.slice(at).some((step) => step.do === 'expectText' || step.do === 'expectCount');
   });
   if (manifest.dataTypes.length && !reloads) problems.push('scenario.json needs a scenario that saves something by touch, reloads, and expects to see it.');
-  return { scenarios, problems };
+  return { scenarios, replaced, problems };
 }
 
 const WAIT = 3000;

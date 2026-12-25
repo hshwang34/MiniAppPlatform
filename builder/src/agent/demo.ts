@@ -40,6 +40,12 @@ async function act(hands: Hands, job: AgentJob) {
   if (said('problem') && !job.request.includes('The person chose')) files['src/App.tsx'] = String(files['src/App.tsx']).replace('<Page', '<Page data-broken={missing}');
   // An app that is still what the build started from is refused, and this one is always the same. So a change to it
   // gets one more line that does nothing.
+  // With an agreed design, the app must use its file and show the words of the draft.
+  if (await readFile(join(job.folder, 'src/design.css')).then(() => true, () => false)) {
+    files['src/App.tsx'] = `import './design.css';\n${String(files['src/App.tsx']).replace('>Add</Button>', '>Add a book</Button>').replace('<p>{books.length} books</p>', '<p className="lead">{books.length} books</p>')}`;
+    files['scenario.json'] = String(files['scenario.json']).replaceAll('"name": "Add"', '"name": "Add a book"');
+    delete files['src/design.css'];
+  }
   const app = String(files['src/App.tsx']);
   const now = await readFile(join(job.folder, 'src/App.tsx'), 'utf8').catch(() => '');
   if (now.startsWith(app)) files['src/App.tsx'] = `${now}${AGAIN}`;

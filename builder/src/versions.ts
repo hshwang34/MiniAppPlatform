@@ -2,7 +2,8 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import type { CheckedApp, Checked } from './checks.ts';
-import { AppChecker, type Saved } from './check.ts';
+import { readScenarios, type Scenario } from './browser/scenario.ts';
+import { AppChecker, type Agreed, type Saved } from './check.ts';
 import { resetsAssistantAccess } from './compat.ts';
 import type { AppDescription, Manifest } from './manifest.ts';
 import { collect, hashes, writeSource, type Source } from './source.ts';
@@ -100,11 +101,12 @@ export class Versions {
   }
 
   /** The checker for the next version of an app. It knows what earlier versions could save. */
-  async checker(id: string, after?: number | null): Promise<AppChecker> {
+  async checker(id: string, after?: number | null, agreed?: Agreed): Promise<AppChecker> {
     const before = await this.before(id, after);
     return new AppChecker({
       identity: { id, versionCode: await this.next(id) },
-      ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples } } : {}),
+      ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples, ...earlierScenarios(before) } } : {}),
+      ...(agreed ? { agreed } : {}),
     });
   }
 
@@ -128,6 +130,17 @@ export class Versions {
   private home(id: string) {
     if (!/^[a-z0-9]+(\.[a-z0-9]+)+$/.test(id)) throw new Error('Not an app ID.');
     return join(this.folder, id);
+  }
+}
+
+/** The scenarios a version passed, with the examples they were written for. A version that can't be read has none. */
+function earlierScenarios(before: Version): { scenarios?: { list: Scenario[]; examples: Saved } } {
+  try {
+    const { scenarios } = readScenarios(before.source.get('scenario.json')?.toString() ?? '', before.manifest);
+    const { examples } = JSON.parse(before.source.get('app.json')!.toString()) as AppDescription;
+    return scenarios.length ? { scenarios: { list: scenarios, examples: examples ?? {} } } : {};
+  } catch {
+    return {};
   }
 }
 

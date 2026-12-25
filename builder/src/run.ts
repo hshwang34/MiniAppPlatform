@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
 import { Budget } from './budget.ts';
@@ -39,6 +39,8 @@ export interface Report {
   estimatedCostUsd: number;
   startedAt: string;
   seconds: number;
+  /** What the version before could do and this one, by its own account, does away with. */
+  replaced?: { scenario: string; because: string }[];
   /** SHA-256 of what the agent wrote and what was built from it. */
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
@@ -57,6 +59,8 @@ export interface RunOptions {
   /** What the agent starts from: the template, or an app's latest version. */
   start: Source;
   checker: Checker;
+  /** Files that the agent may not change, such as the design the person agreed to. They are put back before every check. */
+  kept?: Source;
   /** True when this changes an app the person already has. */
   hasEarlier?: boolean;
   limits?: Partial<Limits>;
@@ -84,6 +88,12 @@ const showKit = (kit: Source) => SHOWN.map((name) => {
   const shown = name.endsWith('.css') ? text.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : text;
   return `### ${KIT}${name}\n\n\`\`\`${name.split('.').at(-1)}\n${shown}\`\`\``;
 }).join('\n\n');
+
+const cantShape = z.strictObject({
+  reason: z.string().min(1).max(400).describe('What is not possible, in plain words for the person.'),
+  summary: z.string().min(1).max(600).describe('What you can make instead, in plain words for the person.'),
+  statements: z.array(z.string().min(1).max(200)).min(3).max(8).describe('What will be true of that app and can be checked by using it.'),
+});
 
 class Stop extends Error {
   readonly outcome: Outcome;
@@ -128,6 +138,18 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
    * when the agent asks again, but the final check always runs, because a check can fail once by chance.
    */
   const check = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
+    const putBack: Problem[] = [];
+    for (const [path, bytes] of options.kept ?? []) {
+      const now = await readFile(join(work, path)).catch(() => undefined);
+      if (now?.equals(bytes)) continue;
+      await mkdir(dirname(join(work, path)), { recursive: true });
+      await writeFile(join(work, path), bytes);
+      putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it was put back as it was. Put what you need into a file of your own.` });
+    }
+    const checked = await checkNow(final);
+    return checked.passed || !putBack.length ? checked : { ...checked, problems: [...putBack, ...checked.problems] };
+  };
+  const checkNow = async (final: boolean): Promise<Checked & { repeated?: boolean }> => {
     const { source, problems } = await collectLive(work, signal);
     const files = own(source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
@@ -148,7 +170,19 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     if (options.onPlan) return options.onPlan(plan);
     say(plan.summary);
     for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
-  })]), {
+  })]), ...(options.plan ? [{
+    // With a plan that the person has agreed to, this is the only way to say that it promises too much.
+    name: 'not_possible',
+    description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
+    input: cantShape,
+    async run(input: unknown) {
+      const cant = cantShape.safeParse(input);
+      if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
+      report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...cant.data };
+      planned.abort();
+      return { text: 'The person will be asked. Stop here.' };
+    },
+  } satisfies HostTool] : []), {
     name: 'check_app',
     description: 'Checks, builds and tries out the app in your folder. Returns problems to fix, or screenshots.',
     input: z.strictObject({}),
@@ -227,7 +261,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       interrupted();
       if (result.passed && result.app) {
         if (result.ran.includes('scenario')) say(tried(result.app.source.get('scenario.json')!));
-        Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) } });
+        Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}) });
         report.seconds = Math.round((Date.now() - started) / 1000);
         await options.accept(result.app, report, result.shots);
         break;

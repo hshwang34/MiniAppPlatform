@@ -3,6 +3,8 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
+import { DESIGN, type Agreed } from '../check.ts';
+import { AGAIN } from '../explain.ts';
 import type { CheckedApp, Checker, Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
@@ -32,7 +34,7 @@ export interface StudioOptions {
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
   /** Tests only. */
-  checker?: (appId: string, delivered: number | null) => Promise<Checker>;
+  checker?: (appId: string, delivered: number | null, agreed?: Agreed) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
   log?: (message: string) => void;
 }
@@ -76,6 +78,14 @@ export class Studio {
       if (!project.running) continue;
       if (work.next === 'sign') this.enqueue(project.id);
       else await this.store.change(project.id, (entry) => stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.'));
+    }
+    // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
+    const most = this.options.mostUsd;
+    const now = most === undefined ? 'This app has no limit any more' : 'The limit is now $' + most + ' for this app';
+    for (const { project, work, events } of this.store.all()) {
+      const last = events.findLast((e) => e.type !== 'progress');
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
+      await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
     }
   }
 
@@ -332,7 +342,7 @@ export class Studio {
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`));
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
       // Each saves its result last. From then on the person may already have started something else.
@@ -512,17 +522,21 @@ export class Studio {
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
+    // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
+    // draft's screens no longer say what the app must show, but its file stays.
+    const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
+    const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => (work.design ? new Map([...base, ['src/design.css', Buffer.from(work.design)]]) : base)), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
+      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, _, shots) => { preview = await this.hold(run, app, shots, project.version); },
+      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced); },
     });
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
@@ -542,7 +556,7 @@ export class Studio {
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = []) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => this.picture(shot.png, shot.name)));
@@ -556,6 +570,8 @@ export class Studio {
       work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web) };
       project.name = manifest.name;
       project.step = 'preview';
+      // The words are the build agent's, so they are shown as text and cut short.
+      for (const { scenario, because } of replaced.slice(0, 5)) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
       emit(entry, {
         type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest),
         resetsAccess: !!before && resetsAssistantAccess(before.manifest, manifest), choices: PREVIEW,
@@ -650,6 +666,8 @@ export class Studio {
   }
 
   private log(error: unknown) {
+    // Work that ends because the person stopped it has not gone wrong.
+    if (error instanceof Error && error.name === 'AbortError') return;
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
 }
@@ -688,10 +706,10 @@ function spend(work: Work, usd: number) {
   work.totalUsd = (work.totalUsd ?? 0) + usd;
 }
 
-function stop(entry: Entry, reason: StopReason, text: string) {
+function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';
   entry.project.running = false;
-  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null });
+  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null, ...(usedUp ? { usedUp: true as const } : {}) });
   offerAgain(entry);
 }
 
@@ -710,6 +728,9 @@ function offerAgain(entry: Entry) {
   project.step = 'preview';
   emit(entry, body);
 }
+
+/** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */
+const shownText = (text: string, most: number) => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, most);
 
 function showPlan(entry: Entry, plan: Plan) {
   entry.work.plan = plan;
