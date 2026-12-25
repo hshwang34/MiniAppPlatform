@@ -6,7 +6,7 @@ import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector } from './browser/layout.ts';
 import { innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
-import type { Checked, Checker, Shot } from './checks.ts';
+import type { Checked, Checker, Shot, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
@@ -18,6 +18,12 @@ import { KIT, type Problem, type Source } from './source.ts';
 export const TODAY = '2026-07-15';
 const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
 const LEAP_DAY: Look = { now: '2028-02-29T12:00:00', zone: 'Europe/London' };
+const YEAR_END: Look = { now: '2026-12-31T23:30:00', zone: 'Asia/Tokyo' };
+/** Twenty minutes before a midnight, and how long until twenty minutes after it. */
+const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
+const OVER_MIDNIGHT_MS = 40 * 60_000;
+const NEXT_DAY = '2026-07-16';
+const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 const BROWSER_MS = 90_000;
 const MAX_SHOTS = 4;
 /** How many buttons of the first screen the checker taps by itself. */
@@ -126,7 +132,7 @@ export class AppChecker implements Checker {
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
       ran.push('listing');
-      const checked = { ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, ...(replaced.length ? { replaced } : {}) };
+      const checked = { ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
       // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
       return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
     } finally {
@@ -174,6 +180,18 @@ class Trial {
     return gateway;
   }
 
+  /** The examples with one long word that has no place to break, in every text the app lets people write freely. */
+  private longWords(): Saved {
+    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => {
+      const fields = this.manifest.dataTypes.find((type) => type.name === name)?.schema.properties ?? {};
+      return [name, items.map((item, i) => Object.fromEntries(Object.entries(item).map(([key, value]) => {
+        const field = fields[key];
+        if (typeof value !== 'string' || !field || field.type !== 'string' || field.enum || field.format || field.const !== undefined) return [key, value];
+        return [key, `${LONG_WORD.slice(0, Math.max(1, (field.maxLength ?? 200) - 2))}${i}`.slice(0, field.maxLength ?? 200)];
+      })))];
+    }));
+  }
+
   private many(): Saved {
     return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => [name, manyFrom(items, this.manifest.dataTypes.find((t) => t.name === name))]));
   }
@@ -202,6 +220,7 @@ class Trial {
       this.opens('With nothing saved', {}, PLACES[0]!),
       this.opens(`At ${place(PLACES[1]!)}`, this.examples, PLACES[1]!),
       this.opens(`At ${place(LEAP_DAY)}`, this.examples, LEAP_DAY),
+      this.opens(`At ${place(YEAR_END)}`, this.examples, YEAR_END),
     ])).flat();
   }
 
@@ -281,7 +300,7 @@ class Trial {
   async scenarios() {
     const problems: string[] = [];
     for (const [i, scenario] of this.list.entries()) {
-      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1 }, i === 0 && at === 0, at === 0 ? i : undefined)));
+      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1, ...(at === 1 ? { width: 360 } : {}) }, i === 0 && at === 0, at === 0 ? i : undefined)));
       problems.push(...results.flat());
     }
     // The scenarios are the agent's own, and can pass without the app saving or showing anything.
@@ -354,7 +373,65 @@ class Trial {
     if (touch < 0) {
       return ['In every scenario the screen itself saves nothing before the reload: only a tool does, or nobody. Add or change an item by tapping and typing, then reload and expect to see it.'];
     }
-    return (await Promise.all([this.shows(), this.failedSave(touch), this.untyped()])).flat();
+    return (await Promise.all([this.shows(), this.failedSave(touch), this.untyped(), this.overnight(touch)])).flat();
+  }
+
+  /**
+   * A scenario's name is a claim, and its steps may show nothing of it. One counts as a try when something it did
+   * changed what it then expects: words that were not on the screen before a tap or a tool call and are there
+   * after it, or a tool call that changed what is saved. Whether the steps fit the name is not judged here.
+   */
+  whatWasTried(): Tried {
+    const tried: Tried = { proven: [], looked: [] };
+    for (const [i, scenario] of this.list.entries()) {
+      const texts = this.seen[i]?.texts ?? [];
+      const acts = scenario.steps.flatMap((step, at) => (['tap', 'type', 'choose', 'callTool', 'back'].includes(step.do) ? [at] : []));
+      const proven = scenario.steps.some((step, at) => {
+        if (step.do === 'callTool') return (step.expectChanges ?? 0) > 0;
+        const after = texts[at + 1];
+        if (after === undefined) return false;
+        // The screen before each earlier act: `texts` starts before the first step.
+        return acts.filter((act) => act < at).some((act) => {
+          const before = texts[act] ?? '';
+          if (step.do === 'expectText') return !before.includes(step.text.toLowerCase()) && after.includes(step.text.toLowerCase());
+          if (step.do === 'expectNoText') return before.includes(step.text.toLowerCase()) && !after.includes(step.text.toLowerCase());
+          return step.do === 'expectCount' && before !== after;
+        });
+      });
+      (proven ? tried.proven : tried.looked).push(scenario.name);
+    }
+    return tried;
+  }
+
+  /**
+   * A mini-app stays open for days. One that reads the date once, when it starts, saves under yesterday after
+   * midnight. The same taps are made in an app that was open over midnight and in one opened after it, and the
+   * days they save must be the same.
+   */
+  private async overnight(index: number): Promise<string[]> {
+    const scenario = this.list[index]!;
+    const steps = scenario.steps.slice(0, this.seen[index]!.wroteAt! + 1).filter((step) => step.do === 'tap' || step.do === 'type' || step.do === 'choose');
+    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
+    const days = async (start: Look, waitMs: number) => {
+      const app = await this.browser.open(this.web, this.gateway(saved, start).openScreen(), start);
+      try {
+        if (app.problems.length) return undefined;
+        if (waitMs) {
+          await app.page.clock.fastForward(waitMs);
+          await app.settle();
+        }
+        for (const step of steps) if (await takeStep(app, step)) return undefined;
+        await app.settle();
+        const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+        return app.session.own.flatMap((change) => texts(change.after)).map((value) => /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]).filter((day) => day !== undefined).sort();
+      } finally {
+        await app.close();
+      }
+    };
+    // Steps that name a day can't be taken on another one. Then nothing is learned here, and nothing is claimed.
+    const [stayed, opened] = await Promise.all([days(EVENING, OVER_MIDNIGHT_MS), days({ ...EVENING, now: `${NEXT_DAY}T00:20:00` }, 0)]);
+    if (!stayed || !opened || stayed.join() === opened.join() || !stayed.includes(TODAY) || !opened.includes(NEXT_DAY)) return [];
+    return [`"${scenario.name}": an app that stays open over midnight saves under ${TODAY}, and one that is opened after midnight saves under ${NEXT_DAY}. Read the date at the moment something is saved, not once when the app starts, and show the new day when the app is looked at again.`];
   }
 
   /** Whether `text` holds these words. Long ones may be cut off on the screen. */
@@ -535,9 +612,9 @@ class Trial {
 
   async layout() {
     const bright: (number | null)[] = [];
-    const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>) => {
+    const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>, saved = this.examples) => {
       const full = { ...PLACES[0]!, ...look };
-      return this.screen(this.gateway(this.examples, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
+      return this.screen(this.gateway(saved, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
     };
     const classes = this.agreed ? classesOf(this.agreed.css) : [];
     const plain = (dark: boolean) => first(dark ? 'dark' : 'light', { dark }, async (app) => {
@@ -556,6 +633,14 @@ class Trial {
         return problems;
       }),
     ])).flat();
+    // The examples are the agent's own. What people really save is nothing at first, then a lot, and long words.
+    if (!found.length && this.manifest.dataTypes.length) {
+      const others: [string, Saved][] = [['with nothing saved', {}], ['with 400 items', this.many()], ['with long words', this.longWords()]];
+      for (const [name, saved] of others) {
+        found.push(...await first(name, {}, (app) => this.inspect(app), saved));
+        if (found.length) break;
+      }
+    }
     const [light, dark] = bright;
     // An agreed design may have one look by day and by night. One that changes must still get darker.
     if (light != null && dark != null && (this.agreed ? dark > light : dark >= light)) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");

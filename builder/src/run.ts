@@ -265,7 +265,9 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       // A working app is never lost to its listing: once the repairs are used up, it is handed over without one.
       const unlisted = !result.passed && spent && result.problems.every((p) => p.group === 'listing');
       if ((result.passed || unlisted) && result.app) {
-        if (result.ran.includes('scenario')) say(tried(result.app.source.get('scenario.json')!));
+        // A checker that doesn't say what its scenarios showed is taken at its word that they passed.
+        const names = (JSON.parse(result.app.source.get('scenario.json')!.toString()) as { scenarios: { name: string }[] }).scenarios.map(({ name }) => name);
+        if (result.ran.includes('scenario')) say(tried(result.tried ?? { proven: names, looked: [] }, result.tried ? plan.statements : []));
         Object.assign(report, {
           outcome: 'ready', message: unlisted ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
           files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),

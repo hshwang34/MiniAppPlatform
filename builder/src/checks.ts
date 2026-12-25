@@ -15,9 +15,14 @@ export interface Checked {
   app?: CheckedApp;
   /** How the app is shown and found. Present only when everything passed. */
   listing?: Listing;
+  /** Which scenarios showed something by trying it, and which only looked. For the person to see. */
+  tried?: Tried;
   /** What the earlier version could do and this one, as it says itself, does away with. For the person to see. */
   replaced?: { scenario: string; because: string }[];
 }
+
+/** Scenario names. `proven`: something the scenario did changed what it then expected. `looked`: nothing did. */
+export interface Tried { proven: string[]; looked: string[] }
 
 export interface CheckedApp { source: Source; description: AppDescription; manifest: Manifest; web: Web }
 

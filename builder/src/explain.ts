@@ -1,3 +1,4 @@
+import type { Tried } from './checks.ts';
 import type { Problem } from './source.ts';
 
 const MAX_TEXT = 300;
@@ -57,14 +58,28 @@ export function fixing(problems: Problem[]): string {
   return `${code ? 'There is a mistake in the code.' : explain(problems).problem} Fixing that now.`;
 }
 
-/** Said after the final checks: what was really tried in the finished app, in the names the agent gave. */
-export function tried(scenario: Uint8Array): string {
-  const { scenarios } = JSON.parse(Buffer.from(scenario).toString()) as { scenarios: { name: string }[] };
-  const names = scenarios.map(({ name }) => ` ${name.trim().replace(/\.$/, '')}.`);
-  let text = 'Tried in the app, and it works:';
-  for (const [i, name] of names.entries()) {
-    if (text.length + name.length > MAX_TEXT - 20) return `${text} And ${names.length - i} more.`;
-    text += name;
+/**
+ * Said after the final checks, in the names the agent gave: what a try in the finished app showed, what was only
+ * looked at, and what the plan promised that no scenario is named after.
+ */
+export function tried(found: Tried, statements: string[] = []): string {
+  const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const all = [...found.proven, ...found.looked].map(bare);
+  const missing = statements.filter((statement) => !all.some((name) => name === bare(statement) || (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement))))));
+  const parts: [string, string[]][] = [
+    [found.proven.length ? 'Tried in the app, and it works:' : 'Nothing was tried in the app.', found.proven],
+    [found.proven.length ? 'Only looked at, with nothing tried:' : 'Only looked at:', found.looked],
+    ['Not tried at all:', missing],
+  ];
+  let text = '';
+  for (const [title, list] of parts) {
+    if (!list.length && title.endsWith(':')) continue;
+    text += `${text ? ' ' : ''}${title}`;
+    for (const [i, entry] of list.entries()) {
+      const name = ` ${entry.trim().replace(/\.$/, '')}.`;
+      if (text.length + name.length > MAX_TEXT - 20) return `${text} And ${list.length - i} more.`;
+      text += name;
+    }
   }
   return text;
 }

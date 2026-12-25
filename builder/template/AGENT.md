@@ -120,6 +120,10 @@ Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `opt
 
 **When you change an app,** its `scenario.json` is already in your folder. Keep those scenarios: the ones of the version before are run again, whether you keep them or not, because a change must not take away what the app could do. Only if the change the person asked for does away with one, list it, as in `"replaced": [{ "scenario": "A full shelf", "because": "They asked for a screen without numbers." }]` beside `"scenarios"`. The person is told.
 
+The checks also open the app in ways your scenarios may not: with nothing saved, with 400 items, with one long word that has no place to break in every free text, on a phone 360 wide at the end of every scenario, on 31 December, and left open over a midnight. After midnight it must save under the new day, so read the date when something is saved, not once when the app starts.
+
+A scenario counts as a try only when something it does changes what it then expects: words that were not on the screen before a tap or a tool call and are there after it, or a tool call that changes what is saved. The person is told which scenarios tried something, which only looked, and which statement of the plan has no scenario named after it.
+
 You need a scenario that saves by touch, reloads and expects to see the result. Every changing tool of your own needs a `callTool` step. Test every statement in your plan, not just that a title is there. The person sees the names of the scenarios that passed, so name each one after the statement it proves, such as "You can add a note to any day".
 
 ## listing.json
