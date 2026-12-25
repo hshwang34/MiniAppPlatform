@@ -24,6 +24,11 @@ const LAYOUT: [RegExp, string][] = [
 
 /** The one fix that asks for the same app once more. Every other one asks for less, or for something else. */
 export const AGAIN = 'Try again';
+/** The fix that drops what failed. Whoever builds must then stop asking for that part, and say that it is missing. */
+export const LEAVE_PART = 'Leave that part out';
+export const SIMPLER = 'Make a simpler version';
+/** The part a failed scenario stands for: its name, which is the statement it proves. */
+export const failedPart = (problems: string[]) => problems.map((problem) => /^(?:\[\w+\] )?"(.+?)" at /.exec(problem)?.[1]).find(Boolean);
 
 /** Uses only the first problem. The rest stay in the report for whoever wants the detail. */
 export function explain(problems: Problem[], options: { hasEarlier?: boolean } = {}): Decision {
@@ -34,10 +39,10 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
   switch (group) {
     case 'compatibility': return ask('This change would lose something you already saved.', 'Keep the old details and add the new ones', 'Leave the app as it is');
     case 'data': return ask(/assistant/.test(message) ? "It doesn't show everything the assistant changes." : /earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
-    case 'tools': return ask("The assistant can't use part of it yet.", again, 'Leave that part out');
+    case 'tools': return ask("The assistant can't use part of it yet.", again, LEAVE_PART);
     case 'scenario': {
       const name = /^"(.+?)" at /.exec(message)?.[1];
-      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, 'Leave that part out');
+      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, LEAVE_PART);
     }
     case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
     case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');

@@ -147,11 +147,11 @@ test('an app whose listing is not complete is still shown for approval, says so,
   assert.equal((await s.versions.latest(id))!.listing, undefined);
 
   const builds = built;
-  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: '' }))).problems.join('\n'), /tagline is empty/);
+  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: '' }), [])).problems.join('\n'), /tagline is empty/);
   assert.equal((await s.versions.latest(id))!.listing, undefined, 'a wrong listing is not kept');
-  assert.deepEqual((await s.versions.complete(id, 1, JSON.stringify(LISTING))).problems, []);
+  assert.deepEqual((await s.versions.complete(id, 1, JSON.stringify(LISTING), ['A mood a day'])).problems, []);
   assert.deepEqual((await s.versions.latest(id))!.listing, LISTING);
-  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: 'Other' }))).problems.join('\n'), /already has its listing/);
+  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: 'Other' }), [])).problems.join('\n'), /already has its listing/);
   assert.equal(built, builds, 'nothing was built for it');
 });
 
@@ -172,4 +172,42 @@ test('a change keeps the listing where it is still true, and each version keeps 
   assert.equal(third.version, 3);
   const read = async (number: number) => (await s.versions.read(first.appId!, number)).listing;
   assert.deepEqual([await read(1), await read(2), await read(3)], [LISTING, LISTING, renamed]);
+});
+
+const FAILS = [{ group: 'scenario' as const, message: '"The year is one picture" at 2026-07-15 08:00 in Auckland: step 1 (tap): There is no button.' }];
+
+test('"Leave that part out" takes the part out of what must be true, and the preview says what is missing', async (t) => {
+  const s = await studio(t, [show(), propose()]);
+  s.fails = FAILS;
+  await s.say('A mood a day');
+  await s.ready();
+  const asked = (await s.pick('build')).events.at(-1)!;
+  assert.ok(asked.type === 'question' && asked.choices[1]!.label === 'Leave that part out', JSON.stringify(asked));
+  s.fails = [];
+  const { events } = await s.pick('fix-2');
+  const request = s.agent.jobs.at(-1)!.request;
+  assert.ok(!/Must be true: The year is one picture/.test(request), 'the part is no longer asked for');
+  assert.match(request, /Must be true: One mood a day/, 'the rest still is');
+  assert.match(request, /leave out.*The year is one picture/is, 'and the builder is told to take it out');
+  const told = events.filter((e) => e.type === 'said' && e.from === 'agent').map((e) => (e.type === 'said' ? e.text : ''));
+  assert.equal(told.filter((text) => /^Left out, as you chose: The year is one picture\.$/.test(text)).length, 1, JSON.stringify(told));
+  assert.equal(events.at(-1)!.type, 'preview');
+});
+
+test('the same failure after "Try again" is not asked the same way a second time', async (t) => {
+  const s = await studio(t, [show(), propose()]);
+  s.fails = FAILS;
+  await s.say('A mood a day');
+  await s.ready();
+  const first = (await s.pick('build')).events.at(-1)!;
+  assert.ok(first.type === 'question' && first.choices[0]!.label === 'Try again');
+  const second = (await s.pick('fix-1')).events.at(-1)!;
+  assert.ok(second.type === 'question', JSON.stringify(second));
+  assert.ok(!second.choices.some((c) => c.label === 'Try again'), 'the way that just failed twice is not offered a third time');
+  assert.match(second.problem, /still/i);
+  assert.deepEqual(second.choices.map((c) => c.label), ['Leave that part out', 'Leave the app as it is']);
+  // Another failure is a new question, and may be tried again.
+  s.fails = [{ group: 'scenario', message: '"Moods can be changed" at 2026-07-15 08:00 in Auckland: step 2 (tap): There is no button.' }];
+  const other = (await s.pick('fix-1')).events.at(-1)!;
+  assert.ok(other.type === 'question' && other.choices[0]!.label === 'Try again', JSON.stringify(other));
 });

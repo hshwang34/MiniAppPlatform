@@ -25,7 +25,10 @@ export interface Work {
   sketches?: LayoutSketch[];
   layout?: LayoutSketch;
   /** What the person chose after a failed check, and what was wrong. */
-  fix?: { choice: string; problems: string[] };
+  /** `asked` is the problem as the person was told it, so that the same one is not asked the same way twice. */
+  fix?: { choice: string; problems: string[]; asked?: string };
+  /** Parts the person chose to leave out after they failed. Said with the next preview. */
+  left?: string[];
   /** The app's ID, from the first build on. */
   appId?: string;
   runs: number;

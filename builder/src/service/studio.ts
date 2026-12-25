@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
-import { AGAIN } from '../explain.ts';
+import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
 import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
@@ -314,7 +314,13 @@ export class Studio {
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
     } else {
-      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [] };
+      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [], ...(work.fix?.asked ? { asked: work.fix.asked } : {}) };
+      const part = picked.label === LEAVE_PART ? failedPart(work.fix.problems) : undefined;
+      if (part) {
+        // What is left out is no longer promised, and the person hears that it is missing.
+        (work.left ??= []).push(part);
+        if (work.plan) work.plan = { ...work.plan, statements: work.plan.statements.filter((statement) => !samePart(statement, part)) };
+      }
       work.spentUsd = 0;
       go('building', 'build');
     }
@@ -547,10 +553,16 @@ export class Studio {
       if (refused(entry, report.plan)) return;
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
       const { problem, question, stillWorks, fixes } = report.decision;
+      // Trying the same thing again has just failed the same way, so it is not offered a third time.
+      const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
+      const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
       next.attempt = next.runs;
-      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [] };
-      emit(entry, { type: 'question', problem, question, stillWorks, choices: fixes.map((label, i) => ({ id: `fix-${i + 1}`, label })) });
+      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [], asked: problem };
+      emit(entry, {
+        type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem, question: again ? 'What should I do instead?' : question, stillWorks,
+        choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
+      });
       now.running = false;
     });
     return true;
@@ -576,6 +588,8 @@ export class Studio {
       project.step = 'preview';
       // The words are the build agent's, so they are shown as text and cut short.
       for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
+      if (work.left?.length) emit(entry, { type: 'said', from: 'agent', text: `Left out, as you chose: ${work.left.slice(0, 5).map((part) => shownText(part, 120)).join('; ')}.` });
+      delete work.left;
       if (!listed.listing) emit(entry, { type: 'said', from: 'agent', text: unlistedText(listed.problems) });
       emit(entry, {
         type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest), ...(listed.listing ? { tagline: listed.listing.tagline } : {}),
@@ -738,6 +752,10 @@ function offerAgain(entry: Entry) {
   emit(entry, body);
 }
 
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Whether a statement of the plan is the part that a failed scenario was named after. */
+const samePart = (statement: string, part: string) => bare(statement) === bare(part) || (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
+
 /** What the person wrote in this project. A listing may not repeat it. */
 const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
 /** The listing of a checked app, read here once more, because only a listing without any problem may be shown or kept. */
@@ -798,7 +816,7 @@ function abilities({ dataTypes, tools }: Manifest) {
 }
 
 /** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed'>, change: boolean): string {
+export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left'>, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;
@@ -809,6 +827,7 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
     layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}` : '',
+    work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
   ].filter(Boolean).join('\n\n');
 }
