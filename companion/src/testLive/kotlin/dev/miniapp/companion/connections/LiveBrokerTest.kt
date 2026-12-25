@@ -24,6 +24,7 @@ import kotlinx.serialization.json.jsonObject
 import mockwebserver3.MockResponse
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,7 +34,9 @@ class LiveBrokerTest {
     private val weather = internet.server("api.open-meteo.com", SERVICE)
     private val own = internet.server("data.example.org", OTHER)
     private var online = true
-    private val broker = LiveBroker(isOnline = { online }, web = { internet.client() })
+    // With everything released, so that the reading of an app's own address is tested while it is switched off.
+    private val everything = Catalog.standard.withEverythingReleased()
+    private val broker = LiveBroker(isOnline = { online }, web = { internet.client() }, catalog = { everything })
 
     private val forecast = javaClass.getResource("/open-meteo/forecast.json")!!.readText()
     private val approved = listOf("https://data.example.org/v1/")
@@ -47,6 +50,14 @@ class LiveBrokerTest {
         broker.call(BlockRequest(block, operation, Json.parseToJsonElement(params).jsonObject), Asking())
 
     private fun get(url: String, addresses: List<String> = approved) = broker.get(WebRequest(url, addresses), Asking())
+
+    @Test
+    fun `while own addresses are switched off, none is read`() {
+        assertFalse(Catalog.standard.ownAddresses)
+        val now = LiveBroker(isOnline = { online }, web = { internet.client() })
+        assertEquals(failed, now.get(WebRequest("https://data.example.org/v1/items", approved), Asking()))
+        nothingWasAsked()
+    }
 
     private fun nothingWasAsked() {
         assertEquals(emptyList<String>(), internet.lookedUp)
