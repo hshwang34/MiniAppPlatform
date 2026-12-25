@@ -1123,3 +1123,30 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Only the words changed. Whether reminders should make a sound is open for the owner.
 
 **Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-094: After Approve, the platform's install question opens by itself
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Making an app ended with four confirmations: Build it, Approve, Install on a card, Install in the platform's question.
+
+- **Open the platform's question as soon as the approved build is ready, while the chat is in front** (recommended): One tap less. The question itself and its Install button stay, so nothing installs without a tap
+- Keep the card with its own Install button always: A tap that decides nothing
+- Install on Approve: Would skip the platform's own question, which is the real consent
+
+**Why:** The card with Install stays for every other case: the chat was closed, the answer was Not now, the install failed, or another app would be replaced. An app that is already on the phone is only opened.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-095: A chat can be removed from the phone, and the assistant's offer is a card on Home
+
+**Status:** Proposed · **Date:** 2026-12-25
+
+**Context:** Unfinished chats piled up in Studio, and a sheet about the assistant interrupted the way back to Home after every install.
+
+- **Long-press a chat to remove it after a yes; show the offer as a card above the tiles until it is closed or access is given** (recommended): Nothing piles up and nothing interrupts. The computer keeps its copy of a removed chat
+- Leave both as they were: A list that only grows, and a question at the wrong moment
+
+**Why:** Removing a chat never removes the installed app, and the question says so. The card changes no permission: access still starts off and is given in Access only.
+
+**Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)

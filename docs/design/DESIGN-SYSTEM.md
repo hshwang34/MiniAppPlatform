@@ -86,6 +86,9 @@ Motion says where something came from, what changed, or that work is going on. I
 | Build wait | A list of the real steps. The current one has the working line, finished ones turn to ink |
 | Install | The new tile lands on Home, `lively`, with one haptic |
 | Removing a tile | It fades and the others close the gap, `settle` |
+| An app opened from Studio | No tile grows: the app's last picture stands in at once, then the page fades in, `move` |
+| Pinned drawings in the chat | Fold to a small strip while a decision or the build is on screen, one `settle` on their height. A tap unfolds them |
+| Studio opens | The window has the board color from the first frame. Where to go is decided before anything is drawn |
 
 **Haptics** (`HapticFeedbackConstants`, through `rememberHaptics()`)
 
@@ -324,5 +327,7 @@ Cut first, then polish. Most screens need fewer words, not better ones.
 | Permission denied | Assistant access is off for this app |
 
 ## Checked so far
+
+The Android polish of December 2026 went through three rounds. In each, a reviewer who had not seen the work walked every flow in the emulator (API 37) with the prepared demo builder: first launch, Studio from the first words to the installed app, changing an app, Home, Access, Activity, removing, Playground and You, in light and dark, at 150% and 200% text, and with animations removed. Transitions were judged from frame strips of screen recordings. Nothing of this ran on a real phone, so haptics and timing are unconfirmed there. TalkBack labels and states were read from the accessibility tree, not listened to.
 
 Mockups viewed at phone width in light and dark, and at 200% text. Token contrast is checked by the build. The gallery flow was clicked through by a script at 100%, 130% and 200% text, with no target under 48 px and no main action off screen. In "Try it", a change and a three-day deletion were saved to the real Life in Pixels app and undone, and its counts returned to where they started. The widget states were viewed at both sizes in light and dark, and at 200% text. The Life in Pixels widget is a drawing made for this page: the real app has none yet. Not checked: a real Android phone, the notice over other real apps, TalkBack, haptics, or text in other languages.
