@@ -116,13 +116,37 @@ async function partProblems(t: TestContext): Promise<string[]> {
   // A button with only an icon and a field get their names from the app that uses them, not from the style.
   return found.filter((p) => !/Buttons must have discernible text|Form elements must have labels/.test(p));
 }
-/** What the house style still has to change. Each of these refuses an app that is built exactly as drawn. */
-const OPEN = [/The edge of (input|textarea) .* is too pale/, /Controls need at least 48 by 48/, /<svg> elements with an img or image role must have alternative text/];
 
-test('no part of the house style has text that can\'t be read, is cut off or covers another, by day and by night', async (t) => {
-  assert.deepEqual((await partProblems(t)).filter((p) => !OPEN.some((known) => known.test(p))), []);
+test('every part of the house style passes all layout checks of an app, by day and by night', async (t) => {
+  assert.deepEqual(await partProblems(t), []);
 });
 
-test('every part of the house style passes all layout checks of an app', { todo: 'the house style: field edges, four controls under 48, drawings without a name' }, async (t) => {
-  assert.deepEqual(await partProblems(t), []);
+test('every field has an edge that can be seen in the design.css a builder is given: in all benchmark drawings and in every look', async (t) => {
+  const { chromium } = await import('playwright');
+  const { readFile } = await import('node:fs/promises');
+  const { BRIEFS, handOver } = await import('../src/benchmark/briefs.ts');
+  const { Inspector } = await import('../src/browser/layout.ts');
+  const { KIT_FOLDER } = await import('../src/browser/pictures.ts');
+  const { dressed, lookOf, THEMES } = await import('../src/mockup/looks.ts');
+  const theme = await readFile(join(KIT_FOLDER, 'theme.css'), 'utf8');
+  const fields = '<label>Title<input></label><label>Kind<select><option>Novel</option></select></label><textarea aria-label="Notes"></textarea>';
+  const designs: [name: string, css: string, screens: string[]][] = [];
+  for (const brief of BRIEFS) if (brief.draft) designs.push([brief.id, (await handOver(brief)).design!, brief.draft.screens.map((s) => s.html)]);
+  assert.ok(designs.length >= 10 && designs.some(([, , screens]) => /<input|<textarea|<select/.test(screens.join())), 'there are drawings with fields');
+  for (const name of Object.keys(THEMES) as (keyof typeof THEMES)[]) designs.push([name, await dressed({}, lookOf(name), true), [`<main><h1>Book shelf</h1>${fields}<div class="card">${fields}</div></main>`]]);
+  // The app may put a form beside the page, such as in a dialog of its own.
+  designs.push(['beside the page', design, [`<main class="page"><h1>Book shelf</h1></main><dialog open style="position:static">${fields}</dialog>`]]);
+  const browser = await chromium.launch(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER } : { channel: 'chrome' });
+  t.after(() => browser.close());
+  const pale: string[] = [];
+  for (const colorScheme of ['light', 'dark'] as const) {
+    const context = await browser.newContext({ viewport: { width: 360, height: 800 }, colorScheme, hasTouch: true });
+    const tab = await context.newPage();
+    for (const [name, css, screens] of designs) for (const html of screens) {
+      await tab.setContent(`<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width"><title>Screen</title><style>@layer theme, base, components, utilities;@layer theme{${theme}}@layer base{*{box-sizing:border-box}body{margin:0}}</style><style>${css.replace(/@import [^;]+;\n/g, '')}</style></head><body><div id="root">${html}</div></body></html>`);
+      for (const problem of await (await Inspector.open(tab)).measure()) if (/too pale/.test(problem)) pale.push(`${name}, ${colorScheme}: ${problem}`);
+    }
+    await context.close();
+  }
+  assert.deepEqual(pale, []);
 });

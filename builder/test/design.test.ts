@@ -15,6 +15,7 @@ test('a plan and different layouts become pictures', async () => {
     await h.call('submit_plan', PLAN);
     assert.match((await h.call('offer_layouts', { layouts: [sketch('One')] })).text, /2/);
     assert.match((await h.call('offer_layouts', { layouts: [sketch('One'), sketch('one')] })).text, /own name/);
+    assert.match((await h.call('offer_layouts', { layouts: [sketch('One'), sketch('Two', '<h1>One</h1>')] })).text, /same drawing/);
     const reply = await h.call('offer_layouts', { layouts: [sketch('One'), sketch('Two')] });
     assert.equal(reply.images?.length, 2, reply.text);
   }, { costUsd: 0.2 });

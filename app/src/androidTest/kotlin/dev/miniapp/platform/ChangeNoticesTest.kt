@@ -133,7 +133,7 @@ class ChangeNoticesTest {
         val quickLog = install()
         add(quickLog, "Tea", "request-1")
         add(quickLog, "Milk", "request-2")
-        undoLast("undoing-once")
+        undoLast("undoing-before-removal")
         waitUntil { notices().any { it.id == ChangeNotices.UNDONE_ID } }
         app.remover().remove(quickLog.appId)
         waitUntil { notices().isEmpty() }

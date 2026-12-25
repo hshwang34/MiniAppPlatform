@@ -278,7 +278,9 @@ class ScreenTest {
     fun backLeavesAnInnerScreenBeforeItLeavesTheApp() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
+        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
@@ -292,7 +294,9 @@ class ScreenTest {
     fun aPageThatAddsScreensByItselfCantHoldThePerson() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
+        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        touchPage()
         inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
@@ -305,18 +309,14 @@ class ScreenTest {
     fun aTouchAfterBackMakesTheNextInnerScreenCount() = runBlocking<Unit> {
         val quickLog = install("quick-log")
         launch(Shortcuts.intent(context, quickLog.appId))
+        waitFor("Quick Log")
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        touchPage()
         inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
         withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
-        scenario!!.onActivity {
-            val page = it.window.decorView.findWebView()!!
-            val now = SystemClock.uptimeMillis()
-            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
-            }
-        }
+        touchPage()
         inPage("document.title = 'inside'; history.pushState({}, '')")
         compose.waitUntil(TIMEOUT) { goesBack() }
         back()
@@ -326,13 +326,30 @@ class ScreenTest {
         waitFor("Nothing saved yet")
     }
 
+    /** Chromium skips every screen that a page adds before the person has touched it, so a real app is always touched first. */
+    private suspend fun touchPage() {
+        inPage("window.touched = false; addEventListener('pointerup', () => { window.touched = true }, { once: true })")
+        scenario!!.onActivity {
+            val page = it.window.decorView.findWebView()!!
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+            }
+        }
+        withTimeout(TIMEOUT) { while (inPage("window.touched") != "true") delay(50) }
+    }
+
     private fun goesBack(): Boolean {
         var can = false
         scenario!!.onActivity { can = it.window.decorView.findWebView()?.canGoBack() == true }
         return can
     }
 
-    private fun back() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    private fun back() {
+        // The screen has to draw once before Back belongs to the page.
+        compose.waitForIdle()
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+    }
 
     /** The only test that types into Command and goes the whole way. The others start at the confirmation. */
     @Test
@@ -597,7 +614,7 @@ class ScreenTest {
         compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Quick Log").size() == 0 }
         assertEquals(others, tiles())
         assertEquals(emptyList<Any>(), gateway.activity())
-        assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.assistantAccess(quickLog.appId) }
+        assertEquals(AssistantAccess(), gateway.assistantAccess(quickLog.appId))
         assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(old) }
         withTimeout(TIMEOUT) { while (quickLog.appId in app.pictures().appIds()) delay(50) }
         assertFalse(File(context.filesDir, "miniapps/${quickLog.appId}").exists())

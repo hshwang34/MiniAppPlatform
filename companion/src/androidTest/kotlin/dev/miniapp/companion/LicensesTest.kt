@@ -29,9 +29,14 @@ class LicensesTest {
     private suspend fun find(text: String): AccessibilityNodeInfo = withTimeout(15_000) {
         var found: AccessibilityNodeInfo? = null
         while (found == null) {
-            found = automation.rootInActiveWindow?.findAccessibilityNodeInfosByText(text)?.firstOrNull()
+            found = automation.rootInActiveWindow?.search(text)
             if (found == null) delay(100)
         }
         found
     }
+
+    /** Compose doesn't answer Android's own search by text. */
+    private fun AccessibilityNodeInfo.search(text: String): AccessibilityNodeInfo? =
+        if (this.text?.contains(text) == true) this
+        else (0 until childCount).firstNotNullOfOrNull { getChild(it)?.search(text) }
 }
