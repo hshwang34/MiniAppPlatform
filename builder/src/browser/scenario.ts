@@ -115,6 +115,7 @@ export function conditionsOf(scenario: Scenario, manifest: Manifest): Conditions
 }
 
 const WAIT = 3000;
+const TYPED = 'input:not([type=checkbox], [type=radio], [type=button], [type=submit]), textarea, [contenteditable]';
 
 /** What a person would read there now, so that nobody has to guess. */
 async function onScreen(page: AppPage['page']): Promise<string> {
@@ -137,7 +138,11 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     if (nth !== undefined && nth > count) throw new Error(`Only ${count} things match ${what}.`);
     return found.nth((nth ?? 1) - 1);
   };
-  const byLabel = (label: string, nth?: number) => pick(page.getByLabel(label, { exact: true }), page.getByLabel(label), `field labelled "${label}"`, nth);
+  // A label is often part of the name of a button or of another kind of field too, and those can't be meant.
+  const byLabel = (label: string, kind: string, nth?: number) => {
+    const fields = page.locator(kind);
+    return pick(page.getByLabel(label, { exact: true }).and(fields), page.getByLabel(label).and(fields), `field labelled "${label}"`, nth);
+  };
   try {
     switch (step.do) {
       case 'tap': {
@@ -145,8 +150,8 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
         await target.tap({ timeout: WAIT }).catch(() => { throw new Error('It can\'t be tapped. Something may cover it, or it is turned off.'); });
         break;
       }
-      case 'type': await (await byLabel(step.label, step.index)).fill(step.text, { timeout: WAIT }); break;
-      case 'choose': await (await byLabel(step.label, step.index)).selectOption({ label: step.option }, { timeout: WAIT }); break;
+      case 'type': await (await byLabel(step.label, TYPED, step.index)).fill(step.text, { timeout: WAIT }); break;
+      case 'choose': await (await byLabel(step.label, 'select', step.index)).selectOption({ label: step.option }, { timeout: WAIT }); break;
       case 'expectText':
         await page.getByText(step.text).filter({ visible: true }).first().waitFor({ timeout: WAIT })
           .catch(async () => { throw new Error(`"${step.text}" is not on the screen. ${await onScreen(page)}`); });
