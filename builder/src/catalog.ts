@@ -43,6 +43,12 @@ export const asOutside = ({ blocks = [], addresses = [] }: Uses): Outside[] => [
   ...blocks.map((b): Outside => ({ capability: 'block', reason: '', ...b })),
   ...(addresses.length ? [{ capability: 'web' as const, addresses, reason: '' }] : []),
 ];
+/** What an app asks for, as a list a person could have agreed to. */
+export function usesFrom(access: Outside[] = []): Uses {
+  const blocks = access.flatMap((a) => (a.capability === 'block' ? [{ name: a.name, operations: a.operations, ...(a.days === undefined ? {} : { days: a.days }) }] : []));
+  const addresses = access.flatMap((a) => (a.capability === 'web' ? a.addresses : []));
+  return { ...(blocks.length ? { blocks } : {}), ...(addresses.length ? { addresses } : {}) };
+}
 export const isOutside = (item: { capability: string }): item is Outside => item.capability !== 'records';
 
 /** "a", "a and b", "a, b and c". */

@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { judgeWish, WISHES } from '../src/benchmark/wishes.ts';
 import { conditionsOf, readScenarios } from '../src/browser/scenario.ts';
-import { addressProblem, CATALOG, outsideProblems, asOutside, questionAbout, questionAboutSending, standIn, usesLines, type Block, type Outside } from '../src/catalog.ts';
+import { addressProblem, CATALOG, outsideProblems, asOutside, questionAbout, questionAboutSending, standIn, usesFrom, usesLines, type Block, type Outside } from '../src/catalog.ts';
 import { buildersBlocks, designersBlocks, instructions, kitModule } from '../src/kit.ts';
 import { readListing } from '../src/listing.ts';
 import { describeApp } from '../src/manifest.ts';
@@ -126,13 +126,13 @@ test('the agreed list says what the app uses, in the words of the catalog and ne
 
 test('the app asks for exactly what was agreed', () => {
   const agreed = { blocks: [{ name: 'health', operations: ['steps', 'sleep'], days: 7 }, { name: 'weather', operations: ['forecast'] }] };
-  const say = (uses: object | undefined, source = walks) => notAgreed({ ...(uses ? { uses } : {}) }, source).map((p) => p.message).join('\n');
+  const say = (uses: object | undefined, source = walks) => notAgreed(uses ?? {}, source).map((p) => p.message).join('\n');
   assert.equal(say(agreed), '');
+  assert.equal(say(usesFrom(describe(walks).app!.access)), '', 'what an app has can be agreed to as it is');
   assert.equal(say(undefined, books), '');
   assert.match(say(undefined), /It asks for .*names nothing of the kind/);
   assert.match(say({ blocks: [{ ...agreed.blocks[0]!, days: 30 }, agreed.blocks[1]!] }), /your steps and sleep \(7 days\)[\s\S]*agreed that the app uses your steps and sleep \(30 days\)/);
   assert.match(say({ ...agreed, addresses: ['https://api.example.org/v1/'] }), /agreed that the app uses https:\/\/api\.example\.org\/v1\//);
-  assert.deepEqual(notAgreed(undefined, walks), [], 'an old version comes back without a plan');
 });
 
 test("the listing's uses come from the manifest and never from the AI", () => {

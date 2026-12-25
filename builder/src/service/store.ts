@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { Uses } from '../catalog.ts';
 import type { LayoutSketch } from '../design.ts';
 import type { Plan } from '../plan.ts';
 import { ApiError, type About, type Accepted, type EventBody, type Project, type StudioEvent } from './contract.ts';
@@ -22,6 +23,8 @@ export interface Work {
   plan?: Plan;
   /** A closer version of an impossible request that the person agreed to. */
   agreed?: string;
+  /** What the person agreed that the app uses, for a build without a plan they approved. */
+  uses?: Uses;
   sketches?: LayoutSketch[];
   layout?: LayoutSketch;
   /** What the person chose after a failed check, and what was wrong. */

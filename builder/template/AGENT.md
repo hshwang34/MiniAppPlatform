@@ -77,7 +77,7 @@ These are blocks: things of the phone, and services on the internet. Use one onl
 
 Besides these, an app can read JSON from **a web address of the person's own**, if they gave one, and it can set **notifications**.
 
-Ask for a block or an address in `app.json`, under `access`. Ask for exactly what the plan names under `uses`: the person agreed to that list, and the check compares the two. An app that uses neither has no `access`.
+Ask for a block or an address in `app.json`, under `access`. Ask for exactly what the plan names under `uses`: the person agreed to that list, and the check compares the two. Without a plan in the request, the answer to `submit_plan` says what to ask for: what the app already uses, or nothing. You can't add to it, in the plan or in `app.json`. If the request needs more than that, use `offer_alternative` and say what is missing. An app that uses neither has no `access`.
 
 ```js
 "access": [

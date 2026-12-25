@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
-import { asOutside, listed, outsideProblems, usesOf } from './catalog.ts';
+import { asOutside, listed, operationKey, outsideProblems, usesFrom, usesLines, usesOf, type Outside, type Uses } from './catalog.ts';
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
 import { kitTexts } from './kit.ts';
 import { outsideShape } from './manifest.ts';
-import { planTool, tellsWell, usesShape, type Plan } from './plan.ts';
+import { addsUses, planTool, tellsWell, withUses, type Plan } from './plan.ts';
 import { collectLive, hashes, KIT, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
@@ -56,6 +56,11 @@ export interface RunOptions {
   photos?: Uint8Array[];
   /** A plan the person has already seen. Without one, the agent must make a plan first. */
   plan?: Plan;
+  /**
+   * What the person agreed that the app uses, when there is no plan. Without it, the app keeps what `start` asks for,
+   * so it is needed when `start` is an unfinished try and not an app the person has.
+   */
+  uses?: Uses;
   /** Receives a plan to build. Without it, the plan is reported as progress. */
   onPlan?: (plan: Plan) => void;
   agent: CodingAgent;
@@ -96,7 +101,6 @@ const cantShape = z.strictObject({
   reason: z.string().min(1).max(400).describe('What is not possible, in plain words for the person.'),
   summary: z.string().min(1).max(600).describe('What you can make instead, in plain words for the person.'),
   statements: z.array(z.string().min(1).max(200)).min(3).max(8).describe('What will be true of that app and can be checked by using it.'),
-  uses: usesShape.optional(),
 });
 
 /** Money as people read it. A sum of costs is never an even number of cents. */
@@ -128,6 +132,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   const planned = new AbortController();
   const signal = AbortSignal.any([time, planned.signal, ...(options.signal ? [options.signal] : [])]);
   const say = (text: string) => options.onProgress?.(text);
+  const uses = agreedUses(options);
+  const asksFor = usesLines(uses).length ? `"access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : 'The app uses no block and no web address, so app.json has no "access".';
 
   // One for the whole run, so that repair rounds share what is left.
   const budget = new Budget(limits.costUsd - limits.reviewUsd);
@@ -175,7 +181,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.` });
     }
     const files = own(source);
-    const unlike = notAgreed(options.plan ?? report.plan, source);
+    const unlike = notAgreed(uses, source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
@@ -189,23 +195,26 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
 
   let calls = 0;
   let checking = false;
-  const tools: HostTool[] = [...(options.plan ? [] : [planTool('Write the app, then call check_app.', (plan) => {
+  const tools: HostTool[] = [...(options.plan ? [] : [planTool(`${asksFor} Write the app, then call check_app.`, (plan) => {
     report.plan = plan;
     if (plan.decision !== 'build') return planned.abort();
     if (options.onPlan) return options.onPlan(plan);
     say(plan.summary);
     for (const assumption of plan.assumptions) say(`Assuming: ${assumption}`);
-  })]), ...(options.plan ? [{
+  }, uses)]), ...(options.plan ? [{
     // With a plan that the person has agreed to, this is the only way to say that it promises too much.
     name: 'not_possible',
     description: 'Call this in place of building when something the plan says cannot be true in a mini-app, whatever you write. Never build what only looks as if it kept the promise. The person is asked, so stop after it.',
     input: cantShape,
     async run(input: unknown) {
+      const adds = addsUses(input);
+      if (adds) return { isError: true, text: adds };
       const cant = cantShape.safeParse(input);
       if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
-      const wrong = tellsWell(cant.data);
+      const instead = { ...cant.data, ...withUses(uses) };
+      const wrong = tellsWell(instead);
       if (wrong.length) return { isError: true, text: wrong.join('\n') };
-      report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...cant.data };
+      report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...instead };
       planned.abort();
       return { text: 'The person will be asked. Stop here.' };
     },
@@ -331,19 +340,36 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
   return report;
 }
 
-/** What the app uses and what the person agreed to are the same, word for word as they read it. */
-export function notAgreed(plan: Pick<Plan, 'uses'> | undefined, source: Source): Problem[] {
-  if (!plan) return [];
-  let access: unknown;
+/** What `app.json` asks for, or nothing when that can't be read or is not allowed. The checker says what is wrong with it. */
+function accessOf(source: Source): Outside[] | undefined {
   try {
-    access = (JSON.parse(source.get('app.json')?.toString() ?? '') as { access?: unknown }).access ?? [];
+    const items = z.array(outsideShape).safeParse((JSON.parse(source.get('app.json')?.toString() ?? '') as { access?: unknown }).access ?? []);
+    return items.success && !outsideProblems(items.data).length ? items.data : undefined;
   } catch {
-    return []; // The checker says what is wrong with the file.
+    return undefined;
   }
-  const items = z.array(outsideShape).safeParse(access);
-  if (!items.success || outsideProblems(items.data).length) return [];
-  const agreed = usesOf(asOutside(plan.uses ?? {})), asked = usesOf(items.data);
-  const [more, less] = [asked.filter((a) => !agreed.includes(a)), agreed.filter((a) => !asked.includes(a))];
+}
+
+export const usesOfApp = (source: Source): Uses => usesFrom(accessOf(source));
+
+/**
+ * What a person agreed that the app uses: the plan they approved, or else what they already have. Never anything the
+ * builder wrote in this run. A new app without an approved plan starts from the template, so it may use nothing.
+ */
+const agreedUses = ({ plan, uses, start }: RunOptions): Uses => (plan ? plan.uses ?? {} : uses ?? usesOfApp(start));
+
+/** The app uses what was agreed, no more and no less: by the words a person reads, and by the operations behind them. */
+export function notAgreed(uses: Uses, source: Source): Problem[] {
+  const access = accessOf(source);
+  if (!access) return [];
+  const was = asOutside(uses);
+  const unlike = (names: (items: Outside[]) => string[]) => {
+    const [agreed, asked] = [names(was), names(access)];
+    return { agreed, more: asked.filter((a) => !agreed.includes(a)), less: agreed.filter((a) => !asked.includes(a)) };
+  };
+  const words = unlike(usesOf);
+  const { agreed, more, less } = words.more.length || words.less.length ? words
+    : unlike((items) => items.flatMap((a) => (a.capability === 'block' ? a.operations.map((o) => operationKey(a.name, o)) : [])));
   const problem = (message: string): Problem => ({ group: 'rules', message: `app.json access: ${message}` });
   return [
     ...(more.length ? [problem(`It asks for ${listed(more)}, and the list the person agreed to ${agreed.length ? `says ${listed(agreed)}` : 'names nothing of the kind'}. Ask for exactly what was agreed.`)] : []),
