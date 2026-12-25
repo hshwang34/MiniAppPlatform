@@ -36,6 +36,8 @@ test('a wish in the words of the person is named in the same check as a mistake 
   const wrong = withFiles(books, { 'listing.json': JSON.stringify({ ...listing(), wish: 'A list of the books I borrowed from my sister Kim' }), 'scenario.json': '{ "scenarios": [] }' });
   const result = await new AppChecker({ identity, said }).check(wrong);
   assert.deepEqual([...new Set(result.problems.map((p) => p.group))], ['rules', 'listing']);
-  assert.match(result.problems.at(-1)!.message, /wish repeats the person's own words/);
+  const listed = result.problems.filter((p) => p.group === 'listing').map((p) => p.message).join('\n');
+  assert.match(listed, /wish repeats the person's own words/);
+  assert.match(listed, /wish has "Kim" from the person's message in it/);
   assert.equal(result.app, undefined);
 });

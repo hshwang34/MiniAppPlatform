@@ -113,3 +113,17 @@ test('nothing in a listing may carry an address, a long number or a name out of 
   assert.equal(read(GOOD, said).problems.length, 0, 'the same app described in general words passes');
   assert.equal(read(GOOD, ['A shelf for Books I want to read']).problems.length, 0, 'an everyday word that the person wrote with a capital is not a name in small letters');
 });
+
+test('a name or number of the person is found in the tagline, the wish and the asks too, however it is written', () => {
+  const said = ['Books for my sister Kim and for Jo, call 555 0100 or write to kim.example.org, we own 12 shelves'];
+  assert.match(wrong((l) => { l.tagline = 'Books for Kim'; }, said), /tagline has "Kim" from the person's message in it/);
+  assert.match(wrong((l) => { l.wish = 'A reading list that I share with Jo'; }, said), /wish has "Jo" from the person's message in it/);
+  assert.match(wrong((l) => { l.asks[0]!.ask = 'Add Dune for Kim to my Book shelf'; }, said), /An ask has "Kim" from the person's message in it/);
+  // Numbers and addresses in other spellings.
+  assert.match(wrong((l) => { l.card.keeps = 'Each book, call 5-5-5 for more'; }, said), /keeps has an address or a long number in it/);
+  assert.match(wrong((l) => { l.card.keeps = 'Each book, call ５５５ for more'; }, said), /keeps has an address or a long number in it/);
+  assert.match(wrong((l) => { l.card.words[0] = 'kim.example.org'; }, said), /A search word has an address or a long number in it/);
+  assert.match(wrong((l) => { l.card.keeps = 'Each book on your 12 shelves'; }, said), /keeps has the number 12 from the person's message in it/);
+  // A word of the app itself is not a name, in whatever language nouns are written large.
+  assert.equal(read({ ...GOOD, tagline: 'Book list' }, ['Ich will eine Liste für Book und Buch']).problems.length, 0);
+});

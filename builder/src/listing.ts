@@ -107,19 +107,32 @@ function askProblems(asks: Ask[], manifest: Manifest, known: Known): string[] {
   return problems;
 }
 
+/** An address, or three digits or more, also when they are written apart or in other forms of the same signs. */
+const ADDRESS = /@|\/\/|www\.|[\p{L}\p{N}-]{2,}\.[a-z]{2,}(?![\p{L}])|\d(?:[\s().\-\/]*\d){2,}/iu;
+
 /**
  * An app can be shared and what the person wrote can't, so no text of the listing may carry it out: no address, no
- * long number, and in the English card no word that the person wrote with a capital in the middle of a sentence,
- * which is how a name looks. Other languages write every noun that way, so the name rule is kept to the card.
+ * long number, no number the person wrote, and no word that they wrote with a capital in the middle of a sentence,
+ * which is how a name looks. Words of the app's own description are not names: other languages write every noun
+ * large, and what the app says about itself is shared with it anyway. A name at the start of a sentence can't be
+ * told from any other word, so only the rule against repeating the person's words covers it.
  */
 function privateProblems(listing: Listing, manifest: Manifest, said: string[]): string[] {
   const problems: string[] = [];
-  const card: [string, string][] = [['purpose', listing.card.purpose], ['action', listing.card.action], ['keeps', listing.card.keeps], ...listing.card.words.map((word): [string, string] => ['A search word', word])];
-  const texts: [string, string][] = [['tagline', listing.tagline], ...card, ...listing.asks.map(({ ask }): [string, string] => ['An ask', ask])];
-  for (const [place, text] of texts) if (/@|\/\/|www\.|\d{3,}/i.test(text)) problems.push(`${place} has an address or a long number in it. Nothing that belongs to one person goes into a listing.`);
-  const own = new Set(tokens(manifest.name));
-  const names = new Set(said.flatMap((message) => [...message.matchAll(/(?<=[\p{L}\p{N},;:]\s)\p{Lu}[\p{L}]{2,}/gu)].map((found) => found[0])).filter((word) => !own.has(word.toLowerCase())));
-  for (const [place, text] of card) {
+  const texts: [string, string][] = [
+    ['tagline', listing.tagline], ['purpose', listing.card.purpose], ['action', listing.card.action], ['keeps', listing.card.keeps],
+    ...listing.card.words.map((word): [string, string] => ['A search word', word]), ['wish', listing.wish], ...listing.asks.map(({ ask }): [string, string] => ['An ask', ask]),
+  ];
+  const fields = manifest.dataTypes.flatMap((type) => Object.entries(type.schema.properties ?? {}).flatMap(([name, field]) => [name, field.title ?? '']));
+  const own = new Set(tokens([manifest.name, ...toolWords(manifest).values(), ...fields].join(' ')));
+  const theirs = said.map((message) => message.normalize('NFKC'));
+  const names = new Set(theirs.flatMap((message) => [...message.matchAll(/(?<=[\p{L}\p{N},;:]\s+["'(]?)\p{Lu}\p{L}+/gu)].map((found) => found[0])).filter((word) => !own.has(word.toLowerCase())));
+  const numbers = new Set(theirs.flatMap((message) => message.match(/\d[\d\s().\-\/]*\d/g) ?? []).map((number) => number.replace(/\D/g, '')));
+  for (const [place, written] of texts) {
+    const text = written.normalize('NFKC');
+    if (ADDRESS.test(text)) problems.push(`${place} has an address or a long number in it. Nothing that belongs to one person goes into a listing.`);
+    const number = (text.match(/\d[\d\s().\-\/]*\d/g) ?? []).map((found) => found.replace(/\D/g, '')).find((digits) => numbers.has(digits));
+    if (number) problems.push(`${place} has the number ${number} from the person's message in it. Nothing that belongs to one person goes into a listing.`);
     const name = [...names].find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'u').test(text));
     if (name) problems.push(`${place} has "${name}" from the person's message in it, which may be a name. Use a general word.`);
   }
