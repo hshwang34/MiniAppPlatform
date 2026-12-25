@@ -6,6 +6,7 @@ import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures
 import type { CheckedApp, Checker, Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
+import { shortened } from '../mockup/fit.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
@@ -400,13 +401,13 @@ export class Studio {
     const usingApp = project.version !== null && !about && last('ready') > last('draft');
     const screen = session.current?.screens.find((s) => s.id === about?.screen);
     const round = await session.say({
-      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), ready,
+      text, photos: await Promise.all(photos.map((file) => this.store.file(file))), photoNames: photos, ready,
       ...(screen ? { on: { screen: screen.id, ...(about?.part ? { part: about.part } : {}) } } : {}), ...(usingApp ? { usingApp } : {}),
     }, { signal });
     await this.keep(id, session);
     if (signal.aborted || round.outcome === 'stopped') return false;
     const drafts = await Promise.all(round.versions.map((version) => this.draft(version)));
-    const ideas = round.directions ? await this.ideas(round.directions, signal) : [];
+    const { drawn: ideas, rest } = await this.ideas(round.directions ?? [], round.pictures ?? [], signal);
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
@@ -419,8 +420,10 @@ export class Studio {
       const before = entry.events.findLast((e) => e.type === 'notes');
       if (notes.length && JSON.stringify(before?.type === 'notes' ? before.notes : []) !== JSON.stringify(notes)) emit(entry, { type: 'notes', notes });
       const propose = () => {
+        const { body, rest } = proposal(session.current!, session.guesses, round.changes ?? session.changes);
         say(round.text);
-        emit(entry, proposal(session.current!, session.brief, round.changes ?? []));
+        for (const line of rest) say(line);
+        emit(entry, body);
       };
       if (round.outcome === 'asked' && round.ask) {
         if (round.text.trim() !== round.ask.question) say(round.text);
@@ -428,6 +431,7 @@ export class Studio {
       } else if (round.outcome === 'directions') {
         if (ideas.length < 2) return stop(entry, 'failed', 'The ideas could not be drawn. Send a message to try again.');
         say(round.text);
+        if (rest.length) say(`${rest.length > 1 ? 'More ideas' : 'One more idea'}, without a picture. Write a name to see it. ${rest.map((d) => `${d.name}: ${d.idea}`).join(' ')}`);
         const layouts = ideas.map((idea, i) => ({ choice: `d${i + 1}`, ...idea }));
         emit(entry, { type: 'layouts', layouts, choices: layouts.map(({ choice, name }) => ({ id: choice, label: name })) });
       } else if (round.outcome === 'shown') {
@@ -461,16 +465,18 @@ export class Studio {
     return { version: version.id, from: version.from ?? null, name: version.name.slice(0, 80), description: version.description.slice(0, 300), screens };
   }
 
-  /** Each idea as a picture. One that can't be drawn is left out. */
-  private async ideas(directions: Direction[], signal: AbortSignal) {
-    const drawn: { name: string; description: string; picture: Picture }[] = [];
-    for (const direction of directions.slice(0, 3)) {
-      const { sharp, pictures } = await drawScreens([{ id: 'idea', html: direction.html }], await dressed({ css: direction.css ?? '' }, direction.look), signal)
+  /** Up to three ideas as pictures, which is what the phone shows. `rest` has the others, so that they are not lost. */
+  private async ideas(directions: Direction[], made: Buffer[], signal: AbortSignal) {
+    const drawn: { name: string; description: string; picture: Picture }[] = [], rest: Direction[] = [];
+    for (const [i, direction] of directions.entries()) {
+      if (drawn.length === 3) { rest.push(direction); continue; }
+      const { sharp, pictures } = made[i] ? { sharp: [], pictures: [made[i]] } : await drawScreens([{ id: 'idea', html: direction.html }], await dressed({ css: direction.css ?? '' }, direction.look), signal)
         .catch((error: unknown) => { this.log(error); return { sharp: [], pictures: [] }; });
       const png = sharp[0] ?? pictures[0];
       if (png) drawn.push({ name: direction.name.slice(0, 80), description: direction.idea.slice(0, 300), picture: await this.picture(png, `${direction.name}: ${direction.idea}`) });
+      else rest.push(direction);
     }
-    return drawn;
+    return { drawn, rest };
   }
 
   /** Takes the agreed draft as the plan, the layout and the design that the build starts from. */
@@ -650,13 +656,18 @@ const notesOf = (brief: Brief): Note[] => (Object.keys(ABOUT) as Topic[]).flatMa
   return known ? [{ about, title: ABOUT[about], text: known.text.slice(0, 300), guess: !!known.guess }] : [];
 });
 
-function proposal(draft: Draft, brief: Brief, changes: string[]): EventBody {
+/** The check before a build. `rest` says in words what its lists have no room for: a person can't agree to what they don't see. */
+function proposal(draft: Draft, guesses: string[], changes: string[]): { body: EventBody; rest: string[] } {
   const app = plain(draft.app);
-  const guesses = [...app.assumptions, ...notesOf(brief).filter((n) => n.guess).map((n) => `${n.title}: ${n.text}`)];
-  return {
-    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
-    guesses: guesses.slice(0, 8).map((g) => g.slice(0, 300)), changes: changes.slice(0, 10).map((c) => c.slice(0, 200)), choices: PROPOSAL,
+  const list = (all: string[], most: number, longest: number, intro: string) => {
+    const shown = all.slice(0, most).map((line) => shortened(line, longest));
+    return { shown, rest: all.filter((line, i) => shown[i] !== line).map((line) => `${intro} ${line}`) };
   };
+  const guessed = list(guesses, 8, 300, 'A guess, in full:'), changed = list(changes, 10, 200, 'This will be different too:');
+  return { rest: [...guessed.rest, ...changed.rest], body: {
+    type: 'proposal', version: draft.id, name: draft.name.slice(0, 80), summary: app.summary.slice(0, 600), statements: app.statements.slice(0, 12).map((s) => s.slice(0, 300)),
+    guesses: guessed.shown, changes: changed.shown, choices: PROPOSAL,
+  } };
 }
 
 const PREVIEW: Choice[] = [{ id: 'approve', label: 'Approve' }, { id: 'discard', label: 'Discard' }];

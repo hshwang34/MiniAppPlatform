@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
 import { chromium } from 'playwright';
@@ -154,4 +155,12 @@ test('nothing that can be seen in the ready parts is lost on the way to the buil
     assert.deepEqual(problems, []);
     assert.deepEqual(words(seen[0]!), words(drawn(html)));
   }
+});
+
+test('a value that the kit and the house style both name is the same kind of thing in both', async () => {
+  const values = (css: string) => new Map([...css.matchAll(/^\s*--([\w-]+):\s*([^;]+);/gm)].map((m) => [m[1]!, /^(?:#|rgb|oklch|color|var\(--(?:ink|sheet|board))/.test(m[2]!) ? 'color' : 'other'] as const));
+  const read = (path: string) => readFile(join(import.meta.dirname, '../template', path), 'utf8');
+  const kit = values(await read('src/kit/theme.css')), own = values(await read('DESIGN.md'));
+  assert.ok(kit.size > 5 && own.size > 5);
+  assert.deepEqual([...own].filter(([name, kind]) => kit.has(name) && kit.get(name) !== kind).map(([name]) => name), [], 'an app has both, and the house value wins');
 });
