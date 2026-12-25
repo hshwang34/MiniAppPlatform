@@ -2,7 +2,7 @@
 
 **Status:** draft, waiting for the owner · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
-Nothing here is built. The owner has made two choices, recorded as Accepted (D-083 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). Two questions are left for the owner. No product code is written before the plan is approved. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
+Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). What is left is the approval of the plan itself. No product code is written before the plan is approved. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
 
 The first draft of this plan was narrow: reminders, weather and exchange rates. The owner asked for more: health data, location and internet APIs, so that people can build experiences around them. This version starts from those experiences. Health data is no longer refused.
 
@@ -173,11 +173,6 @@ The platform writes every word except the app's name and the line after "The app
 
 "Keep them apart" is the main button. The title and the second line name only the kinds this app has had. If access was switched off since, the line is: "This app has read your sleep before and may have saved copies."
 
-**The computer's assistant**, a switch on the access screen of an app that has held private data
-
-> **The assistant on your computer can read this app**
-> This app has had your sleep and your location. What the assistant reads leaves this phone and goes to your computer and its AI service.
-
 These words carry much of the safety, so they are tried with a few people before release. The test: after reading, can the person say what could leave the phone, and where it would go?
 
 ### Notifications
@@ -255,16 +250,16 @@ What it still risks: the items a person typed into that app, and after "Allow bo
 ### Which data may go where
 Four kinds of data, and one rule for each place.
 
-| Kind | In the app's page | Saved as items | Assistant on the phone | Assistant on the computer, and its cloud AI | The builder and its cloud AI |
+| Kind | In the app's page | Saved as items | Assistant on the phone | Older assistant on the computer (deprecated) | The builder and its cloud AI |
 |---|---|---|---|---|---|
 | **Numbers and fixed words from a listed service** | Yes | Yes | Like any item | Like any item | Stand-ins only |
 | **Outside text**: places, titles, facts, anything from an own address | Yes, as text, never as markup | Yes | Read as data. The app is marked as holding outside text | The same | Stand-ins, or the shape of one answer with made-up values |
-| **Health and location**, and every item of an app that has held them | After the grant | If the app saves them | With the app's normal assistant access. It never leaves the phone | **Only after a separate switch for that app**, off by default (D-084) | **Never.** Made-up values only |
+| **Health and location**, and every item of an app that has held them | After the grant | If the app saves them | With the app's normal assistant access. It never leaves the phone | **Never** (D-084) | **Never.** Made-up values only |
 | **What the person typed** | Yes | Yes | As today | As today | Only what they say in the making chat, as today |
 
 - **The assistant can send nothing out itself.** A tool in the hidden page gets saved data only. Every block call from it is refused, and no question can appear there. The same holds for a page that only draws a tile (D-060). A warning in a prompt is not a defense ([design patterns](https://arxiv.org/html/2506.08837v3), [CaMeL](https://arxiv.org/abs/2503.18813)).
 - **It must not carry data to an app that can.** The assistant may read one app and save into another, in one request or in the next. Two rules in the gateway close that. No assistant changes an app with an own address, see above. And once an assistant has read an app with the private mark, whatever other app it changes in the same conversation gets the mark too. What is left: a wrong change, which Undo takes back, and words that a hostile app sends to a listed service.
-- **A cloud assistant is a second way out.** The assistant on the computer is reached through the companion, so whatever it may read leaves the phone to the computer and its AI service. For an app that has ever held private data, that takes the separate switch (D-084), and the switch covers all of the app's items and tool answers, because a saved copy can't be told from the rest. While it is off, that assistant is told nothing of the app, as if it weren't installed: no tools, no items and no changes, and the notice on the companion's panel leaves out names of items. The mark is the same one as above. The phone's own assistant keeps its reading on the phone: the companion's panel gets only its answer, and must neither keep nor send it.
+- **The older assistant on the computer gets nothing of a private app.** It is deprecated, but its code still exists. Whatever it reads leaves the phone through the companion, to the computer and its cloud AI. So for an app that has ever held private data the door it uses answers as if the app weren't installed: no tools, no items and no changes. There is no switch (D-084). The mark is the same one as above, and it covers the whole app, because a saved copy can't be told from the rest. The phone's own assistant keeps its reading on the phone: the companion's panel gets only its answer and must neither keep nor send it, and a notice there leaves out the names of a private app's items.
 - **The platform can't follow a value once an app saves it.** So the rules are set for the whole app, from its manifest: an app that declares health or location is a private app, and an app with a text-returning operation or an own address is an outside-text app. When sending blocks arrive, a request that read an outside-text app can't send without confirmation.
 - **The builder sees only made-up values.** It builds without a network, from the catalog and its stand-ins. Screenshots in the checks show stand-in data. For an own address, the builder's service on the computer fetches one answer when the person agrees, keeps its field names and types, and replaces every value before the AI sees it. Saved items of a private app are never sent to the builder when an app is changed.
 
@@ -277,7 +272,6 @@ Four kinds of data, and one rule for each place.
 - **A listed service can receive a health value too**, if a hostile app hides it in a search or a position. It then reaches only that service.
 - **The companion sees every request and answer.** This widens what passes through the online app (D-048). A bug there is a bug in an app with internet.
 - **A private app can show health values to whoever holds the phone**, also in its tile's picture and in its notifications, and save them where the phone's assistant reads them. Its answer about them is shown in the companion's panel, an app with internet.
-- **After the switch for the computer's assistant, health and location leave the phone** to the computer and its cloud AI. That is the person's choice, but it can't be taken back for what was already read.
 - **Outside text can reach the assistant** through saved items.
 - **A notification's words are written by the app**, and nobody was asked first. The title is always the app's name, but the text can mislead.
 - **One Android grant for all mini-apps.** Once Android gave the platform location or health, only our own check stands between that data and each app. If it has a bug, an app reads what another was allowed.
@@ -374,7 +368,7 @@ One row for each app and block. No row means not asked. Notifications have no gr
 | `consent` | The catalog's number when the person answered. A lower number than the catalog's counts as not asked |
 | `decidedAt` | When |
 
-Beside it, for each app: how it arrived (made here, Playground or file), whether it was opened yet, the mark "has held private data" with its kinds, and the answer to the second question (`apart` or `both`), the cache, the request log (the last 50 calls: time, operation, outcome, and for a service the values sent), its notifications with today's count, and the switch that lets the computer's assistant read a private app. All in the platform's database, which is offline.
+Beside it, for each app: how it arrived (made here, Playground or file), whether it was opened yet, the mark "has held private data" with its kinds, and the answer to the second question (`apart` or `both`), the cache, the request log (the last 50 calls: time, operation, outcome, and for a service the values sent) and its notifications with today's count. All in the platform's database, which is offline.
 
 In `core`, small interfaces keep Android out of the rules: `Broker` (sends one request), `PhoneBlock` (answers one phone block), `Notifier` (schedules and shows) and `Asker` (shows the question). The gateway owns the grants and the limits, and tests use fakes.
 
@@ -431,7 +425,7 @@ Every operation has a stand-in, so that no check, test or benchmark ever goes li
 | Part | What | Files | Tests written first |
 |---|---|---|---|
 | **1. Contracts** | The catalog and its schema, manifest format 2, the stand-in form, bridge examples, the door | `schema/manifest.schema.json`, `schema/catalog.json`, `schema/stand-ins/`, `builder/contract/bridge-examples.json`, `assistant/door/`, new module `catalog/`, `settings.gradle.kts` | Every stand-in fits its `result`. Format 1 manifests still pass. Unknown names fail |
-| **2. Rights** | Grants, the question's rules, limits, cache, log, the new bridge methods, live operations, notification rules and limits, the tool-run mark, the switch for the computer's assistant | `core/`: `Manifest.kt`, `Bridge.kt`, `AppSession.kt`, `Gateway.kt`, `Store.kt`, `Refusal.kt`, new `Access.kt`, `Blocks.kt` and `Notifications.kt`, the fakes | Undeclared, not asked, off, part of the types, hidden page, each limit, the daily notification limit, an app that was never opened, cache ages, tickets that don't block records and don't survive a reload, the mark that survives updates and switching off, the second question in both orders, updates, removal, a raised `consent`, a private app and the computer's assistant, an assistant that tries to change an app with an own address, the mark that follows what an assistant copied, a right that goes off while a call waits |
+| **2. Rights** | Grants, the question's rules, limits, cache, log, the new bridge methods, live operations, notification rules and limits, the tool-run mark, private apps hidden from the assistant door | `core/`: `Manifest.kt`, `Bridge.kt`, `AppSession.kt`, `Gateway.kt`, `Store.kt`, `Refusal.kt`, new `Access.kt`, `Blocks.kt` and `Notifications.kt`, the fakes | Undeclared, not asked, off, part of the types, hidden page, each limit, the daily notification limit, an app that was never opened, cache ages, tickets that don't block records and don't survive a reload, the mark that survives updates and switching off, the second question in both orders, updates, removal, a raised `consent`, a private app hidden from the assistant door, an assistant that tries to change an app with an own address, the mark that follows what an assistant copied, a right that goes off while a call waits |
 | **3. Broker** | The service, the caller check, the guarded web client, the test build's stand-in broker | `companion/`: manifest, new `connections/` package, `src/isolation/`, `src/test/` | A stranger is refused. Redirect, plain HTTP, private address, slow and oversized answers. Only declared hosts are asked. Nothing is written to disk or the log |
 | **4. Platform base** | Tables and migration, binding to the companion, the question, switches and log, install screen lines, trial stand-ins, how an app arrived, alarms, channels and the shown notification | `app/`: `AndroidManifest.xml` (`USE_CONNECTIONS`, `RECEIVE_BOOT_COMPLETED`, receivers), `data/`, new `blocks/` and `notifications/` packages, `ui/AccessScreen.kt` and `install/InstallSheet.kt` (also the sentence about the internet), `ui/AppScreen.kt`, new `ui/AccessSheet.kt`, `install/`, `playground/Trials.kt` | In the emulator on stand-ins: allow, not now, switch off, a notification shown quietly and tapped, removal leaves nothing, restart sets alarms again. The network isolation tests pass unchanged, also while the platform holds location and health access, and a hostile page with every grant reaches no listener |
 | **5. Builder base** | Format 2, the fake gateway, kit helpers and instructions made from the catalog, checks, scenario steps, listing and card | `builder/src/manifest.ts`, `gateway/fake.ts`, `compat.ts`, `check.ts`, `browser/scenario.ts`, `simulator/`, `listing.ts`, `versions.ts`, `playground/card.ts`, `mockup/chat.ts`, `service/studio.ts`; `builder/template/`: `AGENT.md`, `DESIGN.md`, `MOCKUP.md`, `PLAN.md`, `src/kit/` | A scripted app passes. An app that hides a refusal, ignores offline, omits the credit or uses something it didn't declare fails. The agreed list and `access` must match |
@@ -496,7 +490,7 @@ A failure of 1 or 2 changes the design: the companion would need a visible notif
 - [ ] An app that once held health data gets the second question before an address added by a later update works, also after health was switched off.
 - [ ] An app with its own address reads no health or location before the second question was answered with "Allow both".
 - [ ] A tool in the hidden page gets `NEEDS_SCREEN` for every new method.
-- [ ] The computer's assistant gets nothing from a private app until its own switch is on.
+- [ ] The older assistant on the computer gets nothing from a private app, not even its name.
 - [ ] No assistant can change an app that has an own address. An app that an assistant copied private items into carries the mark.
 - [ ] Every question shows the exact words of this plan, and no app can change them.
 - [ ] Redirects, private addresses, oversized and slow answers are refused.
@@ -513,12 +507,12 @@ A failure of 1 or 2 changes the design: the companion would need a visible notif
 - Release through an app store, with the questions named above.
 
 ## Open product questions
-The owner has already chosen the ready-made list plus other web services with a separate yes for private data (D-083), and notifications for every app (D-087). Two questions are left. Everything else was decided by the lead and is listed below.
+The owner has already chosen the ready-made list plus other web services with a separate yes for private data (D-083), and notifications for every app (D-087). Both open questions were answered on 2026-12-24. Everything else was decided by the lead and is listed below.
 
 1. **Under which name do we call the listed services, and may we use those that are free only for non-commercial use?** Several services want a contact, and Open-Meteo and Transitous are free only for non-commercial or open-source projects. Options: A (the project's public repository address as the contact and nothing personal, and those services replaced if the project ever earns money), B (only services that allow commercial use: rates, art and whatever test 6 clears, so no weather at first). **Recommendation:** A. Each service is one class, so replacing one later is cheap.
-   → *Answer:*
-2. **May health and location that an app saved reach the assistant on your computer, and so its cloud AI?** The assistant on the phone reads them without anything leaving. Options: A (only after a separate switch for each app, off by default), B (like any other saved item, once the assistant may read the app), C (never). **Recommendation:** A.
-   → *Answer:*
+   → *Answer:* A.
+2. **May health and location that an app saved reach the older assistant on the computer, and so its cloud AI?** Options: A (after a switch for each app), B (like any other saved item), C (never).
+   → *Answer:* C. The owner calls that assistant a deprecated implementation, so nothing is built for it.
 
 ## Decisions
 
@@ -526,7 +520,7 @@ Proposed unless the status says otherwise.
 
 | # | Decision | Rejected | Why |
 |---|---|---|---|
-| D-070 *(name and terms: question 1)* | Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address | The paired computer as the fetcher. Internet in the platform app. Only services free for commercial use | Generated code never picks a destination, and Android keeps it offline. It works with the computer off |
+| **D-070** · **Accepted**, owner, 2026-12-24 (names and free terms; the rest by the lead) | Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address | The paired computer as the fetcher. Internet in the platform app. Only services free for commercial use | Generated code never picks a destination, and Android keeps it offline. It works with the computer off |
 | D-071 | Release 1 is the base with notifications, location, health reading, eleven listed services and other web services | The narrow first draft: reminders, weather and rates. Everything at once | The owner asked for experiences around health, location and the internet. Photos need a file store first |
 | D-072 | Blocks are items in `access`, in manifest format 2 | A separate list beside `access`. Stretching format 1 | `access` is already what the person agrees to and what an update is compared by |
 | D-073 | A block asks at first use, for each app, on the visible screen. "Not now" stays until the person switches it on. Notifications are not asked for (D-087) | Allow everything when the app is added. Let apps ask again | It follows Android's habit, and an app can't nag |
@@ -540,7 +534,7 @@ Proposed unless the status says otherwise.
 | D-081 | Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open | Refuse health. Raw samples. The history permission | It is what the owner asked for. Summaries are enough for these apps and keep the amounts small |
 | D-082 | Location only while the app is open, approximate unless the person chooses precise. No arrive-at-a-place alerts. A recorded route started by the person comes in release 2 | Location all the time. Geofences | One Android grant covers every mini-app, so "all the time" is too much. A person-started recording with a lasting notice is the narrow safe form |
 | **D-083** · **Accepted**, owner, 2026-12-24 | Apps get a ready-made list of services, and any other web service the person approves. Such an app shows the address first, and needs a separate yes before it may also use health or location | The list only. Any address approved once by whoever installs | A list can't hold everything, and the person should know where their data can go |
-| D-084 *(question 2)* | Everything in an app that has ever held health or location reaches the computer's assistant only after a separate switch | Treat them like any item. Never | The phone's assistant keeps them on the phone. The cloud is the person's own choice, made knowingly |
+| **D-084** · **Accepted**, owner, 2026-12-24 | The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it | A switch for each app. Treat them like any item | That assistant is deprecated. The assistant on the phone reads them without anything leaving |
 | D-085 | One catalog and one bridge method for every block | A method and hand-written instructions for each block | Adding a block must not touch the bridge, the builder or the screens |
 | D-086 | Keys and sign-in tokens live in the companion, tied to one block or address, and are added there | In the platform app. In the page | The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3 |
 | **D-087** · **Accepted**, owner, 2026-12-24 | Notifications are part of every mini-app, like saved items: no declaration and no question for each app | A block that each app declares and the person allows | The owner: "Obviously notifications will be something that is provided by default" |
