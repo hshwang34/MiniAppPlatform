@@ -5,6 +5,12 @@ import dev.miniapp.catalog.Catalog
 import dev.miniapp.catalog.StandIn
 import dev.miniapp.core.Answer
 import dev.miniapp.core.AppNotification
+import dev.miniapp.core.Arrival
+import dev.miniapp.core.Gateway
+import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.Manifest
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.core.Asker
 import dev.miniapp.core.Broker
 import dev.miniapp.core.Notifier
@@ -37,6 +43,26 @@ internal fun trialOutside(scope: CoroutineScope, catalog: Catalog = Catalog.stan
     scope = scope,
     catalog = catalog,
 )
+
+/**
+ * Installs an app in a trial's own gateway and sets its switches, so that nothing in the trial needs a question.
+ * The gateway must have been made with [trialOutside].
+ */
+internal suspend fun Gateway.installForTrial(pkg: VerifiedPackage): InstalledApp {
+    val app = install(pkg, Arrival.PLAYGROUND)
+    // It schedules nothing. Off here, a call is refused before anything is saved or set.
+    setNotifications(app.appId, false)
+    // The listed blocks answer with made-up data, so they are on without a question. Its own addresses have no
+    // made-up answer and stay off, and so does anything that would need the question about sending.
+    for (block in pkg.manifest.access.filter { it.capability == Manifest.BLOCK }.mapNotNull { it.name }) {
+        try {
+            setBlockAccess(app.appId, block, on = true)
+        } catch (_: Refusal) {
+            // The app can show what it does when access is off.
+        }
+    }
+    return app
+}
 
 private fun standIn(block: String, operation: String, clock: Clock): Reply =
     StandIn.of(block, operation)?.case(StandIn.OK, clock)?.data?.let { Reply.Ok(it) } ?: Reply.Failed

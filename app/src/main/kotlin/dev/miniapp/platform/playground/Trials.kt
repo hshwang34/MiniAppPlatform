@@ -5,10 +5,7 @@ import androidx.room3.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.AppSession
-import dev.miniapp.core.Arrival
 import dev.miniapp.core.Gateway
-import dev.miniapp.core.Manifest
-import dev.miniapp.core.Refusal
 import dev.miniapp.core.VerifiedPackage
 import dev.miniapp.platform.PhoneClock
 import dev.miniapp.platform.assistant.DoorScope
@@ -61,18 +58,7 @@ class Trials @Inject constructor(
                 RoomStore(database), files, { error("The assistant can't use an app that is only tried") }, PhoneClock,
                 outside = trialOutside(scope),
             )
-            val app = gateway.install(pkg, Arrival.PLAYGROUND)
-            // It schedules nothing. Off here, a call is refused before anything of Android is touched.
-            gateway.setNotifications(app.appId, false)
-            // The listed blocks answer with made-up data, so they are on without a question. Its own addresses have
-            // no made-up answer and stay off, and so does anything that would need the question about sending.
-            for (block in pkg.manifest.access.filter { it.capability == Manifest.BLOCK }.mapNotNull { it.name }) {
-                try {
-                    gateway.setBlockAccess(app.appId, block, on = true)
-                } catch (_: Refusal) {
-                    // The app can show what it does when access is off.
-                }
-            }
+            val app = gateway.installForTrial(pkg)
             folder = files.folder(app).parentFile
             val session = gateway.openScreen(app.appId)
             return Trial(session, files.folder(app)) {

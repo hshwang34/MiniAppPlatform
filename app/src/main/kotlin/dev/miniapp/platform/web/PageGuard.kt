@@ -22,9 +22,9 @@ internal object PageGuard {
             "sandbox allow-scripts allow-same-origin allow-forms",
         ).joinToString("; "),
         // The motion sensors too: a page that could read them would learn how the phone moves, and nobody was asked.
+        // One string, because the builder copies these rules for its test browser by reading this file.
         "Permissions-Policy" to
-            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=(), " +
-            "accelerometer=(), gyroscope=(), magnetometer=()",
+            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=(), accelerometer=(), gyroscope=(), magnetometer=()",
         "Referrer-Policy" to "no-referrer",
         "X-Content-Type-Options" to "nosniff",
         "X-DNS-Prefetch-Control" to "off",
