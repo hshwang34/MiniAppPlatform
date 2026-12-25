@@ -46,6 +46,8 @@ android {
     sourceSets {
         getByName("debug").kotlin.directories.add("src/shipped/kotlin")
         getByName("release").kotlin.directories.add("src/shipped/kotlin")
+        // The database of every earlier version, as Room wrote it down. The migration test builds an old one from it.
+        getByName("androidTest").assets.directories.add("schemas")
     }
 
     // The assistant writes to Android's log when something breaks, and there is none in a unit test.
