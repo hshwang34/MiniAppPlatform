@@ -20,7 +20,7 @@ export interface Listing {
   asks: Ask[];
 }
 /** What the listing is checked against. `said` is what the person wrote, which must not come back in it. */
-export interface Known { examples: Record<string, JsonObject[]>; said?: string[] }
+export interface Known { examples: Record<string, JsonObject[]>; said: string[] }
 
 const ASKS = 3;
 const TAGLINE = { words: 4, letters: 40 };
@@ -107,6 +107,25 @@ function askProblems(asks: Ask[], manifest: Manifest, known: Known): string[] {
   return problems;
 }
 
+/**
+ * An app can be shared and what the person wrote can't, so no text of the listing may carry it out: no address, no
+ * long number, and in the English card no word that the person wrote with a capital in the middle of a sentence,
+ * which is how a name looks. Other languages write every noun that way, so the name rule is kept to the card.
+ */
+function privateProblems(listing: Listing, manifest: Manifest, said: string[]): string[] {
+  const problems: string[] = [];
+  const card: [string, string][] = [['purpose', listing.card.purpose], ['action', listing.card.action], ['keeps', listing.card.keeps], ...listing.card.words.map((word): [string, string] => ['A search word', word])];
+  const texts: [string, string][] = [['tagline', listing.tagline], ...card, ...listing.asks.map(({ ask }): [string, string] => ['An ask', ask])];
+  for (const [place, text] of texts) if (/@|\/\/|www\.|\d{3,}/i.test(text)) problems.push(`${place} has an address or a long number in it. Nothing that belongs to one person goes into a listing.`);
+  const own = new Set(tokens(manifest.name));
+  const names = new Set(said.flatMap((message) => [...message.matchAll(/(?<=[\p{L}\p{N},;:]\s)\p{Lu}[\p{L}]{2,}/gu)].map((found) => found[0])).filter((word) => !own.has(word.toLowerCase())));
+  for (const [place, text] of card) {
+    const name = [...names].find((word) => new RegExp(`(?<![\\p{L}\\p{N}])${word}(?![\\p{L}\\p{N}])`, 'u').test(text));
+    if (name) problems.push(`${place} has "${name}" from the person's message in it, which may be a name. Use a general word.`);
+  }
+  return problems;
+}
+
 /** Reads listing.json. A listing is only kept whole: with any problem there is none. */
 export function readListing(text: string | undefined, manifest: Manifest, known: Known): { listing?: Listing; problems: string[] } {
   if (text === undefined) return { problems: [`${LISTING} is missing. It says how the app is shown and found. Write it beside app.json, like this: ${EXAMPLE}`] };
@@ -125,6 +144,6 @@ export function readListing(text: string | undefined, manifest: Manifest, known:
   if (tagline) problems.push(tagline);
   else if (sameWords(listing.tagline) === sameWords(manifest.name)) problems.push('tagline is the name of the app. Say what kind of app it is, such as "Sleep tracking".');
   else if (count(listing.tagline) > TAGLINE.words || listing.tagline.length > TAGLINE.letters) problems.push(`tagline has ${count(listing.tagline)} words. Say what kind of app it is in two or three words, such as "Sleep tracking".`);
-  problems.push(...cardProblems(listing.card, manifest), ...wishProblems(listing.wish, known.said ?? []), ...askProblems(listing.asks, manifest, known));
+  problems.push(...cardProblems(listing.card, manifest), ...wishProblems(listing.wish, known.said), ...askProblems(listing.asks, manifest, known), ...privateProblems(listing, manifest, known.said));
   return problems.length ? { problems: problems.map((p) => `${LISTING}: ${p}`) } : { listing, problems };
 }

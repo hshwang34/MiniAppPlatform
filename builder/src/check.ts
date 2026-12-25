@@ -35,7 +35,7 @@ export interface CheckerOptions {
   browserMs?: number;
   /** The design the person agreed to, when there is one. It wins over what the agent would rather make. */
   agreed?: Agreed;
-  /** What the person wrote. The listing may not repeat it, because an app can be shared. */
+  /** What the person wrote. The listing may not repeat it, because an app can be shared. Whoever knows it must give it. */
   said?: string[];
 }
 

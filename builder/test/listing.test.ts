@@ -38,7 +38,7 @@ test('a whole listing is kept as it was written', () => {
 });
 
 test('a missing listing, one that is not JSON and one with other fields say what to write', () => {
-  assert.match(readListing(undefined, manifest!, { examples: {} }).problems[0]!, /listing\.json is missing.*tagline.*card.*wish.*asks/s);
+  assert.match(readListing(undefined, manifest!, { examples: {}, said: [] }).problems[0]!, /listing\.json is missing.*tagline.*card.*wish.*asks/s);
   assert.match(read('{').problems[0]!, /listing\.json is not valid JSON/);
   assert.match(read({ ...GOOD, icon: 'book.png' }).problems[0]!, /listing\.json:.*icon/s);
 });
@@ -81,8 +81,8 @@ test('there are three things to ask, each names the app and fits a tool the app 
 test('an app without tools has nothing to ask, and says so with an empty list', () => {
   const { manifest: blank } = describeApp('{ "name": "New app", "dataTypes": [], "tools": [], "examples": {} }', { id: 'dev.miniapp.made.blank', versionCode: 1 });
   const listing = { ...GOOD, asks: [] };
-  assert.deepEqual(readListing(JSON.stringify(listing), blank!, { examples: {} }).problems, []);
-  assert.match(readListing(JSON.stringify(GOOD), blank!, { examples: {} }).problems.join('\n'), /has no tools.*empty list/s);
+  assert.deepEqual(readListing(JSON.stringify(listing), blank!, { examples: {}, said: [] }).problems, []);
+  assert.match(readListing(JSON.stringify(GOOD), blank!, { examples: {}, said: [] }).problems.join('\n'), /has no tools.*empty list/s);
 });
 
 test('in another language the name, tagline, wish and asks follow the person, and the card stays English', () => {
@@ -97,8 +97,19 @@ test('in another language the name, tagline, wish and asks follow the person, an
     ...GOOD, tagline: '독서 목록', wish: '읽고 싶은 책과 읽는 중인 책, 다 읽은 책을 모아 두는 목록',
     asks: [{ ask: '책장에 듄 추가해 줘', tool: 'add_book' }, { ask: '책장에 책이 몇 권 있어?', tool: 'count_books' }, { ask: '책장에서 어떤 책을 읽고 있어?', tool: 'book.find' }],
   };
-  const known = { examples: described.app!.examples };
+  const known = { examples: described.app!.examples, said: [] };
   assert.deepEqual(readListing(JSON.stringify(listing), described.manifest!, known), { listing, problems: [] });
   const translated = { ...listing, card: { ...listing.card, purpose: '읽고 싶은 책을 기억하기' } };
   assert.match(readListing(JSON.stringify(translated), described.manifest!, known).problems.join('\n'), /purpose is not in English/);
+});
+
+test('nothing in a listing may carry an address, a long number or a name out of what the person wrote', () => {
+  const said = ['Books for my sister Kim, her number is 555 0100 and her mail kim@example.org'];
+  assert.match(wrong((l) => { l.tagline = 'Call 5550100'; }, said), /tagline has an address or a long number in it/);
+  assert.match(wrong((l) => { l.card.words[0] = 'www.example.org'; }, said), /A search word has an address or a long number in it/);
+  assert.match(wrong((l) => { l.asks[0]!.ask = 'Add Dune to my Book shelf for kim@example.org'; }, said), /An ask has an address or a long number in it/);
+  assert.match(wrong((l) => { l.card.keeps = 'Each book that Kim lent you'; }, said), /keeps has "Kim" from the person's message in it/);
+  assert.match(wrong((l) => { l.card.words[0] = 'books from Kim'; }, said), /A search word has "Kim" from the person's message in it/);
+  assert.equal(read(GOOD, said).problems.length, 0, 'the same app described in general words passes');
+  assert.equal(read(GOOD, ['A shelf for Books I want to read']).problems.length, 0, 'an everyday word that the person wrote with a capital is not a name in small letters');
 });

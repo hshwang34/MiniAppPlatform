@@ -107,7 +107,9 @@ test('versions are numbered, whole, and never replaced', async (t) => {
   await assert.rejects(versions.add(finished(id, 2)), /finished first/);
   await assert.rejects(versions.add(finished(id, 4)), /finished first/);
   assert.deepEqual((await readdir(join(folder, id))).sort(), ['1', '2'], 'no drafts are left');
-  assert.deepEqual((await versions.read(id, 1)).source, books);
+  // A listing that nobody approved is not kept with the version, in any form.
+  assert.ok(books.has('listing.json'));
+  assert.deepEqual((await versions.read(id, 1)).source, new Map([...books].filter(([path]) => path !== 'listing.json')));
   await assert.rejects(versions.numbers('../../outside'), /Not an app ID/);
 });
 

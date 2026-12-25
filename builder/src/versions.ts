@@ -5,7 +5,7 @@ import { firstScreens, type CheckedApp, type Checked } from './checks.ts';
 import { readScenarios, type Scenario } from './browser/scenario.ts';
 import { AppChecker, type Agreed, type Saved } from './check.ts';
 import { resetsAssistantAccess } from './compat.ts';
-import { readListing, type Listing } from './listing.ts';
+import { LISTING, readListing, type Listing } from './listing.ts';
 import type { AppDescription, Manifest } from './manifest.ts';
 import { collect, hashes, writeSource, type Source } from './source.ts';
 import type { Web } from './build.ts';
@@ -59,6 +59,8 @@ export class Versions {
     if (!about.listing && completed) about.listing = JSON.parse(completed) as Listing;
     const { source, problems } = await collect(join(folder, 'source'));
     if (problems.length) throw new Error(`Version ${number} of ${id} is damaged: ${problems[0]!.message}`);
+    // The next change starts from these files, so a listing that was completed later is among them.
+    if (about.listing) source.set(LISTING, Buffer.from(JSON.stringify(about.listing, null, 2) + '\n'));
     return { ...about, source };
   }
 
@@ -81,9 +83,9 @@ export class Versions {
 
   /**
    * Gives a finished version the listing its build could not finish. Nothing is built or checked again except the
-   * listing itself, and the version is otherwise left as it is. `said` is what the person wrote, when that is known.
+   * listing itself, and the version is otherwise left as it is. `said` is what the person wrote, which it may not repeat.
    */
-  async complete(id: string, number: number, text: string, said: string[] = []): Promise<{ problems: string[] }> {
+  async complete(id: string, number: number, text: string, said: string[]): Promise<{ problems: string[] }> {
     const version = await this.read(id, number);
     if (version.listing) return { problems: [`Version ${number} already has its listing. To change it, change the app.`] };
     const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
@@ -107,8 +109,12 @@ export class Versions {
    * version that could not be signed was never on a phone.
    */
   async add(app: CheckedApp, options: { bringsBack?: number; after?: number | null; listing?: Listing; pictures?: FirstScreens } = {}): Promise<Version & Notice> {
-    const { manifest, source, web } = app;
+    const { manifest, web } = app;
     const { after, pictures = {}, ...about } = options;
+    // A listing that was not approved is not kept in any form, so nothing can read it from the files later.
+    const source = new Map(app.source);
+    if (about.listing) source.set(LISTING, Buffer.from(JSON.stringify(about.listing, null, 2) + '\n'));
+    else source.delete(LISTING);
     const before = await this.before(manifest.id, after);
     if (manifest.versionCode !== await this.next(manifest.id)) throw new Error('Another version of this app was finished first. Start the change again.');
     const version: Version = {
@@ -155,8 +161,13 @@ export class Versions {
     };
     const source = new Map(old.source).set('app.json', Buffer.from(JSON.stringify(description, null, 2) + '\n'));
     const checked = await (await this.checker(id)).check(source, signal);
-    // The old screen comes back, so what is said about it does too. The pictures are the ones just taken.
-    return checked.app ? { checked, version: await this.add(checked.app, { bringsBack: number, pictures: firstScreens(checked.shots), ...(checked.listing ? { listing: checked.listing } : {}) }) } : { checked };
+    if (!checked.app) return { checked };
+    // Only the app is judged here. A version from before there were listings comes back without one.
+    const judged: Checked = { ...checked, passed: true, problems: [] };
+    // The old screen comes back, so what was said about it does too, if that was approved then and still fits the app.
+    // Nothing is approved here for the first time, because what the person wrote is not known here.
+    const listing = old.listing ? readListing(JSON.stringify(old.listing), checked.app.manifest, { examples: checked.app.description.examples, said: [] }).listing : undefined;
+    return { checked: judged, version: await this.add(checked.app, { bringsBack: number, pictures: firstScreens(checked.shots), ...(listing ? { listing } : {}) }) };
   }
 
   private home(id: string) {
