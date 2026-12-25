@@ -470,7 +470,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - The app describes a picture and the platform draws it: Runs no app code on the homepage, but apps can only use shapes the platform knows
 - All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
 
-**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.
+**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md. On 2026-12-24 D-060 was recommended instead for how widgets run. This stays as the fallback.
 
 ## D-040: Try LFM3 1.7B first for the assistant on the phone, with MiniCPM5 2B as the backup
 
@@ -647,7 +647,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-055: An app's tile shows its last screen only while nothing has changed since
 
-**Status:** Proposed · **Date:** 2026-12-24
+**Status:** Superseded · **Date:** 2026-12-24
 
 **Context:** Home should show what is in each app. Live widgets (D-039) aren't built.
 
@@ -655,7 +655,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Always the last screen: Simple, but can show something that isn't true any more
 - Wait for live widgets: The better end state, but Home stays plain until then
 
-**Why:** A step before live widgets, not a replacement for them.
+**Why:** It was a step before live widgets. On 2026-12-24 the owner turned it down: a tile has to show the app's real current state. D-060 replaces it. Until widgets are built, the app still works as described here.
 
 ## D-056: Leave out values that nobody said when something saved is changed
 
@@ -668,6 +668,20 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only show the values, with Undo: Nothing is lost, but every mistake has to be noticed
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
+
+## D-060: Every app's tile is a widget, drawn again each time something changes
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The owner wants every app to have a widget: a simpler version of the app that always shows its real state, and opens the app when tapped. Keeping widgets running took about 78 MB each in the emulator. Everything an app saves goes through the gateway, so the platform knows when a picture is out of date.
+
+- **One hidden page draws each widget when its data changes, and the tile shows the picture** (recommended): Looks exactly like the app, needs almost no memory at rest and has room for many apps. It can't be touched or move by itself, so a countdown stands still, and it still has to be proven on a phone
+- The app describes a picture and the platform draws it: Light and safe, but apps can only use shapes the platform knows, and the widget can disagree with the app
+- Keep each widget running (D-039): Can be touched and move, but memory allows about four
+
+**Why:** That every app has a widget and that it is accurate is the owner's decision of 2026-12-24. How it runs is proposed. A prototype with 16 demo apps worked in the emulator: about 0.2 seconds for each tile, 0.9 to 1.2 seconds from a single change to its new tile, 160 to 190 MB while drawing and nothing at rest. A stuck widget didn't stop another. It has not been tried on a phone. The widget is the same drawing the app shows on its own first screen, so the two can't disagree. The details and what to test first are in docs/product/plans/008-widgets.md.
+
+**Evidence:** [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), [Chromium: WebView renderer processes](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/renderer/README.md)
 
 ## D-061: Keep the Playground's apps in a server database, and search them by meaning and by words
 

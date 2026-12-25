@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,18 +42,20 @@ import dev.miniapp.design.Support
 /**
  * An app that can be tried now.
  *
- * @param words the sentence it was made from, if it is known.
+ * @param tagline what kind of app it is, in two or three words, or null if it has none.
  */
 data class ReadyApp(
-    val id: String, val name: String, val words: String?, val onHome: Boolean,
+    val id: String, val name: String, val tagline: String?,
     /** True if the one on the homepage is older. */
     val isNewer: Boolean = false,
-    /** True if there is a picture of its first screen. Otherwise the sentence takes its place. */
-    val hasPicture: Boolean = false,
 )
 
 /** Something that nobody has made. It is always a blue drawing, so nobody takes it for an app. */
-data class Idea(val id: String, val name: String, val words: String)
+data class Idea(
+    val id: String, val name: String, val tagline: String,
+    /** What the person would ask for. It starts the conversation, and isn't shown in the Playground. */
+    val words: String,
+)
 
 data class BrowseState(val query: String, val ready: List<ReadyApp>, val ideas: List<Idea>)
 
@@ -86,7 +89,7 @@ fun BrowseScreen(state: BrowseState, actions: BrowseActions, top: @Composable ()
                                 Column(Modifier.tappable("Make it") { actions.make(idea.words) }) {
                                     Box(Modifier.fillMaxWidth().height(if ((row + column) % 2 == 0) 168.dp else 124.dp).draftFrame()) { art(idea.id) }
                                     Text(idea.name, Modifier.padding(top = Space.M.dp), LocalPlatformColors.current.draftText, style = MaterialTheme.typography.titleSmall)
-                                    Support("“${idea.words}”")
+                                    Support(idea.tagline)
                                 }
                             }
                         }
@@ -113,18 +116,14 @@ private fun <T> Grid(items: List<T>, item: @Composable (T, Modifier) -> Unit) = 
     }
 }
 
-/** A picture of the app says what it is before anything is read. The sentence it was made from comes below. */
+/** A picture of the app says what it is before anything is read. Below it are only its name and a tagline. */
 @Composable
 private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art: @Composable () -> Unit) = Column(modifier.tappable("Try it", onOpen)) {
-    Picture(Modifier.height(224.dp), art)
+    // The top of the first screen, down to the end of its large picture.
+    Picture(Modifier.aspectRatio(412f / 474f), art)
     Column(Modifier.padding(horizontal = Space.XS.dp, vertical = Space.S.dp)) {
         Text(app.name, style = MaterialTheme.typography.titleSmall)
-        // Without a picture the sentence is already in its place.
-        if (app.hasPicture && app.words != null) Text(
-            "“${firstSentence(app.words)}”", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-            overflow = TextOverflow.Ellipsis, maxLines = if (LocalDensity.current.fontScale >= LARGE_TEXT) Int.MAX_VALUE else 3,
-        )
-        if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else if (app.onHome) Support("On your homepage")
+        if (app.isNewer) Text("A new version of yours", style = MaterialTheme.typography.bodySmall) else app.tagline?.let { Support(it) }
     }
 }
 

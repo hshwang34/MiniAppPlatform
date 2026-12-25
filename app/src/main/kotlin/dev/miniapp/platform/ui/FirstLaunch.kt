@@ -23,7 +23,8 @@ import dev.miniapp.core.visibleText
 import dev.miniapp.design.Space
 import dev.miniapp.platform.playground.IDEAS
 import dev.miniapp.platform.playground.ReadyApps
-import dev.miniapp.platform.playground.about
+import dev.miniapp.platform.playground.closest
+import dev.miniapp.platform.playground.ideasBeside
 import dev.miniapp.screens.FirstActions
 import dev.miniapp.screens.FirstBar
 import dev.miniapp.screens.FirstScreen
@@ -60,6 +61,9 @@ class FirstViewModel @Inject constructor(
     val state = MutableStateFlow(FirstState(FirstStep.ARRIVE, emptyList(), MISSING))
     val gallery = GalleryState(IDEAS.map { it.idea.id }.toSet())
 
+    /** What a search looks in for the apps that can be tried, by package ID. */
+    private var searched = emptyMap<String, String>()
+
     init {
         viewModelScope.launch {
             isFirst.value = try {
@@ -75,7 +79,8 @@ class FirstViewModel @Inject constructor(
     fun load() = attempt {
         dismissProblem()
         val ready = readyApps.all()
-        val pieces = IDEAS.map { it.idea }.map { it.id to Pair(it.name, it.words) }.toMutableList()
+        searched = ready.associate { it.pkg.manifest.id to it.searched }
+        val pieces = ideasBeside(ready.map { it.pkg.manifest.name }).map { it.id to Pair(it.name, it.words) }.toMutableList()
         // In the middle column, where the first ones are seen.
         ready.forEachIndexed { i, app ->
             pieces.add((1 + 3 * i).coerceAtMost(pieces.size), app.pkg.manifest.id to Pair(visibleText(app.pkg.manifest.name), app.words?.let(::visibleText).orEmpty()))
@@ -94,9 +99,8 @@ class FirstViewModel @Inject constructor(
     fun come(idea: String) = state.update { now -> now.copy(step = FirstStep.IDEA, near = now.pieces.find { it.id == idea }) }
 
     fun search(text: String) = state.update { now ->
-        val near = now.pieces.about(text) { "${it.name} ${it.words}" }
-        // Something that can be tried comes before something that would have to be made.
-        val best = near.find { !isIdea(it.id) } ?: near.firstOrNull()
+        // Of two that fit equally well, the one that can be tried comes before one that would have to be made.
+        val best = now.pieces.closest(text, { searched[it.id] ?: "${it.name} ${it.words}" }) { !isIdea(it.id) }
         val step = if (best == null) FirstStep.GAP else if (isIdea(best.id)) FirstStep.IDEA else FirstStep.FITS
         now.copy(step = step, words = text, near = best)
     }

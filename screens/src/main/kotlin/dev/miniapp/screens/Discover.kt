@@ -45,11 +45,12 @@ import dev.miniapp.design.Support
 
 /**
  * @param asks what a person could say to the assistant.
+ * @param tagline what kind of app it is, in two or three words.
  * @param from the app this one was made from.
  * @param onHome true if the person already has it.
  */
 data class StoreApp(
-    val id: String, val name: String, val maker: String, val about: String, val asks: List<String>, val keeps: String,
+    val id: String, val name: String, val tagline: String, val maker: String, val about: String, val asks: List<String>, val keeps: String,
     val downloads: Int, val remixes: Int, val from: StoreApp? = null, val onHome: Boolean = false, val yours: Boolean = false,
 )
 
@@ -126,7 +127,7 @@ private fun Cards(apps: List<StoreApp>, onOpen: (String) -> Unit, art: @Composab
     }
 }
 
-private fun line(app: StoreApp) = if (app.yours) "By you" else if (app.onHome) "On your homepage" else "“${app.asks.first()}”"
+private fun line(app: StoreApp) = if (app.yours) "By you" else app.tagline
 
 /** An answer in every case: apps that fit, and always the choice to make it or ask for it. */
 @Composable

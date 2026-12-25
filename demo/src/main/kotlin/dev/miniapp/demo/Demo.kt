@@ -233,8 +233,8 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun store(id: String): StoreApp {
         val app = SHARED.firstOrNull { it.id == id }
         val mine = made.firstOrNull { it.id == id }
-        return if (app != null) StoreApp(id, app.name, app.maker, app.about, app.asks, app.keeps, app.downloads, app.remixes, app.from?.let(::store), has(id), mine != null)
-        else designOf(id)!!.glyph.let { StoreApp(id, nameOf(id), ME, "Every ${it.one} you keep, ${designOf(id)!!.form.how}.", listOf("What's left today?"), "Your ${it.many}.", 0, 0, null, has(id), true) }
+        return if (app != null) StoreApp(id, app.name, app.tagline, app.maker, app.about, app.asks, app.keeps, app.downloads, app.remixes, app.from?.let(::store), has(id), mine != null)
+        else designOf(id)!!.glyph.let { StoreApp(id, nameOf(id), "Made by you", ME, "Every ${it.one} you keep, ${designOf(id)!!.form.how}.", listOf("What's left today?"), "Your ${it.many}.", 0, 0, null, has(id), true) }
     }
     /** What others can see: everything that was shared, and the person's own apps that passed the check. */
     private fun visible() = made.filter { it.reach == Reach.DISCOVER && SHARED.none { app -> app.id == it.id } }.map { it.id } +
@@ -242,7 +242,7 @@ class Demo(private val scope: CoroutineScope, private val tick: () -> Unit = {},
     fun found(): List<StoreApp> {
         val all = visible().map(::store)
         val words = query.lowercase().split(Regex("[^a-z]+")).filter { it.length > 2 && it !in COMMON }
-        if (query.isNotBlank()) return all.filter { app -> words.any { word -> listOf(app.name, app.about, app.maker, app.keeps, app.asks.joinToString()).any { it.lowercase().contains(word.removeSuffix("s")) } } }
+        if (query.isNotBlank()) return all.filter { app -> words.any { word -> listOf(app.name, app.tagline, app.about, app.maker, app.keeps, app.asks.joinToString()).any { it.lowercase().contains(word.removeSuffix("s")) } } }
         val tag = listOf(null, "daily", "friends", "quiet")[filter] ?: return all.filter { it.id != HERO }
         return all.filter { app -> SHARED.firstOrNull { it.id == app.id }?.tags?.contains(tag) == true }
     }
