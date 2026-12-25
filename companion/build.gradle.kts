@@ -34,6 +34,13 @@ android {
     testBuildType = "isolation"
     // So that a test build can talk to the agent on the computer, as a debug build can. Hand tests then never need the real app.
     sourceSets["isolation"].res.srcDir("src/debug/res")
+    // What fetches from the internet for the platform is in every build but the test build. That one answers from
+    // the stand-ins in src/isolation and holds no web client, so no test on a phone can ever go live.
+    for (live in listOf("debug", "release")) sourceSets.getByName(live).kotlin.directories += "src/live/kotlin"
+    // Its tests run with the debug build, see below. This fails loudly if that build ever has no tests.
+    sourceSets.getByName("testDebug").kotlin.directories += "src/testLive/kotlin"
+    // OkHttp's Android build writes to Android's log when it starts. In a unit test those calls do nothing.
+    testOptions.unitTests.isReturnDefaultValues = true
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -44,6 +51,7 @@ android {
 dependencies {
     implementation(project(":assistant"))
     implementation(project(":assistant:door"))
+    implementation(project(":catalog"))
     implementation(project(":design"))
     implementation(project(":screens"))
     implementation(project(":studio"))
@@ -54,6 +62,12 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
+    // Already here through :studio:http. Named because the connections to outside services use it themselves.
+    implementation(libs.okhttp)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
@@ -81,6 +95,12 @@ val packTestApps = tasks.register<PackTestApps>("packTestApps") {
 }
 
 androidComponents {
+    // Android makes unit tests only for the test build, which holds no web client. The tests of the web client need
+    // the debug build, so that `./gradlew test` runs them as well.
+    beforeVariants(selector().withBuildType("debug")) { variant ->
+        val unitTests = variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]
+        checkNotNull(unitTests) { "The debug build has no unit tests, so the web client would go untested." }.enable = true
+    }
     onVariants(selector().withBuildType("isolation")) { variant ->
         variant.androidTest?.sources?.assets?.addGeneratedSourceDirectory(packTestApps, PackTestApps::output)
     }

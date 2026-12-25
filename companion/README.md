@@ -27,6 +27,14 @@ If the panel stops opening after a reinstall, choose the assistant again in Andr
 This folder is only the shell: the app's identity, its permissions and its network rules. The panel is in
 [`assistant/`](../assistant/README.md), and the look is in `design/`.
 
+`connections/` is where the platform, which has no internet, asks for an outside service
+([brief 015](../docs/product/briefs/015-connections.md)). `ConnectionsService` lets in only the platform, checked by
+signature and package name on every call. The request is written here in code, by one small connector for each
+service, and goes out through one guarded web client: HTTPS only, the hosts of the catalog only, no redirects, and no
+name or number that leads into the phone or its network. Nothing of a request or an answer is kept. The test build
+holds no web client and answers from the stand-ins in [`schema/stand-ins`](../schema/stand-ins), so no test on a phone
+goes live.
+
 [Studio](../docs/product/briefs/006-studio.md) is the other part of this app. `StudioActivity` is where it opens, and
 `PlatformLink` is all that Studio can ask of the platform: whether one app is installed, to install a package and to
 open an app. The test goes through both apps on a running phone or emulator. It uses test builds of both, which are

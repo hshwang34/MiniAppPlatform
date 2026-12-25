@@ -4,6 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- To say "offline" at once when the phone has no network, without trying. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- From Android 17 on, needed to reach the computer that runs the voice agent. -->
@@ -55,6 +57,13 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/packages" />
         </provider>
+
+        <!-- The platform has no internet, so it asks here for a listed service or an approved address. It defines this
+             permission and is the only app that holds it. The service checks who calls again, on every call. -->
+        <service
+            android:name=".connections.ConnectionsService"
+            android:exported="true"
+            android:permission="${platform}.permission.USE_CONNECTIONS" />
 
         <service
             android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
