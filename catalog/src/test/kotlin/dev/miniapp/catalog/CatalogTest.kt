@@ -91,11 +91,11 @@ class CatalogTest {
         assertEquals(BlockKind.SERVICE, weather.kind)
         assertFalse(weather.isPrivate)
         assertEquals("Open-Meteo", weather.service)
-        assertEquals(listOf("api.open-meteo.com"), weather.hosts)
+        assertEquals(listOf("api.open-meteo.com", "geocoding-api.open-meteo.com"), weather.hosts)
         assertNotNull(weather.credit)
         assertEquals("none", weather.auth)
         assertNull(weather.maxDays)
-        assertEquals(listOf("forecast", "past_days"), weather.operations.map { it.name })
+        assertEquals(listOf("forecast", "past_days", "find_place"), weather.operations.map { it.name })
         val forecast = weather.operation("forecast")!!
         assertEquals(mapOf("latitude" to 2, "longitude" to 2), forecast.positions)
         assertEquals(listOf(1800, 86400, 30, 200), listOf(forecast.freshFor, forecast.usableFor, forecast.perHour, forecast.perDay))
@@ -115,11 +115,40 @@ class CatalogTest {
     }
 
     @Test
-    fun `nothing in it returns text or keeps sending yet`() {
+    fun `only the place search returns text, and nothing keeps sending yet`() {
         for (block in everything.blocks) for (operation in block.operations) {
-            assertFalse(operation.name, operation.text)
+            assertEquals(operation.name, block.name == "weather" && operation.name == "find_place", operation.text)
             assertFalse(operation.name, operation.live)
         }
+    }
+
+    @Test
+    fun `says what the place search takes and returns`() {
+        val search = Catalog.standard.operation("weather", "find_place")!!
+        assertTrue(search.says.contains("sends the name you search for"))
+        assertEquals(emptyMap<String, Int>(), search.positions)
+        // Fresh for a day, usable for 30 days.
+        assertEquals(listOf(86400, 2592000, 30, 200), listOf(search.freshFor, search.usableFor, search.perHour, search.perDay))
+        val berlin = schema("""{"name":"Berlin","region":"State of Berlin","country":"Germany","latitude":52.52,"longitude":13.41}""")
+        fun places(vararg place: JsonObject) = JsonObject(mapOf("places" to JsonArray(place.toList())))
+        assertNull(search.problemWithAnswer(places(berlin, berlin, berlin, berlin, berlin)))
+        assertNull(search.problemWithAnswer(places()))
+        assertNull(search.problemWithAnswer(places(berlin.with("region", null))))
+        assertNull(search.problemWithAnswer(places(berlin.with("name", JsonPrimitive("x".repeat(100))))))
+        val wrong = mapOf(
+            "six places" to places(berlin, berlin, berlin, berlin, berlin, berlin),
+            "a name that is too long" to places(berlin.with("name", JsonPrimitive("x".repeat(101)))),
+            "a region that is too long" to places(berlin.with("region", JsonPrimitive("x".repeat(101)))),
+            "a country that is too long" to places(berlin.with("country", JsonPrimitive("x".repeat(101)))),
+            "no name" to places(berlin.with("name", null)),
+            "an empty name" to places(berlin.with("name", JsonPrimitive(""))),
+            "no country" to places(berlin.with("country", null)),
+            "no position" to places(berlin.with("longitude", null)),
+            "a position off the map" to places(berlin.with("latitude", JsonPrimitive(90.5))),
+            "a field of its own" to places(berlin.with("population", JsonPrimitive(3426354))),
+            "a name that is a number" to places(berlin.with("name", JsonPrimitive(7))),
+        )
+        for ((reason, answer) in wrong) assertNotNull(reason, search.problemWithAnswer(answer))
     }
 
     /** The request is code in the companion. A catalog that could say where to ask would be a way to ask anywhere. */

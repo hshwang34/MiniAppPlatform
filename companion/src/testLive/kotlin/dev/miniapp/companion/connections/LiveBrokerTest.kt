@@ -74,6 +74,30 @@ class LiveBrokerTest {
     }
 
     @Test
+    fun `a place search goes to the block's other host and comes back as the catalog's result`() {
+        val search = internet.server("geocoding-api.open-meteo.com", MadeUpInternet.SEARCH)
+        search.enqueue(json(javaClass.getResource("/open-meteo/places.json")!!.readText()).build())
+        val reply = call("""{"name":"Berlin & more"}""", operation = "find_place")
+        assertEquals(ConnectionStatus.OK, reply.status)
+        assertNull(Catalog.standard.operation("weather", "find_place")!!.problemWithAnswer(reply.data!!))
+        assertEquals(3, reply.data!!.jsonObject.getValue("places").jsonArray.size)
+        val request = search.takeRequest()
+        assertEquals("/v1/search", request.url.encodedPath)
+        assertEquals("Berlin & more", request.url.queryParameter("name"))
+        assertEquals(4, request.url.querySize)
+        assertEquals(listOf("geocoding-api.open-meteo.com"), internet.lookedUp)
+        assertEquals(listOf(MadeUpInternet.SEARCH), internet.reached)
+        assertEquals(0, weather.requestCount)
+
+        // Nothing found is an answer. A name of two lines never leaves the phone.
+        search.enqueue(json("""{"generationtime_ms":0.4}""").build())
+        assertEquals(0, call("""{"name":"Qqqqq"}""", operation = "find_place").data!!.jsonObject.getValue("places").jsonArray.size)
+        assertEquals(failed, call("""{"name":"Berlin\nHost: evil.example"}""", operation = "find_place"))
+        assertEquals(failed, call("""{"name":"${"x".repeat(81)}"}""", operation = "find_place"))
+        assertEquals(2, search.requestCount)
+    }
+
+    @Test
     fun `values that don't fit the catalog never reach the network`() {
         val wrong = listOf(
             """{"latitude":91,"longitude":13.41,"days":7}""",

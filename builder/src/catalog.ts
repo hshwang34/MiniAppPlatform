@@ -216,6 +216,19 @@ export function questionAboutSending(app: Asking, about: string, catalog = CATAL
   };
 }
 
+const HIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Co}]|(?![\u200c\u200d])\p{Cf}/u;
+/** One line that can be read. Follows OneLine.kt, so the two joiners that some scripts need stay allowed. */
+export const isOneLine = (text: string) => !!text.trim() && !HIDDEN.test(text);
+/** The first text among an app's values that is not one readable line. A schema of the catalog can't say this, and the text is sent to a service. */
+export function textProblem(operation: Operation, values: JsonObject): string | undefined {
+  for (const [name, value] of Object.entries(values)) {
+    const schema = operation.params.properties?.[name];
+    const free = schema?.type === 'string' && !schema.format && !schema.enum && schema.const === undefined;
+    if (free && typeof value === 'string' && !isOneLine(value)) return `"${name}" must be one line of text that can be read.`;
+  }
+  return undefined;
+}
+
 export type StandInCase = { data: JsonObject } | { refusal: string; retryAfterSeconds?: number };
 const STAND_INS = new Map(readdirSync(join(SCHEMAS, 'stand-ins')).filter((f) => f.endsWith('.json')).flatMap((file) => {
   const { block, operation, cases } = JSON.parse(readFileSync(join(SCHEMAS, 'stand-ins', file), 'utf8')) as { block: string; operation: string; cases: Record<string, StandInCase> };

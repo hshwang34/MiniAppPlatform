@@ -185,7 +185,17 @@ data class Operation(
     private val gives by lazy { Schemas.of(result) }
 
     /** Describes the first problem, or returns null when an app may give these values. */
-    fun problemWith(values: JsonObject): String? = takes.firstProblem(values)
+    fun problemWith(values: JsonObject): String? = takes.firstProblem(values) ?: values.entries.firstNotNullOfOrNull { (name, value) ->
+        // A schema here can't say this, and a text that an app gives is sent on to a service.
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString && isFreeText(name) }?.content
+        if (text == null || isOneLine(text)) null else "$name must be one line of text that can be read"
+    }
+
+    /** True for a value that holds words of the app's choosing. A day, a time and a fixed word are checked by the schema. */
+    private fun isFreeText(name: String): Boolean {
+        val schema = (params["properties"] as? JsonObject)?.get(name) as? JsonObject ?: return false
+        return schema["type"] == JsonPrimitive("string") && "format" !in schema && "enum" !in schema && "const" !in schema
+    }
 
     /**
      * The values to use in place of the app's: each position made as coarse as the catalog says, so that an exact spot
