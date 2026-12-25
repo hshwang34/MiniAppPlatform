@@ -49,6 +49,8 @@ import dev.miniapp.design.Space
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.screens.BottomPanel
 import dev.miniapp.screens.Frame
+import dev.miniapp.screens.Licenses
+import dev.miniapp.screens.LicensesScreen
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
@@ -67,6 +69,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object YouRoute
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
+@Serializable data object LicensesRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
@@ -136,6 +139,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             composable<YouRoute> { YouPlace(navigation, add) }
             composable<CommandRoute> { CommandScreen(navigation) }
             composable<ActivityRoute> { ActivityScreen(navigation) }
+            composable<LicensesRoute> { LicensesScreen(remember { Licenses.of(context.assets) }, onBack = navigation::back) }
             composable<AppRoute> { AppScreen(it.toRoute<AppRoute>().appId, navigation) }
             composable<AccessRoute> { AccessScreen(it.toRoute<AccessRoute>().appId, navigation) }
         }

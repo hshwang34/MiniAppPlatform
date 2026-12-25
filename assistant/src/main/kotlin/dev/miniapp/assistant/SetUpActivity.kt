@@ -125,6 +125,9 @@ class SetUpActivity : ComponentActivity() {
         }
         WhoAnswersStep()
         if (who == WhoAnswers.COMPUTER) ComputerSteps()
+        Step("About this app", "It is built with work that other people share.") {
+            QuietButton("Licenses", { startActivity(Intent(this@SetUpActivity, LicensesActivity::class.java)) })
+        }
     } } }
 
     @Composable

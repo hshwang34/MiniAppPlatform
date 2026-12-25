@@ -84,6 +84,7 @@ import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
+import dev.miniapp.screens.Licenses
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
@@ -141,6 +142,26 @@ class ScreenTest {
         click("See apps to try")
         waitFor("Ideas to make")
         assertEquals(0, compose.onAllNodesWithText(missing).size())
+    }
+
+    /** Opens every license text that the app carries, also those with 2 MB. */
+    @Test
+    fun everyLicenseCanBeRead() {
+        launch()
+        click("You")
+        waitFor("Licenses")
+        compose.onNode(hasText("Licenses") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        val titles = Licenses.of(context.assets).all.map { it.title }
+        assertTrue("$titles", titles.size >= 4 && titles.first() == "Libraries in this app")
+        for (title in titles) {
+            waitFor(title)
+            compose.onNode(hasText(title) and hasClickAction()).performScrollTo().performClick()
+            compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag("license")).size() == 1 }
+            click("Back")
+        }
+        waitFor(titles.last())
+        click("Back")
+        waitFor("About this app")
     }
 
     @Test
