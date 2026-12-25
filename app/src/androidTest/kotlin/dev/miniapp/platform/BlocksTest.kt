@@ -320,7 +320,8 @@ class BlocksTest {
         schedule(app)
         // Too early: Android may deliver an alarm before its time. The saved time decides.
         gateway.notificationDue(app.appId, "rain")
-        assertTrue(shown(app).isEmpty())
+        delay(SETTLE_MILLIS)
+        assertTrue("a notification was shown before its saved time", shown(app).isEmpty())
         clock.wall += 2 * 60 * 60 * 1000
         gateway.notificationDue(app.appId, "rain")
         // Android lists a notification a moment after it was handed over.
@@ -338,11 +339,15 @@ class BlocksTest {
         assertNull(notice.notification.publicVersion.extras.getString(android.app.Notification.EXTRA_TEXT))
         assertNotNull(notice.notification.contentIntent)
         // It was for one time, so nothing is left to come.
-        assertTrue(gateway.scheduledNotifications().isEmpty())
+        assertTrue("a notification for one time was still scheduled after it was shown", gateway.scheduledNotifications().isEmpty())
         // A second alarm for the same time shows nothing more.
         context.getSystemService(NotificationManager::class.java).cancel(notice.tag, notice.id)
+        // Android also takes a notification off its list a moment after it was cancelled.
+        withTimeout(TIMEOUT) { while (shown(app).isNotEmpty()) delay(20) }
         gateway.notificationDue(app.appId, "rain")
-        assertTrue(shown(app).isEmpty())
+        // The same moment that the first one needed to appear.
+        delay(SETTLE_MILLIS)
+        assertTrue("a second alarm for the same time showed a notification again", shown(app).isEmpty())
     }
 
     @Test
@@ -426,6 +431,8 @@ class BlocksTest {
 
     companion object {
         const val TIMEOUT = 20_000L
+        /** Longer than Android takes to list a notification on the emulator. */
+        const val SETTLE_MILLIS = 500L
         const val RECORDS = """{"capability":"records","reason":"Keeps your runs."}"""
         const val WEATHER =
             """{"capability":"block","name":"weather","operations":["forecast","past_days"],"reason":"Shows the weather."}"""
