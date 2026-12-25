@@ -29,7 +29,10 @@ class Conversation(
         talk += outcome.ran
         talk += Turn.Assistant(
             if (undone) TOOK_IT_BACK else when (outcome.ending) {
-                Ending.WORDS, Ending.CHANGED -> outcome.text
+                Ending.WORDS -> outcome.text
+                // What was saved is said with the item's name and values. From an app that holds outside text, those stay
+                // in the marked result, and are not kept as words that the model later reads as its own.
+                Ending.CHANGED -> if (outcome.ran.any { GatewayTools.FROM_OUTSIDE_KEY in it.result.orEmpty() }) SAVED_IT else outcome.text
                 Ending.GAVE_UP, Ending.STOPPED -> NOT_DONE
             },
             outcome.about,
@@ -67,6 +70,7 @@ class Conversation(
         /** In the result of an undo. */
         const val TAKEN_BACK = "takenBack"
         const val TOOK_IT_BACK = "That was taken back."
+        const val SAVED_IT = "Saved."
         const val NOT_DONE = "That didn't work. Nothing was changed."
     }
 }

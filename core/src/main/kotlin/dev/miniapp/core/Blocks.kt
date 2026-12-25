@@ -751,7 +751,8 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
             // The one place where text from outside comes in. What is kept and what a page gets is already visible.
             // A code is longer than the character it stands for, so the size is checked once more.
             else -> (plan.outsideText?.let { outsideText(reply.data, it) } ?: reply.data).let { data ->
-                if (data !== reply.data && data.toString().encodeToByteArray().size > plan.maxBytes) No(failed())
+                // And so can a text grow past what the catalog allows, so the catalog is asked again.
+                if (data !== reply.data && (data.toString().encodeToByteArray().size > plan.maxBytes || plan.problem(data) != null)) No(failed())
                 else Data(data, now, stale = false, keep = reply.keep)
             }
         }

@@ -134,7 +134,7 @@ class GatewayTools(
                 used == null -> Ran.Refused("There is no such tool, or it may not be used.")
                 else -> when (val outcome = gateway.callTool(used.app.appId, used.tool.name, call.values)) {
                     // What was just saved is read from the receipt, as it was written.
-                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change).given(used.app.appId, visible = false)
+                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change).given(used.app.appId)
                     is ToolOutcome.NothingToChange -> Ran.Refused("There was nothing to change.")
                     is ToolOutcome.Completed -> when {
                         // An app's own changing tool can finish without changing anything. That must not look saved.
@@ -142,7 +142,6 @@ class GatewayTools(
                         // Only the fields of a tool result that are known. An app's tool could name others as it likes.
                         outcome.found == null -> Ran.Done(JsonObject(outcome.result.filterKeys { it in RESULT_FIELDS })).also { gave(used.app.appId) }
                         else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation).also { gave(used.app.appId) }
-                    // What a tool returned is in its visible form already.
                     }.given(used.app.appId)
                 }
             }
@@ -155,14 +154,15 @@ class GatewayTools(
     /**
      * Every result that holds something of an app passes here, also what was looked up without the model asking. For an
      * app that holds text someone outside the phone wrote, the model reads first that it is data, and reads the text in
-     * its visible form. The line is the platform's: a result never brings one of its own under that name, marked or not.
+     * its visible form, which changes nothing in what a tool returned that way already. The line is the platform's: a
+     * result never brings one of its own under that name, marked or not.
      */
-    private suspend fun Ran.given(appId: String, visible: Boolean = true): Ran {
+    private suspend fun Ran.given(appId: String): Ran {
         if (this !is Ran.Done) return this
         val own = JsonObject(result - FROM_OUTSIDE_KEY)
         if (!gateway.holdsOutsideText(appId)) return if (own.size == result.size) this else copy(result = own)
         return copy(result = JsonObject(
-            mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + if (visible) own else outsideText(own, Int.MAX_VALUE) as JsonObject,
+            mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + outsideText(own, Int.MAX_VALUE, lines = true) as JsonObject,
         ))
     }
 

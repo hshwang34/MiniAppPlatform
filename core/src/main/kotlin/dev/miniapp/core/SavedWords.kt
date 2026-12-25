@@ -24,7 +24,7 @@ data class SavedChanges(
     /** For the assistant, which gets the contents only while it may read the app. */
     fun forAssistant(mayRead: Boolean): JsonObject = told(mayRead).let {
         if (!fromOutside) it
-        else JsonObject(mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE) as JsonObject)
+        else JsonObject(mapOf("fromOutside" to JsonPrimitive(FROM_OUTSIDE)) + outsideText(it, Int.MAX_VALUE, lines = true) as JsonObject)
     }
 
     private fun told(mayRead: Boolean): JsonObject = buildJsonObject {
