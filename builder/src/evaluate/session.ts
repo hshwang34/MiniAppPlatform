@@ -60,11 +60,14 @@ async function choices(page: Page): Promise<{ name: string; tap: () => Promise<v
 }
 
 /** One person makes one app in the real page, on a screen as large as a phone. */
-export async function play({ ai, browser, person, folder, draftModel, personModel, budget, draftLimitUsd }: {
+export async function play({ ai, browser, person, folder, draftModel, personModel, budget, draftLimitUsd, watch = (same) => same }: {
   ai: Ai; browser: Browser; person: Person; folder: string; draftModel: string; personModel: string; budget: Budget; draftLimitUsd: number;
+  /** Notes what each role asks the AI. */
+  watch?: (ai: Ai, who: 'designer' | 'person') => Ai;
 }): Promise<Session> {
   await mkdir(folder, { recursive: true });
-  const simulator = await startSimulator({ ai, agent: noBuilds, folder: join(folder, 'page'), draftModel, buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
+  const simulator = await startSimulator({ ai: watch(ai, 'designer'), agent: noBuilds, folder: join(folder, 'page'), draftModel, buildModel: draftModel, limitUsd: draftLimitUsd, port: 0, appPort: 0 });
+  const personAi = watch(ai, 'person');
   const context = await browser.newContext({ viewport: PHONE, colorScheme: 'light', hasTouch: true });
   const session: Session = { person: person.id, outcome: 'broke', moments: [], log: [], versions: [], brief: [], pictures: [] };
   const state = async () => await (await fetch(`${simulator.url}/state`, { headers: { cookie: simulator.cookie } })).json() as State;
@@ -111,7 +114,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
         session.pictures.push({ of: 'offer', file: 'offer.png' });
       }
       const can = await choices(page);
-      const step = await next(ai, budget, personModel, person, { screen, choices: can.map((c) => c.name), before, left: person.patience - messages });
+      const step = await next(personAi, budget, personModel, person, { screen, choices: can.map((c) => c.name), before, left: person.patience - messages });
       const chosen = step.does === 'tap' ? can[(step.number ?? 0) - 1] : undefined;
       const did = step.does === 'tap' ? `Tapped "${chosen?.name ?? 'nothing'}"` : step.does === 'leave' ? 'Left' : `${step.does === 'photo' ? 'Sent the photo and wrote' : 'Wrote'}: "${step.text ?? ''}"`;
       const { number: _, ...rest } = step;
@@ -154,7 +157,7 @@ export async function play({ ai, browser, person, folder, draftModel, personMode
       for (const s of final.screens) await draw(final.id, s.id, `${final.id}, the final draft, screen "${s.title}"`);
       await draw(final.id, final.screens[0]!.id, `${final.id}, the final draft, by night`, true);
     }
-    session.verdict = await lookBack(ai, budget, personModel, person, last, before);
+    session.verdict = await lookBack(personAi, budget, personModel, person, last, before);
   } catch (error) {
     session.problem = error instanceof Error ? error.message : String(error);
     const end = await state().catch(() => undefined);

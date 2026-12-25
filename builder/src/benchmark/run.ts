@@ -85,7 +85,7 @@ try {
         console.log(`At most $${run.limitUsd} for ${run.briefs.length * run.rounds} apps, and $${run.mostUsd} for one. Everything is kept in ${join('.evals/builder', basename(folder))}.`);
         const given = values['same-briefs'];
         await makeApps({
-          folder, run, briefs: BRIEFS, agent: (note) => new PiAgent(counted(ai!, note)), instructions: await instructions('AGENT.md'),
+          folder, run, briefs: BRIEFS, agent: (note, watch) => new PiAgent(watch(counted(ai!, note))), instructions: await instructions('AGENT.md'),
           template: await templateApp(), ...(given ? { handed: handedBy(given) } : {}), signal: stop.signal, say: console.log,
         });
       }
