@@ -132,13 +132,14 @@ export function drawScreens(written: { id: string; html: string }[], css: string
             ...(leadsTo && screens.some((s) => s.id === leadsTo) ? { leadsTo } : {}), ...(partName(name) ? { name: partName(name) } : {}),
           }));
           let seen = '';
-          // Sizes and contrast can wait for the real app. What looks broken can't.
+          // Sizes can wait for the real app. What looks broken can't, and neither can the edge of a field: the build may not change the design.
           if (png) {
             if (height > FOLD) await app.page.setViewportSize({ width: 412, height: FOLD });
             const inspector = await Inspector.open(app.page);
             flaws.push(...(await within(5000, inspector.overlaps())), ...(await within(5000, inspector.measure())).filter((p) => /wider than the screen|is cut off|can't be tapped/.test(p)));
             for (const [colorScheme, when] of [['light', 'By day'], ['dark', 'By night']] as const) {
               await app.page.emulateMedia({ colorScheme });
+              for (const pale of (await within(5000, inspector.measure())).filter((p) => /too pale/.test(p))) if (!flaws.some((f) => f.endsWith(pale))) flaws.push(`${when}: ${pale}`);
               for (const what of await within(5000, inspector.faint())) if (!flaws.some((f) => f.endsWith(what))) flaws.push(`${when}, this text is hard to read on what is behind it: ${what}`);
             }
             await app.page.emulateMedia({ colorScheme: 'light' });

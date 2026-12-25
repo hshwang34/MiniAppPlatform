@@ -165,3 +165,11 @@ test('a value that the kit and the house style both name is the same kind of thi
   assert.ok(kit.size > 5 && own.size > 5);
   assert.deepEqual([...own].filter(([name, kind]) => kit.has(name) && kit.get(name) !== kind).map(([name]) => name), [], 'an app has both, and the house value wins');
 });
+
+test('a design whose own rules take the edge off a field is sent back, by day and by night', async () => {
+  const form = (id: string) => [{ id, html: '<main class="page"><h1>Add a book</h1><label class="field x-form">Title<input class="x-in" placeholder="Moss"></label></main>' }];
+  const flaws = async (css: string) => (await drawScreens(form('add'), await dressed({ css }, OWN), AbortSignal.timeout(60_000))).flaws!.join('\n');
+  assert.equal(await flaws(''), '');
+  for (const css of ['.x-in.x-in.x-in{border:0}', '.x-form input.x-in.x-in{border-color:#eee}']) assert.match(await flaws(css), /The edge of input .*is too pale/, css);
+  assert.match(await flaws('.x-in.x-in.x-in{border-color:#777}@media(prefers-color-scheme:dark){.x-in.x-in.x-in{border-color:#eee}}'), /By night.*too pale/);
+});
