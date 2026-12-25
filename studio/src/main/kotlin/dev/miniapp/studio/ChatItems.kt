@@ -103,7 +103,7 @@ private fun Event(item: ChatItem.FromBuilder, scene: Scene) = when (val event = 
     is BuilderEvent.Stopped -> FromBuilder(event) {
         PlainText(event.text)
         event.stillWorks(scene.project.installed)?.let { PlainText(it) }
-        event.nextStep()?.let { Support(it) }
+        event.nextStep(scene.conversation.canFinish)?.let { Support(it) }
     }
     is BuilderEvent.Progress, is BuilderEvent.Answered, is BuilderEvent.Unknown -> Unit
 }

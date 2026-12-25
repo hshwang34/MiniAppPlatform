@@ -648,7 +648,7 @@ export class MockupChat {
       here && this.pointed(here),
       this.built && `The real app exists: version ${this.built.number}, was made from ${this.built.from}.`,
       usingApp && 'Right now they are using the real app.',
-      this.ready && 'They pressed "Ready to build". Decide what is still open yourself, write it down as a guess, and call propose_build.',
+      this.ready && 'They pressed "Finish", which says they are ready to build. Decide what is still open yourself, write it down as a guess, and call propose_build.',
       fresh && 'They want none of the apps you offered, and an app of their own. Go on with your ideas now, and don\'t mention those apps again.',
       this.unsearched && 'Once you know what the app does and keeps, call find_similar, before offer_directions or show_mockups.',
       this.missing.length > 0 && `You don't know yet: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}.`,

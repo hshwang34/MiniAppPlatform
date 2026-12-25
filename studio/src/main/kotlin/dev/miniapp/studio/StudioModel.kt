@@ -48,6 +48,11 @@ internal sealed interface InstallState {
     class Done(val accessTurnedOff: Boolean) : InstallState
 }
 
+/** Puts unsent words back. Someone can already be typing before they have been read, and those words stay too. */
+internal fun TextFieldState.putBack(unsent: String) {
+    if (unsent.isNotEmpty()) edit { replace(0, 0, unsent) }
+}
+
 internal class StudioModel(
     private val studio: Studio,
     private val connection: BuilderConnection,
@@ -75,7 +80,7 @@ internal class StudioModel(
 
     init {
         saving.launch {
-            message.setTextAndPlaceCursorAtEnd(store.read(key).draft.text)
+            message.putBack(store.read(key).draft.text)
             saving.launch { sync.run() }
             saving.launch { keepDraft() }
             store.project(key).collect { project.value = it }

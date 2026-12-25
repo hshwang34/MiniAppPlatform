@@ -27,6 +27,13 @@ class StopsTest {
     }
 
     @Test
+    fun `with something drawn, Finish goes on too`() {
+        assertEquals("Tap Finish to go on, or write what to change.", stop(StopReason.LIMIT, "I stopped.").nextStep(canFinish = true))
+        assertFalse("not when nothing can go on", "Finish" in usedUp.nextStep(canFinish = true)!!)
+        assertNull(stop(StopReason.INTERRUPTED, "Send a message to go on.").nextStep(canFinish = true))
+    }
+
+    @Test
     fun `an interruption already says how to go on`() =
         assertNull(stop(StopReason.INTERRUPTED, "The computer stopped before this was finished. Send a message to go on.").nextStep())
 
