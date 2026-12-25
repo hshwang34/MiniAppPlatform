@@ -2,7 +2,6 @@ package dev.miniapp.platform.ui
 
 import android.Manifest
 import android.os.SystemClock
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
