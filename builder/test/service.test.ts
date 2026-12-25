@@ -600,6 +600,42 @@ test('Build it starts the real build from the agreed draft, checks it, signs it 
   assert.deepEqual(s.logs, []);
 });
 
+test('a request for runs gets the prepared run planner: it uses the weather block, passes every check and is signed', async (t) => {
+  const s = await service(t, { real: true, designers: scriptedDesigner });
+  const { projectId: id } = await s.post('projects', { text: 'A run planner with the weather' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  const ideas = (await s.until(id, 'layouts', ask.id)).at(-1)!;
+  assert.ok(ideas.type === 'layouts');
+  assert.deepEqual(ideas.layouts.map((l) => l.name), ['Forecast first', 'Search first']);
+  await s.post(`projects/${id}/choices`, { eventId: ideas.id, choice: 'd2' });
+  const draft = (await s.until(id, 'draft', ideas.id)).at(-1)!;
+  assert.ok(draft.type === 'draft' && draft.name === 'Search first');
+  await s.post(`projects/${id}/ready`, {});
+  const proposal = (await s.until(id, 'proposal', draft.id)).at(-1)!;
+  assert.ok(proposal.type === 'proposal' && proposal.statements.includes('Uses Weather (Open-Meteo).'), JSON.stringify(proposal));
+  await s.post(`projects/${id}/choices`, { eventId: proposal.id, choice: 'build' });
+  const preview = (await s.until(id, 'preview', proposal.id, 120_000)).at(-1)!;
+  assert.ok(preview.type === 'preview' && preview.name === 'Run planner');
+  assert.deepEqual(preview.uses, ['Weather (Open-Meteo)']);
+  await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'approve' });
+  const ready = (await s.until(id, 'ready', preview.id)).at(-1)!;
+  assert.ok(ready.type === 'ready');
+  const files = unzipSync(Buffer.from(await (await fetch(`${s.base}/files/${ready.package.fileId}`, { headers: s.headers })).arrayBuffer()));
+  assert.ok('hashes.sig' in files);
+  const manifest = JSON.parse(Buffer.from(files['manifest.json']!).toString()) as { formatVersion: number; access: unknown[] };
+  assert.equal(manifest.formatVersion, 2);
+  assert.deepEqual(manifest.access.filter((a) => (a as { capability: string }).capability === 'block'), [
+    { capability: 'block', name: 'weather', operations: ['find_place', 'forecast'], reason: 'Finds the place where you run and shows the weather of the next days there.' },
+  ]);
+  assert.deepEqual(s.logs, []);
+
+  // A change keeps the same app, though the words no longer speak of runs.
+  await s.post(`projects/${id}/messages`, { text: 'Make it calmer' });
+  const again = (await s.until(id, 'draft', ready.id)).at(-1)!;
+  assert.ok(again.type === 'draft' && again.name === 'Search first');
+});
+
 test('the design conversation: a question, ideas, drafts, going back, the check, a build with one decision, and a change to the finished app', async (t) => {
   const s = await service(t, { designers: scriptedDesigner });
   const status = await s.get<{ flow: string }>('status');
