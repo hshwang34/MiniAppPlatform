@@ -79,6 +79,25 @@ sealed interface BuilderEvent {
         override val yourTurn: Boolean = false,
     ) : OpensChoice
 
+    /** Apps that exist already and do much the same. A message answers it too. The builder doesn't know which are on this phone. */
+    @Serializable
+    @SerialName("similar")
+    data class Similar(
+        override val id: Int,
+        override val step: Step = Step.OTHER,
+        val apps: List<SimilarApp>,
+        override val choices: List<Choice>,
+        override val yourTurn: Boolean = false,
+    ) : OpensChoice {
+        companion object {
+            const val FRESH = "fresh"
+        }
+    }
+
+    /** @property appId only for asking the platform about it. */
+    @Serializable
+    data class SimilarApp(val appId: String, val name: String, val about: String, val same: String, val different: String)
+
     /**
      * A drawing of the app, as pictures. It is not an app, and nothing in it runs. The newest one is in front, and an
      * older one never changes. Show only what [safe] leaves of it.

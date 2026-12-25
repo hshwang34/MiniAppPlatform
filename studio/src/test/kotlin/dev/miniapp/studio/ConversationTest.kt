@@ -44,6 +44,19 @@ class ConversationTest {
     }
 
     @Test
+    fun `an app like it waits for the person, and words answer it too`() {
+        val similar = BuilderEvent.Similar(
+            3, Step.DESIGNING, listOf(BuilderEvent.SimilarApp("a.b", "Year wall", "A year", "Same", "Different")),
+            listOf(Choice(BuilderEvent.Similar.FRESH, "Start fresh")),
+        )
+        val waiting = project(said, similar)
+        assertEquals(similar, Conversation(waiting).open)
+        assertTrue(Conversation(waiting).canWrite)
+        assertEquals("Found an app like yours", waiting.status)
+        assertNull(Conversation(waiting.receive(BuilderEvent.Answered(4, Step.DESIGNING, 3, null))).open)
+    }
+
+    @Test
     fun `a choice closes at once, before the builder confirms it`() {
         val project = project(said, question)
         val sent = project.copy(outbox = listOf(Outgoing("request-1", Action.Choose(3, "fix-1"))))

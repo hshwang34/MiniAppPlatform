@@ -154,6 +154,8 @@ class ScriptedBuilder(
                     "closest" -> run.close(choice, Step.DESCRIBED).copy(script = Script.FULL).begin()
                     else -> run.close(choice, Step.BUILDING).copy(script = Script.FULL).build()
                 }
+                // The demo has no Playground to look in, so it never sends one.
+                is BuilderEvent.Similar -> run.close(choice, Step.DESIGNING)
                 is Preview -> if (choice == Preview.APPROVE) {
                     run.close(choice, Step.APPROVED).sign(open)
                 } else {
@@ -523,6 +525,7 @@ class ScriptedBuilder(
 private fun BuilderEvent.numbered(id: Int): BuilderEvent = when (this) {
     is BuilderEvent.Said -> copy(id = id)
     is BuilderEvent.Ask -> copy(id = id)
+    is BuilderEvent.Similar -> copy(id = id)
     is BuilderEvent.Draft -> copy(id = id)
     is BuilderEvent.Notes -> copy(id = id)
     is BuilderEvent.Proposal -> copy(id = id)
