@@ -35,3 +35,19 @@ test('the checks would catch it: no words for a refusal, and no way to ask for t
   assert.match(silent.text, /\[access\] When the person says no, .*says nothing/);
   assert.match(stuck.text, /\[access\] When there is no internet, there is no way to try again/);
 });
+
+test('an app that gets text from outside can\'t put text into its page as markup', async () => {
+  const shown = '{where(found)}</Button>';
+  const ways = {
+    dangerouslySetInnerHTML: change('src/App.tsx', shown, '<span dangerouslySetInnerHTML={{ __html: where(found) }} /></Button>'),
+    innerHTML: change('src/runs.ts', 'export ', 'export const show = (to: HTMLElement, text: string) => { to.innerHTML = text; };\nexport '),
+    outerHTML: change('src/runs.ts', 'export ', 'export const show = (to: HTMLElement, text: string) => { to.outerHTML = text; };\nexport '),
+    insertAdjacentHTML: change('src/runs.ts', 'export ', "export const show = (to: HTMLElement, text: string) => to.insertAdjacentHTML('beforeend', text);\nexport "),
+    'document.write': change('src/runs.ts', 'export ', 'export const show = (text: string) => document . write(text);\nexport '),
+  };
+  for (const [way, files] of Object.entries(ways)) {
+    const result = await check(files);
+    assert.deepEqual(result.ran, ['rules'], way);
+    assert.match(result.text, new RegExp(`^\\[rules\\] src/\\w+\\.tsx? uses ${way.replace('.', '\\.')}\\. This app gets text from outside`), way);
+  }
+});

@@ -117,6 +117,11 @@ class Gateway(
     /** For a gateway without [outside] that must know the same blocks as one with it, such as the trial of an install. */
     known: Catalog? = null,
 ) {
+    init {
+        // One catalog only, or the gateway and what is outside it could disagree about what an app may ask for.
+        require(known == null || outside == null) { "The catalog comes from outside. Give only one." }
+    }
+
     /** The blocks this gateway knows. Every screen and check of the app reads this one, so none can say something else. */
     val catalog: Catalog = known ?: outside?.catalog ?: Catalog.standard
     private val rights = Rights(store, clock, catalog, outside?.asker)
@@ -213,6 +218,8 @@ class Gateway(
      * stricter, counts as different. Otherwise the app could never be repaired by an update.
      */
     private fun InstalledApp.agreedTo(update: Manifest) = manifestOrNull()?.asksForSameAs(update) == true
+
+    private fun codes(saved: Snapshot?) = saved?.let { CODES.findAll(it.data.toString()).count() } ?: 0
 
     private fun InstalledApp.manifestOrNull() = try {
         Manifest.parse(manifestText, catalog)
@@ -541,7 +548,8 @@ class Gateway(
      */
     private suspend fun Transaction.noteRead(appId: String) {
         if (!access(appId).read) return
-        val kinds = facts(appId).privateKinds
+        // That it read text from outside is carried too, under a name that no kind of private data can have.
+        val kinds = facts(appId).privateKinds + if (holdsOutsideText(appId)) setOf(CARRIED_OUTSIDE_TEXT) else emptySet()
         val before = carried()
         if (!before.containsAll(kinds)) setCarried(before + kinds)
     }
@@ -622,6 +630,11 @@ class Gateway(
         }
 
         val changes = writer?.staged().orEmpty()
+        // An assistant reads a hidden character as a code. Written back, the code would take the place of the character.
+        if (changes.any { change -> codes(change.after) > codes(change.before) }) refuse(
+            RefusalCode.INVALID_INPUT,
+            "A text holds a code such as ⟦U+200B⟧. That only stands for a character that can't be seen, so leave it out. Nothing was saved.",
+        )
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool, needsRead)
@@ -689,7 +702,8 @@ class Gateway(
                 if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     // The assistant may have copied what it read elsewhere.
-                    rights.mark(tx, app.appId, change.carries + tx.carried())
+                    val carried = change.carries + tx.carried()
+                    rights.mark(tx, app.appId, carried - CARRIED_OUTSIDE_TEXT, outsideText = CARRIED_OUTSIDE_TEXT in carried)
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }
@@ -871,7 +885,8 @@ class Gateway(
                 fun message(name: String) = "This can't be undone because the $what$name has changed since."
                 throw Refusal(
                     RefusalCode.UNDO_NOT_POSSIBLE, message(name),
-                    forAssistant = if (mayRead) message(name) else message(""),
+                    // A name from an app that holds outside text would reach the model outside any marked result.
+                    forAssistant = if (mayRead && !holdsOutsideText(appId)) message(name) else message(""),
                 )
             }
             val newest = steps.maxOf { maxOf(it.before?.version ?: 0, it.after?.version ?: 0) }

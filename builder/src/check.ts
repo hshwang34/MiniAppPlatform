@@ -10,7 +10,7 @@ import { conditionsOf, innerScreens, pressBack, readScenarios, showStep, takeSte
 import type { Checked, Checker, Shot, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
 import { LISTING, readListing } from './listing.ts';
-import { isOutside } from './catalog.ts';
+import { CATALOG, isOutside } from './catalog.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
 import type { Conditions, WebAnswer } from './gateway/outside.ts';
 import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
@@ -56,6 +56,23 @@ export interface CheckerOptions {
 export interface Agreed { css: string; html?: string }
 export const DESIGN = 'src/design.css';
 
+const AS_MARKUP = /dangerouslySetInnerHTML|\b(?:innerHTML|outerHTML|insertAdjacentHTML|srcdoc)\b|\bdocument\s*\.\s*write(?:ln)?\b|\bcreateContextualFragment\b|\bDOMParser\b/;
+
+/**
+ * An app that gets text someone outside wrote never puts text into its page as markup. The platform writes hidden
+ * characters as codes, but it can't tell a tag from a place name: only showing it as text keeps a tag from working.
+ * The kit is ours and is not read here.
+ */
+export function markupProblems(source: Source, manifest: Manifest): string[] {
+  const outside = manifest.access.some((a) => isOutside(a) && (a.capability === 'web'
+    || a.operations.some((name) => CATALOG.find((b) => b.name === a.name)?.operations.find((o) => o.name === name)?.text)));
+  if (!outside) return [];
+  return [...source].filter(([path]) => /^src\/.*\.[cm]?[jt]sx?$/.test(path) && !path.startsWith('src/kit/')).flatMap(([path, content]) => {
+    const found = AS_MARKUP.exec(content.toString())?.[0];
+    return found ? [`${path} uses ${found.replace(/\s+/g, '')}. This app gets text from outside, and that would run it as markup. Show every text as text: {value} in JSX, or textContent.`] : [];
+  });
+}
+
 function designProblems(source: Source, agreed: Agreed): string[] {
   if (source.get(DESIGN)?.toString() !== agreed.css) {
     return [`${DESIGN} is not the design the person agreed to. Leave that file exactly as it was given to you, and put rules of your own into another .css file.`];
@@ -90,7 +107,7 @@ export class AppChecker implements Checker {
     const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
     const unknown = (this.options.goingBack ? [] : replaced).filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
       .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
-    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : [])];
+    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : []), ...markupProblems(source, manifest)];
     if (early.length) return failed(as('rules', early));
 
     if (earlier) {

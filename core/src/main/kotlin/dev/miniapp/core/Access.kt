@@ -702,9 +702,11 @@ internal class Rights(
      * Marks an app as one that has held private data. For what an assistant copied into it. No yes to sending named
      * these kinds, so an address of the app is asked about again before it is read.
      */
-    suspend fun mark(tx: Transaction, appId: String, kinds: Set<String>) {
+    suspend fun mark(tx: Transaction, appId: String, kinds: Set<String>, outsideText: Boolean = false) {
         val facts = tx.facts(appId)
-        if (!facts.privateKinds.containsAll(kinds)) tx.putFacts(appId, facts.copy(privateKinds = facts.privateKinds + kinds))
+        // Text from outside is its own mark: it changes how an assistant is told, not what the app may send.
+        val next = facts.copy(privateKinds = facts.privateKinds + kinds, heldOutsideText = facts.heldOutsideText || outsideText)
+        if (next != facts) tx.putFacts(appId, next)
     }
 
     private fun kinds(block: Block, operations: Set<String>) = operations.map { kind(block, it) }.toSet()

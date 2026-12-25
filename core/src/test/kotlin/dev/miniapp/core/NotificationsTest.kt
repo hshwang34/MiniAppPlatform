@@ -211,6 +211,21 @@ class NotificationsTest {
     }
 
     @Test
+    fun `an app that this version can't read any more shows nothing, and its alarm is dropped`() = runTest {
+        val phone = Phone(backgroundScope)
+        // It reads health data, which the released version has switched off.
+        val app = phone.install(RECORDS, HEALTH)
+        val page = phone.open(app)
+        page.result("notifications/set", set("a", "2026-07-16T19:00", repeat = "daily"))
+        phone.notifier.scheduled.clear()
+        phone.clock.advance(8 * hour)
+        phone.withCatalog(dev.miniapp.catalog.Catalog.standard).notificationDue(app.appId, "a")
+        assertTrue(phone.notifier.shown.isEmpty())
+        assertTrue(phone.notifier.scheduled.isEmpty())
+        assertTrue(phone.store.read { it.notifications(app.appId) }.isEmpty())
+    }
+
+    @Test
     fun `a fired alarm with no saved row shows nothing`() = runTest {
         val (phone, app, page) = opened()
         phone.gateway.notificationDue(app.appId, "never_set")

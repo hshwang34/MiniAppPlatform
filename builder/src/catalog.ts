@@ -218,9 +218,13 @@ export function questionAboutSending(app: Asking, about: string, catalog = CATAL
   };
 }
 
-const HIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Co}]|(?![\u200c\u200d])\p{Cf}/u;
-/** One line that can be read. Follows OneLine.kt, so the two joiners that some scripts need stay allowed. */
-export const isOneLine = (text: string) => !!text.trim() && !HIDDEN.test(text);
+// Unassigned characters count as hidden here, also the few in emoji ranges that OneLine.kt lets through for newer emoji.
+const HIDDEN = /[\p{Cc}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Cn}\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2800\u3164\ufe00-\ufe0f\uffa0\u{e0000}-\u{e0fff}]|(?![\u200c\u200d])\p{Cf}/u;
+/**
+ * One line that can be read. Follows OneLine.kt: nothing hidden, also what is invisible without being a format
+ * character, and the two joiners that some scripts need stay allowed but are not a text alone.
+ */
+export const isOneLine = (text: string) => !!text.replace(/[\u200c\u200d]/g, '').trim() && !HIDDEN.test(text);
 /** The first text among an app's values that is not one readable line. A schema of the catalog can't say this, and the text is sent to a service. */
 export function textProblem(operation: Operation, values: JsonObject): string | undefined {
   for (const [name, value] of Object.entries(values)) {

@@ -1,5 +1,6 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.Catalog
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -155,6 +156,11 @@ internal class Notifications(
         val due = store.transaction { tx ->
             val app = tx.app(appId) ?: return@transaction null
             val notification = tx.notifications(appId).find { it.id == id } ?: return@transaction null
+            // An app that this version can't read any more can't be opened either. It says nothing, and stops trying.
+            if (!readable(app, outside.catalog)) {
+                tx.deleteNotification(appId, id)
+                return@transaction null
+            }
             val facts = tx.facts(appId)
             if (!facts.notificationsOn) return@transaction null
             val time = localTime(notification.nextAt) ?: now
@@ -179,6 +185,13 @@ internal class Notifications(
             due.again?.let { notifier.schedule(it) }
             due.show?.let { notifier.show(due.appName, it) }
         }
+    }
+
+    private fun readable(app: InstalledApp, catalog: Catalog) = try {
+        Manifest.parse(app.manifestText, catalog)
+        true
+    } catch (_: Refusal) {
+        false
     }
 
     /** The person's switch for one app. Off takes the alarms back and keeps the rows. On sets them again. */

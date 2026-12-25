@@ -55,7 +55,7 @@ internal const val FIXTURES = """{"url":"${ADDRESS}fixtures?team=7"}"""
  * @param wrap for a test that watches the store.
  */
 internal class Phone(
-    scope: CoroutineScope,
+    private val scope: CoroutineScope,
     private val catalog: Catalog = everything,
     now: String = NOON,
     private val zone: ZoneId = ZoneOffset.UTC,
@@ -81,6 +81,12 @@ internal class Phone(
 
     /** The gateway of a process that started again: nothing in memory, and the same store. */
     fun restarted() = Gateway(store, files, { toolCode(it) }, clock, outside = outside)
+
+    /** The gateway of a version of the platform that knows other blocks, over the same store. */
+    fun withCatalog(other: Catalog) = Gateway(
+        store, files, { toolCode(it) }, clock,
+        outside = Outside(broker, mapOf("health" to health, "location" to location), notifier, asker, scope, other) { zone },
+    )
 
     init {
         broker.call = { block, operation, _ -> standIn(block, operation) }

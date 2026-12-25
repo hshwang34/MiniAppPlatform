@@ -49,6 +49,14 @@ class ValuesTest {
     fun `one line of text is told from the rest`() {
         assertTrue(isOneLine("Berlin"))
         assertTrue(isOneLine("a b"))
+        // Invisible without being a format character, and nothing to read when alone.
+        for (hidden in listOf("\u3164", "\u115F", "\u034F", "\u2800", "\uFFA0", "\uDB40\uDD00", "\uDB40\uDC01", "\uE000")) {
+            assertFalse(hidden.codePointAt(0).toString(16), isOneLine("a${hidden}b"))
+            assertFalse(isOneLine(hidden))
+        }
+        assertFalse(isOneLine("\u200D"))
+        assertTrue(isOneLine("\u062A\u0647\u0631\u0627\u0646\u200C\u0646\u0648"))
+        assertTrue(isHidden(0x200B) && isHidden(0x3164) && !isHidden('a'.code))
         assertFalse(isOneLine(""))
         assertFalse(isOneLine(" \u00A0 "))
         assertFalse(isOneLine("a\nb"))

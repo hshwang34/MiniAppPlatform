@@ -1,5 +1,7 @@
 package dev.miniapp.core
 
+import dev.miniapp.catalog.isEmoji
+import dev.miniapp.catalog.isHidden
 import java.lang.Character.UnicodeScript
 import java.text.Normalizer
 
@@ -11,6 +13,18 @@ import java.text.Normalizer
  * invisible characters unmarked, so [visiblePair] marks those too when nothing else differs.
  */
 fun visibleText(text: String): String = escape(text, strict = false)
+
+/**
+ * The same for text from outside, which is made visible at more than one place: a code that is already there, such
+ * as `⟦U+200B⟧`, stays as it is, so doing it twice changes nothing. Someone can write such a code by hand, and then
+ * it only looks like a hidden character that isn't there.
+ *
+ * @param lines true where line breaks and tabs stay, as for an assistant, which reads them escaped anyway.
+ */
+internal fun visibleAgain(text: String, lines: Boolean = false): String = escape(text, strict = false, again = true, lines = lines)
+
+/** What reads as the code of a hidden character. */
+internal val CODES = Regex("⟦U\\+[0-9A-F]{4,6}⟧")
 
 /** Shows two values, making sure a difference in hidden characters can be seen. */
 internal fun visiblePair(before: String, after: String): Pair<String, String> {
@@ -46,7 +60,7 @@ private const val KEYCAP = 0x20E3
 private val hashAndStar = setOf('#'.code, '*'.code)
 private const val MAX_MARKS = 4
 
-private fun escape(text: String, strict: Boolean): String {
+private fun escape(text: String, strict: Boolean, again: Boolean = false, lines: Boolean = false): String {
     val points = text.codePoints().toArray()
     val out = StringBuilder(text.length)
     var marks = 0
@@ -61,7 +75,8 @@ private fun escape(text: String, strict: Boolean): String {
         }
         marks = if (isMark(c)) marks + 1 else 0
         val code = when {
-            c == '⟦'.code -> true // Otherwise text could imitate a code.
+            c == '⟦'.code -> !again || codeAt(points, i) == 0 // Otherwise text could imitate a code.
+            lines && (c == '\n'.code || c == '\t'.code || c == '\r'.code && points.getOrNull(i + 1) == '\n'.code) -> false
             isHidden(c) -> strict || !isNeeded(points, i)
             // A pile of marks can cover the text around it.
             isMark(c) -> strict || marks > MAX_MARKS
@@ -72,6 +87,14 @@ private fun escape(text: String, strict: Boolean): String {
         i++
     }
     return out.toString()
+}
+
+/** The length of a whole code that starts here, or 0. */
+private fun codeAt(points: IntArray, i: Int): Int {
+    if (points.getOrNull(i + 1) != 'U'.code || points.getOrNull(i + 2) != '+'.code) return 0
+    var end = i + 3
+    while (end < points.size && end - i - 3 < 6 && (points[end] in '0'.code..'9'.code || points[end] in 'A'.code..'F'.code)) end++
+    return if (end - i - 3 >= 4 && points.getOrNull(end) == '⟧'.code) end - i + 1 else 0
 }
 
 /** True for a hidden character that emoji or a script needs in this place. */
@@ -107,24 +130,9 @@ private fun flagTagsAt(points: IntArray, i: Int): Int {
 
 private val flagTags = listOf("gbeng", "gbsct", "gbwls").map { name -> name.map { 0xE0000 + it.code } + 0xE007F }
 
-private fun isEmoji(c: Int) = c in 0x1F000..0x1FAFF || c in 0x2600..0x27BF || c in 0x2190..0x23FF ||
-    c in 0x25A0..0x25FF || c in 0x2900..0x297F || c in 0x2B00..0x2BFF ||
-    c in intArrayOf(0xA9, 0xAE, 0x203C, 0x2049, 0x2122, 0x2139, 0x3030, 0x303D, 0x3297, 0x3299)
-
 private fun isMark(c: Int) = when (Character.getType(c).toByte()) {
     Character.NON_SPACING_MARK, Character.ENCLOSING_MARK, Character.COMBINING_SPACING_MARK -> true
     else -> false
 }
 
 private fun isSpace(c: Int) = Character.getType(c).toByte() == Character.SPACE_SEPARATOR
-
-/** Characters with no shape of their own: controls, formatting, line breaks and Unicode's "default ignorable". */
-internal fun isHidden(c: Int): Boolean = when (Character.getType(c).toByte()) {
-    Character.CONTROL, Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR,
-    Character.SURROGATE, Character.PRIVATE_USE,
-    -> true
-    // New emoji may be unknown to an older phone.
-    Character.UNASSIGNED -> !isEmoji(c)
-    else -> c == 0x034F || c in 0x115F..0x1160 || c in 0x17B4..0x17B5 || c in 0x180B..0x180F || c == 0x2800 ||
-        c == 0x3164 || c in 0xFE00..0xFE0F || c == 0xFFA0 || c in 0xE0000..0xE0FFF
-}
