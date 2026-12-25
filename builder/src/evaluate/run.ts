@@ -9,6 +9,9 @@ import { judge } from './judge.ts';
 import { Ledger } from './ledger.ts';
 import { PEOPLE } from './people.ts';
 import { byCheck, summary, writeReport, type Result, type Run } from './report.ts';
+import { designerRules } from '../mockup/looks.ts';
+import { finishTrace } from '../trace/read.ts';
+import { startTrace, type Trace } from '../trace/trace.ts';
 import { play } from './session.ts';
 
 /** The most that one person may cost. Most cost a fifth of it, because pictures are counted at their dearest beforehand. */
@@ -41,15 +44,22 @@ try {
   await mkdir(folder, { recursive: true, mode: 0o700 });
   const keep = () => writeFile(join(folder, 'results.json'), JSON.stringify(run, null, 1), { mode: 0o600 });
 
-  const judgeOne = async (result: Result, budget: Budget) => {
+  const trace = async (name: string, limitUsd: number) => startTrace(folder, name, {
+    kind: 'evaluation', limitUsd, models: { designer: run.models.designer, person: run.models.person, judge: values['judge-model'] }, instructions: { designer: await designerRules(), judge: experience },
+  }, console.log);
+
+  const judgeOne = async (result: Result, budget: Budget, trace: Trace) => {
     const { session, measured } = result;
     const person = PEOPLE.find((p) => p.id === session.person)!;
     try {
-      result.judged = await judge({ ai, budget, model: values['judge-model'], person, session, measured, folder: join(folder, person.id), experience });
+      result.judged = await judge({ ai: trace.watch(ai, 'judge'), budget, model: values['judge-model'], person, session, measured, folder: join(folder, person.id), experience });
       result.judgeProblem = undefined;
     } catch (error) {
       result.judgeProblem = (error as Error).message;
     }
+    trace.outcome({ outcome: result.judgeProblem ? 'not judged' : session.outcome, message: result.judgeProblem ?? session.problem ?? '', usd: budget.spentUsd + result.usd });
+    const summary = await finishTrace(folder, person.id);
+    if (summary) result.trace = summary;
   };
 
   /** Does `work` for everyone in the list, a few at a time, and never spends more than is left. */
@@ -73,7 +83,7 @@ try {
   if (values.judge) {
     await each(run.results.filter((r) => !r.judged), (r) => `judging ${r.session.person}`, MOST.othersUsd, async (r) => {
       const budget = new Budget(MOST.othersUsd);
-      await judgeOne(r, budget);
+      await judgeOne(r, budget, await trace(r.session.person, MOST.othersUsd));
       r.usd += budget.spentUsd;
       return { usd: budget.spentUsd, said: r.judgeProblem ?? 'done' };
     });
@@ -82,10 +92,11 @@ try {
     try {
       await each(people, (p) => p.id, MOST.draftsUsd + MOST.othersUsd, async (person) => {
         const budget = new Budget(MOST.othersUsd);
-        const session = await play({ ai, browser, person, folder: join(folder, person.id), draftModel: values.model, personModel: values['person-model'], budget, draftLimitUsd: MOST.draftsUsd });
+        const steps = await trace(person.id, MOST.draftsUsd + MOST.othersUsd);
+        const session = await play({ watch: (ai, who) => steps.watch(ai, who), ai, browser, person, folder: join(folder, person.id), draftModel: values.model, personModel: values['person-model'], budget, draftLimitUsd: MOST.draftsUsd });
         const measured = measure(session.log, person.photo?.first);
-        const result: Result = { session, measured, usd: 0 };
-        await judgeOne(result, budget);
+        const result: Result = { session, measured, usd: measured.usd };
+        await judgeOne(result, budget, steps);
         result.usd = measured.usd + budget.spentUsd;
         run.results.push(result);
         run.results.sort((a, b) => people.findIndex((p) => p.id === a.session.person) - people.findIndex((p) => p.id === b.session.person));

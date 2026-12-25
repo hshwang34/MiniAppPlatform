@@ -133,6 +133,15 @@ def problems(schema: dict[str, Any], value: Any, place: str = "", root: dict[str
                         check(False, f"{name} is not a known field")
                     elif rule is not True:
                         found += problems(rule, value[name], f"{place}/{name}", root)
+            case "allOf":
+                for part in rule:
+                    found += problems(part, value, place, root)
+            case "if":
+                branch = schema.get("else" if problems(rule, value, place, root) else "then")
+                if branch is not None:
+                    found += problems(branch, value, place, root)
+            case "then" | "else":
+                pass  # "if" reads them
             case (
                 "pattern" | "format" | "minLength" | "maxLength" | "minimum" | "maximum" | "exclusiveMinimum"
                 | "exclusiveMaximum" | "minItems" | "maxItems" | "uniqueItems" | "items" | "required" | "maxProperties"

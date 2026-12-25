@@ -791,3 +791,280 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Leave it in the settings: Quiet, but people think that the assistant is broken
 
 **Why:** Chosen by the delegated lead. Access stays off until the person turns it on.
+
+## D-070: Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Mini-apps are offline, so somebody else has to fetch the weather for them.
+
+- **Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address** (chosen): Generated code never picks a destination, and Android keeps it offline. It works with the computer off
+- The paired computer as the fetcher: Considered and not chosen
+- Internet in the platform app: Considered and not chosen
+- Only services free for commercial use: Considered and not chosen
+
+**Why:** Generated code never picks a destination, and Android keeps it offline. It works with the computer off
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-071: Release 1 is the base with notifications, location, health reading, eleven listed services and other web services
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The first plan was narrow. The owner asked for health, location and internet services.
+
+- **Release 1 is the base with notifications, location, health reading, eleven listed services and other web services** (recommended): The owner asked for experiences around health, location and the internet. Photos need a file store first
+- The narrow first draft: reminders, weather and rates: Considered and not chosen
+- Everything at once: Considered and not chosen
+
+**Why:** The owner asked for experiences around health, location and the internet. Photos need a file store first
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-072: Blocks are items in access, in manifest format 2
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An app must say what it wants to use before a person adds it.
+
+- **Blocks are items in access, in manifest format 2** (recommended): access is already what the person agrees to and what an update is compared by
+- A separate list beside access: Considered and not chosen
+- Stretching format 1: Considered and not chosen
+
+**Why:** access is already what the person agrees to and what an update is compared by
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-073: A block asks at first use, for each app, on the visible screen
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** People agree without reading when everything is asked at once.
+
+- **A block asks at first use, for each app, on the visible screen** (recommended): "Not now" stays until the person switches it on. Notifications are not asked for (D-087)
+- Allow everything when the app is added: Considered and not chosen
+- Let apps ask again: Considered and not chosen
+
+**Why:** It follows Android's habit, and an app can't nag
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-074: A tool in the hidden page gets saved data only
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An assistant runs an app's tools in a page nobody sees.
+
+- **A tool in the hidden page gets saved data only** (recommended): The assistant then has no way to send anything out
+- Let read-only tools fetch or read the phone: Considered and not chosen
+
+**Why:** The assistant then has no way to send anything out
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-075: What can't be undone outside the phone is shown in full and confirmed first
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A sent message has no Undo.
+
+- **What can't be undone outside the phone is shown in full and confirmed first** (recommended): D-036 rests on Undo. Where there is none, D-021 applies again
+- Send at once, as D-036 does for saved changes: Considered and not chosen
+
+**Why:** D-036 rests on Undo. Where there is none, D-021 applies again
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-076: Weather, air and places come from Open-Meteo, behind one class each
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Weather and place search need a service without an account.
+
+- **Weather, air and places come from Open-Meteo, behind one class each** (recommended): No key and no account. Replaced if the project earns money
+- MET Norway: Considered and not chosen
+- A paid plan now: Considered and not chosen
+
+**Why:** No key and no account. Replaced if the project earns money
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-077: Mini-app code never runs in the background
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A reminder has to come while the app is closed.
+
+- **Mini-app code never runs in the background** (recommended): A notification is fixed words that the platform shows
+- Run the app's code at the notification's time: Considered and not chosen
+
+**Why:** It keeps one page at a time (D-020) and can't be used to work unseen
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-078: Every operation has a stand-in
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Checks must be free and repeatable, and the builder works with a cloud AI.
+
+- **Every operation has a stand-in** (recommended): Checks never go live, and the builder and its cloud AI see only made-up values or the shape of an answer
+- Record live answers during a build: Considered and not chosen
+
+**Why:** Checks stay free and repeatable, and no health value, position or stranger's text reaches the builder
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-079: An update asks only for what is new, and keeps the other grants
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Asking again for everything teaches people to stop reading.
+
+- **An update asks only for what is new, and keeps the other grants** (recommended): Fewer questions that people stop reading
+- Ask for everything again after every update: Considered and not chosen
+
+**Why:** Fewer questions that people stop reading
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-080: Answers are cached for each app, with their age, and shown when offline
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A phone is often offline, and services limit how often they can be asked.
+
+- **Answers are cached for each app, with their age, and shown when offline** (recommended): An app must not learn what another one asked
+- One cache for all apps: Considered and not chosen
+- No cache: Considered and not chosen
+
+**Why:** An app must not learn what another one asked
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-081: Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Steps, sleep and heart rate are among the most private data on a phone.
+
+- **Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open** (recommended): It is what the owner asked for. Summaries are enough for these apps and keep the amounts small
+- Refuse health: Considered and not chosen
+- Raw samples: Considered and not chosen
+- The history permission: Considered and not chosen
+
+**Why:** It is what the owner asked for. Summaries are enough for these apps and keep the amounts small
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-082: Location only while the app is open, approximate unless the person chooses precise
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** One Android permission covers the whole platform, so it covers every mini-app at once.
+
+- **Location only while the app is open, approximate unless the person chooses precise** (recommended): No arrive-at-a-place alerts. A recorded route started by the person comes in release 2
+- Location all the time: Considered and not chosen
+- Geofences: Considered and not chosen
+
+**Why:** One Android grant covers every mini-app, so "all the time" is too much. A person-started recording with a lasting notice is the narrow safe form
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-083: Apps get a ready-made list of services, and any other web service the person approves
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A ready-made list can never hold every service a person wants.
+
+- **Apps get a ready-made list of services, and any other web service the person approves** (chosen): Such an app shows the address first, and needs a separate yes before it may also use health or location
+- The list only: Considered and not chosen
+- Any address approved once by whoever installs: Considered and not chosen
+
+**Why:** A list can't hold everything, and the person should know where their data can go
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-084: The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** The older assistant on the computer sends what it reads to a cloud AI.
+
+- **The older assistant on the computer gets nothing of an app that has ever held health or location, and no switch is built for it** (chosen): That assistant is deprecated. The assistant on the phone reads them without anything leaving
+- A switch for each app: Considered and not chosen
+- Treat them like any item: Considered and not chosen
+
+**Why:** That assistant is deprecated. The assistant on the phone reads them without anything leaving
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-085: One catalog and one bridge method for every block
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Each new block could touch the bridge, the builder and the screens.
+
+- **One catalog and one bridge method for every block** (recommended): Adding a block must not touch the bridge, the builder or the screens
+- A method and hand-written instructions for each block: Considered and not chosen
+
+**Why:** Adding a block must not touch the bridge, the builder or the screens
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-086: Keys and sign-in tokens live in the companion, tied to one block or address, and are added there
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Some services need a key or a sign-in.
+
+- **Keys and sign-in tokens live in the companion, tied to one block or address, and are added there** (recommended): The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3
+- In the platform app: Considered and not chosen
+- In the page: Considered and not chosen
+
+**Why:** The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-087: Notifications are part of every mini-app, like saved items: no declaration and no question for each app
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Reminders are useful in almost every app.
+
+- **Notifications are part of every mini-app, like saved items: no declaration and no question for each app** (chosen): The owner: "Obviously notifications will be something that is provided by default"
+- A block that each app declares and the person allows: Considered and not chosen
+
+**Why:** The owner: "Obviously notifications will be something that is provided by default"
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-088: How D-083 and D-087 are made safe
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An open address and notifications for every app can both be misused.
+
+- **How D-083 and D-087 are made safe** (recommended): An own address is fixed at build time, read-only, logged, and asked in stronger words when the app comes from someone else. No assistant writes into an app that has one, and the private mark follows what an assistant copies. Notifications are quiet, named, limited to 6 a day, switched off per app, and only scheduled from the open app. Notifications that depend on data are one declared rule that the platform checks, from release 2
+- Let apps write and send to their address: Considered and not chosen
+- Sound by default: Considered and not chosen
+- App code that decides in the background: Considered and not chosen
+
+**Why:** Nobody is asked about notifications and anything can go to an own address, so the limits carry the weight
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)
+
+## D-089: What the emulator tests changed, on 2026-12-24
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Ten tests in the emulator showed where the plan was wrong.
+
+- **What the emulator tests changed, on 2026-12-24** (recommended): The page rules also close motion sensors, battery level and network kind. Late answers go to the page object that asked. A notification comes "around" a time, with no right to exact alarms. An offline answer is never saved. "No position yet" and a position's age are normal answers, and an app gets one location provider. The platform shows a service's credit link. Rates use Frankfurter version 2 with a date for each rate, or wait
+- Leave the sensors open: Considered and not chosen
+- Exact alarms: Considered and not chosen
+- Treat no position as an error: Considered and not chosen
+
+**Why:** Each was measured, with a control, in spikes/connections/
+
+**Evidence:** [Brief 015](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/015-connections.md)

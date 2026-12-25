@@ -65,6 +65,21 @@ class Rules(unittest.TestCase):
         self.assertTrue(problems({"type": "string", "format": "date"}, "yesterday"))
         self.assertTrue(problems({"type": "string", "enum": ["a"]}, "b"))
 
+    def test_rules_that_depend_on_another_field(self):
+        rule = {"allOf": [{"if": {"properties": {"kind": {"const": "a"}}},
+                           "then": {"required": ["size"]}, "else": {"properties": {"size": {"const": 0}}}}]}
+        self.assertEqual(problems(rule, {"kind": "a", "size": 3}), [])
+        self.assertTrue(problems(rule, {"kind": "a"}))
+        self.assertEqual(problems(rule, {"kind": "b"}), [])
+        self.assertTrue(problems(rule, {"kind": "b", "size": 3}))
+
+    def test_what_an_app_asks_to_use(self):
+        records = {"capability": "records", "reason": "Shows your notes"}
+        block = {"capability": "block", "block": "weather", "operations": ["forecast"], "reason": "Shows the weather"}
+        self.assertTrue(self.broken(formatVersion=1, access=[block]))
+        self.assertTrue(self.broken(formatVersion=2, access=[{"capability": "block", "reason": "No block"}]))
+        self.assertTrue(self.broken(formatVersion=2, access=[records | {"capability": "unknown"}]))
+
 
 class Tools(unittest.TestCase):
     def test_the_shared_tools_are_the_ones_the_platform_makes(self):

@@ -1,3 +1,4 @@
+import { failedCalls, shares } from '../trace/read.ts';
 import type { Result, Run } from './bench.ts';
 
 /** A number for each app. Several rounds of one brief become their average, so that every brief counts once. */
@@ -21,6 +22,8 @@ export const MEASURES: Measure[] = [
   { name: 'Tokens read', better: 'lower', show: thousands, of: (r) => sum(r.calls.map((c) => c.input + c.cached + c.stored)) },
   { name: 'Tokens written', better: 'lower', show: thousands, of: (r) => sum(r.calls.map((c) => c.output)) },
   { name: 'Sent back for a repair', better: 'lower', show: (n) => n.toFixed(1), of: (r) => r.sentBack.length },
+  { name: 'Tool calls that failed', better: 'lower', show: (n) => n.toFixed(1), of: (r) => r.trace && failedCalls(r.trace) },
+  { name: 'Part of the cost for repairs', better: 'lower', show: share, of: (r) => r.trace && (shares(r.trace, 'usd').find((s) => s.name === 'repair')?.share ?? 0) },
   // Apart from the checks above, so that a good app with a weak listing is no broken app.
   { name: 'Listing made', better: 'higher', show: share, of: (r) => r.listing && Number(r.listing.made) },
   { name: 'Listing checks passed', better: 'higher', show: share, of: (r) => (r.listing?.made ? r.listing.grades.filter((g) => g.verdict === 'passed').length / r.listing.grades.length : undefined) },
