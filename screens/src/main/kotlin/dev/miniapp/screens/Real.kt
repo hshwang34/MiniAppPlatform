@@ -161,6 +161,7 @@ class MineActions(
     val history: () -> Unit, val access: (String) -> Unit,
     /** Opens the assistant's own set-up. Null if the app that it is in isn't on this phone. */
     val setUp: (() -> Unit)?,
+    val licenses: () -> Unit,
     /** Both are for testing, and null where nobody tests. */
     val install: (() -> Unit)? = null, val command: (() -> Unit)? = null,
 )
@@ -186,6 +187,13 @@ fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Un
             Support("It uses your apps when you ask it to, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
             QuietButton("Set up the assistant", actions.setUp)
         } else Support("It comes with a second app, MiniApps Assistant, which isn't on this phone yet.")
+        Section("About this app")
+        Rows(listOf("Licenses")) { title ->
+            Column(Modifier.fillMaxWidth().tappable(onClick = actions.licenses)) {
+                Text(title, style = MaterialTheme.typography.titleSmall)
+                Support("It is built with work that other people share.")
+            }
+        }
         val tests = listOf(Triple("Install a mini-app", "From a .miniapp file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
             .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
         if (tests.isNotEmpty()) Section("For testing")

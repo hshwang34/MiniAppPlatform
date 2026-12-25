@@ -73,5 +73,5 @@ Both apps have `versionCode` 1 and `versionName` 0.1, written in two files. Ther
 - [ ] The names `dev.miniapp.platform` and `dev.miniapp.companion` are final. They can't be changed afterwards.
 - [ ] A release build of both apps installs, pairs, makes an app, installs it and updates it, on a real phone.
 - [ ] A person's saved data survives an update of the platform app from the version before.
-- [ ] The apps show the [license notices](../licenses/README.md) that they carry, and the known gaps in those are looked at.
+- [ ] The known gaps in the [license notices](../licenses/README.md) are looked at. Both apps show the notices they carry.
 - [ ] `node tools/check.mjs` passes, and the emulator tests pass on the same commit.

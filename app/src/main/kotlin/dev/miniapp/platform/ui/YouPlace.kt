@@ -108,6 +108,7 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
         MineActions(
             history = { navigation.open(ActivityRoute) }, access = { navigation.open(AccessRoute(it)) },
             setUp = if (canSetUp) ({ if (!context.openAssistantSetUp()) canSetUp = false }) else null,
+            licenses = { navigation.open(LicensesRoute) },
             // A person has no use for either.
             install = if (BuildConfig.DEBUG) ({ picker.launch(arrayOf("*/*")) }) else null,
             command = if (BuildConfig.DEBUG) ({ navigation.open(CommandRoute) }) else null,
