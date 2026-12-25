@@ -46,3 +46,9 @@ internal fun markedFromOutside(result: JsonObject): JsonObject {
     val meta = (clean["_meta"] as? JsonObject).orEmpty() + ("outsideText" to JsonPrimitive(true))
     return JsonObject(clean + ("content" to JsonArray(listOf(said) + content)) + ("_meta" to JsonObject(meta)))
 }
+
+/**
+ * Among what an assistant carries from the apps it read: it has read text from outside. No kind of private data has
+ * this name, and it is never written into an app's kinds.
+ */
+internal const val CARRIED_OUTSIDE_TEXT = "~outside text"

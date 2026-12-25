@@ -539,7 +539,8 @@ class Gateway(
      */
     private suspend fun Transaction.noteRead(appId: String) {
         if (!access(appId).read) return
-        val kinds = facts(appId).privateKinds
+        // That it read text from outside is carried too, under a name that no kind of private data can have.
+        val kinds = facts(appId).privateKinds + if (holdsOutsideText(appId)) setOf(CARRIED_OUTSIDE_TEXT) else emptySet()
         val before = carried()
         if (!before.containsAll(kinds)) setCarried(before + kinds)
     }
@@ -687,7 +688,8 @@ class Gateway(
                 if (manifest.webAddresses.isNotEmpty()) throw neverChangedByAssistant(app.name)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     // The assistant may have copied what it read elsewhere.
-                    rights.mark(tx, app.appId, change.carries + tx.carried())
+                    val carried = change.carries + tx.carried()
+                    rights.mark(tx, app.appId, carried - CARRIED_OUTSIDE_TEXT, outsideText = CARRIED_OUTSIDE_TEXT in carried)
                     used = change
                     waiting[changeId] = change.copy(changes = emptyList(), blockedBy = alreadySaved())
                 }

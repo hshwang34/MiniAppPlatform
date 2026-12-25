@@ -134,15 +134,16 @@ class GatewayTools(
                 used == null -> Ran.Refused("There is no such tool, or it may not be used.")
                 else -> when (val outcome = gateway.callTool(used.app.appId, used.tool.name, call.values)) {
                     // What was just saved is read from the receipt, as it was written.
-                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change).fromOutside(used, visible = false)
+                    is ToolOutcome.NeedsConfirmation -> save(requestId, used, offered, outcome.change).given(used.app.appId, visible = false)
                     is ToolOutcome.NothingToChange -> Ran.Refused("There was nothing to change.")
                     is ToolOutcome.Completed -> when {
                         // An app's own changing tool can finish without changing anything. That must not look saved.
                         changes -> Ran.Refused("Nothing was changed.")
-                        outcome.found == null -> Ran.Done(outcome.result).also { gave(used.app.appId) }
+                        // Only the fields of a tool result that are known. An app's tool could name others as it likes.
+                        outcome.found == null -> Ran.Done(JsonObject(outcome.result.filterKeys { it in RESULT_FIELDS })).also { gave(used.app.appId) }
                         else -> found(used, offered, outcome.result, outcome.found!!, call.values, situation).also { gave(used.app.appId) }
                     // What a tool returned is in its visible form already.
-                    }.fromOutside(used, visible = true)
+                    }.given(used.app.appId)
                 }
             }
         } catch (e: Refusal) {
@@ -152,12 +153,21 @@ class GatewayTools(
     }
 
     /**
-     * For an app that holds text someone outside the phone wrote. Every result is built here, from parts, so this is
-     * the one place that all of them pass: the model reads first that it is data, and reads the text in its visible form.
+     * Every result that holds something of an app passes here, also what was looked up without the model asking. For an
+     * app that holds text someone outside the phone wrote, the model reads first that it is data, and reads the text in
+     * its visible form. The line is the platform's: a result never brings one of its own under that name, marked or not.
      */
-    private suspend fun Ran.fromOutside(used: Offered, visible: Boolean): Ran = if (this !is Ran.Done || !gateway.holdsOutsideText(used.app.appId)) this else copy(
-        result = JsonObject(mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + if (visible) result else outsideText(result, Int.MAX_VALUE) as JsonObject),
-    )
+    private suspend fun Ran.given(appId: String, visible: Boolean = true): Ran {
+        if (this !is Ran.Done) return this
+        val own = JsonObject(result - FROM_OUTSIDE_KEY)
+        if (!gateway.holdsOutsideText(appId)) return if (own.size == result.size) this else copy(result = own)
+        return copy(result = JsonObject(
+            mapOf(FROM_OUTSIDE_KEY to JsonPrimitive(FROM_OUTSIDE)) + if (visible) own else outsideText(own, Int.MAX_VALUE) as JsonObject,
+        ))
+    }
+
+    private suspend fun looked(find: Offered, done: Ran.Done) =
+        Looked(Call(find.agentTool.name, JsonObject(emptyMap())), done.given(find.app.appId) as Ran.Done)
 
     private suspend fun found(used: Offered, offered: List<Offered>, result: JsonObject, found: FoundItems, asked: JsonObject,
         situation: Situation): Ran {
@@ -240,7 +250,7 @@ class GatewayTools(
                 .filterNot { it.onAnotherDay(call, used, situation) }
             if (similar.isEmpty()) return null
             gave(used.app.appId)
-            Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+            looked(find, Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(similar))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
             ))
@@ -270,7 +280,7 @@ class GatewayTools(
             }
             if (named.isEmpty()) continue
             gave(find.app.appId)
-            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+            return looked(find, Ran.Done(
                 JsonObject(mapOf("note" to JsonPrimitive(SIMILAR), "items" to JsonArray(named.take(5)))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
             ))
@@ -292,7 +302,7 @@ class GatewayTools(
             val close = situation.closest((all.result["structuredContent"] as? JsonObject)?.recordItems().orEmpty(), find.about())
             if (close.isEmpty()) continue
             gave(find.app.appId)
-            return Looked(Call(find.agentTool.name, JsonObject(emptyMap())), Ran.Done(
+            return looked(find, Ran.Done(
                 JsonObject(mapOf("items" to JsonArray(close))),
                 next = offered.of(find, kind.changeTool, kind.deleteTool), finished = setOf(find.agentTool.name),
             ))
@@ -412,6 +422,7 @@ class GatewayTools(
         private const val OWN = "assistant"
         /** In a result, before everything else. No field of an item is at that level. */
         const val FROM_OUTSIDE_KEY = "fromOutside"
+        private val RESULT_FIELDS = setOf("content", "structuredContent", "isError")
         private const val MOST_VALUES = 6
         private const val LONGEST_VALUE = 80
         /** With such a word the person wants something gone, so nothing is added. English so far, like the numbers. */

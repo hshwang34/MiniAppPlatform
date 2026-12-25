@@ -209,6 +209,35 @@ class OutsideTextTest {
     }
 
     @Test
+    fun `an app that an assistant changes after it read outside text gets the mark, and no mark of private data`() = runTest {
+        val phone = Phone(backgroundScope, Catalog.standard)
+        val places = phone.install(RECORDS, PLACES, id = "dev.miniapp.places", name = "Places")
+        val notes = phone.install(RECORDS)
+        val other = phone.install(RECORDS, id = "dev.miniapp.other", name = "Other")
+        for (app in listOf(places, notes, other)) phone.gateway.setAssistantAccess(app.appId, AssistantAccess(read = true, change = true))
+
+        // Before it read anything from outside, a change marks nothing.
+        phone.saved(other, "request-1", "add-note", "text" to "plain")
+        assertFalse(phone.facts(other).heldOutsideText)
+
+        phone.gateway.callTool(places.appId, "find-note", JsonObject(emptyMap()))
+        // Proposed while it held the text, saved after the conversation: the copy is in the change already.
+        val waiting = (phone.gateway.callTool(other.appId, "add-note", values("text" to "copied")) as ToolOutcome.NeedsConfirmation).change
+        assertEquals("fromOutside", phone.saved(notes, "request-2", "add-note", "text" to "copied").forAssistant(mayRead = true).keys.first())
+        assertTrue(phone.facts(notes).heldOutsideText)
+        // It is not private data, so nothing about sending changes.
+        assertTrue(phone.facts(notes).privateKinds.isEmpty())
+        assertFalse(phone.gateway.hiddenFromOutsideAssistant(notes.appId))
+        val read = phone.gateway.callTool(notes.appId, "find-note", JsonObject(emptyMap())).forAssistant
+        assertEquals(FROM_OUTSIDE, read.getValue("content").jsonArray.first().jsonObject.getValue("text").jsonPrimitive.content)
+
+        phone.gateway.assistantConversationEnded()
+        phone.gateway.confirm(waiting.changeId)
+        assertTrue(phone.facts(other).heldOutsideText)
+        assertTrue(phone.facts(other).privateKinds.isEmpty())
+    }
+
+    @Test
     fun `an app that never could get outside text has no mark`() = runTest {
         val phone = Phone(backgroundScope, Catalog.standard)
         val app = phone.install(RECORDS, WEATHER)
