@@ -62,6 +62,38 @@ It prints the results and writes `report.html` next to the screenshots, in `.eva
 
 Look at the screenshots yourself too. Seven people are a small sample, so a difference of a few points means little, and made-up people are more patient and polite than real ones.
 
+### Find out if the app builder got better
+
+Twelve briefs, in the form the designer hands over, are built by the real builder. Then each finished app is used in a browser the way a person would, with 13 to 17 checks: the main task by touch, saved data after reopening, none and hundreds of items, long text, other days and time zones, a night left open, a save that fails, a small screen with large text, the assistant's tools, and errors. Controls are found by their role and name, never by how the code is written. "Could not tell" is counted apart from "failed".
+
+Try the benchmark itself first. It uses prepared good and broken apps, takes a few minutes and is free:
+
+```bash
+npm run benchmark -- --self-test
+```
+
+**This costs money:** expect $7 to $11 for the eight open briefs, and never more than `--limit`. The most one app may cost (`--most`, $3) is set aside before it starts, so the last apps are left out when too little remains. Allow about an hour.
+
+```bash
+npm run benchmark -- --model anthropic/claude-opus-5-6 --label "before" --limit 15
+```
+
+After a change to the builder, run it again with the same words and drawings, and compare:
+
+```bash
+npm run benchmark -- --model anthropic/claude-opus-5-6 --label "after" --limit 15 --same-briefs .evals/builder/<before> --compare .evals/builder/<before>
+```
+
+An app's listing (its tagline, card, wish sentence, requests and pictures) is graded apart, so that a good app with a weak listing is not called broken: whether every part is there, whether what it says it keeps is really saved, whether a tool can do each request, and whether anything personal slipped in. The builder doesn't write listings yet, so they count as "not made". `readListing` in `src/benchmark/listing.ts` is the one place to connect them.
+
+Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, checks, requests, tokens, dollars, time, and why apps were sent back. Ctrl+C stops it. `--continue <run>` makes what is missing, also with a higher `--limit`. `--grade <run>` tries the finished apps again after the checks changed, for free. `--rounds 2` builds each brief twice and costs twice as much.
+
+- For each number, the report says whether chance alone could explain the difference. Eight apps show only large differences. A difference in a single check proves nothing.
+- Four briefs are held back: `--briefs held-back` is only for a last check, because a builder that was tuned on them proves nothing.
+- It can't see a fault that hides behind a special word or a rare screen, or code that ignores the agreed style sheet. Listings are compared by their words, so a person has to judge whether they read well.
+- It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
+- The prices of the first real run may differ. The estimate comes from a few single builds.
+
 ## Put an app on a phone
 
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
