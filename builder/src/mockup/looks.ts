@@ -139,7 +139,7 @@ export const LETTERS = { sans: 'Geist', label: 'Geist Mono', title: 'IBM Plex Se
 /** The designer's instructions. */
 export async function designerRules(): Promise<string> {
   const [text, { rules }] = await Promise.all([readFile(join(import.meta.dirname, '../../template/MOCKUP.md'), 'utf8'), house()]);
-  return text.replace('{{house}}', rules.replace(/^### Rules\n+/, '').trim()).replace('{{icons}}', ICON_NAMES.join(', ')).replace('{{glyphs}}', GLYPH_NAMES.join(', '));
+  return text.replace('{{house}}', () => rules.replace(/^### Rules\n+/, '').trim()).replace('{{icons}}', ICON_NAMES.join(', ')).replace('{{glyphs}}', GLYPH_NAMES.join(', '));
 }
 
 /** One of the ready-made designs. */
