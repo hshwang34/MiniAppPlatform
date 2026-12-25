@@ -106,7 +106,8 @@ describe('checks', { concurrency: 3 }, () => {
     ['ignores dark mode', { ...change('src/App.tsx', "import { Button", "import './look.css';\nimport { Button"), 'src/look.css': ':root { --board: #fff !important; --sheet: #fff !important; --ink: #000 !important; --ink-soft: #333 !important; --control: #555 !important; }' }, /doesn't follow the phone's dark mode/],
     ['keeps moving', atStart("document.querySelector('h1')!.animate([{ opacity: 1 }, { opacity: 0.9 }], { duration: 500, iterations: Infinity });"), /asks for no motion/],
     ['chooses pale colors of its own', { 'src/App.tsx': text('src/App.tsx').replace('import { Button', "import './look.css';\nimport { Button").replace('      <Card>', '      <p className="bg-accent text-on-accent">Hi</p>\n      <Card>'), 'src/look.css': ':root { --accent: #ccc; }' }, /\[(scenario|layout)\].*contrast/],
-    ['claims something that is not on the screen', change('scenario.json', '400 books', '401 books'), /\[scenario\].*"401 books" is not on the screen/],
+    ['claims something that is not on the screen', change('scenario.json', '400 books', '401 books'), /\[scenario\].*"401 books" is not on the screen\. The screen shows: .*400 books/],
+    ['has brackets in a title', change('app.json', '"title": "Title"', '"title": "Title (short)"'), /\[rules\].*title may have only letters, numbers, spaces.*No brackets/],
     ['has a scenario that skips a changing tool', change('scenario.json', '{ "do": "callTool", "tool": "add_book", "input": { "title": "Paper Boats" }, "expectChanges": 1 },', ''), /\[rules\].*add_book proposes a change/],
   ];
   for (const [name, files, expected] of broken) {

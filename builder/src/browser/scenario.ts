@@ -116,6 +116,12 @@ export function conditionsOf(scenario: Scenario, manifest: Manifest): Conditions
 
 const WAIT = 3000;
 
+/** What a person would read there now, so that nobody has to guess. */
+async function onScreen(page: AppPage['page']): Promise<string> {
+  const text = (await page.locator('body').innerText({ timeout: 1000 }).catch(() => '')).replace(/\s+/g, ' ').trim();
+  return text ? `The screen shows: ${text.length > 400 ? `${text.slice(0, 400)}…` : text}` : 'The screen shows no text.';
+}
+
 /** Does one step and returns what went wrong, if anything. `callTool` is the caller's job. */
 export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool' }>): Promise<string | undefined> {
   const { page } = app;
@@ -123,8 +129,11 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     await loose.first().waitFor({ state: 'visible', timeout: WAIT }).catch(() => {});
     const found = (await exact.count()) ? exact : loose;
     const count = await found.count();
-    if (count === 0) throw new Error(`There is no ${what}.`);
-    if (count > 1 && nth === undefined) throw new Error(`${count} things match ${what}. Use a more exact name, or "index".`);
+    if (count === 0) throw new Error(`There is no ${what}. ${await onScreen(page)}`);
+    if (count > 1 && nth === undefined) {
+      const names = await found.evaluateAll((all) => all.slice(0, 5).map((e) => `${e.tagName.toLowerCase()} "${(e.getAttribute('aria-label') ?? (e as HTMLInputElement).labels?.[0]?.textContent ?? e.textContent ?? '').trim().slice(0, 60)}"`)).catch(() => []);
+      throw new Error(`${count} things match ${what}: ${names.join(', ')}. Use a more exact name, or "index".`);
+    }
     if (nth !== undefined && nth > count) throw new Error(`Only ${count} things match ${what}.`);
     return found.nth((nth ?? 1) - 1);
   };
@@ -140,7 +149,7 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
       case 'choose': await (await byLabel(step.label, step.index)).selectOption({ label: step.option }, { timeout: WAIT }); break;
       case 'expectText':
         await page.getByText(step.text).filter({ visible: true }).first().waitFor({ timeout: WAIT })
-          .catch(() => { throw new Error(`"${step.text}" is not on the screen.`); });
+          .catch(async () => { throw new Error(`"${step.text}" is not on the screen. ${await onScreen(page)}`); });
         return undefined;
       case 'expectNoText':
         await app.settle();
@@ -184,7 +193,7 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
     await app.settle();
     return undefined;
   } catch (error) {
-    return firstLine(error);
+    return firstLine(error, 700);
   }
 }
 

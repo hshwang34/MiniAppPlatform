@@ -120,6 +120,7 @@ export function firstProblem(schema: ValueSchema, value: unknown): string | unde
   if (validate(value)) return undefined;
   return describe(validate);
 }
+const TITLE = "may have only letters, numbers, spaces and & ' . _ -, and starts with a letter or number. No brackets, commas, slashes or signs such as °.";
 const describe = (validate: ValidateFunction) => {
   const error = validate.errors![0]!;
   const extra = error.params.additionalProperty ?? error.params.allowedValues;
@@ -163,7 +164,7 @@ export function describeApp(text: string, identity: Identity): { app?: AppDescri
   const outside = accessProblems(manifest);
   if (outside.length) return { problems: outside.map((p) => `app.json access: ${p}`) };
   if (!validateManifest(manifest)) {
-    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.message}`) };
+    return { problems: validateManifest.errors!.slice(0, 10).map((e) => `app.json ${e.instancePath} ${e.keyword === 'pattern' && /\/(title|name)$/.test(e.instancePath) && /\\p\{L\}/.test(String(e.params.pattern)) ? TITLE : e.message}`) };
   }
 
   const problems: string[] = [];

@@ -209,7 +209,7 @@ declare global {
 
 export class Stuck extends Error {}
 export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
-export const firstLine = (error: unknown) => String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, 300);
+export const firstLine = (error: unknown, most = 300) => String(error instanceof Error ? error.message : error).split('\n')[0]!.slice(0, most);
 
 export function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: NodeJS.Timeout;
