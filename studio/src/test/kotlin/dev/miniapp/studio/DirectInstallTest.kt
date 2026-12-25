@@ -4,6 +4,7 @@ import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.Step
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** When the platform's question opens without a tap on Install, and when the card with its button waits instead. */
@@ -63,5 +64,36 @@ class DirectInstallTest {
         assertNull("a stop came first", after(stopped, ready(6)))
         assertNull("signing failed and the preview opened again", after(preview(5), ready(6), approved = setOf(2)))
         assertNull("an older app, with something newer after it", after(ready(5), said.copy(id = 6)))
+    }
+
+    /** As it is after Approve and the arrival of the app, in a chat that has installed nothing yet. */
+    private val made = project(said, preview(2), approval, ready(5))
+
+    @Test
+    fun `an app that is already on the phone is said once and never asks to install or replace`() {
+        val same = beforeInstall(made, ready(5), InstalledApp("a.b", "Year", 1), replace = false)
+        assertTrue(same is InstallState.AlreadyThere && !same.newer)
+        val newer = beforeInstall(made, ready(5), InstalledApp("a.b", "Year", 2), replace = false)
+        assertTrue(newer is InstallState.AlreadyThere && newer.newer)
+        // Saying yes to replacing it changes nothing. The second demo used to go round here, between Replace and Install.
+        for (replace in listOf(false, true)) for (version in 1..2) {
+            val state = beforeInstall(made, ready(5), InstalledApp("a.b", "Year", version), replace)
+            assertTrue("$replace $version", state is InstallState.AlreadyThere)
+        }
+        // Also in the chat that installed it, when the phone has moved on.
+        val own = made.copy(installed = InstalledApp("a.b", "Year", 1))
+        assertTrue(beforeInstall(own, ready(5), InstalledApp("a.b", "Year", 1), replace = false) is InstallState.AlreadyThere)
+    }
+
+    @Test
+    fun `only an older app from somewhere else is asked about, once`() {
+        val older = InstalledApp("a.b", "Year", 1)
+        val next = project(said, preview(2, version = 2), approval, ready(5, version = 2))
+        assertTrue(beforeInstall(next, ready(5, version = 2), older, replace = false) is InstallState.Replaces)
+        assertNull("the person said yes", beforeInstall(next, ready(5, version = 2), older, replace = true))
+        assertNull("this chat installed it", beforeInstall(next.copy(installed = older), ready(5, version = 2), older, replace = false))
+        assertNull("nothing is there", beforeInstall(next, ready(5, version = 2), null, replace = false))
+        val other = beforeInstall(next.copy(approved = emptySet()), ready(5, version = 2), null, replace = false)
+        assertTrue("not what was approved", other is InstallState.Failed)
     }
 }

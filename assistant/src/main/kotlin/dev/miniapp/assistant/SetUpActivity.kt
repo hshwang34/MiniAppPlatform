@@ -137,7 +137,7 @@ class SetUpActivity : ComponentActivity() {
             Choice(
                 WhoAnswers.PHONE,
                 "No computer is needed, and nothing is sent anywhere. It takes longer and makes more mistakes." +
-                    if (phone != null && !canAnswer) " It can't answer yet, because its model is missing or damaged. Use your computer for now." else "",
+                    if (phone != null && !canAnswer) " It can't answer yet. The files it needs are missing or broken. Use your computer for now." else "",
                 enabled = canAnswer,
             )
             Choice(WhoAnswers.COMPUTER, "The assistant runs there. It can use a cloud service.")
@@ -170,7 +170,7 @@ class SetUpActivity : ComponentActivity() {
         Step(
             "Connect to your computer",
             "The assistant runs there. It shows an address and a pairing code when it starts. What you type or say, and what " +
-                "it reads from mini-apps you allowed, goes to that computer." +
+                "it reads from apps you allowed, goes to that computer." +
                 if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices. That means this computer." else "",
         ) {
             var address by rememberSaveable { mutableStateOf(computer.address) }

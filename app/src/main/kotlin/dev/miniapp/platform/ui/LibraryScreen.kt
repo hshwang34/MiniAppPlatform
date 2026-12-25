@@ -8,6 +8,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +71,7 @@ import kotlinx.coroutines.sync.withLock
 class LibraryViewModel @Inject constructor(
     private val gateway: Gateway,
     private val screens: LastScreens,
+    internal val faces: TileFaces,
 ) : PlatformViewModel() {
     /** Changes with every new picture. */
     val pictures = screens.version
@@ -93,6 +96,7 @@ class LibraryViewModel @Inject constructor(
                 if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
                 apps.value = board
                 screens.keepOnly(board.map { it.app.appId }.toSet())
+                faces.keepOnly(board.map { it.app.appId }.toSet())
             }
          }.launchIn(viewModelScope)
     }
@@ -205,8 +209,10 @@ fun LibraryScreen(
             // Part of the board, so it is there when the person comes back and never rises over the way home.
             NewAppCard(
                 unknown.takeIf { !arranging }?.let { visibleText(it.name) },
-                onAccess = { unknown?.let { add.introduced(); navigation.open(AccessRoute(it.appId)) } },
-                onSetUp = if (context.companion() == OtherApp.TRUSTED) ({ add.introduced(); context.openAssistantSetUp() }) else null,
+                // It stays until access is given there, or until it is closed.
+                onAccess = { unknown?.let { navigation.open(AccessRoute(it.appId)) } },
+                // Setting the assistant up gives it no access to this app, so the card is still true afterwards.
+                onSetUp = if (context.companion() == OtherApp.TRUSTED) ({ context.openAssistantSetUp() }) else null,
                 onClose = add::introduced,
             )
             if (problem != null || changesOff.isNotEmpty()) Column(Modifier.padding(bottom = Space.XL.dp), Arrangement.spacedBy(Space.M.dp)) {
@@ -243,6 +249,9 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean) {
     val now = shown
     LaunchedEffect(now) { if (now is Shown.Bitmap) last = now.image }
     val kept = last.takeIf { keep }
+    val dark = isSystemInDarkTheme()
+    // Told as soon as it is known, so the app's screen opens on what this tile shows.
+    if (now != Shown.Loading) SideEffect { model.faces.show(tile.app.appId, tile.app.name, tile.savedItems, dark, (now as? Shown.Bitmap)?.image) }
     when {
         now is Shown.Bitmap -> AppPicture(now.image)
         kept != null -> AppPicture(kept)

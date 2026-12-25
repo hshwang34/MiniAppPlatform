@@ -55,8 +55,9 @@ class AddViewModel @Inject constructor(
         combine(gateway.version, newApps.waiting) { _, waiting -> waiting }.onEach { waiting ->
             attempt {
                 val apps = if (waiting.isEmpty()) emptyMap() else gateway.apps().associateBy { it.appId }
-                // Some may be gone again before anybody saw them.
-                newApps.introduced(waiting - apps.keys)
+                // Some may be gone again before anybody saw them. And once the assistant may use one, there is nothing
+                // left to tell about it.
+                newApps.introduced(waiting.filter { id -> id !in apps || gateway.assistantAccess(id).run { read || change } })
                 new.value = newApps.waiting.value.firstNotNullOfOrNull(apps::get)
             }
         }.launchIn(viewModelScope)
@@ -73,7 +74,7 @@ class AddViewModel @Inject constructor(
         added.value = null
     }
 
-    /** The person has been told about the app that is [new]. */
+    /** The person closed what was told about the app that is [new]. */
     fun introduced() = newApps.introduced(listOfNotNull(new.value?.appId))
 
     /** For the first launch, which explains the assistant in its own way. */

@@ -72,7 +72,7 @@ class ShippedCatalogTest {
         val uses = usesLines(manifest, shipped)
         val reach = reachLines(manifest, shipped, AddressAnswer.NOT_ASKED)
         assertEquals(
-            listOf("Its own saved data. The developer says: Keeps your notes.", "Weather (Open-Meteo). The developer says: Shows the weather."),
+            listOf("Its own saved data. The app says: Keeps your notes.", "Weather (Open-Meteo). The app says: Shows the weather."),
             uses,
         )
         assertEquals(
@@ -91,9 +91,9 @@ class ShippedCatalogTest {
         val manifest = Manifest.parse(manifestText(RECORDS, where, WEATHER), shipped)
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your location, if you allow it. The developer says: Finds the forecast.",
-                "Weather (Open-Meteo). The developer says: Shows the weather.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your location, if you allow it. The app says: Finds the forecast.",
+                "Weather (Open-Meteo). The app says: Shows the weather.",
             ),
             usesLines(manifest, shipped),
         )

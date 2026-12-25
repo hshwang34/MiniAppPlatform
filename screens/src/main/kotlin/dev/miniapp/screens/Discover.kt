@@ -40,6 +40,7 @@ import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 
@@ -142,6 +143,10 @@ private fun androidx.compose.foundation.layout.ColumnScope.Found(state: Discover
     AnimatedVisibility(asked) { Text("Your idea is in the Playground now. You'll hear when someone makes it.", Modifier.padding(top = Space.M.dp)) }
 }
 
+/**
+ * @param onGo where what was typed is sent on. The box then shows one sign at its end: the magnifier while it is empty,
+ * and the arrow once there is something to send. The words never move when one takes the other's place.
+ */
 @Composable
 fun SearchBox(
     text: String, onType: (String) -> Unit, modifier: Modifier = Modifier, hint: String = "Find or describe an app",
@@ -151,16 +156,20 @@ fun SearchBox(
     val style = MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = color) {
         Row(Modifier.heightIn(min = 52.dp).padding(start = Space.L.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = colors.inkSoft)
-            Box(Modifier.weight(1f).padding(horizontal = Space.M.dp, vertical = Space.S.dp)) {
+            if (onGo == null) Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = colors.inkSoft)
+            Box(Modifier.weight(1f).padding(start = if (onGo == null) Space.M.dp else 0.dp, end = Space.M.dp).padding(vertical = Space.S.dp)) {
                 if (text.isEmpty()) Text(hint, style = style, color = colors.inkSoft)
                 BasicTextField(
                     text, onType, Modifier.fillMaxWidth().semantics { contentDescription = hint },
-                    textStyle = style, cursorBrush = SolidColor(colors.ink), singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onGo?.invoke() ?: defaultKeyboardAction(ImeAction.Search) }),
+                    textStyle = style, cursorBrush = SolidColor(colors.ink), singleLine = true, keyboardOptions = KeyboardOptions(imeAction = if (onGo == null) ImeAction.Search else ImeAction.Go),
+                    keyboardActions = KeyboardActions(onSearch = { defaultKeyboardAction(ImeAction.Search) }, onGo = { onGo?.invoke() }),
                 )
             }
-            if (text.isNotEmpty()) { if (onGo != null) IconAction(R.drawable.ic_send, "Go on", onGo) else IconAction(R.drawable.ic_close, "Clear") { onType("") } }
+            when {
+                onGo == null -> if (text.isNotEmpty()) IconAction(R.drawable.ic_close, "Clear") { onType("") }
+                text.isNotEmpty() -> IconAction(R.drawable.ic_send, "Go on", onGo)
+                else -> Box(Modifier.size(Size.TOUCH.dp), Alignment.Center) { Icon(painterResource(R.drawable.ic_search), null, Modifier.size(22.dp), tint = colors.inkSoft) }
+            }
         }
     }
 }

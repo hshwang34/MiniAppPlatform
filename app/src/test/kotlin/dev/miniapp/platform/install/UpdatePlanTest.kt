@@ -62,10 +62,10 @@ class UpdatePlanTest {
         val lines = lines(plan)
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your health data: steps and sleep, the last 30 days, which you turned off. The developer says: Shows your steps.",
-                "Weather (Open-Meteo), which you allowed. The developer says: Shows the weather.",
-                "$ADDRESS, which you allowed. The developer says: Loads the fixtures.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your health data: steps and sleep, the last 30 days, which you turned off. The app says: Shows your steps.",
+                "Weather (Open-Meteo), which you allowed. The app says: Shows the weather.",
+                "$ADDRESS, which you allowed. The app says: Loads the fixtures.",
                 "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
                 "It can also reach $ADDRESS, which you approved.",
             ),
@@ -85,14 +85,14 @@ class UpdatePlanTest {
         assertEquals(setOf("steps", "sleep"), plan.kept!!.grant("health")!!.asked)
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
+                "Its own saved data. The app says: Keeps your notes.",
                 "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
-                    "New in this update: weight, so it asks you first. The developer says: Shows your steps.",
+                    "New in this update: weight, so it asks you first. The app says: Shows your steps.",
                 // The person allowed health when the app had no service. Now what it reads can go to one.
                 "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your health data. " +
-                    "It can be sent there. The developer says: Shows the weather.",
+                    "It can be sent there. The app says: Shows the weather.",
                 "https://other.example.org/v2/. New in this update: the address changed, so it asks you again. " +
-                    "The developer says: Loads the fixtures.",
+                    "The app says: Loads the fixtures.",
                 "It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.",
                 "It also asks to reach https://other.example.org/v2/, and can't until you allow it.",
             ),

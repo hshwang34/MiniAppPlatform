@@ -57,6 +57,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.customActions
@@ -67,6 +68,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.dp
+import dev.miniapp.design.Heading
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.Haptics
 import dev.miniapp.design.MainButton
@@ -247,7 +249,7 @@ private fun EmptyBoard(actions: HomeActions) {
         Arrangement.spacedBy(Space.S.dp),
     ) {
         Lead("Nothing here yet")
-        Text("Try an app, or make your own.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Find an idea, or make your own.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         MainButton("Look around", actions.discover, Modifier.padding(top = Space.L.dp))
         QuietButton("Make an app", actions.make, Modifier.padding(top = Space.XS.dp))
     }
@@ -446,10 +448,12 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
     val tiles = state.tiles.orEmpty()
     val place = tiles.indexOfFirst { it.id == state.selected }
     val tile = tiles.getOrNull(place)
-    Text(
-        state.whereabouts(state.selected, canResize) ?: "Tap a tile to move or resize it.",
-        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+    // The board shows where the tile is and how wide. Only a screen reader is told in words, with every move.
+    val where = state.whereabouts(state.selected, canResize)
+    if (tile == null || where == null) Text("Tap a tile to move or resize it.", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
+    else Heading(
+        tile.name, Modifier.semantics { contentDescription = where; liveRegion = LiveRegionMode.Polite },
+        MaterialTheme.typography.titleSmall, maxLines = 2,
     )
     FlowRow(Modifier.padding(vertical = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
         if (tile != null) {

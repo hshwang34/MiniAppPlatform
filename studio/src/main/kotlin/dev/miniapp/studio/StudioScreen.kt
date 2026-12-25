@@ -37,7 +37,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +55,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +64,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -79,7 +83,12 @@ import dev.miniapp.screens.Drawing
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.studio.connection.BuilderEvent
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The chat for one project.
@@ -152,12 +161,23 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         )
         // On a phone on its side the drawing is beside the talk. Above it, it would leave no room for the message field.
         val beside = height < SHORT_SCREEN
+        // A card that waits for a decision, and the build, need the room more than the drawing does. It gives way once,
+        // stays small while the answer is on its way, and comes back when it is the person's turn to draw again.
+        val decides = conversation.isBuilding || conversation.open.let { it != null && it !is BuilderEvent.Ask }
+        var small by rememberSaveable { mutableStateOf(decides) }
+        LaunchedEffect(decides, conversation.working == null) {
+            if (decides) small = true else if (conversation.working == null) small = false
+        }
+        // What the person asked for with a tap, until the next card decides again. Large text leaves room for little else.
+        var asked by rememberSaveable(small) { mutableStateOf<Boolean?>(null) }
+        val slim = !beside && (asked ?: (small || density.fontScale >= LARGE_TEXT))
         val drawing: @Composable ColumnScope.() -> Unit = {
             if (shown != null) {
                 if (closer) Closer(shown, model, look)
                 // Its own ground, above the talk, so that nothing of the talk shows around the drawings.
-                else if (!onlyTalk) Column(Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background)) {
-                    DraftAtTheTop(shown, conversation.drafts, model, look, typing)
+                else if (!onlyTalk) Settling(slim, Modifier.fillMaxWidth().zIndex(1f).background(MaterialTheme.colorScheme.background)) {
+                    if (slim) DraftStrip(shown, model) { asked = false }
+                    else Column { DraftAtTheTop(shown, conversation.drafts, model, look, typing) }
                 }
             }
         }
@@ -179,7 +199,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
                         conversation.open is BuilderEvent.Ask -> "Or say it in your own words"
                         conversation.open is BuilderEvent.Similar -> "Or say what yours should do"
                         conversation.open is BuilderEvent.Layouts -> "Or ask for something else"
-                        shown != null && conversation.canWrite -> "Say what to change, or tap the drawing"
+                        shown != null && conversation.canWrite -> "Say what to change"
                         else -> "Reply or change something"
                     },
                     // On a phone on its side, a little more space would push the words out of the field.
@@ -250,11 +270,20 @@ private fun Thread(
         val to = if (waits) count else count - 1
         when {
             // What was there when the chat opened is simply there.
-            !opened -> list.scrollToItem(to)
+            !opened -> {
+                opened = true
+                list.scrollToItem(to)
+            }
             // A finger on the talk decides where it is.
-            !finger -> list.animateScrollToItem(to)
+            !finger -> {
+                list.animateScrollToItem(to)
+                // Sending closes the keyboard, and the room for the talk changes under the words that were just sent.
+                // They stay in view while it does.
+                if (last is ChatItem.FromPerson) withTimeoutOrNull(KEYBOARD_LEAVES) {
+                    snapshotFlow { list.layoutInfo.viewportSize }.drop(1).collectLatest { list.animateScrollToItem(to) }
+                }
+            }
         }
-        opened = true
     }
     val still = reducedMotion()
     // Words that were already here appear at once when the person comes back.
@@ -314,6 +343,63 @@ private fun Thread(
         // Scrolling here shows the end of the last card, however tall it is.
         if (count > 0) item("end") { Spacer(Modifier.height(1.dp)) }
     }
+}
+
+/** Longer than the keyboard takes to leave, in milliseconds. */
+private const val KEYBOARD_LEAVES = 1_000L
+
+/**
+ * The drawings above the talk. When they change between large and [slim], the height of this whole area follows once,
+ * with one spring, and the talk below moves with it. Any other change of height, such as the keyboard's, is taken at once.
+ */
+@Composable
+private fun Settling(slim: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    val still = reducedMotion()
+    val scope = rememberCoroutineScope()
+    val height = remember { Animatable(0f) }
+    val was = remember { Was() }
+    Layout(content, modifier.clipToBounds()) { measurables, constraints ->
+        val inside = measurables.map { it.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)) }
+        val full = inside.maxOfOrNull { it.height } ?: 0
+        val to = full.toFloat()
+        if (was.slim != null && was.slim != slim && !still) {
+            // Until the spring has begun, this is as high as it was.
+            val from = if (was.moving && was.begun) height.value else was.height.toFloat()
+            was.moving = true
+            was.begun = false
+            was.from = from.roundToInt()
+            was.to = to
+            scope.launch {
+                height.snapTo(from)
+                was.begun = true
+                height.animateTo(to, Motion.settle(1f))
+                was.moving = false
+            }
+        } else if (was.moving && was.to != to) {
+            // What is inside changed on the way. The same spring goes on to the new height.
+            was.to = to
+            scope.launch {
+                height.animateTo(to, Motion.settle(1f))
+                was.moving = false
+            }
+        }
+        was.slim = slim
+        // Read every time, so that the spring asks for a new measure.
+        val sprung = height.value.roundToInt()
+        val now = if (!was.moving) full else if (was.begun) sprung else was.from
+        if (!was.moving) was.height = full
+        layout(inside.maxOfOrNull { it.width } ?: constraints.minWidth, now.coerceIn(0, constraints.maxHeight)) { inside.forEach { it.place(0, 0) } }
+    }
+}
+
+/** What [Settling] measured last. Not state: only the spring asks for a new measure. */
+private class Was {
+    var slim: Boolean? = null
+    var height = 0
+    var moving = false
+    var begun = false
+    var from = 0
+    var to = 0f
 }
 
 /** The talk fades out at its top and bottom edge, so that a line is never cut in half under what stays in place. */

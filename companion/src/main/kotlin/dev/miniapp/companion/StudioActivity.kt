@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 class StudioActivity : ComponentActivity(), StudioScreen {
     private val app get() = application as CompanionApp
     private val platform get() = app.platform
+    /** True once it is known that the real platform is on this phone, which only it can open this screen from. */
     private var checked by mutableStateOf(false)
     private var problem by mutableStateOf<PlatformProblem?>(null)
 
@@ -55,6 +56,14 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         super.onCreate(savedInstanceState)
         platform.attach(this)
         enableEdgeToEdge()
+        // Android can tell at once whether the platform is the real one, so Studio is there in the first picture. The
+        // slower question below, whether both apps are of one version, takes Studio away again if the answer is no.
+        checked = OtherApp.find(this, Door.PLATFORM_PACKAGE) == OtherApp.TRUSTED
+        // Both apps look like one, so coming from the platform and going back to it is no change of apps to watch.
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        }
         // After Android made this screen again, the words have been handed over already.
         if (savedInstanceState == null) suggest(intent)
         lifecycleScope.launch {
@@ -86,13 +95,14 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         intent.getStringExtra(EXTRA_WORDS)?.let(app.studio::suggest)
     }
 
-    /** Opens one of the platform's places, and only in the real platform. It looks like the same app, so it only fades. */
+    /** Opens one of the platform's places, and only in the real platform. It looks like the same app, so nothing moves. */
     private fun go(place: Place) {
         if (place == Place.MAKE || OtherApp.find(this, Door.PLATFORM_PACKAGE) != OtherApp.TRUSTED) return
         val open = Intent(ACTION_PLACE).setClassName(Door.PLATFORM_PACKAGE, PLATFORM_ACTIVITY)
-            .putExtra(EXTRA_PLACE, place.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(EXTRA_PLACE, place.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
         try {
-            startActivity(open, ActivityOptions.makeCustomAnimation(this, android.R.anim.fade_in, android.R.anim.fade_out).toBundle())
+            startActivity(open, ActivityOptions.makeCustomAnimation(this, 0, 0).toBundle())
+            still()
         } catch (_: ActivityNotFoundException) {
             problem = PlatformProblem.OUTDATED
         }
@@ -114,10 +124,17 @@ class StudioActivity : ComponentActivity(), StudioScreen {
 
     override fun start(intent: PendingIntent) {
         // From Android 14 on, the platform's screen opens only if this app, which is in front, says so.
-        val options = if (Build.VERSION.SDK_INT < 34) null else ActivityOptions.makeBasic()
-            .setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-            .toBundle()
-        startIntentSender(intent.intentSender, null, 0, 0, 0, options)
+        val options = ActivityOptions.makeCustomAnimation(this, 0, 0).apply {
+            if (Build.VERSION.SDK_INT >= 34) setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+        }.toBundle()
+        // The app opens in the platform, which looks like the same app. Nothing slides away.
+        startIntentSender(intent.intentSender, null, Intent.FLAG_ACTIVITY_NO_ANIMATION, Intent.FLAG_ACTIVITY_NO_ANIMATION, 0, options)
+        still()
+    }
+
+    /** Leaves for the platform without the movement of one app giving way to another. */
+    private fun still() {
+        if (Build.VERSION.SDK_INT < 34) @Suppress("DEPRECATION") overridePendingTransition(0, 0)
     }
 
     @Composable

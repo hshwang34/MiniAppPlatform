@@ -421,9 +421,9 @@ class LocationBlockTest {
         val kept = test.store.read { tx -> Kept.of(before, tx.grants(app.appId), everything, tx.facts(app.appId).privateKinds) }
         assertEquals(
             listOf(
-                "Your location, which you allowed. The developer says: Finds the forecast for where you are.",
+                "Your location, which you allowed. The app says: Finds the forecast for where you are.",
                 "Weather (Open-Meteo). New in this update, so it asks you first. This app also reads your location. " +
-                    "It can be sent there. The developer says: Shows the weather.",
+                    "It can be sent there. The app says: Shows the weather.",
             ),
             usesLines(now, everything, kept),
         )
@@ -472,9 +472,9 @@ class LocationBlockTest {
         val manifest = Manifest.parse(manifestText(RECORDS, where, WEATHER), everything)
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your location, if you allow it. The developer says: Finds the forecast for where you are.",
-                "Weather (Open-Meteo). The developer says: Shows the weather.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your location, if you allow it. The app says: Finds the forecast for where you are.",
+                "Weather (Open-Meteo). The app says: Shows the weather.",
             ),
             usesLines(manifest, everything),
         )

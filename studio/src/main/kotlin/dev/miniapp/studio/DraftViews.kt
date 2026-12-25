@@ -1,13 +1,16 @@
 package dev.miniapp.studio
 
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -29,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.miniapp.design.IconAction
@@ -42,6 +46,7 @@ import dev.miniapp.screens.DrawnPart
 import dev.miniapp.screens.DrawnScreen
 import dev.miniapp.screens.DrawnScreens
 import dev.miniapp.screens.SmallButton
+import dev.miniapp.screens.draftFrame
 import dev.miniapp.screens.Versions
 import dev.miniapp.studio.connection.About
 import dev.miniapp.studio.connection.BuilderEvent.Draft
@@ -147,6 +152,32 @@ internal fun DraftAtTheTop(shown: Shown, drafts: List<Draft>, model: StudioModel
     }
 }
 
+/**
+ * The drawing made small, for while something else needs the room: a card that waits for a decision, the build, or
+ * large text. A tap brings it back.
+ */
+@Composable
+internal fun DraftStrip(shown: Shown, model: StudioModel, onShow: () -> Unit) {
+    val link by model.sync.link.collectAsStateWithLifecycle()
+    Row(
+        Modifier.fillMaxWidth().clickable(onClickLabel = "Show it large", role = Role.Button, onClick = onShow)
+            .padding(horizontal = Space.XL.dp, vertical = Space.S.dp),
+        Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+    ) {
+        for (screen in shown.draft.screens.take(STRIP_SCREENS)) key(screen.id) {
+            val ratio = (screen.picture.width.toFloat() / screen.picture.height.coerceAtLeast(1)).coerceIn(0.4f, 1.5f)
+            Loaded(screen.picture.fileId, null, Modifier.height(STRIP_PICTURE.dp).aspectRatio(ratio).draftFrame(), again = link) {
+                model.pictures.drawn(screen.picture, Pictures.SMALL)
+            }
+        }
+        Support("Drawing ${shown.number}", Modifier.weight(1f))
+    }
+}
+
+/** With the space above and below it, the strip is 64 dp high. */
+private const val STRIP_PICTURE = 48
+private const val STRIP_SCREENS = 4
+
 /** One screen as large as possible, where a tap says which part the next words are about. */
 @Composable
 internal fun ColumnScope.Closer(shown: Shown, model: StudioModel, look: Look) {
@@ -192,7 +223,7 @@ internal fun AboutWords(shown: Shown, look: Look) = Row(
     val version = if (shown.isNewest) "" else ", drawing ${shown.number}"
     Text("${part.words?.let { "“$it” on" } ?: "A part of"} ${plainLine(shown.screen?.title.orEmpty())}$version", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
     shown.draft.screens.find { it.id == part.leadsTo }?.let { next ->
-        SmallButton("Follow", {
+        SmallButton("Go to ${plainLine(next.title, 24)}", {
             look.screen = next.id
             look.part = null
         }, "Go to ${plainLine(next.title)}")

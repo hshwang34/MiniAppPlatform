@@ -40,6 +40,7 @@
             android:launchMode="singleTask"
             android:permission="${platform}.permission.OPEN_STUDIO"
             android:taskAffinity="${applicationId}.studio"
+            android:theme="@style/Theme.Companion.Studio"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="dev.miniapp.action.STUDIO" />

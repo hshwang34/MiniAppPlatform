@@ -1,12 +1,17 @@
 package dev.miniapp.studio
 
 import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -23,6 +28,8 @@ import dev.miniapp.design.PlatformTheme
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 
 @Serializable private data object HomeRoute
@@ -43,24 +50,46 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
     LaunchedEffect(studio, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             studio.pairing?.check()
-            try {
-                studio.refreshInstalled()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // The platform can't be asked, or storage is full. The chat says so when it matters.
+            studio.installedKnown.value = false
+            val asking = launch {
+                try {
+                    studio.refreshInstalled()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // The platform can't be asked, or storage is full. The chat says so when it matters.
+                }
             }
+            // A platform that is slow to answer must not keep the list away.
+            withTimeoutOrNull(ANSWERS_WITHIN) { asking.join() }
+            studio.installedKnown.value = true
         }
     }
     val navigation = rememberNavController()
     val openPairing = { navigation.navigate(PairingRoute) { launchSingleTop = true } }
+    // True while the person arrives from the platform. The screen that answers then takes the place of the one before
+    // at once and only fades in. Two full screens of words never cross.
+    val arrival = remember { Arrival() }
     // Words from the platform belong on the start screen, whatever is open.
-    LaunchedEffect(studio, navigation) { studio.toStart.collect { navigation.popBackStack(HomeRoute, false) } }
+    LaunchedEffect(studio, navigation) {
+        studio.toStart.collect {
+            if (studio.deciding) arrival.cuts = true
+            navigation.popBackStack(HomeRoute, false)
+        }
+    }
     // Make was asked for again. Only a chat with nothing left to do gives way to the start.
     LaunchedEffect(studio, navigation) {
         for (ask in studio.asked) {
-            val open = navigation.currentBackStackEntry?.takeIf { it.destination.hasRoute<ProjectRoute>() } ?: continue
-            if (!studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.popBackStack(HomeRoute, false)
+            arrival.cuts = true
+            try {
+                val open = navigation.currentBackStackEntry?.takeIf { it.destination.hasRoute<ProjectRoute>() }
+                if (open != null && !studio.store.read(open.toRoute<ProjectRoute>().key).isUnderWay) navigation.popBackStack(HomeRoute, false)
+            } finally {
+                studio.deciding = false
+            }
+            // Until the screens have changed places.
+            repeat(2) { withFrameNanos { } }
+            arrival.cuts = false
         }
     }
     // A screen further in comes a short way from the end side, and Back sends it there again. The pop pair is also
@@ -68,10 +97,14 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     NavHost(
         navigation, startDestination = HomeRoute,
+        modifier = Modifier.graphicsLayer { alpha = if (studio.deciding) 0f else 1f },
         enterTransition = { slideInHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeIn(Motion.move()) },
-        exitTransition = { fadeOut(Motion.move()) },
+        exitTransition = { if (arrival.cuts) fadeOut(snap()) else fadeOut(Motion.move()) },
         popEnterTransition = { fadeIn(Motion.move()) },
-        popExitTransition = { slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move()) },
+        popExitTransition = {
+            if (arrival.cuts) fadeOut(snap())
+            else slideOutHorizontally(Motion.settle(IntOffset.VisibilityThreshold)) { forward * it / SLIDE } + fadeOut(Motion.move())
+        },
     ) {
         composable<HomeRoute> {
             StartScreen(studio, onPlace, openPairing) { navigation.navigate(ProjectRoute(it)) { launchSingleTop = true } }
@@ -85,6 +118,14 @@ private fun Studio(studio: Studio, onPlace: (Place) -> Unit) {
         }
     }
 }
+
+/** Read when two screens change places, and never drawn itself. */
+private class Arrival {
+    var cuts = false
+}
+
+/** How long the list of what was made waits for the platform, in milliseconds. */
+private const val ANSWERS_WITHIN = 600L
 
 /** A screen further in travels this part of the width. */
 private const val SLIDE = 8

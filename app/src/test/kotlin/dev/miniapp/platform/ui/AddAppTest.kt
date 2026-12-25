@@ -1,6 +1,7 @@
 package dev.miniapp.platform.ui
 
 import android.content.ContextWrapper
+import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.testing.FakeClock
@@ -113,6 +114,17 @@ class AddAppTest {
         model.introduced()
         model.new.waitFor { it == null }
         assertEquals("once is enough", emptyList<String>(), NewApps(kept).waiting.value)
+    }
+
+    @Test
+    fun theAssistantIsMentionedUntilItMayUseTheApp() = runBlocking<Unit> {
+        mayRead.countDown()
+        val model = model()
+        model.add()
+        val app = model.new.waitFor { it != null }!!
+        gateway.setAssistantAccess(app.appId, AssistantAccess(read = true))
+        model.new.waitFor { it == null }
+        assertEquals("nothing is left to tell", emptyList<String>(), NewApps(kept).waiting.value)
     }
 
     @Test

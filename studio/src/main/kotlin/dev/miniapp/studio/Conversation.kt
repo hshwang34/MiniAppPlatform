@@ -195,7 +195,7 @@ internal val Project.status: String
             now.open is BuilderEvent.Preview -> "Ready for you to check"
             now.open != null -> "Has a question for you"
             now.working != null -> "In progress"
-            now.canFinish -> "Drawing ${now.drafts.size}. Not built yet"
+            now.canFinish -> if (installed == null) "Drawing ${now.drafts.size}. Not built yet" else "Installed. Drawing ${now.drafts.size} isn't built yet"
             last is BuilderEvent.Ready && installed?.version != last.version -> "Ready to install"
             last is BuilderEvent.Stopped -> "Stopped"
             installed != null -> INSTALLED

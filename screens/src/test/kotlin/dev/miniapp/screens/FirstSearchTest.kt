@@ -41,4 +41,20 @@ class FirstSearchTest {
         val many = List(8) { Piece("p$it", "Plant $it", null, "", 1f) }
         assertEquals(3, matching("plant", many).size)
     }
+
+    @Test fun theArrowTakesThePersonsOwnWordsToMaking() {
+        assertEquals(Sent.Make("count my walks"), sent("  count my walks ", pieces))
+        assertEquals("an app that only resembles the words is never opened in their place", Sent.Make("water my plants"), sent("water my plants", pieces))
+    }
+
+    @Test fun theArrowOpensOnlyWhatIsNamedExactly() {
+        assertEquals(Sent.Open("tea"), sent("tea timer", pieces))
+        assertEquals(Sent.Open("plants"), sent(" Thirsty Plants ", pieces))
+        assertEquals("the person's own app is not on offer", Sent.Make("Plant Notes"), sent("Plant Notes", pieces))
+    }
+
+    @Test fun tooLittleLeadsNowhere() {
+        assertEquals(null, sent("", pieces))
+        assertEquals(null, sent(" c ", pieces))
+    }
 }

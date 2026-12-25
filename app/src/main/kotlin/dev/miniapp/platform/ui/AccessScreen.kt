@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
@@ -57,6 +59,7 @@ import dev.miniapp.core.LoggedRequest
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
+import dev.miniapp.core.ToolProvider
 import dev.miniapp.core.visibleText
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
@@ -222,13 +225,15 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                     "Can make changes",
                     "Saves at once, deletions too. Undo in Activity. Needs reading too.",
                     current.assistant.change,
+                    // With reading off, "on" alone would promise more than the assistant can do.
+                    says = changesWithoutReading(current.assistant, current.manifest, name),
                 ) { on ->
                     model.set(appId) { it.copy(change = on) }
                     if (on) missing?.let(ask::launch)
                 }
                 if (current.assistant.change && missing != null) {
-                    Support("Notifications are off, so no notice with Undo follows a change.")
-                    SmallButton("Turn on notices", { notificationSettings(context) })
+                    Support("Notifications are off, so no notification with Undo follows a change.")
+                    SmallButton("Turn on notifications", { notificationSettings(context) })
                 }
             }
             Panel {
@@ -238,7 +243,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
                 if (manifest == null) Text("Its description can't be read, so it can't be used. An update may fix that.")
                 else if (manifest.access.isEmpty()) Text("Nothing on this phone.")
                 for (request in manifest?.access.orEmpty().filter { it.capability == Manifest.RECORDS }) {
-                    Text("Its own saved data. The developer says: ${visibleText(request.reason)}")
+                    Text("Its own saved data. The app says: ${visibleText(request.reason)}")
                 }
                 if (manifest != null && outside != null) {
                     for (block in outside.blocks) {
@@ -307,7 +312,7 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, catalog: Catal
         Choice(
             if (manifest.webAddresses.size == 1) "Its own address" else "Its own addresses",
             "Anything you save in this app can be sent there. We don't know who runs it or what they do with it." +
-                asked?.let { " The developer says: ${visibleText(it.reason)}" }.orEmpty(),
+                asked?.let { " The app says: ${visibleText(it.reason)}" }.orEmpty(),
             on,
         ) { onChange(it, null) }
         // In full, and in letters that can't be mistaken for one another.
@@ -315,7 +320,7 @@ private fun BlockChoices(manifest: Manifest, access: BlockAccess, catalog: Catal
         return
     }
     val block = catalog.block(access.name) ?: return
-    val reason = manifest.block(access.name)?.let { " The developer says: ${visibleText(it.reason)}" }.orEmpty()
+    val reason = manifest.block(access.name)?.let { " The app says: ${visibleText(it.reason)}" }.orEmpty()
     val types = block.operations.filter { it.name in access.declared }
     if (block.kind == BlockKind.PHONE && types.size > 1) {
         Text(block.title)
@@ -367,6 +372,26 @@ private fun openLink(context: Context, link: String) = try {
     // No browser on this phone. The words above still say where the data comes from.
 }
 
+/**
+ * What "Can make changes" gives while "Can read" is off, in the gateway's own terms: adding an item needs no reading,
+ * the platform's change and delete do, and an action of the app's own runs either way. Null when the switch alone
+ * says what is true.
+ *
+ * @param manifest null when the app's description can't be read. Then the assistant has no tools for it at all.
+ */
+internal fun changesWithoutReading(access: AssistantAccess, manifest: Manifest?, name: String): String? {
+    if (!access.change || access.read) return null
+    val usable = manifest?.offeredTools.orEmpty().filter { !it.readOnly }
+    val adds = usable.any { it.provider == ToolProvider.PLATFORM && it.annotations.destructive != true }
+    val own = usable.any { it.provider == ToolProvider.APP }
+    return "On. Without reading, it " + when {
+        adds && own -> "can only add items and use $name's own actions."
+        adds -> "can only add items."
+        own -> "can only use $name's own actions."
+        else -> "can't change anything."
+    }
+}
+
 /** Where Android's permissions for MiniApps are, location among them. */
 private fun appSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
@@ -377,18 +402,25 @@ private fun notificationSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
 )
 
-/** @param state what a screen reader says in place of "on" or "off", where that alone would mislead. */
+/**
+ * @param state what a screen reader says in place of "on" or "off", where that alone would mislead.
+ * @param says the same, where everybody needs to read it: it then stands under the title, at the switch.
+ */
 @Composable
-private fun Choice(title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, onChange: (Boolean) -> Unit) {
+private fun Choice(
+    title: String, detail: String, on: Boolean, enabled: Boolean = true, state: String? = null, says: String? = null, onChange: (Boolean) -> Unit,
+) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).toggleable(on, enabled = enabled, role = Role.Switch, onValueChange = onChange)
-            .semantics { if (state != null) stateDescription = state }
+            .semantics { (says ?: state)?.let { stateDescription = it } }
             .padding(vertical = Space.S.dp),
         horizontalArrangement = Arrangement.spacedBy(Space.M.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
             Text(title)
+            // A screen reader hears it as the state of the switch, so it is not read a second time.
+            if (says != null) Text(says, Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall)
             Support(detail)
         }
         Switch(checked = on, onCheckedChange = null, enabled = enabled)

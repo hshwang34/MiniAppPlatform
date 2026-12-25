@@ -30,7 +30,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -78,7 +82,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -95,6 +101,7 @@ import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.Size
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
+import dev.miniapp.design.pressed
 import dev.miniapp.design.reducedMotion
 import kotlinx.coroutines.delay
 
@@ -137,19 +144,34 @@ fun MakeStartScreen(
  * one line whether or not there is one.
  *
  * @param draft false for an app that is finished, which never has the frame of a draft.
+ * @param onRemove asks to remove it, after a long press or from a screen reader's actions. Null when it can't be removed.
  * @param art null when there is nothing to show yet.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun StartedRow(name: String, line: String, onResume: () -> Unit, draft: Boolean = true, art: (@Composable () -> Unit)?) = Row(
-    Modifier.fillMaxWidth().tappable("Continue", onResume).heightIn(min = Size.TOUCH.dp).padding(vertical = STARTED_GAP.dp),
-    Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+fun StartedRow(
+    name: String, line: String, onResume: () -> Unit, draft: Boolean = true, onRemove: (() -> Unit)? = null, art: (@Composable () -> Unit)?,
 ) {
-    val place = Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp)
-    if (art == null) Box(place.clip(SmallPicture).background(LocalPlatformColors.current.sheetInset))
-    else Box(place.then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture))) { art() }
-    Column(Modifier.weight(1f).padding(start = Space.S.dp)) {
-        Text(name, style = MaterialTheme.typography.titleSmall)
-        Support(line)
+    val touch = remember { MutableInteractionSource() }
+    val colors = LocalPlatformColors.current
+    Row(
+        Modifier.fillMaxWidth().pressed(touch)
+            .combinedClickable(
+                touch, null, onClickLabel = "Continue", role = Role.Button,
+                onLongClickLabel = if (onRemove != null) "Remove" else null, onLongClick = onRemove, onClick = onResume,
+            )
+            .semantics { if (onRemove != null) customActions = listOf(CustomAccessibilityAction("Remove") { onRemove(); true }) }
+            .heightIn(min = Size.TOUCH.dp).padding(vertical = STARTED_GAP.dp),
+        Arrangement.spacedBy(Space.L.dp), Alignment.CenterVertically,
+    ) {
+        val place = Modifier.padding(start = Space.S.dp).size(96.dp, 72.dp)
+        if (art == null) Box(place.clip(SmallPicture).background(colors.sheetInset))
+        // A finished picture is mostly white. In the dark, a thin line keeps its edge from glaring.
+        else Box(place.then(if (draft) Modifier.draftFrame() else Modifier.clip(SmallPicture).then(if (isSystemInDarkTheme()) Modifier.border(1.dp, colors.line, SmallPicture) else Modifier))) { art() }
+        Column(Modifier.weight(1f).padding(start = Space.S.dp)) {
+            Text(name, style = MaterialTheme.typography.titleSmall)
+            Support(line)
+        }
     }
 }
 
@@ -284,6 +306,8 @@ fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, name: String = "Version
         Arrangement.spacedBy(Space.S.dp),
     ) {
         val before = remember { count }
+        // A light picture in the dark gets a thin line around it, so that its edge doesn't glare.
+        val dark = isSystemInDarkTheme()
         repeat(count) { i ->
             val grown = remember { Animatable(if (i < before) 1f else 0.4f) }
             LaunchedEffect(grown) { grown.animateTo(1f, tween(MotionMillis.MOVE)) }
@@ -291,7 +315,7 @@ fun Versions(count: Int, at: Int, onShow: (Int) -> Unit, name: String = "Version
                 Modifier.graphicsLayer { scaleX = grown.value; scaleY = grown.value; alpha = grown.value }.size(52.dp, 48.dp).clip(RoundedCornerShape(10.dp)).selectable(i == at, role = Role.Tab) { onShow(i) }
                     .semantics { contentDescription = "$name ${i + 1}" }
                     // The ring stands around the picture with a gap. On the picture itself it can't be seen if both are dark.
-                    .then(if (i == at) Modifier.border(3.dp, colors.ink, RoundedCornerShape(10.dp)).padding(6.dp).clip(RoundedCornerShape(4.dp)) else Modifier),
+                    .then(if (i == at) Modifier.border(3.dp, colors.ink, RoundedCornerShape(10.dp)).padding(6.dp).clip(RoundedCornerShape(4.dp)) else if (dark) Modifier.border(1.dp, colors.line, RoundedCornerShape(10.dp)) else Modifier),
             ) { version(i) }
         }
     }

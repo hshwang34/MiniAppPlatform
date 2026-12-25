@@ -3,6 +3,7 @@ package dev.miniapp.platform
 import android.app.Notification
 import android.content.Intent
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.View
@@ -29,19 +30,42 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) requested.value = requestedScreen(intent)
+        if (requested.value != null) arriveAtOnce()
         // Android's opening screen stays until it is known which screen comes first, so no empty board shows between
         // the two. Never for long: whatever goes wrong, the app is shown.
-        var ready = false
+        holdPicture(MAX_WAIT_MILLIS)
+        setContent { PlatformUi(requested, onReady = { ready = true }, onRequestShown = { ready = true }) }
+    }
+
+    private var ready = false
+
+    /**
+     * Draws nothing until [ready] is true again. What was on the screen before, here or in the app the person comes
+     * from, stays in sight for that long, so nothing shows in between that nobody asked for.
+     */
+    private fun holdPicture(longest: Long) {
+        ready = false
         val since = SystemClock.uptimeMillis()
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                if (!ready && SystemClock.uptimeMillis() - since < MAX_WAIT_MILLIS) return false
+                if (!ready && SystemClock.uptimeMillis() - since < longest) return false
                 content.viewTreeObserver.removeOnPreDrawListener(this)
                 return true
             }
         })
-        setContent { PlatformUi(requested, onReady = { ready = true }) }
+    }
+
+    /** A screen that was asked for from another app takes that app's place without Android's own slide between them. */
+    private fun arriveAtOnce() {
+        if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+        else @Suppress("DEPRECATION") overridePendingTransition(0, 0)
+    }
+
+    /** Only for that one arrival. Opened from the phone's home screen, it comes as every app does. */
+    override fun onStop() {
+        super.onStop()
+        if (Build.VERSION.SDK_INT >= 34) clearOverrideActivityTransition(OVERRIDE_TRANSITION_OPEN)
     }
 
     /** The activity stays when dark mode is switched, so the system bar icons have to follow by hand. */
@@ -52,7 +76,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        requestedScreen(intent)?.let { requested.value = it }
+        val screen = requestedScreen(intent) ?: return
+        // Set here and now, before this window is shown again. The screen that was left is never drawn on the way:
+        // the picture waits for the one that was asked for.
+        requested.value = screen
+        arriveAtOnce()
+        holdPicture(MAX_SWITCH_MILLIS)
     }
 
     private fun requestedScreen(intent: Intent): Any? =
@@ -70,5 +99,6 @@ class MainActivity : ComponentActivity() {
         const val ACTION_PLACE = Door.ACTION_PLACE
         const val EXTRA_PLACE = Door.EXTRA_PLACE
         private const val MAX_WAIT_MILLIS = 2000L
+        private const val MAX_SWITCH_MILLIS = 500L
     }
 }

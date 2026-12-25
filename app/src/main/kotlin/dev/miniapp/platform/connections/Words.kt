@@ -110,14 +110,15 @@ internal fun addressAnswer(kept: Kept?): AddressAnswer = when (kept?.grant(Grant
 
 /**
  * One line for each thing the app asks to use, for the install question and the access screen. The reason is the
- * developer's, and it is the only part an app chose.
+ * app's own, and it is the only part an app chose. It is put down to the app, because the person who reads it has
+ * often made the app themselves.
  *
  * @param kept for an update. Then each line says what is true for it: allowed before, turned off, still to be asked,
  * or new in this update. Null for an app that is not on the phone, where nothing was answered yet.
  */
 internal fun usesLines(manifest: Manifest, catalog: Catalog, kept: Kept? = null): List<String> =
     manifest.access.mapNotNull { request ->
-        val says = " The developer says: ${reason(request.reason)}"
+        val says = " The app says: ${reason(request.reason)}"
         when (request.capability) {
             Manifest.RECORDS -> "Its own saved data.$says"
             Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { block ->

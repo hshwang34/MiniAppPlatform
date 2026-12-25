@@ -37,6 +37,13 @@ class DesignTest {
     }
 
     @Test
+    fun `the status of a drawing says whether an app from it is already on the phone`() {
+        val drawn = listOf(said, draft(2, 1), draft(3, 2)).fold(Project("key", serverId = "p_1")) { project, event -> project.receive(event) }
+        assertEquals("Drawing 2. Not built yet", drawn.status)
+        assertEquals("Installed. Drawing 2 isn't built yet", drawn.copy(installed = InstalledApp("a.b", "Books", 1)).status)
+    }
+
+    @Test
     fun `a stop doesn't take the drawing away`() {
         val stopped = talk(said, draft(2, 1), BuilderEvent.Stopped(3, Step.STOPPED, BuilderEvent.StopReason.CANCELLED, "You stopped this."))
         assertTrue(stopped.canFinish)

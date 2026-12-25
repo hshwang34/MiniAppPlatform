@@ -170,8 +170,8 @@ class ConnectionsScreenTest {
         ActivityScenario.launch(MainActivity::class.java).use { shown ->
             shown.onActivity { it.setContent { PlatformTheme { InstallSheet(InstallPlan(pkg, null, turnsAccessOff = false), "a file", fixtures.catalog, {}, {}) } } }
             waitFor("Install Run planner?")
-            waitFor("Weather (Open-Meteo). The developer says: Shows the weather.")
-            waitFor("${BlocksTest.ADDRESS}, if you allow it. The developer says: Loads the fixtures.")
+            waitFor("Weather (Open-Meteo). The app says: Shows the weather.")
+            waitFor("${BlocksTest.ADDRESS}, if you allow it. The app says: Loads the fixtures.")
             waitFor("It can reach only Weather (Open-Meteo). It can't reach anything else on the internet, your files or other apps.")
             waitFor("It also asks to reach ${BlocksTest.ADDRESS}, and can't until you allow it.")
             assertEquals(0, count("can't use the internet", substring = true))

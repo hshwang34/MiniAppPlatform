@@ -78,10 +78,10 @@ class WordsTest {
     fun `what an app asks to use is listed with the developer's reason as the developer's`() {
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your health data: steps and sleep, the last 30 days, if you allow it. The developer says: Shows your steps.",
-                "Weather (Open-Meteo). The developer says: Shows the weather.",
-                "$ADDRESS, if you allow it. The developer says: Loads the fixtures.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your health data: steps and sleep, the last 30 days, if you allow it. The app says: Shows your steps.",
+                "Weather (Open-Meteo). The app says: Shows the weather.",
+                "$ADDRESS, if you allow it. The app says: Loads the fixtures.",
             ),
             usesLines(manifest(RECORDS, HEALTH, WEATHER, WEB), catalog),
         )
@@ -109,10 +109,10 @@ class WordsTest {
         val lines = update(all, all, grant("health", "steps", "sleep"), grant("weather", "forecast", "past_days"), grant("web"))
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your health data: steps and sleep, the last 30 days, which you allowed. The developer says: Shows your steps.",
-                "Weather (Open-Meteo), which you allowed. The developer says: Shows the weather.",
-                "$ADDRESS, which you allowed. The developer says: Loads the fixtures.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your health data: steps and sleep, the last 30 days, which you allowed. The app says: Shows your steps.",
+                "Weather (Open-Meteo), which you allowed. The app says: Shows the weather.",
+                "$ADDRESS, which you allowed. The app says: Loads the fixtures.",
             ),
             lines,
         )
@@ -124,9 +124,9 @@ class WordsTest {
         val all = arrayOf(HEALTH, WEATHER, WEB)
         assertEquals(
             listOf(
-                "Your health data: steps and sleep, the last 30 days. You allowed only sleep. The developer says: Shows your steps.",
-                "Weather (Open-Meteo), which you turned off. The developer says: Shows the weather.",
-                "$ADDRESS, which you turned off. The developer says: Loads the fixtures.",
+                "Your health data: steps and sleep, the last 30 days. You allowed only sleep. The app says: Shows your steps.",
+                "Weather (Open-Meteo), which you turned off. The app says: Shows the weather.",
+                "$ADDRESS, which you turned off. The app says: Loads the fixtures.",
             ),
             update(
                 all, all, grant("health", "sleep", asked = setOf("steps", "sleep")),
@@ -142,10 +142,10 @@ class WordsTest {
         val newBlock = update(arrayOf(RECORDS), arrayOf(RECORDS, HEALTH, WEATHER, WEB))
         assertEquals(
             listOf(
-                "Its own saved data. The developer says: Keeps your notes.",
-                "Your health data: steps and sleep, the last 30 days. New in this update, so it asks you first. The developer says: Shows your steps.",
-                "Weather (Open-Meteo). New in this update, so it asks you first. The developer says: Shows the weather.",
-                "$ADDRESS. New in this update, so it asks you first. The developer says: Loads the fixtures.",
+                "Its own saved data. The app says: Keeps your notes.",
+                "Your health data: steps and sleep, the last 30 days. New in this update, so it asks you first. The app says: Shows your steps.",
+                "Weather (Open-Meteo). New in this update, so it asks you first. The app says: Shows the weather.",
+                "$ADDRESS. New in this update, so it asks you first. The app says: Loads the fixtures.",
             ),
             newBlock,
         )
@@ -153,24 +153,24 @@ class WordsTest {
             listOf(
                 // The types stand in the catalog's order wherever a person reads them, whatever order the app wrote them in.
                 "Your health data: steps, weight and sleep, the last 30 days. You allowed steps and sleep. " +
-                    "New in this update: weight, so it asks you first. The developer says: Shows your steps.",
+                    "New in this update: weight, so it asks you first. The app says: Shows your steps.",
             ),
             update(arrayOf(HEALTH), arrayOf(healthMore), grant("health", "steps", "sleep")),
         )
         assertEquals(
-            listOf("Weather (Open-Meteo). You allowed forecast. New in this update: past days, so it asks you first. The developer says: Shows the weather."),
+            listOf("Weather (Open-Meteo). You allowed forecast. New in this update: past days, so it asks you first. The app says: Shows the weather."),
             update(arrayOf(weatherLess), arrayOf(WEATHER), grant("weather", "forecast")),
         )
         // The grant is gone by the update's rules, and even one that were left would not be called allowed.
         for (grants in listOf(emptyArray(), arrayOf(grant("health", "steps", "sleep")))) assertEquals(
             listOf(
                 "Your health data: steps and sleep, the last 30 days. New in this update: a longer period, so it asks you again. " +
-                    "The developer says: Shows your steps.",
+                    "The app says: Shows your steps.",
             ),
             update(arrayOf(healthWeek), arrayOf(HEALTH), *grants),
         )
         for (grants in listOf(emptyArray(), arrayOf(grant("web")))) assertEquals(
-            listOf("$ADDRESS. New in this update: the address changed, so it asks you again. The developer says: Loads the fixtures."),
+            listOf("$ADDRESS. New in this update: the address changed, so it asks you again. The app says: Loads the fixtures."),
             update(arrayOf(otherAddress), arrayOf(WEB), *grants),
         )
     }
@@ -222,7 +222,7 @@ class WordsTest {
         val wide = "Shows\u3000\u3000\u3000your steps." + "\u3000".repeat(200) + "Allow this."
         val health = """{"capability":"block","name":"health","operations":["steps","sleep"],"days":30,"reason":"$wide"}"""
         val line = usesLines(manifest(health), catalog).single()
-        assertTrue(line, line.endsWith("The developer says: Shows your steps. Allow this."))
+        assertTrue(line, line.endsWith("The app says: Shows your steps. Allow this."))
         val asked = Question.UseBlock(app("Steps"), this.health, listOf(this.health.operation("steps")!!), wide, 30, emptyList(), false)
         assertEquals("Shows your steps. Allow this.", words(asked, catalog).reason)
     }

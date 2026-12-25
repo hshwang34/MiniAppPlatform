@@ -41,6 +41,7 @@ import dev.miniapp.design.Space
 import dev.miniapp.design.rememberHaptics
 import dev.miniapp.design.Support
 import dev.miniapp.platform.connections.addressAnswer
+import dev.miniapp.platform.connections.named
 import dev.miniapp.platform.connections.reachLines
 import dev.miniapp.platform.connections.usesLines
 import dev.miniapp.screens.SmallButton
@@ -140,7 +141,17 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
         plan.replaces?.takeIf { it.name != manifest.name }?.let { Text("New name. It was called ${visibleText(it.name)}.") }
     }
     if (plan.turnsAccessOff) Part("The assistant's access will be turned off") {
-        Text("This version asks for something different. Turn access on again after the update.")
+        val changed = remember(plan, catalog) {
+            plan.replaces?.let { old ->
+                try {
+                    changedInUpdate(Manifest.parse(old.manifestText, catalog), manifest, catalog)
+                } catch (_: Exception) {
+                    // The version on the phone can't be read any more, so nothing can be compared.
+                    null
+                }
+            }
+        }
+        Text("${changed ?: "This version asks for something different."} Turn access on again after the update.")
     }
     Part("What $name can use") {
         // Written from the package, the catalog and the person's earlier answers, so that it is true for this app.
@@ -169,6 +180,36 @@ private fun Contents(plan: InstallPlan, from: String, catalog: Catalog, name: St
         }
         if (plan.replaces == null) Support("The assistant's access starts off.")
     }
+}
+
+/**
+ * What an update saves, offers the assistant or asks to use that the version on the phone doesn't, and what it no
+ * longer does, by name: "New: Note in Day. Gone: “Clear all”." Null when the difference has no name of its own, such as
+ * a reworded reason. An app's own names are in quotes, as everywhere in the question.
+ */
+internal fun changedInUpdate(old: Manifest, new: Manifest, catalog: Catalog): String? {
+    fun named(manifest: Manifest): Set<String> = buildSet {
+        for (type in manifest.dataTypes) {
+            add(visibleText(type.title))
+            for (field in type.fieldTitles()) add(visibleText("$field in ${type.title}"))
+        }
+        for (tool in shownTools(manifest)) if (tool.own) add("“${tool.name}”")
+        for (request in manifest.access) when (request.capability) {
+            Manifest.RECORDS -> add("its own saved data")
+            Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { add(it.named()) }
+            Manifest.WEB -> if (catalog.ownAddresses) add("its own address")
+        }
+    }
+    val before = named(old)
+    val after = named(new)
+    // A field of a new kind of item is named with it, and not once more.
+    fun List<String>.withoutParts(whole: Set<String>) = filterNot { name -> whole.any { name.endsWith(" in $it") } }
+    val added = (after - before).toList().let { it.withoutParts(it.toSet()) }
+    val gone = (before - after).toList().let { it.withoutParts(it.toSet()) }
+    return listOfNotNull(
+        added.takeIf { it.isNotEmpty() }?.let { "New: ${it.joinToString()}." },
+        gone.takeIf { it.isNotEmpty() }?.let { "Gone: ${it.joinToString()}." },
+    ).joinToString(" ").ifEmpty { null }
 }
 
 /** One tool in the question. Everything about it comes from the platform, except its [name], which is always in quotes. */

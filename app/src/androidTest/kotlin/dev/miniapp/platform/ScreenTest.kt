@@ -536,21 +536,21 @@ class ScreenTest {
         launch()
         waitFor("Sound Diary")
         compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
-        waitFor("Sound Diary, 2 of 3, small")
+        waitForSaid("Sound Diary, 2 of 3, small")
         // The app has not opened, and taps now select.
         compose.onNodeWithText("Done").assertIsDisplayed()
         click("Earlier")
-        waitFor("Sound Diary, 1 of 3, small")
+        waitForSaid("Sound Diary, 1 of 3, small")
         compose.onNodeWithText("Earlier").assertIsNotEnabled()
         click("Wide")
-        waitFor("Sound Diary, 1 of 3, wide")
+        waitForSaid("Sound Diary, 1 of 3, wide")
         assertEquals(listOf("Sound Diary" to TileSize.WIDE, BOARD[0] to TileSize.WIDE, BOARD[2] to TileSize.SMALL), tiles())
         assertTrue(tile("Sound Diary").bottom < tile(BOARD[0]).top)
 
         // With two wide tiles above it, it is under the panel until the person scrolls.
         compose.onNode(hasText(BOARD[2]) and hasClickAction()).performScrollTo()
         click(BOARD[2])
-        waitFor("${BOARD[2]}, 3 of 3, small")
+        waitForSaid("${BOARD[2]}, 3 of 3, small")
         compose.onNodeWithText("Later").assertIsNotEnabled()
         click("Undo")
         waitFor("Sound Diary")
@@ -702,10 +702,10 @@ class ScreenTest {
         launch()
         click("Arrange")
         click(BOARD[0])
-        waitFor("${BOARD[0]}, 1 of 3, wide")
+        waitForSaid("${BOARD[0]}, 1 of 3, wide")
         val later = compose.onNode(hasText("Later") and hasClickAction()).fetchSemanticsNode()
         compose.runOnUiThread { repeat(2) { later.config[SemanticsActions.OnClick].action!!() } }
-        waitFor("${BOARD[0]}, 3 of 3, wide")
+        waitForSaid("${BOARD[0]}, 3 of 3, wide")
         assertEquals(listOf("Sound Diary", BOARD[2], BOARD[0]), tiles().map { it.first })
     }
 
@@ -718,7 +718,7 @@ class ScreenTest {
         click("App 1")
         repeat(13) {
             click("Later")
-            waitFor("App 1, ${it + 2} of 14, wide")
+            waitForSaid("App 1, ${it + 2} of 14, wide")
         }
         compose.onNode(hasText("App 1") and hasClickAction()).assertIsDisplayed()
         click("Done")
@@ -759,7 +759,7 @@ class ScreenTest {
             // Both sizes look the same here.
             assertEquals(0, compose.onAllNodesWithText("Small").size())
             click("Later")
-            waitFor("${BOARD[0]}, 2 of 3")
+            waitForSaid("${BOARD[0]}, 2 of 3")
         }
     }
 
@@ -1225,6 +1225,9 @@ class ScreenTest {
         repeat(6) { list.performTouchInput { swipeUp(durationMillis = 100) } }
         return (top + texts()).distinct()
     }
+
+    /** What only a screen reader is told, such as where the selected tile is now. */
+    private fun waitForSaid(text: String) = compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(text)).size() > 0 }
 
     private fun waitForPart(text: String) = compose.waitUntil(TIMEOUT) {
         compose.onAllNodesWithText(text, substring = true).size() > 0

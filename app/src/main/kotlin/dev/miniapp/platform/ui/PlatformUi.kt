@@ -12,7 +12,6 @@ import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -32,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -108,20 +108,32 @@ internal fun routeOf(place: String?): Any? = when (place) {
 /**
  * @param requestedRoute a screen to open once, from a shortcut, a notice or the companion.
  * @param onReady called once it is known which screen comes first. Until then there is nothing to draw.
+ * @param onRequestShown called once a screen that was asked for later is the one to draw.
  */
 @Composable
-fun PlatformUi(requestedRoute: MutableStateFlow<Any?>, onReady: () -> Unit = {}, first: FirstViewModel = hiltViewModel(), add: AddViewModel = hiltViewModel()) = PlatformTheme {
+fun PlatformUi(
+    requestedRoute: MutableStateFlow<Any?>, onReady: () -> Unit = {}, onRequestShown: () -> Unit = {},
+    first: FirstViewModel = hiltViewModel(), add: AddViewModel = hiltViewModel(),
+) = PlatformTheme {
     MainLook {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val isFirst by first.isFirst.collectAsStateWithLifecycle()
             // Saved, because the screens that Android restores belong to the same start.
             var start by rememberSaveable { mutableStateOf<Boolean?>(null) }
-            LaunchedEffect(isFirst) { if (start == null && isFirst != null) start = isFirst == true && requestedRoute.value == null }
+            // True when another app asked for the first screen. Read before that request is used up.
+            var asked by remember { mutableStateOf(false) }
+            LaunchedEffect(isFirst) {
+                if (start == null && isFirst != null) {
+                    asked = requestedRoute.value != null
+                    start = isFirst == true && !asked
+                }
+            }
             start?.let {
-                // The first screen fades in on the board, which Android's own opening screen has the color of.
-                val there = remember { Animatable(0f) }
+                // The first screen fades in on the board, which Android's own opening screen has the color of. One that
+                // another app asked for takes that app's place at once, so the two read as one.
+                val there = remember { Animatable(if (asked) 1f else 0f) }
                 LaunchedEffect(there) { onReady(); there.animateTo(1f, Motion.move()) }
-                Box(Modifier.fillMaxSize().graphicsLayer { alpha = there.value }) { Screens(requestedRoute, it, first, add) }
+                Box(Modifier.fillMaxSize().graphicsLayer { alpha = there.value }) { Screens(requestedRoute, it, first, add, onRequestShown) }
             }
         }
     }
@@ -129,12 +141,14 @@ fun PlatformUi(requestedRoute: MutableStateFlow<Any?>, onReady: () -> Unit = {},
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel) {
+private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean, first: FirstViewModel, add: AddViewModel, onRequestShown: () -> Unit) {
     val navigation = rememberNavController()
     val context = LocalContext.current
     // The screen that a request has just opened, by the ID of its place in the back stack. It replaces what was
-    // there without a way between the two: the person comes from another app and never saw the screen before it.
+    // there at once, with nothing moving or fading between the two: the person comes from another app and never saw
+    // the screen before it.
     var direct by remember { mutableStateOf<String?>(null) }
+    val shown by rememberUpdatedState(onRequestShown)
     var arranging by rememberSaveable { mutableStateOf(false) }
     var studioMissing by rememberSaveable { mutableStateOf(false) }
     // What just happened, in a few words. It is told above the bar, whichever screen is left to tell it.
@@ -183,17 +197,24 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                     composable<YouRoute> { YouPlace(navigation, add) }
                     composable<CommandRoute> { CommandScreen(navigation) }
                     composable<ActivityRoute> {
-                        if (it.id == direct) Settled { direct = null }
+                        if (it.id == direct) Asked(shown) { direct = null }
                         ActivityScreen(navigation)
                     }
                     composable<LicensesRoute> { LicensesScreen(remember { Licenses.of(context.assets) }, onBack = navigation::back) }
                     composable<AppRoute> {
-                        if (it.id == direct) Settled { direct = null }
+                        val asked = it.id == direct
+                        if (asked) Asked(shown) { direct = null }
                         val appId = it.toRoute<AppRoute>().appId
-                        AppScreen(appId, navigation, shared.appBounds(appId, this, still, above = true), arriving = transition.currentState == EnterExitState.PreEnter)
+                        // Until the screen first stands still at its full size. The tile's bounds can go on
+                        // moving a moment after the screen itself counts as arrived. A back gesture that is given
+                        // up is no arrival: the page stays in the picture then.
+                        var stood by remember { mutableStateOf(false) }
+                        val arriving = !stood && (transition.currentState == EnterExitState.PreEnter || shared.isTransitionActive)
+                        if (!arriving) SideEffect { stood = true }
+                        AppScreen(appId, navigation, if (asked) Modifier else shared.appBounds(appId, this, still, above = true), arriving)
                     }
                     composable<AccessRoute> {
-                        if (it.id == direct) Settled { direct = null }
+                        if (it.id == direct) Asked(shown) { direct = null }
                         AccessScreen(it.toRoute<AccessRoute>().appId, navigation)
                     }
                 }.also { graph ->
@@ -214,8 +235,8 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
                 navigation, graph,
                 // With animations turned off in Android, these end at once. The two for going back also follow the back
                 // gesture, which can turn around at any point.
-                enterTransition = { if (targetState.id == direct) fadeIn(Motion.move()) else arriving(back = false) },
-                exitTransition = { if (targetState.id == direct) fadeOut(snap()) else leaving(back = false) },
+                enterTransition = { if (targetState.id == direct) EnterTransition.None else arriving(back = false) },
+                exitTransition = { if (targetState.id == direct) ExitTransition.None else leaving(back = false) },
                 popEnterTransition = { arriving(back = true) },
                 popExitTransition = { leaving(back = true) },
             )
@@ -233,7 +254,9 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         LaunchedEffect(place) { if (place != null) last = place }
         AnimatedVisibility(
             place != null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it }, exit = slideOutVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
+            enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
+            // Under a screen that was asked for it is gone at once, like the place it belonged to.
+            exit = if (direct != null) ExitTransition.None else slideOutVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
         ) { PlacesBar(place ?: last, ::go) }
         AnimatedVisibility(studioMissing, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
             BottomPanel("Make an app", { studioMissing = false }) {
@@ -281,9 +304,10 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             arranging = false
             leaveFirst()
             when (route) {
-                LibraryRoute -> go(Place.HOME)
-                PlaygroundRoute -> go(Place.DISCOVER)
-                YouRoute -> go(Place.YOU)
+                LibraryRoute, PlaygroundRoute, YouRoute -> {
+                    go(if (route == LibraryRoute) Place.HOME else if (route == YouRoute) Place.YOU else Place.DISCOVER)
+                    shown()
+                }
                 else -> {
                     navigation.navigate(route) { popUpTo(LibraryRoute) }
                     direct = navigation.currentBackStackEntry?.id
@@ -291,6 +315,13 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             }
         }
     }
+}
+
+/** For a screen that was asked for from outside: tells [shown] as soon as it is the one to draw, and [settled] once it stands. */
+@Composable
+private fun AnimatedVisibilityScope.Asked(shown: () -> Unit, settled: () -> Unit) {
+    SideEffect(shown)
+    Settled(settled)
 }
 
 /** Tells once this screen has arrived and nothing moves any more. */
@@ -356,9 +387,11 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.leaving(back: Bool
 private fun SharedTransitionScope.appBounds(appId: String, visible: AnimatedVisibilityScope, still: Boolean, above: Boolean = false): Modifier =
     if (still) Modifier else Modifier.sharedBounds(
         rememberSharedContentState("app:$appId"), visible,
-        // The one that leaves is gone before the other can be read, so the two never show as doubled words. That
-        // also holds while a back gesture moves between them.
-        enter = fadeIn(Motion.move(MotionMillis.TAP / 2)), exit = fadeOut(Motion.tap()),
+        // On the way in, the tile is gone before the app can be read, so the two never show as doubled words. On
+        // the way back the app stays whole over its tile until it is nearly there, and only then fades. The tile is
+        // all there under it by then. So a slow back gesture never shows the words of both through each other.
+        enter = if (above) fadeIn(Motion.move(MotionMillis.TAP / 2)) else fadeIn(Motion.tap()),
+        exit = fadeOut(Motion.tap(if (above) MotionMillis.MOVE else 0)),
         boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) },
         resizeMode = SharedTransitionScope.ResizeMode.scaleToBounds(ContentScale.FillWidth, Alignment.TopCenter),
         zIndexInOverlay = if (above) 1f else 0f,

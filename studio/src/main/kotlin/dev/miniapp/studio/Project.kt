@@ -159,6 +159,9 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     private val loading = ConcurrentHashMap<File, Mutex>()
     private val projects = MutableStateFlow<Map<String, Project>?>(null)
 
+    /** Removed since this app started. A key is never used twice, so nothing else is kept out by it. */
+    private val removed = ConcurrentHashMap.newKeySet<String>()
+
     /** Newest change first. */
     val all: Flow<List<Project>> = projects.filterNotNull()
         .map { all -> all.values.sortedByDescending { it.updatedAt } }
@@ -173,6 +176,8 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     suspend fun read(key: String): Project = project(key).first()
 
     suspend fun update(key: String, change: (Project) -> Project): Project = lock.withLock {
+        // Work that was still following it must not bring it back.
+        if (key in removed) return@withLock Project(key)
         val all = loaded()
         val before = all[key] ?: Project(key)
         val after = change(before)
@@ -191,6 +196,19 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
         saved
     }
 
+    /**
+     * Takes the project off this phone, with its words, photos and pictures. An app that was installed from it stays,
+     * and so does whatever the builder keeps of it.
+     */
+    suspend fun remove(key: String) = lock.withLock {
+        val all = loaded()
+        withContext(Dispatchers.IO) {
+            if (!folder(key).deleteRecursively() && folder(key).exists()) throw IOException("Couldn't remove $key")
+        }
+        removed += key
+        projects.value = all - key
+    }
+
     suspend fun addPhoto(key: String, jpeg: ByteArray): String = withContext(Dispatchers.IO) {
         val name = "${UUID.randomUUID()}.jpg"
         folder(key).mkdirs()
@@ -206,6 +224,7 @@ internal class ProjectStore(private val root: File, private val now: () -> Long 
     /** A file from the builder, kept after the first time. The bytes were checked by whoever loaded them. */
     suspend fun file(key: String, fileId: String, load: suspend () -> ByteArray): ByteArray {
         require(isFileId(fileId))
+        if (key in removed) return load()
         val kept = File(folder(key), fileId)
         return loading.getOrPut(kept) { Mutex() }.withLock {
             withContext(Dispatchers.IO) { if (kept.exists()) kept.readBytes() else null } ?: load().also { bytes ->

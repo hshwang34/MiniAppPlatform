@@ -6,6 +6,9 @@ import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.ScriptedBuilder
 import java.io.File
 import java.io.IOException
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -103,8 +106,21 @@ class Studio(
      * left it. One whose app is finished and installed gives way to the start screen, where the next app begins.
      */
     fun again() {
+        deciding = true
         asked.trySend(Unit)
     }
+
+    /**
+     * True from the moment Make was asked for again until it is known which screen answers. Nothing is drawn in between,
+     * so the chat that gives way is not seen once more on the way to the start.
+     */
+    internal var deciding by mutableStateOf(false)
+
+    /**
+     * False while the platform is being asked which apps are still on this phone. The list of what was made waits for
+     * the answer, so that it never shows an app that was removed.
+     */
+    internal val installedKnown = MutableStateFlow(false)
 
     /** Kept until the screen is there to hear it, which it may not be yet when Android has just made it again. */
     internal val asked = Channel<Unit>(Channel.CONFLATED)

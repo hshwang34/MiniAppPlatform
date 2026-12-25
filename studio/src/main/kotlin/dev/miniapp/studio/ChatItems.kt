@@ -3,6 +3,8 @@ package dev.miniapp.studio
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +41,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -48,6 +53,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
+import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
@@ -61,7 +67,6 @@ import dev.miniapp.screens.Rows
 import dev.miniapp.screens.SmallButton
 import dev.miniapp.screens.SmallPicture
 import dev.miniapp.screens.draftFrame
-import dev.miniapp.screens.toolWords
 import dev.miniapp.studio.connection.BuilderEvent
 import dev.miniapp.studio.connection.BuilderEvent.Preview
 import dev.miniapp.studio.connection.Picture
@@ -128,15 +133,14 @@ private fun FromPerson(item: ChatItem.FromPerson, model: StudioModel) = Column(
             if (item.photos.isNotEmpty() || item.ownPhotos.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
                     val place = Modifier.width(96.dp).aspectRatio(1f).clip(SmallPicture)
-                    for (photo in item.photos) Loaded(photo.fileId, "Your photo", place, ContentScale.Crop) { model.pictures.sent(photo) }
-                    for (name in item.ownPhotos) Loaded(name, "Your photo", place, ContentScale.Crop) { model.pictures.own(name) }
+                    for (photo in item.photos) Loaded(photo.fileId, "Your photo", place, ContentScale.Crop, photo = true) { model.pictures.sent(photo) }
+                    for (name in item.ownPhotos) Loaded(name, "Your photo", place, ContentScale.Crop, photo = true) { model.pictures.own(name) }
                 }
             }
             item.about?.let { Support(it) }
             PlainText(item.text)
         }
     }
-    if (item.sending) Support("Sending")
 }
 
 /** What the person picked, as if they had said it. */
@@ -203,15 +207,20 @@ private fun Similar(event: BuilderEvent.Similar, item: ChatItem.FromBuilder, mod
 @Composable
 private fun Notes(event: BuilderEvent.Notes) = FromBuilder(event) {
     val notes = event.notes.take(5)
-    Text("What I know so far")
+    // When every line is a guess, the mark stands once, beside the title.
+    val all = notes.isNotEmpty() && notes.all { it.guess }
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("What I know so far", Modifier.weight(1f))
+        if (all) Support("guess")
+    }
     Rows(notes) { note ->
         Row(horizontalArrangement = Arrangement.spacedBy(Space.S.dp), verticalAlignment = Alignment.CenterVertically) {
             PlainText(plainLine(note.title, 40), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            if (note.guess) Support("guess")
+            if (note.guess && !all) Support("guess")
         }
         PlainText(note.text)
     }
-    // Said once for the card. Each line that is a guess has its mark.
+    // Said once for the card.
     if (notes.any { it.guess }) Support("My guess. Tell me if it's different.")
 }
 
@@ -378,18 +387,11 @@ private fun PreviewCard(event: Preview, item: ChatItem.FromBuilder, model: Studi
         Modifier.horizontalScroll(rememberScrollState()).padding(12.dp),
         Arrangement.spacedBy(28.dp),
     ) { for (picture in event.pictures) BuilderPicture(picture, model, Modifier.width(196.dp)) }
-    PlainList(
-        "What it would keep on this phone",
-        event.stores.map { if (it.fields.isEmpty()) it.title else "${it.title}: ${it.fields.joinToString()}" },
-    )
-    // Before it is approved, so that nobody learns only at the install question that it reaches out of the phone.
+    // What it keeps and what the assistant could do are the platform's to say, in its own words, right after Approve.
+    // That it reaches out of the phone is said here too, so that nobody learns it only at the install question.
     PlainList("What it would use, if you allow it", event.uses)
-    PlainList(
-        "What the assistant could do, if you allow it",
-        event.tools.map { toolWords(it.title) + if (it.changes) " (changes what you saved)" else "" },
-    )
     if (event.resetsAccess) Text("Installing it turns off the assistant's access, because the app changed.")
-    Support("$wrote wrote this. MiniApps checks the app itself before it installs.")
+    Support("Next, MiniApps shows what it keeps and what it may do.")
     if (event.choices.any { it.id == Preview.APPROVE }) {
         MainButton("Approve", onClick = { model.choose(event, Preview.APPROVE) })
     }
@@ -428,7 +430,8 @@ private fun Ready(
                     val ratio = (picture.width.toFloat() / picture.height.coerceAtLeast(1)).coerceIn(0.4f, 2.5f)
                     Loaded(
                         picture.fileId, "Picture: ${plainLine(picture.description, 300)}",
-                        Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture),
+                        Modifier.height(if (ratio > 1f) 120.dp else 168.dp).aspectRatio(ratio).clip(SmallPicture)
+                            .then(if (isSystemInDarkTheme()) Modifier.border(1.dp, LocalPlatformColors.current.line, SmallPicture) else Modifier),
                     ) { model.pictures.drawn(picture) }
                 }
             Heading("It's ready")
@@ -438,6 +441,14 @@ private fun Ready(
             }
             if (install is InstallState.Failed) Text(install.message)
             MainButton("Open ${installed.name}", onClick = { model.openApp() })
+        }
+        return
+    }
+    if (install is InstallState.AlreadyThere) {
+        SpacedPanel(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            Heading(install.app.name)
+            Text(if (install.newer) "A newer version is already on this phone." else "Already on this phone.")
+            MainButton("Open ${install.app.name}", onClick = { model.openThere(install.app) })
         }
         return
     }
@@ -495,15 +506,20 @@ internal fun <T : Any> loaded(id: String, again: Any?, load: suspend () -> T?): 
         result
     }
 
-/** @param description null where the picture stands inside something that already says what it is. */
+/**
+ * @param description null where the picture stands inside something that already says what it is.
+ * @param photo true for the person's own photo, which is shown as it is in light and dark.
+ */
 @Composable
 internal fun Loaded(
     id: String, description: String?, modifier: Modifier, scale: ContentScale = ContentScale.Fit, again: Any? = null,
-    load: suspend () -> ImageBitmap?,
+    photo: Boolean = false, load: suspend () -> ImageBitmap?,
 ) {
     val result = loaded(id, again, load)
     val image = result?.getOrNull()
     val still = reducedMotion()
+    // A drawing is mostly white paper. In the dark it is turned down a little, so that it doesn't glare. Its colors stay.
+    val dimmed = if (!photo && isSystemInDarkTheme()) ColorFilter.tint(Color.Black.copy(alpha = DARK_SCRIM), BlendMode.SrcAtop) else null
     // Its place is there from the start. A picture that is there at once came with what is around it, and one that
     // took a while fades in.
     val shown = key(id) {
@@ -520,12 +536,15 @@ internal fun Loaded(
             // What is cut off is at the bottom, because an app says at the top what it is.
             image != null -> Image(
                 image, description, Modifier.fillMaxSize().graphicsLayer { alpha = shown.value },
-                if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale,
+                if (scale == ContentScale.Crop) Alignment.TopCenter else Alignment.Center, scale, colorFilter = dimmed,
             )
             result != null && description != null -> Support("$description. It couldn't be loaded.", Modifier.padding(8.dp))
         }
     }
 }
+
+/** How much black lies over a drawing in the dark. */
+private const val DARK_SCRIM = 0.11f
 
 /** A picture that is kept on the phone is there within this time. */
 private val AT_ONCE = 80.milliseconds

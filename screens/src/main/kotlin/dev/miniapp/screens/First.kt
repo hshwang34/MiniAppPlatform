@@ -129,6 +129,8 @@ fun FirstBar(part: Int, parts: Int, onSkip: () -> Unit, out: String = "Skip") {
 fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState, art: @Composable (String, Boolean) -> Unit) =
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         var covered by remember { mutableIntStateOf(0) }
+        // Kept above the steps, so what the person typed is still in the field when they come back to it.
+        var typed by rememberSaveable { mutableStateOf("") }
         // With the keyboard up, the words may take all the room there is, so the field never ends up under it.
         val most = if (WindowInsets.isImeVisible) maxHeight else maxHeight * 0.76f
         // On a phone on its side the words stand beside the gallery. Below it, they would leave no room for it.
@@ -157,7 +159,7 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                             Sentences(gallery)
                             MainButton("Look around", actions.look)
                         }
-                        FirstStep.LOOK -> Look(state, actions)
+                        FirstStep.LOOK -> Look(state, actions, typed) { typed = it }
                         FirstStep.FITS -> state.near?.let { near ->
                             Say("${near.name} might fit")
                             if (near.words.isNotEmpty()) Soft(if (near.maker == null) "“${near.words}”" else "By ${near.maker}. “${near.words}”")
@@ -200,15 +202,20 @@ private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: ()
 }
 
 @Composable
-private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun ColumnScope.Look(state: FirstState, actions: FirstActions, text: String, onType: (String) -> Unit) {
     // Ideas come once the person starts to say something, so the gallery has more room before that.
-    var asked by rememberSaveable { mutableStateOf(false) }
+    var asked by rememberSaveable { mutableStateOf(text.isNotEmpty()) }
     Say(if (state.added) "Is something missing?" else "Tap one you like")
     Soft(if (state.added) "Say what you'd like help with." else "Or say what you need.")
     val typed = text.trim()
-    val go = { if (typed.isNotEmpty()) actions.search(typed) }
-    SearchBox(text, { text = it }, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background, onGo = go)
+    val go = {
+        when (val sent = sent(typed, state.pieces)) {
+            is Sent.Open -> actions.open(sent.id)
+            is Sent.Make -> actions.describe(sent.words)
+            null -> Unit
+        }
+    }
+    SearchBox(text, onType, Modifier.onFocusChanged { if (it.hasFocus) asked = true }, "What should it do?", MaterialTheme.colorScheme.background, onGo = go)
     AnimatedVisibility(asked || state.added, enter = expandVertically(Motion.settle()) + fadeIn(Motion.move()), exit = shrinkVertically(Motion.settle()) + fadeOut(Motion.tap())) {
         val found = matching(text, state.pieces)
         // One letter that names nothing is no app to make yet. The ideas stay until there is something to offer.
@@ -218,14 +225,29 @@ private fun ColumnScope.Look(state: FirstState, actions: FirstActions) {
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(Space.S.dp)) {
                 if (blank) state.ideas.forEachIndexed { i, idea -> SmallButton(idea, { actions.idea(i) }) }
                 else {
+                    // First, where it is always in sight: these words become an app, as the arrow in the field says too.
+                    if (enough) SmallButton("Make ${inQuotes(typed)}", { actions.describe(typed) }, "Make an app from “$typed”")
                     // What is on the wall answers while the person types.
                     for (piece in found) key(piece.id) { Arriving { SmallButton(piece.name, { actions.open(piece.id) }) } }
-                    // It says what it does: these words become an app.
-                    if (enough) SmallButton("Make ${inQuotes(typed)}", { actions.describe(typed) }, "Make an app from “$typed”")
                 }
             }
         }
     }
+}
+
+/** Where the arrow in the field and the keyboard's own key lead. */
+internal sealed interface Sent {
+    /** The words are the name of something on the wall. */
+    data class Open(val id: String) : Sent
+    /** Anything else is the person's own sentence, and an app is made from it. */
+    data class Make(val words: String) : Sent
+}
+
+/** Null while there is too little to make anything from. What only resembles an app is offered beside the field, never opened in place of the words. */
+internal fun sent(text: String, pieces: List<Piece>): Sent? {
+    val typed = text.trim()
+    pieces.firstOrNull { !it.mine && it.name.equals(typed, ignoreCase = true) }?.let { return Sent.Open(it.id) }
+    return if (typed.length >= WORDS_TO_MAKE) Sent.Make(typed) else null
 }
 
 /** Fades in once, where it stands. */

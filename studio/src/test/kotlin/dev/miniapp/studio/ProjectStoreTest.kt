@@ -50,6 +50,36 @@ class ProjectStoreTest {
     }
 
     @Test
+    fun `a chat that was opened and never written in is not kept`() = runTest {
+        val store = open()
+        // Opening a chat reads it, and leaving it saves its empty message field.
+        store.read(key)
+        store.update(key) { it.copy(draft = it.draft.copy(text = "  ")) }
+        assertEquals(0, store.all.first().size)
+        assertEquals(0, open().all.first().size)
+        assertFalse(File(folder.root, key).exists())
+    }
+
+    @Test
+    fun `a removed chat is gone from the phone and work that still follows it does not bring it back`() = runTest {
+        val store = open()
+        val other = ProjectStore.newKey()
+        val photo = store.addPhoto(key, byteArrayOf(1))
+        store.update(key) { it.copy(serverId = "p_1", firstWords = "My year", draft = Draft("More", listOf(photo)), installed = InstalledApp("a.b", "Year", 1)) }
+        store.update(other) { it.copy(draft = Draft("Another")) }
+
+        store.remove(key)
+        assertEquals(listOf(other), store.all.first().map { it.key })
+        assertFalse(File(folder.root, key).exists())
+        // The builder's next event, or the last words of the message field, arrive after it.
+        store.update(key) { it.copy(lastEventId = 7, draft = Draft("Late")) }
+        store.file(key, "f_" + "c".repeat(32)) { byteArrayOf(5) }
+        assertEquals(listOf(other), store.all.first().map { it.key })
+        assertFalse(File(folder.root, key).exists())
+        assertEquals(listOf(other), open().all.first().map { it.key })
+    }
+
+    @Test
     fun `the newest change comes first and a damaged project hides only itself`() = runTest {
         val store = open()
         val other = ProjectStore.newKey()

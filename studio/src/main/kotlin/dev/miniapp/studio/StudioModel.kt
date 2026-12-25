@@ -40,12 +40,33 @@ internal sealed interface InstallState {
     /** Would replace [app], which this conversation never installed. */
     class Replaces(val app: InstalledApp) : InstallState
 
+    /**
+     * [app] is on this phone in the version that was made here, or a newer one. The platform would refuse to install
+     * over it, so there is nothing to install and only something to open.
+     */
+    class AlreadyThere(val app: InstalledApp, val newer: Boolean) : InstallState
+
     /** The platform has the package, and asks the person on its own screen. */
     data object Asking : InstallState
 
     class Failed(val message: String) : InstallState
 
     class Done(val accessTurnedOff: Boolean) : InstallState
+}
+
+/**
+ * What stands in the way of handing [ready] to the platform, or null when nothing does.
+ *
+ * @param there what the platform has under the same name, which may come from another chat.
+ * @param replace true once the person was told that this replaces an app from somewhere else.
+ */
+internal fun beforeInstall(project: Project, ready: BuilderEvent.Ready, there: InstalledApp?, replace: Boolean): InstallState? = when {
+    !project.allows(ready) -> InstallState.Failed("This isn't the app you approved. Nothing was installed.")
+    there == null -> null
+    // Asking would only be refused. Said here once, so that nobody goes round between Install and Replace.
+    there.version >= ready.version -> InstallState.AlreadyThere(there, newer = there.version > ready.version)
+    project.installed == null && !replace -> InstallState.Replaces(there)
+    else -> null
 }
 
 /** Puts unsent words back. Someone can already be typing before they have been read, and those words stay too. */
@@ -222,6 +243,9 @@ internal class StudioModel(
 
     private val direct = DirectInstall()
 
+    /** The apps from somewhere else that the person agreed to replace in this chat. */
+    private val replacing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
     /**
      * Something arrived from the builder. If it is the app that the person approved in this chat a moment ago, the
      * platform's question opens at once, as if they had tapped Install. In every other case the card with its button waits.
@@ -258,14 +282,13 @@ internal class StudioModel(
 
     private suspend fun fetchAndInstall(ready: BuilderEvent.Ready, replace: Boolean): InstallState {
         val project = store.read(key)
-        if (!project.allows(ready)) {
-            return InstallState.Failed("This isn't the app you approved. Nothing was installed.")
-        }
+        beforeInstall(project, ready, there = null, replace)?.let { return it }
         // No answer is not the same as "not installed", which would skip the warning below.
         val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
             ?: return InstallState.Failed("MiniApps didn't answer. Nothing was installed.")
-        val there = answer.getOrNull()
-        if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
+        // Someone who agreed to replace it is not asked again when the platform then says no for another reason.
+        if (replace) replacing += ready.appId
+        beforeInstall(project, ready, answer.getOrNull(), replace = ready.appId in replacing)?.let { return it }
 
         if (!isFileId(ready.file.fileId)) throw BuilderProblem.Unreachable("Not a file")
         val bytes = store.file(key, ready.file.fileId) { download(ready.file) }
@@ -301,6 +324,13 @@ internal class StudioModel(
             // It may have been removed. The project then offers to install it again.
             if (opened == false) askPlatform { studio.refreshInstalled() }
             if (opened == null) install.value = InstallState.Failed("MiniApps didn't answer. Try again.")
+        }
+    }
+
+    /** Opens the app that is already on this phone, which this chat may not have installed. */
+    fun openThere(app: InstalledApp) {
+        viewModelScope.launch {
+            if (!openOther(app.packageId)) install.value = InstallState.Failed("MiniApps couldn't open it. Try again.")
         }
     }
 

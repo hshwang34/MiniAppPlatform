@@ -17,6 +17,7 @@ import dev.miniapp.screens.Cover
 import dev.miniapp.screens.DesignArt
 import java.io.IOException
 import java.io.InputStream
+import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +40,35 @@ class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
 
     internal suspend fun read(packageId: String, dark: Boolean): ImageBitmap? = now(packageId, dark)
         ?: decode { readyApps.find(packageId)?.picture(dark) }?.also { known.put(packageId to dark, it) }
+}
+
+/**
+ * What each tile on Home shows now. An app's screen opens on the same face from its first frame, so the tile seems to
+ * open and nothing arrives late. Only used on the main thread. The pictures are not kept alive here: Home holds them
+ * while its tiles are there, and the app's screen takes over the one it needs.
+ */
+@Singleton
+class TileFaces @Inject constructor() {
+    private val pictures = HashMap<Pair<String, Boolean>, WeakReference<ImageBitmap>>()
+    private val saved = HashMap<String, Int>()
+    private val names = HashMap<String, String>()
+
+    /** @param picture null for a tile that shows only what is counted. */
+    internal fun show(appId: String, name: String, savedItems: Int, dark: Boolean, picture: ImageBitmap?) {
+        names[appId] = name
+        saved[appId] = savedItems
+        if (picture == null) pictures.remove(appId to dark) else pictures[appId to dark] = WeakReference(picture)
+    }
+
+    internal fun picture(appId: String, dark: Boolean): ImageBitmap? = pictures[appId to dark]?.get()
+    internal fun savedItems(appId: String): Int? = saved[appId]
+    internal fun name(appId: String): String? = names[appId]
+
+    internal fun keepOnly(appIds: Set<String>) {
+        pictures.keys.retainAll { it.first in appIds }
+        saved.keys.retainAll(appIds)
+        names.keys.retainAll(appIds)
+    }
 }
 
 /** Null if there is no picture, or if it can't be read. */

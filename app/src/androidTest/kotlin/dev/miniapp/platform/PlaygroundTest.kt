@@ -8,6 +8,7 @@ import android.webkit.WebView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsNodeInteractionCollection
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -31,6 +32,7 @@ import dev.miniapp.core.ScreenBridge
 import dev.miniapp.core.testing.FakePageLoad
 import dev.miniapp.core.visibleText
 import dev.miniapp.platform.playground.Ready
+import dev.miniapp.platform.playground.ideasBeside
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -97,11 +99,14 @@ class PlaygroundTest {
         assertEquals(ready.pkg.manifest.id, added.packageId)
         assertEquals("the assistant's access starts off", AssistantAccess(), gateway.assistantAccess(added.appId))
         click("Choose access")
-        compose.waitUntil(TIMEOUT) { count("The assistant can't use $name until you allow it.") == 0 }
+        waitFor("What the assistant can do")
         assertEquals("looking at the choices allows nothing", AssistantAccess(), gateway.assistantAccess(added.appId))
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Nothing saved yet")
-        assertEquals("it is asked once", 0, count("The assistant can't use $name until you allow it."))
+        // Nothing was allowed, so it is still true and still said.
+        waitFor("The assistant can't use $name until you allow it.")
+        gateway.setAssistantAccess(added.appId, AssistantAccess(read = true))
+        compose.waitUntil(TIMEOUT) { count("The assistant can't use $name until you allow it.") == 0 }
     }
 
     /** Studio installs through its own screen, and the person comes to the homepage later. */
@@ -112,10 +117,13 @@ class PlaygroundTest {
         waitFor("The assistant can't use Quick Log until you allow it.")
         assertEquals("nothing is allowed by itself", AssistantAccess(), gateway.assistantAccess(installed.appId))
         click("Choose access")
-        compose.waitUntil(TIMEOUT) { count("The assistant can't use Quick Log until you allow it.") == 0 }
+        waitFor("What the assistant can do")
         scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         waitFor("Nothing saved yet")
-        assertEquals("it is asked once", 0, count("The assistant can't use Quick Log until you allow it."))
+        // It leaves when the person closes it, or once access is given.
+        waitFor("The assistant can't use Quick Log until you allow it.")
+        click("Close")
+        compose.waitUntil(TIMEOUT) { count("The assistant can't use Quick Log until you allow it.") == 0 }
     }
 
     @Test
@@ -242,11 +250,35 @@ class PlaygroundTest {
         click("Look around")
         val field = hasSetTextAction()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
-        compose.onNode(field).performTextInput("lent my books")
+        // Only its exact name opens something from the field. Anything else is the person's own sentence.
+        val idea = runBlocking { ideasBeside(app.readyApps().all().map { it.pkg.manifest.name }).first().name }
+        compose.onNode(field).performTextInput(idea)
         compose.onNode(field).performImeAction()
         waitForPart("An idea:")
         compose.onNode(hasText("Make it") and hasClickAction()).assertIsDisplayed()
         assertEquals(0, count("Try it"))
+        click("Skip")
+        waitFor("Nothing here yet")
+    }
+
+    @Test
+    fun whatIsTypedIsWhatIsMade() {
+        firstLaunchIsDone(context, false)
+        launch()
+        click("Look around")
+        val field = hasSetTextAction()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
+        compose.onNode(field).performTextInput("count my walks")
+        // First in its row, so it is in sight without scrolling.
+        compose.onNode(hasContentDescription("Make an app from “count my walks”")).assertIsDisplayed()
+        compose.onNode(field).performImeAction()
+        waitFor("Describe it, then pick how it looks.")
+        assertEquals("no prepared idea takes the place of the words", 0, compose.onAllNodes(hasText("An idea:", substring = true)).size())
+        click("Keep looking")
+        waitFor("Tap one you like")
+        compose.onNode(field).assertTextContains("count my walks")
+        click("Go on")
+        waitFor("Describe it, then pick how it looks.")
         click("Skip")
         waitFor("Nothing here yet")
     }

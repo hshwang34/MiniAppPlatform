@@ -22,6 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -62,6 +63,7 @@ import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.web.MiniAppPage
 import dev.miniapp.screens.AppPicture
 import dev.miniapp.screens.AppScreen as AppFrame
+import dev.miniapp.screens.Tally
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -151,6 +153,7 @@ class AppViewModel @Inject constructor(
     private val gateway: Gateway,
     private val files: DiskAppFiles,
     private val screens: LastScreens,
+    internal val faces: TileFaces,
     @DoorScope private val scope: CoroutineScope,
 ) : PageViewModel() {
     private var openedAt = 0L
@@ -217,6 +220,7 @@ internal fun changedOutside(history: List<ReceiptSummary>, openedAt: Long): Bool
  *
  * @param arriving true while the screen still grows out of its tile. The page is then left out of the picture and
  * [waiting] stays: a page that has just been made can't be drawn at another size, and paints over what is around it.
+ * It joins the picture a moment after the screen stands still, under [waiting], which leaves a moment after that.
  * @param onGround tells the color at the page's lower edge once it shows something, for what lies below the page.
  */
 @Composable
@@ -245,14 +249,27 @@ internal fun Page(model: PageViewModel, id: String, arriving: Boolean = false, o
     if (message != null) return Column(Modifier.padding(Space.L.dp)) { Failed(message) { model.open(id, activity) } }
     Box(Modifier.fillMaxSize()) {
         var ready by remember(app) { mutableStateOf(false) }
-        val drawn = ready && !arriving
+        // The page is in the picture from [settled] on, and has been for a few frames once it is [steady]. Its first
+        // frame at full size is never seen that way: it can be empty, or lie over the bar.
+        var settled by remember(app) { mutableStateOf(false) }
+        var steady by remember(app) { mutableStateOf(false) }
+        LaunchedEffect(app, arriving) {
+            settled = false
+            steady = false
+            if (arriving) return@LaunchedEffect
+            repeat(SETTLE_FRAMES) { withFrameNanos { } }
+            settled = true
+            repeat(SETTLE_FRAMES) { withFrameNanos { } }
+            steady = true
+        }
+        val drawn = ready && steady
         val dark = isSystemInDarkTheme()
         val ground by rememberUpdatedState(onGround)
         if (app != null) key(app) {
             val inner by app.page.canGoBack.collectAsStateWithLifecycle()
             BackHandler(inner, app.page::goBack)
             // Laid out and able to take a tap from the start, and only left out of the picture.
-            AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize().drawWithContent { if (!arriving) drawContent() })
+            AndroidView(factory = { app.page.view }, modifier = Modifier.fillMaxSize().drawWithContent { if (settled) drawContent() })
             LaunchedEffect(Unit) {
                 // A page that never says so is shown all the same.
                 withTimeoutOrNull(SHOWN_ANYWAY_MILLIS) { app.page.drawn.first { it } }
@@ -287,6 +304,7 @@ internal fun Page(model: PageViewModel, id: String, arriving: Boolean = false, o
 /** From here on, a wait is said in words. */
 private const val SLOW_MILLIS = 1000L
 private const val SHOWN_ANYWAY_MILLIS = 3000L
+private const val SETTLE_FRAMES = 2
 
 /** What went wrong, where a screen would otherwise stay empty. */
 @Composable
@@ -302,6 +320,8 @@ internal fun Failed(message: String, onAgain: () -> Unit) = Column(verticalArran
 @Composable
 fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Modifier, arriving: Boolean = false, model: AppViewModel = hiltViewModel()) {
     val open by model.open.collectAsStateWithLifecycle()
+    // What its tile said, before the first frame, so the bar never stands empty while the screen grows.
+    val told = remember(appId) { model.faces.name(appId).orEmpty() }
     val name by model.name.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.known(appId) }
     // On the way back, on the way to another screen and when the phone's own home screen comes.
@@ -310,11 +330,15 @@ fun AppScreen(appId: String, navigation: NavController, modifier: Modifier = Mod
     var ground by remember { mutableStateOf<Color?>(null) }
     val below by animateColorAsState(ground ?: LocalPlatformColors.current.sheetInset, Motion.move(), label = "below")
     Box(modifier.fillMaxSize()) {
-        AppFrame(open?.session?.app?.name ?: name, navigation::back, { navigation.open(AccessRoute(appId)) }, below) {
+        AppFrame(open?.session?.app?.name ?: name.ifEmpty { told }, navigation::back, { navigation.open(AccessRoute(appId)) }, below) {
             Page(model, appId, arriving, { ground = it }) {
-                // The same picture as on its tile, so the tile seems to open.
-                val last by shownPicture(appId) { model.lastPicture(appId, it) }
-                (last as? Shown.Bitmap)?.let { AppPicture(it.image) }
+                // What its tile shows, from the first frame and over the whole page, so the tile seems to open.
+                val last by shownPicture(appId, now = { model.faces.picture(appId, it) }) { model.lastPicture(appId, it) }
+                when (val now = last) {
+                    is Shown.Bitmap -> AppPicture(now.image)
+                    // A tile without a picture shows what is counted, and so does this.
+                    Shown.None, Shown.Loading -> model.faces.savedItems(appId)?.let { Tally(it) }
+                }
             }
         }
     }

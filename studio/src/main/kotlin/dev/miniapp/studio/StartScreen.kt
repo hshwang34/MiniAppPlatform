@@ -1,5 +1,8 @@
 package dev.miniapp.studio
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,10 +13,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,7 +33,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Motion
 import dev.miniapp.design.Space
+import dev.miniapp.design.rememberHaptics
+import dev.miniapp.screens.BottomPanel
 import dev.miniapp.design.Support
 import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Place
@@ -47,11 +55,14 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () -> Unit, onOpen: (projectKey: String) -> Unit) {
     val projects by studio.store.all.collectAsStateWithLifecycle(null)
+    val known by studio.installedKnown.collectAsStateWithLifecycle()
     val pairing = studio.pairing?.state?.collectAsStateWithLifecycle()?.value
+    // Chats that were removed here. The list can still hold one for a moment.
+    val gone = remember { mutableStateListOf<String>() }
     // The project that the words in the box belong to. Words that were never sent are still in it.
     var idea by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(projects, idea) {
-        val all = projects ?: return@LaunchedEffect
+        val all = projects?.filter { it.key !in gone } ?: return@LaunchedEffect
         if (idea != null && all.none { it.key == idea && !it.isUnsent }) return@LaunchedEffect
         idea = all.firstOrNull { it.isUnsent && !ProjectStore.isDemo(it.key) }?.key ?: ProjectStore.newKey()
     }
@@ -59,24 +70,62 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
     // must not end up in that chat.
     val box = idea?.takeIf { key -> projects?.none { it.key == key && !it.isUnsent } == true }
     val canStart = pairing?.isUsable == true
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
+    val haptics = rememberHaptics()
+    val scope = rememberCoroutineScope()
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Frame("", bar = true) {
             Scrolling {
                 Heading("What do you want to make?", Modifier.padding(bottom = Space.L.dp), MaterialTheme.typography.headlineLarge)
-                if (canStart) box?.let { IdeaBox(studio, it, onPair, onOpen) }
-                else if (studio.pairing == null || pairing != null) NotConnected(studio, pairing, onPair, onOpen)
-                val others = projects.orEmpty().filter { it.key != idea || !canStart }
-                Started("Not finished yet", others.filterNot { it.isFinished }, studio, onOpen)
-                Started("Change one you made", others.filter { it.isFinished }, studio, onOpen)
-                if (canStart) Row(
-                    Modifier.fillMaxWidth().padding(top = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
-                ) {
-                    Support(pairing.step.summary, Modifier.weight(1f))
-                    SmallButton("Computer", onPair, "Your computer and pairing")
+                // What is kept on the phone is read first. Everything under the question then comes in together.
+                if (projects != null && (studio.pairing == null || pairing != null)) Entrance(fresh = true) {
+                    Column {
+                        if (canStart) box?.let { IdeaBox(studio, it, onPair, onOpen) }
+                        else NotConnected(studio, pairing, onPair, onOpen)
+                    }
+                }
+                // Only once the platform has said which apps are still there, so no row shows one that was removed.
+                val others = projects?.takeIf { known }?.filter { it.key !in gone && (it.key != idea || !canStart) }
+                if (others != null) Entrance(fresh = true) {
+                    Column {
+                        Started("Not finished yet", others.filterNot { it.isFinished }, studio, onOpen) { removing = it }
+                        Started("Change one you made", others.filter { it.isFinished }, studio, onOpen) { removing = it }
+                        if (canStart) Row(
+                            Modifier.fillMaxWidth().padding(top = Space.L.dp), Arrangement.spacedBy(Space.S.dp), Alignment.CenterVertically,
+                        ) {
+                            Support(pairing.step.summary, Modifier.weight(1f))
+                            SmallButton("Computer", onPair, "Your computer and pairing")
+                        }
+                    }
                 }
             }
         }
         PlacesBar(Place.MAKE, { if (it != Place.MAKE) onPlace(it) }, Modifier.align(Alignment.BottomCenter))
+        // Kept while the panel fades, so that its words don't change on the way out.
+        var asked by remember { mutableStateOf<Project?>(null) }
+        projects?.find { it.key == removing }?.let { asked = it }
+        AnimatedVisibility(removing != null && asked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
+            val project = asked ?: return@AnimatedVisibility
+            BottomPanel("Remove this chat?", { removing = null }) {
+                Column(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
+                    if (project.installed != null) Text("The installed app stays.")
+                    MainButton("Remove", {
+                        removing = null
+                        scope.launch {
+                            try {
+                                studio.store.remove(project.key)
+                                gone += project.key
+                                if (idea == project.key) idea = null
+                                haptics.confirm()
+                            } catch (_: IOException) {
+                                haptics.reject()
+                            }
+                        }
+                    })
+                    QuietButton("Keep", { removing = null })
+                }
+            }
+        }
     }
 }
 
@@ -158,7 +207,9 @@ private fun NotConnected(studio: Studio, pairing: PairingState?, onPair: () -> U
     }
 
 @Composable
-private fun Started(title: String, projects: List<Project>, studio: Studio, onOpen: (projectKey: String) -> Unit) {
+private fun Started(
+    title: String, projects: List<Project>, studio: Studio, onOpen: (projectKey: String) -> Unit, onRemove: (projectKey: String) -> Unit,
+) {
     if (projects.isEmpty()) return
     // The rows bring their own space above and below.
     Heading(title, Modifier.padding(top = Space.S.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
@@ -168,7 +219,7 @@ private fun Started(title: String, projects: List<Project>, studio: Studio, onOp
         StartedRow(
             project.title,
             if (project.scripted || ProjectStore.isDemo(project.key)) "Demo. ${project.status}" else project.status,
-            { onOpen(project.key) }, draft = !project.isFinished,
+            { onOpen(project.key) }, draft = !project.isFinished, onRemove = { onRemove(project.key) },
             art = if (picture == null || connection == null) null else ({
                 val pictures = remember(connection) { Pictures(studio.store, connection, project.key) }
                 Loaded(picture.fileId, null, Modifier.fillMaxSize(), ContentScale.Crop) { pictures.drawn(picture, Pictures.SMALL) }

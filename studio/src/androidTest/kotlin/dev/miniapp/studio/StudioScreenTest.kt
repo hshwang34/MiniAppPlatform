@@ -12,6 +12,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -68,9 +70,11 @@ class StudioScreenTest {
         tap("Use this layout")
         waitFor("You picked a layout: Twelve small months")
 
-        waitFor("What it would keep on this phone")
-        waitFor("What the assistant could do, if you allow it")
-        waitFor("The demo wrote this.")
+        waitFor("Version 1. Built and checked. Not installed yet.")
+        // What it keeps and what the assistant could do are said once, by the platform.
+        waitFor("Next, MiniApps shows what it keeps and what it may do.")
+        assertFalse(shows("What it would keep on this phone"))
+        assertFalse(shows("What the assistant could do"))
         assertEquals("the platform is asked only after Approve", emptyList<Int>(), installer.asked)
         // The platform's own question follows at once. Its answer, which is yes here, is what installs.
         tap("Approve")
@@ -189,13 +193,26 @@ class StudioScreenTest {
 
     @Test
     fun replacingAnAppFromElsewhereIsSaidFirst() = with(show()) {
-        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 1))
+        // An older one. The same version or a newer one would have nothing to replace it with.
+        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 0))
         approve()
-        waitFor("My other app, version 1, is on this phone and didn't come from this chat")
+        waitFor("My other app, version 0, is on this phone and didn't come from this chat")
         assertEquals(emptyList<Int>(), installer.asked)
         tap("Replace")
         waitFor("It's ready")
         assertEquals(listOf(1), installer.asked)
+    }
+
+    @Test
+    fun anAppThatIsAlreadyOnThePhoneIsOnlyOpened() = with(show()) {
+        installer.apps = listOf(InstalledApp(ScriptedBuilder.APP_ID, "My other app", 1))
+        approve()
+        waitFor("Already on this phone.")
+        assertFalse("nothing asks to install or replace", shows("Replace") || shows("Ready to install"))
+        assertEquals("the platform is never asked to install it", emptyList<Int>(), installer.asked)
+        tap("Open My other app")
+        compose.waitUntil(StudioHost.TIMEOUT) { installer.opened == listOf(ScriptedBuilder.APP_ID) }
+        waitFor("Already on this phone.")
     }
 
     @Test
@@ -218,6 +235,29 @@ class StudioScreenTest {
         // The other places are the platform's.
         compose.onNode(hasText("Home") and hasClickAction()).performClick()
         compose.waitUntil(StudioHost.TIMEOUT) { places == listOf(Place.HOME) }
+    }
+
+    @Test
+    fun aChatIsRemovedFromTheStartAfterALongPressAndAYes() = with(StudioHost(compose)) {
+        host = this
+        show(home = true)
+        tap("Try the demo")
+        say("My year")
+        waitFor("Pick a layout")
+        compose.onNodeWithContentDescription("Back").performClick()
+        waitFor("Not finished yet")
+        val row = hasText("My year") and hasClickAction()
+        compose.onNode(row).performTouchInput { longClick() }
+        waitFor("Remove this chat?")
+        assertFalse("nothing was installed from it", shows("The installed app stays."))
+        tap("Keep")
+        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove this chat?") }
+        assertEquals(1, projects().size)
+
+        compose.onNode(row).performTouchInput { longClick() }
+        tap("Remove")
+        compose.waitUntil(StudioHost.TIMEOUT) { projects().isEmpty() && !shows("Not finished yet") }
+        assertTrue("the start is still there", shows("Try the demo"))
     }
 
     @Test

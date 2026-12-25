@@ -2,8 +2,14 @@
 <resources>
     <string name="app_name">MiniApps Assistant</string>
     <color name="icon_background">#23424A</color>
+    <!-- The board of the design system. Studio's window has it before anything is drawn, so that opening Studio from
+         the platform never shows another color in between. -->
+    <color name="board">#DCE0E2</color>
     <style name="Theme.Companion" parent="android:Theme.DeviceDefault.DayNight">
         <item name="android:windowActionBar">false</item>
         <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="Theme.Companion.Studio">
+        <item name="android:windowBackground">@color/board</item>
     </style>
 </resources>
