@@ -93,7 +93,8 @@ export class Studio {
   /** Stops the work and waits for its programs to end. The next start reports it as interrupted. */
   async close() {
     this.closing = true;
-    this.current?.stop.abort();
+    // The reason tells a shutdown from the person's own cancel, so that what they just said is kept for the next start.
+    this.current?.stop.abort('closing');
     await this.current?.done;
   }
 
@@ -685,12 +686,14 @@ export class Studio {
 
   /** For news during a run. The order is kept, and a failure to save it must not end the run. */
   private change(id: string, work: (entry: Entry) => void) {
-    return this.store.change(id, work).then(() => {}, (error) => this.log(error));
+    return this.store.change(id, work).then(() => {}, (error) => this.log(error, true));
   }
 
-  private log(error: unknown) {
-    // Work that ends because the person stopped it has not gone wrong.
+  private log(error: unknown, always = false) {
+    // Work that ends because it was stopped has not gone wrong, by the person or by a shutdown. What then breaks under
+    // it, such as a page that is closed in the middle of a drawing, fails with an error of its own and is no error either.
     if (error instanceof Error && error.name === 'AbortError') return;
+    if (!always && this.current?.stop.signal.aborted) return;
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
 }

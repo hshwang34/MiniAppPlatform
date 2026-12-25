@@ -709,6 +709,41 @@ test('the conversation goes on after a restart, and can be cancelled while the d
   assert.deepEqual(later.logs, []);
 });
 
+test('what breaks because the person stopped is not an error, and what breaks by itself still is', async (t) => {
+  let fail: 'when stopped' | 'now' | undefined;
+  let entered = () => {};
+  const working = new Promise<void>((resolve) => { entered = resolve; });
+  const s = await service(t, {
+    designers: async (saved) => {
+      const designer = await scriptedDesigner(saved);
+      const say = designer.say.bind(designer);
+      designer.say = async (heard, options) => {
+        if (fail === 'now') throw new Error('The drawing broke.');
+        // A page that is closed under a drawing fails with an error of its own, not with the stop itself.
+        if (fail === 'when stopped') {
+          entered();
+          await new Promise((_, reject) => options!.signal!.addEventListener('abort', () => reject(new Error('Target page was closed.')), { once: true }));
+        }
+        return say(heard, options);
+      };
+      return designer;
+    },
+  });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  fail = 'when stopped';
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  await working;
+  await s.post(`projects/${id}/cancel`, {});
+  const stopped = (await s.until(id, 'stopped', ask.id)).at(-1)!;
+  assert.ok(stopped.type === 'stopped' && stopped.reason === 'cancelled');
+  assert.deepEqual(s.logs, []);
+  fail = 'now';
+  await s.post(`projects/${id}/messages`, { text: 'Go on' });
+  for (let i = 0; i < 100 && !s.logs.length; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.match(s.logs.join(), /The drawing broke/);
+});
+
 test('an app stops at its own cost limit, whatever each draft and build may spend', async (t) => {
   const allowed: number[] = [];
   const folder = await tempFolder(t);
