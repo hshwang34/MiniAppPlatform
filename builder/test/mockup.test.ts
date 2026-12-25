@@ -1149,3 +1149,8 @@ test('letters that no screen shows are taken out of everything the AI writes', a
   assert.doesNotMatch(round.text + JSON.stringify(round.versions[0]!.app), none);
   for (const kept of ['My year', 'Ann', '\u{1F469}\u200d\u{1F33E}', '\u2764\ufe0f', '\u0645\u06cc\u200c\u0631\u0648\u0645', 'ab']) assert.ok(read.includes(kept), kept);
 });
+
+test('signs that no screen shows are also taken out of a list that was written as text', async () => {
+  const { chat } = script([call('show_mockups', { say: 'Here.', mockups: [mockup('One')], app: JSON.stringify({ ...APP, summary: 'A mood\u{e0041} a day.' }).replace(/[\ud800-\udfff]/g, (c) => `\\u${c.charCodeAt(0).toString(16)}`) })]);
+  assert.equal((await chat.say({ text: 'x' })).versions[0]!.app.summary, 'A mood a day.');
+});

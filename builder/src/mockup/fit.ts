@@ -13,7 +13,7 @@ export function shortened(text: string, most: number): string {
   return sentence > most / 2 ? cut.slice(0, sentence + 1) : `${cut.slice(0, most - 1).replace(/\s+\S*$/, '')}…`;
 }
 
-const parsed = (text: string): unknown => { try { return JSON.parse(text); } catch { return undefined; } };
+const parsed = (text: string): unknown => { try { return shown(JSON.parse(text)); } catch { return undefined; } };
 
 /** A copy without the signs that no screen shows. */
 const shown = (value: unknown): unknown => (typeof value === 'string' ? shownOnly(value) : Array.isArray(value) ? value.map(shown)
