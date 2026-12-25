@@ -134,11 +134,14 @@ const KEEP = (seen: boolean[]) => `(() => {
     Object.assign(copy.style, { position: 'fixed', left: 0, top: 0, width: wide + 'px', whiteSpace: many ? 'pre-wrap' : 'pre' });
     copy.textContent = text;
     document.body.append(copy);
-    const range = document.createRange(), node = copy.firstChild;
+    const range = document.createRange(), node = copy.firstChild, size = parseFloat(s.fontSize);
+    // Squeezed letters or lines stand on each other, so none of them can be read.
+    const squeezed = parseFloat(s.letterSpacing) < -.15 * size || parseFloat(s.wordSpacing) < -.3 * size || (many && parseFloat(s.lineHeight) < .8 * size);
     let i = 0;
-    for (; node && i < text.length; i++) {
+    for (; node && !squeezed && i < text.length; i++) {
       range.setStart(node, i); range.setEnd(node, i + 1);
-      if ([...range.getClientRects()].some((r) => r.width && (r.left < -1 || r.right > wide + 1 || r.bottom > high + 1))) break;
+      const rects = [...range.getClientRects()];
+      if ((text[i].trim() && !rects.some((r) => r.width > 0 && r.height > 0) && !/[\\p{M}\\p{Cs}\\p{Cf}]/u.test(text[i])) || rects.some((r) => r.width && (r.left < -1 || r.right > wide + 1 || r.bottom > high + 1))) break;
     }
     copy.remove();
     return i;

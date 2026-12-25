@@ -108,7 +108,7 @@ function tells(declaration: string): boolean {
   if (at < 0 || !/^-{0,2}[a-z][a-z0-9-]*$/.test(name) || wordsIn(name) > (name.startsWith('--') ? 2 : 5) || value.length > 600 || /\burl\(\s*["']?(?!#)/i.test(value)) return true;
   if (name === 'font' || name === 'font-family') return value.length > 160;
   const areas = name.startsWith('grid-template') || name === 'grid', plain = value.replace(/"[^"]*"|'[^']*'/g, ' ');
-  if (quoted(value) > (areas ? 80 : SIGNS) || /["'\\]/.test(plain)) return true;
+  if (quoted(value) > (areas ? 80 : SIGNS) || /["'\\]|[^\x00-\x7f]/.test(plain)) return true;
   if ([...plain.matchAll(/([a-z-][\w-]*)\(/gi)].some((m) => !FUNCTIONS.has(m[1]!.toLowerCase())) || [...plain.matchAll(/--([\w-]+)/g)].some((m) => wordsIn(m[1]!) > 2 || m[1]!.length > 24)) return true;
   const own = plain.replace(/--[\w-]+/g, ' ').replace(/[a-z-][\w-]*\(/gi, ' ').replace(/#[0-9a-f]{3,8}\b|-?[\d.]+(?:e-?\d+)?[a-z%]*/gi, ' ');
   return wordsIn(own) > (name.startsWith('--') ? 2 : /^(?:animation|transition|will-change|grid|background|mask)/.test(name) ? 12 : 5);
@@ -116,7 +116,7 @@ function tells(declaration: string): boolean {
 
 /** True when a selector or the start of a group names something that isn't there, which could be a sentence. */
 function speaks(head: string): boolean {
-  if (head.length > 300 || quoted(head) > SIGNS) return true;
+  if (head.length > 300 || quoted(head) > SIGNS || /\\|[^\x00-\x7f]/.test(head)) return true;
   if (/^@keyframes\b/i.test(head)) return !/^@keyframes\s+[\w-]{1,32}$/i.test(head);
   if (head.startsWith('@')) return !/^@(?:media|supports|container|layer|scope|property)\b/i.test(head) || wordsIn(head.replace(/\b(?:prefers|reduced|motion|color|scheme|min|max|width|height|and|not|only|screen|dark|light|reduce|media|orientation|portrait|landscape)\b/gi, '')) > 2;
   if ([...head.matchAll(/[.#]([\w-]+)/g)].some((m) => m[1]!.length > 32 || wordsIn(m[1]!) > 4) || [...head.matchAll(/::?([a-z-]+)/gi)].some((m) => !PSEUDO.has(m[1]!.toLowerCase()))) return true;
