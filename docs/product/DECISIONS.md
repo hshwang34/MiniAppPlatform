@@ -744,3 +744,50 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** The owner chose this on 2026-12-24. In a test with 150 made-up apps it put the right one first for 20 of 20 requests, so Voyage isn't needed.
 
 **Evidence:** [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search)
+
+## D-066: Every build also makes the app's listing
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An app without a card, a tagline and pictures can't be shown or found. They were written by hand or in a second AI call.
+
+- **The builder writes the listing in the same run, and code checks it** (recommended): No extra AI call, and each request to the assistant is checked against a real tool. A few more things can fail, so an app that works is kept even if only its listing doesn't
+- A separate step after the build: Can't disturb the build, but costs another call and can be forgotten
+- The person writes it: In their own words, but it is work, and private details could get into the Playground
+
+**Why:** The owner asked on 2026-12-24 that the builder produces everything an app needs. How it does that was chosen by the delegated lead. The person's own words are never used in a listing.
+
+## D-067: The agreed look wins over the usual rules for light and dark
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The checks refused apps whose agreed picture had one look for both light and dark.
+
+- **Keep the agreed look, and still require readable text, field edges and touch sizes** (recommended): People get what they agreed to. Such an app stays light at night
+- Always require a dark look: The same rule for every app, but it changes what was agreed or fails the build
+
+**Why:** Chosen by the delegated lead. A picture that someone said yes to is a promise.
+
+## D-068: Removing an app deletes everything it saved, after one question
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Apps could be added but never removed.
+
+- **Ask once, then delete the app, its data, its history and the assistant's access** (recommended): Clear, and nothing stays behind. It can't be undone
+- Keep the data for some days: A mistake can be repaired, but data stays after someone asked for it to be gone
+- Only hide the app: Easy to take back, but it isn't removing
+
+**Why:** Chosen by the delegated lead. It is the one step without Undo, so the question names the app and says so.
+
+## D-069: After an app is added, lead to the assistant's access
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A new app can't be used by the assistant until the person allows it, and nothing said so.
+
+- **Show it once, with a button to choose** (recommended): The person decides at the moment they care. One more thing to read after adding
+- Allow it by itself: Works at once, but nobody agreed to it
+- Leave it in the settings: Quiet, but people think that the assistant is broken
+
+**Why:** Chosen by the delegated lead. Access stays off until the person turns it on.
