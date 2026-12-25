@@ -15,7 +15,7 @@ import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
 import type { Plan } from '../plan.ts';
-import { LIMITS, runBuilder } from '../run.ts';
+import { LIMITS, runBuilder, usd } from '../run.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
@@ -83,7 +83,7 @@ export class Studio {
     }
     // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
     const most = this.options.mostUsd;
-    const now = most === undefined ? 'This app has no limit any more' : 'The limit is now $' + most + ' for this app';
+    const now = most === undefined ? 'This app has no limit any more' : `The limit is now ${usd(most)} for this app`;
     for (const { project, work, events } of this.store.all()) {
       const last = events.findLast((e) => e.type !== 'progress');
       if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
@@ -144,6 +144,8 @@ export class Studio {
         delete work.plan;
         delete work.fix;
         delete work.agree;
+        // What was left out belonged to the try before. It is not taken out of what they ask for now.
+        delete work.left;
         if (designing) work.talk = { text: body.text, photos: photos.map((p) => p.fileId), ...(about ? { about } : {}) };
         this.begin(entry, designing ? 'talk' : hasBase(entry) || work.layout ? 'build' : 'design');
         answer = record(entry);
@@ -308,6 +310,7 @@ export class Studio {
       work.plan = undefined;
       work.fix = undefined;
       work.agreed = undefined;
+      delete work.left;
       stop(entry, 'discarded', 'Nothing was changed.');
     } else if (choice === 'no' || picked.label === LEAVE) {
       leave('Nothing was changed.');
@@ -350,8 +353,10 @@ export class Studio {
       const { next, totalUsd = 0 } = this.store.get(id).work;
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
-      if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
+      // A build keeps money back for its checks. With less than that left it could only start and stop.
+      const least = SMALLEST_USD + (next === 'build' ? LIMITS.reviewUsd : 0);
+      if (most !== undefined && next !== 'sign' && most - totalUsd <= least) {
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of ${usd(most)} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
       // Each saves its result last. From then on the person may already have started something else.
@@ -374,11 +379,11 @@ export class Studio {
       instructions: this.options.instructions.design, signal,
       onPlan: (plan) => void this.change(id, (entry) => showPlan(entry, plan)),
     });
+    await this.paid(id, design.costUsd);
     if (signal.aborted) return false;
     const pictures = await Promise.all(design.layouts.map((layout) => this.picture(layout.png, layout.description)));
     await this.store.change(id, (entry) => {
       const { project, work: now } = entry;
-      spend(now, design.costUsd);
       if (design.outcome === 'ready') {
         project.step = 'layouts';
         now.sketches = design.layouts.map(({ png: _, ...sketch }) => sketch);
@@ -391,6 +396,14 @@ export class Studio {
       }
     });
     return true;
+  }
+
+  /**
+   * Counts what a round has cost, as soon as it is known and before anything else is decided. A round that the
+   * person stopped, or that a shutdown ended, was paid for like any other, and the limit of an app holds for those too.
+   */
+  private async paid(id: string, costUsd: number) {
+    if (costUsd > 0) await this.store.change(id, ({ work }) => spend(work, costUsd));
   }
 
   /** What this project may still cost. */
@@ -431,6 +444,7 @@ export class Studio {
       ...(screen ? { on: { screen: screen.id, ...(about?.part ? { part: about.part } : {}) } } : {}), ...(usingApp ? { usingApp } : {}),
     }, { signal });
     await this.keep(id, session);
+    await this.paid(id, round.costUsd);
     if (signal.aborted || round.outcome === 'stopped') return false;
     const drafts = await Promise.all(round.versions.map((version) => this.draft(version)));
     const { drawn: ideas, rest } = await this.ideas(round.directions ?? [], round.pictures ?? [], signal);
@@ -438,7 +452,6 @@ export class Studio {
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
       delete next.talk;
-      spend(next, round.costUsd);
       now.step = 'designing';
       now.draft = session.current?.id ?? null;
       const say = (words: string) => { if (words.trim()) emit(entry, { type: 'said', from: 'agent', text: words.trim().slice(0, 4000) }); };
@@ -555,10 +568,10 @@ export class Studio {
       onProgress: (text) => void this.report(id, text),
       accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started)); },
     });
+    await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
       const { project: now, work: next } = entry;
-      spend(next, report.estimatedCostUsd);
       if (preview) return preview(entry);
       if (refused(entry, report.plan)) return;
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
@@ -593,7 +606,7 @@ export class Studio {
       const { project, work } = entry;
       delete work.attempt;
       delete work.fix;
-      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), ...(work.drawn ? { drawn: work.drawn } : {}) };
+      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), listed: !!listed.listing, ...(work.drawn ? { drawn: work.drawn } : {}) };
       project.name = manifest.name;
       project.step = 'preview';
       // The words are the build agent's, so they are shown as text and cut short.
@@ -615,8 +628,12 @@ export class Studio {
     try {
       const app = await this.held(id, work);
       const latest = await versions.latest(app.manifest.id);
-      // A restart can come between keeping the version and signing it.
-      const { listing } = listingOf(app, saidBy({ events }));
+      // A restart can come between keeping the version and signing it. The listing was approved with the preview,
+      // against what the person had written by then. What they wrote since is about something else, so it is not
+      // held against it. An app held from before this was noted is compared with what was said up to its preview.
+      const shown = events.findLast((e) => e.type === 'preview' && e.version === work.held!.version)?.id ?? 0;
+      const listed = work.held!.listed ?? !!listingOf(app, saidBy({ events: events.filter((e) => e.id <= shown) })).listing;
+      const listing = listed ? listingOf(app, []).listing : undefined;
       const first = (look: string) => readFile(join(this.store.home(id), 'runs', String(work.held!.run), 'first', `${look}.png`)).catch(() => undefined);
       const [light, dark] = [await first('light'), await first('dark')];
       const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest
@@ -801,7 +818,7 @@ function unlistedText(problems: string[]): string {
   ];
   const wrong = parts.filter(([words]) => problems.some((p) => words.test(p))).map(([, part]) => part);
   const what = wrong.length && wrong.length < parts.length ? `${wrong.slice(0, -1).join(', ')}${wrong.length > 1 ? ' and ' : ''}${wrong.at(-1)}` : 'its tagline, the words it is found by and the things to ask the assistant';
-  return `The app works. What others would see of it in the Playground is not finished: ${what}. That can be added later without making the app again.`;
+  return `The app works. What others would see of it in the Playground is not finished: ${what}.`;
 }
 
 /** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */

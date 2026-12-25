@@ -767,7 +767,7 @@ test('an app stops at its own cost limit, whatever each draft and build may spen
   await s.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
   const stopped = (await s.until(id, 'stopped', draft.id)).at(-1)!;
   assert.ok(stopped.type === 'stopped' && stopped.reason === 'limit');
-  assert.match(stopped.text, /reached its limit of \$1 for everything made for it.*--most/);
+  assert.match(stopped.text, /reached its limit of \$1\.00 for everything made for it.*--most/);
   assert.equal((await s.until(id, 'draft')).filter((e) => e.type === 'draft').length, 1, 'nothing more was drawn');
   assert.equal(stopped.usedUp, true, 'the phone can tell this from an attempt that took too long');
   await s.close();
@@ -779,7 +779,7 @@ test('an app stops at its own cost limit, whatever each draft and build may spen
   const raised = await service(t, { mostUsd: 5, folder, designers: scriptedDesigner });
   const open = (await raised.until(id, 'stopped', stopped.id)).at(-1)!;
   assert.ok(open.type === 'stopped' && open.reason === 'interrupted' && !open.usedUp);
-  assert.match(open.text, /limit is now \$5.*message to go on/);
+  assert.match(open.text, /limit is now \$5\.00.*message to go on/);
   await raised.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
   assert.equal((await raised.until(id, 'draft', open.id)).at(-1)!.type, 'draft');
 });
@@ -876,4 +876,77 @@ test('a discarded app is not offered again', async (t) => {
   await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'discard' });
   const end = (await s.until(id, 'stopped', preview.id)).at(-1)!;
   assert.deepEqual(await s.project(id).then((p) => [p.step, p.openEventId, p.lastEventId]), ['stopped', null, end.id]);
+});
+
+test('what a stopped round has cost is counted, whether the person stopped it or the computer was shut down', async (t) => {
+  let entered = () => {};
+  let hold = false;
+  const folder = await tempFolder(t);
+  const designers = async (saved?: string) => {
+    const designer = await scriptedDesigner(saved);
+    const say = designer.say.bind(designer);
+    designer.say = async (heard, options) => {
+      if (!hold) return { ...await say(heard, options), costUsd: 0.4 };
+      entered();
+      await new Promise((resolve) => options!.signal!.addEventListener('abort', resolve, { once: true }));
+      return { outcome: 'stopped' as const, text: '', versions: [], costUsd: 0.3 };
+    };
+    return designer;
+  };
+  const s = await service(t, { mostUsd: 10, folder, designers });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  const spent = () => Math.round(s.store.get(id).work.totalUsd! * 100) / 100;
+  assert.equal(spent(), 0.4);
+  hold = true;
+  let working = new Promise<void>((resolve) => { entered = resolve; });
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  await working;
+  await s.post(`projects/${id}/cancel`, {});
+  const stopped = (await s.until(id, 'stopped', ask.id)).at(-1)!;
+  assert.equal(spent(), 0.7, 'the cancelled round was paid for');
+
+  working = new Promise<void>((resolve) => { entered = resolve; });
+  await s.post(`projects/${id}/messages`, { text: 'Go on' });
+  await working;
+  await s.close();
+  const later = await service(t, { mostUsd: 10, folder, designers: scriptedDesigner });
+  await later.until(id, 'stopped', stopped.id);
+  assert.equal(Math.round(later.store.get(id).work.totalUsd! * 100) / 100, 1, 'and so was the round that the shutdown ended');
+});
+
+test('a build that was stopped has cost what its agent spent', async (t) => {
+  let entered = () => {};
+  const working = new Promise<void>((resolve) => { entered = resolve; });
+  const agent: CodingAgent = {
+    name: 'scripted',
+    async *run(_, signal) {
+      entered();
+      await new Promise((resolve) => signal.addEventListener('abort', resolve, { once: true }));
+      yield { type: 'finished', reason: 'stopped', session: '', costUsd: 0.6 };
+    },
+  };
+  const s = await service(t, { agent, mostUsd: 10 });
+  const { projectId: id } = await s.post('projects', { text: 'A list' });
+  await working;
+  await s.post(`projects/${id}/cancel`, {});
+  await s.until(id, 'stopped');
+  assert.equal(Math.round(s.store.get(id).work.totalUsd! * 100) / 100, 0.6);
+});
+
+test('with less left than a build needs, nothing is started, and money is said with two decimals', async (t) => {
+  const agent = demoAgent();
+  let runs = 0;
+  const counting: CodingAgent = { name: agent.name, run(job, signal) { runs++; return agent.run(job, signal); } };
+  const s = await service(t, { agent: counting, mostUsd: 1 });
+  const { projectId: id } = await s.post('projects', { text: 'A list' });
+  const first = (await s.until(id, 'layouts')).at(-1)!;
+  await s.store.change(id, ({ work }) => { work.totalUsd = 0.7; });
+  const before = runs;
+  await s.post(`projects/${id}/choices`, { eventId: first.id, choice: 'layout-1' });
+  const stopped = (await s.until(id, 'stopped', first.id)).at(-1)!;
+  assert.ok(stopped.type === 'stopped' && stopped.reason === 'limit' && stopped.usedUp === true, JSON.stringify(stopped));
+  assert.match(stopped.text, /limit of \$1\.00 for everything made for it/);
+  assert.ok(!/\d\.\d{3}/.test(stopped.text), stopped.text);
+  assert.equal(runs, before, 'no build was started with money that could not pay for its checks');
 });

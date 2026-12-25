@@ -164,3 +164,19 @@ test('no line of a listing repeats what the person wrote, and ordinary words of 
   // GOOD has the tagline "Reading list" and the search word "reading list". Two ordinary words are nobody's own.
   assert.deepEqual(read(GOOD, ['I want a reading list for my books']).problems, []);
 });
+
+test('a name that follows a title is found, though it stands after a full stop', () => {
+  const said = ['A reading list. My teacher Dr. Hale told me to read more.'];
+  assert.match(wrong((l) => { l.tagline = 'Hale reading'; }, said), /tagline has "Hale" from the person's message in it/);
+  // The first word of a sentence is large in any case, and is no name for that.
+  assert.deepEqual(read({ ...GOOD, tagline: 'Library books' }, ['Keep it simple. Library visits matter to me.']).problems, []);
+});
+
+test('where every noun is written large, a large letter alone does not make a name', () => {
+  const said = ['Eine App für Reisen und Kleidung, mit einer Liste für Bücher und Romane'];
+  assert.deepEqual(read({ ...GOOD, tagline: 'Romane, Bücher' }, said).problems, []);
+  // A title is a sign of a name there too.
+  assert.match(wrong((l) => { l.tagline = 'Hale Bücher'; }, ['Eine Liste für die Bücher, die Dr. Hale mir empfiehlt, und für Romane']), /tagline has "Hale"/);
+  // And a longer run of their words is still theirs.
+  assert.match(wrong((l) => { l.tagline = 'Liste für Bücher'; }, said), /tagline repeats the person's own words/);
+});

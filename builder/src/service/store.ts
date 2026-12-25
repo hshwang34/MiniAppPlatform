@@ -35,7 +35,7 @@ export interface Work {
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
   /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
-  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string };
+  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string; /** Whether its listing was approved with the preview. */ listed?: boolean };
   spentUsd: number;
   /** Everything this project has cost, for all its drafts, builds and changes. */
   totalUsd?: number;
