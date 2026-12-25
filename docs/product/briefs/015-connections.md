@@ -1,8 +1,8 @@
 # 015: Building blocks: phone features and outside services for mini-apps
 
-**Status:** approved by the owner on 2026-12-24, building waits for tests 3 and 10 · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
+**Status:** approved by the owner on 2026-12-24, tests 1 to 10 ran in the emulator, building has started · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
-Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). The owner approved the plan as a whole on 2026-12-24. Product code starts when tests 3 and 10 have passed. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
+Nothing here is built. The owner has made four choices, recorded as Accepted (D-070, D-083, D-084 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). The owner approved the plan as a whole on 2026-12-24. Tests 1 to 10 under "Test before building" ran on an emulator on 2026-12-24, none on a real phone. "What the tests found" lists the results and what they changed here. Tests 11 to 15 have not run.
 
 The first draft of this plan was narrow: reminders, weather and exchange rates. The owner asked for more: health data, location and internet APIs, so that people can build experiences around them. This version starts from those experiences. Health data is no longer refused.
 
@@ -53,7 +53,7 @@ Every block is one entry in a catalog plus one small class. Once the common base
 | [Open-Meteo](https://open-meteo.com/en/terms) | `weather` | Forecast and past days, with sunrise and sunset. Numbers | Free tier for non-commercial use, under 10,000 calls a day, CC BY 4.0 |
 | Open-Meteo | [`air`](https://open-meteo.com/en/docs/air-quality-api) | Air index, particles, pollen (Europe). Numbers | The same, and credit to its data source |
 | Open-Meteo | `places` | A place name to a position. Short text | Whether the free terms cover the place search is not stated: test 6 |
-| [Frankfurter](https://frankfurter.dev/) | `rates` | Exchange rates. Numbers | No key, commercial use allowed |
+| [Frankfurter](https://frankfurter.dev/) | `rates` | Exchange rates, each with the date it is from. Numbers. Version 2 of the service. If it doesn't fit a simple block, rates are left out of release 1 | No key, commercial use allowed |
 | [Nager.Date](https://nagerholidays.com/api) | `holidays` | Public holidays of a country and year. Short text | No rate limit stated. Its terms page is still to be read: test 6 |
 | [Open Library](https://openlibrary.org/developers/api) | `books` | Search by title, author or ISBN. Text | 1 request a second, 3 with a contact. Not for heavy commercial use |
 | [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/) | `food` | A product by barcode number or name. Text | 15 product reads and 10 searches a minute for each address. Open Database License. Wants a contact |
@@ -187,6 +187,8 @@ The owner's choice (D-087): every mini-app can use notifications, as it can save
 | **Limited** | At most 20 scheduled for an app, and at most 6 shown a day *(Proposed)*. More are dropped, and the log says so |
 | **Only from the open app** | Scheduling works only from the visible screen. So an app added from the Playground schedules nothing before the person opened it, and a trial never does |
 | **No app code** | A tap opens the app. Nothing of the app runs when the notification comes (D-077) |
+| **Around a time** | A notification comes around its time: mostly within minutes, and up to an hour late on a phone that sleeps. Apps say "around 8" and never promise the minute. The platform asks for no right to exact alarms |
+| **The saved row decides** | Android forgets every alarm at a restart, so the platform sets them again from its saved rows. When an alarm fires, the platform shows something only if the row still exists and the app may still notify |
 
 **Three kinds:**
 
@@ -223,6 +225,8 @@ The owner's choice (D-087): every mini-app can use notifications, as it can save
 - **While the app is open only.** One position, or positions as the phone moves. Updates stop when the app is closed or covered.
 - **Approximate by default.** It is accurate to [about 3 square kilometres](https://developer.android.com/develop/sensors-and-location/location/permissions). The person may choose precise for an app, and Android lets them give the platform only approximate, which then holds for all apps.
 - **No Google library.** Android's own location service is enough, so open-source builds stay complete.
+- **"No position yet" is a normal answer**, and every position comes with its age. With approximate access Android gives a new position only about every ten minutes. The app has to show both.
+- **One provider for an app.** Android's providers blur the same place to different points. An app that could ask both would learn more than approximate allows, so the platform picks one for each app and keeps it.
 - **Arrive at a place: no.** [Geofencing](https://developer.android.com/develop/sensors-and-location/location/geofencing) needs location "all the time" and a Google library. That grant would cover every mini-app. An app can show "you are near" when it is opened.
 - **A recorded route, in release 2.** The one safe narrow form of background location: the person taps Start, the platform shows a lasting notification with Stop, records positions itself for at most 4 hours, and hands the route to the app when it is open again. No app code runs, and Android's "while in use" grant is enough because the recording starts from the open app.
 
@@ -328,7 +332,7 @@ New JSON-RPC methods on the bridge that `records/*` uses. All answer only on the
 | `notifications/list`, `notifications/cancel` | none, or `id` | `notifications`, or `id` |
 
 - A live operation sends `notifications/blocks/event` with `watch` and `data` until it is stopped, the page closes or the app is covered. At most 2 run at once.
-- **Late answers have their own way back.** The page's messages are handled in order, one at a time, and its request numbers start again at 1 after a reload. So a block call can't wait in that line, and a late answer can't be matched by the request number. The platform answers the call at once with a `ticket`: random, made by the platform, and good for one load of the page. The answer follows as `notifications/blocks/answer` with that ticket, sent through the reply channel of the page load that asked and never to whichever page listens now. The ticket always goes first. When the page loads again, the platform cancels what was waiting, and the kit drops any ticket it doesn't know. At most 4 tickets may wait for one page. A fifth call is refused. Closing the page or removing the app cancels them, and before an answer is handed over the platform checks the right, the app's version and the mark again.
+- **Late answers have their own way back.** The page's messages are handled in order, one at a time, and its request numbers start again at 1 after a reload. So a block call can't wait in that line, and a late answer can't be matched by the request number. The platform answers the call at once with a `ticket`: random, made by the platform, and good for one load of the page. The answer follows as `notifications/blocks/answer` with that ticket, sent to the page object that came with the request and never to whichever page listens now. In test 8 a reloaded page otherwise got the old page's answer under its own request number. The ticket always goes first. When the page loads again, the platform cancels what was waiting, and the kit drops any ticket it doesn't know. At most 4 tickets may wait for one page. A fifth call is refused. Closing the page or removing the app cancels them, and before an answer is handed over the platform checks the right, the app's version and the mark again.
 - A waiting question holds only its own ticket. Records calls go on.
 - A call ends 10 seconds after the person has answered, or after it was made if nothing had to be asked. Values are at most 2 KB, and an answer at most 64 KB, or 100 KB from an own address.
 - Offline, an answer younger than `usableFor` is returned with `stale: true`. In release 1 nothing is fetched in the background.
@@ -393,7 +397,7 @@ oneway interface IConnectionReply {
 }
 ```
 
-- The platform defines the signature permission `USE_CONNECTIONS` and holds it, as it does for opening Studio. The companion's `ConnectionsService` requires it and checks the caller again by signature and package name.
+- The platform defines the signature permission `USE_CONNECTIONS` and holds it, as it does for opening Studio. The companion's `ConnectionsService` requires it and checks the caller again by signature and package name. That second check is required: an app that defined the permission before the platform was installed passes Android's check, and only the companion's own check refused it in test 3. Such an app also stops the platform from being installed, and the README says so.
 - The platform binds only to the named class, only after it found the companion signed like itself, and unbinds when the app's page closes.
 - A request holds no app name or id. A `call` is at most 64 KB each way, a `get` answer at most 100,000 characters, the limit the other door has. Android gives [1 MB to everything on its way between two apps](https://developer.android.com/reference/android/os/TransactionTooLargeException), so the companion hands over one answer at a time.
 - A different `version()`, or an operation the companion doesn't know, is `SERVICE_FAILED` with "Update MiniApps and MiniApps Assistant to the same version."
@@ -476,6 +480,24 @@ Small throwaway tests, each with a clear result. Tests 1 to 8 are from the first
 
 A failure of 1 or 2 changes the design: the companion would need a visible notification while it fetches. A failure of 3 or 10 stops the plan. A failure of 9 moves health tests to a real phone. A failure of 12 means the person must paste a sample answer themselves. A failure of 15 limits data rules to saved items.
 
+## What the tests found
+Tests 1 to 10 ran on one Android 17 emulator on 2026-12-24, and test 4 on the computer. Each defense had a control beside it with the defense switched off. Nothing ran on a real phone. The test code and its report are in `spikes/connections/`.
+
+| # | Result | What it changed here |
+|---|---|---|
+| 3 | The network wall and the location wall hold, also while the platform held precise location and health access. **Motion sensors, the battery level and the kind of network are readable by a page today**, without any permission | The page rules close them before location is added: `accelerometer`, `gyroscope` and `magnetometer` in `Permissions-Policy`, and `navigator.getBattery` and `navigator.connection` removed. An emulator test with a control goes with it |
+| 3 | An app that defined our permission first gets past Android's check on the companion | The companion's own caller check is required |
+| 1, 2 | The companion answered in under a second in every state: never opened, swiped away, force-stopped, with Data Saver and with restricted battery use. Ten seconds after a restart the first call was `offline` | No notification while fetching. An `offline` answer is never saved, and the app offers "try again" |
+| 4 | Every attack on the web client was refused, and got through with its defense left out. OkHttp never asks its resolver about a host written as numbers | The companion can reach the home network (`ACCESS_LOCAL_NETWORK`). So its client refuses private, loopback and link-local addresses itself, hosts written as numbers included, before any call. The time limit is one limit for the whole call |
+| 5 | Five of five reminders came 31 to 98 seconds late. In deep sleep one kind of alarm came, late, and the other waited for the phone to wake. Neither kind is enough alone | "Around a time". The pair of both kinds is used only after its own test, with clock changes and repeats |
+| 7 | A look-alike question granted nothing. A touch 0.16 seconds after the question appeared would have granted, and so would Enter with the button in focus | The question ignores early touches and its buttons take no keyboard focus. Only a stand-in was tested, so the real sheet gets its own test, also under another app's overlay |
+| 8 | 200 records calls stayed in order beside 4 waiting calls. After a reload the old page's answer reached the new page when it went to the last page seen | Late answers go to the page object that asked |
+| 9 | Health Connect works without internet and without a Google account. Reading stops when the app leaves the screen. By default it reaches 30 days back | A screen that explains the use must be declared. An answer may hold fewer days than asked |
+| 10 | Location works without internet. Approximate often answers "no position" | See "Location" |
+| 6 | Weather fits the catalog. **Rates don't:** version 1 of Frankfurter is deprecated, and version 2 gives each rate its own date | See the list of services. The credit Open-Meteo asks for is a link, which a page can't open, so the platform shows it on the app's details. Open-Meteo's terms cover the place search only by implication: open |
+
+Not proven: everything on a real phone, how long a sleeping phone holds a reminder back, clock and time zone changes, the real question sheet, overlays of other apps, and tests 11 to 15.
+
 ## Acceptance criteria
 - [ ] The four first experiences each become an app that runs in the emulator: real forecasts and facts, seeded health data, a set position and a real notification.
 - [ ] Nothing is read or sent before the person tapped Allow for that block in that app.
@@ -539,13 +561,14 @@ Proposed unless the status says otherwise.
 | D-086 | Keys and sign-in tokens live in the companion, tied to one block or address, and are added there | In the platform app. In the page | The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3 |
 | **D-087** · **Accepted**, owner, 2026-12-24 | Notifications are part of every mini-app, like saved items: no declaration and no question for each app | A block that each app declares and the person allows | The owner: "Obviously notifications will be something that is provided by default" |
 | D-088 | How D-083 and D-087 are made safe. An own address is fixed at build time, read-only, logged, and asked in stronger words when the app comes from someone else. No assistant writes into an app that has one, and the private mark follows what an assistant copies. Notifications are quiet, named, limited to 6 a day, switched off per app, and only scheduled from the open app. Notifications that depend on data are one declared rule that the platform checks, from release 2 | Let apps write and send to their address. Sound by default. App code that decides in the background | Nobody is asked about notifications and anything can go to an own address, so the limits carry the weight |
+| D-089 | What the emulator tests changed, on 2026-12-24. The page rules also close motion sensors, battery level and network kind. Late answers go to the page object that asked. A notification comes "around" a time, with no right to exact alarms. An `offline` answer is never saved. "No position yet" and a position's age are normal answers, and an app gets one location provider. The platform shows a service's credit link. Rates use Frankfurter version 2 with a date for each rate, or wait | Leave the sensors open. Exact alarms. Treat no position as an error | Each was measured, with a control, in `spikes/connections/` |
 
 ## Risks
 - **Two apps to install.** A service block fails without the companion. The message says so.
 - **Health Connect is empty for many people.** Without a watch or a tracking app there is little but phone steps. Apps must say so kindly, and the designer should ask what the person tracks.
 - **More questions for the person.** Up to three for one block: ours, Android's, and Health Connect's. If that tires, the answer is clearer questions, never a silent default.
 - **Notifications without a question can annoy.** Quiet channels and the daily limit are the guard. If apps still nag, the limit goes down, and the builder's instructions get stricter.
-- **Late notifications.** "Minutes late, sometimes more" goes into the app builder's instructions, so that no app promises the minute.
+- **Late notifications.** "Around the time, up to an hour late on a sleeping phone" goes into the app builder's instructions, so that no app promises the minute.
 - **A service changes, limits us or changes its terms.** Apps show stale data and then an error. The catalog needs an owner who watches it, and eleven services are eleven things to watch.
 - **The shared address.** Every phone is one address to a service, but a popular app is many phones. A service may ask us to stop.
 - **An assistant that only reads some apps.** People may wonder why it can't add to an app with an own address. The switch says why. Loosening it needs a way to follow data through a conversation.
