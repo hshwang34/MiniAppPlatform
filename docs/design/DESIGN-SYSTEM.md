@@ -50,19 +50,53 @@ One family, Instrument Sans. Weight and size carry hierarchy. The narrow width i
 - Space in steps of 4. Screen margin 16, gap between tiles 12.
 - No shadows. Layers separate by tone.
 
-### Motion, touch feel and sound
+## Motion
 
-| Moment | Motion | Haptic (`HapticFeedbackConstants`) |
+Motion says where something came from, what changed, or that work is going on. If it says none of these, leave it out.
+
+**Rules**
+
+- **Never in the way.** A tap works while something still moves. What travels uses a spring, so a second tap or a back gesture can turn it around at any point.
+- **Nothing jumps.** Reserve the space before the content arrives. Animate position, size of a whole surface, and opacity. Never animate text size or the height of a row in a scrolling list.
+- **Once.** Nothing loops, except the one line that shows the computer is still working.
+- **Real progress only.** A wait shows the steps that really happened. No made-up percentage.
+- **Remove animations.** With Android's setting on, the final state appears at once, nothing takes turns, and the spoken announcement stays.
+
+**Values** (`dev.miniapp.design.Motion`)
+
+| Name | Value | For |
 |---|---|---|
-| Selecting | `tap`, 120 ms | `CLOCK_TICK` |
-| Opening a sheet | `move`, 240 ms | None |
-| A draft in Studio passes its check | `inkIn`, 480 ms: lines pull back to the edge, then fill | None |
-| The assistant saves a change | The notice rises, `move`, 240 ms | `CONFIRM` |
-| Undo | The notice changes its words in place | `CONFIRM` |
-| Undo is not possible | The notice changes its words in place | `REJECT` |
-| A build needs a decision | None | `REJECT`, only while the screen is open |
+| `tap` | 120 ms | Pressed and selected states |
+| `move` | 240 ms | Fades, and changes that don't travel |
+| `inkIn` | 480 ms | A draft becoming real, a drawing that sketches itself. Once |
+| `settle` | Spring, no overshoot | What travels: screens, sheets, tiles, the mark in the bar |
+| `lively` | Spring, slight overshoot | One arrival worth noticing: a new tile on Home |
+| Stagger | 40 ms, at most 5 items | Items of one group that arrive together |
 
-With reduced motion, the final state appears at once. No sounds by default. These timings are starting points and have not been felt on a phone.
+**Patterns**
+
+| Moment | Motion |
+|---|---|
+| Tile to its app, and back | The tile grows into the screen, `settle`. Back shrinks it into the tile, and follows the back gesture |
+| Home, Playground, You | The old place fades out, the new one fades in, `move`. The mark in the bar slides, `settle` |
+| A screen further in (Access, Activity) | Slides in a short way from the side with a fade. Back follows the gesture |
+| Sheet | Rises, `settle`. The dim fades. Swipe down or back closes it |
+| New item in the Studio chat | Fades in and rises 12 dp, once. Pictures fade in, never pop |
+| A drawing arrives | Its lines sketch themselves, `inkIn` |
+| Build wait | A list of the real steps. The current one has the working line, finished ones turn to ink |
+| Install | The new tile lands on Home, `lively`, with one haptic |
+| Removing a tile | It fades and the others close the gap, `settle` |
+
+**Haptics** (`HapticFeedbackConstants`, through `rememberHaptics()`)
+
+| Moment | Haptic |
+|---|---|
+| Picking a choice, a layout or a place | `CLOCK_TICK` |
+| Picking up a tile | `LONG_PRESS` |
+| Installed, saved by the assistant, undone | `CONFIRM` |
+| A build needs a decision, undo is not possible, something failed | `REJECT` |
+
+No sounds. Checked on an emulator only: these values have not been felt on a phone.
 
 ## Components
 
@@ -245,22 +279,49 @@ Test every screen at 200%. Illustrations shrink first, then secondary notes go. 
 
 ## Words
 
-- Use sentence case and short, plain sentences. Say "you". No exclamation marks.
-- Use American spelling in everything a person reads: "color", "gray".
-- Name the thing: "Open Life in Pixels", not "Continue".
-- After an assistant change, say what happened in the past tense: "Deleted 3 days". Never "Success" or "Done!".
-- Say what happened, then what to do. Don't apologise. "Days are too small to tap. How should picking a day work?"
-- Never claim more than is true. "4 of 5 checks passed", not "Almost done".
-- Studio says "layout", "change" and "build". It never says prompt, generate, deploy, token, manifest or agent.
-- The assistant speaks as "I". The rest of the app does not.
+Cut first, then polish. Most screens need fewer words, not better ones.
 
-| Instead of | Write |
+**Rules**
+
+- **One idea per sentence. One sentence where three stand.** If the screen already shows it, don't say it.
+- **Buttons say what happens, in one to three words:** "Build it", "Install", "Remove". Name the thing only when two things could be meant.
+- **Titles are the question or the fact:** "Install Practice year?", "It's ready".
+- **Errors say what happened, then what to do.** Don't apologize. "Lost your computer. Check the cable."
+- **Stay true.** Never promise what the app doesn't do. "4 of 5 checks passed", not "Almost done".
+- **Keep every fact a decision needs.** Access, cost and deletion texts can be short, but they still say what is read, what is changed, what it costs and what can't be undone.
+- Sentence case. Say "you". No exclamation marks. American spelling: "color", "gray".
+- After a change, past tense: "Deleted 3 days". Never "Success" or "Done!".
+- The assistant and the designer speak as "I". The rest of the app does not.
+- No developer words: prompt, generate, deploy, token, manifest, agent, package, sandbox, pairing token, debug.
+
+**One name for one thing**
+
+| Say | Not |
 |---|---|
+| app | mini-app, package, project |
+| Home, Playground, You | library, store, gallery, settings |
+| Make | create, generate, new project |
+| drawing | sketch, mockup, picture of the app |
+| idea | layout, concept, option |
+| build | generate, compile |
+| your computer | builder, server, host |
+| the assistant | agent, AI, bot |
+| Access | permissions |
+| Activity | history, log |
+| Remove | uninstall, delete app |
+| saved items | data, records, entries |
+
+**Before and after**
+
+| Before | After |
+|---|---|
+| You can leave this screen. Your computer goes on working. | You can leave. It keeps building. |
+| Version 1 of the app is built and checked. It is not installed. | Built and checked. Not installed yet. |
+| Nothing is installed yet. MiniApps checks it first, then asks you. | MiniApps checks it, then asks you. |
+| It can't read or change anything in Practice year unless you allow it. You can change that at any time. | The assistant can't use it until you allow it. |
+| Everything saved in it is deleted. It has no items now, and its history goes too. This can't be undone. | Deletes its 12 saved items and its history. This can't be undone. |
 | Generation failed | Days are too small to tap |
 | Permission denied | Assistant access is off for this app |
-| Deployed successfully! | It's ready |
-| Changes applied | Deleted 3 days from Life in Pixels |
-| Can suggest changes | Can make changes |
 
 ## Checked so far
 
