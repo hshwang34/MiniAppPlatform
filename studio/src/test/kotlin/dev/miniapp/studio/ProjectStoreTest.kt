@@ -1,8 +1,15 @@
 package dev.miniapp.studio
 
 import java.io.File
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,6 +68,20 @@ class ProjectStoreTest {
         assertThrows(IllegalArgumentException::class.java) { store.photo("..", "a.jpg") }
         val problem = runCatching { store.file(key, "../secret") { ByteArray(0) } }.exceptionOrNull()
         assertTrue(problem is IllegalArgumentException)
+    }
+
+    @Test
+    fun `a picture wanted large and small at the same time is loaded once`() = runTest {
+        val store = open()
+        val id = "f_" + "b".repeat(32)
+        var loads = 0
+        val arrives = CompletableDeferred<Unit>()
+        val both = List(2) { async(UnconfinedTestDispatcher(testScheduler)) { store.file(key, id) { loads++; arrives.await(); byteArrayOf(5) } } }
+        // Both have looked for the kept file by now.
+        withContext(Dispatchers.Default) { delay(100) }
+        arrives.complete(Unit)
+        for (bytes in both.awaitAll()) assertArrayEquals(byteArrayOf(5), bytes)
+        assertEquals(1, loads)
     }
 
     @Test
