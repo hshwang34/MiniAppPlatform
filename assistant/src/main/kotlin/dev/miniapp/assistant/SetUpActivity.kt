@@ -12,22 +12,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,18 +33,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import dev.miniapp.assistant.door.PhoneState
+import dev.miniapp.design.Heading
 import dev.miniapp.design.MainButton
 import dev.miniapp.design.PlatformTheme
-import dev.miniapp.design.QuietButton
 import dev.miniapp.design.Support
+import dev.miniapp.screens.Frame
+import dev.miniapp.screens.MainLook
+import dev.miniapp.screens.QuietButton
+import dev.miniapp.screens.Scrolling
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -77,7 +80,7 @@ class SetUpActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { PlatformTheme { Surface(Modifier.fillMaxSize()) { SetUp() } } }
+        setContent { PlatformTheme { MainLook { SetUp() } } }
     }
 
     override fun onResume() {
@@ -110,11 +113,7 @@ class SetUpActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun SetUp() = Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        Text("MiniApps Assistant", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge)
+    private fun SetUp() = Frame("MiniApps Assistant") { Scrolling { Column(verticalArrangement = Arrangement.spacedBy(32.dp)) {
         Step(
             "Open it from any app",
             if (isAssistant) "Swipe up from a bottom corner, or hold the power button if your phone uses that."
@@ -126,7 +125,10 @@ class SetUpActivity : ComponentActivity() {
         }
         WhoAnswersStep()
         if (who == WhoAnswers.COMPUTER) ComputerSteps()
-    }
+        Step("About this app", "It is built with work that other people share.") {
+            QuietButton("Licenses", { startActivity(Intent(this@SetUpActivity, LicensesActivity::class.java)) })
+        }
+    } } }
 
     @Composable
     private fun WhoAnswersStep() = Step("Who answers", "You can change this at any time.") {
@@ -135,10 +137,10 @@ class SetUpActivity : ComponentActivity() {
             Choice(
                 WhoAnswers.PHONE,
                 "No computer is needed, and nothing is sent anywhere. It takes longer and makes more mistakes." +
-                    if (phone != null && !canAnswer) " Its model isn't on this phone yet, or the file is damaged." else "",
+                    if (phone != null && !canAnswer) " It can't answer yet, because its model is missing or damaged. Use your computer for now." else "",
                 enabled = canAnswer,
             )
-            Choice(WhoAnswers.COMPUTER, "An agent that you run there. It can use a cloud service.")
+            Choice(WhoAnswers.COMPUTER, "The assistant runs there. It can use a cloud service.")
         }
     }
 
@@ -167,14 +169,14 @@ class SetUpActivity : ComponentActivity() {
         }
         Step(
             "Connect to your computer",
-            "The agent runs there. It shows an address and a pairing code when it starts. What you type or say, and what " +
+            "The assistant runs there. It shows an address and a pairing code when it starts. What you type or say, and what " +
                 "it reads from mini-apps you allowed, goes to that computer." +
                 if (Build.VERSION.SDK_INT >= 37) " Android will ask about nearby devices. That means this computer." else "",
         ) {
             var address by rememberSaveable { mutableStateOf(computer.address) }
             var code by rememberSaveable { mutableStateOf("") }
-            OutlinedTextField(address, { address = it }, Modifier.fillMaxWidth(), label = { Text("Address") }, singleLine = true)
-            OutlinedTextField(code, { code = it }, Modifier.fillMaxWidth(), label = { Text("Pairing code") }, singleLine = true)
+            Field("Address", address, KeyboardType.Uri) { address = it }
+            Field("Pairing code", code, KeyboardType.Password) { code = it }
             MainButton(if (connecting) "Connecting" else "Connect", {
                 computer.save(address, code)
                 if (Build.VERSION.SDK_INT >= 37) askNetwork.launch(Manifest.permission.ACCESS_LOCAL_NETWORK) else tryComputer()
@@ -186,10 +188,30 @@ class SetUpActivity : ComponentActivity() {
     @Composable
     private fun Step(title: String, text: String, content: @Composable () -> Unit) =
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+            Heading(title)
             Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
             content()
         }
+
+    /** The label stays above what is typed. The keyboard is told not to learn or to correct either of them. */
+    @Composable
+    private fun Field(label: String, text: String, keyboard: KeyboardType, onText: (String) -> Unit) = BasicTextField(
+        text, onText, Modifier.fillMaxWidth().semantics { contentDescription = label },
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = keyboard),
+        cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+        decorationBox = { field ->
+            Column(
+                Modifier.fillMaxWidth().heightIn(min = 64.dp).background(MaterialTheme.colorScheme.surfaceContainer, MaterialTheme.shapes.medium)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                Arrangement.Center,
+            ) {
+                Support(label)
+                field()
+            }
+        },
+    )
 
     private fun tryComputer() {
         connecting = true
@@ -203,7 +225,7 @@ class SetUpActivity : ComponentActivity() {
             } catch (_: Computer.WrongCode) {
                 "The computer answered, but the pairing code is not right."
             } catch (_: Exception) {
-                "No answer from that address. Check that the agent is running."
+                "No answer from that address. Check that the assistant is running there."
             } finally {
                 connecting = false
             }

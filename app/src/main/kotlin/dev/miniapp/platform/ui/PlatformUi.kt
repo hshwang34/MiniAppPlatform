@@ -39,16 +39,22 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.core.Refusal
+import dev.miniapp.core.visibleText
+import dev.miniapp.design.MainButton
 import dev.miniapp.design.MotionMillis
 import dev.miniapp.design.PlatformTheme
 import dev.miniapp.design.Space
 import dev.miniapp.platform.install.InstallSheet
 import dev.miniapp.screens.BottomPanel
 import dev.miniapp.screens.Frame
+import dev.miniapp.screens.Licenses
+import dev.miniapp.screens.LicensesScreen
 import dev.miniapp.screens.MainLook
 import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
+import dev.miniapp.screens.QuietButton
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -63,6 +69,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object YouRoute
 @Serializable data object CommandRoute
 @Serializable data object ActivityRoute
+@Serializable data object LicensesRoute
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
@@ -132,6 +139,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             composable<YouRoute> { YouPlace(navigation, add) }
             composable<CommandRoute> { CommandScreen(navigation) }
             composable<ActivityRoute> { ActivityScreen(navigation) }
+            composable<LicensesRoute> { LicensesScreen(remember { Licenses.of(context.assets) }, onBack = navigation::back) }
             composable<AppRoute> { AppScreen(it.toRoute<AppRoute>().appId, navigation) }
             composable<AccessRoute> { AccessScreen(it.toRoute<AccessRoute>().appId, navigation) }
         }
@@ -152,7 +160,27 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         ) { PlacesBar(place ?: last, ::go) }
         AnimatedVisibility(studioMissing, enter = fadeIn(tween(MotionMillis.MOVE)), exit = fadeOut(tween(MotionMillis.MOVE))) {
             BottomPanel("Make an app", { studioMissing = false }) {
-                Text("Making apps needs the companion app, which isn't on this phone yet.", Modifier.padding(vertical = Space.S.dp))
+                Text(
+                    "Apps are made in a second app, MiniApps Assistant, which isn't on this phone yet. Until then, you can try the ones that are ready.",
+                    Modifier.padding(vertical = Space.S.dp),
+                )
+                MainButton("See apps to try", {
+                    studioMissing = false
+                    if (navigation.isInFirstLaunch()) first.look() else go(Place.DISCOVER)
+                }, Modifier.padding(top = Space.S.dp))
+            }
+        }
+        val new by add.new.collectAsStateWithLifecycle()
+        // On the homepage, where the new app is.
+        AnimatedVisibility(new != null && place == Place.HOME, enter = fadeIn(tween(MotionMillis.MOVE)), exit = fadeOut(tween(MotionMillis.MOVE))) {
+            var app by remember { mutableStateOf(new) }
+            LaunchedEffect(new) { if (new != null) app = new }
+            app?.let {
+                NewApp(
+                    visibleText(it.name), onAccess = { add.introduced(); navigation.open(AccessRoute(it.appId)) },
+                    onSetUp = if (context.companion() == OtherApp.TRUSTED) ({ add.introduced(); context.openAssistantSetUp() }) else null,
+                    onClose = add::introduced,
+                )
             }
         }
     }
@@ -165,6 +193,8 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         if (navigation.popBackStack(FirstRoute, inclusive = false)) {
             first.added()
             add.shown()
+            // One thing at a time. You leads to the access and to the set-up too.
+            add.introducedAll()
         } else navigation.popBackStack(LibraryRoute, inclusive = false)
     }
     LaunchedEffect(requested) {
@@ -179,6 +209,14 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             else -> navigation.navigate(route) { popUpTo(LibraryRoute) }
         }
     }
+}
+
+/** Without this, nobody would know that the assistant can use the app, and that it may not yet. */
+@Composable
+private fun NewApp(name: String, onAccess: () -> Unit, onSetUp: (() -> Unit)?, onClose: () -> Unit) = BottomPanel("Use $name with the assistant?", onClose) {
+    Text("It can't read or change anything in $name unless you allow it. You can change that at any time.", Modifier.padding(vertical = Space.S.dp))
+    MainButton("Choose access", onAccess, Modifier.padding(top = Space.S.dp))
+    if (onSetUp != null) QuietButton("Set up the assistant", onSetUp, Modifier.padding(top = Space.S.dp))
 }
 
 /** The platform's own question. Nothing is installed without it, wherever the package comes from. */

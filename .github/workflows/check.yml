@@ -1,0 +1,72 @@
+# The same checks as `node tools/check.mjs`, split over three machines. Needs no secrets.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  android:
+    # This image has platforms;android-37.2 and build-tools;37.0.0. The build itself never downloads them.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+      - run: node tools/check.mjs android
+
+  builder:
+    # The builder's sandbox is made for macOS. This image has Google Chrome.
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+          cache: npm
+          cache-dependency-path: |
+            builder/package-lock.json
+            builder/toolchain/package-lock.json
+            tools/package-lock.json
+      - run: npm run setup --prefix builder
+      - run: node tools/check.mjs builder
+
+  other:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+          cache: npm
+          cache-dependency-path: miniapps/quick-log/package-lock.json
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: 0.11.9
+          enable-cache: true
+          cache-dependency-glob: voice-agent/uv.lock
+      - run: npm ci --prefix miniapps/quick-log
+      - run: node tools/check.mjs decisions quick-log voice-agent phone-agent

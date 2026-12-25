@@ -10,18 +10,20 @@ import { prepareSandbox } from './sandbox.ts';
 export type Source = Map<string, Buffer>;
 
 export interface Problem {
-  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'layout' | 'compatibility';
+  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'layout' | 'compatibility' | 'listing';
   message: string;
 }
 
 const MAX_FILES = 200;
 const MAX_BYTES = 2 * 1024 * 1024;
 const APP_FILES = ['app.json', 'scenario.json'];
+/** Read when it is there. The check of the listing says so when it is missing, so that a working app is not lost to it. */
+const LISTING_FILE = 'listing.json';
 const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp)$/;
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
 
-export const isAppFile = (path: string) => APP_FILES.includes(path) || NAME.test(path);
+export const isAppFile = (path: string) => APP_FILES.includes(path) || path === LISTING_FILE || NAME.test(path);
 
 /**
  * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
@@ -79,13 +81,21 @@ export async function collect(folder: string): Promise<{ source: Source; problem
     }
   }
 
-  for (const path of [...APP_FILES, 'src']) await visit(path);
+  for (const path of [...APP_FILES, LISTING_FILE, 'src']) await visit(path);
   if (source.size > MAX_FILES) refuse(`The app has more than ${MAX_FILES} files.`);
   if (bytes > MAX_BYTES) refuse('The app is larger than 2 MB.');
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {
     if (!source.has(path)) refuse(`${path} is missing.`);
   }
-  for (const [path, content] of source) if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
+  for (const [path, content] of source) {
+    if (path.endsWith('.css')) checkCss(path, content.toString(), refuse);
+    // A rule can also be written into the page from code, where the phone ignores it just the same.
+    else if (/\.tsx?$/.test(path) && !path.startsWith(KIT)) {
+      insideField(path, content.toString(), refuse);
+      // The rules for style files are checked in style files. Rules that code adds to the page would pass unseen.
+      if (/\b(?:CSSStyleSheet|adoptedStyleSheets|insertRule|replaceSync)\b/.test(content.toString())) refuse(`${path} makes a style sheet in code. Write the rules in a .css file and import it, and change the look with class names or the style of one element.`);
+    }
+  }
   return { source, problems };
 }
 
@@ -109,12 +119,17 @@ function checkCss(path: string, css: string, refuse: (message: string) => void) 
       refuse(`${path} may only import its own .css files, written as './name.css'.`);
     }
   }
-  const inside = fieldInside(css);
-  if (inside) {
-    refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
-      + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
-  }
-  if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\//i.test(css)) refuse(`${path} loads something from the internet.`);
+  insideField(path, css, refuse);
+  // An address can be spelled with escapes, and it can stand in a plain string, as in image-set().
+  const plain = css.replace(/\\(?:([0-9a-f]{1,6})\s?|([^\n]))/gi, (_, hex: string | undefined, char: string) => (hex ? String.fromCodePoint(Math.min(parseInt(hex, 16), 0x10ffff)) : char));
+  if (/url\(\s*['"]?\s*(?!data:image\/)[a-z][a-z0-9+.-]*:|url\(\s*['"]?\s*\/\/|['"]\s*(?:[a-z][a-z0-9+.-]*:)?\/\/\w/i.test(plain)) refuse(`${path} loads something from the internet.`);
+}
+
+function insideField(path: string, text: string, refuse: (message: string) => void) {
+  const inside = fieldInside(text);
+  if (!inside) return;
+  refuse(`${path} styles ${inside}, a part inside the browser's own date field. The phone builds that field from other parts, so there the rule does nothing and the field's own text shows. `
+    + "Leave the inside of a date or time field alone. To show a day in your own words, use DayField from src/kit/ui.tsx and give it the words as `shown`.");
 }
 
 export async function writeSource(source: Source, folder: string) {

@@ -51,16 +51,41 @@ class PlaygroundTest {
     }
 
     @Test
+    fun appsComeInTheOrderOfTheirTaglines() = runTest {
+        val apps = ready(
+            mapOf("a.miniapp" to pack("test.a"), "b.miniapp" to pack("test.b"), "c.miniapp" to pack("test.c"), "taglines.json" to """{"test.c":"Plant care","test.b":" "}""".encodeToByteArray()),
+        ).all()
+        assertEquals(listOf("test.c" to "Plant care", "test.b" to null, "test.a" to null), apps.map { it.pkg.manifest.id to it.tagline })
+    }
+
+    @Test
+    fun anAppIsFoundByItsTaglineToo() = runTest {
+        val apps = ready(mapOf("a.miniapp" to pack("test.a"), "b.miniapp" to pack("test.b"), "taglines.json" to """{"test.b":"Sleep tracking"}""".encodeToByteArray())).all()
+        assertEquals(listOf("test.b"), apps.about("how did I sleep") { it.searched }.map { it.pkg.manifest.id })
+    }
+
+    @Test
+    fun anIdeaThatSomebodyMadeIsNoIdeaAnyMore() {
+        assertEquals(IDEAS.size, ideasBeside(emptyList()).size)
+        val left = ideasBeside(listOf("thirsty plants", "Something else")).map(Idea::name)
+        assertEquals(IDEAS.size - 1, left.size)
+        assertTrue("Thirsty Plants" !in left)
+    }
+
+    @Test
+    fun taglinesAreShortAndNotTheSentence() {
+        for (idea in IDEAS.map { it.idea }) assertTrue(idea.name, idea.tagline.split(" ").size in 1..3 && idea.tagline != idea.words && !idea.tagline.endsWith("."))
+    }
+
+    @Test
     fun anAppHasThePicturesOfItsOwnId() = runTest {
         val files = mapOf("a.miniapp" to pack("test.a"), "test.a.png" to "light".encodeToByteArray(), "test.other-dark.png" to "x".encodeToByteArray())
         fun Ready.look(dark: Boolean) = picture(dark)?.use { it.readBytes().decodeToString() }
         val one = ready(files).all().single()
-        assertTrue(one.hasPicture)
         assertEquals("light", one.look(dark = false))
         assertEquals("a light one is better than none", "light", one.look(dark = true))
         assertEquals("dark", ready(files + ("test.a-dark.png" to "dark".encodeToByteArray())).all().single().look(dark = true))
         val none = ready(files - "test.a.png").all().single()
-        assertTrue(!none.hasPicture)
         assertNull(none.look(dark = true))
     }
 
@@ -72,6 +97,15 @@ class PlaygroundTest {
         assertEquals("a word that every request has says nothing", emptyList<String>(), find("show me something for every day"))
         assertEquals(emptyList<String>(), find("who walked the dog"))
         assertEquals(emptyList<String>(), find("  "))
+    }
+
+    @Test
+    fun aBetterIdeaComesBeforeAnAppThatHardlyFits() {
+        val all = listOf("idea: books I lent", "app: books I read", "app: books and films I read")
+        fun closest(query: String) = all.closest(query, { it }) { it.startsWith("app") }
+        assertEquals("idea: books I lent", closest("lent my books"))
+        assertEquals("of two that fit equally well, the one to try", "app: books I read", closest("books"))
+        assertNull(closest("water the plants"))
     }
 
     @Test

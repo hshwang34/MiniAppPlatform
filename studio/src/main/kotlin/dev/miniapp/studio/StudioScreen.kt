@@ -94,7 +94,7 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
         if (conversation.items.isEmpty()) "New app" else project.title,
         onBack = { if (closer) look.isCloser = false else onBack() },
         actions = {
-            if (conversation.canFinish && shown != null) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
+            if (conversation.canFinish && shown != null && !project.isUsedUp) SmallButton("Finish", { model.finish(shown.draft.version) }, "Finish. You check it before anything is built")
         },
     ) {
         // Read every time and not only while typing. Inside the condition, Compose made everything below again when the
@@ -139,6 +139,8 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
                     // On a phone on its side, a little more space would push the words out of the field.
                     modifier = Modifier.padding(horizontal = Space.L.dp, vertical = if (onlyTalk) Space.XS.dp else Space.S.dp),
                     about = shown?.takeIf { it.part != null || !it.isNewest }?.let { { AboutWords(it, look) } },
+                    // There would be nobody to answer.
+                    canWrite = !project.isUsedUp,
                 ) { model.send(shown?.about(closer)) }
             }
         }

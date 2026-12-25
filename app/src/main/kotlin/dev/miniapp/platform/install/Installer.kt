@@ -24,6 +24,7 @@ class Installer(
     private val gateway: Gateway,
     private val reader: PackageReader,
     private val clock: Clock,
+    private val newApps: NewApps,
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =
@@ -53,8 +54,10 @@ class Installer(
     }
 
     suspend fun install(pkg: VerifiedPackage): Installed {
-        val turnsAccessOff = check(pkg).turnsAccessOff
-        return Installed(gateway.install(pkg), turnsAccessOff)
+        val plan = check(pkg)
+        val app = gateway.install(pkg)
+        if (plan.replaces == null) newApps.add(app.appId)
+        return Installed(app, plan.turnsAccessOff)
     }
 
     private class Undo : Exception()
@@ -62,5 +65,6 @@ class Installer(
     private object NoFiles : AppFiles {
         override suspend fun write(appId: String, revision: String, files: Map<String, ByteArray>) = Unit
         override suspend fun deleteOtherRevisions(appId: String, keep: String) = Unit
+        override suspend fun keepOnly(appIds: Set<String>) = Unit
     }
 }

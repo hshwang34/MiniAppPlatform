@@ -52,11 +52,15 @@ internal class ProjectSync(
         launch { receive() }
     }
 
-    /** Sends what is still waiting, and nothing else. For when the person has left the screen. */
-    suspend fun sendRest() = coroutineScope {
-        val sending = launch { send() }
-        store.project(key).first { project -> project.outbox.all { it.shownBy != null } }
-        sending.cancel()
+    /**
+     * For when the person has left the screen: sends what is still waiting, and goes on listening until the builder
+     * has nothing more to say for now. So the list of apps shows a question, a preview or a stop when it comes, and
+     * not "In progress" until the conversation is opened again.
+     */
+    suspend fun followRest() = coroutineScope {
+        val following = launch { run() }
+        store.project(key).first { project -> project.outbox.isEmpty() && Conversation(project).working == null }
+        following.cancel()
     }
 
     private suspend fun send() = store.project(key)
@@ -66,6 +70,7 @@ internal class ProjectSync(
 
     private suspend fun deliver(item: Outgoing) {
         var wait = FIRST_WAIT
+        var failedThere = 0
         while (true) {
             val seen = retries.value
             try {
@@ -86,9 +91,22 @@ internal class ProjectSync(
                 return refused(item, e.code)
             } catch (e: BuilderProblem) {
                 lost(e)
+                // The builder is there and still can't take this, such as with an error of its own. Waiting changes
+                // nothing then, so the person gets it back instead of a message that is sent for ever.
+                if (e !is BuilderProblem.NotPaired && answersNow() && ++failedThere >= GIVE_UP_AFTER) {
+                    link.value = Link.FINE
+                    return refused(item, RefusedCode.OTHER)
+                }
             }
             wait = pause(wait, seen)
         }
+    }
+
+    private suspend fun answersNow(): Boolean = try {
+        connection.status()
+        true
+    } catch (_: BuilderProblem) {
+        false
     }
 
     private fun Project.isWaiting(item: Outgoing) =
@@ -219,6 +237,9 @@ internal class ProjectSync(
     private companion object {
         val FIRST_WAIT = 1.seconds
         val LONGEST_WAIT = 30.seconds
+
+        /** A reply can get lost a few times in a row. More than this, with a builder that answers, is not chance. */
+        const val GIVE_UP_AFTER = 4
     }
 }
 

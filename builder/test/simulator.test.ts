@@ -25,7 +25,12 @@ async function start(t: { after: (done: () => Promise<void>) => void }, response
   faux.setResponses(responses);
   const folder = await mkdtemp(join(tmpdir(), 'simulator-'));
   const simulator = await startSimulator({ ai: new Ai(new Map([['one', 'secret']]), [faux.provider]), agent: demoAgent(), folder, draftModel: 'one/m', buildModel: 'one/m', port: 0, appPort: 0 });
-  t.after(async () => { await simulator.close(); await closeSandbox(); await rm(folder, { recursive: true, force: true }); });
+  // As a browser does after the printed address was opened: every request here carries the cookie it got there.
+  const entered = await fetch(simulator.entry, { redirect: 'manual' });
+  const cookie = entered.headers.get('set-cookie')!.split(';')[0]!;
+  const plain = globalThis.fetch;
+  globalThis.fetch = (input, init = {}) => plain(input, String(input).startsWith(simulator.url) ? { ...init, headers: { cookie, ...init.headers as Record<string, string> } } : init);
+  t.after(async () => { globalThis.fetch = plain; await simulator.close(); await closeSandbox(); await rm(folder, { recursive: true, force: true }); });
   const post = async (path: string, body: object = {}) => {
     const answer = await fetch(simulator.url + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: simulator.url }, body: JSON.stringify(body) });
     return { status: answer.status, body: await answer.json() as Record<string, never> };
@@ -38,17 +43,17 @@ async function start(t: { after: (done: () => Promise<void>) => void }, response
       await new Promise((done) => setTimeout(done, 100));
     }
   };
-  return { ...simulator, folder, post, state, until };
+  return { ...simulator, folder, post, state, until, cookie, plain };
 }
 
 test('only its own page can use it, and what the AI drew is kept apart', async (t) => {
-  const { url, appUrl, post, until } = await start(t, [show()]);
+  const { url, appUrl, post, until, cookie } = await start(t, [show()]);
   const send = (headers: Record<string, string>, path = '/say') => new Promise<number>((done, failed) => {
     const sent = request(url + path, { method: 'POST', headers }, (answer) => { answer.resume(); done(answer.statusCode!); });
     sent.on('error', failed);
     sent.end('{"text":"x"}');
   });
-  const json = { 'content-type': 'application/json' };
+  const json = { 'content-type': 'application/json', cookie };
   assert.equal(await send({ ...json, origin: 'https://other.example' }), 403);
   assert.equal(await send({ ...json, origin: appUrl(1) }), 403, 'an app that was built is another site');
   assert.equal(await send(json), 403);
@@ -59,6 +64,26 @@ test('only its own page can use it, and what the AI drew is kept apart', async (
   assert.match(page.headers.get('content-security-policy')!, /sandbox allow-scripts(;|$)/);
   assert.match(await page.text(), /My books/);
   assert.ok(!JSON.stringify(await until(() => true)).includes('secret'));
+});
+
+test('nothing is shown or done without the key of the printed address', async (t) => {
+  const { url, entry, plain, cookie } = await start(t, [show()]);
+  const status = async (path: string, init: RequestInit = {}) => (await plain(url + path, { redirect: 'manual', ...init })).status;
+  for (const path of ['/', '/state', '/events', '/page.js', '/draft/v1', '/photo/1-0.jpg', '/?key=', '/?key=guess']) assert.equal(await status(path), 403, path);
+  const say = { method: 'POST', body: '{"text":"A book list"}' };
+  assert.equal(await status('/say', { ...say, headers: { 'content-type': 'application/json', origin: url } }), 403);
+  assert.equal(await status('/say', { ...say, headers: { 'content-type': 'application/json', origin: url, cookie: 'simulator=guess' } }), 403);
+  const spent = await (await fetch(`${url}/state`)).json() as State;
+  assert.equal(spent.log.length, 0, 'nothing was said, so nothing was paid for');
+
+  const entered = await plain(entry, { redirect: 'manual' });
+  assert.equal(entered.status, 303);
+  assert.equal(entered.headers.get('location'), '/', 'the key leaves the address bar');
+  assert.match(entered.headers.get('set-cookie')!, /; HttpOnly; SameSite=Strict/);
+  assert.equal(await status('/', { headers: { cookie } }), 200);
+  // Another program on this computer could ask for a second one, and must not get the same.
+  const other = await start(t, []);
+  assert.notEqual(other.cookie.split('=')[1], cookie.split('=')[1]);
 });
 
 test('the AI hears which screen and part someone means', async (t) => {
@@ -110,12 +135,12 @@ test('a note is kept with what was on the screen', async (t) => {
 });
 
 test('a photo from the camera goes along, and suggestions and the way on are one tap away', async (t) => {
-  const { url, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
+  const { entry, until } = await start(t, [reply('show_mockups', { say: 'One idea.', mockups: [{ name: 'Shelf', design: 'A shelf.', css: '', theme: 'notebook', screens: [HOME, ADD], description: 'Short.' }], app: APP, ideas: ['Show the cover'] }), edit('New book'), ready()]);
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
   page.setDefaultTimeout(10_000);
-  await page.goto(url);
+  await page.goto(entry);
   await page.getByRole('button', { name: 'Take a photo' }).click();
   await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#lens')!.videoWidth > 0);
   await page.getByRole('button', { name: 'Take it' }).click();
@@ -135,7 +160,7 @@ test('a photo from the camera goes along, and suggestions and the way on are one
 
 test('in the browser: answer, pick a look, point, agree, build, and change the real app', async (t) => {
   let photo = false;
-  const { url, until } = await start(t, [
+  const { entry, until } = await start(t, [
     reply('ask', { question: 'Which books?', options: [{ label: 'Books I own' }, { label: 'Books I want', detail: 'With a price' }], learned: LEARNED.slice(0, 1) }),
     reply('offer_directions', { say: 'Which is closest?', directions: [{ name: 'The pile', design: 'A shelf.', css: '', theme: 'notebook', html: '<h1>Next to my bed</h1>', idea: 'The next book is on top.' }, { name: 'The race', design: 'A shelf.', css: '', theme: 'poster', color: 'teal', html: '<b class="big">212</b><p>pages to go</p>', idea: 'You see how far you are.' }] }),
     (context) => { photo = JSON.stringify(context.messages.at(-1)).includes('image/jpeg'); return show(); }, edit('New book'), ready(), edit('Newer book', 'v2'), ready({ changes: ['The title is new.'] }),
@@ -148,7 +173,7 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  await page.goto(url);
+  await page.goto(entry);
   const message = page.getByRole('textbox', { name: 'Message' });
   await message.fill('A book list');
   await page.keyboard.press('Enter');

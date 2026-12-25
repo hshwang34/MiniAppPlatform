@@ -470,7 +470,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - The app describes a picture and the platform draws it: Runs no app code on the homepage, but apps can only use shapes the platform knows
 - All widgets in one process: Uses the least memory for live widgets, but one broken widget stops them all
 
-**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md.
+**Why:** On 2026-12-22 the owner asked for widgets made by the app that match its state, and said that no widget may affect another. Those two points are decided. The way to do it is proposed and passed a first test in the emulator, whose numbers may differ on a phone. At most four widgets run at once, and none while a mini-app is open. If accepted, it changes D-020: a mini-app page still runs alone, but widgets may run beside each other. The details are in docs/product/plans/008-widgets.md. On 2026-12-24 D-060 was recommended instead for how widgets run. This stays as the fallback.
 
 ## D-040: Try LFM3 1.7B first for the assistant on the phone, with MiniCPM5 2B as the backup
 
@@ -647,7 +647,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-055: An app's tile shows its last screen only while nothing has changed since
 
-**Status:** Proposed · **Date:** 2026-12-24
+**Status:** Superseded · **Date:** 2026-12-24
 
 **Context:** Home should show what is in each app. Live widgets (D-039) aren't built.
 
@@ -655,7 +655,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Always the last screen: Simple, but can show something that isn't true any more
 - Wait for live widgets: The better end state, but Home stays plain until then
 
-**Why:** A step before live widgets, not a replacement for them.
+**Why:** It was a step before live widgets. On 2026-12-24 the owner turned it down: a tile has to show the app's real current state. D-060 replaces it. Until widgets are built, the app still works as described here.
 
 ## D-056: Leave out values that nobody said when something saved is changed
 
@@ -668,3 +668,126 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - Only show the values, with Undo: Nothing is lost, but every mistake has to be noticed
 
 **Why:** Showing a wrong value isn't enough if code can tell that nobody said it.
+
+## D-060: Every app's tile is a widget, drawn again each time something changes
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The owner wants every app to have a widget: a simpler version of the app that always shows its real state, and opens the app when tapped. Keeping widgets running took about 78 MB each in the emulator. Everything an app saves goes through the gateway, so the platform knows when a picture is out of date.
+
+- **One hidden page draws each widget when its data changes, and the tile shows the picture** (recommended): Looks exactly like the app, needs almost no memory at rest and has room for many apps. It can't be touched or move by itself, so a countdown stands still, and it still has to be proven on a phone
+- The app describes a picture and the platform draws it: Light and safe, but apps can only use shapes the platform knows, and the widget can disagree with the app
+- Keep each widget running (D-039): Can be touched and move, but memory allows about four
+
+**Why:** That every app has a widget and that it is accurate is the owner's decision of 2026-12-24. How it runs is proposed. A prototype with 16 demo apps worked in the emulator: about 0.2 seconds for each tile, 0.9 to 1.2 seconds from a single change to its new tile, 160 to 190 MB while drawing and nothing at rest. A stuck widget didn't stop another. It has not been tried on a phone. The widget is the same drawing the app shows on its own first screen, so the two can't disagree. The details and what to test first are in docs/product/plans/008-widgets.md.
+
+**Evidence:** [Apple: Keeping a widget up to date](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), [Chromium: WebView renderer processes](https://chromium.googlesource.com/chromium/src/+/HEAD/android_webview/renderer/README.md)
+
+## D-061: Keep the Playground's apps in a server database, and search them by meaning and by words
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** The Playground was a folder inside the app. Nobody could add to it, and its search compared words only.
+
+- **Postgres on Supabase, with embeddings and a word search together** (chosen): One service for apps, vectors, files and later accounts, and plain Postgres can be moved. It needs a server, and the free plan pauses after a quiet week
+- A separate vector database: Made for millions of vectors, but a second database for a size we are far from
+- The assistant's search on the phone: Works offline, but each phone would need every app of the store
+
+**Why:** The owner chose this on 2026-12-24. The Playground is how people discover apps, so it belongs on the server. The model on the phone has no part in it.
+
+**Evidence:** [Brief 014](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/briefs/014-playground-search-and-remix.md)
+
+## D-062: Describe every app and every wish in one short form, and embed only that
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** People write "plants", and authors write slogans. Embedding a whole card also blurs what is compared.
+
+- **Three lines (purpose, action, what it keeps), with search words for the word search only** (chosen): Like is compared with like. In a small test the right app came first for 24 of 24 requests. Each wish has to be rewritten first, which the designer does
+- The whole card: Nothing to leave out, but the right app led by less
+- The author's own sentence: No extra work, but it found 7 to 9 of 24
+
+**Why:** The owner asked for one standard and for embedding only a part, and approved the form on 2026-12-24.
+
+## D-063: Look for similar apps before drawing, and offer to remix them
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Someone can pay for a new app that exists already.
+
+- **The designer checks first and offers at most two: use it, remix it or start fresh** (chosen): Saves a build and never blocks a new idea. A wrong suggestion costs a moment
+- Search only in the Playground: Nothing to build, but people who start with a wish never look there
+- Refuse copies: A tidy store, but it stops people from making their own
+
+**Why:** The owner chose this on 2026-12-24. An app's creator decides whether it may be remixed, and that is on by default.
+
+## D-064: Only we add apps to the Playground at first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** Apps from everybody need accounts, a review, reports and a way to take an app down.
+
+- **Only us, with a command** (chosen): Safe to start with, but the store grows slowly
+- Everybody: More apps, but strangers' apps would reach people without a review
+
+**Why:** The owner chose this on 2026-12-24.
+
+## D-065: Try the embedding model built into Supabase first
+
+**Status:** Accepted · **Date:** 2026-12-24
+
+**Context:** A person's wish, rewritten in the form of a card, is sent to the embedding model.
+
+- **Supabase's own gte-small, and Voyage only if it falls short** (chosen): No further company sees the wish. It is made for English, and so are the cards
+- Voyage from the start: Probably better, but one more company and key
+
+**Why:** The owner chose this on 2026-12-24. In a test with 150 made-up apps it put the right one first for 20 of 20 requests, so Voyage isn't needed.
+
+**Evidence:** [Supabase semantic search](https://supabase.com/docs/guides/ai/semantic-search)
+
+## D-066: Every build also makes the app's listing
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** An app without a card, a tagline and pictures can't be shown or found. They were written by hand or in a second AI call.
+
+- **The builder writes the listing in the same run, and code checks it** (recommended): No extra AI call, and each request to the assistant is checked against a real tool. A few more things can fail, so an app that works is kept even if only its listing doesn't
+- A separate step after the build: Can't disturb the build, but costs another call and can be forgotten
+- The person writes it: In their own words, but it is work, and private details could get into the Playground
+
+**Why:** The owner asked on 2026-12-24 that the builder produces everything an app needs. How it does that was chosen by the delegated lead. The person's own words are never used in a listing.
+
+## D-067: The agreed look wins over the usual rules for light and dark
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** The checks refused apps whose agreed picture had one look for both light and dark.
+
+- **Keep the agreed look, and still require readable text, field edges and touch sizes** (recommended): People get what they agreed to. Such an app stays light at night
+- Always require a dark look: The same rule for every app, but it changes what was agreed or fails the build
+
+**Why:** Chosen by the delegated lead. A picture that someone said yes to is a promise.
+
+## D-068: Removing an app deletes everything it saved, after one question
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** Apps could be added but never removed.
+
+- **Ask once, then delete the app, its data, its history and the assistant's access** (recommended): Clear, and nothing stays behind. It can't be undone
+- Keep the data for some days: A mistake can be repaired, but data stays after someone asked for it to be gone
+- Only hide the app: Easy to take back, but it isn't removing
+
+**Why:** Chosen by the delegated lead. It is the one step without Undo, so the question names the app and says so.
+
+## D-069: After an app is added, lead to the assistant's access
+
+**Status:** Proposed · **Date:** 2026-12-24
+
+**Context:** A new app can't be used by the assistant until the person allows it, and nothing said so.
+
+- **Show it once, with a button to choose** (recommended): The person decides at the moment they care. One more thing to read after adding
+- Allow it by itself: Works at once, but nobody agreed to it
+- Leave it in the settings: Quiet, but people think that the assistant is broken
+
+**Why:** Chosen by the delegated lead. Access stays off until the person turns it on.

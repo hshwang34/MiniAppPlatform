@@ -90,9 +90,41 @@ class PlaygroundTest {
         repeat(6) { compose.onNodeWithTag("package").performTouchInput { swipeUp(durationMillis = 100) } }
         click("Install $name")
         waitFor("Nothing saved yet")
+        waitFor("Use $name with the assistant?")
         val added = gateway.apps().single()
         assertEquals(ready.pkg.manifest.id, added.packageId)
         assertEquals("the assistant's access starts off", AssistantAccess(), gateway.assistantAccess(added.appId))
+        click("Choose access")
+        compose.waitUntil(TIMEOUT) { count("Use $name with the assistant?") == 0 }
+        assertEquals("looking at the choices allows nothing", AssistantAccess(), gateway.assistantAccess(added.appId))
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Nothing saved yet")
+        assertEquals("it is asked once", 0, count("Use $name with the assistant?"))
+    }
+
+    /** Studio installs through its own screen, and the person comes to the homepage later. */
+    @Test
+    fun anAppFromStudioIsIntroducedOnTheHomepage() = runBlocking<Unit> {
+        val installed = app.installer().run { install(read { fixtures.packageOf("quick-log").inputStream() }) }.app
+        launch()
+        waitFor("Use Quick Log with the assistant?")
+        assertEquals("nothing is allowed by itself", AssistantAccess(), gateway.assistantAccess(installed.appId))
+        click("Choose access")
+        compose.waitUntil(TIMEOUT) { count("Use Quick Log with the assistant?") == 0 }
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Nothing saved yet")
+        assertEquals("it is asked once", 0, count("Use Quick Log with the assistant?"))
+    }
+
+    @Test
+    fun aCardHasANameAndATaglineAndNeverTheSentence() = runBlocking<Unit> {
+        val ready = app.readyApps().all().firstOrNull { it.tagline != null && it.words != null }
+        assumeTrue("No app in gallery/ has both", ready != null)
+        launch()
+        click("Playground")
+        waitFor(visibleText(ready!!.tagline!!))
+        assertEquals(0, compose.onAllNodes(hasText("“", substring = true)).size())
+        assertEquals(0, compose.onAllNodes(hasText(ready.words!!.substringBefore('.'), substring = true)).size())
     }
 
     @Test
@@ -113,6 +145,8 @@ class PlaygroundTest {
         click("Update $name")
         compose.waitUntil(TIMEOUT) { runBlocking { gateway.apps() }.single().versionCode == ready.pkg.manifest.versionCode }
         assertEquals("it is the same app, so its data stays", mine.appId, gateway.apps().single().appId)
+        waitFor("Nothing saved yet")
+        assertEquals("an update is nothing new to the assistant", 0, count("Use $name with the assistant?"))
     }
 
     @Test
@@ -152,6 +186,7 @@ class PlaygroundTest {
         waitFor("Is something missing?")
         click("To my homepage")
         waitFor("Nothing saved yet")
+        assertEquals("one thing at a time", 0, count("Use $name with the assistant?"))
         scenario!!.close()
         app.database().useWriterConnection { it.executeSQL("DELETE FROM apps") }
         launch()
@@ -166,13 +201,24 @@ class PlaygroundTest {
         click("Look around")
         val field = hasSetTextAction()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(field).size() == 1 }
-        compose.onNode(field).performTextInput("water my plants")
+        compose.onNode(field).performTextInput("lent my books")
         compose.onNode(field).performImeAction()
-        waitFor("Thirsty Plants is only an idea")
+        waitFor("Lent Out is only an idea")
         compose.onNode(hasText("Make it") and hasClickAction()).assertIsDisplayed()
         assertEquals(0, count("Try it"))
         click("Skip")
         waitFor("Nothing here yet")
+    }
+
+    @Test
+    fun backLeadsOutOfTheFirstLaunch() {
+        firstLaunchIsDone(context, false)
+        launch()
+        click("Look around")
+        waitFor("Tap one you like")
+        scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        waitFor("Every app starts as a sentence")
+        scenario!!.onActivity { assertTrue("Android's own Back is next", !it.onBackPressedDispatcher.hasEnabledCallbacks()) }
     }
 
     @Test

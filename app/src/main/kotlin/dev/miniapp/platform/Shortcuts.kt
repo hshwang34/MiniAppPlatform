@@ -7,6 +7,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
 import dev.miniapp.assistant.door.Door
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.platform.data.KeptForApps
 
 /** Home screen shortcuts. They carry only the app's random id, which means nothing outside this phone. */
 object Shortcuts {
@@ -40,5 +41,22 @@ object Shortcuts {
             .setIntent(intent(context, app.appId))
             .build()
         return ShortcutManagerCompat.requestPinShortcut(context, shortcut, null)
+    }
+
+    fun isPinned(context: Context, appId: String): Boolean = appId in pinned(context)
+
+    /** Those that still open something. */
+    private fun pinned(context: Context): Set<String> =
+        ShortcutManagerCompat.getShortcuts(context, ShortcutManagerCompat.FLAG_MATCH_PINNED)
+            .filter { it.isEnabled }.map { it.id }.toSet()
+
+    /**
+     * For apps that were removed. Android lets only the person take an icon off the home screen. So it stays there, gray,
+     * and a tap on it says why it opens nothing.
+     */
+    class Icons(private val context: Context) : KeptForApps {
+        override suspend fun appIds(): Set<String> = pinned(context)
+        override suspend fun forget(appId: String) =
+            ShortcutManagerCompat.disableShortcuts(context, listOf(appId), "This mini-app was removed.")
     }
 }

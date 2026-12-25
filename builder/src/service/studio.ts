@@ -1,12 +1,15 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
-import type { CheckedApp, Checker, Shot } from '../checks.ts';
+import { DESIGN, type Agreed } from '../check.ts';
+import { AGAIN, failedPart, LEAVE_PART, SIMPLER } from '../explain.ts';
+import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
 import { shortened } from '../mockup/fit.ts';
+import { LISTING, readListing } from '../listing.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
@@ -33,7 +36,7 @@ export interface StudioOptions {
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
   /** Tests only. */
-  checker?: (appId: string, delivered: number | null) => Promise<Checker>;
+  checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
   log?: (message: string) => void;
 }
@@ -78,12 +81,21 @@ export class Studio {
       if (work.next === 'sign') this.enqueue(project.id);
       else await this.store.change(project.id, (entry) => stop(entry, 'interrupted', 'The computer stopped before this was finished. Send a message to go on.'));
     }
+    // An app that had cost all it may is open again once the builder is started with a higher limit, or with none.
+    const most = this.options.mostUsd;
+    const now = most === undefined ? 'This app has no limit any more' : 'The limit is now $' + most + ' for this app';
+    for (const { project, work, events } of this.store.all()) {
+      const last = events.findLast((e) => e.type !== 'progress');
+      if (last?.type !== 'stopped' || !last.usedUp || this.left(work) <= SMALLEST_USD) continue;
+      await this.store.change(project.id, (entry) => stop(entry, 'interrupted', now + '. Send a message to go on.'));
+    }
   }
 
   /** Stops the work and waits for its programs to end. The next start reports it as interrupted. */
   async close() {
     this.closing = true;
-    this.current?.stop.abort();
+    // The reason tells a shutdown from the person's own cancel, so that what they just said is kept for the next start.
+    this.current?.stop.abort('closing');
     await this.current?.done;
   }
 
@@ -266,7 +278,7 @@ export class Studio {
     const leave = (text: string) => {
       project.step = 'stopped';
       emit(entry, { type: 'answered', eventId, choice });
-      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn'] as const) delete work[key];
+      for (const key of ['held', 'attempt', 'layout', 'sketches', 'plan', 'fix', 'agreed', 'talk', 'agree', 'design', 'drawn', 'left'] as const) delete work[key];
       // The events still show what was said, but the next build must not ask for it again.
       work.said = [];
       stop(entry, 'discarded', text);
@@ -289,6 +301,14 @@ export class Studio {
     } else if (open.type === 'preview') {
       if (choice === 'approve') go('approved', 'sign');
       else leave('This version was thrown away. Nothing was installed.');
+    } else if ((choice === 'no' || picked.label === LEAVE) && work.held) {
+      // Only the change is dropped. The app that was checked before it still waits.
+      emit(entry, { type: 'answered', eventId, choice });
+      work.attempt = undefined;
+      work.plan = undefined;
+      work.fix = undefined;
+      work.agreed = undefined;
+      stop(entry, 'discarded', 'Nothing was changed.');
     } else if (choice === 'no' || picked.label === LEAVE) {
       leave('Nothing was changed.');
     } else if (choice === 'yes') {
@@ -296,7 +316,13 @@ export class Studio {
       delete work.plan;
       go('described', hasBase(entry) || work.layout ? 'build' : 'design');
     } else {
-      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [] };
+      work.fix = { choice: picked.label, problems: work.fix?.problems ?? [], ...(work.fix?.asked ? { asked: work.fix.asked } : {}) };
+      const part = picked.label === LEAVE_PART ? failedPart(work.fix.problems) : undefined;
+      if (part) {
+        // What is left out is no longer promised, and the person hears that it is missing.
+        (work.left ??= []).push(part);
+        if (work.plan) work.plan = { ...work.plan, statements: work.plan.statements.filter((statement) => !samePart(statement, part)) };
+      }
       work.spentUsd = 0;
       go('building', 'build');
     }
@@ -325,7 +351,7 @@ export class Studio {
       const most = this.options.mostUsd;
       // Signing costs nothing, so an app that is already checked can still be handed over.
       if (most !== undefined && next !== 'sign' && totalUsd >= most - SMALLEST_USD) {
-        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most}. Nothing more was made.`));
+        await this.store.change(id, (entry) => stop(entry, 'limit', `This app has reached its limit of $${most} for everything made for it, so nothing more was made.${entry.work.held ? ' The app you checked last can still be approved, which costs nothing.' : ''} The limit is set where the builder is started on your computer, with --most.`, true));
         return;
       }
       // Each saves its result last. From then on the person may already have started something else.
@@ -448,6 +474,7 @@ export class Studio {
         return stop(entry, round.outcome === 'limit' ? 'limit' : 'failed', round.text || 'Something went wrong. Nothing was changed.');
       }
       now.running = false;
+      offerAgain(entry);
     });
     return true;
   }
@@ -494,7 +521,8 @@ export class Studio {
     await this.store.change(id, ({ work }) => {
       work.said = (said.length ? said : ['Build the app as it was drawn.']).map((text, i) => ({ text, photos: i ? [] : photos }));
       Object.assign(work, { plan: approved.plan, layout: approved.layout, design: approved.design, drawn: agree.version });
-      delete work.agree;
+      // This agreement is the latest word. What was left out or agreed to in an earlier try no longer counts.
+      for (const key of ['agree', 'agreed', 'left', 'fix'] as const) delete work[key];
     });
   }
 
@@ -511,17 +539,21 @@ export class Studio {
     if (work.plan) await this.change(id, (entry) => { entry.project.step = 'building'; });
     await this.report(id, project.version || work.held ? 'Changing your app' : 'Building your app');
     let preview: ((entry: Entry) => void) | undefined;
+    // The design the person agreed to wins. Once they chose to leave a part out or agreed to something else, the
+    // draft's screens no longer say what the app must show, but its file stays.
+    const kept = work.design ? new Map([[DESIGN, Buffer.from(work.design)]]) : undefined;
+    const agreed: Agreed | undefined = work.design ? { css: work.design, ...(work.layout && !work.agreed && [undefined, '', AGAIN].includes(work.fix?.choice) ? { html: work.layout.html } : {}) } : undefined;
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => (work.design ? new Map([...base, ['src/design.css', Buffer.from(work.design)]]) : base)), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version),
+      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, _, shots) => { preview = await this.hold(run, app, shots, project.version); },
+      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started)); },
     });
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
@@ -531,19 +563,28 @@ export class Studio {
       if (refused(entry, report.plan)) return;
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
       const { problem, question, stillWorks, fixes } = report.decision;
+      // Trying the same thing again has just failed the same way, so it is not offered a third time.
+      const again = next.fix?.choice === AGAIN && next.fix.asked === problem;
+      const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
       next.attempt = next.runs;
-      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [] };
-      emit(entry, { type: 'question', problem, question, stillWorks, choices: fixes.map((label, i) => ({ id: `fix-${i + 1}`, label })) });
+      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [], asked: problem };
+      emit(entry, {
+        type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem, question: again ? 'What should I do instead?' : question, stillWorks,
+        choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
+      });
       now.running = false;
     });
     return true;
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = [], said: string[] = []) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
+    await mkdir(join(run, 'first'), { recursive: true });
+    for (const [look, png] of Object.entries(firstScreens(shots))) await writeFile(join(run, 'first', `${look}.png`), png);
+    const listed = listingOf(app, said);
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => this.picture(shot.png, shot.name)));
     const { manifest } = app;
     // Not the latest one, which may have failed to be signed and so never reached the phone.
@@ -552,11 +593,16 @@ export class Studio {
       const { project, work } = entry;
       delete work.attempt;
       delete work.fix;
-      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web) };
+      work.held = { run: work.runs, version: manifest.versionCode, source: hashes(app.source), web: hashes(app.web), ...(work.drawn ? { drawn: work.drawn } : {}) };
       project.name = manifest.name;
       project.step = 'preview';
+      // The words are the build agent's, so they are shown as text and cut short.
+      for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
+      if (work.left?.length) emit(entry, { type: 'said', from: 'agent', text: `Left out, as you chose: ${work.left.slice(0, 5).map((part) => shownText(part, 120)).join('; ')}.` });
+      delete work.left;
+      if (!listed.listing) emit(entry, { type: 'said', from: 'agent', text: unlistedText(listed.problems) });
       emit(entry, {
-        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest),
+        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest), ...(listed.listing ? { tagline: listed.listing.tagline } : {}),
         resetsAccess: !!before && resetsAssistantAccess(before.manifest, manifest), choices: PREVIEW,
       });
       project.running = false;
@@ -570,11 +616,16 @@ export class Studio {
       const app = await this.held(id, work);
       const latest = await versions.latest(app.manifest.id);
       // A restart can come between keeping the version and signing it.
-      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app, { after: project.version });
+      const { listing } = listingOf(app, saidBy({ events }));
+      const first = (look: string) => readFile(join(this.store.home(id), 'runs', String(work.held!.run), 'first', `${look}.png`)).catch(() => undefined);
+      const [light, dark] = [await first('light'), await first('dark')];
+      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest
+        : await versions.add(app, { after: project.version, ...(listing ? { listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
       const bytes = await readFile(await this.options.sign(kept));
-      if (work.drawn && this.options.designers) {
+      const drawn = work.held?.drawn ?? work.drawn;
+      if (drawn && this.options.designers) {
         const session = await this.session(id);
-        session.delivered(kept.number, work.drawn);
+        session.delivered(kept.number, drawn);
         await this.keep(id, session);
       }
       const fileId = await this.store.putFile(bytes);
@@ -645,10 +696,14 @@ export class Studio {
 
   /** For news during a run. The order is kept, and a failure to save it must not end the run. */
   private change(id: string, work: (entry: Entry) => void) {
-    return this.store.change(id, work).then(() => {}, (error) => this.log(error));
+    return this.store.change(id, work).then(() => {}, (error) => this.log(error, true));
   }
 
-  private log(error: unknown) {
+  private log(error: unknown, always = false) {
+    // Work that ends because it was stopped has not gone wrong, by the person or by a shutdown. What then breaks under
+    // it, such as a page that is closed in the middle of a drawing, fails with an error of its own and is no error either.
+    if (error instanceof Error && error.name === 'AbortError') return;
+    if (!always && this.current?.stop.signal.aborted) return;
     this.options.log?.(error instanceof Error ? error.stack ?? error.message : String(error));
   }
 }
@@ -706,11 +761,51 @@ function spend(work: Work, usd: number) {
   work.totalUsd = (work.totalUsd ?? 0) + usd;
 }
 
-function stop(entry: Entry, reason: StopReason, text: string) {
+function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';
   entry.project.running = false;
-  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null });
+  emit(entry, { type: 'stopped', reason, text: text.slice(0, 600), stillWorks: entry.project.version ? HAS_VERSION : null, ...(usedUp ? { usedUp: true as const } : {}) });
+  offerAgain(entry);
 }
+
+/**
+ * A checked app that waits for approval stays the person's to approve, whatever came after it. So when work ends
+ * with nothing new to decide, its preview is shown again as the open choice. Not once something was drawn after it:
+ * then the person is on to the next drawing, and the phone shows that.
+ */
+function offerAgain(entry: Entry) {
+  const { project, work, events } = entry;
+  if (!work.held || project.running || project.openEventId) return;
+  const at = events.findLastIndex((e) => e.type === 'preview');
+  const shown = events[at];
+  if (shown?.type !== 'preview' || shown.version !== work.held.version || events.slice(at).some((e) => e.type === 'draft')) return;
+  const { id: _, at: __, step: ___, ...body } = shown;
+  project.step = 'preview';
+  emit(entry, body);
+}
+
+const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Whether a statement of the plan is the part that a failed scenario was named after. */
+const samePart = (statement: string, part: string) => bare(statement) === bare(part) || (bare(part).length > 12 && (bare(statement).includes(bare(part)) || bare(part).includes(bare(statement))));
+
+/** What the person wrote in this project. A listing may not repeat it. */
+const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+/** The listing of a checked app, read here once more, because only a listing without any problem may be shown or kept. */
+const listingOf = (app: CheckedApp, said: string[]) => readListing(app.source.get(LISTING)?.toString(), app.manifest, { examples: app.description.examples, said });
+
+/** Said with a preview whose app works but whose listing the build could not finish. The problems are the agent's to read, so only the parts are named. */
+function unlistedText(problems: string[]): string {
+  const parts: [RegExp, string][] = [
+    [/^listing\.json: tagline/, 'its tagline'], [/^listing\.json: (purpose|action|keeps|There are|A search word|The search word)/, 'the words it is found by'],
+    [/^listing\.json: wish/, 'the sentence it could be made from'], [/^listing\.json: (asks|An ask|"|This app has no tools|\S+ is not a tool)/, 'the things to ask the assistant'],
+  ];
+  const wrong = parts.filter(([words]) => problems.some((p) => words.test(p))).map(([, part]) => part);
+  const what = wrong.length && wrong.length < parts.length ? `${wrong.slice(0, -1).join(', ')}${wrong.length > 1 ? ' and ' : ''}${wrong.at(-1)}` : 'its tagline, the words it is found by and the things to ask the assistant';
+  return `The app works. What others would see of it in the Playground is not finished: ${what}. That can be added later without making the app again.`;
+}
+
+/** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */
+const shownText = (text: string, most: number) => text.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}]/gu, '').replace(/\s+/g, ' ').trim().slice(0, most);
 
 function showPlan(entry: Entry, plan: Plan) {
   entry.work.plan = plan;
@@ -753,7 +848,7 @@ function abilities({ dataTypes, tools }: Manifest) {
 }
 
 /** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed'>, change: boolean): string {
+export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left'>, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;
@@ -764,6 +859,7 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     work.agreed ? `Part of it is not possible. They agreed to this instead: ${work.agreed}` : '',
     layout ? `They picked the layout "${layout.name}": ${layout.description}\n\nHTML:\n${layout.html}${layout.css ? `\n\nCSS:\n${layout.css}` : ''}` : '',
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}` : '',
+    work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
   ].filter(Boolean).join('\n\n');
 }

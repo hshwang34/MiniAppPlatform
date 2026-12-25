@@ -32,7 +32,7 @@ internal sealed interface Shown {
 /** The pictures that come with the Playground's apps. */
 @Singleton
 class GalleryPictures @Inject constructor(private val readyApps: ReadyApps) {
-    private val known = LruCache<Pair<String, Boolean>, ImageBitmap>(16)
+    private val known = LruCache<Pair<String, Boolean>, ImageBitmap>(24)
 
     /** One that is already read, so that a card doesn't start empty when it comes back. */
     internal fun now(packageId: String, dark: Boolean): ImageBitmap? = known[packageId to dark]

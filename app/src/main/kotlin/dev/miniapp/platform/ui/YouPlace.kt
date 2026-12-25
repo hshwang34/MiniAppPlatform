@@ -4,6 +4,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -14,12 +22,17 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.design.ProblemCard
+import dev.miniapp.design.Support
+import dev.miniapp.platform.BuildConfig
+import dev.miniapp.screens.Frame
 import dev.miniapp.screens.Measure
 import dev.miniapp.screens.MineActions
 import dev.miniapp.screens.MineApp
 import dev.miniapp.screens.MineScreen
 import dev.miniapp.screens.MineState
+import dev.miniapp.screens.Scrolling
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -81,19 +94,28 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { file ->
         if (file != null) add.fromFile(file)
     }
+    val checking by add.checking.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var canSetUp by remember { mutableStateOf(context.companion() == OtherApp.TRUSTED) }
     LifecycleResumeEffect(Unit) {
+        canSetUp = context.companion() == OtherApp.TRUSTED
         model.load()
         onPauseOrDispose {}
     }
-    val now = state ?: return
+    val now = state ?: return Frame("", bar = true) { problem?.let { Scrolling { Failed(it) { model.dismissProblem(); model.load() } } } }
     MineScreen(
         now,
         MineActions(
             history = { navigation.open(ActivityRoute) }, access = { navigation.open(AccessRoute(it)) },
-            install = { picker.launch(arrayOf("*/*")) }, command = { navigation.open(CommandRoute) },
+            setUp = if (canSetUp) ({ if (!context.openAssistantSetUp()) canSetUp = false }) else null,
+            licenses = { navigation.open(LicensesRoute) },
+            // A person has no use for either.
+            install = if (BuildConfig.DEBUG) ({ picker.launch(arrayOf("*/*")) }) else null,
+            command = if (BuildConfig.DEBUG) ({ navigation.open(CommandRoute) }) else null,
         ),
     ) {
         ProblemCard(problem, model::dismissProblem)
         ProblemCard(notAdded, add::dismissProblem)
+        if (checking) Support("Checking the app", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
     }
 }

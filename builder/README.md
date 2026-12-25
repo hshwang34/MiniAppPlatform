@@ -6,7 +6,7 @@ By default a prepared agent stands in for the AI, so nothing here costs money or
 
 ## Try it
 
-It needs macOS, Google Chrome and Node 24.16 or later. Linux should be possible but is untested.
+It needs macOS, Google Chrome and Node 24.16 or later. It doesn't run on Linux yet: the sandbox library supports it, but `src/sandbox.ts` lists only the folders of macOS.
 
 Node 24.16 must be the **active** version in your terminal, not just installed. Check with `node --version`. The commands below stop with a message if it is older.
 
@@ -38,7 +38,7 @@ It uses [Pi](https://github.com/earendil-works/pi) (MIT) to talk to the AI servi
 
 ### In the browser
 
-This page tries out the whole experience before the phone app has it: a designer that asks and offers directions, photos as part of the request, drafts you can tap, looks, the real build, and the finished app with its data.
+This page has the whole experience without a phone: a designer that asks and offers directions, photos as part of the request, drafts you can tap, looks, the real build, and the finished app with its data.
 
 ```bash
 npm run simulate
@@ -62,6 +62,38 @@ It prints the results and writes `report.html` next to the screenshots, in `.eva
 
 Look at the screenshots yourself too. Seven people are a small sample, so a difference of a few points means little, and made-up people are more patient and polite than real ones.
 
+### Find out if the app builder got better
+
+Twelve briefs, in the form the designer hands over, are built by the real builder. Then each finished app is used in a browser the way a person would, with 13 to 17 checks: the main task by touch, saved data after reopening, none and hundreds of items, long text, other days and time zones, a night left open, a save that fails, a small screen with large text, the assistant's tools, and errors. Controls are found by their role and name, never by how the code is written. "Could not tell" is counted apart from "failed".
+
+Try the benchmark itself first. It uses prepared good and broken apps, takes a few minutes and is free:
+
+```bash
+npm run benchmark -- --self-test
+```
+
+**This costs money:** expect $7 to $11 for the eight open briefs, and never more than `--limit`. The most one app may cost (`--most`, $3) is set aside before it starts, so the last apps are left out when too little remains. Allow about an hour.
+
+```bash
+npm run benchmark -- --model anthropic/claude-opus-5-6 --label "before" --limit 15
+```
+
+After a change to the builder, run it again with the same words and drawings, and compare:
+
+```bash
+npm run benchmark -- --model anthropic/claude-opus-5-6 --label "after" --limit 15 --same-briefs .evals/builder/<before> --compare .evals/builder/<before>
+```
+
+An app's listing (its tagline, card, wish sentence, requests and pictures) is graded apart, so that a good app with a weak listing is not called broken: whether every part is there, whether what it says it keeps is really saved, whether a tool can do each request, and whether anything personal slipped in. The builder doesn't write listings yet, so they count as "not made". `readListing` in `src/benchmark/listing.ts` is the one place to connect them.
+
+Everything is kept in `.evals/builder/`, with a `report.html`: finished or not, checks, requests, tokens, dollars, time, and why apps were sent back. Ctrl+C stops it. `--continue <run>` makes what is missing, also with a higher `--limit`. `--grade <run>` tries the finished apps again after the checks changed, for free. `--rounds 2` builds each brief twice and costs twice as much.
+
+- For each number, the report says whether chance alone could explain the difference. Eight apps show only large differences. A difference in a single check proves nothing.
+- Four briefs are held back: `--briefs held-back` is only for a last check, because a builder that was tuned on them proves nothing.
+- It can't see a fault that hides behind a special word or a rare screen, or code that ignores the agreed style sheet. Listings are compared by their words, so a person has to judge whether they read well.
+- It can't tell whether an app is beautiful or pleasant, whether the assistant picks the right tool from a spoken wish, or how the app behaves on a phone. It measures only Pi, not the Claude SDK. No brief has photos, because mini-apps can't show any yet.
+- The prices of the first real run may differ. The estimate comes from a few single builds.
+
 ## Put an app on a phone
 
 You need your own signing key and an Android build that trusts it. The main [README](../README.md) explains both. `ANDROID_HOME` must be set, and one phone or emulator connected.
@@ -76,7 +108,7 @@ It prints the new app's ID. Use it here:
 npm run app -- send <id>
 ```
 
-Then open MiniApps on the phone, tap **Install** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
+Then open MiniApps on the phone, go to **You**, tap **Install a mini-app** and choose the package from Downloads. To make a second version, change the folder and run `add` with `--app <id>`. `back <id> 1` brings version 1 back as a new version.
 
 ## Run the service for Studio
 
@@ -94,7 +126,7 @@ npm run app -- new-code
 
 Requests, events and examples are in [`contract/studio-api/`](contract/studio-api/README.md). Projects are kept in `.studio/`, which git ignores.
 
-The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for each app or change.
+The stand-in always makes the same prepared app. To use Claude instead, put `ANTHROPIC_API_KEY` in `builder/.env`, which git also ignores. **This costs money:** at most $5 for one app, with all its drafts, builds and later changes.
 
 ```bash
 npm run serve:claude
@@ -116,7 +148,7 @@ The phone never gets what the AI wrote as markup. The service draws each draft i
 
 The stand-in designer is free too: it asks one question, shows two ideas and always draws the same shelf of books. With `serve:claude` or `serve:pi` the designer is real and draws with `anthropic/claude-sonnet-5-6`, at most $2 for each conversation. Choose another with `--draft-model`.
 
-To set one limit for a whole app, with all its drafts, builds and later changes, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
+That limit of $5 for a whole app is the default with real AI. To set another, add `--most`. An app that reaches it stops and says so. Nothing more is drawn or built for it, but a checked app that waits for approval can still be signed.
 
 ```bash
 npm run serve:pi -- --model anthropic/claude-opus-5-6 --most 3
@@ -170,7 +202,10 @@ Each step prints what the designer said and what you can do next:
 | `npm run make -- pixels say "Make the dots larger"` | Asks for a change to the newest draft. Add `v2` at the end to go back to that draft. After the app is signed, this starts its next version. |
 | `npm run make -- pixels ready` | Asks for the check before the build. Nothing is built before you pick `build`. |
 | `npm run make -- pixels show` | Prints everything so far. Costs nothing. |
-| `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. `gallery/words.json` gets the sentence the app was made from, by package ID. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
+| `npm run make -- pixels gallery` | Signs the finished app again with the key of this checkout and puts the package in `gallery/` at the top of the repository, which git ignores. Everything else comes from the version's listing, by package ID: `gallery/taglines.json` gets its tagline and `gallery/words.json` a general sentence such an app could be made from, never what the person wrote. The pictures the checks took of that version's first screen go beside it as `<package ID>.png` (light) and `<package ID>-dark.png`, 412 wide. Costs nothing. |
+| `npm run make -- pixels listing <file>` | Gives a finished app the listing its build could not finish, from a `listing.json` as `template/AGENT.md` describes it. It is checked like any other, and nothing is built. |
+| `npm run make -- pixels card` | Writes another card for a finished app, such as one from before builds wrote a listing, and saves it as `card.json`. Uses real AI, and at most $0.50. |
+| `npm run make -- pixels submit` | Puts the finished app in this computer's Playground, where similar wishes find it. The card is the one in its listing, or `card.json` if there is one. Add `--no-remix` if it may not be remixed. Needs the embedding model: `npm run playground -- model` gets it once (133 MB). Costs nothing. |
 
 Where things end up, all in `.made/<name>/`:
 
@@ -190,6 +225,8 @@ Run one step at a time for one name.
 3. When it stops, the builder checks a fresh copy of the files itself. The agent's word is never enough.
 4. A pass goes to `accept`. Anything else ends with a plain message, and nothing is installed.
 
+The agent writes `listing.json` in the same run: how the app is shown and found. It is text from an AI, so it is only data, with length limits and no unseen characters, and it never decides what an app may do. Its problems go back to the agent with all others. If the app works and only the listing still fails after the repairs, the app is handed over without one, and the person is told.
+
 | Part | What it does |
 |---|---|
 | `template/` | What every app starts from, and the agent's instructions (`AGENT.md`) |
@@ -207,6 +244,8 @@ Run one step at a time for one name.
 | `src/gateway/fake.ts` | A small copy of the platform's gateway |
 | `src/browser/` | The browser, scenarios and layout checks |
 | `src/compat.ts`, `src/versions.ts` | Changes that keep saved data, and going back |
+| `src/listing.ts`, `src/playground/card.ts` | The listing every finished version has: tagline, card, wish and three things to ask, with their checks |
+| `src/gallery.ts` | Writes what the Playground reads from a listing |
 | `src/explain.ts` | Turns a failed check into one question with at most two fixes |
 | `src/deliver.ts` | Signs a finished version with `tools/package.mjs` and sends it to a phone |
 

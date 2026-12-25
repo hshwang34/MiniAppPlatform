@@ -25,14 +25,17 @@ export interface Work {
   sketches?: LayoutSketch[];
   layout?: LayoutSketch;
   /** What the person chose after a failed check, and what was wrong. */
-  fix?: { choice: string; problems: string[] };
+  /** `asked` is the problem as the person was told it, so that the same one is not asked the same way twice. */
+  fix?: { choice: string; problems: string[]; asked?: string };
+  /** Parts the person chose to leave out after they failed. Said with the next preview. */
+  left?: string[];
   /** The app's ID, from the first build on. */
   appId?: string;
   runs: number;
   /** The run whose unfinished files the next one continues from. */
   attempt?: number;
-  /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. */
-  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string> };
+  /** A checked app that waits for the person's approval. Hashes make sure that exactly this app is signed. `drawn` is the draft it was made from. A later draft may be agreed to, and fail, while this app still waits. */
+  held?: { run: number; version: number; source: Record<string, string>; web: Record<string, string>; drawn?: string };
   spentUsd: number;
   /** Everything this project has cost, for all its drafts, builds and changes. */
   totalUsd?: number;

@@ -14,7 +14,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
@@ -29,6 +31,8 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.ReceiptSummary
+import dev.miniapp.core.SavedChange
+import dev.miniapp.core.quoted
 import dev.miniapp.screens.ChoiceChip
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.screens.SmallButton
@@ -36,10 +40,12 @@ import dev.miniapp.screens.TextAndAction
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import javax.inject.Inject
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class ActivityViewModel @Inject constructor(private val gateway: Gateway) : PlatformViewModel() {
@@ -63,6 +69,19 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
         }.launchIn(viewModelScope)
     }
 
+    /** What each change was about, by its ID. Read only for what is on the screen, because the history can be long. */
+    val names = mutableStateMapOf<String, List<SavedChange>>()
+
+    fun name(receipts: List<ReceiptSummary>) = viewModelScope.launch {
+        for (receipt in receipts) if (receipt.changeId !in names) try {
+            names[receipt.changeId] = gateway.savedAs(receipt.changeId).changes
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // For example because the app is gone. The kind of item is still there to read.
+        }
+    }
+
     fun show(appId: String?) {
         shownApp.value = appId
     }
@@ -71,6 +90,12 @@ class ActivityViewModel @Inject constructor(private val gateway: Gateway) : Plat
         dismissProblem()
         attempt { gateway.undo(receipt.changeId) }
     }
+}
+
+/** For example "Added Entry “Walk”". The name helps to find the change that should be undone. */
+internal fun ReceiptSummary.inWords(names: List<SavedChange>?): List<String> = changes.mapIndexed { i, change ->
+    val name = names?.takeIf { it.size == changes.size }?.get(i)?.name
+    "${change.kind.verb(future = false)} ${change.typeTitle}" + if (name == null) "" else " ${quoted(name)}"
 }
 
 @Composable
@@ -100,7 +125,8 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
                 val time = DateUtils.formatDateTime(
                     context, request.first().savedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME,
                 )
-                Entry(request, time) { model.undo(it) }
+                LaunchedEffect(request.map { it.changeId }) { model.name(request) }
+                Entry(request, time, { it.inWords(model.names[it.changeId]) }) { model.undo(it) }
                 HorizontalDivider()
             }
             if (shownApp == null && requests.orEmpty().sumOf { it.size } >= Gateway.MAX_HISTORY) {
@@ -112,8 +138,7 @@ fun ActivityScreen(navigation: NavController, model: ActivityViewModel = hiltVie
 
 /** @param request everything that is undone together, newest first. */
 @Composable
-private fun Entry(request: List<ReceiptSummary>, time: String, onUndo: (ReceiptSummary) -> Unit) {
-    fun changes(receipt: ReceiptSummary) = receipt.changes.map { "${it.kind.verb(future = false)} ${it.typeTitle}" }
+private fun Entry(request: List<ReceiptSummary>, time: String, changes: (ReceiptSummary) -> List<String>, onUndo: (ReceiptSummary) -> Unit) {
     val newest = request.first()
     val left = request.filter { it.undoneAt == null }
     TextAndAction(

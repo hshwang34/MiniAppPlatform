@@ -32,6 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavDestination.Companion.hasRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dev.miniapp.core.AssistantAccess
@@ -55,7 +56,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-data class AppAccess(val app: InstalledApp, val manifest: Manifest, val assistant: AssistantAccess)
+/** @property manifest null when it can't be read, for example since an update of the platform with stricter rules. */
+data class AppAccess(val app: InstalledApp, val manifest: Manifest?, val assistant: AssistantAccess)
 
 @HiltViewModel
 class AccessViewModel @Inject constructor(
@@ -92,16 +94,31 @@ class AccessViewModel @Inject constructor(
     }
 
     private suspend fun refresh(appId: String) {
-        val app = gateway.app(appId)
-        access.value = AppAccess(app, Manifest.parse(app.manifestText), gateway.assistantAccess(appId))
+        access.value = gateway.accessOf(appId)
     }
 }
 
+internal suspend fun Gateway.accessOf(appId: String): AppAccess {
+    val app = app(appId)
+    val manifest = try {
+        Manifest.parse(app.manifestText)
+    } catch (_: Exception) {
+        null
+    }
+    return AppAccess(app, manifest, assistantAccess(appId))
+}
+
 @Composable
-fun AccessScreen(appId: String, navigation: NavController, model: AccessViewModel = hiltViewModel()) {
+fun AccessScreen(appId: String, navigation: NavController, model: AccessViewModel = hiltViewModel(), removal: RemoveViewModel = hiltViewModel()) {
     val access by model.access.collectAsStateWithLifecycle()
     val problem by model.problem.collectAsStateWithLifecycle()
+    val notRemoved by removal.problem.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.load(appId) }
+    Removing(removal) {
+        navigation.back()
+        // The app's own screen has nothing to show any more.
+        if (navigation.currentDestination?.hasRoute<AppRoute>() == true) navigation.back()
+    }
 
     PlatformScaffold("Access", navigation) { padding ->
         Column(
@@ -109,6 +126,7 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             verticalArrangement = Arrangement.spacedBy(Space.L.dp),
         ) {
             ProblemCard(problem, model::dismissProblem)
+            ProblemCard(notRemoved, removal::dismissProblem)
             val current = access ?: return@Column
             val name = current.app.name
             val context = LocalContext.current
@@ -143,13 +161,16 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             }
             Panel {
                 Heading("What $name can use")
-                if (current.manifest.access.isEmpty()) Text("Nothing on this phone.")
-                for (request in current.manifest.access) {
+                val asked = current.manifest?.access
+                if (asked == null) Text("Its description can't be read, so it can't be used now. An update of it may help.")
+                else if (asked.isEmpty()) Text("Nothing on this phone.")
+                for (request in asked.orEmpty()) {
                     Text("Its own saved data. The developer says: ${request.reason}")
                 }
                 Support("It can't use the internet, your files or other mini-apps.")
             }
             QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
+            QuietButton("Remove $name", onClick = { removal.ask(appId) })
             Support("Version ${current.app.version}")
         }
     }

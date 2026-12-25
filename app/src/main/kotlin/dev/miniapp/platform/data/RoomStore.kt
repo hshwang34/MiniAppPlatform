@@ -89,6 +89,7 @@ private open class RoomReadTransaction(private val dao: PlatformDao) : ReadTrans
     private fun ReceiptRow.toReceipt() = Receipt(
         changeId, appId, appName, Actor.valueOf(actor), usedTool(toolLabel, toolProvider),
         Json.decodeFromString(changes), savedAt, undoneAt, requestId, incomplete,
+        beforeRemoved = undoneAt == null && undoneBy == BEFORE_REMOVED,
     )
 
     private fun ReceiptSummaryRow.toSummary() = ReceiptSummary(
@@ -109,6 +110,16 @@ private class RoomTransaction(private val dao: PlatformDao) : RoomReadTransactio
             app.signerId, app.manifestText, app.installedAt,
         ),
     )
+
+    // The foreign keys would do the same. Named here, so that what a person deletes never depends on a setting.
+    override suspend fun deleteApp(appId: String) {
+        dao.markBeforeRemoved(appId)
+        dao.deleteReceipts(appId)
+        dao.deleteRecords(appId)
+        dao.deleteTile(appId)
+        dao.deleteAccess(appId)
+        dao.deleteApp(appId)
+    }
 
     override suspend fun setAccess(appId: String, access: AssistantAccess, decided: Boolean) = dao.putAccess(
         AccessRow(appId, access.read, access.change, askAgain = !decided && dao.access(appId)?.askAgain == true),

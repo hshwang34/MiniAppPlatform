@@ -1,3 +1,4 @@
+import type { Tried } from './checks.ts';
 import type { Problem } from './source.ts';
 
 const MAX_TEXT = 300;
@@ -22,22 +23,31 @@ const LAYOUT: [RegExp, string][] = [
   [/./, 'Some of it is hard to use with a screen reader.'],
 ];
 
+/** The one fix that asks for the same app once more. Every other one asks for less, or for something else. */
+export const AGAIN = 'Try again';
+/** The fix that drops what failed. Whoever builds must then stop asking for that part, and say that it is missing. */
+export const LEAVE_PART = 'Leave that part out';
+export const SIMPLER = 'Make a simpler version';
+/** The part a failed scenario stands for: its name, which is the statement it proves. */
+export const failedPart = (problems: string[]) => problems.map((problem) => /^(?:\[\w+\] )?"(.+?)" at /.exec(problem)?.[1]).find(Boolean);
+
 /** Uses only the first problem. The rest stay in the report for whoever wants the detail. */
 export function explain(problems: Problem[], options: { hasEarlier?: boolean } = {}): Decision {
   const { group, message } = problems[0] ?? { group: 'build', message: '' };
-  const again = 'Try again';
+  const again = AGAIN;
   const stillWorks = options.hasEarlier ? 'The version you have now still works.' : null;
   const ask = (problem: string, ...fixes: Decision['fixes']): Decision => ({ problem, stillWorks, question: 'What should I do?', fixes });
   switch (group) {
     case 'compatibility': return ask('This change would lose something you already saved.', 'Keep the old details and add the new ones', 'Leave the app as it is');
     case 'data': return ask(/assistant/.test(message) ? "It doesn't show everything the assistant changes." : /earlier versions/.test(message) ? "It can't show some of what you already saved." : 'It stops working when a lot is saved.', again, options.hasEarlier ? 'Leave the app as it is' : 'Make a simpler version');
-    case 'tools': return ask("The assistant can't use part of it yet.", again, 'Leave that part out');
+    case 'tools': return ask("The assistant can't use part of it yet.", again, LEAVE_PART);
     case 'scenario': {
       const name = /^"(.+?)" at /.exec(message)?.[1];
-      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, 'Leave that part out');
+      return ask(name ? `This part doesn't work yet: ${name}.` : "Part of what you asked for doesn't work yet.", again, LEAVE_PART);
     }
     case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
     case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
+    case 'listing': return ask('What others would see of the app is not finished.', again, 'Make a simpler version');
     default: return ask("I couldn't finish building it.", again, 'Make a simpler version');
   }
 }
@@ -48,14 +58,28 @@ export function fixing(problems: Problem[]): string {
   return `${code ? 'There is a mistake in the code.' : explain(problems).problem} Fixing that now.`;
 }
 
-/** Said after the final checks: what was really tried in the finished app, in the names the agent gave. */
-export function tried(scenario: Uint8Array): string {
-  const { scenarios } = JSON.parse(Buffer.from(scenario).toString()) as { scenarios: { name: string }[] };
-  const names = scenarios.map(({ name }) => ` ${name.trim().replace(/\.$/, '')}.`);
-  let text = 'Tried in the app, and it works:';
-  for (const [i, name] of names.entries()) {
-    if (text.length + name.length > MAX_TEXT - 20) return `${text} And ${names.length - i} more.`;
-    text += name;
+/**
+ * Said after the final checks, in the names the agent gave: what a try in the finished app showed, what was only
+ * looked at, and what the plan promised that no scenario is named after.
+ */
+export function tried(found: Tried, statements: string[] = []): string {
+  const bare = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const all = [...found.proven, ...found.looked].map(bare);
+  const missing = statements.filter((statement) => !all.some((name) => name === bare(statement) || (name.length > 12 && (bare(statement).includes(name) || name.includes(bare(statement))))));
+  const parts: [string, string[]][] = [
+    [found.proven.length ? 'Tried in the app, and it works:' : 'Nothing was tried in the app.', found.proven],
+    [found.proven.length ? 'Only looked at, with nothing tried:' : 'Only looked at:', found.looked],
+    ['Not tried at all:', missing],
+  ];
+  let text = '';
+  for (const [title, list] of parts) {
+    if (!list.length && title.endsWith(':')) continue;
+    text += `${text ? ' ' : ''}${title}`;
+    for (const [i, entry] of list.entries()) {
+      const name = ` ${entry.trim().replace(/\.$/, '')}.`;
+      if (text.length + name.length > MAX_TEXT - 20) return `${text} And ${list.length - i} more.`;
+      text += name;
+    }
   }
   return text;
 }

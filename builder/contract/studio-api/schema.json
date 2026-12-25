@@ -708,6 +708,12 @@
         "name": {
           "type": "string"
         },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "What kind of app it is, in a few words, shown under the name as on the app's card. Left out when the app has no complete listing yet."
+        },
         "version": {
           "type": "integer",
           "minimum": 1
@@ -1002,6 +1008,10 @@
             "string",
             "null"
           ]
+        },
+        "usedUp": {
+          "const": true,
+          "description": "Set with reason limit when the app has cost all it may. A message makes nothing more until the limit is raised where the builder runs. Without it, limit means that one attempt took too long or cost too much, and a message goes on."
         },
         "yourTurn": {
           "const": true,

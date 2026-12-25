@@ -3,29 +3,58 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp, type Web } from './build.ts';
 import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
+import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector } from './browser/layout.ts';
-import { readScenarios, showStep, takeStep, type Scenario, type Step } from './browser/scenario.ts';
-import type { Checked, Checker, Shot } from './checks.ts';
+import { innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
+import type { Checked, Checker, Shot, Tried } from './checks.ts';
 import { incompatibilities } from './compat.ts';
+import { LISTING, readListing } from './listing.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
 import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
-import { leastItem, manyFrom, sampleValue, toolInput } from './samples.ts';
-import type { Problem, Source } from './source.ts';
+import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
+import { KIT, type Problem, type Source } from './source.ts';
 
 /** "Today" in every check is 15 July 2026, and it is a different day in UTC in both places. */
 export const TODAY = '2026-07-15';
 const PLACES: Look[] = [{ now: `${TODAY}T08:00:00`, zone: 'Pacific/Auckland' }, { now: `${TODAY}T20:00:00`, zone: 'America/Los_Angeles' }];
 const LEAP_DAY: Look = { now: '2028-02-29T12:00:00', zone: 'Europe/London' };
+const YEAR_END: Look = { now: '2026-12-31T23:30:00', zone: 'Asia/Tokyo' };
+/** Twenty minutes before a midnight, and how long until twenty minutes after it. */
+const EVENING: Look = { now: `${TODAY}T23:40:00`, zone: 'Europe/London' };
+const OVER_MIDNIGHT_MS = 40 * 60_000;
+const NEXT_DAY = '2026-07-16';
+const LONG_WORD = 'Rindfleischetikettierungsueberwachungsaufgaben';
 const BROWSER_MS = 90_000;
 const MAX_SHOTS = 4;
+/** How many buttons of the first screen the checker taps by itself. */
+const MAX_TAPS = 8;
 
 export type Saved = Record<string, JsonObject[]>;
 
 export interface CheckerOptions {
   identity: Identity;
-  /** For a change to an existing app: what it could save before, and samples from every version so far. */
-  earlier?: { dataTypes: DataType[]; samples: Saved };
+  /**
+   * For a change to an existing app: what it could save before, samples from every version so far, and the scenarios
+   * of the version before with the examples they were written for.
+   */
+  earlier?: { dataTypes: DataType[]; samples: Saved; scenarios?: { list: Scenario[]; examples: Saved } };
   browserMs?: number;
+  /** The design the person agreed to, when there is one. It wins over what the agent would rather make. */
+  agreed?: Agreed;
+  /** What the person wrote. The listing may not repeat it, because an app can be shared. Whoever knows it must give it. */
+  said?: string[];
+}
+
+/** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
+export interface Agreed { css: string; html?: string }
+export const DESIGN = 'src/design.css';
+
+function designProblems(source: Source, agreed: Agreed): string[] {
+  if (source.get(DESIGN)?.toString() !== agreed.css) {
+    return [`${DESIGN} is not the design the person agreed to. Leave that file exactly as it was given to you, and put rules of your own into another .css file.`];
+  }
+  const imported = [...source].some(([path, bytes]) => !path.startsWith(KIT) && /\.tsx?$/.test(path) && /import\s+['"][^'"]*\/design\.css['"]/.test(bytes.toString()));
+  return imported ? [] : [`The agreed design is not used: no file imports ./design.css. Import it in src/App.tsx and build the screens from its classes, as in the draft.`];
 }
 
 /** Runs every free check, in order, and stops after the first group with a problem. */
@@ -37,19 +66,25 @@ export class AppChecker implements Checker {
   }
 
   async check(source: Source, signal: AbortSignal = new AbortController().signal): Promise<Checked> {
-    const { identity, earlier } = this.options;
+    const { identity, earlier, agreed, said } = this.options;
     const ran: Problem['group'][] = ['rules'];
     const shots: Shot[] = [];
-    const failed = (problems: Problem[]): Checked => ({ passed: false, problems, ran, shots });
+    // The listing costs nothing to check, so its problems are named with whatever else fails.
+    let unlisted: Problem[] = [];
+    const failed = (problems: Problem[]): Checked => ({ passed: false, problems: [...problems, ...unlisted], ran, shots });
     const as = (group: Problem['group'], messages: string[]): Problem[] => messages.map((message) => ({ group, message }));
 
     const described = describeApp(source.get('app.json')?.toString() ?? '', identity);
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
-    const early = earlier ? [] : newAppProblems(app);
+    const listed = readListing(source.get(LISTING)?.toString(), manifest, { examples: app.examples, said: said ?? [] });
+    unlisted = as('listing', listed.problems);
+    // Both files are read before anything is refused, so that one check names the mistakes in both.
+    const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
+    const unknown = replaced.filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
+      .map((r) => `scenario.json: "replaced" names "${r.scenario}", which is not a scenario of the version before.`);
+    const early = [...(earlier ? [] : newAppProblems(app)), ...problems, ...unknown, ...(agreed ? designProblems(source, agreed) : [])];
     if (early.length) return failed(as('rules', early));
-    const { scenarios, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
-    if (problems.length) return failed(as('rules', problems));
 
     if (earlier) {
       ran.push('compatibility');
@@ -76,7 +111,7 @@ export class AppChecker implements Checker {
     signal.addEventListener('abort', stop, { once: true });
     time.addEventListener('abort', stop, { once: true });
     try {
-      const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots);
+      const trial = new Trial(browser, web, manifest, app.examples, scenarios, shots, agreed, earlier?.scenarios, replaced);
       const groups: [Problem['group'], () => Promise<string[]>][] = [
         ['start', () => trial.starts()],
         ['data', () => trial.data(earlier?.samples)],
@@ -96,7 +131,10 @@ export class AppChecker implements Checker {
         if (time.aborted) return failed(as(group, ['The checks took too long and were stopped.']));
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
-      return { passed: true, problems: [], ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web } };
+      ran.push('listing');
+      const checked = { ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, tried: trial.whatWasTried(), ...(replaced.length ? { replaced } : {}) };
+      // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
+      return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
     } finally {
       signal.removeEventListener('abort', stop);
       time.removeEventListener('abort', stop);
@@ -118,7 +156,15 @@ class Trial {
   /** Layout problems on screens that the scenarios reached. */
   private readonly looks: string[] = [];
 
-  constructor(browser: AppBrowser, web: Web, manifest: Manifest, examples: Saved, list: Scenario[], shots: Shot[]) {
+  private readonly agreed: Agreed | undefined;
+
+  private readonly before: { list: Scenario[]; examples: Saved } | undefined;
+  private readonly replaced: Replaced;
+
+  constructor(browser: AppBrowser, web: Web, manifest: Manifest, examples: Saved, list: Scenario[], shots: Shot[], agreed?: Agreed, before?: { list: Scenario[]; examples: Saved }, replaced: Replaced = []) {
+    this.agreed = agreed;
+    this.before = before;
+    this.replaced = replaced;
     this.browser = browser;
     this.web = web;
     this.manifest = manifest;
@@ -132,6 +178,18 @@ class Trial {
     const gateway = new FakeGateway(this.manifest, { now: () => now });
     for (const [type, items] of Object.entries(saved)) gateway.seed(type, items, (i) => now - (items.length - i) * 60_000);
     return gateway;
+  }
+
+  /** The examples with one long word that has no place to break, in every text the app lets people write freely. */
+  private longWords(): Saved {
+    return Object.fromEntries(Object.entries(this.examples).map(([name, items]) => {
+      const fields = this.manifest.dataTypes.find((type) => type.name === name)?.schema.properties ?? {};
+      return [name, items.map((item, i) => Object.fromEntries(Object.entries(item).map(([key, value]) => {
+        const field = fields[key];
+        if (typeof value !== 'string' || !field || field.type !== 'string' || field.enum || field.format || field.const !== undefined) return [key, value];
+        return [key, `${LONG_WORD.slice(0, Math.max(1, (field.maxLength ?? 200) - 2))}${i}`.slice(0, field.maxLength ?? 200)];
+      })))];
+    }));
   }
 
   private many(): Saved {
@@ -162,6 +220,7 @@ class Trial {
       this.opens('With nothing saved', {}, PLACES[0]!),
       this.opens(`At ${place(PLACES[1]!)}`, this.examples, PLACES[1]!),
       this.opens(`At ${place(LEAP_DAY)}`, this.examples, LEAP_DAY),
+      this.opens(`At ${place(YEAR_END)}`, this.examples, YEAR_END),
     ])).flat();
   }
 
@@ -241,32 +300,285 @@ class Trial {
   async scenarios() {
     const problems: string[] = [];
     for (const [i, scenario] of this.list.entries()) {
-      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1 }, i === 0 && at === 0)));
+      const results = await Promise.all(PLACES.map((look, at) => this.runScenario(scenario, { ...look, dark: at === 1, ...(at === 1 ? { width: 360 } : {}) }, i === 0 && at === 0, at === 0 ? i : undefined)));
       problems.push(...results.flat());
     }
-    return problems;
+    // The scenarios are the agent's own, and can pass without the app saving or showing anything.
+    if (problems.length) return problems;
+    const lost = await this.stillWorks();
+    if (lost.length) return lost;
+    const proof = this.manifest.dataTypes.length ? await this.proof() : [];
+    return proof.length ? proof : this.asDrawn();
   }
 
-  private async runScenario(scenario: Scenario, look: Look, keep: boolean) {
+  /**
+   * What the scenarios did, as far as it can be seen from outside the app. `texts` starts with the screen before
+   * the first step, then holds it after each step. `names` are the labels that only a screen reader says.
+   */
+  private readonly seen: { wroteAt?: number; texts: string[]; names: string[] }[] = [];
+
+  /**
+   * A change must not take away what the app could do. The scenarios of the version before run once more, with the
+   * examples they were written for, except those that are still in scenario.json as they were, which have just run,
+   * and those that the change says it replaces.
+   */
+  private async stillWorks(): Promise<string[]> {
+    if (!this.before) return [];
+    const same = (old: Scenario) => this.list.some((now) => JSON.stringify(now) === JSON.stringify(old));
+    const again = this.before.list.filter((old) => !same(old) && !this.replaced.some((r) => r.scenario === old.name));
+    const found = await Promise.all(again.map((old) => this.runScenario(old, PLACES[0]!, false, undefined, this.before!.examples)));
+    return found.flatMap((problems, i) => problems.slice(0, 1).map((problem) => `What the app could do before is gone: ${problem.replace(/ at [^:]*:/, ' no longer works:')} `
+      + `Keep it working. Only if the change the person asked for replaces it, name "${again[i]!.name}" under "replaced" in scenario.json, with the reason.`));
+  }
+
+  /** The headings and buttons of the draft are in the app, on screens that the checks reach. */
+  private asDrawn(): string[] {
+    if (!this.agreed?.html) return [];
+    const reached = this.seen.flatMap((s) => [...s.texts, ...s.names]).join('\n').replace(/\s+/g, ' ');
+    const said = (labels: string[]) => labels.map((l) => `"${l}"`).join(', ');
+    return drawnScreens(this.agreed.html).flatMap(({ title, labels }, i) => {
+      const missing = labels.filter((label) => !reached.includes(label.toLowerCase()));
+      if (i === 0 && missing.length * 2 > labels.length) {
+        return [`The first screen of the draft the person agreed to shows ${said(missing)}, and no screen that the checks reach does. Build what was drawn, with the same words on headings and buttons.`];
+      }
+      if (i > 0 && labels.length && missing.length === labels.length) {
+        return [`The draft the person agreed to has the screen "${title}" with ${said(labels)}. No screen that the checks reach shows any of that. Build that screen as drawn, and add a scenario that opens it.`];
+      }
+      return [];
+    });
+  }
+
+  private async textOf(app: AppPage) {
+    return (await app.page.locator('#root').innerText({ timeout: 3000 }).catch(() => '')).toLowerCase();
+  }
+
+  /** Opens a page for work that hands back something other than problems. */
+  private async look<T>(saved: Saved, work: (app: AppPage, gateway: FakeGateway) => Promise<T>): Promise<T | undefined> {
+    const gateway = this.gateway(saved, PLACES[0]!);
+    const app = await this.browser.open(this.web, gateway.openScreen(), PLACES[0]!);
+    try {
+      return app.problems.length ? undefined : await work(app, gateway);
+    } finally {
+      await app.close();
+    }
+  }
+
+  /**
+   * Three things the checker looks at itself, because a scenario can be written to pass without them: the screen
+   * saves, what is saved is what is shown, and a save that fails is not passed over in silence.
+   */
+  private async proof(): Promise<string[]> {
+    const steps = (scenario: Scenario) => scenario.steps;
+    const touch = this.seen.findIndex((s, i) => s?.wroteAt !== undefined && steps(this.list[i]!).some((step, at) => step.do === 'reload' && at > s.wroteAt!));
+    if (touch < 0) {
+      return ['In every scenario the screen itself saves nothing before the reload: only a tool does, or nobody. Add or change an item by tapping and typing, then reload and expect to see it.'];
+    }
+    return (await Promise.all([this.shows(), this.failedSave(touch), this.untyped(), this.overnight(touch)])).flat();
+  }
+
+  /**
+   * A scenario's name is a claim, and its steps may show nothing of it. One counts as a try when something it did
+   * changed what it then expects: words that were not on the screen before a tap or a tool call and are there
+   * after it, or a tool call that changed what is saved. Whether the steps fit the name is not judged here.
+   */
+  whatWasTried(): Tried {
+    const tried: Tried = { proven: [], looked: [] };
+    for (const [i, scenario] of this.list.entries()) {
+      const texts = this.seen[i]?.texts ?? [];
+      const acts = scenario.steps.flatMap((step, at) => (['tap', 'type', 'choose', 'callTool', 'back'].includes(step.do) ? [at] : []));
+      const proven = scenario.steps.some((step, at) => {
+        if (step.do === 'callTool') return (step.expectChanges ?? 0) > 0;
+        const after = texts[at + 1];
+        if (after === undefined) return false;
+        // The screen before each earlier act: `texts` starts before the first step.
+        return acts.filter((act) => act < at).some((act) => {
+          const before = texts[act] ?? '';
+          if (step.do === 'expectText') return !before.includes(step.text.toLowerCase()) && after.includes(step.text.toLowerCase());
+          if (step.do === 'expectNoText') return before.includes(step.text.toLowerCase()) && !after.includes(step.text.toLowerCase());
+          return step.do === 'expectCount' && before !== after;
+        });
+      });
+      (proven ? tried.proven : tried.looked).push(scenario.name);
+    }
+    return tried;
+  }
+
+  /**
+   * A mini-app stays open for days. One that reads the date once, when it starts, saves under yesterday after
+   * midnight. The same taps are made in an app that was open over midnight and in one opened after it, and the
+   * days they save must be the same.
+   */
+  private async overnight(index: number): Promise<string[]> {
+    const scenario = this.list[index]!;
+    const steps = scenario.steps.slice(0, this.seen[index]!.wroteAt! + 1).filter((step) => step.do === 'tap' || step.do === 'type' || step.do === 'choose');
     const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
+    const days = async (start: Look, waitMs: number) => {
+      const app = await this.browser.open(this.web, this.gateway(saved, start).openScreen(), start);
+      try {
+        if (app.problems.length) return undefined;
+        if (waitMs) {
+          await app.page.clock.fastForward(waitMs);
+          await app.settle();
+        }
+        for (const step of steps) if (await takeStep(app, step)) return undefined;
+        await app.settle();
+        const texts = (value: unknown): string[] => (typeof value === 'string' ? [value] : Array.isArray(value) ? value.flatMap(texts) : value && typeof value === 'object' ? Object.values(value).flatMap(texts) : []);
+        return app.session.own.flatMap((change) => texts(change.after)).map((value) => /^\d{4}-\d{2}-\d{2}/.exec(value)?.[0]).filter((day) => day !== undefined).sort();
+      } finally {
+        await app.close();
+      }
+    };
+    // Steps that name a day can't be taken on another one. Then nothing is learned here, and nothing is claimed.
+    const [stayed, opened] = await Promise.all([days(EVENING, OVER_MIDNIGHT_MS), days({ ...EVENING, now: `${NEXT_DAY}T00:20:00` }, 0)]);
+    if (!stayed || !opened || stayed.join() === opened.join() || !stayed.includes(TODAY) || !opened.includes(NEXT_DAY)) return [];
+    return [`"${scenario.name}": an app that stays open over midnight saves under ${TODAY}, and one that is opened after midnight saves under ${NEXT_DAY}. Read the date at the moment something is saved, not once when the app starts, and show the new day when the app is looked at again.`];
+  }
+
+  /** Whether `text` holds these words. Long ones may be cut off on the screen. */
+  private has(text: string, words: string) {
+    return text.includes(words.toLowerCase().slice(0, 20));
+  }
+
+  /** The saved words are on the screen, and they are the saved ones: with other items, the other words show. */
+  private async shows(): Promise<string[]> {
+    const { saved, swaps } = withOtherWords(this.manifest.dataTypes, this.examples);
+    const nothing = (example?: string) => [`Nothing that is saved is shown on any screen the checks reach${example ? `, not even ${example} from your examples` : ''}. The first screen is the same with one saved item fewer. Show the saved items. If they are on another screen, add a scenario with "data": "examples" that opens it.`];
+    // Without words to look for, an app is only refused when its first screen never changes, whatever is saved.
+    if (!swaps.size) return await this.depends(true) ? [] : nothing();
+    const [empty, first] = await Promise.all([this.look({}, (app) => this.textOf(app)), this.look(this.examples, (app) => this.textOf(app))]);
+    // What also shows with nothing saved is part of the app, not something saved.
+    const own = (text: string) => [...swaps.keys()].filter((words) => this.has(text, words) && !this.has(empty ?? '', words));
+    let where: { scenario?: number; until: number; words: string[] } | undefined = own(first ?? '').length ? { until: 0, words: own(first!) } : undefined;
+    for (const [i, scenario] of this.list.entries()) {
+      if (where || scenario.data !== 'examples') continue;
+      const at = this.seen[i]?.texts.findIndex((text) => own(text).length) ?? -1;
+      if (at >= 0) where = { scenario: i, until: at, words: own(this.seen[i]!.texts[at]!) };
+    }
+    // An app may keep words that it never shows, such as a note for the assistant, and draw the rest as a picture.
+    if (!where) return await this.depends(false) ? [] : nothing(JSON.stringify([...swaps.keys()][0]));
+    const place = where.scenario === undefined ? 'the first screen' : `"${this.list[where.scenario]!.name}"`;
+    const other = (step: Step) => JSON.parse([...swaps].sort((a, b) => b[0].length - a[0].length)
+      .reduce((text, [from, to]) => text.replaceAll(JSON.stringify(from).slice(1, -1), JSON.stringify(to).slice(1, -1)), JSON.stringify(step))) as Step;
+    const { until, words } = where;
+    const todo = where.scenario === undefined ? [] : this.list[where.scenario]!.steps.slice(0, until).map(other);
+    const found = await this.look(saved, async (app, gateway) => {
+      for (const [i, step] of todo.entries()) {
+        const wrong = step.do === 'callTool' ? await this.toolStep(gateway, app, step, PLACES[0]!) : await takeStep(app, step);
+        if (wrong) return `step ${i + 1} (${showStep(step)}) fails: ${wrong}`;
+      }
+      const text = await this.textOf(app);
+      const still = words.find((w) => this.has(text, w));
+      if (still) return `${place} still shows ${JSON.stringify(still)}, which is not saved any more.`;
+      return words.some((w) => this.has(text, swaps.get(w)!)) ? undefined : `${place} doesn't show ${JSON.stringify(swaps.get(words[0]!))}, which is saved in place of ${JSON.stringify(words[0])}.`;
+    });
+    return found ? [`With other items saved, ${found} The screen must show what is saved, whatever it is, and never words that are written into the app.`] : [];
+  }
+
+  /** Whether the first screen changes when one of the saved items is taken away, or, if asked, when all are. */
+  private async depends(orEmpty: boolean): Promise<boolean> {
+    const items = Object.entries(this.examples).flatMap(([type, list]) => list.map((_, i) => [type, i] as const)).slice(0, 4);
+    const without = items.map(([type, at]) => ({ ...this.examples, [type]: this.examples[type]!.filter((_, i) => i !== at) }));
+    const drawn = (saved: Saved) => this.look(saved, (app) => app.page.locator('#root').innerHTML({ timeout: 3000 }).catch(() => undefined));
+    const [whole, ...others] = await Promise.all([this.examples, ...without, ...(orEmpty ? [{}] : [])].map(drawn));
+    return whole === undefined || others.some((other) => other !== undefined && other !== whole);
+  }
+
+  /** The step that saved by touch is done again while saving fails. */
+  private async failedSave(index: number): Promise<string[]> {
+    const scenario = this.list[index]!, at = this.seen[index]!.wroteAt!;
+    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : this.examples;
+    const found = await this.look(saved, async (app, gateway) => {
+      for (const step of scenario.steps.slice(0, at)) {
+        if (step.do === 'callTool' ? await this.toolStep(gateway, app, step, PLACES[0]!) : await takeStep(app, step)) return undefined;
+      }
+      const typed = scenario.steps.slice(0, at).filter((step) => step.do === 'type' && step.text.trim());
+      const fields = typed.map((step) => app.page.getByLabel((step as Extract<Step, { do: 'type' }>).label, { exact: true }).first());
+      const before = await this.textOf(app);
+      app.session.failSaves = true;
+      const step = scenario.steps[at]!;
+      if (step.do !== 'callTool') await takeStep(app, step);
+      if (!app.session.refusals.some((r) => r.reason === 'LIMIT_REACHED')) return undefined;
+      const silent = await this.textOf(app) === before;
+      const values = await Promise.all(fields.map((field) => field.inputValue({ timeout: 1000 }).catch(() => undefined)));
+      const gone = values.length > 0 && values.every((value) => value === '');
+      if (!silent && !gone) return undefined;
+      return `When saving fails, as when the phone has no room left, ${silent ? 'the screen says nothing' : ''}${silent && gone ? ' and ' : ''}${gone ? 'what was typed is gone' : ''}. `
+        + `Seen in "${scenario.name}", step ${at + 1} (${showStep(step)}). Say in words that it was not saved, and keep what the person typed.`;
+    });
+    return found ? [found] : [];
+  }
+
+  /**
+   * Each button of the first screen is tapped once. A tap may change an item in any way the app likes, but an item
+   * must not come out of it with less than it held: a detail that was saved and is gone without anyone deleting it.
+   */
+  private async untyped(): Promise<string[]> {
+    const optional = (type: DataType) => Object.keys(type.schema.properties ?? {}).filter((name) => !type.schema.required?.includes(name));
+    const types = this.manifest.dataTypes.filter((type) => optional(type).length);
+    if (!types.length) return [];
+    const buttons = (app: AppPage) => app.page.getByRole('button').filter({ visible: true });
+    const count = Math.min(await this.look(this.examples, (app) => buttons(app).count()) ?? 0, MAX_TAPS);
+    const found = await Promise.all(Array.from({ length: count }, (_, i) => this.look(this.examples, async (app) => {
+      const button = buttons(app).nth(i);
+      const name = ((await button.getAttribute('aria-label').catch(() => null)) ?? (await button.innerText().catch(() => ''))).trim().slice(0, 80);
+      if (!await button.isEnabled().catch(() => false)) return undefined;
+      await button.tap({ timeout: 2000 }).catch(() => {});
+      await app.settle();
+      for (const change of app.session.own) {
+        const type = types.find((t) => t.name === change.type);
+        if (change.kind !== 'update' || !type) continue;
+        const lost = optional(type).find((field) => change.before?.[field] !== undefined && change.after?.[field] === undefined);
+        if (lost) {
+          return `Tapping "${name}" lost "${lost}" of a saved ${type.title}: it held ${JSON.stringify(change.before![lost]).slice(0, 80)} and holds nothing now. `
+            + 'A change keeps everything else that the item held: records.update(item, { ...item.data, /* only what changed */ }).';
+        }
+      }
+      return undefined;
+    })));
+    return found.filter((p): p is string => !!p);
+  }
+
+  private async runScenario(scenario: Scenario, look: Look, keep: boolean, note?: number, examples?: Saved) {
+    const saved = scenario.data === 'empty' ? {} : scenario.data === 'many' ? this.many() : examples ?? this.examples;
     const gateway = this.gateway(saved, look);
+    const seen: Trial['seen'][number] = { texts: [], names: [] };
+    if (note !== undefined) this.seen[note] = seen;
+    const record = async (page: AppPage) => {
+      seen.texts.push(await this.textOf(page));
+      const names = await page.page.locator('#root [aria-label]').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label') ?? '')).catch(() => []);
+      for (const name of names) if (!seen.names.includes(name.toLowerCase())) seen.names.push(name.toLowerCase());
+    };
     const problems = await this.screen(gateway, look, async (page) => {
+      if (note !== undefined) await record(page);
       for (const [i, step] of scenario.steps.entries()) {
         const wrong = step.do === 'callTool' ? await this.toolStep(gateway, page, step, look) : await takeStep(page, step);
+        if (note !== undefined && !wrong) {
+          if (seen.wroteAt === undefined && page.session.own.length) seen.wroteAt = i;
+          await record(page);
+        }
         if (wrong || page.problems.length) {
           if (this.shots.length < MAX_SHOTS) await this.shoot(page, `${scenario.name}, step ${i + 1}`);
           return wrong ? [`step ${i + 1} (${showStep(step)}): ${wrong}`] : [];
         }
       }
       if (keep) await this.shoot(page, scenario.name);
-      this.looks.push(...(await this.inspect(page)).map((p) => `At the end of "${scenario.name}": ${p}`));
+      // An earlier scenario ends on a screen that the new ones reach too, or that is gone.
+      if (!examples) this.looks.push(...(await this.inspect(page)).map((p) => `At the end of "${scenario.name}": ${p}`));
+      // Where a scenario ends on an inner screen, the phone's Back must close it. The checks press it themselves.
+      for (let inner = await innerScreens(page); note !== undefined && inner > 0; inner = await innerScreens(page)) {
+        const shown = await this.textOf(page);
+        await pressBack(page);
+        if (page.problems.length) return [];
+        if (await innerScreens(page) >= inner || await this.textOf(page) === shown) return ['After the last step, the phone\'s Back still shows the same screen. With useBack(open, close), close has to take that screen away.'];
+      }
       return [];
     });
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);
   }
 
   private async toolStep(gateway: FakeGateway, page: AppPage, step: Extract<Step, { do: 'callTool' }>, look: Look): Promise<string | undefined> {
-    const tool = this.manifest.tools.find((t) => t.name === step.tool)!;
+    const tool = this.manifest.tools.find((t) => t.name === step.tool);
+    if (!tool) return `The tool ${step.tool} is gone.`;
     const input = Object.fromEntries(Object.entries(step.input as JsonObject).map(([k, v]) => [k, v === '$newest' ? gateway.all()[0]?.id ?? '' : v]));
     let result;
     try {
@@ -300,14 +612,16 @@ class Trial {
 
   async layout() {
     const bright: (number | null)[] = [];
-    const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>) => {
+    const first = (name: string, look: Partial<Look>, work: (app: AppPage) => Promise<string[]>, saved = this.examples) => {
       const full = { ...PLACES[0]!, ...look };
-      return this.screen(this.gateway(this.examples, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
+      return this.screen(this.gateway(saved, full), full, work).then((found) => found.map((p) => `First screen, ${name}: ${p}`));
     };
+    const classes = this.agreed ? classesOf(this.agreed.css) : [];
     const plain = (dark: boolean) => first(dark ? 'dark' : 'light', { dark }, async (app) => {
       await this.shoot(app, `First screen, ${dark ? 'dark' : 'light'}`);
       bright[Number(dark)] = await (await Inspector.open(app.page)).brightness();
-      return this.inspect(app);
+      const used = !this.agreed || dark || await app.page.locator('#root [class]').evaluateAll((all, names) => all.some((e) => [...e.classList].some((c) => names.includes(c))), classes);
+      return [...(used ? [] : [`the agreed design is not used. Nothing on it has a class from ${DESIGN}. Build the screens from those classes, as in the draft.`]), ...await this.inspect(app)];
     });
     if (this.looks.length) return this.looks;
     const found = (await Promise.all([
@@ -319,8 +633,17 @@ class Trial {
         return problems;
       }),
     ])).flat();
+    // The examples are the agent's own. What people really save is nothing at first, then a lot, and long words.
+    if (!found.length && this.manifest.dataTypes.length) {
+      const others: [string, Saved][] = [['with nothing saved', {}], ['with 400 items', this.many()], ['with long words', this.longWords()]];
+      for (const [name, saved] of others) {
+        found.push(...await first(name, {}, (app) => this.inspect(app), saved));
+        if (found.length) break;
+      }
+    }
     const [light, dark] = bright;
-    if (light != null && dark != null && dark >= light) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
+    // An agreed design may have one look by day and by night. One that changes must still get darker.
+    if (light != null && dark != null && (this.agreed ? dark > light : dark >= light)) found.push("First screen: it doesn't follow the phone's dark mode. The dark background must be darker than the light one.");
     return found;
   }
 

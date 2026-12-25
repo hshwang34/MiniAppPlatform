@@ -41,7 +41,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(manifest_problems(QUICK_LOG), [])
 
     def test_the_schema_is_enforced(self):
-        self.assertTrue(self.broken(about="Not in the schema yet"))
+        self.assertTrue(self.broken(looks="Not in the schema"))
         self.assertTrue(self.broken(name="Quick | Log"))
         self.assertTrue(self.broken(name="Quick Log\n"))
         self.assertTrue(self.broken(id="quick-log"))
@@ -97,8 +97,8 @@ class Tools(unittest.TestCase):
 
         listed = {tool.name: tool.listed() for tool in dataset.offered("quick-log", QUICK_LOG)}
         manifest = (kotlin / "Manifest.kt").read_text()
-        first, own = re.search(r'if \(platform\) "(Basic[^"]+)" else "([^"]+)"', manifest).groups()
-        last = re.search(r'if \(platform\) "( Field[^"]+)"', manifest).group(1)
+        first, last = re.search(r'"(Basic[^"$]+?) \$\{tool\.description\}( Field[^"]+)"', manifest).groups()
+        own = re.search(r'else "([^"$]+?) \$\{tool\.description\}', manifest).group(1)
         find = listed["find-entry"]
         self.assertTrue(find["description"].startswith(f"{first} Finds saved ") and find["description"].endswith(last))
         self.assertTrue(listed["add_entry"]["description"].startswith(f"{own} "))

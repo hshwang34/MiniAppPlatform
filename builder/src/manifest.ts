@@ -235,8 +235,8 @@ function schemaProblems(schema: ValueSchema, place: string): string[] {
 
 const ACTIONS: BasicAction[] = ['find', 'add', 'change', 'delete'];
 /** Line breaks, and characters nobody can see. Follows VisibleText.kt. */
-const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
-const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
+export const UNSEEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}\p{Default_Ignorable_Code_Point}⠀]/u;
+export const sameWords = (text: string) => text.normalize('NFKC').replace(/\p{Zs}/gu, ' ').toLowerCase().trim().replace(/ +/g, ' ').replace(/[.?!]+$/, '');
 
 /** Every tool the assistant can find for this app, with its search words: the platform's own for each data type, then the app's. */
 function searched({ dataTypes, tools }: Pick<AppDescription, 'dataTypes' | 'tools'>): { place: string; words: SearchWords | undefined }[] {

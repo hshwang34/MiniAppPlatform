@@ -17,6 +17,9 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".LicensesActivity"
+            android:exported="false" />
 
         <service
             android:name=".AssistantService"

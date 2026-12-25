@@ -30,9 +30,11 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.isToggleable
@@ -82,6 +84,7 @@ import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
 import dev.miniapp.platform.ui.studioIntent
+import dev.miniapp.screens.Licenses
 import java.io.File
 import java.time.LocalDate
 import java.util.concurrent.atomic.AtomicInteger
@@ -133,8 +136,32 @@ class ScreenTest {
         launch()
         waitFor("Quick Log")
         click("Make")
-        waitFor("Making apps needs the companion app, which isn't on this phone yet.")
-        compose.onNodeWithText("Making apps needs the companion app, which isn't on this phone yet.").assertIsDisplayed()
+        val missing = "Apps are made in a second app, MiniApps Assistant, which isn't on this phone yet. Until then, you can try the ones that are ready."
+        waitFor(missing)
+        compose.onNodeWithText(missing).assertIsDisplayed()
+        click("See apps to try")
+        waitFor("Ideas to make")
+        assertEquals(0, compose.onAllNodesWithText(missing).size())
+    }
+
+    /** Opens every license text that the app carries, also those with 2 MB. */
+    @Test
+    fun everyLicenseCanBeRead() {
+        launch()
+        click("You")
+        waitFor("Licenses")
+        compose.onNode(hasText("Licenses") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick)
+        val titles = Licenses.of(context.assets).all.map { it.title }
+        assertTrue("$titles", titles.size >= 4 && titles.first() == "Libraries in this app")
+        for (title in titles) {
+            waitFor(title)
+            compose.onNode(hasText(title) and hasClickAction()).performScrollTo().performClick()
+            compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag("license")).size() == 1 }
+            click("Back")
+        }
+        waitFor(titles.last())
+        click("Back")
+        waitFor("About this app")
     }
 
     @Test
@@ -246,6 +273,67 @@ class ScreenTest {
         withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
     }
 
+    /** What an app has to do for its own inner screens, and nothing more. */
+    @Test
+    fun backLeavesAnInnerScreenBeforeItLeavesTheApp() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        assertTrue("the app is still open", "Save" in pageText())
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    @Test
+    fun aPageThatAddsScreensByItselfCantHoldThePerson() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => setTimeout(() => { history.pushState({}, ''); document.title = 'again' }, 1100)); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("again" !in inPage("document.title")) delay(50) }
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    @Test
+    fun aTouchAfterBackMakesTheNextInnerScreenCount() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        launch(Shortcuts.intent(context, quickLog.appId))
+        withTimeout(20_000) { while ("Save" !in pageText()) delay(100) }
+        inPage("addEventListener('popstate', () => { document.title = 'came back' }); history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        scenario!!.onActivity {
+            val page = it.window.decorView.findWebView()!!
+            val now = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                MotionEvent.obtain(now, now, action, 1f, 1f, 0).run { page.dispatchTouchEvent(this); recycle() }
+            }
+        }
+        inPage("document.title = 'inside'; history.pushState({}, '')")
+        compose.waitUntil(TIMEOUT) { goesBack() }
+        back()
+        withTimeout(TIMEOUT) { while ("came back" !in inPage("document.title")) delay(50) }
+        assertTrue("the app is still open", "Save" in pageText())
+        back()
+        waitFor("Nothing saved yet")
+    }
+
+    private fun goesBack(): Boolean {
+        var can = false
+        scenario!!.onActivity { can = it.window.decorView.findWebView()?.canGoBack() == true }
+        return can
+    }
+
+    private fun back() = scenario!!.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
     /** The only test that types into Command and goes the whole way. The others start at the confirmation. */
     @Test
     fun aTypedEntryIsPreviewedDeclinedConfirmedAndUndone() = runBlocking<Unit> {
@@ -277,7 +365,7 @@ class ScreenTest {
         assertEquals(1, gateway.activity().size)
 
         click("Activity")
-        waitFor("Added Entry")
+        waitFor("Added Entry “Walk⟦U+200B⟧”")
         waitFor("Tool from Quick Log: Add entry")
         click("Undo")
         withTimeout(TIMEOUT) { while (gateway.activity().single().undoneAt == null) delay(50) }
@@ -475,11 +563,120 @@ class ScreenTest {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("What the assistant may do", "Move earlier", "Make wide"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("What the assistant may do", "Move earlier", "Make wide", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })
         assertEquals(id, node().id)
+    }
+
+    @Test
+    fun aHeldTileOffersToRemoveItsAppAndAsksFirst() = runBlocking<Unit> {
+        fillBoard()
+        val quickLog = install("quick-log")
+        gateway.setAssistantAccess(quickLog.appId, AssistantAccess(read = true, change = true))
+        fixtures.save(gateway, quickLog, "entry", arguments("note" to "Tea", "value" to 1), arguments("note" to "Milk", "value" to 2))
+        app.pictures().keep(quickLog.appId, dark = false, at = 1) { it.write(1) }
+        val old = gateway.activity().first().changeId
+        val others = tiles().dropLast(1)
+        launch()
+        waitFor("Sound Diary")
+        val tile = compose.onNode(hasText("Quick Log") and hasClickAction())
+        tile.performScrollTo()
+        tile.performTouchInput { longClick() }
+
+        click("Remove Quick Log")
+        waitFor("Remove Quick Log?")
+        waitForPart("2 items and their history. This can't be undone.")
+        clickInSheet("Keep it")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Remove Quick Log?").size() == 0 }
+        assertEquals(others + ("Quick Log" to TileSize.SMALL), tiles())
+
+        click("Remove Quick Log")
+        clickInSheet("Remove Quick Log")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Quick Log").size() == 0 }
+        assertEquals(others, tiles())
+        assertEquals(emptyList<Any>(), gateway.activity())
+        assertRefused(RefusalCode.APP_NOT_FOUND) { gateway.assistantAccess(quickLog.appId) }
+        assertRefused(RefusalCode.UNDO_NOT_POSSIBLE) { gateway.undo(old) }
+        withTimeout(TIMEOUT) { while (quickLog.appId in app.pictures().appIds()) delay(50) }
+        assertFalse(File(context.filesDir, "miniapps/${quickLog.appId}").exists())
+
+        val again = install("quick-log")
+        assertEquals(0, gateway.board().single { it.app.appId == again.appId }.savedItems)
+        assertEquals(AssistantAccess(), gateway.assistantAccess(again.appId))
+    }
+
+    @Test
+    fun aScreenReaderCanRemoveFromTheTileItself() = runBlocking<Unit> {
+        fillBoard(listOf("Sound Diary"))
+        launch()
+        waitFor("Sound Diary")
+        val actions = compose.onNode(hasText("Sound Diary") and hasClickAction()).fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        compose.runOnUiThread { actions.single { it.label == "Remove" }.action() }
+        waitFor("Remove Sound Diary?")
+        assertTrue(
+            "the question is a heading",
+            SemanticsProperties.Heading in compose.onNodeWithText("Remove Sound Diary?").fetchSemanticsNode().config,
+        )
+        clickInSheet("Remove Sound Diary")
+        waitFor("Nothing here yet")
+        assertEquals(emptyList<Any>(), gateway.apps())
+    }
+
+    @Test
+    fun removingTheLastAppEndsArranging() = runBlocking<Unit> {
+        fillBoard(listOf("Sound Diary"))
+        launch()
+        waitFor("Sound Diary")
+        compose.onNode(hasText("Sound Diary") and hasClickAction()).performTouchInput { longClick() }
+        click("Remove Sound Diary")
+        clickInSheet("Remove Sound Diary")
+        waitFor("Nothing here yet")
+        waitForButton("Make")
+        assertEquals(0, compose.onAllNodesWithText("Done").size())
+    }
+
+    @Test
+    fun anAppCanBeRemovedFromAccessAndHomeFollows() = runBlocking<Unit> {
+        fillBoard(listOf("Sound Diary"))
+        install("quick-log")
+        launch()
+        waitFor("Quick Log")
+        compose.onNode(hasText("Quick Log") and hasClickAction()).performTouchInput { longClick() }
+        click("Access for Quick Log")
+        waitFor("Can read Quick Log")
+        compose.onNode(hasText("Remove Quick Log") and hasClickAction()).performScrollTo().performClick()
+        clickInSheet("Remove Quick Log")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Can read Quick Log").size() == 0 }
+        waitFor("Sound Diary")
+        assertEquals(listOf("Sound Diary"), tiles().map { it.first })
+        assertEquals(0, compose.onAllNodesWithText("Quick Log").size())
+    }
+
+    @Test
+    fun anAppWhoseDescriptionCantBeReadCanBeRemovedFromAccess() = runBlocking<Unit> {
+        // These have an empty description.
+        fillBoard(listOf("Sound Diary", "Broken"))
+        launch()
+        waitFor("Broken")
+        compose.onNode(hasText("Broken") and hasClickAction()).performTouchInput { longClick() }
+        click("Access for Broken")
+        waitForPart("Its description can't be read")
+        compose.onNode(hasText("Remove Broken") and hasClickAction()).performScrollTo().performClick()
+        clickInSheet("Remove Broken")
+        waitFor("Sound Diary")
+        compose.waitUntil(TIMEOUT) { compose.onAllNodesWithText("Broken").size() == 0 }
+        assertEquals(listOf("Sound Diary"), tiles().map { it.first })
+    }
+
+    @Test
+    fun aShortcutOfARemovedAppOpensNothingOfIt() = runBlocking<Unit> {
+        val quickLog = install("quick-log")
+        app.remover().remove(quickLog.appId)
+        launch(Shortcuts.intent(context, quickLog.appId))
+        waitForPart("is not installed")
+        assertFalse("Save" in pageText())
     }
 
     @Test
@@ -854,6 +1051,13 @@ class ScreenTest {
         compose.onNode(button).performClick()
     }
 
+    /** The screen under the sheet can have a button with the same words. */
+    private fun clickInSheet(text: String) {
+        val button = hasText(text) and hasClickAction() and isEnabled() and hasAnyAncestor(hasTestTag("remove"))
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(button).size() > 0 }
+        compose.onNode(button).performClick()
+    }
+
     private fun waitForButton(description: String) =
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasContentDescription(description) and hasClickAction()).size() == 1 }
 
@@ -950,10 +1154,12 @@ class ScreenTest {
         return visible
     }
 
-    private suspend fun pageText(): String {
+    private suspend fun pageText() = inPage("document.body ? document.body.textContent : ''")
+
+    private suspend fun inPage(script: String): String {
         var page: WebView? = null
         scenario!!.onActivity { page = it.window.decorView.findWebView() }
-        return page?.run("document.body ? document.body.textContent : ''").orEmpty()
+        return page?.run(script).orEmpty()
     }
 
     private fun View.findWebView(): WebView? = when (this) {

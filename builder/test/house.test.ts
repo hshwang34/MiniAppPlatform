@@ -130,12 +130,13 @@ import { onRecordsChanged } from './kit/host';
 export function App() {
   const [books, setBooks] = useState<SavedBook[]>();
   const [title, setTitle] = useState('');
+  const [problem, setProblem] = useState('');
   const load = () => allBooks().then(setBooks);
   useEffect(() => void load(), []);
   useEffect(() => onRecordsChanged(() => void load()), []);
-  const add = async () => { await addBook(title.trim()); setTitle(''); await load(); };
+  const add = async () => { try { await addBook(title.trim()); setTitle(''); setProblem(''); await load(); } catch (e) { setProblem((e as Error).message); } };
   return <main className="page"><header className="top"><h1>Book shelf</h1></header><label className="field">Title<input value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-    <button className="main long" onClick={() => void add()}>Add</button>{books?.length ? <p>{books.length} books</p> : <p>No books yet.</p>}
+    <button className="main long" onClick={() => void add()}>Add</button>{problem && <p role="alert">{problem}</p>}{books?.length ? <p>{books.length} books</p> : <p>No books yet.</p>}
     <ul className="card">{books?.map((b) => <li className="row" key={b.id}><div>{b.data.title}</div></li>)}</ul></main>;
 }`,
     'scenario.json': books.get('scenario.json')!.toString().replace('Added 15 July', 'Small Rivers'),

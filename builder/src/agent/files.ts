@@ -32,9 +32,13 @@ export function fileTools(folder: string): HostTool[] {
     },
   });
   const save = async (name: string, content: string): Promise<ToolReply> => {
+    // The check refuses comments in .css files, and models write them anyway. What is saved here is what gets checked
+    // and built, so leaving them out is safe, and it saves a failed check.
+    const kept = name.endsWith('.css') ? content.replace(/ *\/\*[\s\S]*?\*\/\n?/g, '') : content;
+    if (name.endsWith('.css') && kept.includes('/*')) return wrong('A comment in this file is never closed. Nothing was saved. Write .css files without comments.');
     await mkdir(dirname(join(folder, name)), { recursive: true });
-    await writeFile(join(folder, name), content);
-    return { text: 'Saved.' };
+    await writeFile(join(folder, name), kept);
+    return { text: kept === content ? 'Saved.' : 'Saved without its comments. A .css file here holds no comments.' };
   };
   const refusal = (name: string) => (!usable(name) ? REFUSED : name.startsWith(KIT) ? 'The supplied files can be read but not changed.' : undefined);
 

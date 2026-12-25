@@ -51,4 +51,8 @@ class DiskAppFiles(private val root: File) : AppFiles {
     override suspend fun deleteOtherRevisions(appId: String, keep: String) = withContext(Dispatchers.IO) {
         File(root, appId).listFiles().orEmpty().filter { it.name != keep }.forEach { it.deleteRecursively() }
     }
+
+    override suspend fun keepOnly(appIds: Set<String>) = withContext(Dispatchers.IO) {
+        root.listFiles().orEmpty().filter { it.name !in appIds }.forEach { it.deleteRecursively() }
+    }
 }

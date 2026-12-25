@@ -3,16 +3,21 @@ package dev.miniapp.core
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,6 +90,9 @@ private fun platformResult(text: String) = buildJsonObject {
  * The only route from mini-apps and the assistant to stored data.
  *
  * Every rule that guards a write is checked inside the same [Store.transaction] as the write.
+ *
+ * @param isLocked whether the phone is locked. The assistant then changes and undoes nothing, because nobody could see
+ * it. The person's own changes don't depend on this.
  */
 class Gateway(
     private val store: Store,
@@ -92,10 +100,12 @@ class Gateway(
     private val executor: ToolExecutor,
     private val clock: Clock,
     private val newId: () -> String = { UUID.randomUUID().toString().replace("-", "") },
+    private val isLocked: () -> Boolean = { false },
 ) {
     /**
      * Waiting changes live only in memory, so an unconfirmed change can never outlive the app process.
-     * Entries are only read or changed inside a store transaction.
+     * Entries are only read or changed inside a store transaction. [remove] is the exception, and there the app is
+     * already gone, so nothing can be saved in between.
      */
     private val waiting = ConcurrentHashMap<String, PendingChange>()
     private val toolLock = Mutex()
@@ -113,6 +123,15 @@ class Gateway(
     private val timesOff = ConcurrentHashMap<String, TimesOff>()
 
     private data class TimesOff(val read: Int = 0, val change: Int = 0)
+
+    /** The ids of apps that were removed since the process started, for the tools that are still running. */
+    private val removed = MutableStateFlow<Set<String>>(emptySet())
+
+    /**
+     * When the assistant's last change was saved, if it went with a removed app. Only for the words when no older
+     * change is left. [Receipt.beforeRemoved] protects those, also after a restart.
+     */
+    @Volatile private var lastRemovedAt: Long? = null
 
     private val _version = MutableStateFlow(0)
     /** Goes up whenever apps, access or saved data change. */
@@ -183,6 +202,55 @@ class Gateway(
             "You already have a different mini-app called ${other.name}. This one was not installed, " +
                 "because its name looks the same.",
         )
+    }
+
+    // Removing
+
+    /**
+     * Removes an app with everything that is saved about it. For the person only, and it can't be undone.
+     *
+     * One transaction decides, so all of it is gone or none of it. The files go after that, because nothing can
+     * reach them any more. If the process ends in between, [deleteLeftFiles] deletes them later. The app's id is never
+     * used again, so whatever still knows it, such as an open page, finds nothing and can't write.
+     */
+    suspend fun remove(appId: String) = withContext(NonCancellable) {
+        val (app, last) = store.transaction { tx ->
+            (tx.requireApp(appId) to tx.lastRequested()).also { tx.deleteApp(appId) }
+        }
+        removed.update { it + appId }
+        if (last?.appId == appId) lastRemovedAt = last.savedAt
+        for (change in waiting.values.filter { it.appId == appId }) {
+            val saved = change.blockedBy?.takeIf { it.code == RefusalCode.CHANGE_ALREADY_SAVED }
+            waiting[change.changeId] = change.copy(
+                changes = emptyList(), preview = emptyList(), conflict = null, blockedBy = saved ?: wasRemoved(app.name),
+            )
+        }
+        timesOff.remove(appId)
+        changed()
+        try {
+            deleteLeftFiles()
+        } catch (_: Exception) {
+            // The app is gone all the same, and the next start tries again.
+        }
+    }
+
+    /** Deletes the files of apps that aren't installed, such as those that a stopped removal or installation left. */
+    suspend fun deleteLeftFiles() {
+        // An installation writes its files inside a transaction too, so they are never taken for left ones.
+        store.transaction { tx -> files.keepOnly(tx.apps().map { it.appId }.toSet()) }
+    }
+
+    /** Runs [block], but ends it as soon as [app] is removed. */
+    private suspend fun <T> whileInstalled(app: InstalledApp, block: suspend () -> T): T = coroutineScope {
+        val removal = launch {
+            removed.first { app.appId in it }
+            throw wasRemoved(app.name)
+        }
+        try {
+            block()
+        } finally {
+            removal.cancel()
+        }
     }
 
     suspend fun apps(): List<InstalledApp> = store.read { it.apps() }
@@ -299,6 +367,7 @@ class Gateway(
         val needsRead = tool.readOnly || basic?.needsRead == true
         val offBefore = store.transaction {
             it.requireToolAccess(app, tool, needsRead)
+            if (!tool.readOnly) requireUnlocked()
             timesOff[appId] ?: TimesOff()
         }
         firstProblem(tool.inputSchema, arguments)?.let {
@@ -311,9 +380,11 @@ class Gateway(
         }
         val session = AppSession(scope, RecordReader(scope, store.readOnly), writer)
         val completed = try {
-            if (basic != null) basic.run(session, arguments) else toolLock.withLock {
-                withTimeout(TOOL_TIMEOUT_MILLIS) {
-                    ToolOutcome.Completed(executor.execute(ToolCall(session, tool, arguments, newId())))
+            if (basic != null) basic.run(session, arguments) else whileInstalled(app) {
+                toolLock.withLock {
+                    withTimeout(TOOL_TIMEOUT_MILLIS) {
+                        ToolOutcome.Completed(executor.execute(ToolCall(session, tool, arguments, newId())))
+                    }
                 }
             }
         } catch (e: TimeoutCancellationException) {
@@ -341,6 +412,7 @@ class Gateway(
         return store.transaction { tx ->
             // Access may have been turned off, or the app updated, while the tool ran.
             tx.requireToolAccess(app, tool, needsRead)
+            if (!tool.readOnly) requireUnlocked()
             val off = timesOff[appId] ?: TimesOff()
             val interrupted = needsRead && off.read != offBefore.read ||
                 !tool.readOnly && off.change != offBefore.change
@@ -364,7 +436,7 @@ class Gateway(
                 preview = changes.map { it.preview(manifest.dataType(it.type)) },
                 expiresAt = now + CONFIRM_WITHIN_MILLIS,
                 revision = app.revision,
-                conflict = tx.findDuplicate(app.appId, manifest, changes)?.reason,
+                conflict = tx.findDuplicate(app.appId, manifest.dataTypes, changes)?.reason,
             )
             waiting[change.changeId] = change
             while (waiting.size > MAX_WAITING) waiting.remove(waiting.values.minBy { it.expiresAt }.changeId)
@@ -395,6 +467,7 @@ class Gateway(
                 )
                 val app = tx.requireRevision(change.appId, change.revision)
                 if (!tx.access(app.appId).change) throw assistantChangeOff(app.name)
+                if (requestId != null) requireUnlocked()
                 val manifest = Manifest.parse(app.manifestText)
                 tx.save(app, manifest, changeId, Actor.ASSISTANT, change.tool, change.changes, requestId).also {
                     used = change
@@ -474,6 +547,7 @@ class Gateway(
     suspend fun undoLastRequest(
         only: String? = null, during: String? = null,
     ): List<SavedChanges> = undoing(if (only == null) UndoneBy.ASSISTANT else UndoneBy.NOTICE) { tx ->
+        requireUnlocked()
         if (during != null && tx.receiptsOf(during).isNotEmpty()) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "Nothing was undone, because this request has already saved a change. An undo has to come first. " +
@@ -489,16 +563,26 @@ class Gateway(
             "The assistant has undone a lot in a short time, so it has to stop. Nothing was undone now. " +
                 "The person can undo more in Activity.",
         )
-        val last = tx.lastRequested()?.takeIf { it.savedAt >= clock.wallMillis() - UNDO_WITHIN_MILLIS }
-            ?: refuse(
+        val lastDay = clock.wallMillis() - UNDO_WITHIN_MILLIS
+        val last = tx.lastRequested()?.takeIf { it.savedAt >= lastDay }
+        if (last == null) {
+            if ((lastRemovedAt ?: 0) >= lastDay) throw lastWasRemoved()
+            refuse(
                 RefusalCode.UNDO_NOT_POSSIBLE,
                 "There is nothing from the last day that the assistant can undo. Older changes are in Activity.",
             )
+        }
         if (only != null && last.requestId != only) refuse(
             RefusalCode.UNDO_NOT_POSSIBLE,
             "This was already undone, or something newer was saved. Activity shows it.",
         )
-        tx.wholeRequest(last).onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
+        val whole = tx.wholeRequest(last)
+        if (whole.any { it.beforeRemoved }) throw lastWasRemoved()
+        whole.onEach { if (!tx.access(it.appId).change) throw cannotUndoThere(it.appName) }
+    }
+
+    private fun requireUnlocked() {
+        if (isLocked()) refuse(RefusalCode.PHONE_LOCKED, "The phone is locked, so nothing was changed.")
     }
 
     private suspend fun ReadTransaction.wholeRequest(receipt: Receipt): List<Receipt> =
@@ -530,7 +614,7 @@ class Gateway(
     /** @param receipts what one request saved in one app, in the order of saving. */
     private suspend fun Transaction.reverse(appId: String, receipts: List<Receipt>, now: Long) {
         val app = requireApp(appId)
-        val manifest = Manifest.parse(app.manifestText)
+        val types = Manifest.savedTypes(app.manifestText)
         val mayRead = access(appId).read
         val usageBefore = recordUsage(appId)
         // One request can change an item more than once. Only the first and the last state matter then.
@@ -538,7 +622,7 @@ class Gateway(
             val last = steps.last()
             val untouched = steps.zipWithNext().all { (one, next) -> one.after?.version == next.before?.version }
             if (!untouched || record(appId, last.recordId)?.version != last.after?.version) {
-                val name = last.name(manifest.dataType(last.type))?.let { " “$it”" }.orEmpty()
+                val name = last.name(types.find { it.name == last.type })?.let { " ${quoted(it)}" }.orEmpty()
                 val what = visibleText(last.typeTitle)
                 fun message(name: String) = "This can't be undone because the $what$name has changed since."
                 throw Refusal(
@@ -565,7 +649,7 @@ class Gateway(
                 )
             }
         }
-        findDuplicate(appId, manifest, whole.map { (change) -> change.reversed() })?.let {
+        findDuplicate(appId, types, whole.map { (change) -> change.reversed() })?.let {
             throw Refusal(
                 RefusalCode.UNDO_NOT_POSSIBLE, "This can't be undone. ${it.reason}",
                 forAssistant = if (mayRead) "This can't be undone. ${it.reason}" else "This can't be undone.",
@@ -595,8 +679,8 @@ class Gateway(
     private suspend fun ReadTransaction.inWords(receipts: List<Receipt>): List<SavedChanges> =
         receipts.groupBy { it.appId }.map { (appId, ofApp) ->
             val app = requireApp(appId)
-            val manifest = Manifest.parse(app.manifestText)
-            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(manifest) })
+            val types = Manifest.savedTypes(app.manifestText)
+            SavedChanges(appId, app.name, ofApp.flatMap { it.changes }.map { it.saved(types) })
         }
 
     private fun changedElsewhere(appId: String) =
@@ -636,7 +720,7 @@ class Gateway(
                 )
             }
         }
-        findDuplicate(app.appId, manifest, changes)?.let {
+        findDuplicate(app.appId, manifest.dataTypes, changes)?.let {
             if (requestId != null) duplicates += now
             throw it.refusal(mayRead = access(app.appId).read)
         }
@@ -767,11 +851,20 @@ internal fun assistantChangeOff(appName: String) = Refusal(
 private fun goneFromHistory() =
     Refusal(RefusalCode.UNDO_NOT_POSSIBLE, "This change is no longer in the history, so it can't be undone.")
 
+/** Going on with the change before it would be a guess, and an undo can't be undone. */
+private fun lastWasRemoved() = Refusal(
+    RefusalCode.UNDO_NOT_POSSIBLE,
+    "The last change was in an app that has been removed, so nothing was undone. Older changes are in Activity.",
+)
+
 private fun cannotUndoThere(appName: String) = Refusal(
     RefusalCode.ASSISTANT_CHANGE_OFF,
     "The assistant isn't allowed to change $appName, so it can't undo this. You can undo it in Activity.",
     // The assistant may not even be allowed to know that the app exists.
     forAssistant = "The last change is in an app that the assistant may not change now. It can be undone in Activity.",
 )
+
+private fun wasRemoved(appName: String) =
+    Refusal(RefusalCode.APP_NOT_FOUND, "$appName was removed. Nothing was saved.")
 
 private fun alreadySaved() = Refusal(RefusalCode.CHANGE_ALREADY_SAVED, "This change was already saved.")

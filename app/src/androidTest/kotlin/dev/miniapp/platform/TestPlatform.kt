@@ -20,6 +20,7 @@ import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
+import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.Closeable
@@ -46,12 +47,19 @@ class TestPlatform(databaseName: String? = null) : Closeable {
         else Room.databaseBuilder<PlatformDatabase>(context, databaseName))
             .setDriver(BundledSQLiteDriver())
             .build()
-    private val files = DiskAppFiles(context)
+    /** Not the app's own folder. When the app starts, it deletes what no app in its own database owns. */
+    private val root = File(context.filesDir, "test-miniapps")
+    private val files = DiskAppFiles(root)
     val store = RoomStore(database)
     val gateway = Gateway(store, files, HiddenPageExecutor(context, files), PhoneClock)
 
     val reader = PackageReader(listOf(signer.publicKey))
-    val installer = Installer(store, gateway, reader, PhoneClock)
+    /** Kept only as long as this object. */
+    val newApps = NewApps(object : NewApps.Kept {
+        override fun read() = emptyList<String>()
+        override fun write(appIds: List<String>) = Unit
+    })
+    val installer = Installer(store, gateway, reader, PhoneClock, newApps)
 
     suspend fun install(name: String): InstalledApp = gateway.install(reader.read(packageOf(name).inputStream()))
 
@@ -104,7 +112,7 @@ class TestPlatform(databaseName: String? = null) : Closeable {
     override fun close() = database.close()
 
     fun deleteFiles(vararg apps: InstalledApp) {
-        for (app in apps) File(context.filesDir, "miniapps/${app.appId}").deleteRecursively()
+        for (app in apps) File(root, app.appId).deleteRecursively()
     }
 }
 

@@ -60,6 +60,20 @@ class LastScreensTest {
     }
 
     @Test
+    fun aRemovedAppGetsNoPictureAnyMore() = runTest {
+        keep("a", 10, "a")
+        keep("b", 10, "b")
+        assertEquals(setOf("a", "b"), screens.appIds())
+        screens.forget("a")
+        // The screen was left just before, and its picture is only ready now.
+        keep("a", 20, "late")
+        assertEquals(setOf("b"), screens.appIds())
+        assertNull(find("a"))
+        assertEquals("b", find("b"))
+        assertEquals(1, files())
+    }
+
+    @Test
     fun aPictureThatCouldNotBeWrittenLeavesTheOldOne() = runTest {
         keep("a", 10, "old")
         assertThrows(IOException::class.java) { kotlinx.coroutines.runBlocking { screens.keep("a", false, 20) { throw IOException("Full") } } }

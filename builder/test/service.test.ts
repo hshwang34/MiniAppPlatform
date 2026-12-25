@@ -476,7 +476,8 @@ test('a version that could not be signed is not what the next one is compared wi
     const files = await prepared('books');
     const app = JSON.parse(String(files['app.json']));
     if (job.request.includes('[shelf]')) app.dataTypes[0].schema.properties.shelf = { type: 'string', title: 'Shelf' };
-    await hands.write({ ...files, 'app.json': JSON.stringify(app) });
+    // Each request leaves a line of its own, because an app that is still what the build started from is refused.
+    await hands.write({ ...files, 'app.json': JSON.stringify(app), 'src/App.tsx': `${String(files['src/App.tsx'])}// ${JSON.stringify(job.request).length}\n` });
   } }));
   const s = await service(t, { agent, sign: async () => {
     if (broken) throw new Error('No signing key yet.');
@@ -708,10 +709,46 @@ test('the conversation goes on after a restart, and can be cancelled while the d
   assert.deepEqual(later.logs, []);
 });
 
+test('what breaks because the person stopped is not an error, and what breaks by itself still is', async (t) => {
+  let fail: 'when stopped' | 'now' | undefined;
+  let entered = () => {};
+  const working = new Promise<void>((resolve) => { entered = resolve; });
+  const s = await service(t, {
+    designers: async (saved) => {
+      const designer = await scriptedDesigner(saved);
+      const say = designer.say.bind(designer);
+      designer.say = async (heard, options) => {
+        if (fail === 'now') throw new Error('The drawing broke.');
+        // A page that is closed under a drawing fails with an error of its own, not with the stop itself.
+        if (fail === 'when stopped') {
+          entered();
+          await new Promise((_, reject) => options!.signal!.addEventListener('abort', () => reject(new Error('Target page was closed.')), { once: true }));
+        }
+        return say(heard, options);
+      };
+      return designer;
+    },
+  });
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const ask = (await s.until(id, 'ask')).at(-1)!;
+  fail = 'when stopped';
+  await s.post(`projects/${id}/choices`, { eventId: ask.id, choice: 'a1' });
+  await working;
+  await s.post(`projects/${id}/cancel`, {});
+  const stopped = (await s.until(id, 'stopped', ask.id)).at(-1)!;
+  assert.ok(stopped.type === 'stopped' && stopped.reason === 'cancelled');
+  assert.deepEqual(s.logs, []);
+  fail = 'now';
+  await s.post(`projects/${id}/messages`, { text: 'Go on' });
+  for (let i = 0; i < 100 && !s.logs.length; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.match(s.logs.join(), /The drawing broke/);
+});
+
 test('an app stops at its own cost limit, whatever each draft and build may spend', async (t) => {
   const allowed: number[] = [];
+  const folder = await tempFolder(t);
   const s = await service(t, {
-    mostUsd: 1,
+    mostUsd: 1, folder,
     designers: async (saved) => {
       const designer = await scriptedDesigner(saved);
       const say = designer.say.bind(designer);
@@ -730,8 +767,21 @@ test('an app stops at its own cost limit, whatever each draft and build may spen
   await s.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
   const stopped = (await s.until(id, 'stopped', draft.id)).at(-1)!;
   assert.ok(stopped.type === 'stopped' && stopped.reason === 'limit');
-  assert.match(stopped.text, /reached its limit of \$1\./);
+  assert.match(stopped.text, /reached its limit of \$1 for everything made for it.*--most/);
   assert.equal((await s.until(id, 'draft')).filter((e) => e.type === 'draft').length, 1, 'nothing more was drawn');
+  assert.equal(stopped.usedUp, true, 'the phone can tell this from an attempt that took too long');
+  await s.close();
+
+  // Started again with the same limit, the app stays closed. With a higher one, the conversation opens again.
+  const same = await service(t, { mostUsd: 1, folder, designers: scriptedDesigner });
+  assert.equal((await same.until(id, 'stopped')).at(-1)!.id, stopped.id);
+  await same.close();
+  const raised = await service(t, { mostUsd: 5, folder, designers: scriptedDesigner });
+  const open = (await raised.until(id, 'stopped', stopped.id)).at(-1)!;
+  assert.ok(open.type === 'stopped' && open.reason === 'interrupted' && !open.usedUp);
+  assert.match(open.text, /limit is now \$5.*message to go on/);
+  await raised.post(`projects/${id}/messages`, { text: 'Make the titles larger' });
+  assert.equal((await raised.until(id, 'draft', open.id)).at(-1)!.type, 'draft');
 });
 
 test('the cost of an app is kept across its versions, and the events say whose turn it is and what was meant', async (t) => {
@@ -772,4 +822,58 @@ test('the cost of an app is kept across its versions, and the events say whose t
   assert.equal(ready.yourTurn, true);
   const total = s.store.get(id).work.totalUsd!;
   assert.ok(Math.abs(total - 2) < 0.001, `five rounds with the designer were paid for, and ${total} is kept after signing`);
+});
+
+test('a checked app can still be approved after a change to it fails and is given up, or meets the cost limit', async (t) => {
+  // "[nothing]" is a change that the agent never makes, so its check fails.
+  let idle = false;
+  const agent = new ScriptedAgent((job) => ({ act: async (hands) => {
+    if (job.tools.some((tool) => tool.name === 'submit_plan')) await hands.call('submit_plan', { decision: 'build', summary: 's', assumptions: ['a'], statements: ['One', 'Two', 'Three'] });
+    // Also when it is asked to repair that build.
+    if (!job.resume) idle = job.request.includes('[nothing]');
+    if (idle) return;
+    const files = await prepared('books');
+    await hands.write({ ...files, 'src/App.tsx': `${String(files['src/App.tsx'])}// ${JSON.stringify(job.request).length}\n` });
+  } }));
+  const s = await service(t, { agent, mostUsd: 5 });
+  const { projectId: id } = await s.post('projects', { text: 'A list' });
+  let last = (await s.until(id, 'stopped')).at(-1)!;
+  await s.store.change(id, ({ work }) => { work.layout = { name: 'n', description: 'd', html: '<p>', css: '' }; });
+  await s.post(`projects/${id}/messages`, { text: 'Go' });
+  const first = (await s.until(id, 'preview', last.id)).at(-1)!;
+  assert.ok(first.type === 'preview');
+
+  await s.post(`projects/${id}/messages`, { text: 'Now [nothing]' });
+  const question = (await s.until(id, 'question', first.id)).at(-1)!;
+  assert.ok(question.type === 'question');
+  await s.post(`projects/${id}/cancel`, {});
+  const failed = (await s.until(id, 'stopped', question.id)).at(-1)!;
+  assert.ok(failed.type === 'stopped' && failed.reason === 'cancelled');
+  const again = (await s.until(id, 'preview', failed.id)).at(-1)!;
+  assert.ok(again.type === 'preview' && again.version === first.version && again.id === failed.id + 1);
+  assert.deepEqual(again.pictures, first.pictures);
+  assert.deepEqual(await s.project(id).then((p) => [p.step, p.running, p.openEventId]), ['preview', false, again.id]);
+
+  await s.store.change(id, ({ work }) => { work.totalUsd = 5; });
+  await s.post(`projects/${id}/messages`, { text: 'A larger title' });
+  const limit = (await s.until(id, 'stopped', again.id)).at(-1)!;
+  assert.ok(limit.type === 'stopped' && limit.reason === 'limit');
+  assert.match(limit.text, /can still be approved/);
+  last = (await s.until(id, 'preview', limit.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: last.id, choice: 'approve' });
+  const ready = (await s.until(id, 'ready', last.id)).at(-1)!;
+  assert.ok(ready.type === 'ready' && ready.version === 1);
+  assert.deepEqual(s.signed, [1]);
+  assert.equal((await s.until(id, 'ready')).filter((e) => e.type === 'preview').length, 3);
+});
+
+test('a discarded app is not offered again', async (t) => {
+  const s = await service(t);
+  const { projectId: id } = await s.post('projects', { text: 'Books' });
+  const layouts = (await s.until(id, 'layouts')).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: layouts.id, choice: 'layout-1' });
+  const preview = (await s.until(id, 'preview', layouts.id)).at(-1)!;
+  await s.post(`projects/${id}/choices`, { eventId: preview.id, choice: 'discard' });
+  const end = (await s.until(id, 'stopped', preview.id)).at(-1)!;
+  assert.deepEqual(await s.project(id).then((p) => [p.step, p.openEventId, p.lastEventId]), ['stopped', null, end.id]);
 });

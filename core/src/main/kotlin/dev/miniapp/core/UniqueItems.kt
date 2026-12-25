@@ -33,11 +33,11 @@ internal class Duplicate(private val type: DataType, private val saved: Record?)
  */
 internal suspend fun ReadTransaction.findDuplicate(
     appId: String,
-    manifest: Manifest,
+    types: List<DataType>,
     changes: List<RecordChange>,
 ): Duplicate? {
     for ((name, ofType) in changes.groupBy { it.type }) {
-        val type = manifest.dataType(name)?.takeIf { it.unique.isNotEmpty() } ?: continue
+        val type = types.find { it.name == name }?.takeIf { it.unique.isNotEmpty() } ?: continue
         val taken = ofType.filter { type.key(it.after) != null && type.key(it.after) != type.key(it.before) }
             .map { type.key(it.after) }.toSet()
         if (taken.isEmpty()) continue

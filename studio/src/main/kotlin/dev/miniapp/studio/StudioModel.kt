@@ -236,7 +236,7 @@ internal class StudioModel(
         }
         // No answer is not the same as "not installed", which would skip the warning below.
         val answer = askPlatform { Result.success(studio.installer.installed(ready.appId)) }
-            ?: return InstallState.Failed("The platform didn't answer. Nothing was installed.")
+            ?: return InstallState.Failed("MiniApps didn't answer. Nothing was installed.")
         val there = answer.getOrNull()
         if (there != null && project.installed == null && !replace) return InstallState.Replaces(there)
 
@@ -262,7 +262,7 @@ internal class StudioModel(
             null -> {
                 askPlatform { studio.refreshInstalled() }
                 if (store.read(key).handedOver == null) InstallState.Idle
-                else InstallState.Failed("The platform didn't answer. Look at your apps before you try again.")
+                else InstallState.Failed("MiniApps didn't answer. Look at your apps before you try again.")
             }
         }
     }
@@ -273,7 +273,7 @@ internal class StudioModel(
             val opened = askPlatform { studio.installer.open(app.packageId) }
             // It may have been removed. The project then offers to install it again.
             if (opened == false) askPlatform { studio.refreshInstalled() }
-            if (opened == null) install.value = InstallState.Failed("The platform didn't answer. Try again.")
+            if (opened == null) install.value = InstallState.Failed("MiniApps didn't answer. Try again.")
         }
     }
 
@@ -302,11 +302,14 @@ internal class StudioModel(
         studio.scope.launch(onFailure) {
             // The last words may not have been saved yet.
             if (project.value != null) saveText(text)
-            withTimeoutOrNull(1.minutes) { sync.sendRest() }
+            withTimeoutOrNull(FOLLOWS_FOR) { sync.followRest() }
         }
     }
 
     private companion object {
         const val MAX_PACKAGE_BYTES = 10L * 1024 * 1024
+
+        /** A little longer than the builder's own limit for one build. */
+        val FOLLOWS_FOR = 25.minutes
     }
 }

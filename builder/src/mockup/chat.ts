@@ -90,6 +90,8 @@ interface Saved {
   /** How much had been said when the person started a build that isn't finished. */
   submitted?: number;
   submittedApp?: App;
+  /** The same for every draft they agreed to since the last build, because an earlier one can still be approved. */
+  submits?: Submit[];
   asked?: string;
   /** Everything said so far, in short. */
   talk: Talk[];
@@ -105,7 +107,7 @@ const count = z.number().int().nonnegative();
 const savedShape = z.looseObject({
   model: z.string(), messages: z.array(z.looseObject({ role: z.string() })), current: z.string().optional(), brief: z.record(z.string(), z.looseObject({ text: z.string() })),
   versions: z.array(z.looseObject({ id: z.string(), name: z.string(), description: z.string(), look: z.looseObject({ theme: z.string() }), pictures: z.array(z.string()), screens: z.array(z.looseObject({ id: z.string(), html: z.string() })), app: z.looseObject({ statements: z.array(z.unknown()), assumptions: z.array(z.unknown()) }) })),
-  questions: count, changes: count, spentUsd: z.number().nonnegative(), known: z.array(z.string()), submitted: count.optional(),
+  questions: count, changes: count, spentUsd: z.number().nonnegative(), known: z.array(z.string()), submitted: count.optional(), submits: z.array(z.looseObject({ from: z.string(), said: count, app: z.looseObject({ statements: z.array(z.unknown()) }).optional() })).optional(),
   talk: z.array(z.looseObject({ who: z.enum(['person', 'you']), text: z.string() })), waiting: z.array(z.looseObject({ text: z.string(), photos: z.array(z.string()) })),
 });
 function opened(saved: string): Saved {
@@ -133,6 +135,8 @@ const BACK = /\b(?:back|undo|undone|revert|restore|earlier|previous(?:ly)?|befor
 const CLAIM = /\b(?:done|all set)\b[.!]|\bI(?:['’]ve| have| just)? (?:just |now |also )?(?:made|added|changed|moved|removed|updated|turned|put|replaced|redrew|drew|drawn|fixed|gave|given)\b|\b(?:is|are|looks?|shows?|has|have) now\b|\bnow (?:is|are|has|have|shows?|looks?|says?|opens?)\b|\bhere(?:['’]s| is| are) (?:the|your|a|an) (?:new|updated|first|draft|app|version|picture|design)\b/i;
 const listed = (words: string[]) => words.map((w) => `"${w}"`).join(', ');
 
+/** A draft the person agreed to, how much had been said by then, and its lines at that moment. */
+interface Submit { from: string; said: number; app?: App }
 /** The finished app: its number, the version it was made from, and how much had been said by then. */
 interface Built { number: number; from: string; said: number; app?: App }
 
@@ -154,9 +158,8 @@ export class MockupChat {
   private facts: Brief = {};
   private questions = 0;
   private built?: Built;
-  private submitted?: number;
-  /** The lines as they were agreed. The version may get other ones while the app is being built. */
-  private submittedApp?: App;
+  /** Every draft they agreed to since the last build, with its lines as they were then. The version may get other ones while the app is being built. */
+  private submits: Submit[] = [];
   private talk: Talk[] = [];
   /** The versions that the conversation ends with, so the model still knows them well. */
   private known: string[] = [];
@@ -211,8 +214,8 @@ export class MockupChat {
       this.budget.spentUsd = old.spentUsd;
       this.versions = old.versions.map((v) => ({ ...v, pictures: v.pictures.map((p) => Buffer.from(p, 'base64')) }));
       this.looking = (this.versions.find((v) => v.id === old.current) ?? this.versions.at(-1))?.id;
-      this.submitted = old.submitted;
-      this.submittedApp = old.submittedApp;
+      // Saved before more than one was kept.
+      this.submits = old.submits ?? (old.submitted !== undefined && old.current ? [{ from: old.current, said: old.submitted, ...(old.submittedApp ? { app: old.submittedApp } : {}) }] : []);
       [this.facts, this.questions, this.built, this.asked] = [old.brief, old.questions, old.built, old.asked];
       [this.talk, this.known, this.since] = [old.talk, old.known, old.changes];
       this.waiting = old.waiting.map((w) => ({ ...w, photos: w.photos.map((p) => Buffer.from(p, 'base64')) }));
@@ -317,9 +320,9 @@ export class MockupChat {
 
   /** The real app was made from this version. What was said while it was being built counts for the next one. */
   delivered(number: number, from: string) {
-    const app = this.submittedApp ?? this.versions.find((v) => v.id === from)?.app;
-    this.built = { number, from, said: this.submitted ?? this.talk.length, ...(app ? { app } : {}) };
-    this.submitted = this.submittedApp = undefined;
+    const submit = this.submits.findLast((s) => s.from === from), app = submit?.app ?? this.versions.find((v) => v.id === from)?.app;
+    this.built = { number, from, said: submit?.said ?? this.talk.length, ...(app ? { app } : {}) };
+    this.submits = [];
   }
 
   /** Another model goes on with the same conversation. */
@@ -438,8 +441,7 @@ export class MockupChat {
     // Saved before we kept what can be seen of it.
     now.seen ??= (await this.draw(now, AbortSignal.timeout(MOCKUP_LIMITS.roundMs))).seen;
     if (now.seen.length !== now.screens.length) throw new Error('This draft holds something that can\'t be seen or drawn. Change it first.');
-    this.submitted = this.talk.length;
-    this.submittedApp = now.app;
+    this.submits = [...this.submits.filter((s) => s.from !== now.id), { from: now.id, said: this.talk.length, app: now.app }];
     return approved(this.current, this.facts);
   }
 
@@ -447,7 +449,7 @@ export class MockupChat {
   save(): string {
     this.free();
     return JSON.stringify({
-      format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}), ...(this.submitted === undefined ? {} : { submitted: this.submitted }), ...(this.submittedApp ? { submittedApp: this.submittedApp } : {}),
+      format: 4, model: this.model, messages: this.agent.state.messages, ...(this.looking ? { current: this.looking } : {}), ...(this.built ? { built: this.built } : {}), ...(this.asked ? { asked: this.asked } : {}), ...(this.submits.length ? { submits: this.submits } : {}),
       brief: this.facts, questions: this.questions,
       talk: this.talk, known: this.known, changes: this.since, spentUsd: this.spentUsd,
       versions: this.versions.map(({ sharp: _, ...v }) => ({ ...v, pictures: v.pictures.map((p) => p.toString('base64')) })),
