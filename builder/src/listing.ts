@@ -121,6 +121,22 @@ const ADDRESS = /@|\/\/|www\.|[\p{L}\p{N}-]{2,}\.[a-z]{2,}(?![\p{L}])|\d(?:[\s()
  * large, and what the app says about itself is shared with it anyway. A name at the start of a sentence can't be
  * told from any other word, so only the rule against repeating the person's words covers it.
  */
+/** A short word with a large letter and a full stop, as in "Dr. Hale": what follows it is a name, not a new sentence. */
+const TITLED = /(?<![\p{L}\p{N}])\p{Lu}\p{L}{0,3}\.\s+(\p{Lu}\p{L}+)/gu;
+const INSIDE = /(?<=[\p{L}\p{N},;:]\s+["'(]?)\p{Lu}\p{L}+/gu;
+/** The commonest small words of German, which no other language shares two of in one message. */
+const GERMAN = new Set('der die das und für mit ein eine einen einer ich nicht ist den dem auf von zu'.split(' '));
+/**
+ * The words of a message that may be names: written large inside a sentence, or after a title. German writes every
+ * noun large, so there a large letter says nothing, and no safe sign of a name is left but a title before it. What
+ * else is private in a German message is caught only as a run of the person's words, like in every language.
+ */
+function namesIn(message: string): string[] {
+  const titled = [...message.matchAll(TITLED)].map((found) => found[1]!);
+  const german = new Set(tokens(message).filter((word) => GERMAN.has(word))).size >= 2;
+  return german ? titled : [...titled, ...message.match(INSIDE) ?? []];
+}
+
 function privateProblems(listing: Listing, manifest: Manifest, said: string[]): string[] {
   const problems: string[] = [];
   const texts: [string, string][] = [
@@ -130,7 +146,7 @@ function privateProblems(listing: Listing, manifest: Manifest, said: string[]): 
   const fields = manifest.dataTypes.flatMap((type) => Object.entries(type.schema.properties ?? {}).flatMap(([name, field]) => [name, field.title ?? '']));
   const own = new Set(tokens([manifest.name, ...toolWords(manifest).values(), ...fields].join(' ')));
   const theirs = said.map((message) => message.normalize('NFKC'));
-  const names = new Set(theirs.flatMap((message) => [...message.matchAll(/(?<=[\p{L}\p{N},;:]\s+["'(]?)\p{Lu}\p{L}+/gu)].map((found) => found[0])).filter((word) => !own.has(word.toLowerCase())));
+  const names = new Set(theirs.flatMap(namesIn).filter((word) => !own.has(word.toLowerCase())));
   const numbers = new Set(theirs.flatMap((message) => message.match(/\d[\d\s().\-\/]*\d/g) ?? []).map((number) => number.replace(/\D/g, '')));
   for (const [place, written] of texts) {
     const text = written.normalize('NFKC');
