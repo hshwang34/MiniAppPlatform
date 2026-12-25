@@ -1,62 +1,98 @@
-# 015: Mini-apps that use phone features and outside services
+# 015: Building blocks: phone features and outside services for mini-apps
 
 **Status:** draft, waiting for the owner · **Owner:** PM · **PR:** none · **Updated:** 2026-12-24
 
-Nothing here is built. Every decision is *Proposed* (D-070 to D-080, at the end). Three of them only the owner can make. No product code is written before the plan is approved. The throwaway tests under "Test before building" may run earlier.
+Nothing here is built. The owner has made two choices, recorded as Accepted (D-083 and D-087). Every other decision is *Proposed* (D-070 to D-088, at the end). Two questions are left for the owner. No product code is written before the plan is approved. The throwaway tests under "Test before building" may run earlier, and until they are in, what they ask is not proven.
+
+The first draft of this plan was narrow: reminders, weather and exchange rates. The owner asked for more: health data, location and internet APIs, so that people can build experiences around them. This version starts from those experiences. Health data is no longer refused.
 
 ## Problem
-A mini-app can only keep what a person types into it. It can't remind anyone of anything, and it can't show anything from the world, such as tomorrow's rain. The builder's instructions say so: no internet, camera, location, notification or file. That is safe, but it rules out many of the apps people ask for.
+A mini-app can only keep what a person types into it. It can't know how they slept, where they are or whether it will rain, and it can't remind them of anything. The builder's instructions say so: no internet, camera, location, notification or file. That is safe, and it rules out most of what makes a phone app worth having.
 
-The limit is also the protection. The platform app has no `INTERNET` permission, so generated code can't send saved data anywhere (D-033). This plan has to add reach without giving that up.
+The limit is also the protection. The platform app has no `INTERNET` permission, so generated code can't send saved data anywhere (D-033). This plan adds reach without giving that up.
 
 ## Who it's for
-- Someone who wishes for an app that needs a reminder or live data.
+- Someone who wishes for an app around their own life: their sleep, their runs, their street, their trip.
 - Someone who gets such an app from the Playground and has to decide whether to trust it.
 
-## What success looks like
-- "A running planner that shows which of the next five days are dry, and reminds me the evening before a run" becomes a working app in the emulator, from the wish to a real forecast and a real notification.
-- The person is asked once, in the platform's own words, what the app may use, and can switch it off at any time.
-- A hostile app with every grant still can't choose where data goes.
-- Checks and tests stay free and offline.
+## What people could make
+Each experience combines **blocks**: a phone feature or an outside service that an app may ask to use. Notifications are not a block. Every app has them, like saved items.
 
-## The first version
+| # | Experience | Uses | Release |
+|---|---|---|---|
+| 1 | **Sleep and weather.** Last night's sleep next to the night's temperature and air, to see what a bad night had in common | Health (sleep), weather, air quality | 1 |
+| 2 | **Run planner.** Which of the next five days are dry where I am, and a reminder the evening before | Location, weather, notifications | 1 |
+| 3 | **Step goal.** Today's steps against my goal, the week as bars, and a nudge at six | Health (steps), notifications | 1 |
+| 4 | **Around me.** What is near me worth knowing, as short cards to keep | Location, facts | 1 |
+| 5 | **Run log.** Each workout from my watch, with the weather it had | Health (exercise, heart rate), weather | 1 |
+| 6 | **Allergy morning.** Pollen and air where I am, with a morning reminder | Location, air quality, notifications | 1 |
+| 7 | **Trip budget.** What I spent in yen, in dollars, and which days are holidays there | Rates, holidays | 1 |
+| 8 | **Food and weight.** Look up what I ate, and see my weight beside it | Food, health (weight) | 1 |
+| 9 | **My own source.** A board for my club's fixtures, from the club's public data | A web service of my own | 1 |
+| 10 | **Wardrobe by weather.** Photos of my clothes, and what suits today | Photos, camera, weather | 2 |
 
-One phone feature and two services. Together they need every new part once: the grant, the question, the broker, the stand-ins and the cleanup.
+**The four built first, from wish to running app:** 1, 2, 3 and 4. Together they use health, location, the internet and notifications, one service that returns only numbers and one that returns text. Experience 9 follows as the fifth, when the block for own web services is in.
 
-| What | For the person | Why first |
+A limit to say plainly: in release 1 a notification is fixed words at a fixed time. "Nudge me only if I'm under my goal" needs a check in the background. Release 2 adds that as a rule the platform checks, without app code (see "Notifications").
+
+## What every app has, and the blocks by release
+
+Every block is one entry in a catalog plus one small class. Once the common base stands, each is its own small part.
+
+**Release 1: the base with notifications, two phone blocks, eleven listed services, and other web services**
+
+| Part | What an app gets | What Android needs |
 |---|---|---|
-| **Reminders** | A notification at a time the app sets, once or every day or week | Needs no new prompt from Android beyond notifications. Forces the grant and the cleanup |
-| **Weather** ([Open-Meteo](https://open-meteo.com/en/terms)) | Find a place, and its forecast for up to 7 days | No key. The forecast is numbers and fixed words only |
-| **Exchange rates** ([Frankfurter](https://frankfurter.dev/)) | Rates for a day | No key, commercial use allowed. Proves that a second service is only a catalog entry and one small class |
+| **Notifications** (every app) | A notification at a time, once or every day or week | Notifications, already declared. [Alarms](https://developer.android.com/develop/background-work/services/alarms) are not exact: usually minutes late, and later while the phone lies still or saves battery. Test 5 measures it |
+| **Location** (block) | Where the phone is: once, or as it moves while the app is open. Approximate or precise | `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION`, [while in use](https://developer.android.com/develop/sensors-and-location/location/permissions) |
+| **Health** (block) | Daily summaries of steps, sleep, heart rate, exercise and weight, for the types the person ticked | [Health Connect](https://developer.android.com/health-and-fitness/health-connect/get-started), one read permission for each type, and one more for the distance of a workout |
+| **Another web service** (block) | Reading from an address the person approved | Nothing. See its rules below |
 
-Example wishes, each built from start to finish:
+| Listed service | Block | Returns | Terms that matter |
+|---|---|---|---|
+| [Open-Meteo](https://open-meteo.com/en/terms) | `weather` | Forecast and past days, with sunrise and sunset. Numbers | Free tier for non-commercial use, under 10,000 calls a day, CC BY 4.0 |
+| Open-Meteo | [`air`](https://open-meteo.com/en/docs/air-quality-api) | Air index, particles, pollen (Europe). Numbers | The same, and credit to its data source |
+| Open-Meteo | `places` | A place name to a position. Short text | Whether the free terms cover the place search is not stated: test 6 |
+| [Frankfurter](https://frankfurter.dev/) | `rates` | Exchange rates. Numbers | No key, commercial use allowed |
+| [Nager.Date](https://nagerholidays.com/api) | `holidays` | Public holidays of a country and year. Short text | No rate limit stated. Its terms page is still to be read: test 6 |
+| [Open Library](https://openlibrary.org/developers/api) | `books` | Search by title, author or ISBN. Text | 1 request a second, 3 with a contact. Not for heavy commercial use |
+| [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/) | `food` | A product by barcode number or name. Text | 15 product reads and 10 searches a minute for each address. Open Database License. Wants a contact |
+| [Wikipedia](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) | `facts` | A summary, "on this day", articles near a position. Text | 200 a minute with a contact, 10 without |
+| [USGS](https://earthquake.usgs.gov/fdsnws/event/1/) | `quakes` | Recent earthquakes near a position. Numbers and place text | No key. Licence to confirm: test 6 |
+| [The Met](https://metmuseum.github.io/) | `art` | Artworks with pictures in the public domain. Text | No key, CC0, at most 80 a second |
+| [Transitous](https://transitous.org/api/) | `transit` | Departures near a position. Text | Only for open-source, non-commercial projects, with a contact. Over 720 plans a day means asking first |
 
-1. "A running planner that shows which of the next five days are dry, and reminds me the evening before a run." Both halves.
-2. "A trip budget in yen that shows what I've spent in dollars." A service only.
-3. "Remind me every evening to write down my mood." A phone feature only.
+Not used: public OpenStreetMap Nominatim, whose [policy](https://operations.osmfoundation.org/policies/nominatim/) forbids building it into app builders as a general service.
 
-**After that**, roughly in this order:
+**Release 2: what needs one more piece each**
 
-1. Photos (the system photo picker and the camera app) and sharing a picture out. Needs a store for files beside the records.
-2. Hand-off to the calendar, the clock and maps, with fixed actions.
-3. Services that return text, such as books and encyclopedia entries, once the rule for outside text below is proven.
-4. Reminders set by the assistant. They can be undone, so D-036 covers them.
-5. Receiving a share, the contact picker, a rough location once.
-6. A person's own API key, then one sign-in service, then reviewed MCP servers.
-7. Sending and posting. Only after D-075.
+| Block | The extra piece |
+|---|---|
+| **Notifications that depend on data** | A declared rule that the platform checks in the background: see "Notifications" |
+| **Photos and camera** | A store for files beside the records. The [photo picker](https://developer.android.com/training/data-storage/shared/photo-picker) and the [camera app](https://developer.android.com/media/camera/camera-intents) need no permission |
+| **Sharing out** | Text or a picture through Android's share sheet. The platform shows what leaves, every time |
+| **Calendar hand-off** | Opens the calendar's own form with the entry filled in. No permission |
+| **Contact picker** | The person picks one contact. No permission |
+| **Recorded route** | A run with the screen off: see "Location" below |
+| **Motion** | Tilt, shake and compass while the app is open, at a capped rate |
+| **Notifications set by the assistant** | They can be undone, so D-036 covers them |
 
-**Refused**, also later: any address, intent or package chosen by an app. Background location, microphone or camera. The whole contact list, photo library or file system. SMS, call log, accessibility, reading notifications, drawing over other apps. Exact alarms. Health data. Raw Bluetooth and NFC. Mini-app code that runs while the app is closed.
+**Release 3:** a person's own API key, one sign-in service, writing to Health Connect, notification rules on health data, reading the calendar, receiving a share, reviewed MCP servers, and sending or posting (only after D-075).
+
+**Refused:** background location beyond a recorded route, arrive-at-a-place alerts, background microphone or camera, the whole contact list, photo library or file system, SMS, call log, accessibility, reading other apps' notifications, drawing over other apps, exact alarms, raw Bluetooth and NFC, any intent or package chosen by an app, and mini-app code that runs while the app is closed.
+
+**Release questions, not reasons to leave a block out.** If the platform ships through Google Play, [health permissions need a declaration for each type](https://developer.android.com/health-and-fitness/health-connect/get-started), location for one moment must use the [location button](https://developer.android.com/guide/topics/permissions/private-alternatives/location-button) (still experimental), and interpreted code falls under [its own policy](https://support.google.com/googleplay/android-developer/answer/16559646). Open-source builds are not bound by these.
 
 ## Safety design
 
 ### The rule
-**An app never chooses where data goes.** It names a connection and an operation from a catalog that the platform owns, and gives typed values. It never writes an address, a header, a key or a token. Generated code stays offline exactly as today: the page rules, the dead-end proxy and the missing `INTERNET` permission don't change.
+**An app never touches the network or the phone itself.** It names a block and an operation from a catalog that the platform owns, and gives typed values. For a web service outside the list, it may only read below an address the person approved. Generated code stays offline exactly as today: the page rules, the dead-end proxy and the missing `INTERNET` permission don't change.
 
 ```mermaid
 flowchart LR
-  page[Mini-app page<br/>offline] -->|"connections/call<br/>name, operation, values"| platform[Platform app<br/>no internet]
-  platform -->|declared? allowed?<br/>values fit? limit? cached?| platform
-  platform -->|"only name, operation, values"| companion[Companion app<br/>internet]
+  page[Mini-app page<br/>offline] -->|"blocks/call<br/>block, operation, values"| platform[Platform app<br/>no internet]
+  platform -->|phone block| android[(Health Connect,<br/>location, alarms)]
+  platform -->|"service block:<br/>only name, operation, values"| companion[Companion app<br/>internet]
   companion -->|"fixed host, HTTPS, GET"| service[(Service)]
   companion -->|only the declared fields| platform
   platform -->|data and its age| page
@@ -64,105 +100,225 @@ flowchart LR
 
 | Step | Who | What is checked |
 |---|---|---|
-| 1 | Platform | The app declared this connection and operation. The person allowed it. The call comes from the visible screen. The values fit the catalog. The limits hold |
-| 2 | Platform | A fresh answer in this app's cache is returned without any request |
+| 1 | Platform | The app declared this block and operation. The person allowed it. The call comes from the visible screen. The values fit the catalog. The limits hold |
+| 2 | Platform | A phone block is answered here, by the platform's own code. Its answers are never cached, and the log says only that they were read. For a service, a fresh answer in this app's cache is returned without a request |
 | 3 | Companion | The caller is the platform, by signature and package name. The values fit the same catalog again |
 | 4 | Companion | The address is built in code from fixed hosts. HTTPS only, no redirects, no private or local addresses, no proxy, no cookies, a time and a size limit |
 | 5 | Companion | Only the fields the catalog names go back, each checked for type and length. Text is made visible, as saved text is |
 | 6 | Platform | Checks the answer again, saves it with its time, and writes one line in the app's request log |
 
-The companion keeps nothing: no log of values, no cache, no app name. It is never told which app asked.
-
-### Compared with other designs
-
-| | **A. Companion with a platform catalog** (proposed) | B. Hosts named in the manifest, approved by the person | C. The paired computer fetches |
-|---|---|---|---|
-| Who picks the destination | The platform | The app's author | The platform |
-| What can leave | Typed values, to a service we chose | Anything the app saved, to a host the author owns | Typed values, and they pass through the computer |
-| What the person must judge | "Weather, from Open-Meteo" | A host name, which says nothing about who reads it | Same as A |
-| What apps can use | Only what is in the catalog. A new service needs a platform release | Any web API on day one | Same as A |
-| Computer off | Works | Works | Fails, apart from the cache |
-| New code to trust | A catalog, one service, one guarded web client | The same, plus rules for redirects, private addresses and request bodies of any shape | A second pairing scope |
-
-B is what most app builders do, and it is far more capable. It fails here because apps are shared in the Playground and written by an AI: a remixed app could send a diary to its author's server, and the only guard would be a host name on an install screen. The known failures of comparable products came from trusting generated code or configuration ([CVE-2025-48757](https://nvd.nist.gov/vuln/detail/CVE-2025-48757), [Base44](https://www.wiz.io/blog/critical-vulnerability-base44)). B can come back later for apps that never leave the phone they were made on.
-
-Also rejected: internet inside the platform app, in its own process. D-033 measured that a second process in one app leaked everything.
+The companion keeps nothing: no log of values, no cache, no app name. It is never told which app asked. The platform never passes health or location to it by itself. An app can: it may put a position into a forecast request, which is what it is for, and a hostile app could hide a health value in a search word. That is why the question names the services an app also uses.
 
 ### What a person is asked, and when
-- **Before building.** The designer says what the app will use, and it is in the agreed list: "Uses Weather (Open-Meteo) and Reminders."
+- **Before building.** The designer says what the app will use, in the agreed list: "Uses your sleep (30 days), your location and Weather (Open-Meteo)."
 - **When adding the app.** The install screen lists the same, with the app's reason. Nothing is allowed yet.
-- **At first use**, from the open app. The platform draws the question (D-023), and the app's request waits:
+- **At first use of a block**, from the open app. The platform draws the question (D-023), and only the app's call waits. The exact words are below. Android's own question follows when the platform itself has no permission yet.
+- **One question at a time**, with the protection of the install screen: no windows of other apps on top, and no button works until the question has stood still for a moment and all of it was seen. Closing it counts as "Not now".
+- **Not now** stays until the person switches it on. The app can't ask again by itself.
+- **Notifications are never asked for by us.** See below.
+- **The sentence about the internet becomes true for each app.** Today the install screen and the access screen say of every app: "It can't use the internet, your files or other mini-apps." That stays for an app without a service. For the others the platform writes it from the manifest: "It can reach only Weather (Open-Meteo) and Wikipedia. It can't reach anything else on the internet, your files or other mini-apps." An own address is named in full: "It can also reach api.example.org, which you approved."
+- **Switching off:** each app's access screen gets one switch for each block, health types one by one, one for notifications, and the request log below them. Off takes effect at the next call.
+- **Android knows only the platform.** Its grant covers every mini-app at once, so the grant for each app is ours.
 
-  > **Run planner wants to use Weather.**
-  > It sends a place name and a rounded position to Open-Meteo, and gets a forecast back.
-  > *The app says:* to show which days are dry.
-  > **Allow** · **Not now**
+### The exact questions
+The platform writes every word except the app's name and the line after "The app says". Everything in them comes from the manifest and the catalog, never from the app's code.
 
-- **Not now** stays until the person switches it on. The app is told that it is off and is never able to ask again by itself.
-- **Reminders** ask the same way. If notifications are off for the platform, Android's own question follows.
-- **Switching off:** each app's access screen gets one switch for each connection and phone feature, and the request log below them. Off takes effect at the next call. Reminders stay listed but don't fire.
+**Health**
 
-### Outside content and the assistant
-Outside text is data from strangers. A warning in a prompt is not a defense ([design patterns](https://arxiv.org/html/2506.08837v3), [CaMeL](https://arxiv.org/abs/2503.18813)). So the first version removes one of the three things an attack needs:
+> **Let Sleep and weather read your health data?**
+> ☑ Sleep ☑ Heart rate
+> It gets a summary for each day: the last 30 days, and new days when you open the app.
+> *Where it can go, one of the lines below.*
+> *The app says:* "To compare your nights."
+> **Allow** · **Not now**
 
-- **The assistant can send nothing out.** A tool that runs in the hidden page gets saved data only. Every `connections/*` and `reminders/*` call from it is refused, and no question can appear there.
-- **Almost no outside text exists yet.** The forecast and the rates are numbers, dates and fixed words. Only a place search returns text: names of at most 80 visible characters.
-- The platform can't follow text once an app saves it. A place name in a saved item reaches the assistant like any other saved word. The worst outcome is a wrong change that Undo takes back.
+**Location**
 
-The builder is protected in the same way: it reads only the catalog and made-up stand-ins, never a live answer, and builds without a network as today.
+> **Let Run planner use your location?**
+> ◉ Approximate, your area ○ Precise, your exact spot
+> Only while the app is open.
+> *Where it can go, one of the lines below.*
+> *The app says:* "To find the forecast for where you are."
+> **Allow** · **Not now**
+
+**Where it can go**, in both:
+
+| The app | The line |
+|---|---|
+| Uses no service | This app has no way to send it anywhere. |
+| Uses listed services | This app also uses Weather (Open-Meteo). What it reads can be sent there. |
+| Has an own address | None here. The question about sending follows on its own |
+
+**A listed service**
+
+> **Let Run planner use Weather?**
+> It asks Open-Meteo for the forecast. That sends a place or your position, and dates. Open-Meteo also sees your internet address.
+> **Allow** · **Not now**
+
+**An own address**
+
+> **Let Club board connect to this address?**
+> `https://api.example.org/v1/`
+> Anything you save in this app can be sent there. We don't know who runs it or what they do with it.
+> *Only when the app wasn't made on this phone, or is a remix:* Someone else chose this address.
+> **Connect** · **Not now**
+
+**An own address and private data**, always on its own
+
+> **Let Club runs send your health data and location to this address?**
+> `https://api.example.org/v1/`
+> This app can read your sleep and your location. It may have saved copies, and those can be sent too.
+> We don't know who runs this address. What was sent can't be taken back.
+> **Keep them apart** · **Allow sending**
+
+"Keep them apart" is the main button. The title and the second line name only the kinds this app has had. If access was switched off since, the line is: "This app has read your sleep before and may have saved copies."
+
+**The computer's assistant**, a switch on the access screen of an app that has held private data
+
+> **The assistant on your computer can read this app**
+> This app has had your sleep and your location. What the assistant reads leaves this phone and goes to your computer and its AI service.
+
+These words carry much of the safety, so they are tried with a few people before release. The test: after reading, can the person say what could leave the phone, and where it would go?
+
+### Notifications
+The owner's choice (D-087): every mini-app can use notifications, as it can save items. There is no declaration and no question of ours for each app. Because nobody is asked, the limits carry the weight.
+
+| Rule | What it means |
+|---|---|
+| **Android asks once** | For the platform, at the first moment any app really schedules something, never at first launch. If the person says no, apps get `PHONE_SETTING_OFF` and the platform says where to change it |
+| **Quiet by default** | Each app has its own channel, without sound or a pop-up over other apps. The person can raise it in Android's settings |
+| **Always named** | The title is the app's name, written by the platform. The app writes one line of at most 120 visible characters. It is marked as private, so a phone set to hide private notifications hides the words while it is locked |
+| **Easy to stop** | A switch on the app's access screen. A long press on a notification leads to Android's settings for that app's channel, and from there to our access screen |
+| **Limited** | At most 20 scheduled for an app, and at most 6 shown a day *(Proposed)*. More are dropped, and the log says so |
+| **Only from the open app** | Scheduling works only from the visible screen. So an app added from the Playground schedules nothing before the person opened it, and a trial never does |
+| **No app code** | A tap opens the app. Nothing of the app runs when the notification comes (D-077) |
+
+**Three kinds:**
+
+| Kind | Example | Release |
+|---|---|---|
+| At a time | "Run tomorrow at 7" on Friday evening | 1 |
+| Repeating, daily or weekly | "How was your day?" every evening | 1 |
+| **Depending on data** | "Rain tomorrow, move your run" or "2,000 steps to go" | 2, health in 3 |
+
+**How the third kind works without app code.** The app declares a rule, and the platform checks it at the set time:
+
+```json
+{ "id": "rain", "at": "2026-07-16T19:00", "repeat": "daily", "text": "Rain tomorrow. Move your run?",
+  "when": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 },
+            "value": "days[1].rainChance", "is": "at_least", "than": 60 } }
+```
+
+- One condition on one number, date or fixed word: from an operation the app is already allowed, or a count of its own saved items of one type for today ("nothing logged yet").
+- The platform makes the call itself, through the same checks, limits and cache. At most 4 checks a day for an app.
+- The words stay fixed. No value from outside is put into the text.
+- Rules on listed services and on saved items come in release 2. A rule on health needs Android's permission to read health data in the background, so it waits for release 3. A rule on location stays out.
+- The designer and the app builder use a notification where it helps the wish, and never to pull people back into an app. The instructions say so, and the benchmark has a wish that must come out without one.
+
+### Health
+- **Where it is.** Health Connect is [part of Android from version 14](https://developer.android.com/health-and-fitness/health-connect/get-started). On Android 12 and 13, which we still support, it is an app from the store. Where it is missing, the block answers `PHONE_UNSUPPORTED` and the platform offers the way to get it.
+- **What the platform declares:** `android.permission.health.READ_STEPS`, `READ_SLEEP`, `READ_HEART_RATE`, `READ_EXERCISE`, `READ_WEIGHT` and `READ_DISTANCE`, a screen that explains the use (for `ACTION_SHOW_PERMISSIONS_RATIONALE`, with the alias for `VIEW_PERMISSION_USAGE` on Android 14), and a query for the Health Connect package. The library is `androidx.health.connect:connect-client` (Apache 2.0), pinned to a stable version.
+- **What an app gets:** summaries, never raw samples. Steps for each day. Each night's sleep with its start, end and minutes. Heart rate as lowest, average and highest for each day. Exercise sessions with kind, start, minutes and distance. Weight for each day. The distance is a [type of its own](https://developer.android.com/health-and-fitness/health-connect/data-types) in Health Connect, so Exercise asks for two permissions.
+- **Period.** Health Connect gives [30 days before the first grant](https://developer.android.com/health-and-fitness/health-connect/read-data), and everything after. Those 30 days count from Android's first yes to the platform, not from the yes to each app, so the platform itself gives an app at most the last 30 days before its own yes. We don't ask for the history permission, or in release 1 for reading in the background. An app that wants a year keeps what it reads as saved items.
+- **Steps without a watch.** From Android 14 the phone [counts steps itself](https://developer.android.com/health-and-fitness/health-connect/features/steps) once any app may read them.
+- **Test data in the emulator.** Unit tests use the library's [fake client](https://developer.android.com/health-and-fitness/health-connect/test/unit-tests). Emulator tests write their own records: only the test build declares the write permissions. By hand, the [Health Connect Toolbox](https://developer.android.com/health-and-fitness/health-connect/test/health-connect-toolbox) adds records.
+- **Writing, later.** One write permission for each type, a question that shows the value, and Undo that deletes the record again, which Health Connect allows for an app's own records.
+
+### Location
+- **While the app is open only.** One position, or positions as the phone moves. Updates stop when the app is closed or covered.
+- **Approximate by default.** It is accurate to [about 3 square kilometres](https://developer.android.com/develop/sensors-and-location/location/permissions). The person may choose precise for an app, and Android lets them give the platform only approximate, which then holds for all apps.
+- **No Google library.** Android's own location service is enough, so open-source builds stay complete.
+- **Arrive at a place: no.** [Geofencing](https://developer.android.com/develop/sensors-and-location/location/geofencing) needs location "all the time" and a Google library. That grant would cover every mini-app. An app can show "you are near" when it is opened.
+- **A recorded route, in release 2.** The one safe narrow form of background location: the person taps Start, the platform shows a lasting notification with Stop, records positions itself for at most 4 hours, and hands the route to the app when it is open again. No app code runs, and Android's "while in use" grant is enough because the recording starts from the open app.
+
+### Another web service
+The owner's choice (D-083): apps get the ready-made list, **and** any other web service that the person approves. Such an app shows the address first, and needs a separate yes before it may also use health or location. Briefly, the alternatives: a list alone is safest but can never hold every service, and any address approved once by whoever installs lets a shared app send a diary to its author.
+
+The risk to bound: with a listed service an app sends typed values to a service we chose. With an address of its own, **anything the app holds can be put into the address it asks for**, and so reach that host. An AI wrote the code, so that can also happen by mistake. These rules are proposed to bound it:
+
+1. **Fixed at build time.** At most 3 addresses, each `https://host/path/`, written in the manifest. The designer shows them in the agreed list before Build, and the phone shows them again at first use. An update that changes one asks again.
+2. **Read-only.** `GET`, an answer in JSON of at most 100 KB, no key, no cookie, no redirect, no private address. The app adds only a path and a query of together at most 2 KB below the fixed address. The platform takes the address apart and builds it again, so that `..`, a user name, a port or an escaped slash can't lead out of it. An address with letters that look like others is shown in its plain technical form.
+3. **A separate yes for private data.** An app with its own address may also declare health, location or, later, contacts, photos or the calendar. Then two things happen. The designer must say so in the agreed list. And on the phone a second question stands alone: "An own address and private data" above.
+
+   "Keep them apart" leaves on what was allowed first and the newer one off. For an app that held private data before, the address stays off. The choice can be changed on the access screen.
+
+   **The question comes whichever was allowed first, and the platform remembers.** An app can save a night's sleep as an item and send that copy later. So the platform keeps a mark for each app, "has held private data", with the kinds, from the first time a private block was allowed. The mark survives updates and switching the block off, and goes only when the app is removed. An app with the mark gets the second question before any own address works, also when an update adds the address a year later. In the same way an app whose address is already allowed gets it before a private block works.
+4. **Made here, or asked in stronger words.** The phone records how an app arrived: made in Studio on this phone, from the Playground, or from a file. Every app gets the warning that what is saved in it can be sent there. For anything but "made here", and for every remix, the question adds: "Someone else chose this address." The Playground lists such an app only after we looked at the address, and never one that also holds a private block.
+5. **Everything is logged** with the full address, and limited to 60 requests an hour.
+6. **Its answers are outside text**, under the rules below.
+7. **No assistant writes into such an app.** An assistant can read one app and save into another. Without this rule, a line in an answer from outside could make it copy a diary into the app with the address, which then sends it. So the gateway refuses every change by an assistant in an app that declares an own address, and its switch says why. The assistant may still read it.
+
+What it still risks: the items a person typed into that app, and after "Allow both" their health or position, can leave to that host. The rules bound where it goes and make the person say yes knowingly. They don't stop it.
+
+**Keys and sign-in, designed now and built in release 3.** A key or token belongs to one block or one own address. The person types it into a screen of the companion, which keeps it with the Android Keystore, as it already keeps the pairing token. The companion adds it to the request as a header, never in an address, and never hands it to the platform or the page. Sign-in uses the system browser with PKCE ([RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252)). The catalog entry says `auth`: `none`, `key` or `signin`, and the grant shows whether an account is connected. Nothing in release 1 has to change for it.
+
+### Which data may go where
+Four kinds of data, and one rule for each place.
+
+| Kind | In the app's page | Saved as items | Assistant on the phone | Assistant on the computer, and its cloud AI | The builder and its cloud AI |
+|---|---|---|---|---|---|
+| **Numbers and fixed words from a listed service** | Yes | Yes | Like any item | Like any item | Stand-ins only |
+| **Outside text**: places, titles, facts, anything from an own address | Yes, as text, never as markup | Yes | Read as data. The app is marked as holding outside text | The same | Stand-ins, or the shape of one answer with made-up values |
+| **Health and location**, and every item of an app that has held them | After the grant | If the app saves them | With the app's normal assistant access. It never leaves the phone | **Only after a separate switch for that app**, off by default (D-084) | **Never.** Made-up values only |
+| **What the person typed** | Yes | Yes | As today | As today | Only what they say in the making chat, as today |
+
+- **The assistant can send nothing out itself.** A tool in the hidden page gets saved data only. Every block call from it is refused, and no question can appear there. The same holds for a page that only draws a tile (D-060). A warning in a prompt is not a defense ([design patterns](https://arxiv.org/html/2506.08837v3), [CaMeL](https://arxiv.org/abs/2503.18813)).
+- **It must not carry data to an app that can.** The assistant may read one app and save into another, in one request or in the next. Two rules in the gateway close that. No assistant changes an app with an own address, see above. And once an assistant has read an app with the private mark, whatever other app it changes in the same conversation gets the mark too. What is left: a wrong change, which Undo takes back, and words that a hostile app sends to a listed service.
+- **A cloud assistant is a second way out.** The assistant on the computer is reached through the companion, so whatever it may read leaves the phone to the computer and its AI service. For an app that has ever held private data, that takes the separate switch (D-084), and the switch covers all of the app's items and tool answers, because a saved copy can't be told from the rest. While it is off, that assistant is told nothing of the app, as if it weren't installed: no tools, no items and no changes, and the notice on the companion's panel leaves out names of items. The mark is the same one as above. The phone's own assistant keeps its reading on the phone: the companion's panel gets only its answer, and must neither keep nor send it.
+- **The platform can't follow a value once an app saves it.** So the rules are set for the whole app, from its manifest: an app that declares health or location is a private app, and an app with a text-returning operation or an own address is an outside-text app. When sending blocks arrive, a request that read an outside-text app can't send without confirmation.
+- **The builder sees only made-up values.** It builds without a network, from the catalog and its stand-ins. Screenshots in the checks show stand-in data. For an own address, the builder's service on the computer fetches one answer when the person agrees, keeps its field names and types, and replaces every value before the AI sees it. Saved items of a private app are never sent to the builder when an app is changed.
+
+### Where the fetching happens
+**The paired computer** as fetcher keeps secrets off the phone, but fails when the computer is off and moves values through it. **Internet inside the platform app**, in its own process, leaked everything in the test behind D-033. The companion works with the computer off and keeps Android's own block on generated code. Comparable products that trusted generated code or configuration were breached that way ([CVE-2025-48757](https://nvd.nist.gov/vuln/detail/CVE-2025-48757), [Base44](https://www.wiz.io/blog/critical-vulnerability-base44)).
 
 ### What stays unsafe
-- **The service sees what is sent**, with the phone's address. A hostile app can put saved words into a place search (80 characters a call) or hide a little in numbers. The limits bound it, the log shows it, and it reaches only that service.
+- **A service sees what is sent**, with the phone's address: a rounded position, a search word. A hostile app can put saved words into a search or hide a little in numbers. Limits bound it, the log shows it, and it reaches only that service.
+- **An own address can receive whatever its app holds**, as said above.
+- **A listed service can receive a health value too**, if a hostile app hides it in a search or a position. It then reaches only that service.
 - **The companion sees every request and answer.** This widens what passes through the online app (D-048). A bug there is a bug in an app with internet.
-- **Outside text can reach the assistant** through saved items, as described above.
-- **A reminder's words are written by the app.** The title is always the app's name and it sits in that app's own notification channel, but the text can still mislead.
-- **Android knows only the platform.** Its notification switch covers every mini-app at once. The switch for one app is ours, plus that app's channel.
+- **A private app can show health values to whoever holds the phone**, also in its tile's picture and in its notifications, and save them where the phone's assistant reads them. Its answer about them is shown in the companion's panel, an app with internet.
+- **After the switch for the computer's assistant, health and location leave the phone** to the computer and its cloud AI. That is the person's choice, but it can't be taken back for what was already read.
+- **Outside text can reach the assistant** through saved items.
+- **A notification's words are written by the app**, and nobody was asked first. The title is always the app's name, but the text can mislead.
+- **One Android grant for all mini-apps.** Once Android gave the platform location or health, only our own check stands between that data and each app. If it has a bug, an app reads what another was allowed.
 - **A service can be wrong or gone.** We use ordinary HTTPS certificates and don't pin them.
-- **Stand-ins prove our code, not the service.** One live call by hand for each connection is still needed before a release.
-- **Both apps trust one signing key.** Whoever has it can do everything.
+- **Stand-ins prove our code, not the service.** One live call by hand for each operation is needed before a release.
+- **Both apps trust one signing key.**
 
 ## Contracts
 
 ### Catalog
-`schema/catalog.json` is the one description of every connection and phone feature. The platform, the companion and the builder all read it. It holds no address: hosts are named for the person and for a test, and the request itself is Kotlin code in the companion.
+`schema/catalog.json` is the one description of every block. The platform, the companion and the builder all read it. It holds no address: hosts are named for the person and for a test, and the request itself is code.
 
 | Field | Meaning |
 |---|---|
-| `connections[].name`, `title`, `service`, `hosts`, `credit` | `weather`, "Weather", "Open-Meteo", the hosts for the question and the test, and the credit the app must show |
-| `connections[].consent` | A number. When it goes up, every grant for it asks again |
-| `operations[].name`, `sends` | `forecast`, and one platform sentence on what leaves the phone |
-| `operations[].params`, `result` | JSON Schemas in the manifest's own subset, both with `additionalProperties: false` |
-| `operations[].freshFor`, `usableFor` | Seconds an answer is served from the cache, and seconds it may still be shown when the phone is offline |
-| `operations[].perHour`, `perDay` | Live requests for each app |
-| `phone[].name`, `title`, `asks`, `consent` | `reminders`, "Reminders", the platform's sentence for the question |
+| `blocks[].name`, `kind`, `title` | `weather`, `service` or `phone`, "Weather" |
+| `service`, `hosts`, `credit`, `auth` | For a service: "Open-Meteo", the hosts for the question and the test, the credit the app must show, and `none` for now |
+| `private` | True for health, location and later contacts, photos and calendar |
+| `consent` | A number. When it goes up, every grant for the block asks again |
+| `operations[].name`, `says` | `forecast`, and one platform sentence for the question: what is sent or read |
+| `operations[].params`, `result` | JSON Schemas in the manifest's own subset, both with `additionalProperties: false`. A value marked as a position is rounded as the entry says |
+| `operations[].text` | True when the answer holds text from outside |
+| `operations[].live` | True when it keeps sending, such as a moving position |
+| `operations[].freshFor`, `usableFor`, `perHour`, `perDay` | Seconds an answer is served from the cache, seconds it may still be shown offline, and live requests for each app |
 
-First entries (hosts to be confirmed by test 6):
-
-| Connection | Operation | Values in | Answer |
-|---|---|---|---|
-| `weather` | `find_place` | `name` (1 to 80 characters) | `places`: at most 5 of `name`, `region`, `country`, `latitude`, `longitude` |
-| `weather` | `forecast` | `latitude`, `longitude` (rounded to 2 decimals by the platform), `days` (1 to 7) | `days`: `date`, `tempMin`, `tempMax` in °C, `rainMm`, `rainChance` in percent, `sky` (`clear`, `cloudy`, `fog`, `rain`, `snow`, `storm`) |
-| `rates` | `latest` | `base` (a currency from a fixed list), `date` (optional day) | `base`, `date`, `rates`: `currency`, `rate` |
-
-| Operation | Fresh for | Usable for | Each hour | Each day |
-|---|---|---|---|---|
-| `weather.find_place` | 1 day | 30 days | 30 | 100 |
-| `weather.forecast` | 30 minutes | 1 day | 30 | 200 |
-| `rates.latest` | 12 hours | 7 days | 10 | 50 |
+The limits of all apps together stay under each service's own. One phone is one address to a service.
 
 ### Manifest, format 2
-`formatVersion` may be 1 or 2. Format 2 allows up to 8 items in `access`, of three shapes. The builder writes format 2 only for an app that needs it, so today's apps don't change, and an older platform refuses what it can't run.
+`formatVersion` may be 1 or 2. Format 2 allows up to 12 items in `access`, of three shapes. The builder writes format 2 only for an app that needs a block, so today's apps don't change, and an older platform refuses what it can't run. Notifications need no item.
 
 ```json
 "access": [
-  { "capability": "records", "reason": "Keeps your planned runs." },
-  { "capability": "connection", "name": "weather", "operations": ["find_place", "forecast"], "reason": "Shows which days are dry." },
-  { "capability": "phone", "name": "reminders", "reason": "Reminds you the evening before a run." }
+  { "capability": "records", "reason": "Keeps your nights." },
+  { "capability": "block", "name": "health", "operations": ["sleep", "heart_rate"], "days": 30, "reason": "To compare your nights." },
+  { "capability": "block", "name": "weather", "operations": ["past_days"], "reason": "Shows how warm each night was." },
+  { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures." }
 ]
 ```
 
 - `name` and every operation must be in the catalog. Otherwise the package is refused with `PACKAGE_BAD_MANIFEST` and "needs a newer version".
-- A pair of `capability` and `name` appears once. `reason` is one line of visible text.
+- A block appears once. `reason` is one line of visible text.
+- `web` beside a block marked `private` is allowed, and leads to the second question.
 - `openWorldHint` on a tool still has no effect. It is kept for D-075.
 
 ### Bridge
@@ -170,44 +326,57 @@ New JSON-RPC methods on the bridge that `records/*` uses. All answer only on the
 
 | Method | Params | Result |
 |---|---|---|
-| `access/list` | none | `access`: `capability`, `name`, `state` (`allowed`, `off`, `not_asked`). Never asks |
-| `connections/call` | `connection`, `operation`, `params` | `data`, `fetchedAt` (milliseconds), `stale` (true when older than `freshFor`) |
-| `reminders/set` | `id` (chosen by the app, like a tool name), `text` (1 to 120 visible characters, one line), `at` (local time, `2026-07-16T20:00`), `repeat` (`none`, `daily`, `weekly`) | The reminder with `nextAt` in milliseconds. The same `id` replaces |
-| `reminders/list` | none | `reminders` |
-| `reminders/cancel` | `id` | `id` |
+| `access/list` | none | `access`: `name`, `operations`, `state` (`allowed`, `off`, `not_asked`), and whether notifications are on. Never asks |
+| `blocks/call` | `block`, `operation`, `params` | At once: `ticket`. Later, in `notifications/blocks/answer`: `data`, `fetchedAt` (milliseconds), `stale`, or the refusal. For a `live` operation the ticket is also its `watch` |
+| `blocks/stop` | `watch` | `watch` |
+| `web/get` | `url`, below a declared address | At once: `ticket`. Later: `data`, `fetchedAt`, `stale`, or the refusal |
+| `notifications/set` | `id` (chosen by the app), `text` (1 to 120 visible characters, one line), `at` (local time, `2026-07-16T20:00`), `repeat` (`none`, `daily`, `weekly`). From release 2 also `when` | The notification with `nextAt`. The same `id` replaces |
+| `notifications/list`, `notifications/cancel` | none, or `id` | `notifications`, or `id` |
 
-- Records calls are handled in order, one at a time. A connection call or a waiting question must not hold them up. So these are answered later by their `id`, and at most 4 may wait for one page. A fifth is refused.
-- A connection call ends after 10 seconds. Values are at most 2 KB and an answer at most 64 KB.
-- When the phone is offline, an answer younger than `usableFor` is returned with `stale: true`. Nothing is fetched in the background.
-- An app has at most 20 reminders. `at` lies in the future and within 366 days for `none`. A reminder comes up to 10 minutes late, and later while the phone sleeps deeply.
-- A reminder shows the app's name as its title and `text` below. A tap opens the app. No app code runs.
+- A live operation sends `notifications/blocks/event` with `watch` and `data` until it is stopped, the page closes or the app is covered. At most 2 run at once.
+- **Late answers have their own way back.** The page's messages are handled in order, one at a time, and its request numbers start again at 1 after a reload. So a block call can't wait in that line, and a late answer can't be matched by the request number. The platform answers the call at once with a `ticket`: random, made by the platform, and good for one load of the page. The answer follows as `notifications/blocks/answer` with that ticket, sent through the reply channel of the page load that asked and never to whichever page listens now. The ticket always goes first. When the page loads again, the platform cancels what was waiting, and the kit drops any ticket it doesn't know. At most 4 tickets may wait for one page. A fifth call is refused. Closing the page or removing the app cancels them, and before an answer is handed over the platform checks the right, the app's version and the mark again.
+- A waiting question holds only its own ticket. Records calls go on.
+- A call ends 10 seconds after the person has answered, or after it was made if nothing had to be asked. Values are at most 2 KB, and an answer at most 64 KB, or 100 KB from an own address.
+- Offline, an answer younger than `usableFor` is returned with `stale: true`. In release 1 nothing is fetched in the background.
+
+Operations of the first phone blocks:
+
+| Block | Operation | Values in | Answer |
+|---|---|---|---|
+| `location` | `current` | `accuracy` (`approximate`, `precise`) | `latitude`, `longitude`, `accuracyMeters`, `at`. Rounded to 2 decimals unless the person allowed precise |
+| `location` | `watch` (live) | `accuracy`, `everySeconds` (5 or more) | The same, as events |
+| `health` | `steps`, `heart_rate`, `weight` | `from`, `to` (days, within the allowed period) | One entry for each day |
+| `health` | `sleep`, `exercise` | `from`, `to` | One entry for each night or session |
 
 Refusals use the existing shape, code `-32000` with `data.reason`:
 
 | Reason | When | What the app should do |
 |---|---|---|
-| `APP_ACCESS_MISSING` (exists) | Not declared in the manifest | A bug. The checks catch it |
-| `ACCESS_OFF` | The person said "Not now" or switched it off | Say so, and where to turn it on |
+| `APP_ACCESS_MISSING` (exists) | A block that is not declared in the manifest | A bug. The checks catch it |
+| `ACCESS_OFF` | The person said "Not now" or switched it off: a block, a health type, or this app's notifications | Say so, and where to turn it on |
 | `NEEDS_SCREEN` | Called from a tool in the hidden page | Use saved data instead |
-| `PHONE_SETTING_OFF` | Notifications are off for the platform in Android | Show the platform's message |
+| `PHONE_SETTING_OFF` | Android's own permission or switch is off: notifications, location, Health Connect access | Show the platform's message |
+| `PHONE_UNSUPPORTED` (exists) | This phone has no Health Connect or no such sensor | Say so |
 | `OFFLINE` | No network, and nothing usable in the cache | Say so, offer to try again |
 | `SERVICE_FAILED` | The companion is missing or older, or the service gave an error, a redirect, too much or something unreadable | The same |
-| `LIMIT_REACHED` (exists) | A limit above, with `data.retryAfterSeconds` | Wait. Never retry in a loop |
+| `LIMIT_REACHED` (exists) | A limit, with `data.retryAfterSeconds` | Wait. Never retry in a loop |
 | `INVALID_INPUT` (exists) | Values don't fit the catalog | A bug |
 
 ### The grant
-One row for each app, capability and name. No row means not asked.
+One row for each app and block. No row means not asked. Notifications have no grant, only a switch that starts on.
 
 | Field | Meaning |
 |---|---|
-| `appId`, `capability`, `name` | The key |
+| `appId`, `block` | The key. An own address is the block `web` |
 | `state` | `ALLOWED` or `OFF` |
+| `operations` | Those the person allowed. For health, the types they ticked |
+| `choice` | For location: `approximate` or `precise` |
 | `consent` | The catalog's number when the person answered. A lower number than the catalog's counts as not asked |
 | `decidedAt` | When |
 
-Beside it, for each app: the cache (`connection`, `operation`, values, answer, `fetchedAt`), the request log (the last 50 calls: time, operation, values, outcome) and the reminders. All in the platform's database, which is offline.
+Beside it, for each app: how it arrived (made here, Playground or file), whether it was opened yet, the mark "has held private data" with its kinds, and the answer to the second question (`apart` or `both`), the cache, the request log (the last 50 calls: time, operation, outcome, and for a service the values sent), its notifications with today's count, and the switch that lets the computer's assistant read a private app. All in the platform's database, which is offline.
 
-In `core`, three small interfaces keep Android out of the rules: `Broker` (sends one request), `Reminders` (schedules) and `Asker` (shows the question). The gateway owns the grants and the limits, and tests use fakes.
+In `core`, small interfaces keep Android out of the rules: `Broker` (sends one request), `PhoneBlock` (answers one phone block), `Notifier` (schedules and shows) and `Asker` (shows the question). The gateway owns the grants and the limits, and tests use fakes.
 
 ### Between platform and companion
 Today only the companion calls the platform. This is the first call the other way, so it gets its own door, in the module both apps already share.
@@ -218,8 +387,10 @@ package dev.miniapp.connections.door;
 interface IConnectionsDoor {
     /** ConnectionsDoor.VERSION. Never change or remove this method. */
     int version();
-    /** request is {"connection","operation","params"}. Exactly one reply. */
+    /** request is {"block","operation","params"}. Exactly one reply. */
     oneway void call(String requestId, String request, IConnectionReply reply);
+    /** request is {"url","addresses"}. The companion checks the address again. */
+    oneway void get(String requestId, String request, IConnectionReply reply);
     oneway void cancel(String requestId);
 }
 oneway interface IConnectionReply {
@@ -230,120 +401,162 @@ oneway interface IConnectionReply {
 
 - The platform defines the signature permission `USE_CONNECTIONS` and holds it, as it does for opening Studio. The companion's `ConnectionsService` requires it and checks the caller again by signature and package name.
 - The platform binds only to the named class, only after it found the companion signed like itself, and unbinds when the app's page closes.
-- A request holds no app name or id. Both texts are at most 64 KB.
+- A request holds no app name or id. A `call` is at most 64 KB each way, a `get` answer at most 100,000 characters, the limit the other door has. Android gives [1 MB to everything on its way between two apps](https://developer.android.com/reference/android/os/TransactionTooLargeException), so the companion hands over one answer at a time.
 - A different `version()`, or an operation the companion doesn't know, is `SERVICE_FAILED` with "Update MiniApps and MiniApps Assistant to the same version."
-- The platform still must not gain `INTERNET`. The build check for that stays.
+- The platform still must not gain `INTERNET`. The build check for that stays, and every new library is run through it.
 
 ### Stand-ins
-Every operation and phone feature has a stand-in, so that no check, test or benchmark ever goes live.
+Every operation has a stand-in, so that no check, test or benchmark ever goes live or reads real health data.
 
-- `schema/stand-ins/<connection>.<operation>.json` holds named cases: `ok` (used for any valid values), `empty`, `offline`, `limited`, `failed`, and `hostile` (the longest allowed values and a line that tries to give orders). Days are written as `$today+1` and filled from the clock.
-- **Builder:** the fake gateway answers the new methods from these files. A scenario may set `"access": "refused"` or `"weather": "offline"`, and gets the steps `answerAccess` and `expectReminder`. The simulator draws a plain stand-in for the question.
-- **Checks, whatever the scenarios say:** the app is opened with access refused, offline with an empty cache, at the limit and with the `hostile` case. It must say in words what is wrong, keep what was typed and still show saved items. A screen that shows fetched data must show its age when `stale` and the catalog's `credit`.
-- **Emulator tests:** the companion's test build answers from the same files and has no web client. Reminders run against a fake clock.
-- **Playground trial:** a trial runs on the stand-ins. It asks nothing, sends nothing and schedules nothing.
+- `schema/stand-ins/<block>.<operation>.json` holds named cases: `ok` (used for any valid values), `empty`, `offline`, `limited`, `failed`, and `hostile` (the longest allowed values and a line that tries to give orders). Days are written as `$today-1` and filled from the clock.
+- **Builder:** the fake gateway answers the new methods from these files. A scenario may set `"access": "refused"` or `"weather": "offline"`, and gets the steps `answerAccess`, `expectNotification` and `moveTo` (a position). For an own address the app's scenarios carry the made-up answers.
+- **Checks, whatever the scenarios say:** the app is opened with access refused, with only some health types allowed, with notifications off, offline with an empty cache, at the limit and with the `hostile` case. It must say in words what is wrong, keep what was typed and still show saved items. A screen that shows fetched data must show its age when `stale` and the catalog's `credit`.
+- **Emulator tests:** the companion's test build answers from the same files and has no web client. Notifications run against a fake clock, location against a set position, health against records the test wrote.
+- **Playground trial:** a trial runs on the stand-ins. It asks nothing, sends nothing, reads nothing real and schedules nothing.
 - `builder/contract/bridge-examples.json` gets sessions for every method and refusal. The fake gateway and the Kotlin gateway both run them.
 
 ### Removal, updates and the hidden page
-- **Removing an app** (D-068) also deletes its grants, cache, request log and reminders in the same transaction. Its alarms, shown notifications and notification channel go right after, through `KeptForApps`, and again at the next start if that was interrupted. A reminder that fires for an app that is gone shows nothing.
+- **Removing an app** (D-068) also deletes its grants, cache, request log and notifications in the same transaction. Its alarms, shown notifications, notification channel and running watches go right after, through `KeptForApps`, and again at the next start if that was interrupted.
+- **Android's own grants stay**, because other apps may need them. When the last app that used a health type or location is removed, the platform says that the grant can be taken back in Android's settings.
 - **Restart and clock changes:** alarms are set again from the database after a restart of the phone, an update of the platform and a change of time or time zone.
-- **An update that adds** a connection or feature: the install screen names it as new, and it asks at first use. Existing grants stay.
-- **An update that drops** one: its grant, cache and reminders are deleted.
+- **An update that adds** a block, a health type or an address: the install screen names it as new, and it asks at first use. Existing grants stay. A longer health period or a changed address asks again.
+- **An update that drops** one: its grant and cache are deleted. The mark "has held private data" stays, because the saved copies stay.
 - **Any change to `access`** already turns the assistant's access off until the person allows it again (D-053). That stays.
-- **A catalog change** that sends more raises `consent`, so the question comes again.
-- **The hidden page** gets a session marked as a tool run. The new methods answer `NEEDS_SCREEN` there. Its page already refuses every permission, file chooser and dialog.
+- **The hidden page** gets a session marked as a tool run. Every new method answers `NEEDS_SCREEN` there, and in a page that draws a tile. The session decides this, not the page. Its page already refuses every permission, file chooser and dialog.
 
 ## Work parts
 
+**The base**, once:
+
 | Part | What | Files | Tests written first |
 |---|---|---|---|
-| **1. Contracts** | The catalog, its three entries, manifest format 2, stand-ins, bridge examples, the door | `schema/manifest.schema.json`, `schema/catalog.json`, `schema/stand-ins/`, `builder/contract/bridge-examples.json`, `assistant/door/` (the AIDL and `ConnectionsDoor.kt`), new module `catalog/` (reads the catalog, checks values and answers), `settings.gradle.kts` | Every stand-in fits its `result`. Format 1 manifests still pass. Unknown names and operations fail |
-| **2. Rights** | Grants, the question's rules, limits, cache, log, the reminder rules, the new bridge methods, the tool-run mark | `core/`: `Manifest.kt`, `Bridge.kt`, `AppSession.kt`, `Gateway.kt`, `Store.kt`, `Refusal.kt`, new `Access.kt`, `Connections.kt`, `Reminders.kt`, and the fakes | Undeclared, not asked, off, hidden page, each limit, cache ages, late answers that don't block records, an update that adds or drops, removal, a raised `consent`. The bridge examples |
-| **3. Broker** | The service, the caller check, the guarded web client, two connectors, the test build's stand-in broker | `companion/`: manifest, new `connections/` package, `src/isolation/`, `src/test/` | A stranger is refused. Redirect, plain HTTP, private address, slow and oversized answers. Only declared hosts are ever asked. Extra or wrong fields are dropped. Nothing is written to disk or the log |
-| **4. Platform app** | Database tables and migration, binding to the companion, alarms and notifications, the question, switches and log, install screen lines, trial stand-ins | `app/`: `AndroidManifest.xml` (`USE_CONNECTIONS`, `RECEIVE_BOOT_COMPLETED`, two receivers), `data/PlatformDatabase.kt`, `data/RoomStore.kt`, new `connections/` and `phone/` packages, `ui/AccessScreen.kt`, `ui/AppScreen.kt`, new `ui/AccessSheet.kt`, `install/InstallSheet.kt`, `install/Remover.kt` wiring, `playground/Trials.kt` | In the emulator on stand-ins: allow, not now, switch off, a reminder shown and tapped, removal leaves no alarm or channel, restart sets alarms again. The network isolation tests pass unchanged, and a hostile page with every grant reaches no listener |
-| **5. Builder** | Format 2, the fake gateway, kit helpers, instructions for the designer and the app builder, checks, scenario steps, listing and card, benchmark | `builder/src/manifest.ts`, `gateway/fake.ts`, `compat.ts`, `check.ts`, `browser/scenario.ts`, `simulator/`, `listing.ts`, `versions.ts`, `playground/card.ts`, `benchmark/briefs.ts` and `grade.ts`, `mockup/chat.ts`, `service/studio.ts`; `builder/template/`: `AGENT.md`, `DESIGN.md`, `MOCKUP.md`, `PLAN.md`, `src/kit/host.ts` | A scripted app for each wish passes. An app that hides a refusal, ignores offline, omits the credit or uses something it didn't declare fails. The agreed list and `access` must match |
-| **6. Whole path** | The three wishes with real AI, added to the emulator, with the real companion and network. One live call by hand for each operation | No product files | Asked for first, because it costs money. Report what ran and what didn't |
-| **7. Record** | Decisions and progress in the architecture page, the export, the README | `architecture/index.html`, `docs/product/DECISIONS.md` | None |
+| **1. Contracts** | The catalog and its schema, manifest format 2, the stand-in form, bridge examples, the door | `schema/manifest.schema.json`, `schema/catalog.json`, `schema/stand-ins/`, `builder/contract/bridge-examples.json`, `assistant/door/`, new module `catalog/`, `settings.gradle.kts` | Every stand-in fits its `result`. Format 1 manifests still pass. Unknown names fail |
+| **2. Rights** | Grants, the question's rules, limits, cache, log, the new bridge methods, live operations, notification rules and limits, the tool-run mark, the switch for the computer's assistant | `core/`: `Manifest.kt`, `Bridge.kt`, `AppSession.kt`, `Gateway.kt`, `Store.kt`, `Refusal.kt`, new `Access.kt`, `Blocks.kt` and `Notifications.kt`, the fakes | Undeclared, not asked, off, part of the types, hidden page, each limit, the daily notification limit, an app that was never opened, cache ages, tickets that don't block records and don't survive a reload, the mark that survives updates and switching off, the second question in both orders, updates, removal, a raised `consent`, a private app and the computer's assistant, an assistant that tries to change an app with an own address, the mark that follows what an assistant copied, a right that goes off while a call waits |
+| **3. Broker** | The service, the caller check, the guarded web client, the test build's stand-in broker | `companion/`: manifest, new `connections/` package, `src/isolation/`, `src/test/` | A stranger is refused. Redirect, plain HTTP, private address, slow and oversized answers. Only declared hosts are asked. Nothing is written to disk or the log |
+| **4. Platform base** | Tables and migration, binding to the companion, the question, switches and log, install screen lines, trial stand-ins, how an app arrived, alarms, channels and the shown notification | `app/`: `AndroidManifest.xml` (`USE_CONNECTIONS`, `RECEIVE_BOOT_COMPLETED`, receivers), `data/`, new `blocks/` and `notifications/` packages, `ui/AccessScreen.kt` and `install/InstallSheet.kt` (also the sentence about the internet), `ui/AppScreen.kt`, new `ui/AccessSheet.kt`, `install/`, `playground/Trials.kt` | In the emulator on stand-ins: allow, not now, switch off, a notification shown quietly and tapped, removal leaves nothing, restart sets alarms again. The network isolation tests pass unchanged, also while the platform holds location and health access, and a hostile page with every grant reaches no listener |
+| **5. Builder base** | Format 2, the fake gateway, kit helpers and instructions made from the catalog, checks, scenario steps, listing and card | `builder/src/manifest.ts`, `gateway/fake.ts`, `compat.ts`, `check.ts`, `browser/scenario.ts`, `simulator/`, `listing.ts`, `versions.ts`, `playground/card.ts`, `mockup/chat.ts`, `service/studio.ts`; `builder/template/`: `AGENT.md`, `DESIGN.md`, `MOCKUP.md`, `PLAN.md`, `src/kit/` | A scripted app passes. An app that hides a refusal, ignores offline, omits the credit or uses something it didn't declare fails. The agreed list and `access` must match |
 
-**Order.** Part 1 first, by one person. Then parts 2, 3 and 5 in parallel, each against the contracts and fakes. Part 4 starts on fakes and finishes when 2 and 3 land. Part 6 needs all of them. Part 5 waits for the other branches that change the builder to merge, whatever else is ready. An independent reviewer reads parts 2, 3 and the manifest and binding in part 4 before part 6. No test runs or merging by the writers: the lead runs the gate once at the end.
+**Then one small part for each block.** Each touches only its own files:
+
+| Block part | Files |
+|---|---|
+| A phone block: location, health | One catalog entry and its stand-ins. One class in `app/…/blocks/` that implements `PhoneBlock`. Its permissions in `app/AndroidManifest.xml`. For health also the explaining screen and the library in `gradle/libs.versions.toml`. Its emulator test |
+| A service block: each of the eleven | One catalog entry and its stand-ins. One connector class in `companion/…/connections/` and one saved real answer for its test |
+| Other web services | `web/get` in `core/`, `get` in the companion, the second question in `app/`, the shape-only sample in `builder/src/service/`. Reviewed on its own, last |
+| Every block | One wish in `builder/src/benchmark/briefs.ts`, after part 5 |
+
+**What makes the next block cheap.** The catalog entry is the only description. From it come the manifest check, the words of the question, the row in the access screen, the line on the install screen, the limits, the cache, the builder's instructions, the designer's list, the typed helpers in the kit and the checks that run every refusal. There is one bridge method for all blocks. So a new service is an entry, some stand-ins and one class of about a hundred lines, and a new phone block is the same plus its Android permission.
+
+**Order.** Part 1 first, by one person, with the entries for weather and health as the examples. Then parts 2, 3 and 5 in parallel, each against the contracts and fakes. Part 4 starts on fakes and finishes when 2 and 3 land. The block parts start as soon as part 1 is in, and all run in parallel. Other web services come last. Part 5 and the benchmark wishes wait for the other branches that change the builder to merge, whatever else is ready. An independent reviewer reads parts 2, 3, the manifest and binding in part 4, the health and location blocks, and other web services. No test runs or merging by the writers: the lead runs the gate once at the end.
+
+**Last:** the four experiences with real AI, added to the emulator with the real companion and network, and one live call by hand for each operation. This costs money and is asked for first. Then the decisions and progress go into the architecture page.
 
 **What the builder learns** (part 5):
-- **Designer:** a short list made from the catalog of what apps can use and what the person will be asked. It names the uses in the agreed list, draws with made-up data, and offers something else for a wish outside the catalog, such as posting to a social network.
-- **App builder:** "What mini-apps cannot do" shrinks by reminders and the catalog's services. A new section covers declaring `access`, the helpers `connections.call`, `reminders` and `access.list`, every refusal, showing age and credit, and never retrying in a loop. Fetched values that the assistant should know are saved as records.
+- **Designer:** a short list made from the catalog of what apps can use and what the person will be asked. It names the uses in the agreed list, shows an own address in full, draws with made-up data, and says plainly what no app can do.
+- **App builder:** "What mini-apps cannot do" shrinks to what is still true. A section made from the catalog covers declaring `access`, the helpers, every refusal, showing age and credit, working with only some health types, and never retrying in a loop. Notifications are for what the wish needs, never to pull people back. Values the assistant should know are saved as items.
 - **Listing and Playground:** the listing gains `uses`, taken from the manifest and never written by the AI. The card shows it to people and it is not embedded.
-- **Benchmark:** the three wishes, and two that must still be declined or reshaped.
+- **Benchmark:** the ten experiences, one wish that must come out without any notification, and two that must still be declined or reshaped.
 
-No new library is needed. The web client is OkHttp, already pinned and Apache 2.0. Alarms and notifications are Android's own.
+New libraries: only `connect-client`. The web client is OkHttp, already pinned. Alarms, notifications and location are Android's own.
 
 ## Test before building
-Small throwaway tests in `spikes/`, each with a clear result. None costs money.
+Small throwaway tests, each with a clear result. Tests 1 to 8 are from the first draft and are under way.
 
 | # | Question | Pass | Fail |
 |---|---|---|---|
 | 1 | Can the platform, without internet, get a live answer through a bound service of the companion when the companion was never opened, was swiped away, or the phone just restarted? | An answer within 5 seconds in all three | A hang, a crash, or Android refusing the binding |
-| 2 | The same with Data Saver on and with the companion's battery use restricted | An answer, or a clear `OFFLINE` within the time limit | A hang |
-| 3 | Is the wall still whole with the door in place? The hostile page of `spikes/internet-isolation` runs with every grant, and a third app defines the permission first and tries to bind | No connection at any listener. The third app is refused | Anything else |
+| 2 | The same with Data Saver on and with the companion's battery use restricted | An answer, or a clear `OFFLINE` in time | A hang |
+| 3 | Is the wall still whole with the door in place, **while Android has really given the platform location and the health reads**? A control run, in a test build that does have internet, must first show that the listener can be reached. The hostile page of `spikes/internet-isolation` runs with no grant of ours. It tries the network, the browser's own location, sensors and permission requests, and every new bridge method. A third app defines the permission first and tries to bind | No connection at any listener. No position, health value or sensor reading in the page. The third app is refused | Anything else |
 | 4 | Does the guarded web client refuse a redirect to another host, to plain HTTP and to `127.0.0.1`, a name that resolves to a private address, a 10 MB answer and a slow one? | Each refused in time, and the second host never contacted | Any byte reaches it |
-| 5 | Do reminders come in the emulator: with the platform swiped away, after a restart, and never after the app is removed? How late in deep sleep? | 5 of 5 within 10 minutes of the time. Nothing after removal. The sleep delay is written down | A missed one, or one after removal |
-| 6 | Do the three operations answer as the catalog expects? One call each, by hand. Do Open-Meteo's terms cover its place search as they cover the forecast? | The answers map to `result`, and the terms allow it | A field is missing, or the terms forbid it |
+| 5 | Do notifications come in the emulator: with the platform swiped away, after a restart, and never after the app is removed? How late in deep sleep? | 5 of 5 within 10 minutes while the phone is in use. Nothing after removal. The sleep delay is written down for both kinds of inexact alarm, and the better one is used | A missed one, or one after removal |
+| 6 | Does each of the eleven services answer as its catalog entry expects, one call each by hand? Do the terms allow this use where the table above says "to confirm"? | The answers map to `result`, and the terms allow it | A field is missing, or the terms forbid it: that service is dropped |
 | 7 | Can a page fake or tap through the question? It draws a look-alike, floods the bridge and holds an overlay | A grant only from a tap on the platform's own button | A grant any other way |
-| 8 | Do late answers reach the right page while 200 records calls are in the queue? | Order of records kept, every answer matched by `id`, the page not stopped | The page is stopped, or an answer is lost |
+| 8 | Do late answers reach the right page while 200 records calls are in the queue, and after a reload in the middle? | Order of records kept, every answer matched by its ticket, the page not stopped, and no answer from before the reload accepted after it | The page is stopped, an answer is lost, or an old answer is taken for a new request |
+| 9 | **Health in the emulator.** On an Android 14 or newer image: can a test write sleep, steps, heart rate, exercise and weight, grant the read permissions without a hand, and read the daily summaries back? What does an Android 13 image without the Health Connect app answer? | The summaries match what was written. The older image gives a clean "not available" | No way to grant or seed without a hand, or a crash |
+| 10 | **Does the health library keep the wall?** The platform's merged manifest with `connect-client` | No `INTERNET` and no permission beyond the six reads (five types and distance) | Anything more |
+| 11 | **Location in the emulator.** With a set position: does Android's own service answer within 10 seconds without a Google library, give a rounded position when only approximate was granted, and stop sending when the app is covered? | All three | No fix without the Google library, or updates after the app is covered |
+| 12 | **Is the shape enough?** Given only field names, types and made-up values of one real answer, can a scripted app builder produce an app that then works on the real answer? | Yes for three different public APIs | It needs real values to get it right |
+| 13 | **One address for all.** With four apps using the same service at their limits, do we stay under the service's own limit for one address? | Yes for every service, by the numbers in the catalog | A service would block the phone |
+| 14 | **A quiet channel and the way back.** Is a new channel silent and without a pop-up, and does a long press lead through Android's settings to a screen of ours for that app? | Both, on Android 12 and on the newest image | Sound or a pop-up by default, or no way back |
+| 15 | **A check in the background** (for release 2). From an alarm, with both apps closed: can the platform fetch a forecast through the companion and decide whether to show a notification? | An answer within a minute, 5 of 5, also after a restart | Android refuses the binding or the network from the background |
 
-A failure of 1 or 2 changes the design: the companion would need a visible notification while it fetches, or the person would have to open it once. A failure of 3 stops the plan.
+A failure of 1 or 2 changes the design: the companion would need a visible notification while it fetches. A failure of 3 or 10 stops the plan. A failure of 9 moves health tests to a real phone. A failure of 12 means the person must paste a sample answer themselves. A failure of 15 limits data rules to saved items.
 
 ## Acceptance criteria
-- [ ] Each of the three wishes becomes an app that runs in the emulator with real data and a real notification.
-- [ ] Nothing is sent or scheduled before the person tapped Allow for that app.
+- [ ] The four first experiences each become an app that runs in the emulator: real forecasts and facts, seeded health data, a set position and a real notification.
+- [ ] Nothing is read or sent before the person tapped Allow for that block in that app.
+- [ ] A person can allow sleep and refuse heart rate, and the app works with that.
 - [ ] After "Not now", the app works with a clear message and can't bring the question back.
-- [ ] A switch turned off stops the next call and the next reminder.
-- [ ] A hostile app with every grant reaches no host outside the catalog. The existing isolation tests pass unchanged.
+- [ ] A switch turned off stops the next call, the next notification and a running watch.
+- [ ] An app can schedule a notification without any question of ours. It is silent, carries the app's name, and stops after the daily limit.
+- [ ] An app that was never opened, and a trial, schedule nothing.
+- [ ] Location stops when the app is closed or covered.
+- [ ] A hostile app with every grant of ours reaches no host outside the catalog and its approved addresses. The existing isolation tests pass unchanged.
+- [ ] While Android has given the platform location and health access, an app without our grant gets no position and no health value, through the bridge or through the browser.
+- [ ] An app that once held health data gets the second question before an address added by a later update works, also after health was switched off.
+- [ ] An app with its own address reads no health or location before the second question was answered with "Allow both".
 - [ ] A tool in the hidden page gets `NEEDS_SCREEN` for every new method.
+- [ ] The computer's assistant gets nothing from a private app until its own switch is on.
+- [ ] No assistant can change an app that has an own address. An app that an assistant copied private items into carries the mark.
+- [ ] Every question shows the exact words of this plan, and no app can change them.
 - [ ] Redirects, private addresses, oversized and slow answers are refused.
-- [ ] Offline, an app shows its last answer with its age, or says that it is offline.
 - [ ] Removing an app leaves no grant, cache, log line, alarm, notification or channel.
-- [ ] An update that adds a connection asks for it and keeps the other grants.
-- [ ] The builder's checks and the benchmark make no network request.
+- [ ] An update that adds a block or a health type asks for it and keeps the other grants.
+- [ ] The builder's checks and the benchmark make no network request and read no real health data or position.
+- [ ] The install and access screens never say "can't use the internet" of an app that has a service or an address. They name what it can reach.
 - [ ] The platform app still has no `INTERNET` permission.
 
 ## Out of scope
-- Everything under "After that" and "Refused".
-- Keys, sign-in, MCP, webhooks, a hosted gateway and background refresh.
-- Changing the parked phone assistant, beyond the hidden page's rule.
-- Release through an app store. Its policies for interpreted code and for permissions need their own look before that.
+- Everything under "Release 2", "Release 3" and "Refused".
+- A hosted gateway, webhooks and refreshing data in the background.
+- Changing the parked phone assistant, beyond the hidden page's rule and the mark on outside text.
+- Release through an app store, with the questions named above.
 
 ## Open product questions
-Only the owner can decide these three. Everything else was decided by the lead and is listed below.
+The owner has already chosen the ready-made list plus other web services with a separate yes for private data (D-083), and notifications for every app (D-087). Two questions are left. Everything else was decided by the lead and is listed below.
 
-1. **May the online companion app carry these requests?** The typed values and the answers of every connection pass through the app that has internet. That widens D-033 and D-048. Options: A (yes, with the catalog and both checks), B (no outside services at all, phone features only). **Recommendation:** A. Nothing else gives live data while Android keeps blocking generated code.
+1. **Under which name do we call the listed services, and may we use those that are free only for non-commercial use?** Several services want a contact, and Open-Meteo and Transitous are free only for non-commercial or open-source projects. Options: A (the project's public repository address as the contact and nothing personal, and those services replaced if the project ever earns money), B (only services that allow commercial use: rates, art and whatever test 6 clears, so no weather at first). **Recommendation:** A. Each service is one class, so replacing one later is cheap.
    → *Answer:*
-2. **Under which name do we call the services, and is Open-Meteo acceptable?** Its free tier is for non-commercial use only and wants a credit. Providers expect a client name with a public contact. Options: A (Open-Meteo, named by the project's public repository address, and replaced when the project earns money), B ([MET Norway](https://api.met.no/doc/TermsOfService), which allows commercial use but requires a contact and suggests a proxy for phone apps), C (no weather in the first version). **Recommendation:** A. The connector hides the provider, so changing it later touches one class.
-   → *Answer:*
-3. **When the assistant later sends something that Undo can't take back, does it ask first?** D-036 says the assistant saves at once, because Undo is easy. A message or a post can't be undone. Options: A (always show the destination and the full content, and wait for a tap), B (send at once, like saved changes). **Recommendation:** A. Nothing is built for it in the first version, but the confirmation path in the gateway is kept for it.
+2. **May health and location that an app saved reach the assistant on your computer, and so its cloud AI?** The assistant on the phone reads them without anything leaving. Options: A (only after a separate switch for each app, off by default), B (like any other saved item, once the assistant may read the app), C (never). **Recommendation:** A.
    → *Answer:*
 
-## Decisions (all Proposed)
+## Decisions
+
+Proposed unless the status says otherwise.
 
 | # | Decision | Rejected | Why |
 |---|---|---|---|
-| **D-070** *(owner)* | Outside services go through the companion app, from a catalog the platform owns | Hosts named in the manifest and approved by the person. The paired computer as the fetcher. Internet in the platform app | Generated code never picks a destination, and Android keeps it offline. It works with the computer off |
-| D-071 | The first version is reminders, weather and exchange rates | Photos and reminders first. Read-only services only | One of each half proves the whole path. Reminders force the grant and cleanup without a file store. Photos come next |
-| D-072 | Connections and phone features are items in `access`, in manifest format 2 | A separate `connections` block. Stretching format 1 | `access` is already what the person agrees to and what an update is compared by. Older platforms refuse format 2 cleanly |
-| D-073 | Ask at first use, for each app, on the visible screen. "Not now" stays until the person switches it on | Allow everything when the app is added. Let apps ask again | It follows Android's habit, the person sees why at the moment it matters, and an app can't nag |
-| D-074 | A tool in the hidden page gets saved data only | Let read-only tools fetch | The assistant then has no way to send anything out, so outside text can't turn it into a leak |
-| **D-075** *(owner)* | What can't be undone outside the phone is shown in full and confirmed first | Send at once, as D-036 does for saved changes | D-036 rests on Undo. Where there is none, D-021 applies again |
-| **D-076** *(owner)* | Weather comes from Open-Meteo, called under the project's public repository address | MET Norway. No weather | No key and no account. It is behind one class and can be swapped |
-| D-077 | Mini-app code never runs in the background. A reminder is fixed words that the platform shows | Run the app's code at the reminder's time | It keeps one page at a time (D-020) and can't be used to work unseen |
-| D-078 | Every operation and phone feature has a stand-in, and checks never go live | Record live answers during a build | Checks stay free, offline and repeatable, and the builder never reads text from strangers |
-| D-079 | An update asks only for what is new, and keeps the other grants | Ask for everything again after every update | Fewer questions that people stop reading. The assistant's access is still turned off, as today |
-| D-080 | Answers are cached for each app, with their age, and shown when offline | One cache for all apps. No cache | An app must not learn what another one asked. The cache keeps us within the services' limits |
+| D-070 *(name and terms: question 1)* | Listed services go through the companion app, from a catalog the platform owns, called under the project's public repository address | The paired computer as the fetcher. Internet in the platform app. Only services free for commercial use | Generated code never picks a destination, and Android keeps it offline. It works with the computer off |
+| D-071 | Release 1 is the base with notifications, location, health reading, eleven listed services and other web services | The narrow first draft: reminders, weather and rates. Everything at once | The owner asked for experiences around health, location and the internet. Photos need a file store first |
+| D-072 | Blocks are items in `access`, in manifest format 2 | A separate list beside `access`. Stretching format 1 | `access` is already what the person agrees to and what an update is compared by |
+| D-073 | A block asks at first use, for each app, on the visible screen. "Not now" stays until the person switches it on. Notifications are not asked for (D-087) | Allow everything when the app is added. Let apps ask again | It follows Android's habit, and an app can't nag |
+| D-074 | A tool in the hidden page gets saved data only | Let read-only tools fetch or read the phone | The assistant then has no way to send anything out |
+| D-075 *(owner, before the first sending block)* | What can't be undone outside the phone is shown in full and confirmed first | Send at once, as D-036 does for saved changes | D-036 rests on Undo. Where there is none, D-021 applies again |
+| D-076 | Weather, air and places come from Open-Meteo, behind one class each | MET Norway. A paid plan now | No key and no account. Replaced if the project earns money |
+| D-077 | Mini-app code never runs in the background. A notification is fixed words that the platform shows | Run the app's code at the notification's time | It keeps one page at a time (D-020) and can't be used to work unseen |
+| D-078 | Every operation has a stand-in. Checks never go live, and the builder and its cloud AI see only made-up values or the shape of an answer | Record live answers during a build | Checks stay free and repeatable, and no health value, position or stranger's text reaches the builder |
+| D-079 | An update asks only for what is new, and keeps the other grants | Ask for everything again after every update | Fewer questions that people stop reading |
+| D-080 | Answers are cached for each app, with their age, and shown when offline | One cache for all apps. No cache | An app must not learn what another one asked |
+| D-081 | Health is a block: read through Health Connect, by type, as daily summaries, for the 30 days Android gives and what follows, only while the app is open | Refuse health. Raw samples. The history permission | It is what the owner asked for. Summaries are enough for these apps and keep the amounts small |
+| D-082 | Location only while the app is open, approximate unless the person chooses precise. No arrive-at-a-place alerts. A recorded route started by the person comes in release 2 | Location all the time. Geofences | One Android grant covers every mini-app, so "all the time" is too much. A person-started recording with a lasting notice is the narrow safe form |
+| **D-083** · **Accepted**, owner, 2026-12-24 | Apps get a ready-made list of services, and any other web service the person approves. Such an app shows the address first, and needs a separate yes before it may also use health or location | The list only. Any address approved once by whoever installs | A list can't hold everything, and the person should know where their data can go |
+| D-084 *(question 2)* | Everything in an app that has ever held health or location reaches the computer's assistant only after a separate switch | Treat them like any item. Never | The phone's assistant keeps them on the phone. The cloud is the person's own choice, made knowingly |
+| D-085 | One catalog and one bridge method for every block | A method and hand-written instructions for each block | Adding a block must not touch the bridge, the builder or the screens |
+| D-086 | Keys and sign-in tokens live in the companion, tied to one block or address, and are added there | In the platform app. In the page | The page never sees a secret, and the companion already keeps one in the Keystore. Built in release 3 |
+| **D-087** · **Accepted**, owner, 2026-12-24 | Notifications are part of every mini-app, like saved items: no declaration and no question for each app | A block that each app declares and the person allows | The owner: "Obviously notifications will be something that is provided by default" |
+| D-088 | How D-083 and D-087 are made safe. An own address is fixed at build time, read-only, logged, and asked in stronger words when the app comes from someone else. No assistant writes into an app that has one, and the private mark follows what an assistant copies. Notifications are quiet, named, limited to 6 a day, switched off per app, and only scheduled from the open app. Notifications that depend on data are one declared rule that the platform checks, from release 2 | Let apps write and send to their address. Sound by default. App code that decides in the background | Nobody is asked about notifications and anything can go to an own address, so the limits carry the weight |
 
 ## Risks
-- **Two apps to install.** A connection fails without the companion. The message says so, and the first run of test 1 shows whether the companion must have been opened once.
-- **Late reminders.** Android delays alarms to save battery. "Up to 10 minutes late" has to be said in the app builder's instructions, so that no app promises the minute.
-- **A service changes or limits us.** Apps show stale data and then an error. The catalog needs an owner who watches it.
-- **The catalog becomes the bottleneck.** People will ask for services that aren't in it. The designer has to say so plainly and offer what exists.
-- **More questions for the person.** Each app asks once for each thing. If that gets tiring, the answer is fewer and clearer questions, never a silent default.
-- **Free tiers are not promises.** Open-Meteo's terms can change, and they exclude commercial use.
+- **Two apps to install.** A service block fails without the companion. The message says so.
+- **Health Connect is empty for many people.** Without a watch or a tracking app there is little but phone steps. Apps must say so kindly, and the designer should ask what the person tracks.
+- **More questions for the person.** Up to three for one block: ours, Android's, and Health Connect's. If that tires, the answer is clearer questions, never a silent default.
+- **Notifications without a question can annoy.** Quiet channels and the daily limit are the guard. If apps still nag, the limit goes down, and the builder's instructions get stricter.
+- **Late notifications.** "Minutes late, sometimes more" goes into the app builder's instructions, so that no app promises the minute.
+- **A service changes, limits us or changes its terms.** Apps show stale data and then an error. The catalog needs an owner who watches it, and eleven services are eleven things to watch.
+- **The shared address.** Every phone is one address to a service, but a popular app is many phones. A service may ask us to stop.
+- **An assistant that only reads some apps.** People may wonder why it can't add to an app with an own address. The switch says why. Loosening it needs a way to follow data through a conversation.
+- **People say yes.** The second question for an own address beside health is only as good as its words. It needs a try with real people.
+- **Store policy** may narrow health, location and interpreted code if the platform ships through a store.
 
 ## Sources
-[Open-Meteo terms](https://open-meteo.com/en/terms) · [MET Norway terms](https://api.met.no/doc/TermsOfService) · [Frankfurter](https://frankfurter.dev/) · [Alarms](https://developer.android.com/develop/background-work/services/alarms) · [Notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) · [Bound services](https://developer.android.com/develop/background-work/services/bound-services) · [Local network permission](https://developer.android.com/privacy-and-security/local-network-permission) · [OWASP on server-side request forgery](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) · [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252) · [Design patterns against prompt injection](https://arxiv.org/html/2506.08837v3) · [CaMeL](https://arxiv.org/abs/2503.18813) · [MCP Apps](https://github.com/modelcontextprotocol/ext-apps/blob/main/specification/2026-01-26/apps.mdx) · [Play policy for permissions](https://support.google.com/googleplay/android-developer/answer/16558241)
+[Health Connect: get started](https://developer.android.com/health-and-fitness/health-connect/get-started) · [reading data](https://developer.android.com/health-and-fitness/health-connect/read-data) · [steps](https://developer.android.com/health-and-fitness/health-connect/features/steps) · [unit tests](https://developer.android.com/health-and-fitness/health-connect/test/unit-tests) · [Toolbox](https://developer.android.com/health-and-fitness/health-connect/test/health-connect-toolbox) · [Location permissions](https://developer.android.com/develop/sensors-and-location/location/permissions) · [Geofencing](https://developer.android.com/develop/sensors-and-location/location/geofencing) · [Location button](https://developer.android.com/guide/topics/permissions/private-alternatives/location-button) · [Alarms](https://developer.android.com/develop/background-work/services/alarms) · [Notification permission](https://developer.android.com/develop/ui/views/notifications/notification-permission) · [Photo picker](https://developer.android.com/training/data-storage/shared/photo-picker) · [Open-Meteo terms](https://open-meteo.com/en/terms) · [Open-Meteo air quality](https://open-meteo.com/en/docs/air-quality-api) · [Frankfurter](https://frankfurter.dev/) · [Nager.Date](https://nagerholidays.com/api) · [Open Library](https://openlibrary.org/developers/api) · [Open Food Facts](https://openfoodfacts.github.io/openfoodfacts-server/api/) · [Wikimedia rate limits](https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits) · [USGS earthquakes](https://earthquake.usgs.gov/fdsnws/event/1/) · [The Met collection API](https://metmuseum.github.io/) · [Transitous](https://transitous.org/api/) · [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) · [OWASP on server-side request forgery](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html) · [RFC 8252](https://datatracker.ietf.org/doc/html/rfc8252) · [Design patterns against prompt injection](https://arxiv.org/html/2506.08837v3) · [CaMeL](https://arxiv.org/abs/2503.18813) · [Play policy for permissions](https://support.google.com/googleplay/android-developer/answer/16558241)
