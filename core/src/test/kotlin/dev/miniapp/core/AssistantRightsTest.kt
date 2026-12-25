@@ -208,6 +208,21 @@ class AssistantRightsTest {
         assertTrue(phone.notes(app).isEmpty())
     }
 
+    @Test
+    fun `the person's own tap on the platform's notice still undoes there`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(RECORDS)
+        phone.allowAssistant(app)
+        phone.gateway.confirm(phone.propose(app, "copied").changeId, "request-1")
+        val withAddress = manifestText(access = "[$RECORDS,$WEB]", formatVersion = 2)
+        phone.store.transaction { it.putApp(app.copy(manifestText = withAddress)) }
+        assertEquals(1, phone.notes(app).size)
+        // The assistant can't, and the person can.
+        assertRefusal(RefusalCode.UNDO_NOT_POSSIBLE) { phone.gateway.undoLastRequest() }
+        assertEquals(listOf("Notes"), phone.gateway.undoRequest("request-1").map { it.appName })
+        assertTrue(phone.notes(app).isEmpty())
+    }
+
     // The older assistant, whose answers leave the phone
 
     @Test
