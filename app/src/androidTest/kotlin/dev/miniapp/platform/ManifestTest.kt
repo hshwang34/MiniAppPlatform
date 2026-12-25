@@ -70,6 +70,16 @@ class ManifestTest {
     }
 
     @Test
+    fun ofThePhonesPositionOnlyTheApproximateOneIsAskedFor() {
+        val asked = installed.requestedPermissions.orEmpty().toSet()
+        assertTrue(android.Manifest.permission.ACCESS_COARSE_LOCATION in asked)
+        // One grant from Android covers every mini-app, so the app itself can never hold more than any of them may get.
+        assertFalse(android.Manifest.permission.ACCESS_FINE_LOCATION in asked)
+        assertFalse(android.Manifest.permission.ACCESS_BACKGROUND_LOCATION in asked)
+        assertFalse(android.Manifest.permission.INTERNET in asked)
+    }
+
+    @Test
     fun theOnlyScreenAnyoneCanOpenIsTheMainOne() {
         val open = installed.activities.orEmpty().filter { it.exported && it.permission == null }.map { it.name }
         assertEquals(listOf(MainActivity::class.java.name), open.filter { it.startsWith("dev.miniapp.") })
