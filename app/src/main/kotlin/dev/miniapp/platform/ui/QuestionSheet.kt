@@ -113,12 +113,9 @@ internal fun QuestionSheet(
 ) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
+    // Nothing may be drawn over the question or its buttons by another app. Counted, because the screen below
+    // may need the same, and must keep it when this sheet goes.
+    GuardedFromOverlays()
     var settled by remember { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {

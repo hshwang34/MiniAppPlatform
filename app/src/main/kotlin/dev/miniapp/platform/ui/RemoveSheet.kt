@@ -136,12 +136,8 @@ internal fun Removing(model: RemoveViewModel, onRemoved: () -> Unit) {
 internal fun RemoveSheet(question: RemoveQuestion, onRemove: () -> Unit, onKeep: () -> Unit) {
     val sheet = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
     val haptics = LocalHapticFeedback.current
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
+    // Nothing may be drawn over the question or its buttons by another app.
+    GuardedFromOverlays()
     // A second tap on what opened this could otherwise land on the remove button while the sheet slides up.
     var settled by remember { mutableStateOf(false) }
     var inFront by remember { mutableStateOf(false) }

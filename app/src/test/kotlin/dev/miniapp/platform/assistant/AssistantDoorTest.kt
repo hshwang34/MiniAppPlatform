@@ -13,7 +13,9 @@ import dev.miniapp.core.asNotice
 import dev.miniapp.core.PackageReader
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.ScreenBridge
+import dev.miniapp.core.Store
 import dev.miniapp.core.ToolCall
+import dev.miniapp.core.Transaction
 import dev.miniapp.core.testing.FakeClock
 import dev.miniapp.core.testing.FakeFiles
 import dev.miniapp.core.testing.InMemoryStore
@@ -34,7 +36,16 @@ import org.junit.Test
 
 class AssistantDoorTest {
     private val signer = TestSigner()
-    private val store = InMemoryStore()
+    private val memory = InMemoryStore()
+
+    /** Runs once, right before the next transaction decides anything. */
+    private var justBefore: (suspend () -> Unit)? = null
+    private val store = object : Store by memory {
+        override suspend fun <T> transaction(block: suspend (Transaction) -> T): T {
+            justBefore?.also { justBefore = null }?.invoke()
+            return memory.transaction(block)
+        }
+    }
     private val clock = FakeClock()
 
     private class TestCaller(override var alive: Boolean = true) : Caller {
@@ -473,6 +484,31 @@ class AssistantDoorTest {
         }
         assertEquals(1, store.read { it.recordUsage(diary.appId) }.count)
         assertTrue(platform.undone.isEmpty())
+    }
+
+    @Test
+    fun `an app that gets hidden at the last moment before an undo is not undone or named`() = runTest {
+        for (shown in listOf(false, true)) {
+            val platform = Platform()
+            val name = if (shown) "Night diary" else "Sleep diary"
+            val diary = platform.install(name, read = true, change = true)
+            val request = "request-${diary.appId}"
+            platform.add(diary, "tea", request = request)
+            val records = store.read { it.recordUsage(diary.appId) }.count
+            // Whatever the door looked at before is over. The mark arrives just before the undo's own transaction.
+            justBefore = { memory.transaction { it.putFacts(diary.appId, it.facts(diary.appId).copy(privateKinds = setOf("health.sleep"))) } }
+            val answer = if (shown) platform.undoShown(request) else platform.undo("request-later")
+            assertNull(justBefore)
+            assertEquals(DoorStatus.REFUSED, answer.status)
+            assertNull(answer.changed)
+            assertEquals("There is nothing from the last day that the assistant can undo. Older changes are in Activity.", answer.message)
+            assertFalse("diary" in Door.json.encodeToString(answer))
+            assertFalse("tea" in Door.json.encodeToString(answer))
+            assertEquals(records, store.read { it.recordUsage(diary.appId) }.count)
+            assertTrue(platform.undone.isEmpty())
+            // The person still can, in Activity.
+            assertEquals(1, platform.gateway.undoRequest(request).size)
+        }
     }
 
     @Test

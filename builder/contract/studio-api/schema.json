@@ -772,6 +772,17 @@
           },
           "description": "What the assistant could do with it, if given access"
         },
+        "uses": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "minItems": 1,
+          "maxItems": 20,
+          "description": "What it would use besides saving, if the person allows it on the phone: each block in the platform's words, such as \"Weather (Open-Meteo)\" or \"your sleep (30 days)\", and each address of its own in full. Written by the service from the app's description, never by the AI. Left out when that is nothing."
+        },
         "resetsAccess": {
           "type": "boolean",
           "description": "True when installing it turns off the assistant's access."

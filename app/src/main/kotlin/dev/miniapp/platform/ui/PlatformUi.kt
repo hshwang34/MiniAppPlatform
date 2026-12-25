@@ -227,12 +227,8 @@ private fun Question(add: AddViewModel) {
     val asked by add.asked.collectAsStateWithLifecycle()
     val now = asked ?: return
     val plan by now.question.plan.collectAsStateWithLifecycle()
-    val window = LocalActivity.current?.window
-    DisposableEffect(window) {
-        // Nothing may be drawn over the question or its buttons by another app.
-        window?.setHideOverlayWindows(true)
-        onDispose { window?.setHideOverlayWindows(false) }
-    }
+    // Nothing may be drawn over the question or its buttons by another app.
+    GuardedFromOverlays()
     plan?.let { InstallSheet(it, now.from, onInstall = { now.question.install(it) }, onClose = { now.question.leave() }) }
 }
 

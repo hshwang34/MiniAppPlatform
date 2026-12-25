@@ -63,8 +63,8 @@ internal class TestPhone(scope: CoroutineScope, outside: ((CoroutineScope) -> Ou
 
     val reader = PackageReader(listOf(signer.publicKey))
 
-    fun pack(vararg access: String, name: String = "Notes", version: Int = 1): VerifiedPackage =
-        reader.read(TestPackage(manifestText(*access, name = name, version = version)).build(signer).inputStream())
+    fun pack(vararg access: String, name: String = "Notes", version: Int = 1, id: String = "dev.miniapp.notes"): VerifiedPackage =
+        reader.read(TestPackage(manifestText(*access, name = name, id = id, version = version)).build(signer).inputStream())
 
     suspend fun install(vararg access: String, name: String = "Notes"): InstalledApp =
         gateway.install(pack(*access, name = name), Arrival.MADE_HERE)

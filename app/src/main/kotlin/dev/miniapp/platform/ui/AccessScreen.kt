@@ -176,6 +176,8 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
     val problem by model.problem.collectAsStateWithLifecycle()
     val notRemoved by removal.problem.collectAsStateWithLifecycle()
     LaunchedEffect(appId) { model.load(appId) }
+    // Every switch here agrees to something, as a question does. So this screen has a question's protection.
+    GuardedFromOverlays()
     Removing(removal) {
         navigation.back()
         // The app's own screen has nothing to show any more.
@@ -274,7 +276,8 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
 
 /**
  * One block of the catalog, or the app's own addresses. A block with several types, such as health, has a switch for
- * each. The words under a switch are those of the question, so turning it on here agrees to the same thing.
+ * each. The words under a switch only say what it is. Turning one on shows the platform's question itself, the same
+ * one the app would bring up, and only a yes there turns it on. Turning one off needs no question.
  */
 @Composable
 private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boolean, Set<String>?) -> Unit) {

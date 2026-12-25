@@ -218,6 +218,75 @@ class AccessTest {
         assertEquals(1, phone.asker.asked.size)
     }
 
+    // The person's own switch
+
+    @Test
+    fun `the switch on the access screen has the question that the page would get`() = runTest {
+        for (arrival in listOf(Arrival.MADE_HERE, Arrival.FILE)) {
+            val phone = Phone(backgroundScope)
+            val app = phone.install(WEATHER, HEALTH, WEB, arrival = arrival)
+            val forSwitch = listOf("weather", "health", Grant.WEB).map { phone.gateway.switchQuestion(app.appId, it)!! }
+            val page = phone.open(app)
+            for ((method, params) in listOf("blocks/call" to FORECAST, "blocks/call" to STEPS, "web/get" to FIXTURES)) {
+                page.ticket(method, params)
+                runCurrent()
+                phone.asker.answer(Answer.NOT_NOW)
+                runCurrent()
+            }
+            assertEquals(forSwitch, phone.asker.asked)
+            // Among it: who chose the address, the period, and where else the data can go.
+            assertEquals(arrival != Arrival.MADE_HERE, (forSwitch[2] as Question.UseAddress).chosenBySomeoneElse)
+            val health = forSwitch[1] as Question.UseBlock
+            assertEquals(30, health.days)
+            assertEquals(listOf("weather"), health.alsoUses.map { it.name })
+            assertTrue(health.hasOwnAddress)
+        }
+    }
+
+    @Test
+    fun `the switch asks only about what it adds, and about nothing when it adds nothing`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER, HEALTH, WEB)
+        val one = phone.gateway.switchQuestion(app.appId, "health", setOf("sleep")) as Question.UseBlock
+        assertEquals(listOf("sleep"), one.operations.map { it.name })
+        phone.gateway.setBlockAccess(app.appId, "health", on = true, operations = setOf("sleep"), shown = one)
+        assertNull(phone.gateway.switchQuestion(app.appId, "health", setOf("sleep")))
+        val more = phone.gateway.switchQuestion(app.appId, "health", setOf("sleep", "steps")) as Question.UseBlock
+        assertEquals(listOf("steps"), more.operations.map { it.name })
+        phone.allow(app, "weather", Grant.WEB)
+        assertNull(phone.gateway.switchQuestion(app.appId, "weather"))
+        assertNull(phone.gateway.switchQuestion(app.appId, Grant.WEB))
+        // Switched off, it is asked about again in full.
+        phone.gateway.setBlockAccess(app.appId, Grant.WEB, on = false)
+        assertNotNull(phone.gateway.switchQuestion(app.appId, Grant.WEB))
+        // What the app never asked for has no switch.
+        val plain = phone.install(RECORDS, id = "dev.miniapp.plain", name = "Plain")
+        for (name in listOf("weather", Grant.WEB)) {
+            assertEquals("APP_ACCESS_MISSING", refusalOf { phone.gateway.switchQuestion(plain.appId, name) })
+        }
+    }
+
+    @Test
+    fun `a yes to a switch's question does not count for an update of the app`() = runTest {
+        val phone = Phone(backgroundScope)
+        val app = phone.install(WEATHER)
+        val shown = phone.gateway.switchQuestion(app.appId, "weather")
+        // The update asks for the same block, perhaps with other words around it.
+        phone.install(WEATHER, RECORDS, versionCode = 2)
+        assertEquals("ACCESS_OFF", refusalOf { phone.gateway.setBlockAccess(app.appId, "weather", on = true, shown = shown) })
+        assertNull(phone.grant(app, "weather"))
+        val now = phone.gateway.switchQuestion(app.appId, "weather")
+        phone.gateway.setBlockAccess(app.appId, "weather", on = true, shown = now)
+        assertEquals(GrantState.ALLOWED, phone.grant(app, "weather")!!.state)
+    }
+
+    private suspend fun refusalOf(call: suspend () -> Unit): String? = try {
+        call()
+        null
+    } catch (e: Refusal) {
+        e.code.name
+    }
+
     @Test
     fun `loading the page again while the question is open counts as not now too`() = runTest {
         val phone = Phone(backgroundScope)

@@ -23,3 +23,15 @@ test('every example of the Studio contract fits its schema', () => {
   const types = Object.keys(read('schema.json').$defs).filter((k) => k.startsWith('event_')).map((k) => k.slice(6));
   assert.deepEqual([...new Set([...examples.events, ...examples.design].map((e) => e.type))].sort(), types.sort(), 'there is an example of every event');
 });
+
+test('the preview says what the app would use, and the contract knows the field', () => {
+  const previews = [...examples.events, ...examples.design].filter((e) => e.type === 'preview') as unknown as { uses?: string[] }[];
+  const withUses = previews.find((e) => e.uses);
+  assert.ok(withUses, 'an example of a preview with uses');
+  assert.ok(previews.some((e) => !e.uses), 'and one of an app that uses nothing');
+  assert.deepEqual(withUses.uses, ['Weather (Open-Meteo)', 'https://api.example.org/v1/']);
+  // Left out when it is nothing, and never anything but lines of text.
+  for (const uses of [[], [7], [''], ['x'.repeat(301)], 'Weather', Array.from({ length: 21 }, (_, i) => `line ${i}`)]) {
+    assert.notEqual(problem({ is: 'event', body: { ...withUses, uses } }), '', JSON.stringify(uses));
+  }
+});

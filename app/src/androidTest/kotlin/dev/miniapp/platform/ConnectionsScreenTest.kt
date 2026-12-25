@@ -26,6 +26,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.EntryPointAccessors
 import dev.miniapp.core.AccessState
 import dev.miniapp.core.AppNotification
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.Grant
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Repeat
@@ -78,8 +79,8 @@ class ConnectionsScreenTest {
         fixtures.close()
     }
 
-    private suspend fun install(name: String, vararg access: String): InstalledApp =
-        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, into = gateway)
+    private suspend fun install(name: String, vararg access: String, arrival: Arrival = Arrival.MADE_HERE): InstalledApp =
+        fixtures.install(BlocksTest.manifest(name, *access), BlocksTest.PAGE, arrival, into = gateway)
 
     /** As Android's settings open it for one app's notifications. It leads to that app's access screen. */
     private fun openAccess(of: InstalledApp) {
@@ -101,6 +102,16 @@ class ConnectionsScreenTest {
         compose.onNode(switch).performScrollTo().performClick()
     }
 
+    /** Waits for the platform's question, lets it stand still by the phone's own clock, and taps one of its buttons. */
+    private fun answer(question: String, button: String) {
+        waitFor(question)
+        val wanted = hasText(button) and isEnabled()
+        compose.waitUntil(TIMEOUT) { compose.onAllNodes(wanted).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
+        Thread.sleep(2 * TouchGuard.SETTLE_MILLIS)
+        compose.onNode(wanted).performClick()
+        compose.waitUntil(TIMEOUT) { count(question) == 0 }
+    }
+
     private suspend fun state(of: InstalledApp, block: String) = gateway.appAccess(of.appId).blocks.single { it.name == block }.state
 
     private suspend fun until(condition: suspend () -> Boolean) = withTimeout(TIMEOUT) { while (!condition()) delay(50) }
@@ -109,7 +120,7 @@ class ConnectionsScreenTest {
 
     @Test
     fun theAccessScreenNamesWhatAnAppCanReachAndNeverSaysItHasNoInternet() = runBlocking<Unit> {
-        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB)
+        val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER, BlocksTest.WEB, arrival = Arrival.FILE)
         openAccess(planner)
         val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
         waitFor("It can reach only Weather (Open-Meteo). $nothingElse")
@@ -121,9 +132,19 @@ class ConnectionsScreenTest {
         waitFor("Open open-meteo.com")
         waitFor("Nothing yet.")
 
-        // Nobody was asked yet, so everything is off. The address goes on, and the sentence follows.
+        // Nobody was asked yet, so everything is off. The switch shows the question that the app would bring up,
+        // with what it says about an address that someone else chose. "Not now" there changes nothing.
         assertEquals(AccessState.NOT_ASKED, state(planner, Grant.WEB))
         toggle("Its own address")
+        waitFor("Let Run planner connect to this address?")
+        waitFor("Anything you save in this app can be sent there. We don't know who runs it or what they do with it.")
+        waitFor("Someone else chose this address.")
+        answer("Let Run planner connect to this address?", "Not now")
+        delay(300)
+        assertEquals(AccessState.NOT_ASKED, state(planner, Grant.WEB))
+        // With a yes the address goes on, and the sentence follows.
+        toggle("Its own address")
+        answer("Let Run planner connect to this address?", "Connect")
         until { state(planner, Grant.WEB) == AccessState.ALLOWED }
         waitFor("It can also reach ${BlocksTest.ADDRESS}, which you approved.")
         assertEquals(0, count("can't use the internet", substring = true))
@@ -164,9 +185,13 @@ class ConnectionsScreenTest {
         val planner = install("Run planner", BlocksTest.RECORDS, BlocksTest.WEATHER)
         openAccess(planner)
         toggle("Weather (Open-Meteo)")
+        waitFor("Open-Meteo also sees your internet address.")
+        answer("Let Run planner use Weather?", "Allow")
         until { state(planner, "weather") == AccessState.ALLOWED }
+        // Off needs no question.
         toggle("Weather (Open-Meteo)")
         until { state(planner, "weather") == AccessState.OFF }
+        assertTrue(app.asker().open.value == null)
         assertTrue(gateway.appAccess(planner.appId).facts.notificationsOn)
         toggle("Can notify you")
         until { !gateway.appAccess(planner.appId).facts.notificationsOn }
@@ -178,9 +203,12 @@ class ConnectionsScreenTest {
         val runs = install("Club runs", BlocksTest.RECORDS, health, BlocksTest.WEB)
         openAccess(runs)
         toggle("Its own address")
+        answer("Let Club runs connect to this address?", "Connect")
         until { state(runs, Grant.WEB) == AccessState.ALLOWED }
-        // Each type has its own switch.
+        // Each type has its own switch, and its question says how far back it reads.
         toggle("Steps")
+        waitFor("It gets a summary for each day: the last 30 days, and new days when you open the app.")
+        answer("Let Club runs read your health data?", "Allow")
         waitFor("Let Club runs send your health data to this address?")
         val keep = hasText("Keep them apart") and isEnabled()
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(keep).fetchSemanticsNodes(atLeastOneRootRequired = false).size == 1 }
