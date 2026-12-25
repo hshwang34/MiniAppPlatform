@@ -1,13 +1,14 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { CodingAgent } from '../agent/types.ts';
 import { BadPhoto, cleanPhotos, drawScreens, pngSize } from '../browser/pictures.ts';
 import { DESIGN, type Agreed } from '../check.ts';
 import { AGAIN } from '../explain.ts';
-import type { CheckedApp, Checker, Shot } from '../checks.ts';
+import { firstScreens, type CheckedApp, type Checker, type Shot } from '../checks.ts';
 import { resetsAssistantAccess } from '../compat.ts';
 import { designApp } from '../design.ts';
+import { LISTING, readListing } from '../listing.ts';
 import { describeApp, toolLabel, type BasicAction, type Manifest } from '../manifest.ts';
 import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
@@ -34,7 +35,7 @@ export interface StudioOptions {
   /** The most one app may cost, with all its drafts, builds and later changes. Without it, only each build and each conversation has a limit. */
   mostUsd?: number;
   /** Tests only. */
-  checker?: (appId: string, delivered: number | null, agreed?: Agreed) => Promise<Checker>;
+  checker?: (appId: string, delivered: number | null, agreed?: Agreed, said?: string[]) => Promise<Checker>;
   /** For the person running the service. Never sent to the phone. */
   log?: (message: string) => void;
 }
@@ -529,14 +530,14 @@ export class Studio {
     const report = await runBuilder({
       request: requestText(work, hasBase(started)), photos: await this.photosOf(work), ...(work.plan ? { plan: work.plan } : {}),
       agent: this.options.agent, model: this.options.model, instructions: this.options.instructions.build,
-      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed),
+      start: await this.base(started).then((base) => new Map([...base, ...kept ?? []])), ...(kept ? { kept } : {}), checker: await (this.options.checker ?? ((...about) => versions.checker(...about)))(appId, project.version, agreed, saidBy(started)),
       hasEarlier: project.version !== null, limits: { costUsd: Math.min(LIMITS.costUsd - work.spentUsd, this.left(work)) }, signal, keepIn: run,
       onPlan: (plan) => void this.change(id, (entry) => {
         showPlan(entry, plan);
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced); },
+      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started)); },
     });
     if (signal.aborted) return false;
     await this.store.change(id, (entry) => {
@@ -556,9 +557,12 @@ export class Studio {
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = []) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = [], said: string[] = []) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
+    await mkdir(join(run, 'first'), { recursive: true });
+    for (const [look, png] of Object.entries(firstScreens(shots))) await writeFile(join(run, 'first', `${look}.png`), png);
+    const listed = listingOf(app, said);
     const pictures = await Promise.all(shots.slice(0, 8).map((shot) => this.picture(shot.png, shot.name)));
     const { manifest } = app;
     // Not the latest one, which may have failed to be signed and so never reached the phone.
@@ -572,8 +576,9 @@ export class Studio {
       project.step = 'preview';
       // The words are the build agent's, so they are shown as text and cut short.
       for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
+      if (!listed.listing) emit(entry, { type: 'said', from: 'agent', text: unlistedText(listed.problems) });
       emit(entry, {
-        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest),
+        type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest), ...(listed.listing ? { tagline: listed.listing.tagline } : {}),
         resetsAccess: !!before && resetsAssistantAccess(before.manifest, manifest), choices: PREVIEW,
       });
       project.running = false;
@@ -587,7 +592,11 @@ export class Studio {
       const app = await this.held(id, work);
       const latest = await versions.latest(app.manifest.id);
       // A restart can come between keeping the version and signing it.
-      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest : await versions.add(app, { after: project.version });
+      const { listing } = listingOf(app, saidBy({ events }));
+      const first = (look: string) => readFile(join(this.store.home(id), 'runs', String(work.held!.run), 'first', `${look}.png`)).catch(() => undefined);
+      const [light, dark] = [await first('light'), await first('dark')];
+      const kept = latest?.number === app.manifest.versionCode && same(latest.web, hashes(app.web)) ? latest
+        : await versions.add(app, { after: project.version, ...(listing ? { listing } : {}), pictures: { ...(light ? { light } : {}), ...(dark ? { dark } : {}) } });
       const bytes = await readFile(await this.options.sign(kept));
       if (work.drawn && this.options.designers) {
         const session = await this.session(id);
@@ -727,6 +736,22 @@ function offerAgain(entry: Entry) {
   const { id: _, at: __, step: ___, ...body } = shown;
   project.step = 'preview';
   emit(entry, body);
+}
+
+/** What the person wrote in this project. A listing may not repeat it. */
+const saidBy = ({ events }: Pick<Entry, 'events'>) => events.flatMap((e) => (e.type === 'said' && e.from === 'person' ? [e.text] : []));
+/** The listing of a checked app, read here once more, because only a listing without any problem may be shown or kept. */
+const listingOf = (app: CheckedApp, said: string[]) => readListing(app.source.get(LISTING)?.toString(), app.manifest, { examples: app.description.examples, said });
+
+/** Said with a preview whose app works but whose listing the build could not finish. The problems are the agent's to read, so only the parts are named. */
+function unlistedText(problems: string[]): string {
+  const parts: [RegExp, string][] = [
+    [/^listing\.json: tagline/, 'its tagline'], [/^listing\.json: (purpose|action|keeps|There are|A search word|The search word)/, 'the words it is found by'],
+    [/^listing\.json: wish/, 'the sentence it could be made from'], [/^listing\.json: (asks|An ask|"|This app has no tools|\S+ is not a tool)/, 'the things to ask the assistant'],
+  ];
+  const wrong = parts.filter(([words]) => problems.some((p) => words.test(p))).map(([, part]) => part);
+  const what = wrong.length && wrong.length < parts.length ? `${wrong.slice(0, -1).join(', ')}${wrong.length > 1 ? ' and ' : ''}${wrong.at(-1)}` : 'its tagline, the words it is found by and the things to ask the assistant';
+  return `The app works. What others would see of it in the Playground is not finished: ${what}. That can be added later without making the app again.`;
 }
 
 /** Text from an AI as it may be shown: nothing unseen in it, and no longer than `most`. */

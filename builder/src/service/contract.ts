@@ -17,6 +17,8 @@ export type EventBody =
   | { type: 'progress'; text: string }
   | {
       type: 'preview'; name: string; version: number; pictures: Picture[]; stores: { title: string; fields: string[] }[];
+      /** What kind of app it is, in a few words, as its card will say under the name. Left out when the listing is not complete. */
+      tagline?: string;
       tools: { title: string; description: string; changes: boolean }[]; resetsAccess: boolean; choices: Choice[];
     }
   | { type: 'question'; problem: string; question: string; stillWorks: string | null; choices: Choice[] }

@@ -5,9 +5,10 @@ import { buildApp, type Web } from './build.ts';
 import { AppBrowser, firstLine, Stuck, toUtc, type AppPage, type Look } from './browser/browser.ts';
 import { classesOf, drawnScreens } from './browser/draft.ts';
 import { Inspector } from './browser/layout.ts';
-import { readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
+import { innerScreens, pressBack, readScenarios, showStep, takeStep, type Replaced, type Scenario, type Step } from './browser/scenario.ts';
 import type { Checked, Checker, Shot } from './checks.ts';
 import { incompatibilities } from './compat.ts';
+import { LISTING, readListing } from './listing.ts';
 import { FakeGateway, Refusal, type ToolOutcome } from './gateway/fake.ts';
 import { describeApp, newAppProblems, withoutDuplicates, type DataType, type Identity, type JsonObject, type Manifest, type Tool } from './manifest.ts';
 import { leastItem, manyFrom, sampleValue, toolInput, withOtherWords } from './samples.ts';
@@ -34,6 +35,8 @@ export interface CheckerOptions {
   browserMs?: number;
   /** The design the person agreed to, when there is one. It wins over what the agent would rather make. */
   agreed?: Agreed;
+  /** What the person wrote. The listing may not repeat it, because an app can be shared. */
+  said?: string[];
 }
 
 /** `css` is src/design.css as it was handed over, and `html` the screens of the draft. */
@@ -57,15 +60,19 @@ export class AppChecker implements Checker {
   }
 
   async check(source: Source, signal: AbortSignal = new AbortController().signal): Promise<Checked> {
-    const { identity, earlier, agreed } = this.options;
+    const { identity, earlier, agreed, said } = this.options;
     const ran: Problem['group'][] = ['rules'];
     const shots: Shot[] = [];
-    const failed = (problems: Problem[]): Checked => ({ passed: false, problems, ran, shots });
+    // The listing costs nothing to check, so its problems are named with whatever else fails.
+    let unlisted: Problem[] = [];
+    const failed = (problems: Problem[]): Checked => ({ passed: false, problems: [...problems, ...unlisted], ran, shots });
     const as = (group: Problem['group'], messages: string[]): Problem[] => messages.map((message) => ({ group, message }));
 
     const described = describeApp(source.get('app.json')?.toString() ?? '', identity);
     if (!described.app || !described.manifest) return failed(as('rules', described.problems));
     const { app, manifest } = described;
+    const listed = readListing(source.get(LISTING)?.toString(), manifest, { examples: app.examples, said: said ?? [] });
+    unlisted = as('listing', listed.problems);
     // Both files are read before anything is refused, so that one check names the mistakes in both.
     const { scenarios, replaced, problems } = readScenarios(source.get('scenario.json')?.toString() ?? '', manifest);
     const unknown = replaced.filter((r) => !earlier?.scenarios?.list.some((s) => s.name === r.scenario))
@@ -118,7 +125,10 @@ export class AppChecker implements Checker {
         if (time.aborted) return failed(as(group, ['The checks took too long and were stopped.']));
         if (messages.length) return failed(as(group, [...new Set(messages)].slice(0, 12)));
       }
-      return { passed: true, problems: [], ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, ...(replaced.length ? { replaced } : {}) };
+      ran.push('listing');
+      const checked = { ran, shots: shots.slice(0, MAX_SHOTS), app: { source, description: app, manifest, web }, ...(replaced.length ? { replaced } : {}) };
+      // A working app is handed on either way. Whoever builds decides how often the listing is asked for again.
+      return listed.listing ? { passed: true, problems: [], listing: listed.listing, ...checked } : { passed: false, problems: unlisted, ...checked };
     } finally {
       signal.removeEventListener('abort', stop);
       time.removeEventListener('abort', stop);
@@ -477,6 +487,13 @@ class Trial {
       if (keep) await this.shoot(page, scenario.name);
       // An earlier scenario ends on a screen that the new ones reach too, or that is gone.
       if (!examples) this.looks.push(...(await this.inspect(page)).map((p) => `At the end of "${scenario.name}": ${p}`));
+      // Where a scenario ends on an inner screen, the phone's Back must close it. The checks press it themselves.
+      for (let inner = await innerScreens(page); note !== undefined && inner > 0; inner = await innerScreens(page)) {
+        const shown = await this.textOf(page);
+        await pressBack(page);
+        if (page.problems.length) return [];
+        if (await innerScreens(page) >= inner || await this.textOf(page) === shown) return ['After the last step, the phone\'s Back still shows the same screen. With useBack(open, close), close has to take that screen away.'];
+      }
       return [];
     });
     return problems.map((p) => `"${scenario.name}" at ${place(look)}: ${p}`);

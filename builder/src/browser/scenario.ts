@@ -13,6 +13,7 @@ const step = z.discriminatedUnion('do', [
   z.strictObject({ do: z.literal('expectNoText'), text }),
   z.strictObject({ do: z.literal('expectCount'), role: z.enum(['button', 'gridcell', 'listitem', 'row', 'checkbox', 'radio']), name: text.optional(), count: z.number().int().min(0).max(1000) }),
   z.strictObject({ do: z.literal('reload') }),
+  z.strictObject({ do: z.literal('back') }),
   z.strictObject({
     do: z.literal('callTool'), tool: text, input: z.record(z.string(), z.unknown()),
     expectText: text.optional(), expectChanges: z.number().int().min(0).max(20).optional(),
@@ -100,12 +101,34 @@ export async function takeStep(app: AppPage, step: Exclude<Step, { do: 'callTool
         return undefined;
       }
       case 'reload': await app.settle(); await app.load(); return undefined;
+      case 'back': {
+        const wrong = await pressBack(app);
+        if (wrong) throw new Error(wrong);
+        return undefined;
+      }
     }
     await app.settle();
     return undefined;
   } catch (error) {
     return firstLine(error);
   }
+}
+
+/** How many inner screens the app has told the phone about, with the kit's useBack. */
+export const innerScreens = (app: AppPage) => app.page.evaluate(() => Number(document.documentElement.dataset.inner ?? 0)).catch(() => 0);
+
+/** The phone's Back button. Without an open inner screen it would close the app, which no scenario can mean. */
+export async function pressBack(app: AppPage): Promise<string | undefined> {
+  const { page } = app;
+  // A screen that has just opened is told to the phone a moment later, and up to a second later right after a Back.
+  const until = Date.now() + WAIT;
+  while (await innerScreens(app) === 0 && Date.now() < until) await page.waitForTimeout(50);
+  const before = await innerScreens(app);
+  if (before === 0) return 'Back would close the app here, because the phone knows of no inner screen. Open every screen, sheet or dialog that covers the first screen with useBack from src/kit/back.';
+  await page.evaluate(() => history.back());
+  while (await innerScreens(app) >= before && Date.now() < until) await page.waitForTimeout(50);
+  await app.settle();
+  return undefined;
 }
 
 export const showStep = (step: Step) => (step.do === 'callTool' ? `callTool ${step.tool} ${JSON.stringify(step.input as JsonObject)}` : `${step.do} ${Object.entries(step).filter(([k]) => k !== 'do').map(([, v]) => JSON.stringify(v)).join(' ')}`.trim());

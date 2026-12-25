@@ -10,18 +10,20 @@ import { prepareSandbox } from './sandbox.ts';
 export type Source = Map<string, Buffer>;
 
 export interface Problem {
-  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'layout' | 'compatibility';
+  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'layout' | 'compatibility' | 'listing';
   message: string;
 }
 
 const MAX_FILES = 200;
 const MAX_BYTES = 2 * 1024 * 1024;
 const APP_FILES = ['app.json', 'scenario.json'];
+/** Read when it is there. The check of the listing says so when it is missing, so that a working app is not lost to it. */
+const LISTING_FILE = 'listing.json';
 const NAME = /^src(\/[A-Za-z0-9_][A-Za-z0-9._-]*)+\.(ts|tsx|css|svg|png|jpg|webp)$/;
 /** Supplied by the builder, so whatever the agent left there is ignored. */
 export const KIT = 'src/kit/';
 
-export const isAppFile = (path: string) => APP_FILES.includes(path) || NAME.test(path);
+export const isAppFile = (path: string) => APP_FILES.includes(path) || path === LISTING_FILE || NAME.test(path);
 
 /**
  * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
@@ -79,7 +81,7 @@ export async function collect(folder: string): Promise<{ source: Source; problem
     }
   }
 
-  for (const path of [...APP_FILES, 'src']) await visit(path);
+  for (const path of [...APP_FILES, LISTING_FILE, 'src']) await visit(path);
   if (source.size > MAX_FILES) refuse(`The app has more than ${MAX_FILES} files.`);
   if (bytes > MAX_BYTES) refuse('The app is larger than 2 MB.');
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {

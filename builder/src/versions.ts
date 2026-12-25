@@ -1,10 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import type { CheckedApp, Checked } from './checks.ts';
+import { firstScreens, type CheckedApp, type Checked } from './checks.ts';
 import { readScenarios, type Scenario } from './browser/scenario.ts';
 import { AppChecker, type Agreed, type Saved } from './check.ts';
 import { resetsAssistantAccess } from './compat.ts';
+import { readListing, type Listing } from './listing.ts';
 import type { AppDescription, Manifest } from './manifest.ts';
 import { collect, hashes, writeSource, type Source } from './source.ts';
 import type { Web } from './build.ts';
@@ -22,7 +23,13 @@ export interface Version {
   web: Record<string, string>;
   /** Set when this version brought back an older one. */
   bringsBack?: number;
+  /** How the app is shown and found. Missing when the build could not finish it; see `complete`. */
+  listing?: Listing;
 }
+/** The first screen with example data, as the checks of that version saw it. */
+export interface FirstScreens { light?: Uint8Array; dark?: Uint8Array }
+const PICTURES = { light: 'first.png', dark: 'first-dark.png' } as const;
+const COMPLETED = 'listing.json';
 
 /** What a person should know about a new version before installing it. */
 export interface Notice { resetsAccess: boolean }
@@ -48,6 +55,8 @@ export class Versions {
   async read(id: string, number: number): Promise<Version> {
     const folder = join(this.home(id), String(number));
     const about = JSON.parse(await readFile(join(folder, 'version.json'), 'utf8')) as Omit<Version, 'source'>;
+    const completed = await readFile(join(folder, COMPLETED), 'utf8').catch(() => undefined);
+    if (!about.listing && completed) about.listing = JSON.parse(completed) as Listing;
     const { source, problems } = await collect(join(folder, 'source'));
     if (problems.length) throw new Error(`Version ${number} of ${id} is damaged: ${problems[0]!.message}`);
     return { ...about, source };
@@ -63,6 +72,27 @@ export class Versions {
     return web;
   }
 
+  /** The pictures of a version's first screen, if its checks took them. */
+  async pictures(version: Version): Promise<{ light?: Buffer; dark?: Buffer }> {
+    const folder = join(this.home(version.manifest.id), String(version.number));
+    const [light, dark] = await Promise.all([PICTURES.light, PICTURES.dark].map((file) => readFile(join(folder, file)).catch(() => undefined)));
+    return { ...(light ? { light } : {}), ...(dark ? { dark } : {}) };
+  }
+
+  /**
+   * Gives a finished version the listing its build could not finish. Nothing is built or checked again except the
+   * listing itself, and the version is otherwise left as it is. `said` is what the person wrote, when that is known.
+   */
+  async complete(id: string, number: number, text: string, said: string[] = []): Promise<{ problems: string[] }> {
+    const version = await this.read(id, number);
+    if (version.listing) return { problems: [`Version ${number} already has its listing. To change it, change the app.`] };
+    const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
+    const { listing, problems } = readListing(text, version.manifest, { examples, said });
+    if (!listing) return { problems };
+    await writeFile(join(this.home(id), String(number), COMPLETED), JSON.stringify(listing, null, 2) + '\n', { flag: 'wx' });
+    return { problems: [] };
+  }
+
   /** The version that the next one is compared with. */
   private async before(id: string, after: number | null | undefined) {
     return after === undefined ? this.latest(id) : after === null ? undefined : this.read(id, after);
@@ -76,9 +106,9 @@ export class Versions {
    * `after` names the version that people have, or null for none. It is the latest one when left out, but a
    * version that could not be signed was never on a phone.
    */
-  async add(app: CheckedApp, options: { bringsBack?: number; after?: number | null } = {}): Promise<Version & Notice> {
+  async add(app: CheckedApp, options: { bringsBack?: number; after?: number | null; listing?: Listing; pictures?: FirstScreens } = {}): Promise<Version & Notice> {
     const { manifest, source, web } = app;
-    const { after, ...about } = options;
+    const { after, pictures = {}, ...about } = options;
     const before = await this.before(manifest.id, after);
     if (manifest.versionCode !== await this.next(manifest.id)) throw new Error('Another version of this app was finished first. Start the change again.');
     const version: Version = {
@@ -92,6 +122,7 @@ export class Versions {
       await writeWeb(web, join(draft, 'web'));
       const { source: _, ...rest } = version;
       await writeFile(join(draft, 'version.json'), JSON.stringify(rest, null, 2) + '\n');
+      for (const look of ['light', 'dark'] as const) if (pictures[look]) await writeFile(join(draft, PICTURES[look]), pictures[look]);
       await rename(draft, join(home, String(version.number)));
     } catch (error) {
       await rm(draft, { recursive: true, force: true });
@@ -101,12 +132,12 @@ export class Versions {
   }
 
   /** The checker for the next version of an app. It knows what earlier versions could save. */
-  async checker(id: string, after?: number | null, agreed?: Agreed): Promise<AppChecker> {
+  async checker(id: string, after?: number | null, agreed?: Agreed, said?: string[]): Promise<AppChecker> {
     const before = await this.before(id, after);
     return new AppChecker({
       identity: { id, versionCode: await this.next(id) },
       ...(before ? { earlier: { dataTypes: before.manifest.dataTypes, samples: before.samples, ...earlierScenarios(before) } } : {}),
-      ...(agreed ? { agreed } : {}),
+      ...(agreed ? { agreed } : {}), ...(said ? { said } : {}),
     });
   }
 
@@ -124,7 +155,8 @@ export class Versions {
     };
     const source = new Map(old.source).set('app.json', Buffer.from(JSON.stringify(description, null, 2) + '\n'));
     const checked = await (await this.checker(id)).check(source, signal);
-    return checked.app ? { checked, version: await this.add(checked.app, { bringsBack: number }) } : { checked };
+    // The old screen comes back, so what is said about it does too. The pictures are the ones just taken.
+    return checked.app ? { checked, version: await this.add(checked.app, { bringsBack: number, pictures: firstScreens(checked.shots), ...(checked.listing ? { listing: checked.listing } : {}) }) } : { checked };
   }
 
   private home(id: string) {

@@ -39,6 +39,8 @@ export interface Report {
   estimatedCostUsd: number;
   startedAt: string;
   seconds: number;
+  /** Set when the app works but its listing still had these problems after every repair. The listing can be completed later. */
+  unlisted?: string[];
   /** What the version before could do and this one, by its own account, does away with. */
   replaced?: { scenario: string; because: string }[];
   /** SHA-256 of what the agent wrote and what was built from it. */
@@ -259,14 +261,21 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       say('Running the final checks');
       const result = await check(true);
       interrupted();
-      if (result.passed && result.app) {
+      const spent = round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd;
+      // A working app is never lost to its listing: once the repairs are used up, it is handed over without one.
+      const unlisted = !result.passed && spent && result.problems.every((p) => p.group === 'listing');
+      if ((result.passed || unlisted) && result.app) {
         if (result.ran.includes('scenario')) say(tried(result.app.source.get('scenario.json')!));
-        Object.assign(report, { outcome: 'ready', message: 'The app passed every check.', files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}) });
+        Object.assign(report, {
+          outcome: 'ready', message: unlisted ? 'The app passed every check, but its listing is not complete.' : 'The app passed every check.',
+          files: { source: hashes(result.app.source), web: hashes(result.app.web) }, ...(result.replaced ? { replaced: result.replaced } : {}),
+          ...(unlisted ? { unlisted: result.problems.map((p) => p.message) } : {}),
+        });
         report.seconds = Math.round((Date.now() - started) / 1000);
         await options.accept(result.app, report, result.shots);
         break;
       }
-      if (round >= limits.repairs || report.estimatedCostUsd >= budget.limitUsd) {
+      if (spent) {
         const decision = report.decision = explain(result.problems, { hasEarlier: options.hasEarlier });
         throw new Stop('checks-failed', [decision.problem, 'Nothing was installed.', decision.stillWorks].filter(Boolean).join(' '));
       }

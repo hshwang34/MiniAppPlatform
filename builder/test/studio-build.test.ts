@@ -20,6 +20,12 @@ import { tempFolder, template } from './helpers.ts';
 after(closeSandbox);
 type Act = (hands: Hands) => Promise<void>;
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const DARK = Buffer.concat([PNG, Buffer.from([0])]);
+const LISTING = {
+  tagline: 'Mood diary',
+  card: { purpose: 'Remember how each day felt', action: 'Pick one mood for today', keeps: 'One mood for each day', words: ['mood', 'feelings', 'diary', 'journal', 'how was my day', 'mood log', 'year in moods', 'emotions'] },
+  wish: 'A diary with one mood for every day of the year', asks: [],
+};
 const APP = { summary: 'A mood a day.', statements: ['One mood a day.', 'The year is one picture.', 'Moods can be changed.'], assumptions: ['The week starts on Monday.'] };
 const YEAR = { id: 'year', title: 'Year', html: '<main class="page"><h1 id="title">My year</h1><button id="today" data-go="day">Today</button></main>' };
 const DAY = { id: 'day', title: 'Day', html: '<main class="page"><h1 id="t">Today</h1><button id="back" data-go="year">Back</button></main>' };
@@ -47,7 +53,7 @@ async function studio(t: TestContext, responses: FauxResponseStep[]) {
     async check(source) {
       const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id, versionCode: ((await versions.latest(id))?.number ?? 0) + 1 });
       if (fails.length) return { passed: false, ran: ['scenario'], shots: [], problems: fails };
-      return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First', png: PNG }], app: { source, description: app!, manifest: manifest!, web: new Map([['index.html', Buffer.from(`<p>${randomUUID()}</p>`)]]) }, ...(replaced.length ? { replaced } : {}) };
+      return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First screen, light', png: PNG }, { name: 'First screen, dark', png: DARK }], app: { source, description: app!, manifest: manifest!, web: new Map([['index.html', Buffer.from(`<p>${randomUUID()}</p>`)]]) }, ...(replaced.length ? { replaced } : {}) };
     },
   });
   const s = new Studio({ store, versions, agent, model: 'x', instructions: { design: '', build: '' }, template: await template(), checker, designers: async (saved) => make(saved),
@@ -104,8 +110,66 @@ test('what a change does away with is said to the person before they approve it'
   await s.say('A mood a day');
   await s.ready();
   const shown = (await s.pick('build')).events;
-  const told = shown.findLast((e) => e.type === 'said' && e.from === 'agent')!;
+  const told = shown.findLast((e) => e.type === 'said' && e.from === 'agent' && e.text.includes('no longer'))!;
   assert.ok(told.type === 'said' && /no longer does this: A full shelf\. They asked for a screen without numbers\./.test(told.text), JSON.stringify(told));
   assert.ok(shown.indexOf(told) < shown.findLastIndex((e) => e.type === 'preview'), 'before the preview, which stays the open question');
   assert.equal(shown.at(-1)!.type, 'preview');
+});
+
+test('the preview shows the tagline, and the approved version keeps its listing and the pictures of its first screen', async (t) => {
+  const s = await studio(t, [show(), propose()]);
+  s.act = async (h) => { await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }', 'listing.json': JSON.stringify(LISTING) }); };
+  await s.say('A mood a day');
+  await s.ready();
+  const { events } = await s.pick('build');
+  const preview = events.at(-1)!;
+  assert.ok(preview.type === 'preview' && preview.tagline === 'Mood diary', JSON.stringify(preview));
+  const { project } = await s.pick('approve');
+  const version = (await s.versions.latest(project.appId!))!;
+  assert.deepEqual(version.listing, LISTING);
+  const pictures = await s.versions.pictures(version);
+  assert.ok(pictures.light?.equals(PNG) && pictures.dark?.equals(DARK), 'the pictures the checks took of exactly this version');
+});
+
+test('an app whose listing is not complete is still shown for approval, says so, and can be completed later without a build', async (t) => {
+  const s = await studio(t, [show(), propose()]);
+  let built = 0;
+  s.act = async (h) => { built++; await h.write({ 'src/App.tsx': 'export function App() { return <p>Made</p>; }', 'listing.json': JSON.stringify({ ...LISTING, tagline: 'New app' }) }); };
+  await s.say('A mood a day');
+  await s.ready();
+  const { events } = await s.pick('build');
+  const preview = events.at(-1)!;
+  assert.ok(preview.type === 'preview' && preview.tagline === undefined, 'a listing with a problem is never shown in part');
+  const told = events.findLast((e) => e.type === 'said' && e.from === 'agent')!;
+  assert.ok(told.type === 'said' && /app works.*Playground.*tagline.*later/s.test(told.text), JSON.stringify(told));
+  const { project } = await s.pick('approve');
+  const id = project.appId!;
+  assert.equal((await s.versions.latest(id))!.listing, undefined);
+
+  const builds = built;
+  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: '' }))).problems.join('\n'), /tagline is empty/);
+  assert.equal((await s.versions.latest(id))!.listing, undefined, 'a wrong listing is not kept');
+  assert.deepEqual((await s.versions.complete(id, 1, JSON.stringify(LISTING))).problems, []);
+  assert.deepEqual((await s.versions.latest(id))!.listing, LISTING);
+  assert.match((await s.versions.complete(id, 1, JSON.stringify({ ...LISTING, tagline: 'Other' }))).problems.join('\n'), /already has its listing/);
+  assert.equal(built, builds, 'nothing was built for it');
+});
+
+test('a change keeps the listing where it is still true, and each version keeps its own', async (t) => {
+  const s = await studio(t, [show(), propose(), show(), propose(), show(), propose()]);
+  const build = async (text: string, files: Record<string, string>) => {
+    s.act = async (h) => { await h.write(files); };
+    await s.say(text);
+    await s.ready();
+    await s.pick('build');
+    return (await s.pick('approve')).project;
+  };
+  const first = await build('A mood a day', { 'src/App.tsx': 'export function App() { return <p>One</p>; }', 'listing.json': JSON.stringify(LISTING) });
+  // The agent starts from the app as it is, listing included, and here changes only the screen.
+  await build('Larger letters please', { 'src/App.tsx': 'export function App() { return <p>Two</p>; }' });
+  const renamed = { ...LISTING, tagline: 'Feelings log' };
+  const third = await build('Call it a feelings log', { 'src/App.tsx': 'export function App() { return <p>Three</p>; }', 'listing.json': JSON.stringify(renamed) });
+  assert.equal(third.version, 3);
+  const read = async (number: number) => (await s.versions.read(first.appId!, number)).listing;
+  assert.deepEqual([await read(1), await read(2), await read(3)], [LISTING, LISTING, renamed]);
 });

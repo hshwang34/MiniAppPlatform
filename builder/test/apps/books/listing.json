@@ -1,0 +1,15 @@
+{
+  "tagline": "Reading list",
+  "card": {
+    "purpose": "Keep track of the books you want to read",
+    "action": "Add a book and mark it as started or finished",
+    "keeps": "Each book with its title, day added and status",
+    "words": ["reading list", "books", "novels", "what to read next", "library", "finished books", "track reading", "bookshelf"]
+  },
+  "wish": "A list of the books I want to read, am reading and have finished",
+  "asks": [
+    { "ask": "Add Dune to my Book shelf", "tool": "add_book" },
+    { "ask": "How many books are on my Book shelf?", "tool": "count_books" },
+    { "ask": "Which books in Book shelf am I reading?", "tool": "book.find" }
+  ]
+}

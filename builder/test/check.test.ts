@@ -36,13 +36,15 @@ const atStart = (code: string) => change('src/App.tsx', '  useEffect(() => void 
 // Three browsers at a time, to stay light on a shared computer.
 describe('checks', { concurrency: 3 }, () => {
   test('the blank app and a full app pass', async () => {
+    // The blank app is no app yet, so it has no listing. Everything else about it passes.
     const blank = await new AppChecker({ identity }).check(await template());
-    assert.deepEqual(blank.problems, []);
+    assert.deepEqual(blank.problems.map((p) => p.group), ['listing']);
+    assert.ok(blank.app);
     const full = await check({});
     assert.equal(full.text, '');
     assert.ok(full.passed && full.app);
     assert.equal(full.shots.length, 4);
-    assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout']);
+    assert.deepEqual(full.ran, ['rules', 'types', 'build', 'start', 'data', 'tools', 'scenario', 'layout', 'listing']);
   });
 
   test('a day in the words of the app passes every check, and the field under them still takes a day', async () => {

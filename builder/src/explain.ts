@@ -41,6 +41,7 @@ export function explain(problems: Problem[], options: { hasEarlier?: boolean } =
     }
     case 'layout': return ask(LAYOUT.find(([words]) => words.test(message))![1], again, 'Use a simpler layout');
     case 'start': return ask("It doesn't open properly.", again, 'Make a simpler version');
+    case 'listing': return ask('What others would see of the app is not finished.', again, 'Make a simpler version');
     default: return ask("I couldn't finish building it.", again, 'Make a simpler version');
   }
 }

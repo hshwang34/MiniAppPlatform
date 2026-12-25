@@ -1,0 +1,130 @@
+// The listing of an app: everything the platform shows, finds and suggests about it. The agent that builds the app
+// writes it as listing.json in the same run. It is text from an AI, so it is only ever data: every part has a length
+// limit, nothing unseen may be in it, and it never decides what an app may do.
+import { z } from 'zod';
+import { cardProblems, cardShape, count, type Card } from './card.ts';
+import { sameWords, UNSEEN, type BasicAction, type JsonObject, type Manifest, type SearchWords } from './manifest.ts';
+import { wordFields } from './samples.ts';
+
+export const LISTING = 'listing.json';
+/** A request to the assistant, with the tool it should lead to: a tool of the app, or "<data type>.<find|add|change|delete>". */
+export interface Ask { ask: string; tool: string }
+export interface Listing {
+  /** What kind of app it is, in two or three words, in the person's language. */
+  tagline: string;
+  /** How the app is found. Always English, in the form of card.ts. */
+  card: Card;
+  /** One general sentence that someone could type to get such an app. */
+  wish: string;
+  /** Three things to ask the assistant, each naming the app. */
+  asks: Ask[];
+}
+/** What the listing is checked against. `said` is what the person wrote, which must not come back in it. */
+export interface Known { examples: Record<string, JsonObject[]>; said?: string[] }
+
+const ASKS = 3;
+const TAGLINE = { words: 4, letters: 40 };
+const WISH = { least: 3, most: 30 };
+/** A run of this many words taken over from the person is their sentence and not a general one. */
+const COPIED = 8;
+
+const shape = z.strictObject({
+  tagline: z.string().max(120),
+  card: cardShape,
+  wish: z.string().max(200),
+  asks: z.array(z.strictObject({ ask: z.string().max(120), tool: z.string().max(80) })).max(6),
+});
+
+const EXAMPLE = `{ "tagline": "Plant care", "card": { "purpose": "Know which plants need water today", "action": "Mark a plant as watered", "keeps": "Each plant with how often it needs water and its last watering", "words": ["watering", "houseplants", "plant care", "garden", "water reminder", "which plant is thirsty", "plants", "watering schedule"] }, "wish": "A list of my plants that shows which ones need water today", "asks": [{ "ask": "Which plants in Leafy need water?", "tool": "plant.find" }, { "ask": "Tell Leafy I watered the fern", "tool": "water_plant" }, { "ask": "Add a cactus to Leafy", "tool": "plant.add" }] }`;
+
+function plain(place: string, text: string): string | undefined {
+  if (!text.trim()) return `${place} is empty.`;
+  if (UNSEEN.test(text)) return `${place} has a line break or a character that can't be seen. Write one plain line.`;
+  return undefined;
+}
+const tokens = (text: string) => text.normalize('NFKC').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+const SMALL = new Set('a an the to my in on of is are am i me it and or for what which how do does did have has with at from this that please app can you your'.split(' '));
+/** The words that carry meaning, without a plural s, so that "books" finds "book". */
+const meaning = (text: string) => new Set(tokens(text).filter((w) => (w.length > 2 || !LATIN.test(w)) && !SMALL.has(w)).map((w) => w.replace(/(?<=.{3})e?s$/, '')));
+const LATIN = /^[\p{Script=Latin}\p{N}]+$/u;
+/** In writing without Latin letters a word often carries an ending, so two letters in common at the start are enough. */
+const sameWord = (a: string, b: string) => a === b || (!LATIN.test(a) && !LATIN.test(b) && a.length > 1 && b.length > 1 && a.slice(0, 2) === b.slice(0, 2));
+const named = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}])`, 'iu');
+
+/** Every tool the assistant has for this app, by the name a listing uses, with all words that say what it is for. */
+export function toolWords(manifest: Pick<Manifest, 'dataTypes' | 'tools'>): Map<string, string> {
+  const words = ({ when, tags, asks }: SearchWords = {}) => [when ?? '', ...tags ?? [], ...asks ?? []];
+  const all: BasicAction[] = ['find', 'add', 'change', 'delete'];
+  return new Map([
+    ...manifest.tools.map((tool): [string, string] => [tool.name, [tool.name.replace(/_/g, ' '), tool.title ?? '', tool.description, ...words(tool.search)].join(' ')]),
+    ...manifest.dataTypes.flatMap((type) => (type.basicTools ?? all).map((action): [string, string] =>
+      [`${type.name}.${action}`, [action, type.name.replace(/_/g, ' '), type.title, ...type.alsoCalled ?? [], ...words(type.search?.[action])].join(' ')])),
+  ]);
+}
+
+function wishProblems(wish: string, said: string[]): string[] {
+  const unclear = plain('wish', wish);
+  if (unclear) return [unclear];
+  const problems: string[] = [];
+  const words = tokens(wish);
+  if (words.length < WISH.least || words.length > WISH.most || /[.!?]\s+\S/.test(wish.trim())) problems.push(`wish has to be one sentence of ${WISH.least} to ${WISH.most} words that someone could type to get such an app.`);
+  if (/\d|@|\/\/|www\./i.test(wish)) problems.push('wish has an address or a number in it. Write one general sentence, with nothing that belongs to one person.');
+  for (const message of said) {
+    const theirs = tokens(message);
+    if (sameWords(message) === sameWords(wish)) problems.push("wish is the person's own message. Their words can hold private details, and an app can be shared. Write a general sentence of your own.");
+    else if (words.some((_, at) => at + COPIED <= words.length && ` ${theirs.join(' ')} `.includes(` ${words.slice(at, at + COPIED).join(' ')} `))) {
+      problems.push("wish repeats the person's own words. Their words can hold private details, and an app can be shared. Write a general sentence of your own.");
+    }
+  }
+  return [...new Set(problems)];
+}
+
+function askProblems(asks: Ask[], manifest: Manifest, known: Known): string[] {
+  const tools = toolWords(manifest);
+  if (!tools.size) return asks.length ? ['This app has no tools, so there is nothing to ask the assistant. Make asks an empty list.'] : [];
+  if (asks.length !== ASKS) return [`asks has to hold three things to ask the assistant, one tool each. There are ${asks.length}.`];
+  const problems: string[] = [];
+  // Many languages add an ending to a name, so the name only has to be in the request.
+  const name = new RegExp(manifest.name.trim().normalize('NFKC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'), 'iu');
+  const saved = manifest.dataTypes.flatMap((type) => (known.examples[type.name] ?? []).flatMap((item) => wordFields(type).map((field) => item[field])))
+    .filter((value): value is string => typeof value === 'string' && value.trim().length > 2);
+  const seen = new Set<string>();
+  for (const { ask, tool } of asks) {
+    const short = `"${ask.replace(UNSEEN, ' ').slice(0, 60)}"`;
+    const unclear = plain('An ask', ask);
+    if (unclear) { problems.push(unclear); continue; }
+    if (seen.has(sameWords(ask))) problems.push(`${short} is asked twice. Write three different requests.`);
+    seen.add(sameWords(ask));
+    if (!name.test(ask.normalize('NFKC'))) problems.push(`${short} doesn't name the app. Each of the three says "${manifest.name}", because the assistant is asked across all apps.`);
+    const taken = saved.find((value) => named(value).test(ask));
+    if (taken) problems.push(`${short} names "${taken.slice(0, 40)}", which is one of your examples. Someone who has just added the app has saved nothing yet, so ask for something that needs no saved item by name.`);
+    const words = tools.get(tool);
+    if (words === undefined) { problems.push(`${tool.slice(0, 60)} is not a tool of this app. Its tools are ${[...tools.keys()].join(', ')}.`); continue; }
+    const asked = [...meaning(ask.normalize('NFKC').replace(name, ' '))];
+    const fits = [...meaning(words)];
+    if (!asked.some((word) => fits.some((other) => sameWord(word, other)))) problems.push(`${short} doesn't fit ${tool}: no word of it is in what that tool says about itself. Ask for what the tool does, in the words of its "when" and "asks".`);
+  }
+  return problems;
+}
+
+/** Reads listing.json. A listing is only kept whole: with any problem there is none. */
+export function readListing(text: string | undefined, manifest: Manifest, known: Known): { listing?: Listing; problems: string[] } {
+  if (text === undefined) return { problems: [`${LISTING} is missing. It says how the app is shown and found. Write it beside app.json, like this: ${EXAMPLE}`] };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (error) {
+    return { problems: [`${LISTING} is not valid JSON: ${(error as Error).message}`] };
+  }
+  const read = shape.safeParse(raw);
+  if (!read.success) return { problems: read.error.issues.map((i) => `${LISTING}${i.path.length ? ` ${i.path.join('.')}` : ''}: ${i.message}`) };
+  const listing = read.data;
+
+  const problems: string[] = [];
+  const tagline = plain('tagline', listing.tagline);
+  if (tagline) problems.push(tagline);
+  else if (sameWords(listing.tagline) === sameWords(manifest.name)) problems.push('tagline is the name of the app. Say what kind of app it is, such as "Sleep tracking".');
+  else if (count(listing.tagline) > TAGLINE.words || listing.tagline.length > TAGLINE.letters) problems.push(`tagline has ${count(listing.tagline)} words. Say what kind of app it is in two or three words, such as "Sleep tracking".`);
+  problems.push(...cardProblems(listing.card, manifest), ...wishProblems(listing.wish, known.said ?? []), ...askProblems(listing.asks, manifest, known));
+  return problems.length ? { problems: problems.map((p) => `${LISTING}: ${p}`) } : { listing, problems };
+}

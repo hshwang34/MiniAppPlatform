@@ -31,6 +31,7 @@ There is no internet, camera, microphone, location, notification, timer in the b
 | `src/tools.ts` | Exports `tools`, one function for each tool in `app.json` |
 | `app.json` | The name, saved data types, tools and example items |
 | `scenario.json` | Steps that prove the app does what was asked |
+| `listing.json` | How the app is shown and found: tagline, card, wish and things to ask |
 
 `src/kit/` is supplied. Use it and don't change it. The files you need from it are at the end of these instructions, so there is no need to open them. You may import your own files, `react`, `date-fns` and `lucide-react`. Style with Tailwind classes. In `.css` files, comments and `@plugin`, `@config`, `@source` and outside addresses are not allowed.
 
@@ -74,6 +75,7 @@ These rules are checked and cannot be turned off:
 - Everything that can be tapped is at least 48 by 48, and nothing covers it. If things are too small for that, make them a picture inside one larger button that opens a closer view. A year of days can't be 366 buttons: draw it, let each month be a button, and pick the day in the open month. Seven columns of 48 need 336, so leave at most 12 on each side of a month.
 - It works at 360 and 412 wide. With text at 200%, nothing is cut off or pushed off the side.
 - It follows light and dark mode, and stops moving when the phone asks for reduced motion.
+- The phone's Back button closes the app, unless the app has told the phone that an inner screen is open. So every screen, sheet or dialog that covers the first screen is opened with `useBack` from `src/kit/back`: `useBack(open, () => setOpen(false))`, called once for each, beside the state that opens it. Back then closes the newest one, and your own close button keeps working. The phone counts at most 8 screens deep. Tabs and filters on one screen need none. Where a scenario ends on an inner screen, the checks press Back themselves.
 - A color that stands for a value, such as a mood or a level, is told apart from the background and from the other values in light and in dark mode: a contrast of at least 3 to 1 with what is behind it, or an outline or a mark that has it. Choose the colors for each mode. Black for "awful" disappears on a dark screen. Never let color alone carry the meaning: the value is also in the name for screen readers.
 - Every control and picture has a name for screen readers. A control's name includes the words shown on it.
 - The checks look at three things themselves, whatever `scenario.json` says. In one scenario the screen must save by tapping or typing before the reload, and a tool call doesn't count. With other items saved than your examples, the screen must show those, so never write example words into the app. And when a save fails, the screen must say so in words and keep what was typed.
@@ -114,8 +116,27 @@ The platform around your app uses light blue, rough outlines and the word "Draft
 
 Each scenario starts a fresh app with `"data"` set to `empty`, `examples` (your examples, the last one newest) or `many` (400 items made from them, one a day up to today). Today is always 15 July 2026.
 
-Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
+Steps: `tap` (`role`, `name`), `type` (`label`, `text`), `choose` (`label`, `option`), `expectText`, `expectNoText`, `expectCount` (`role`, optional `name`, `count`), `reload`, `back` (the phone's Back button, which must close an inner screen), and `callTool` (`tool`, `input`, optional `expectText` and `expectChanges`). Add `"index": 2` for the second match. In a tool's input, `"$newest"` stands for the newest item's `id`. After a tool proposes changes, they are confirmed and the open screen is told that its data changed. The basic tools can't be called here.
 
 **When you change an app,** its `scenario.json` is already in your folder. Keep those scenarios: the ones of the version before are run again, whether you keep them or not, because a change must not take away what the app could do. Only if the change the person asked for does away with one, list it, as in `"replaced": [{ "scenario": "A full shelf", "because": "They asked for a screen without numbers." }]` beside `"scenarios"`. The person is told.
 
 You need a scenario that saves by touch, reloads and expects to see the result. Every changing tool of your own needs a `callTool` step. Test every statement in your plan, not just that a title is there. The person sees the names of the scenarios that passed, so name each one after the statement it proves, such as "You can add a note to any day".
+
+## listing.json
+
+Other people find the app by this file, and the person sees its tagline under the name before approving. Write it in the same run as the app. It is checked like everything else, and a problem in it is listed with the others.
+
+```json
+{ "tagline": "Plant care",
+  "card": { "purpose": "Know which plants need water today", "action": "Mark a plant as watered", "keeps": "Each plant with how often it needs water and its last watering",
+    "words": ["watering", "houseplants", "plant care", "garden", "water reminder", "which plant is thirsty", "plants", "watering schedule"] },
+  "wish": "A list of my plants that shows which ones need water today",
+  "asks": [{ "ask": "Which plants in Leafy need water?", "tool": "plant.find" }, { "ask": "Tell Leafy I watered the fern", "tool": "water_plant" }, { "ask": "Add a cactus to Leafy", "tool": "plant.add" }] }
+```
+
+- `tagline`: what kind of app it is, in two or three words, in the language of the request. Not the name, and not a slogan.
+- `card`: always English, whatever language the person used. `purpose` starts with a verb and says what a person gets out of it, in at most 10 words. `action` starts with a verb and says what a person does in it, in at most 12 words. `keeps` says what is saved, with its fields, in at most 12 words. `words` are 8 to 10 other things people would say when they want this app, at most 5 words each. Use everyday, general words: "your plants" and not "my monstera". Leave out the app's name, looks, colors and brands.
+- `wish`: one general sentence of 3 to 30 words that someone could type to get such an app, in the language of the request. Never the person's own message or a run of their words, and nothing that belongs to one person: no name, place, number or address. The app can be shared, and their words can't.
+- `asks`: three things to ask the assistant, in the language of the request. Each is a clear request that says the app's name and uses words from the `when` and `asks` of the tool it is for. `tool` is a tool from `app.json`, or a data type with `.find`, `.add`, `.change` or `.delete` for the platform's own tools. Don't name an item from your examples: someone who just added the app has saved nothing yet. An app without any tool has `"asks": []`.
+
+**When you change an app,** `listing.json` is already in your folder. Change only what is no longer true, such as an ask for a tool you removed. If the person asks for another name or tagline, change `name` in `app.json` or `tagline` here, and the three `asks` with the name.

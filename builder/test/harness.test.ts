@@ -225,3 +225,23 @@ test('a file that the agent may not change is put back before every check, and t
   assert.equal(run.accepted[0]!.get('src/design.css')!.toString(), '.agreed { color: red; }\n');
   assert.match(run.all().join('\n'), /src\/design\.css was changed.*put back/s);
 });
+
+test('an app that passes everything except its listing is handed over after the repairs, with what the listing lacks', async () => {
+  const checker: Checker = { async check(source) {
+    return { ...pass(source), passed: false, problems: [{ group: 'listing', message: 'listing.json is missing.' }], ran: ['rules', 'listing'] };
+  } };
+  const run = await build([PLAN, write('made'), DONE, DONE, DONE], { checker });
+  assert.equal(run.report.outcome, 'ready');
+  assert.equal(run.accepted.length, 1, 'the person does not lose a working app');
+  assert.deepEqual(run.report.unlisted, ['listing.json is missing.']);
+  assert.equal(new Set(run.all().filter((text) => /final check found problems.*listing\.json is missing/s.test(text))).size, 2, 'the agent was asked to write it, as often as for any failed check');
+});
+
+test('a listing that fails together with the app itself hands nothing over', async () => {
+  const checker: Checker = { async check() {
+    return { passed: false, problems: [{ group: 'types', message: 'App.tsx is broken.' }, { group: 'listing', message: 'listing.json is missing.' }], ran: ['rules', 'types'], shots: [] };
+  } };
+  const run = await build([PLAN, write('made'), DONE, DONE, DONE], { checker });
+  assert.equal(run.report.outcome, 'checks-failed');
+  assert.equal(run.accepted.length, 0);
+});

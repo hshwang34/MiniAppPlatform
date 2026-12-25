@@ -708,6 +708,12 @@
         "name": {
           "type": "string"
         },
+        "tagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "What kind of app it is, in a few words, shown under the name as on the app's card. Left out when the app has no complete listing yet."
+        },
         "version": {
           "type": "integer",
           "minimum": 1
