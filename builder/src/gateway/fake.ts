@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { firstProblem, toolLabel, uniqueKey, type Json, type JsonObject, type Manifest, type Tool } from '../manifest.ts';
+import { OUTSIDE_METHODS, OutsideGateway, type Conditions } from './outside.ts';
+import { Refusal } from './refusal.ts';
+
+export { Refusal };
 
 /**
  * A small copy of the platform's gateway, so apps can be tried in a desktop browser. It follows
@@ -19,13 +23,6 @@ const { MAX_LIST, MAX_STAGED, MAX_RECORDS, MAX_RECORD_BYTES, MAX_RECORDS_BYTES, 
 /** Tells the page to read its data again. */
 export const RECORDS_CHANGED = '{"jsonrpc":"2.0","method":"notifications/records/changed"}';
 
-export class Refusal extends Error {
-  readonly reason: string;
-  constructor(reason: string, message: string) {
-    super(message);
-    this.reason = reason;
-  }
-}
 const refuse = (reason: string, message: string): never => { throw new Refusal(reason, message); };
 const size = (data: JsonObject) => Buffer.byteLength(JSON.stringify(data));
 
@@ -38,10 +35,14 @@ export class FakeGateway {
   private readonly screens: Session[] = [];
   /** Goes up with every change. */
   stamp = 0;
+  /** Blocks, web addresses and notifications. */
+  readonly outside: OutsideGateway;
 
-  constructor(manifest: Manifest, options: { now?: () => number } = {}) {
+  /** `zone` is the phone's time zone, and `conditions` what the person decided and how the services are doing. */
+  constructor(manifest: Manifest, options: { now?: () => number; zone?: string; conditions?: Conditions; answerMs?: number } = {}) {
     this.manifest = manifest;
     this.now = options.now ?? Date.now;
+    this.outside = new OutsideGateway(manifest, { ...options, now: this.now });
   }
 
   /** Puts in records as an older version of the app may have left them, so they are not checked. */
@@ -142,7 +143,7 @@ export class FakeGateway {
 /** One open page. The app it belongs to comes from here and never from what the page sends. */
 export class Session {
   closed = false;
-  private readonly gateway: FakeGateway;
+  readonly gateway: FakeGateway;
   private readonly handle: ((change: Change) => void) | undefined;
   /** Every refusal the page caused, for the checks. */
   readonly refusals: Refusal[] = [];
@@ -154,11 +155,22 @@ export class Session {
   failSaves = false;
   /** Sends the page a message it did not ask for. Set by whoever shows the page. */
   push?: (text: string) => void;
+  /** Answers this page still waits for, and what it follows. Both end when the page loads again. */
+  readonly tickets = new Set<string>();
+  readonly watches = new Set<string>();
 
   constructor(gateway: FakeGateway, handle: ((change: Change) => void) | undefined) {
     this.gateway = gateway;
     this.handle = handle;
   }
+
+  /** The page is loaded again. */
+  reload() {
+    this.gateway.outside.forget(this);
+  }
+
+  /** Whether the person can see this page. A tool runs in one that nobody sees. */
+  protected get visible() { return true; }
 
   /** Answers one message from the page. Returns undefined when there is nothing to send back. */
   receive(text: string): string | undefined {
@@ -173,11 +185,16 @@ export class Session {
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       this.refusals.push(error);
-      return reply(id, { error: { code: -32000, message: error.message, data: { reason: error.reason } } });
+      return reply(id, { error: { code: -32000, message: error.message, data: error.data } });
     }
   }
 
   private run(method: string, params: JsonObject): JsonObject | undefined {
+    if (OUTSIDE_METHODS.includes(method)) {
+      if (!this.visible) refuse('NEEDS_SCREEN', 'This works only on the open screen. A tool uses what is saved.');
+      if (this.closed) refuse('SESSION_CLOSED', `${this.gateway.manifest.name} was closed.`);
+      return this.gateway.outside.handle(this, method, params);
+    }
     const text = (name: string) => (typeof params[name] === 'string' ? params[name] : refuse('INVALID_INPUT', `"${name}" must be text.`)) as string;
     const whole = (name: string) => (Number.isSafeInteger(params[name]) ? params[name] : refuse('INVALID_INPUT', `"${name}" must be a whole number.`)) as number;
     const object = (name: string) => (isObject(params[name]) ? params[name] : refuse('INVALID_INPUT', `"${name}" must be an object.`)) as JsonObject;
@@ -211,7 +228,7 @@ export class Session {
 
   private live() {
     if (this.closed) refuse('SESSION_CLOSED', `${this.gateway.manifest.name} was closed.`);
-    if (!this.gateway.manifest.access.length) refuse('APP_ACCESS_MISSING', `${this.gateway.manifest.name} did not ask to save data.`);
+    if (!this.gateway.manifest.access.some((a) => a.capability === 'records')) refuse('APP_ACCESS_MISSING', `${this.gateway.manifest.name} did not ask to save data.`);
   }
 
   private list(type: string, limit: number, cursor: Json | undefined): JsonObject {
@@ -308,6 +325,8 @@ export class ToolSession extends Session {
   fail(reason: string, what: string) {
     this.answered.reject(new Refusal(reason, `${this.name} ${what} Nothing was saved.`));
   }
+
+  protected override get visible() { return false; }
 
   override receive(text: string): string | undefined {
     const message = parse(text);

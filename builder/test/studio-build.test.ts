@@ -112,6 +112,29 @@ test('a build from an agreed plan can still say that a part is not possible, and
   assert.match(s.agent.jobs.at(-1)!.request, /They agreed to this instead: The same, and the assistant can remind you/);
 });
 
+test('what the person agreed the app uses stays through another version, and the preview names it from the manifest', async (t) => {
+  const uses = { blocks: [{ name: 'health', operations: ['sleep'], days: 30 }] };
+  const s = await studio(t, [show({ app: { ...APP, uses } }), propose()]);
+  const app = (...access: object[]) => ({ 'app.json': JSON.stringify({ name: 'Nights', access, dataTypes: [], tools: [], examples: {} }), 'src/App.tsx': `export function App() { return <p>${access.length}</p>; }` });
+  const sleep = { capability: 'block', ...uses.blocks[0], reason: 'Shows your nights.' };
+  s.act = async (h) => { await h.call('not_possible', { reason: "It can't.", summary: 'Only the nights.', statements: ['a', 'b', 'c'] }); };
+  await s.say('My sleep');
+  await s.ready();
+  const asked = await s.pick('build');
+  assert.ok(asked.events.some((e) => e.type === 'plan' && /^Only the nights\. Uses your sleep \(30 days\)\.$/.test(e.summary)), 'the person reads it before they say yes');
+  // The first try asks for more, and fails. That doesn't make it agreed for the next one.
+  s.act = async (h) => {
+    if (h.job.tools.some((x) => x.name === 'submit_plan')) await h.call('submit_plan', { decision: 'build', summary: 'x', assumptions: [], statements: ['a', 'b', 'c'] });
+    await h.write(app(sleep, { capability: 'web', addresses: ['https://api.example.org/v1/'], reason: 'More.' }));
+  };
+  assert.equal((await s.pick('yes')).events.at(-1)!.type, 'question');
+  assert.equal((await s.pick('fix-1')).events.at(-1)!.type, 'question');
+  s.act = async (h) => { await h.write(app(sleep)); };
+  const shown = (await s.pick('fix-1')).events.at(-1)!;
+  assert.ok(shown.type === 'preview', JSON.stringify(shown));
+  assert.deepEqual(shown.uses, ['your sleep (30 days)']);
+});
+
 test('what a change does away with is said to the person before they approve it', async (t) => {
   const s = await studio(t, [show(), propose()]);
   s.replaced = [{ scenario: 'A full shelf', because: 'They asked for a screen\u202e without numbers.' }];

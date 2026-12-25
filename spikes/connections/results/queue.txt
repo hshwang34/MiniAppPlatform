@@ -1,0 +1,51 @@
+install platform       Success
+== The plan: answers come later, by id
+queue: mode=late via=request
+queue: page: (platform) the page is loaded
+queue: page: RESULT records answered 200/200, in order=true, last at 1656 ms; connection answers 4/4, matched by id 4, at n500@750 n1500@1739 n3000@3235 n4500@4735 ms; fifth LIMIT_REACHED; page ticked 94 times in 4740 ms
+== Control: connection calls wait in the queue like records calls
+queue: mode=inline via=request
+queue: page: (platform) the page is loaded
+queue: page: RESULT records answered 200/200, in order=true, last at 11126 ms; connection answers 5/4, matched by id 4, at n3000@3273 n1500@4780 n4500@9281 n500@9784 fifth@9891 ms; fifth undefined; page ticked 223 times in 11205 ms
+== Control: 300 records calls at once
+queue: mode=overflow via=request
+queue: page: (platform) the page is loaded
+queue: RESULT page stopped: too many requests waiting (256)
+== The page asks for a plain reload
+queue: mode=reload-plain via=request
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: page: (platform) refused a navigation to https://queue.invalid/index.html
+== The page reloads itself while an answer is on its way. The answer goes to the page object of its request
+queue: mode=reload via=request
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: page: (platform) refused a navigation to https://queue.invalid/index.html?again
+== Control: the same, but the answer goes to whichever page object wrote last
+queue: mode=reload via=latest
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: page: (platform) refused a navigation to https://queue.invalid/index.html?again
+== The platform reloads the page while an answer is on its way
+queue: mode=reload-platform via=request
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: the platform reloads the page
+queue: page: (platform) the page is loaded
+queue: page: new page asked with id 1
+queue: page: RESULT new page got 1 answers [{"id":1,"at":5240,"echo":"for-the-new-page"}] and none for the old page
+== Control: the same, but the answer goes to whichever page object wrote last
+queue: mode=reload-platform via=latest
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: the platform reloads the page
+queue: page: (platform) the page is loaded
+queue: page: new page asked with id 1
+queue: page: RESULT new page got 2 answers [{"id":1,"at":2905,"echo":"for-the-old-page"},{"id":1,"at":5030,"echo":"for-the-new-page"}] WRONG PAGE: an answer for the old page arrived
+== The page is closed and another app's page opens while an answer is on its way
+queue: mode=swap via=request
+queue: page: (platform) the page is loaded
+queue: page: old page asked with id 1
+queue: closing the first page and opening another app's
+queue: other page: (platform) the page is loaded
+queue: other page: RESULT the other app got 0 messages []

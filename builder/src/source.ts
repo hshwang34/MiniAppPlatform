@@ -10,7 +10,7 @@ import { prepareSandbox } from './sandbox.ts';
 export type Source = Map<string, Buffer>;
 
 export interface Problem {
-  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'layout' | 'compatibility' | 'listing';
+  group: 'rules' | 'types' | 'build' | 'start' | 'data' | 'tools' | 'scenario' | 'access' | 'layout' | 'compatibility' | 'listing';
   message: string;
 }
 

@@ -707,12 +707,12 @@ test('a promise the phone can\'t keep goes back to the AI, in any part of the dr
 });
 
 test('a promise is looked for once more before the build, and one the AI stands by is let through', async () => {
-  const { chat, sent, one } = script([show(mockup('One')), call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It notifies you.' }] }), call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It can\'t notify you.' }] })]);
+  const { chat, sent, one } = script([show(mockup('One')), call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It wakes you up.' }] }), call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It can\'t notify you.' }] })]);
   await chat.say({ text: 'x' });
   assert.equal((await chat.say({ text: 'Good', ready: true })).outcome, 'ready');
-  assert.match(sent[2]!, /notifies you/);
+  assert.match(sent[2]!, /wakes you up/);
   assert.deepEqual(chat.current!.app.statements.map((s) => s.text).at(-1), 'It can\'t notify you.');
-  const stands = () => call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It reminds you of old summers.' }] });
+  const stands = () => call('propose_build', { say: 'Ready.', learned: LEARNED, lines: [{ line: 'new-statement', text: 'It reminds you of old summers at noon.' }] });
   const sure = script([show(mockup('One')), stands(), stands()]);
   await sure.chat.say({ text: 'x' });
   assert.equal((await sure.chat.say({ text: 'Good', ready: true })).outcome, 'ready');
@@ -721,8 +721,8 @@ test('a promise is looked for once more before the build, and one the AI stands 
 
 test('nothing impossible is offered as the next step', async () => {
   const { chat, one } = script([
-    call('ask', { question: 'What matters?', options: [{ label: 'Remind me at 8' }, { label: 'See it all' }, { label: 'see it all ' }, { label: 'Add quickly' }] }),
-    call('show_mockups', { say: 'One.', mockups: [mockup('One')], app: APP, ideas: ['Send me a notification', 'Sort by room'] }),
+    call('ask', { question: 'What matters?', options: [{ label: 'Remind me at 8 sharp' }, { label: 'See it all' }, { label: 'see it all ' }, { label: 'Add quickly' }] }),
+    call('show_mockups', { say: 'One.', mockups: [mockup('One')], app: APP, ideas: ['Send me a notification at 8', 'Sort by room'] }),
   ]);
   assert.deepEqual((await chat.say({ text: 'x' })).ask!.options.map((o) => o.label), ['See it all', 'Add quickly']);
   assert.deepEqual((await chat.say({ text: 'See it all' })).ideas, ['Sort by room']);
@@ -910,7 +910,7 @@ test('every screen is ready to be read aloud and changed: names, and one id for 
 });
 
 test('a promise is told from an ordinary sentence with the same words', () => {
-  for (const promise of ['A push message comes each morning.', 'It pings you when a plant is due.', 'An alarm goes off at eight.', 'You will be notified.', 'Snap your receipt and it is read for you.', 'Your route is drawn on a map as you run.',
+  for (const promise of ['A push message comes each morning.', 'It pings you if it rains.', 'An alarm goes off at eight.', 'You will be notified at eight.', 'Snap your receipt and it is read for you.', 'Your route is drawn on a map as you run.',
     'Friends can join from their own phones.', 'It looks up the cover on the web.', 'Shows today\'s weather.', 'It backs up to your account.', 'A widget on your home screen shows the count.']) assert.equal(promises([promise]).length, 1, promise);
   for (const fine of ['Online orders can be ticked off.', 'Your current position in the book is kept.', 'You note which bird you listen for.', 'You record the sound of a word in letters.', 'A map of your moods fills up with dots.', 'You write what the weather was.',
     'The alarm color marks what is late.', 'You share the cost between three people.', 'You check out a book from your shelf.', 'The home screen shows the next plant.']) assert.deepEqual(promises([fine]), [], fine);

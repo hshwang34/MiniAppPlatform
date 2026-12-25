@@ -9,6 +9,8 @@ import type { Ai, Choice } from '../ai/ai.ts';
 import { BadPhoto, cleanPhotos, KIT_FOLDER } from '../browser/pictures.ts';
 import { FakeGateway, type Session } from '../gateway/fake.ts';
 import { TODAY } from '../check.ts';
+import type { Question as Asking } from '../catalog.ts';
+import { instructions } from '../kit.ts';
 import type { AppDescription } from '../manifest.ts';
 import { MockupChat, type Offering, type Preview } from '../mockup/chat.ts';
 import { COLORS, designerRules, isLook, THEMES, type ColorName, type Look, type ThemeName } from '../mockup/looks.ts';
@@ -66,6 +68,8 @@ export interface State {
   saying?: string;
   current?: string;
   built: { number: number; name: string }[];
+  /** What the platform asks the person for one of the finished apps. The app itself draws none of it. */
+  asking?: Asking & { number: number };
   log: Entry[];
   usd: number;
 }
@@ -105,6 +109,7 @@ const bodies = {
   '/models': z.strictObject({ draft: z.string().max(200).optional(), build: z.string().max(200).optional() }),
   '/note': z.strictObject({ text: z.string().trim().min(1).max(4000), ...at }),
   '/open': z.strictObject({ number: z.int().positive(), data: z.enum(['keep', 'examples', 'empty']) }),
+  '/access': z.strictObject({ number: z.int().positive(), answer: z.enum(['allow', 'not_now']), operations: z.array(z.string().max(60)).max(20).optional() }),
   '/bridge': z.strictObject({ number: z.int().positive(), text: z.string().max(300_000) }),
 };
 
@@ -160,8 +165,12 @@ export async function startSimulator(options: SimulatorOptions) {
     versions: chat.versions.map(({ id, name, description, from, look, app, screens }) => ({ id, name, description, look, ...(from ? { from } : {}), app, screens: screens.map((s) => ({ id: s.id, title: s.title })) })),
     early: [...early.values()].map(({ id, name, say, n }) => ({ id, name, say, n })), ...(offering ? { offering } : {}), ...(saying ? { saying } : {}),
     ...(chat.current ? { current: chat.current.id } : {}),
-    built, log, usd: chat.spentUsd + buildUsd,
+    ...asking(), built, log, usd: chat.spentUsd + buildUsd,
   });
+  const asking = () => {
+    const [number, one] = [...open].findLast(([, { gateway }]) => gateway.outside.question) ?? [];
+    return number && one ? { asking: { number, ...one.gateway.outside.question! } } : {};
+  };
   const tell = () => {
     const text = `data: ${JSON.stringify(state())}\n\n`;
     for (const listener of listeners) listener.write(text);
@@ -246,7 +255,7 @@ export async function startSimulator(options: SimulatorOptions) {
       const report = await runBuilder({
         request: requestText({ said: said.map((text) => ({ text, photos: [] })), plan: approved.plan, layout: approved.layout }, !!latest),
         plan: approved.plan,
-        agent, model: buildModel, instructions: await readFile(join(TEMPLATE, 'AGENT.md'), 'utf8'),
+        agent, model: buildModel, instructions: await instructions('AGENT.md'),
         start: new Map([...latest?.source ?? (await collect(TEMPLATE)).source, ['src/design.css', Buffer.from(approved.design)]]), checker: await versions.checker(app), hasEarlier: !!latest,
         signal: stop.signal, keepIn: file(`builds/${new Date(since).toISOString().replaceAll(':', '-')}`),
         onProgress: (text) => { if (entry.steps!.at(-1) !== text) { entry.steps!.push(text); tell(); } },
@@ -310,7 +319,9 @@ export async function startSimulator(options: SimulatorOptions) {
       const before = open.get(number) ?? open.get(number - 1);
       if (data !== 'keep' || !open.has(number)) {
         const version = await versions.read(app, number).catch(() => { throw new Refused(400, 'There is no such app.'); });
+        // Blocks answer with made-up data here too. Only the clock and the person's answers are real.
         const gateway = new FakeGateway(version.manifest);
+        gateway.outside.onQuestion = tell;
         const { examples } = JSON.parse(version.source.get('app.json')!.toString()) as AppDescription;
         // A new version opens with what was saved in the one before, as on the phone.
         if (data === 'keep' && before) for (const r of before.gateway.all().reverse()) gateway.seed(r.type, [r.data], () => r.createdAt);
@@ -319,9 +330,19 @@ export async function startSimulator(options: SimulatorOptions) {
         open.set(number, { gateway });
       }
       const app_ = open.get(number)!;
-      if (app_.session) app_.session.closed = true;
+      if (app_.session) {
+        app_.session.reload();
+        app_.session.closed = true;
+      }
       app_.session = app_.gateway.openScreen();
+      app_.session.push = (text) => { for (const listener of listeners) listener.write(`event: push\ndata: ${JSON.stringify({ number, text })}\n\n`); };
       return { url: appUrl(number) };
+    },
+    '/access': ({ number, answer, operations }) => {
+      const outside = open.get(number)?.gateway.outside;
+      if (!outside?.question) throw new Refused(400, 'Nothing is asked here any more.');
+      outside.person(answer, operations);
+      return {};
     },
     '/bridge': ({ number, text }) => ({ reply: open.get(number)?.session?.receive(text) ?? null }),
   };

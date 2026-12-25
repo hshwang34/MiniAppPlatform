@@ -108,6 +108,11 @@ round dots, alone in a large empty area.
 **Motion.** A tap is answered within 200 ms. One thing may move when a screen opens, once, for half a second.
 Nothing loops.
 
+**What comes from outside.** A number from the phone or a service is drawn like any other. Its credit is one small
+plain line at the end of the screen, and so is its age when it is old: "From 3 hours ago". When something is turned
+off or there is no internet, one quiet sentence stands where the number would be, with one pill to try again.
+Everything that is saved stays in its place.
+
 **Night and day.** A screen is either light or dark as a whole. Dark suits a single object to look at; light
 suits lists and things to fill in.
 

@@ -81,13 +81,52 @@ async function showView() {
   phone.append(next);
 }
 
+/** What the app gets that is no reply. It waits until every reply is delivered, because a ticket always comes first. */
+let posting = 0;
+let pushed = [];
+function deliver() {
+  if (posting) return;
+  for (const { number, text } of pushed.splice(0)) {
+    if (view?.kind === 'app' && view.id === number && frame) frame.contentWindow?.postMessage({ bridge: text }, new URL(frame.src).origin);
+  }
+}
+
+/** Stands in for the platform's own question. Its words come from the platform's catalog, and the app draws none of it. */
+function renderAsking() {
+  const ask = view?.kind === 'app' && state.asking?.number === view.id ? state.asking : undefined;
+  const form = $('asking'), key = ask ? JSON.stringify(ask) : '';
+  form.hidden = !ask;
+  if (form.dataset.key === key) return;
+  form.dataset.key = key;
+  if (!ask) return form.replaceChildren();
+  const answer = (what) => () => post('/access', {
+    number: ask.number, answer: what,
+    ...(what === 'allow' && ask.ticks.length ? { operations: [...form.querySelectorAll('input:checked')].map((box) => box.value) } : {}),
+  });
+  const yes = h('button', { type: 'button', class: ask.main === 'yes' ? 'main' : '', onclick: answer('allow') }, ask.yes);
+  const no = h('button', { type: 'button', class: ask.main === 'no' ? 'main' : '', onclick: answer('not_now') }, ask.no);
+  form.replaceChildren(
+    h('h2', { id: 'asking-title' }, ask.title),
+    ...ask.ticks.map(({ operation, title }) => h('label', {}, h('input', { type: 'checkbox', value: operation, checked: true, onchange: () => { yes.disabled = !form.querySelector('input:checked'); } }), title)),
+    ...ask.addresses.map((address) => h('p', { class: 'address' }, address)),
+    ...ask.lines.map((line) => h('p', {}, line)),
+    ...(ask.says ? [h('p', {}, h('em', {}, 'The app says:'), ` "${ask.says}"`)] : []),
+    h('div', { class: 'ends' }, no, yes));
+}
+
 addEventListener('message', async (event) => {
   if (!frame || event.source !== frame.contentWindow) return;
   if (view.kind === 'app') {
     if (typeof event.data?.bridge !== 'string') return;
     const { origin, source } = event;
-    const result = await post('/bridge', { number: view.id, text: event.data.bridge });
-    if (typeof result?.reply === 'string') source.postMessage({ bridge: result.reply }, origin);
+    posting++;
+    try {
+      const result = await post('/bridge', { number: view.id, text: event.data.bridge });
+      if (typeof result?.reply === 'string') source.postMessage({ bridge: result.reply }, origin);
+    } finally {
+      posting--;
+      deliver();
+    }
     return;
   }
   if (typeof event.data?.screen !== 'string') return;
@@ -306,6 +345,7 @@ function render() {
   renderComposer();
   renderUnder();
   renderSide();
+  renderAsking();
   void showView();
   tick();
   if (key && document.activeElement === document.body) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus();
@@ -419,6 +459,7 @@ function receive(next) {
 
 const events = new EventSource('/events');
 events.onmessage = (event) => receive(JSON.parse(event.data));
+events.addEventListener('push', (event) => { pushed.push(JSON.parse(event.data)); deliver(); });
 $('composer').addEventListener('submit', (event) => { event.preventDefault(); void send(); });
 $('message').addEventListener('input', renderComposer);
 $('message').addEventListener('keydown', (event) => {

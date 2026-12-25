@@ -2,6 +2,8 @@ import { Agent, type AgentMessage, type AgentTool } from '@earendil-works/pi-age
 import { z } from 'zod';
 import type { Ai } from '../ai/ai.ts';
 import { drawScreens, partName } from '../browser/pictures.ts';
+import { CATALOG, usesLines } from '../catalog.ts';
+import { usesProblems } from '../plan.ts';
 import { fit, shortened } from './fit.ts';
 import { house, type Limits } from './house.ts';
 import { denials, promises } from './promises.ts';
@@ -308,7 +310,8 @@ export class MockupChat {
     const old = this.built && (this.built.app ?? this.versions.find((v) => v.id === this.built!.from)?.app);
     if (!old) return more;
     const had = new Set(old.statements.map((l) => l.text)), now = new Set(app.statements.map((l) => l.text)), ids = new Set(app.statements.map((l) => l.id));
-    const lines = [...app.statements.filter((l) => !had.has(l.text)).map((l) => l.text), ...old.statements.filter((l) => !now.has(l.text) && !ids.has(l.id)).map((l) => `No longer: ${l.text}`)];
+    const used = usesLines(old.uses), uses = usesLines(app.uses);
+    const lines = [...app.statements.filter((l) => !had.has(l.text)).map((l) => l.text), ...uses.filter((l) => !used.includes(l)), ...used.filter((l) => !uses.includes(l)).map((l) => `No longer: ${l}`), ...old.statements.filter((l) => !now.has(l.text) && !ids.has(l.id)).map((l) => `No longer: ${l.text}`)];
     const told = new Set(lines.map(bare));
     return [...lines, ...more.filter((m) => !told.has(bare(m)))];
   }
@@ -669,7 +672,7 @@ export class MockupChat {
         if (asked !== undefined && this.doubt('asked')) return [`You asked this already, and then they said: "${theirs(asked)}". Go on with that. Ask it again only if they didn't answer it.`];
         // Something the phone can't do must not be a choice.
         const labels = ask.options.map((o) => bare(o.label));
-        const options = ask.options.filter((o, i) => labels.indexOf(labels[i]!) === i && !promises([o.label, o.detail]).length);
+        const options = ask.options.filter((o, i) => labels.indexOf(labels[i]!) === i && !promises([o.label, o.detail], ANY).length);
         if (options.length < 2 && this.doubt('options')) return ['They need at least two different answers to choose from, and an app here must be able to do each of them.', ...promises(ask.options.flatMap((o) => [o.label, o.detail]))];
         this.end = { outcome: 'asked', text: '', ask: { ...ask, options: options.length < 2 ? ask.options : options } };
         return [];
@@ -684,25 +687,25 @@ export class MockupChat {
       this.tool('show_mockups', 'Shows a new mockup. The round ends here.', showShape,
         ({ say, mockups, app, ideas }, signal) => (this.unsearched ? Promise.resolve([SEARCH_FIRST]) : new Set(mockups.map((m) => m.name.toLowerCase())).size < mockups.length
           ? Promise.resolve(['Give each mockup its own name.'])
-          : this.show({ say, ideas }, numbered(app), mockups.map(({ theme, color, ...m }) => ({ ...m, look: lookOf(theme, color) })), undefined, signal))),
+          : usesProblems(app.uses).length ? Promise.resolve(usesProblems(app.uses)) : this.show({ say, ideas }, numbered(app), mockups.map(({ theme, color, ...m }) => ({ ...m, look: lookOf(theme, color) })), undefined, signal))),
       this.tool('change_mockup', 'Changes one version and shows the result as a new one. Send only what is different. The round ends here.', changeShape,
-        async ({ say, from, lines = [], ideas, learned: _, ...changes }, signal) => {
+        async ({ say, from, lines = [], uses, ideas, learned: _, ...changes }, signal) => {
           const { base, older } = this.base(from, changes, lines);
           if (!base) return [`There is no ${from}. The versions are ${this.versions.map((v) => v.id).join(', ') || 'not made yet'}.`];
           const now = this.looking;
           if (older && this.doubt('older')) return [`${from} is older than ${now}, which they are looking at. What changed since then would be lost. Change ${now} instead. Only if they want to go back, send the same again.`];
-          const [next, app] = [change(base, changes), changeLines(base.app, lines)];
+          const [next, app] = [change(base, changes), changeLines(base.app, lines, uses)];
           const problems = [next, app].flatMap((r) => (Array.isArray(r) ? r : []));
           return problems.length ? problems : this.show({ say, ideas }, app as App, [next as Mockup], base === this.broken ? base.from : base.id, signal, base);
         }),
-      this.tool('propose_build', 'Says that everything is clear, and gives the person the button that builds the real app, or changes the one that exists. The round ends here.', buildShape, async ({ say, changes = [], lines = [] }) => {
+      this.tool('propose_build', 'Says that everything is clear, and gives the person the button that builds the real app, or changes the one that exists. The round ends here.', buildShape, async ({ say, changes = [], lines = [], uses }) => {
         if (!this.current) return ['There is no mockup yet, so nobody knows what would be built. Show one first.'];
         if (this.missing.length) return [`You don't know enough yet. Still open: ${this.missing.map((a) => `${a} (${ABOUT[a]})`).join(', ')}. Ask what matters most, or put a sensible guess in \`learned\`.`];
-        const app = changeLines(this.current.app, lines);
+        const app = changeLines(this.current.app, lines, uses);
         if (Array.isArray(app)) return app;
         const different = this.differences(app, changes);
         if (this.built && !different.length) return ['The real app exists already. List in `changes` what will be different in it.'];
-        const wrong = promises([say, ...changes, ...linesOf(app), ...Object.values(this.facts).map((b) => b.text)]);
+        const wrong = promises([say, ...changes, ...linesOf(app), ...Object.values(this.facts).map((b) => b.text)], app.uses);
         if (wrong.length && this.doubt('promise')) return wrong;
         const guesses = app.assumptions.length + Object.values(this.facts).filter((b) => b.guess).length;
         if (guesses > MOST_GUESSES && this.doubt('guesses')) return [`There are ${guesses} guesses, yours in the notes included. The list they agree to holds ${MOST_GUESSES}. Remove or join the ones that matter least, with \`lines\`: ${app.assumptions.map((a) => a.id).join(', ')}.`];
@@ -797,7 +800,7 @@ export class MockupChat {
       if (!problems.length) {
         const drawn = await this.draw({ screens, css: idea.css, look: idea.look }, signal);
         problems.push(...drawn.problems);
-        const flaws = [...drawn.flaws, ...promises([idea.idea])], picture = drawn.sharp[0] ?? drawn.pictures[0];
+        const flaws = [...drawn.flaws, ...promises([idea.idea], ANY)], picture = drawn.sharp[0] ?? drawn.pictures[0];
         if (!problems.length && picture) sound.push({ idea, picture, clean: !flaws.length });
         problems.push(...flaws);
       }
@@ -840,9 +843,9 @@ export class MockupChat {
     for (const m of mockups) drawn.push(await this.draw(m, signal));
     const problems = drawn.flatMap((d, i) => d.problems.map((p) => which(mockups[i]!) + p));
     const agreed = new Set(before ? linesOf(before.app) : []);
-    const flaws = [...drawn.flatMap((d, i) => d.flaws.map((p) => which(mockups[i]!) + p)), ...promises([say, ...mockups.map((m) => m.description), ...linesOf(app).filter((l) => !agreed.has(l))])];
+    const flaws = [...drawn.flatMap((d, i) => d.flaws.map((p) => which(mockups[i]!) + p)), ...promises([say, ...mockups.map((m) => m.description), ...linesOf(app).filter((l) => !agreed.has(l))], app.uses)];
     const made = mockups.map((m, i) => version(m, i, drawn[i]!));
-    const next = ideas.filter((idea) => !promises([idea]).length);
+    const next = ideas.filter((idea) => !promises([idea], app.uses).length);
     const end: End = { outcome: 'shown', text: say, ...(next.length ? { ideas: next } : {}) };
     // They are waiting. A small flaw is worth one more try, and then they judge for themselves.
     const again = this.doubt('drawing');
@@ -905,6 +908,8 @@ export class MockupChat {
   }
 }
 
+/** For words from before anything is agreed: whatever some app could use is no false promise yet. */
+const ANY = { blocks: CATALOG.map(({ name }) => ({ name, operations: [] })), addresses: [] };
 const SEARCH_FIRST = 'Nobody has looked yet whether there is an app like this. Call find_similar now, and then send this again if nothing fits.';
 const linesOf = (app: App) => [app.summary, ...app.statements.map((l) => l.text), ...app.assumptions.map((l) => l.text)];
 const direction = ({ theme, color, name, html, css, idea }: { theme?: ThemeName | undefined; color?: ColorName | undefined; name: string; html: string; css: string; idea: string }): Direction => ({ name, look: lookOf(theme, color), html, css, idea });

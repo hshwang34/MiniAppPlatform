@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="dev.miniapp.connspike.where">
+  <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="37"/>
+  <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+  <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+  <application android:label="Conn where">
+    <activity android:name="dev.miniapp.connspike.WhereActivity" android:exported="true"/>
+  </application>
+</manifest>
