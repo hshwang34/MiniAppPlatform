@@ -16,7 +16,7 @@ import { dressed } from '../mockup/looks.ts';
 import { ABOUT, plain, type About as Topic, type Brief, type Direction, type Version as Draft } from '../mockup/mockup.ts';
 import type { Designer, Designers } from '../mockup/scripted.ts';
 import { wholeSummary, type Plan } from '../plan.ts';
-import { LIMITS, runBuilder, usd, usesOfApp } from '../run.ts';
+import { LIMITS, runBuilder, usd, usesOfApp, type Report } from '../run.ts';
 import { collect, hashes, writeSource, type Source } from '../source.ts';
 import { newAppId, writeWeb, type Version, type Versions } from '../versions.ts';
 import { ApiError, type Accepted, type AskToBuild, type Choice, type Choose, type DraftScreen, type EventBody, type Note, type Picture, type Said, type StopReason, type Step, type StudioEvent } from './contract.ts';
@@ -145,7 +145,9 @@ export class Studio {
         this.hear(entry, body, photos);
         // New words can change the plan, so the agent makes a new one. A picked layout stays.
         delete work.plan;
-        delete work.fix;
+        // A choice belonged to the question before. What the unfinished files got wrong is still true.
+        if (work.attempt && work.fix?.problems.length) work.fix = { choice: '', problems: work.fix.problems };
+        else delete work.fix;
         delete work.agree;
         // What was left out belonged to the try before. It is not taken out of what they ask for now.
         delete work.left;
@@ -590,6 +592,11 @@ export class Studio {
       const { project: now, work: next } = entry;
       if (preview) return preview(entry);
       if (refused(entry, report.plan)) return;
+      // Going on starts from what is there. Building everything again would cost as much as the first time.
+      if (report.outcome === 'limit' && report.checks.length) {
+        next.attempt = next.runs;
+        next.fix = { choice: '', problems: lastProblems(report) };
+      }
       if (report.outcome !== 'checks-failed' || !report.decision) return stop(entry, report.outcome === 'limit' ? 'limit' : 'failed', report.message);
       const { problem, question, stillWorks, fixes } = report.decision;
       // Trying the same thing again has just failed the same way, so it is not offered a third time.
@@ -597,7 +604,7 @@ export class Studio {
       const ways = again ? [fixes[1] && fixes[1] !== LEAVE ? fixes[1] : SIMPLER, LEAVE] : fixes;
       now.step = 'building';
       next.attempt = next.runs;
-      next.fix = { choice: '', problems: report.checks.at(-1)?.problems ?? [], asked: problem };
+      next.fix = { choice: '', problems: lastProblems(report), asked: problem };
       emit(entry, {
         type: 'question', problem: again ? `It still fails after another try. ${problem}` : problem, question: again ? 'What should I do instead?' : question, stillWorks,
         choices: ways.map((label, i) => ({ id: `fix-${i + 1}`, label })),
@@ -794,6 +801,9 @@ function spend(work: Work, usd: number) {
   work.totalUsd = (work.totalUsd ?? 0) + usd;
 }
 
+/** What the last whole check found. The next agent reads it. */
+const lastProblems = (report: Report) => report.checks.findLast((c) => !c.crashed)?.problems ?? [];
+
 function stop(entry: Entry, reason: StopReason, text: string, usedUp = false) {
   entry.project.step = 'stopped';
   entry.project.running = false;
@@ -886,7 +896,7 @@ function abilities({ access, dataTypes, tools }: Manifest) {
 const usesText = ({ uses }: Plan) => (usesLines(uses).length ? `They agreed to what it uses. "access" in app.json asks for exactly this, with a reason each: ${JSON.stringify(uses)}` : `They agreed to ${NOTHING_OUTSIDE}, so app.json has no "access".`);
 
 /** What the coding agent reads first. */
-export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left'>, change: boolean): string {
+export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' | 'agreed' | 'left' | 'attempt'>, change: boolean): string {
   const said = work.said.map((s) => s.text);
   const photos = work.said.flatMap((s) => s.photos).length;
   const { layout, plan, fix } = work;
@@ -899,5 +909,6 @@ export function requestText(work: Pick<Work, 'said' | 'layout' | 'plan' | 'fix' 
     plan ? `The plan they have seen, so don't make another one:\n${plan.summary}\n${[...plan.assumptions.map((a) => `Assumed: ${a}`), ...plan.statements.map((s) => `Must be true: ${s}`)].map((l) => `- ${l}`).join('\n')}\n${usesText(plan)}` : '',
     work.left?.length ? `They chose to leave out: ${work.left.join('; ')}. Don't build that. Take out what belongs to it, with its scenarios, and keep everything else.` : '',
     fix?.choice ? `The last try failed these checks:\n${fix.problems.join('\n')}\n\nThe person chose: ${fix.choice}. Your folder holds that try.` : '',
+    work.attempt && !fix?.choice ? `Your folder holds an earlier try that was not finished. Read its files first, keep what is good, and finish it instead of starting again.${fix?.problems.length ? ` Its last check said:\n${fix.problems.join('\n')}` : ''}` : '',
   ].filter(Boolean).join('\n\n');
 }

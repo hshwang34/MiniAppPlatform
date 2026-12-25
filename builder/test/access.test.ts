@@ -39,6 +39,17 @@ describe('an app that uses blocks', { concurrency: 2 }, () => {
     assert.equal(result.listing!.uses!.length, 2);
   });
 
+  test('a button to try again counts, also below one that opens another screen', async () => {
+    const files = change(APP, ['export function App()', 'function Home()']);
+    files[APP] += `
+export function App() {
+  const [other, setOther] = useState(false);
+  return other ? <main><h1>More</h1></main> : <><Button onClick={() => setOther(true)}>More</Button><Home /></>;
+}
+`;
+    assert.doesNotMatch((await check(files)).text, /try again/);
+  });
+
   const broken: [what: string, files: () => Record<string, string>, says: RegExp][] = [
     ['uses what it did not ask for', () => change('app.json', ['["steps", "sleep"]', '["steps"]']), /did not ask to use health\.sleep/],
     ['asks for what it never uses', () => change('app.json', ['["steps", "sleep"]', '["steps", "sleep", "weight"]']), /\[access\] app\.json asks for health\.weight, and no scenario/],

@@ -36,7 +36,7 @@ const MOST_BUTTONS = 12;
 const LEFTOVERS = new Set(['nan', 'undefined', 'null', 'object', 'infinity']);
 
 interface Way { scenario: Scenario; until: number; whats: string[] }
-interface Seen { text: string; before: string; calls: Call[]; blocked: boolean; emptied: boolean; looks: string[]; again: boolean; times: string[] }
+interface Seen { text: string; buttons: string[]; before: string; calls: Call[]; blocked: boolean; emptied: boolean; looks: string[]; again: boolean; times: string[] }
 
 const words = (text: string) => new Set((text.match(/\p{L}{2,}/gu) ?? []).filter((w) => !LEFTOVERS.has(w)));
 const flat = (text: string) => text.toLowerCase().replace(/\s+/g, ' ');
@@ -81,12 +81,25 @@ async function walk(room: Room, app: AppPage, gateway: FakeGateway, { scenario, 
   return { before, blocked: false, emptied: values.length > 0 && values.every((v) => v === '') };
 }
 
-/** Everything works again. Whether a tap on some button of the screen asks once more. */
-async function asksAgain(app: AppPage, gateway: FakeGateway): Promise<boolean> {
+const buttonNames = (app: AppPage) => app.page.getByRole('button').filter({ visible: true })
+  .evaluateAll((all) => all.map((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').trim()));
+
+/**
+ * Everything works again. Whether a tap on some button of the screen asks once more. The buttons that are not there
+ * when all is well come first, because another one can open another screen.
+ */
+async function asksAgain(app: AppPage, gateway: FakeGateway, usual: string[]): Promise<boolean> {
   const { outside } = gateway, asked = () => outside.calls.filter((c) => c.what !== NOTIFICATIONS).length;
   const mark = asked();
   outside.change({ standIns: {} });
   const buttons = app.page.getByRole('button').filter({ visible: true });
+  const names = await buttonNames(app);
+  for (const i of names.flatMap((name, at) => (usual.includes(name) ? [] : [at])).slice(0, MOST_BUTTONS)) {
+    if ((await buttonNames(app))[i] !== names[i]) break;
+    await buttons.nth(i).tap({ timeout: 1000 }).catch(() => {});
+    await app.settle();
+    if (asked() > mark) return true;
+  }
   for (let i = 0; i < Math.min(await buttons.count(), MOST_BUTTONS); i++) {
     await buttons.nth(i).tap({ timeout: 1000 }).catch(() => {});
     await app.settle();
@@ -103,10 +116,11 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
   const every = (name: string): Conditions => ({ ...usual, grants: all('allowed'), standIns: Object.fromEntries(names.map((n) => [n, name])) });
   const well: Conditions = { ...usual, grants: all('allowed'), standIns: {} };
 
-  const go = async (conditions: Conditions, options: { patient?: boolean; again?: boolean; inspect?: boolean } = {}) => {
+  const go = async (conditions: Conditions, options: { patient?: boolean; again?: string[]; inspect?: boolean } = {}) => {
     const { result, problems } = await room.open(scenario, conditions, async (app, gateway): Promise<Seen> => {
       const walked = await walk(room, app, gateway, way);
       const text = await room.textOf(app);
+      const buttons = await buttonNames(app);
       const looks = options.inspect ? await room.inspect(app) : [];
       if (options.patient) {
         for (let i = 0; i < ROUNDS; i++) {
@@ -116,7 +130,7 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
       }
       const calls = [...gateway.outside.calls];
       const times = gateway.outside.notifications.map((n) => n.nextAt.slice(11));
-      return { ...walked, text, looks, calls, times, again: !options.again || await asksAgain(app, gateway) };
+      return { ...walked, text, buttons, looks, calls, times, again: !options.again || await asksAgain(app, gateway, options.again) };
     });
     return { ...(result ? { seen: result } : {}), problems };
   };
@@ -160,7 +174,7 @@ async function alongTheWay(room: Room, way: Way, reached: Reached[]): Promise<st
     });
     const failures = ([['offline', 'there is no internet'], ['limited', 'a limit is reached'], ['failed', 'a service fails'], ['unsupported', "the phone doesn't have what the app uses"]] as const).filter(([name]) => fails(name));
     const refused = await go({ ...usual, grants: all('off'), standIns: {} }, { patient: true, inspect: true });
-    const failed = await Promise.all(failures.map(([name]) => go(every(name), { patient: true, again: name === 'offline' })));
+    const failed = await Promise.all(failures.map(([name]) => go(every(name), { patient: true, ...(name === 'offline' ? { again: ok.buttons } : {}) })));
     judge(refused, 'the person says no', true, 'Say that it is turned off, and that it can be turned on under Access for this app. Keep the rest of the app working.');
     failed.forEach((run, i) => judge(run, failures[i]![1], 'if refused', 'Say in words what is wrong, and offer a button to try again.'));
     const offline = failed[failures.findIndex(([name]) => name === 'offline')]?.seen;
