@@ -112,6 +112,20 @@ class BlockAnswersTest {
     // Answers
 
     @Test
+    fun `a companion that can't be asked fails with words about what to do`() = runTest {
+        val phone = Phone(backgroundScope)
+        val (app, page) = weatherApp(phone)
+        phone.broker.call = { _, _, _ -> Reply.Unavailable("Update MiniApps and MiniApps Assistant to the same version.") }
+        val ticket = page.ticket()
+        runCurrent()
+        val late = page.answer(ticket)
+        assertEquals("SERVICE_FAILED", late.reason)
+        assertNull(late.data)
+        assertTrue("same version" in late.error.toString())
+        assertEquals(listOf(Outcome.FAILED), phone.log(app).map { it.outcome })
+    }
+
+    @Test
     fun `an answer that doesn't fit the catalog is refused whole, and nothing of it is kept`() = runTest {
         val phone = Phone(backgroundScope)
         val (app, page) = weatherApp(phone)
