@@ -1,6 +1,7 @@
 // Gets everything ready to try: a phone or emulator, both apps, and the builder on this computer.
 //   node tools/try.mjs                         with prepared answers, for free
-//   node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 3     with real AI, which costs money
+//   node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5     with real AI, which costs money
+//   add --place 48.86,2.35                     where the emulator thinks it is
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,10 +11,12 @@ const root = resolve(import.meta.dirname, '..');
 if (spawnSync(process.execPath, [join(root, 'builder/node-version.mjs')], { stdio: 'inherit' }).status !== 0) process.exit(1);
 
 const { values } = parseArgs({ options: {
-  ai: { type: 'string' }, most: { type: 'string' }, 'env-file': { type: 'string', default: join(root, 'builder/.env') }, avd: { type: 'string' }, sound: { type: 'boolean', default: false },
+  ai: { type: 'string' }, most: { type: 'string' }, 'env-file': { type: 'string', default: join(root, 'builder/.env') }, avd: { type: 'string' }, sound: { type: 'boolean', default: false }, place: { type: 'string' },
 } });
 const stop = (message) => { console.error(`\n${message}`); process.exit(1); };
 if (values.most !== undefined && !values.ai) stop('--most is the most one app may cost, so it needs --ai.');
+const [latitude, longitude] = (values.place ?? '52.52,13.41').split(',').map(Number);
+if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) stop('--place needs a latitude and a longitude, for example 48.86,2.35.');
 
 const sdk = process.env.ANDROID_HOME;
 if (!sdk || !existsSync(join(sdk, 'platform-tools/adb'))) stop('Set ANDROID_HOME to an Android SDK with platform-tools.');
@@ -62,6 +65,22 @@ for (const [name, folder] of [['MiniApps Assistant', 'companion'], ['MiniApps', 
     'If Android says the signatures differ, this phone has a copy from another computer. Removing that copy also deletes its mini-apps.');
 }
 step('Connecting the phone to this computer', adbPath, adb('reverse', 'tcp:8737', 'tcp:8737'));
+// An emulator has no Wi-Fi or phone masts around it, so it never finds the approximate position that MiniApps asks for.
+// It gets a made-up one, through Android's own test position. A real phone is left alone.
+let placing;
+if (phone.startsWith('emulator-')) {
+  const shell = (command) => read(adbPath, adb('shell', command));
+  const place = () => shell(`cmd location providers set-test-provider-location fused --location ${latitude},${longitude} --accuracy 1500`);
+  shell('appops set com.android.shell android:mock_location allow');
+  shell('cmd location providers add-test-provider fused');
+  shell('cmd location providers set-test-provider-enabled fused true');
+  if (place() === undefined) console.log('\nThe emulator took no test position. Apps that use your location will say that there is none yet.');
+  else {
+    console.log(`\nThe emulator thinks it is at ${latitude}, ${longitude}. Choose another place with --place.`);
+    // Android forgets a position that is too old.
+    placing = setInterval(place, 5 * 60_000);
+  }
+} else if (values.place) console.log('\n--place is only for an emulator. This phone uses its own location.');
 step('Opening MiniApps', adbPath, adb('shell', 'am', 'start', '-W', '-n', 'dev.miniapp.platform/.MainActivity'));
 
 console.log('\nStarting the builder. Tap + in MiniApps, choose your computer, and type the pairing code from below.\n');
@@ -71,4 +90,4 @@ const service = values.ai
 const builder = spawn(process.execPath, service, { cwd: join(root, 'builder'), stdio: 'inherit' });
 // The builder gets Control-C too and closes by itself. This only waits for it.
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => { if (signal === 'SIGTERM') builder.kill(signal); });
-builder.on('exit', (code) => process.exit(code ?? 0));
+builder.on('exit', (code) => { clearInterval(placing); process.exit(code ?? 0); });

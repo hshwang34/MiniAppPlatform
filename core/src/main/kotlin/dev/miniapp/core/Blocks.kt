@@ -777,7 +777,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         Reply.Failed -> No(failed())
         is Reply.Unavailable -> No(Refusal(RefusalCode.SERVICE_FAILED, reply.words))
         is Reply.Limited -> No(limited(reply.retryAfterSeconds.toLong()))
-        Reply.SettingOff -> No(Refusal(RefusalCode.PHONE_SETTING_OFF, "This is turned off in the phone's settings."))
+        Reply.SettingOff -> No(Refusal(RefusalCode.PHONE_SETTING_OFF, "${if (plan.block == "location") "Location" else "This"} is turned off in the phone's settings."))
         Reply.Unsupported -> No(Refusal(RefusalCode.PHONE_UNSUPPORTED, "This phone can't do that."))
     }
 

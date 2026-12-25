@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -56,6 +57,17 @@ class PhoneBlockCallsTest {
         assertEquals("ACCESS_OFF", page.answer(refused).reason)
         assertEquals(0, phone.location.prepared)
         assertTrue(phone.location.requests.isEmpty())
+    }
+
+    @Test
+    fun `when Android keeps location off, the message says that it is location`() = runTest {
+        val (phone, _, page) = opened()
+        phone.location.answer = { Reply.SettingOff }
+        val ticket = page.ticket(params = current)
+        runCurrent()
+        val late = page.answer(ticket)
+        assertEquals("PHONE_SETTING_OFF", late.reason)
+        assertEquals("Location is turned off in the phone's settings.", late.error?.get("message")?.jsonPrimitive?.content)
     }
 
     @Test

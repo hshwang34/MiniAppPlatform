@@ -281,6 +281,8 @@ node tools/try.mjs
 
 That is free and uses prepared answers. With a key in `builder/.env`, `node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5` uses real AI. **This costs money:** at most $5 for each app here. A build that reaches the limit stops, and goes on from its unfinished files when you raise it.
 
+An emulator can't find an approximate position by itself, so this command gives it a made-up one. Choose the place with `--place 48.86,2.35`. A real phone uses its own location.
+
 **The two apps must be signed with the same key.** Each door between them is protected by a permission that only apps with the platform's signature get. The platform app defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install the platform app (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two apps are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
 
 A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
