@@ -85,6 +85,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.Heading
 import dev.miniapp.design.IconAction
@@ -421,16 +422,16 @@ fun ArrivingWords(text: String, fresh: Boolean, modifier: Modifier = Modifier, o
 
 /** A line being drawn, while the next answer is on its way. */
 @Composable
-fun Drawing() {
+fun Drawing(width: Dp = 64.dp) {
     val color = LocalPlatformColors.current.draftLine
     val time by rememberInfiniteTransition(label = "drawing").animateFloat(0f, 1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart), label = "line")
-    Canvas(Modifier.size(64.dp, 20.dp).semantics { contentDescription = "Drawing" }) {
+    Canvas(Modifier.size(width, 20.dp).semantics { contentDescription = "Drawing" }) {
         val from = ((time - 0.35f) * 1.35f).coerceIn(0f, 1f)
         val to = (time * 1.35f).coerceIn(0f, 1f)
         var last: Offset? = null
         for (i in 0..24) {
             val part = from + (to - from) * i / 24
-            val next = Offset(size.width * part, size.height / 2 + kotlin.math.sin(part * 14f) * size.height * 0.3f)
+            val next = Offset(size.width * part, size.height / 2 + kotlin.math.sin(part * 14f * (width / 64.dp)) * size.height * 0.3f)
             last?.let { drawLine(color, it, next, 2.dp.toPx(), StrokeCap.Round) }
             last = next
         }

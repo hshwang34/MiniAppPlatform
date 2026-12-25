@@ -3,6 +3,7 @@ package dev.miniapp.studio
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.semantics.heading
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -224,7 +225,8 @@ private fun Thread(
 ) {
     val list = rememberLazyListState()
     val count = conversation.items.size + if (project.gone) 1 else 0
-    LaunchedEffect(count, conversation.open?.id) { if (count > 0) list.animateScrollToItem(count - 1) }
+    // Also when the last card changes what it is, as it does once the app is installed: it grows.
+    LaunchedEffect(count, conversation.open?.id, install::class) { if (count > 0) list.animateScrollToItem(count - 1) }
     // Words that were already here appear at once when the person comes back.
     var read by rememberSaveable { mutableIntStateOf(project.lastEventId) }
     LaunchedEffect(project.lastEventId) {
@@ -290,46 +292,60 @@ private const val SOFT_EDGE = 12
  * builder has left behind stand above it. It never claims how much is left, and it is as high with one step as with many.
  */
 @Composable
-private fun Working(conversation: Conversation, onStop: () -> Unit) =
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp), Arrangement.spacedBy(Space.XS.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (conversation.isBuilding) Steps(conversation.finished, conversation.working.orEmpty(), Modifier.weight(1f))
-            else Row(Modifier.weight(1f), Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
-                Drawing()
-                PlainText(conversation.working.orEmpty(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-            }
+private fun Working(conversation: Conversation, onStop: () -> Unit) {
+    if (!conversation.isBuilding) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp),
+            Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically,
+        ) {
+            Drawing()
+            PlainText(conversation.working.orEmpty(), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
             if (conversation.canStop) SmallButton("Stop", onStop)
         }
-        if (conversation.canStop && conversation.isBuilding) Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp)) {
-            Support("You can leave. It keeps building.", Modifier.weight(1f))
+        return
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.L.dp, vertical = Space.S.dp)
+            .background(LocalPlatformColors.current.sheet, MaterialTheme.shapes.large).padding(Space.L.dp),
+        Arrangement.spacedBy(Space.S.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Building", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             conversation.buildStarted?.let { Elapsed(it) }
         }
+        Steps(conversation.finished, conversation.working.orEmpty(), Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
+            Support("You can leave. It keeps building.", Modifier.weight(1f))
+            if (conversation.canStop) SmallButton("Stop", onStop)
+        }
     }
+}
 
 /** How many steps of a build are in view: the one that is going on, and the last ones before it. */
 private const val STEPS_SHOWN = 3
 
 /**
- * The steps of a build, as the builder reported them and in its order. The one that is going on is always the last
- * row, and each one before it moves up as the next begins. The room for all rows is there from the start.
+ * The steps of a build, as the builder reported them and in its order. They fill the rows from the top. Once the rows
+ * are full, each step moves up one place as the next begins. The room for all rows is there from the start.
  */
 @Composable
 private fun Steps(finished: List<String>, now: String, modifier: Modifier) {
     val style = MaterialTheme.typography.bodyLarge
-    val row = with(LocalDensity.current) { maxOf(style.lineHeight.takeIf { it.isSp }?.toDp() ?: 24.dp, 24.dp) + Space.XS.dp }
+    val row = with(LocalDensity.current) { maxOf(style.lineHeight.takeIf { it.isSp }?.toDp() ?: 24.dp, 24.dp) + Space.S.dp }
     val rowPx = with(LocalDensity.current) { row.toPx() }
     // Follows the number of steps, so the rows glide up one place and never jump.
     val at = remember { Animatable(finished.size.toFloat()) }
     LaunchedEffect(finished.size) { at.animateTo(finished.size.toFloat(), Motion.settle()) }
-    Box(modifier.height(row * STEPS_SHOWN).clipToBounds(), Alignment.BottomStart) {
-        Column(
-            Modifier.wrapContentHeight(Alignment.Bottom, unbounded = true)
-                .graphicsLayer { translationY = (finished.size - at.value).coerceIn(-1f, 1f) * rowPx },
-        ) {
-            // One more than fits, so that the row that leaves is still there while it goes.
-            val first = (finished.size - STEPS_SHOWN).coerceAtLeast(0)
-            // Each step keeps its row from the time it is going on, so its check can be drawn in when it is done.
-            for (i in first..finished.size) key(i) { Step(finished.getOrNull(i) ?: now, done = i < finished.size, Modifier.height(row)) }
+    Box(modifier.height(row * STEPS_SHOWN).clipToBounds()) {
+        // One more than fits, so that the row that leaves is still there while it goes.
+        val first = (finished.size - STEPS_SHOWN).coerceAtLeast(0)
+        // Each step keeps its row from the time it is going on, so its check can be drawn in when it is done.
+        for (i in first..finished.size) key(i) {
+            Step(
+                finished.getOrNull(i) ?: now, done = i < finished.size,
+                Modifier.fillMaxWidth().height(row)
+                    .graphicsLayer { translationY = (i - (at.value - (STEPS_SHOWN - 1)).coerceAtLeast(0f)) * rowPx },
+            )
         }
     }
 }
@@ -351,7 +367,7 @@ private fun Step(text: String, done: Boolean, modifier: Modifier) = Row(modifier
                 lineTo(size.width * 0.8f, size.height * 0.3f)
             }
             drawPath(check, ink, checked.value, stroke)
-        } else Drawing()
+        } else Drawing(28.dp)
     }
     PlainText(
         text, if (done) Modifier.weight(1f) else Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
@@ -359,8 +375,8 @@ private fun Step(text: String, done: Boolean, modifier: Modifier) = Row(modifier
     )
 }
 
-/** As wide as the working line, so that all steps begin at the same place. */
-private const val STEP_MARK = 64
+/** Room for the check or the working line, so that all steps begin at the same place. */
+private const val STEP_MARK = 40
 
 /**
  * How long the build has taken, in whole minutes, so that it changes rarely. Nothing in the first minute, and nothing
