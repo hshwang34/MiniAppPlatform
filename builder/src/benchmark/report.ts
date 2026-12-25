@@ -1,5 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { finishTraces, sayTrace } from '../trace/read.ts';
+import { TRACES } from '../trace/trace.ts';
 import { nameOf, type Result, type Run } from './bench.ts';
 import { BRIEFS } from './briefs.ts';
 import type { Grade } from './grade.ts';
@@ -52,13 +54,15 @@ export const LIMITS = [
 
 export async function writeReport(folder: string, run: Run, earlier?: Run): Promise<string> {
   const tokens = await readFile(join(import.meta.dirname, '../../../docs/design/tokens.css'), 'utf8');
+  const traced = await finishTraces(folder);
   const rows = table(run, earlier), careful = earlier ? doubts(earlier, run) : [], other = earlier ? changed(run, earlier) : [];
   const seconds = spread(run, MEASURES.find((m) => m.name === 'Time')!)?.again;
   const item = (g: Grade) => `<li class="${g.verdict}"><b>${WORDS[g.verdict]}:</b> ${safe(g.says)}${g.why ? `. ${safe(g.why)}` : ''}${g.shaky === undefined ? '' : ` <span class="soft">Only on the second try. At first: ${safe(g.shaky)}</span>`}</li>`;
   const app = (r: Result) => {
     const brief = BRIEFS.find((b) => b.id === r.brief), name = nameOf(r);
     return `<section id="${safe(name)}"><h2>${safe(name)}: ${safe(brief?.kind ?? '')}${brief?.heldBack ? ' (held back)' : ''}</h2>
-<p><b>${r.outcome === 'ready' ? 'Finished' : `Not finished: ${safe(r.message)}`}</b> $${r.usd.toFixed(2)}, ${(r.seconds / 60).toFixed(1)} minutes, ${r.calls.length} requests to the AI, ${r.checks} checks by the builder.</p>
+<p><b>${r.outcome === 'ready' ? 'Finished' : `Not finished: ${safe(r.message)}`}</b> $${r.usd.toFixed(2)}, ${(r.seconds / 60).toFixed(1)} minutes, ${r.calls.length} requests to the AI, ${r.checks} checks by the builder.${traced.has(name) ? ` <a href="${TRACES}/${encodeURIComponent(name)}.html">Every step</a>` : ''}</p>
+${r.trace ? `<p class="soft">${sayTrace(r.trace).map(safe).join('<br>')}</p>` : ''}
 ${r.sentBack.length ? `<h3>Sent back</h3><ul>${r.sentBack.map((s) => `<li>${s.final ? 'After it said it was done' : 'While working'}, ${safe(s.group)}: ${safe(s.why)}</li>`).join('')}</ul>` : ''}
 ${r.grades ? `<h3>Checks</h3><ul>${r.grades.map(item).join('')}</ul>
 <div class="strip">${r.grades.filter((g) => g.picture).map((g) => `<figure><img loading="lazy" src="${encodeURIComponent(name)}/pictures/${encodeURIComponent(g.picture!)}" alt=""><figcaption>${safe(g.says)}</figcaption></figure>`).join('')}</div>` : ''}

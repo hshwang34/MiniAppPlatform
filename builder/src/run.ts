@@ -50,6 +50,9 @@ export interface Report {
   files?: { source: Record<string, string>; web: Record<string, string> };
 }
 
+/** One check as it ended, for whoever keeps a trace. */
+export type CheckNote = Report['checks'][number] & { repeated: boolean; seconds: number; shots: Shot[] };
+
 export interface RunOptions {
   request: string;
   /** Already cleaned. They go to the coding agent and nowhere else. */
@@ -76,6 +79,8 @@ export interface RunOptions {
   limits?: Partial<Limits>;
   signal?: AbortSignal;
   onProgress?: (text: string) => void;
+  /** Hears about each check, with everything it found. */
+  onCheck?: (check: CheckNote) => void;
   /** Receives the app only after the final checks pass. Signing and delivery belong here. */
   accept: (app: CheckedApp, report: Report, shots: Shot[]) => Promise<void>;
   /** Where to keep the report and the agent's files. */
@@ -171,7 +176,12 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     report.seconds = Math.round((Date.now() - started) / 1000);
     await options.accept(result.app, report, result.shots);
   };
+  const noted = (check: Report['checks'][number], from: number, repeated = false, shots: Shot[] = []) => {
+    report.checks.push(check);
+    options.onCheck?.({ ...check, repeated, seconds: (Date.now() - from) / 1000, shots });
+  };
   const checkNow = async (final: boolean, putBack: Problem[]): Promise<Checked & { repeated?: boolean }> => {
+    const from = Date.now();
     const { source, problems } = await collectLive(work, signal);
     // Kept files are put back in the copy that is checked and delivered. Nothing is written into the agent's folder
     // from here, because the agent could have made a link of any part of it.
@@ -189,7 +199,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
     if (!signal.aborted) last = { files, result };
-    report.checks.push({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) });
+    noted({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) }, from, !!known, known ? [] : result.shots);
     return known ? { ...result, repeated: true } : result;
   };
 
@@ -228,6 +238,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       if (calls >= limits.checks) return { isError: true, text: 'No checks are left. Finish now. The final check runs by itself.' };
       calls++;
       checking = true;
+      const from = Date.now();
       try {
         say('Checking the app');
         const result = await check(false);
@@ -247,7 +258,7 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       } catch (error) {
         // This goes to the AI service, and an error can name folders on this computer. The full text stays in the report.
         if (signal.aborted) return { isError: true, text: 'The run was stopped.' };
-        report.checks.push({ final: false, passed: false, ran: [], problems: [String(error)] });
+        noted({ final: false, passed: false, ran: [], problems: [String(error)] }, from);
         return { isError: true, text: 'The check itself failed. This is not a problem in your app. Try once more, then stop.' };
       } finally {
         checking = false;

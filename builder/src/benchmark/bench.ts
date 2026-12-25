@@ -11,6 +11,8 @@ import { LISTING, readListing as readBuilt } from '../listing.ts';
 import type { Manifest } from '../manifest.ts';
 import { runBuilder, type Outcome } from '../run.ts';
 import { collect, writeSource, type Source } from '../source.ts';
+import { finishTrace, type Summary } from '../trace/read.ts';
+import { startTrace } from '../trace/trace.ts';
 import { Versions, writeWeb } from '../versions.ts';
 import { baseApp, handOver, type Brief, type Handed } from './briefs.ts';
 import { grade, type Grade } from './grade.ts';
@@ -37,6 +39,8 @@ export interface Result {
   grades?: Grade[];
   /** What the app says about itself, graded apart from the app. "made" is false when there is none. */
   listing?: { made: boolean; grades: Grade[] };
+  /** What the trace of its steps adds up to. Runs from before there were traces have none. */
+  trace?: Summary;
 }
 
 export interface Run {
@@ -97,8 +101,8 @@ export interface MakeOptions {
   folder: string;
   run: Run;
   briefs: Brief[];
-  /** The agent of one app, which reports its requests. */
-  agent: (note: (call: Call) => void) => CodingAgent;
+  /** The agent of one app, which reports its requests. It must use its AI through `watch`, or the trace holds only the checks. */
+  agent: (note: (call: Call) => void, watch: (ai: Ai) => Ai) => CodingAgent;
   instructions: string;
   template: Source;
   /** The briefs as an earlier run handed them over, to change nothing but the builder. */
@@ -138,10 +142,16 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
       const before = brief.base ? await finishedBefore(versions, appId, await baseApp(brief.base)) : undefined;
       const kept = given.design ? new Map([[DESIGN, Buffer.from(given.design)]]) : undefined;
       const agreed = given.design ? { css: given.design, ...(given.html ? { html: given.html } : {}) } : undefined;
+      const trace = await startTrace(folder, name, { kind: 'benchmark', models: { builder: run.model }, instructions: { builder: instructions }, limitUsd: run.mostUsd }, say);
+      let purpose = 'first version';
       const report = await runBuilder({
-        request: given.request, plan: given.plan, agent: agent((call) => calls.push(call)), model: run.model, instructions,
+        request: given.request, plan: given.plan, agent: agent((call) => calls.push(call), (ai) => trace.watch(ai, () => purpose)), model: run.model, instructions,
         start: new Map([...before?.source ?? template, ...kept ?? []]), ...(kept ? { kept } : {}), hasEarlier: !!before,
         checker: await (checker ?? ((...about) => versions.checker(...about)))(appId, before?.number ?? null, agreed, brief.said),
+        onCheck: (check) => {
+          trace.check(check);
+          purpose = check.passed ? 'last touches' : 'repair';
+        },
         limits: { costUsd: run.mostUsd, reviewUsd: 0 }, keepIn: home, ...(signal ? { signal } : {}),
         accept: async (app, { unlisted }, shots) => {
           // As in the product, a listing that was refused to the end is not kept, so nothing can take it for a finished one.
@@ -154,6 +164,8 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
         },
       });
       await settle(report.estimatedCostUsd);
+      trace.outcome({ outcome: report.outcome, message: report.message, usd: report.estimatedCostUsd });
+      const traced = await finishTrace(folder, name);
       // Without any request, the service or this computer failed and not the builder.
       const lost = report.outcome === 'stopped' || HOPELESS.test(report.message) || (report.outcome === 'agent-failed' && !calls.length);
       say(`${name}: ${lost ? 'stopped' : report.outcome === 'ready' ? 'finished' : `not finished. ${report.message}`}, $${report.estimatedCostUsd.toFixed(2)}, ${report.seconds} s`);
@@ -168,6 +180,7 @@ export async function makeApps({ folder, run, briefs, agent, instructions, templ
           const [, group = 'other', why = ''] = /^\[(\w+)\] ([\s\S]*)$/.exec(c.problems[0] ?? '') ?? [undefined, 'other', c.problems[0]];
           return { final: c.final, group, why: why.split('\n')[0]!.slice(0, 200) };
         }),
+        ...(traced ? { trace: traced } : {}),
       });
       await saveRun(folder, run);
     }

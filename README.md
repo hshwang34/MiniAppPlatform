@@ -230,7 +230,7 @@ The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder]
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
-| Blocks (weather with place search) and notifications | Built, with automated tests. Not tried on a real phone, and never yet against the real weather service from the platform app |
+| Blocks (weather with place search) and notifications | Built, with automated tests. A run planner made in Studio showed a real forecast in the emulator. Not tried on a real phone |
 | On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
@@ -272,6 +272,14 @@ The **Playground** shows ideas to make, and any signed app you put in [`gallery/
 
 The **+** button opens the making chat, Studio, in the [companion app](companion/README.md), which also holds the assistant. Pair it with the builder on your computer, or use the demo with prepared answers. The builder needs `npm run setup --prefix builder` once, and [its README](builder/README.md#run-the-service-for-studio) says how to start it. In the demo, a message with the word "camera" plays an impossible request, "tiny" a check that fails, and "tunnel" a lost connection.
 
+**Or do most of it with one command.** After step 1 and `npm run setup --prefix builder`, this starts an emulator if no phone is connected, builds and installs both apps, and starts the builder. It never deletes mini-apps that are already there.
+
+```sh
+node tools/try.mjs
+```
+
+That is free and uses prepared answers. With a key in `builder/.env`, `node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 3` uses real AI. **This costs money:** at most $3 for each app here.
+
 **The two apps must be signed with the same key.** Each door between them is protected by a permission that only apps with the platform's signature get. The platform app defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install the platform app (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two apps are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
 
 A release build trusts no key yet, so it cannot install packages. [What a public release still needs](docs/RELEASE.md).
@@ -300,7 +308,7 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
 | `phone-agent` | How the assistant is graded, its test set, and the search in Python |
 
-A [workflow](.github/workflows/check.yml) for GitHub Actions runs the same command. **It has not run yet.**
+A [workflow](.github/workflows/check.yml) for GitHub Actions runs the same command. Its Android part and the small parts have passed there. The builder's part needs a Mac and has not run there yet.
 
 These need an emulator or a running service, so they are not part of it:
 
