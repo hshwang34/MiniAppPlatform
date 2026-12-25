@@ -69,7 +69,7 @@ class TestPlatform(databaseName: String? = null, outside: Outside? = null, clock
     val gateway = Gateway(
         store, files, HiddenPageExecutor(context, files), clock,
         outside = outside?.run { Outside(broker, phoneBlocks, notifier, asker, scope, this@TestPlatform.catalog, zone) },
-        known = catalog,
+        known = catalog.takeIf { outside == null },
     )
 
     val reader = PackageReader(listOf(signer.publicKey), catalog)
