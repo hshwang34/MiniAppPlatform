@@ -15,7 +15,7 @@
         "delete": { "when": "Removing a saved place.", "asks": ["Delete my running place", "Remove Berlin from my places", "Forget where I run"] }
       },
       "schema": {
-        "type": "object", "additionalProperties": false, "required": ["name", "country", "latitude", "longitude"],
+        "type": "object", "additionalProperties": false, "required": ["name", "latitude", "longitude"],
         "properties": {
           "name": { "type": "string", "title": "Name", "minLength": 1, "maxLength": 100 },
           "region": { "type": "string", "title": "Region", "minLength": 1, "maxLength": 100 },
