@@ -231,7 +231,7 @@ The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder]
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
-| Blocks (weather with place search) and notifications | Built, with automated tests. A run planner made in Studio showed a real forecast in the emulator. Not tried on a real phone |
+| Blocks (weather with place search, approximate location) and notifications | Built, with automated tests. A run planner that real AI made in Studio showed a live forecast in the emulator and set its reminder. Not tried on a real phone |
 | On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
@@ -279,7 +279,7 @@ The **+** button opens the making chat, Studio, in the [companion app](companion
 node tools/try.mjs
 ```
 
-That is free and uses prepared answers. With a key in `builder/.env`, `node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 3` uses real AI. **This costs money:** at most $3 for each app here.
+That is free and uses prepared answers. With a key in `builder/.env`, `node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5` uses real AI. **This costs money:** at most $5 for each app here. A build that reaches the limit stops, and goes on from its unfinished files when you raise it.
 
 **The two apps must be signed with the same key.** Each door between them is protected by a permission that only apps with the platform's signature get. The platform app defines these permissions, among them `dev.miniapp.platform.permission.USE_CONNECTIONS` for blocks. If another app on the phone defined a permission of that name first, Android refuses to install the platform app (`INSTALL_FAILED_DUPLICATE_PERMISSION`). Uninstall that app, or the build with another signature, and install again. If the two apps are of different versions, blocks answer "Update MiniApps and MiniApps Assistant to the same version."
 
