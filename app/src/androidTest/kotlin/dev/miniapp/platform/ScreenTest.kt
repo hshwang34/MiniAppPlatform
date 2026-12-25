@@ -1128,9 +1128,39 @@ class ScreenTest {
 
     /** Clicks something further down the Command screen. */
     private fun clickBelow(text: String) {
-        compose.onNodeWithTag("command").performScrollToNode(hasText(text) and hasClickAction())
-        compose.onNode(hasText(text) and hasClickAction()).performScrollTo()
+        val button = hasText(text) and hasClickAction()
+        compose.onNodeWithTag("command").performScrollToNode(button)
+        compose.onNode(button).performScrollTo()
+        standsStill(button)
         click(text)
+    }
+
+    /**
+     * Waits until a button and the keyboard have stopped moving. A tap on a list that still scrolls only stops the
+     * scrolling, and the keyboard moves the list while it opens. A person taps a button that stands still.
+     */
+    private fun standsStill(button: SemanticsMatcher) {
+        var seen: Pair<androidx.compose.ui.geometry.Rect, Int?>? = null
+        var since = 0L
+        try {
+            compose.waitUntil(TIMEOUT) {
+                val now = compose.onNode(button).fetchSemanticsNode().boundsInWindow to keyboardHeight()
+                val at = android.os.SystemClock.uptimeMillis()
+                if (now != seen) {
+                    seen = now
+                    since = at
+                }
+                at - since >= STILL_MILLIS
+            }
+        } catch (e: ComposeTimeoutException) {
+            throw AssertionError("The button never stood still. Last at ${seen?.first}, keyboard ${seen?.second} px high", e)
+        }
+    }
+
+    private fun keyboardHeight(): Int? {
+        var height: Int? = null
+        scenario?.onActivity { height = it.window.decorView.rootWindowInsets?.getInsets(WindowInsets.Type.ime())?.bottom }
+        return height
     }
 
     private fun typeInto(label: String, text: String) {
@@ -1226,6 +1256,8 @@ class ScreenTest {
 
     private companion object {
         const val TIMEOUT = 20_000L
+        /** About twenty frames. Shorter than a person's own wait before a tap. */
+        const val STILL_MILLIS = 300L
         val BOARD = listOf("Life in Pixels", "Sound Diary", "Closet Agent for Every Season and Trip")
     }
 }
