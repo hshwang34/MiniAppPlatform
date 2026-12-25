@@ -1,5 +1,6 @@
 package dev.miniapp.platform.ui
 
+import dev.miniapp.core.Arrival
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
@@ -60,11 +61,11 @@ class AddViewModel @Inject constructor(
         }.launchIn(viewModelScope)
     }
 
-    fun fromFile(file: Uri) = check { ask("a file", null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
+    fun fromFile(file: Uri) = check { ask("a file", Arrival.FILE, null, null) { context.contentResolver.openInputStream(file) ?: throw IOException("No file") } }
 
     fun fromPlayground(packageId: String) = check {
         val ready = readyApps.find(packageId) ?: return@check tell("This app isn't here any more.")
-        ask("the Playground", packageId, ready.pkg.manifest.versionCode, ready.open)
+        ask("the Playground", Arrival.PLAYGROUND, packageId, ready.pkg.manifest.versionCode, ready.open)
     }
 
     fun shown() {
@@ -90,8 +91,8 @@ class AddViewModel @Inject constructor(
         }
     }
 
-    private fun ask(from: String, packageId: String?, version: Int?, open: () -> InputStream) {
-        val now = Asked(InstallQuestion(installer, scope), from)
+    private fun ask(from: String, arrival: Arrival, packageId: String?, version: Int?, open: () -> InputStream) {
+        val now = Asked(InstallQuestion(installer, scope, arrival), from)
         asked.value = now
         now.question.read(packageId, version, open)
         viewModelScope.launch {

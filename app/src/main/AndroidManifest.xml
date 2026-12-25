@@ -2,7 +2,7 @@
 <!-- INTERNET is left out on purpose: without it no mini-app can open a network connection. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only for the notice about what the assistant saved, with Undo. -->
+    <!-- For the notice about what the assistant saved, with Undo, and for notifications that mini-apps scheduled. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Lets the install screen hide windows that other apps draw on top. -->
@@ -21,6 +21,15 @@
         android:name="${applicationId}.permission.OPEN_STUDIO"
         android:protectionLevel="signature" />
     <uses-permission android:name="${applicationId}.permission.OPEN_STUDIO" />
+    <!-- For asking the companion's connections service, which has the internet. Only this app holds it, and the
+         companion checks the caller again. An app that defined this name first stops this app from being installed. -->
+    <permission
+        android:name="${applicationId}.permission.USE_CONNECTIONS"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="${applicationId}.permission.USE_CONNECTIONS" />
+
+    <!-- Android forgets alarms at a restart. The notifications that mini-apps scheduled are set again from the saved rows. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <queries>
         <package android:name="${companion}" />
@@ -50,6 +59,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Additional settings in the app" in Android's notification settings leads to the access screen. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.NOTIFICATION_PREFERENCES" />
+            </intent-filter>
         </activity>
 
         <service
@@ -61,6 +75,23 @@
         <receiver
             android:name=".assistant.UndoReceiver"
             android:exported="false" />
+
+        <!-- An alarm for a notification of a mini-app. Only this app's own alarms reach it. -->
+        <receiver
+            android:name=".notify.DueReceiver"
+            android:exported="false" />
+
+        <!-- Sets those alarms again. Only Android sends these, and the receiver looks at nothing but the action. -->
+        <receiver
+            android:name=".notify.SetAgainReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".install.StudioDoorService"

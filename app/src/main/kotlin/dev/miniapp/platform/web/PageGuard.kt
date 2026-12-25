@@ -21,8 +21,10 @@ internal object PageGuard {
             "trusted-types 'none'",
             "sandbox allow-scripts allow-same-origin allow-forms",
         ).joinToString("; "),
+        // The motion sensors too: a page that could read them would learn how the phone moves, and nobody was asked.
         "Permissions-Policy" to
-            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=()",
+            "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), payment=(), " +
+            "accelerometer=(), gyroscope=(), magnetometer=()",
         "Referrer-Policy" to "no-referrer",
         "X-Content-Type-Options" to "nosniff",
         "X-DNS-Prefetch-Control" to "off",
@@ -38,6 +40,9 @@ internal object PageGuard {
      *
      * It also removes browser storage, which would get around the gateway's storage limits. Whatever is
      * left anyway is deleted when the page closes, see [BrowserStorage].
+     *
+     * The battery and the kind of network go as well. They are small, but they tell one phone from another and say
+     * something about where the person is, and a mini-app gets such things only through the gateway.
      *
      * This is a guard in JavaScript, not a boundary kept by Android. For the network, the boundary
      * is that the released app has no INTERNET permission. If that ever changes, this is not enough by itself.
@@ -64,6 +69,9 @@ internal object PageGuard {
   for (const name of [
     'storage', 'storageBuckets', 'webkitTemporaryStorage', 'webkitPersistentStorage', 'serviceWorker',
   ]) fixed(Navigator.prototype, name, undefined);
+  for (const name of ['getBattery', 'connection', 'mozConnection', 'webkitConnection']) {
+    fixed(Navigator.prototype, name, undefined);
+  }
   for (const name of ['requestStorageAccess', 'requestStorageAccessFor']) {
     fixed(Document.prototype, name, undefined);
   }

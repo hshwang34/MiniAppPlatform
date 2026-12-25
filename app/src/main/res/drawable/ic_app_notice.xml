@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A plain bell, for notifications that mini-apps scheduled. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,3C8.7,3 6,5.7 6,9v5l-2,3v1h16v-1l-2,-3V9C18,5.7 15.3,3 12,3zM10,19.5a2,2 0,0 0,4 0z" />
+</vector>

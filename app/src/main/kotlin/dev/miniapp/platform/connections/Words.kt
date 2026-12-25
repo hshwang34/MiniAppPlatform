@@ -1,0 +1,241 @@
+package dev.miniapp.platform.connections
+
+import dev.miniapp.catalog.Block
+import dev.miniapp.catalog.BlockKind
+import dev.miniapp.catalog.Catalog
+import dev.miniapp.core.Grant
+import dev.miniapp.core.LoggedRequest
+import dev.miniapp.core.Manifest
+import dev.miniapp.core.Outcome
+import dev.miniapp.core.Question
+import dev.miniapp.core.visibleText
+
+// Every sentence about what an app can reach or read is written here, from the manifest and the catalog. Only the
+// app's name and its reason come from the app, and both are shown as someone else's words.
+
+/** "Weather (Open-Meteo)": the block, and who runs it. */
+internal fun Block.named() = if (service == null) title else "$title ($service)"
+
+internal fun listed(words: List<String>): String = when (words.size) {
+    0 -> ""
+    1 -> words[0]
+    else -> words.dropLast(1).joinToString(", ") + " and " + words.last()
+}
+
+private fun small(title: String) = title.lowercase()
+
+/** The listed services of an app, in the catalog's order. */
+internal fun Manifest.services(catalog: Catalog): List<Block> =
+    catalog.blocks.filter { it.kind == BlockKind.SERVICE && block(it.name) != null }
+
+private fun days(count: Int) = if (count == 1) "the last day" else "the last $count days"
+
+/** What a phone block lets this app read, such as "your health data: sleep and heart rate, the last 30 days". */
+private fun Manifest.reads(block: Block): String {
+    val asked = block(block.name) ?: return "your ${small(block.title)}"
+    val types = block.operations.filter { it.name in asked.operations }.map { small(it.title) }
+    val period = (asked.days ?: block.maxDays)?.let { ", ${days(it)}" }.orEmpty()
+    val what = if (block.name == HEALTH) "your health data" else "your ${small(block.title)}"
+    return if (block.maxDays == null || types.isEmpty()) what else "$what: ${listed(types)}$period"
+}
+
+/**
+ * One line for each thing the app asks to use, for the install question and the access screen. The reason is the
+ * developer's, and it is the only part an app chose.
+ */
+internal fun usesLines(manifest: Manifest, catalog: Catalog): List<String> = manifest.access.mapNotNull { request ->
+    val says = " The developer says: ${visibleText(request.reason)}"
+    when (request.capability) {
+        Manifest.RECORDS -> "Its own saved data.$says"
+        Manifest.BLOCK -> catalog.block(request.name.orEmpty())?.let { block ->
+            if (block.kind == BlockKind.SERVICE) "${block.named()}.$says"
+            else manifest.reads(block).replaceFirstChar { it.uppercase() } + ", if you allow it.$says"
+        }
+        Manifest.WEB -> listed(request.addresses.map(::visibleText)) + ", if you allow it.$says"
+        else -> null
+    }
+}
+
+/**
+ * The sentence about the internet, which has to be true for this app. An app without a service or an address can't
+ * use the internet at all. For any other, it names everything the app can reach, and an own address in full.
+ *
+ * @param addressApproved whether the person said yes to the app's own addresses. Always false before an install.
+ */
+internal fun reachLines(manifest: Manifest, catalog: Catalog, addressApproved: Boolean): List<String> {
+    val services = manifest.services(catalog).map { it.named() }
+    val addresses = manifest.webAddresses.map(::visibleText)
+    if (services.isEmpty() && addresses.isEmpty()) return listOf("It can't use the internet, your files or other mini-apps.")
+    val nothingElse = "It can't reach anything else on the internet, your files or other mini-apps."
+    val own = listed(addresses)
+    return when {
+        addresses.isEmpty() -> listOf("It can reach only ${listed(services)}. $nothingElse")
+        services.isEmpty() && addressApproved -> listOf("It can reach only $own, which you approved. $nothingElse")
+        services.isEmpty() -> listOf("It asks to reach $own, and can't until you allow it. $nothingElse")
+        addressApproved -> listOf("It can reach only ${listed(services)}. $nothingElse", "It can also reach $own, which you approved.")
+        else -> listOf(
+            "It can reach only ${listed(services)}. $nothingElse",
+            "It also asks to reach $own, and can't until you allow it.",
+        )
+    }
+}
+
+/** A box to tick in a question. */
+internal data class Tick(val name: String, val title: String)
+
+/**
+ * A question as it is drawn. All of it is the platform's, except [reason].
+ *
+ * @property ticks more than one thing to say yes to, each on its own. Empty when there is nothing to choose.
+ * @property addresses shown in full, in letters that can't be mistaken for one another.
+ * @property yes the button that allows, and [no] the one that doesn't. Closing the question is [no].
+ * @property noIsMain true for the question about sending, where keeping apart is what the platform suggests.
+ */
+internal data class QuestionWords(
+    val title: String,
+    val ticks: List<Tick> = emptyList(),
+    val addresses: List<String> = emptyList(),
+    val lines: List<String>,
+    val reason: String? = null,
+    val yes: String,
+    val no: String,
+    val noIsMain: Boolean = false,
+)
+
+internal fun words(question: Question, catalog: Catalog): QuestionWords {
+    val app = visibleText(question.app.name)
+    return when (question) {
+        is Question.UseBlock -> if (question.block.kind == BlockKind.SERVICE) service(app, question) else phone(app, question)
+        is Question.UseAddress -> QuestionWords(
+            title = "Let $app connect to ${thisAddress(question.addresses)}?",
+            addresses = question.addresses.map(::visibleText),
+            lines = listOfNotNull(
+                "Anything you save in this app can be sent there. We don't know who runs it or what they do with it.",
+                // Stronger words for an address that the person didn't pick themselves.
+                if (!question.chosenBySomeoneElse) null
+                else if (question.addresses.size == 1) "Someone else chose this address." else "Someone else chose these addresses.",
+            ),
+            yes = "Connect",
+            no = "Not now",
+        )
+        is Question.SendPrivate -> sending(app, question, catalog)
+    }
+}
+
+private fun thisAddress(addresses: List<String>) = if (addresses.size == 1) "this address" else "these addresses"
+
+private fun service(app: String, question: Question.UseBlock) = QuestionWords(
+    title = "Let $app use ${question.block.title}?",
+    lines = question.block.says(question.operations.map { it.name }),
+    yes = "Allow",
+    no = "Not now",
+)
+
+/**
+ * What using these operations of a block means, in the catalog's sentences. The question and the switch on the access
+ * screen say the same, so that turning it on there is agreeing to the same thing.
+ */
+internal fun Block.says(names: List<String>): List<String> {
+    val says = operations.filter { it.name in names }.map { it.says }.distinct()
+    return if (kind == BlockKind.SERVICE) says + "${service ?: title} also sees your internet address." else says
+}
+
+/**
+ * Where the credit of a service leads, such as `https://open-meteo.com/`. The catalog holds the credit as words. A
+ * link is made only from a site that those words name and that the service's own hosts belong to, so the words can
+ * never send anyone elsewhere. Null when they name no such site.
+ */
+internal fun Block.creditLink(): String? {
+    val words = credit ?: return null
+    val site = SITE.findAll(words).map { it.value.lowercase() }.firstOrNull { named ->
+        hosts.any { it == named || it.endsWith(".$named") }
+    }
+    return site?.let { "https://$it/" }
+}
+
+private val SITE = Regex("[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+")
+
+private fun phone(app: String, question: Question.UseBlock): QuestionWords {
+    val block = question.block
+    val health = block.name == HEALTH
+    val period = when {
+        question.days == null -> null
+        health -> "It gets a summary for each day: ${days(question.days!!)}, and new days when you open the app."
+        else -> "It gets ${days(question.days!!)}, and new days when you open the app."
+    }
+    val goes = when {
+        // Then the question about sending follows on its own, and says more than a line here could.
+        question.hasOwnAddress -> null
+        question.alsoUses.isEmpty() -> "This app has no way to send it anywhere."
+        else -> "This app also uses ${listed(question.alsoUses.map { it.named() })}. What it reads can be sent there."
+    }
+    val several = question.operations.size > 1
+    return QuestionWords(
+        title = if (health) "Let $app read your health data?" else "Let $app use your ${small(block.title)}?",
+        ticks = if (several) question.operations.map { Tick(it.name, it.title) } else emptyList(),
+        lines = listOfNotNull(question.operations.singleOrNull()?.says, period, goes),
+        reason = visibleText(question.reason),
+        yes = "Allow",
+        no = "Not now",
+    )
+}
+
+private fun sending(app: String, question: Question.SendPrivate, catalog: Catalog): QuestionWords {
+    val kinds = question.kinds.sorted()
+    val fresh = (question.kinds - question.covered).sorted()
+    val reads = listed(kinds.map { "your " + kindWords(it, catalog) }.distinct())
+    return QuestionWords(
+        title = "Let $app send ${groupWords(kinds, catalog)} to ${thisAddress(question.addresses)}?",
+        addresses = question.addresses.map(::visibleText),
+        lines = listOfNotNull(
+            if (question.readsNow) "This app can read $reads. It may have saved copies, and those can be sent too."
+            else "This app has read $reads before and may have saved copies.",
+            // A yes from before named less. What is new is said, so that it is not agreed to unseen.
+            if (question.covered.isEmpty() || fresh.isEmpty()) null
+            else "You allowed sending before. New since then: ${listed(fresh.map { "your " + kindWords(it, catalog) }.distinct())}.",
+            if (question.addresses.size == 1) "We don't know who runs this address. What was sent can't be taken back."
+            else "We don't know who runs these addresses. What was sent can't be taken back.",
+        ),
+        yes = "Allow sending",
+        no = "Keep them apart",
+        noIsMain = true,
+    )
+}
+
+/** `health.sleep` is "sleep", and a kind without a type is its block, such as "location". An unknown one is shown as it is. */
+internal fun kindWords(kind: String, catalog: Catalog): String {
+    val block = catalog.block(kind.substringBefore('.')) ?: return visibleText(kind)
+    if ('.' !in kind) return small(block.title)
+    return block.operation(kind.substringAfter('.'))?.let { small(it.title) } ?: visibleText(kind)
+}
+
+/** For the title: "your health data and location". */
+private fun groupWords(kinds: List<String>, catalog: Catalog): String {
+    val groups = kinds.map { kind ->
+        val name = kind.substringBefore('.')
+        if (name == HEALTH) "health data" else catalog.block(name)?.let { small(it.title) } ?: visibleText(name)
+    }.distinct()
+    return "your " + listed(groups)
+}
+
+/** What one line of the request log says happened. Values are shown only for what was sent to someone. */
+internal fun LoggedRequest.what(catalog: Catalog): String {
+    if (what == Grant.WEB) return "Read its own address"
+    if (what == NOTIFICATIONS) return if (outcome == Outcome.DROPPED) "A notification was not shown" else "Showed a notification"
+    val block = catalog.block(what.substringBefore('.'))
+    val operation = block?.operation(what.substringAfter('.'))
+    if (block == null || operation == null) return visibleText(what)
+    return if (block.kind == BlockKind.SERVICE) "Asked ${block.named()}: ${small(operation.title)}"
+    else "Read your ${small(operation.title)}"
+}
+
+internal fun LoggedRequest.result(): String? = when (outcome) {
+    Outcome.SENT, Outcome.OK -> null
+    Outcome.OFFLINE -> "No connection, so nothing was sent"
+    Outcome.FAILED -> "It failed"
+    Outcome.LIMITED -> "The service wanted fewer requests"
+    Outcome.DROPPED -> "It had shown enough for one day"
+}
+
+internal const val HEALTH = "health"
+internal const val NOTIFICATIONS = "notifications"

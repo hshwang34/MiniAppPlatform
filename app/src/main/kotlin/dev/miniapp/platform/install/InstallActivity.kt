@@ -1,5 +1,6 @@
 package dev.miniapp.platform.install
 
+import dev.miniapp.core.Arrival
 import dev.miniapp.screens.MainLook
 import android.content.ContentResolver
 import android.content.Context
@@ -50,7 +51,9 @@ class InstallActivity : ComponentActivity() {
         enableEdgeToEdge()
         // Nothing may be drawn over the question or its buttons by another app.
         window.setHideOverlayWindows(true)
-        val question = InstallQuestion(installer, scope).also { question = it }
+        // Studio builds what the person described on this phone. It has no way yet to say that an app is a remix of
+        // someone else's, so every app from it counts as made here.
+        val question = InstallQuestion(installer, scope, Arrival.MADE_HERE).also { question = it }
         question.read(packageId, intent.getIntExtra(StudioDoor.EXTRA_VERSION, 0)) {
             contentResolver.openInputStream(link) ?: throw IOException("No file")
         }

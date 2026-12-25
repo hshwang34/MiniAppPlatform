@@ -1,8 +1,11 @@
 package dev.miniapp.platform.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -35,12 +39,21 @@ import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.miniapp.assistant.door.OtherApp
+import dev.miniapp.catalog.BlockKind
+import dev.miniapp.catalog.Catalog
+import dev.miniapp.core.AccessState
+import dev.miniapp.core.AppAccess as OutsideAccess
 import dev.miniapp.core.AssistantAccess
+import dev.miniapp.core.BlockAccess
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.Grant
 import dev.miniapp.core.InstalledApp
+import dev.miniapp.core.LoggedRequest
 import dev.miniapp.core.Manifest
 import dev.miniapp.core.Refusal
 import dev.miniapp.core.RefusalCode
+import dev.miniapp.core.visibleText
 import dev.miniapp.design.Heading
 import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
@@ -50,21 +63,42 @@ import dev.miniapp.design.Space
 import dev.miniapp.design.Support
 import dev.miniapp.platform.Shortcuts
 import dev.miniapp.platform.assistant.ChangeNotices
+import dev.miniapp.platform.connections.AccessSwitches
+import dev.miniapp.platform.connections.CompanionBroker
+import dev.miniapp.platform.connections.PlatformAsker
+import dev.miniapp.platform.connections.creditLink
+import dev.miniapp.platform.connections.named
+import dev.miniapp.platform.connections.reachLines
+import dev.miniapp.platform.connections.result
+import dev.miniapp.platform.connections.says
+import dev.miniapp.platform.connections.services
+import dev.miniapp.platform.connections.what
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** @property manifest null when it can't be read, for example since an update of the platform with stricter rules. */
-data class AppAccess(val app: InstalledApp, val manifest: Manifest?, val assistant: AssistantAccess)
+/**
+ * @property manifest null when it can't be read, for example since an update of the platform with stricter rules.
+ * @property outside the blocks and addresses the app asks for, its notifications and its request log. Null when the
+ * description can't be read.
+ */
+data class AppAccess(
+    val app: InstalledApp,
+    val manifest: Manifest?,
+    val assistant: AssistantAccess,
+    val outside: OutsideAccess? = null,
+)
 
 @HiltViewModel
 class AccessViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val gateway: Gateway,
+    asker: PlatformAsker,
 ) : PlatformViewModel() {
     val access = MutableStateFlow<AppAccess?>(null)
+    private val switches = AccessSwitches(gateway, asker)
 
     /** Fair, so taps are saved in the order they were made. */
     private val saving = Mutex()
@@ -82,6 +116,27 @@ class AccessViewModel @Inject constructor(
                     refresh(appId)
                     throw e
                 }
+            }
+        }
+    }
+
+    /** A block, or the app's own addresses as the block `web`. The screen shows what was saved, whatever was tapped. */
+    fun setBlock(appId: String, block: String, on: Boolean, operations: Set<String>? = null) = attempt {
+        saving.withLock {
+            try {
+                switches.set(appId, block, on, operations)
+            } finally {
+                refresh(appId)
+            }
+        }
+    }
+
+    fun setNotifications(appId: String, on: Boolean) = attempt {
+        saving.withLock {
+            try {
+                gateway.setNotifications(appId, on)
+            } finally {
+                refresh(appId)
             }
         }
     }
@@ -105,7 +160,14 @@ internal suspend fun Gateway.accessOf(appId: String): AppAccess {
     } catch (_: Exception) {
         null
     }
-    return AppAccess(app, manifest, assistantAccess(appId))
+    val outside = manifest?.let {
+        try {
+            appAccess(appId)
+        } catch (_: Refusal) {
+            null
+        }
+    }
+    return AppAccess(app, manifest, assistantAccess(appId), outside)
 }
 
 @Composable
@@ -161,19 +223,120 @@ fun AccessScreen(appId: String, navigation: NavController, model: AccessViewMode
             }
             Panel {
                 Heading("What $name can use")
-                val asked = current.manifest?.access
-                if (asked == null) Text("Its description can't be read, so it can't be used now. An update of it may help.")
-                else if (asked.isEmpty()) Text("Nothing on this phone.")
-                for (request in asked.orEmpty()) {
-                    Text("Its own saved data. The developer says: ${request.reason}")
+                val manifest = current.manifest
+                val outside = current.outside
+                if (manifest == null) Text("Its description can't be read, so it can't be used now. An update of it may help.")
+                else if (manifest.access.isEmpty()) Text("Nothing on this phone.")
+                for (request in manifest?.access.orEmpty().filter { it.capability == Manifest.RECORDS }) {
+                    Text("Its own saved data. The developer says: ${visibleText(request.reason)}")
                 }
-                Support("It can't use the internet, your files or other mini-apps.")
+                if (manifest != null && outside != null) {
+                    for (block in outside.blocks) {
+                        HorizontalDivider()
+                        BlockChoices(manifest, block) { on, operations -> model.setBlock(appId, block.name, on, operations) }
+                    }
+                    if (manifest.services(Catalog.standard).isNotEmpty() && context.companion() != OtherApp.TRUSTED) {
+                        Support(CompanionBroker.NEEDS_COMPANION)
+                    }
+                    // Written from the app's description, so that it is true for this app.
+                    val approved = outside.blocks.any { it.name == Grant.WEB && it.state == AccessState.ALLOWED }
+                    for (line in reachLines(manifest, Catalog.standard, approved)) Support(line)
+                }
+            }
+            current.outside?.let { outside ->
+                Panel {
+                    Heading("Notifications")
+                    Choice(
+                        "Can notify you",
+                        "Quietly, with a line that $name wrote, at a time it set while you used it. At most 6 a day.",
+                        outside.facts.notificationsOn,
+                    ) { on -> model.setNotifications(appId, on) }
+                    if (outside.facts.notificationsOn && missing != null) {
+                        Support("Notifications are off for MiniApps in the phone's settings, so none are shown.")
+                        SmallButton("Open the settings", { notificationSettings(context) })
+                    }
+                }
+                Panel {
+                    Heading("What it asked for")
+                    RequestLog(outside.log)
+                }
             }
             QuietButton("Add to home screen", onClick = { model.addShortcut(current.app) })
             QuietButton("Remove $name", onClick = { removal.ask(appId) })
             Support("Version ${current.app.version}")
         }
     }
+}
+
+/**
+ * One block of the catalog, or the app's own addresses. A block with several types, such as health, has a switch for
+ * each. The words under a switch are those of the question, so turning it on here agrees to the same thing.
+ */
+@Composable
+private fun BlockChoices(manifest: Manifest, access: BlockAccess, onChange: (Boolean, Set<String>?) -> Unit) {
+    val on = access.state == AccessState.ALLOWED
+    if (access.name == Grant.WEB) {
+        val asked = manifest.access.firstOrNull { it.capability == Manifest.WEB }
+        Choice(
+            if (manifest.webAddresses.size == 1) "Its own address" else "Its own addresses",
+            "Anything you save in this app can be sent there. We don't know who runs it or what they do with it." +
+                asked?.let { " The developer says: ${visibleText(it.reason)}" }.orEmpty(),
+            on,
+        ) { onChange(it, null) }
+        // In full, and in letters that can't be mistaken for one another.
+        for (address in manifest.webAddresses) Text(visibleText(address), fontFamily = FontFamily.Monospace)
+        return
+    }
+    val block = Catalog.standard.block(access.name) ?: return
+    val reason = manifest.block(access.name)?.let { " The developer says: ${visibleText(it.reason)}" }.orEmpty()
+    val types = block.operations.filter { it.name in access.declared }
+    if (block.kind == BlockKind.PHONE && types.size > 1) {
+        Text(block.title)
+        if (reason.isNotEmpty()) Support(reason.trim())
+        val allowed = if (on) access.operations.toSet() else emptySet()
+        for (type in types) {
+            Choice(type.title, type.says, type.name in allowed) { now ->
+                val next = if (now) allowed + type.name else allowed - type.name
+                onChange(next.isNotEmpty(), next.takeIf { it.isNotEmpty() })
+            }
+        }
+    } else {
+        Choice(block.named(), block.says(access.declared).joinToString(" ") + reason, on) { onChange(it, null) }
+    }
+    block.credit?.let { credit ->
+        Support(visibleText(credit))
+        val context = LocalContext.current
+        // A page can't open a link, so the platform shows where the data comes from.
+        block.creditLink()?.let { link -> SmallButton("Open ${link.removePrefix("https://").trimEnd('/')}", { openLink(context, link) }) }
+    }
+}
+
+/** The newest first. It says what was asked and where, and for the phone's own data only that it was read. */
+@Composable
+private fun RequestLog(log: List<LoggedRequest>) {
+    if (log.isEmpty()) {
+        Text("Nothing yet.")
+        return
+    }
+    val context = LocalContext.current
+    for (line in log) Column(Modifier.padding(vertical = Space.XS.dp)) {
+        Text(line.what(Catalog.standard))
+        line.sent?.let { Support(visibleText(it)) }
+        val time = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL
+        val first = DateUtils.formatDateTime(context, line.at, time)
+        Support(
+            listOfNotNull(
+                if (line.times > 1) "${line.times} times, from $first to ${DateUtils.formatDateTime(context, line.lastAt, time)}" else first,
+                line.result(),
+            ).joinToString(". "),
+        )
+    }
+}
+
+private fun openLink(context: Context, link: String) = try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+} catch (_: ActivityNotFoundException) {
+    // No browser on this phone. The words above still say where the data comes from.
 }
 
 /** Android stops showing its question after two refusals, so this always leads to the settings. */

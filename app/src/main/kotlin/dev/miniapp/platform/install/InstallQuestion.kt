@@ -1,5 +1,6 @@
 package dev.miniapp.platform.install
 
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.Refusal
 import dev.miniapp.studio.door.InstallResult
@@ -18,8 +19,13 @@ import kotlinx.coroutines.launch
  * One package that Studio handed over, from reading it to the answer. Nothing is installed before [install].
  *
  * @param scope outlives the screen, so that an install the person asked for is finished whatever closes.
+ * @param arrival how the package came to this phone.
  */
-class InstallQuestion(private val installer: Installer, private val scope: CoroutineScope) {
+class InstallQuestion(
+    private val installer: Installer,
+    private val scope: CoroutineScope,
+    private val arrival: Arrival = Arrival.FILE,
+) {
     private val _plan = MutableStateFlow<InstallPlan?>(null)
 
     /** What to ask the person. Null while the package is being checked. */
@@ -46,7 +52,7 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
         if (packageId != null && (pkg.manifest.id != packageId || pkg.manifest.versionCode != version)) {
             return@answering refused("This is not the app that was asked for. Nothing was installed.")
         }
-        _plan.value = installer.check(pkg)
+        _plan.value = installer.check(pkg, arrival)
         null
     }
 
@@ -54,14 +60,14 @@ class InstallQuestion(private val installer: Installer, private val scope: Corou
     fun install(shown: InstallPlan) {
         if (shown != plan.value || !decided.compareAndSet(false, true)) return
         answering("Something went wrong. Look at your apps before you try again.") {
-            val now = installer.check(shown.pkg)
+            val now = installer.check(shown.pkg, arrival)
             if (now != shown) {
                 _plan.value = now
                 decided.set(false)
                 if (left) leave()
                 return@answering null
             }
-            val done = installer.install(shown.pkg)
+            val done = installer.install(shown.pkg, arrival)
             StudioAnswer(InstallResult.INSTALLED, done.app.forStudio(), done.accessTurnedOff)
         }
     }

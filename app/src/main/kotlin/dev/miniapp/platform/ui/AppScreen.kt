@@ -85,6 +85,8 @@ abstract class PageViewModel : PlatformViewModel() {
                     close()
                     stopped.value = it
                 },
+                // What that load waited for ends with it, and not only when the next load writes.
+                onLoadEnded = app.session::pageLoadEnded,
             )
         } catch (e: Throwable) {
             app.close()
@@ -162,6 +164,10 @@ internal fun Page(model: PageViewModel, id: String) {
     // The page belongs to the activity's context, so it lives only as long as this screen.
     LaunchedEffect(id) { model.open(id, activity) }
     DisposableEffect(id) { onDispose(model::close) }
+    // Covered by another screen or left: the app reads and sends nothing until the person is back. Stopped and not
+    // paused, because the platform's own question and Android's lie over the app only while they are answered.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { model.open.value?.session?.hide() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { model.open.value?.session?.show() }
 
     val app = open
     val message = stopped ?: problem

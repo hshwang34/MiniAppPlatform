@@ -185,6 +185,8 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         }
     }
     Question(add)
+    // Over any screen: an app asks from its own screen, and the access screen asks before some of its switches.
+    Asking()
 
     val added by add.added.collectAsStateWithLifecycle()
     LaunchedEffect(added) {

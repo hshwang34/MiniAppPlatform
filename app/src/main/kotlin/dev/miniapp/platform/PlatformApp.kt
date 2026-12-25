@@ -16,10 +16,15 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
+import dev.miniapp.core.Outside
 import dev.miniapp.core.PackageReader
 import dev.miniapp.harness.search.VectorStore
 import dev.miniapp.platform.assistant.ChangeNotices
 import dev.miniapp.platform.assistant.DoorScope
+import dev.miniapp.platform.connections.CompanionBroker
+import dev.miniapp.platform.connections.CompanionConnection
+import dev.miniapp.platform.connections.PlatformAsker
+import dev.miniapp.platform.connections.phoneBlocks
 import dev.miniapp.platform.data.DiskAppFiles
 import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.LeftToDelete
@@ -28,6 +33,7 @@ import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.install.Remover
+import dev.miniapp.platform.notify.AppNotifier
 import dev.miniapp.platform.web.HiddenPageExecutor
 import dev.miniapp.platform.web.MiniAppPage
 import java.io.File
@@ -43,11 +49,20 @@ class PlatformApp : Application() {
     // From the start, because notices from before a restart have to follow what is undone in the history.
     @Inject lateinit var notices: ChangeNotices
     @Inject lateinit var remover: Remover
+    @Inject lateinit var gateway: Gateway
     @Inject @DoorScope lateinit var scope: CoroutineScope
 
     override fun onCreate() {
         super.onCreate()
-        scope.launch { remover.finish() }
+        scope.launch {
+            remover.finish()
+            // Android drops alarms when it stops the app for good, and tells nobody. The saved rows bring them back.
+            try {
+                gateway.setNotificationsAgain()
+            } catch (_: Exception) {
+                // They are set at the next start, or when the phone restarts.
+            }
+        }
     }
 }
 
@@ -71,9 +86,20 @@ object PlatformModule {
     @Singleton
     fun gateway(
         @ApplicationContext context: Context, store: RoomStore, files: DiskAppFiles, executor: HiddenPageExecutor,
+        asker: PlatformAsker, notifier: AppNotifier, @DoorScope scope: CoroutineScope,
     ): Gateway {
         val keyguard = context.getSystemService(KeyguardManager::class.java)
-        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked })
+        // The only way out of this app, which has no internet: the companion, asked for one listed service or one
+        // approved address at a time.
+        val companion = CompanionConnection(context)
+        val outside = Outside(
+            broker = CompanionBroker(companion::find, done = companion::done),
+            phoneBlocks = phoneBlocks(context),
+            notifier = notifier,
+            asker = asker,
+            scope = scope,
+        )
+        return Gateway(store, files, executor, PhoneClock, isLocked = { keyguard.isKeyguardLocked }, outside = outside)
     }
 
     @Provides
@@ -89,6 +115,7 @@ object PlatformModule {
     @Singleton
     fun remover(
         @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
+        notifier: AppNotifier,
     ): Remover {
         fun left(name: String, delete: suspend (String) -> Boolean) =
             LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
@@ -96,6 +123,9 @@ object PlatformModule {
             gateway,
             listOf(
                 pictures, Shortcuts.Icons(context),
+                // Alarms, shown notifications and the channel. The gateway takes them too, and this is for a removal
+                // that was cut off in between.
+                notifier,
                 // Not listed from the browser, because that would load it at every start.
                 left("profiles") { withContext(Dispatchers.Main) { MiniAppPage.forget(it) } },
                 // Nobody can tell which app they belong to, so all of them go. Until the assistant has learned them

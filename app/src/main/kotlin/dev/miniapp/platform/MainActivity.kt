@@ -1,5 +1,6 @@
 package dev.miniapp.platform
 
+import android.app.Notification
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
@@ -8,9 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
 import dev.miniapp.assistant.door.Door
+import dev.miniapp.platform.notify.AppNotifier
+import dev.miniapp.platform.ui.AccessRoute
 import dev.miniapp.platform.ui.ActivityRoute
 import dev.miniapp.platform.ui.AppRoute
 import dev.miniapp.platform.ui.PlatformUi
+import dev.miniapp.platform.ui.YouRoute
 import dev.miniapp.platform.ui.routeOf
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -38,6 +42,10 @@ class MainActivity : ComponentActivity() {
 
     private fun requestedScreen(intent: Intent): Any? =
         if (Shortcuts.asksForActivity(intent)) ActivityRoute
+        // From Android's settings for a notification. Any app can send this too. It only opens the access screen.
+        else if (intent.hasCategory(Notification.INTENT_CATEGORY_NOTIFICATION_PREFERENCES)) {
+            AppNotifier.appOf(intent.getStringExtra(Notification.EXTRA_CHANNEL_ID))?.let(::AccessRoute) ?: YouRoute
+        }
         // Any app can ask for this too. It only opens one of the platform's own places.
         else if (intent.action == ACTION_PLACE) routeOf(intent.getStringExtra(EXTRA_PLACE))
         else Shortcuts.requestedAppId(intent)?.let(::AppRoute)

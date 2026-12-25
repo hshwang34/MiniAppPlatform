@@ -1,13 +1,12 @@
 package dev.miniapp.platform.install
 
 import dev.miniapp.core.AppFiles
+import dev.miniapp.core.Arrival
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
-import dev.miniapp.core.Refusal
-import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.Store
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.VerifiedPackage
@@ -30,19 +29,13 @@ class Installer(
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =
-        withContext(Dispatchers.IO) { open().use(reader::read) }.also { pkg ->
-            // The install and access screens can't say yet what a block or a web address lets an app do. Until they
-            // can, such an app is not added, so that nobody agrees to something that was described wrongly.
-            if (pkg.manifest.formatVersion > 1) {
-                throw Refusal(RefusalCode.PACKAGE_BAD_MANIFEST, "This app needs a newer version of MiniApps.")
-            }
-        }
+        withContext(Dispatchers.IO) { open().use(reader::read) }
 
     /**
      * Installs inside a transaction that is then undone. So it refuses exactly what [install] would refuse,
      * with the same words, and no rule is written down twice.
      */
-    suspend fun check(pkg: VerifiedPackage): InstallPlan {
+    suspend fun check(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): InstallPlan {
         lateinit var plan: InstallPlan
         val trial = object : Store by store {
             override suspend fun <T> transaction(block: suspend (Transaction) -> T): T = store.transaction { tx ->
@@ -55,15 +48,19 @@ class Installer(
             }
         }
         try {
-            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock).install(pkg)
+            Gateway(trial, NoFiles, { error("Nothing runs during a check") }, clock).install(pkg, arrival)
         } catch (_: Undo) {
         }
         return plan
     }
 
-    suspend fun install(pkg: VerifiedPackage): Installed {
-        val plan = check(pkg)
-        val app = gateway.install(pkg)
+    /**
+     * @param arrival how the package came here. Only an app that was made in Studio on this phone counts as the
+     * person's own. For any other, the question about its own addresses says that someone else chose them.
+     */
+    suspend fun install(pkg: VerifiedPackage, arrival: Arrival = Arrival.FILE): Installed {
+        val plan = check(pkg, arrival)
+        val app = gateway.install(pkg, arrival)
         if (plan.replaces == null) newApps.add(app.appId)
         return Installed(app, plan.turnsAccessOff)
     }
