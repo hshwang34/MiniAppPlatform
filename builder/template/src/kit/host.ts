@@ -28,9 +28,12 @@ export type Tools = Record<string, (args: Record<string, unknown>) => Promise<To
 /** `reason` is a stable code such as RECORD_CHANGED or ITEM_EXISTS. `message` can be shown to the person. */
 export class PlatformError extends Error {
   readonly reason: string | undefined;
-  constructor(message: string, reason?: string) {
+  /** For LIMIT_REACHED: when asking again makes sense. */
+  readonly retryAfterSeconds: number | undefined;
+  constructor(message: string, reason?: string, retryAfterSeconds?: number) {
     super(message);
     this.reason = reason;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -39,19 +42,26 @@ interface Message {
   method?: string;
   params?: { name: string; arguments: Record<string, unknown> };
   result?: unknown;
-  error?: { message: string; data?: { reason?: string } };
+  error?: Refused;
 }
+export interface Refused { message: string; data?: { reason?: string; retryAfterSeconds?: number } }
+export const refusal = ({ message, data }: Refused) => new PlatformError(message, data?.reason, data?.retryAfterSeconds);
 
 const waiting = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
 let handlers: Tools = {};
 const listeners = new Set<() => void>();
+const others = new Map<string, (params: unknown) => void>();
 let nextId = 1;
 
 function send(message: object) {
   window.miniappHost.postMessage(JSON.stringify({ jsonrpc: '2.0', ...message }));
 }
 
-function request<T>(method: string, params: object): Promise<T> {
+/** For the other files of the kit: a message of the platform that is no answer to a request. */
+export const hear = (method: string, listener: (params: unknown) => void) => void others.set(method, listener);
+
+/** For the other files of the kit. An app uses `records` and what `./blocks` has. */
+export function request<T>(method: string, params: object): Promise<T> {
   const id = nextId++;
   return new Promise<T>((resolve, reject) => {
     waiting.set(id, { resolve: resolve as (value: unknown) => void, reject });
@@ -78,10 +88,11 @@ function receive(event: MessageEvent<string>) {
   const message = JSON.parse(event.data) as Message;
   if (message.method === 'tools/call') return void runTool(message);
   if (message.method === 'notifications/records/changed') return listeners.forEach((listener) => listener());
+  if (message.method) return others.get(message.method)?.(message.params);
   const entry = waiting.get(Number(message.id));
   if (!entry) return;
   waiting.delete(Number(message.id));
-  if (message.error) entry.reject(new PlatformError(message.error.message, message.error.data?.reason));
+  if (message.error) entry.reject(refusal(message.error));
   else entry.resolve(message.result);
 }
 

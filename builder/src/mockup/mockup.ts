@@ -1,6 +1,7 @@
 import { type DefaultTreeAdapterTypes, parseFragment } from 'parse5';
 import { z } from 'zod';
-import { planShape, type Plan } from '../plan.ts';
+import { usesLines, type Uses } from '../catalog.ts';
+import { planShape, usesProblems, usesShape, type Plan } from '../plan.ts';
 import { fieldInside } from '../source.ts';
 import type { Part } from '../browser/pictures.ts';
 import { shortened } from './fit.ts';
@@ -27,6 +28,7 @@ const app = z.strictObject({
   summary: planShape.shape.summary,
   statements: planShape.shape.statements.min(3).describe('3 to 8 things that will be true and can be checked by using the app. They become the lines s1, s2 and so on.'),
   assumptions: planShape.shape.assumptions.describe('They become the lines a1, a2 and so on.'),
+  uses: usesShape.optional(),
 }).describe('What the whole app will do.');
 
 /** What the designer must know before a build. The person sees this list fill up. */
@@ -86,6 +88,7 @@ export const offerShape = z.strictObject({
 export const buildShape = z.strictObject({
   say: say.describe('One or two short sentences that sum up what they are about to get.'),
   changes: z.array(z.string().min(1).max(200)).max(10).optional().describe('Only when the real app exists: everything that will be different in it, each in one short sentence.'),
+  uses: usesShape.optional().describe('Only when what the app uses changes: all of it as it will be. An empty object when it uses nothing any more.'),
   lines: lines.optional().describe('What the list of the app still lacks, such as a guess about something that is open. Nothing that needs another drawing.'),
   learned: learned.optional(),
 });
@@ -125,6 +128,7 @@ export const changeShape = z.strictObject({
   ...drawing,
   name: name.optional().describe('Only when the old name no longer fits.'),
   description,
+  uses: usesShape.optional().describe('Only when what the app uses changes: all of it as it will be. An empty object when it uses nothing any more.'),
   lines: lines.optional().describe('Only the lines about the app that are different now. Leave it out if what the app does stays the same.'),
   ideas,
   learned: learned.optional(),
@@ -135,7 +139,7 @@ export const drawingShape = z.object(drawing);
 export type Screen = z.infer<typeof screen>;
 export interface Line { id: string; text: string }
 /** What the app will do. The person agrees to this together with how it looks. */
-export interface App { summary: string; statements: Line[]; assumptions: Line[] }
+export interface App { summary: string; statements: Line[]; assumptions: Line[]; uses?: Uses | undefined }
 export interface Mockup {
   name: string;
   description: string;
@@ -170,7 +174,7 @@ export interface Version extends Mockup {
 }
 
 /** Applies a change, or says what is wrong with it. Everything it doesn't name stays exactly as it was. */
-export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'ideas' | 'learned'>): Mockup | string[] {
+export function change(base: Mockup, { name = base.name, description, parts = [], addScreens = [], removeScreens = [], css, theme, color }: Omit<z.infer<typeof changeShape>, 'say' | 'from' | 'lines' | 'uses' | 'ideas' | 'learned'>): Mockup | string[] {
   const screens = new Map(base.screens.map((s) => [s.id, s]));
   const problems: string[] = [];
   for (const [i, step] of parts.entries()) {
@@ -226,15 +230,17 @@ function place(html: string, { screen, part, do: how, html: text }: z.infer<type
   return { html: html.slice(0, start) + (how === 'remove' ? '' : how === 'replace' ? named(text!, part) : text!) + html.slice(end) };
 }
 
-export const numbered = ({ summary, statements, assumptions }: z.infer<typeof app>): App => ({
+const kept = (uses: Uses | undefined) => (usesLines(uses).length ? { uses } : {});
+export const numbered = ({ summary, statements, assumptions, uses }: z.infer<typeof app>): App => ({
+  ...kept(uses),
   summary, statements: statements.map((text, i) => ({ id: `s${i + 1}`, text })), assumptions: assumptions.map((text, i) => ({ id: `a${i + 1}`, text })),
 });
-export const plain = ({ summary, statements, assumptions }: App) => ({ summary, statements: statements.map((l) => l.text), assumptions: assumptions.map((l) => l.text) });
+export const plain = ({ summary, statements, assumptions, uses }: App) => ({ ...kept(uses), summary, statements: statements.map((l) => l.text), assumptions: assumptions.map((l) => l.text) });
 
 /** Changes single lines of what the app will do, or says what is wrong. */
-export function changeLines(old: App, lines: { line: string; text: string }[]): App | string[] {
-  const next: App = { summary: old.summary, statements: [...old.statements], assumptions: [...old.assumptions] };
-  const problems: string[] = [];
+export function changeLines(old: App, lines: { line: string; text: string }[], uses: Uses | undefined = old.uses): App | string[] {
+  const next: App = { ...kept(uses), summary: old.summary, statements: [...old.statements], assumptions: [...old.assumptions] };
+  const problems = usesProblems(uses);
   for (const { line, text } of lines) {
     if (line === 'summary') {
       next.summary = text;
@@ -334,7 +340,7 @@ export function copy({ id, name, description, look, design, screens, css, app }:
     `${id}, "${name}": ${description}\n${look.theme === 'own' ? `The design: ${design ?? 'its own'}` : `Theme "${look.theme}", color "${look.color}".`}`,
     ...screens.map((s) => `Screen "${s.id}", titled "${s.title}":\n${s.html}`),
     ...(css ? [`css:\n${css}`] : []),
-    `The app:\n${[{ id: 'summary', text: app.summary }, ...app.statements, ...app.assumptions].map((l) => `${l.id}: ${l.text}`).join('\n')}`,
+    `The app:\n${[{ id: 'summary', text: app.summary }, ...app.statements, ...app.assumptions].map((l) => `${l.id}: ${l.text}`).join('\n')}\nuses: ${app.uses ? JSON.stringify(app.uses) : 'nothing'}`,
   ].join('\n\n');
 }
 
@@ -353,7 +359,7 @@ export interface Approved {
 export function guessed(app: App, brief: Brief): string[] {
   const notes = Object.entries(brief) as [About, { text: string; guess?: boolean }][];
   const list = [
-    ...impossible([app.summary, ...app.statements.map((l) => l.text), ...app.assumptions.map((l) => l.text), ...notes.map(([, b]) => b.text)])
+    ...impossible([app.summary, ...app.statements.map((l) => l.text), ...app.assumptions.map((l) => l.text), ...notes.map(([, b]) => b.text)], app.uses)
       .map(({ what, sentence }) => `An app here can't ${what}, so this holds only without that: “${shortened(sentence, 120)}”`),
     ...app.assumptions.map((l) => l.text), ...notes.filter(([, b]) => b.guess).map(([about, b]) => `${ABOUT[about]}: ${b.text}`),
   ];

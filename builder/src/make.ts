@@ -22,6 +22,7 @@ import { PiAgent } from './agent/pi.ts';
 import type { CodingAgent } from './agent/types.ts';
 import { Ai } from './ai/ai.ts';
 import { packageVersion } from './deliver.ts';
+import { instructions } from './kit.ts';
 import { MockupChat } from './mockup/chat.ts';
 import { designerRules } from './mockup/looks.ts';
 import { scriptedDesigner, type Designers } from './mockup/scripted.ts';
@@ -77,9 +78,9 @@ if (settings.agent === 'pi' && !['show', 'gallery', 'listing', 'submit'].include
   const own = Ai.fromEnvironment();
   for (const model of [settings.model, settings.draws]) own.model(model);
   agent = new PiAgent(own);
-  const instructions = await designerRules();
+  const rules = await designerRules();
   designers = async (saved) => {
-    const chat = new MockupChat({ ai: own, model: settings.draws, instructions, ...(saved ? { saved } : {}) });
+    const chat = new MockupChat({ ai: own, model: settings.draws, instructions: rules, ...(saved ? { saved } : {}) });
     if (saved) chat.use(settings.draws);
     return chat;
   };
@@ -89,11 +90,10 @@ await mkdir(join(home, 'pictures'), { recursive: true, mode: 0o700 });
 if (action === 'start') await writeFile(settingsFile, JSON.stringify(settings, null, 2) + '\n');
 const store = await Store.open(join(home, 'studio'));
 const versions = new Versions(join(home, 'apps'));
-const read = (file: string) => readFile(join(builder, 'template', file), 'utf8');
 const logs: string[] = [];
 const studio = new Studio({
   store, versions, agent, model: settings.model, designers, mostUsd: settings.mostUsd,
-  instructions: { design: await read('PLAN.md'), build: await read('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
+  instructions: { design: await instructions('PLAN.md'), build: await instructions('AGENT.md') }, template: (await collect(join(builder, 'template'))).source,
   sign: (version) => packageVersion(versions, version), log: (message) => void logs.push(message),
 });
 

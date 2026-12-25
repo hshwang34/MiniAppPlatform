@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import type { CodingAgent, HostTool } from './agent/types.ts';
+import { asOutside, listed, outsideProblems, usesOf } from './catalog.ts';
 import { Budget } from './budget.ts';
 import { explain, fixing, tried, type Decision } from './explain.ts';
 import type { Checked, CheckedApp, Checker, Shot } from './checks.ts';
-import { planTool, type Plan } from './plan.ts';
+import { kitTexts } from './kit.ts';
+import { outsideShape } from './manifest.ts';
+import { planTool, tellsWell, usesShape, type Plan } from './plan.ts';
 import { collectLive, hashes, KIT, writeSource, type Problem, type Source } from './source.ts';
 
 export const LIMITS = {
@@ -74,14 +77,12 @@ export interface RunOptions {
   keepIn?: string;
 }
 
-const kitFolder = join(import.meta.dirname, '../template', KIT);
 /** Every app uses these, so they are in the instructions. Reading them would cost the same and take longer. */
 const SHOWN = ['host.ts', 'ui.tsx', 'theme.css'];
 
 /** The supplied files that can be read as text. Builds take their own copy, so changes to these have no effect. */
 async function readKit(): Promise<Source> {
-  const names = (await readdir(kitFolder)).filter((name) => /\.(tsx?|css)$/.test(name));
-  return new Map(await Promise.all(names.map(async (name) => [`${KIT}${name}`, await readFile(join(kitFolder, name))] as const)));
+  return new Map([...await kitTexts()].map(([name, bytes]) => [`${KIT}${name}`, bytes]));
 }
 
 const showKit = (kit: Source) => SHOWN.map((name) => {
@@ -95,6 +96,7 @@ const cantShape = z.strictObject({
   reason: z.string().min(1).max(400).describe('What is not possible, in plain words for the person.'),
   summary: z.string().min(1).max(600).describe('What you can make instead, in plain words for the person.'),
   statements: z.array(z.string().min(1).max(200)).min(3).max(8).describe('What will be true of that app and can be checked by using it.'),
+  uses: usesShape.optional(),
 });
 
 /** Money as people read it. A sum of costs is never an even number of cents. */
@@ -173,10 +175,12 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
       putBack.push({ group: 'rules', message: `${path} was changed. The person agreed to that file, so it is put back as it was for every check and for the finished app. Put what you need into a file of your own.` });
     }
     const files = own(source);
+    const unlike = notAgreed(options.plan ?? report.plan, source);
     const known = last?.files === files && (last.result.passed || !final) ? last.result : undefined;
     const result: Checked = known ?? (problems.length ? { passed: false, problems, ran: ['rules'], shots: [] }
       // The start passes every check, so only this says that no app was made.
       : files === atStart ? { passed: false, problems: [UNCHANGED], ran: [], shots: [] }
+      : unlike.length ? { passed: false, problems: unlike, ran: ['rules'], shots: [] }
       : await options.checker.check(source, signal));
     if (!signal.aborted) last = { files, result };
     report.checks.push({ final, passed: result.passed, ran: result.ran, problems: result.problems.map(line) });
@@ -199,6 +203,8 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     async run(input: unknown) {
       const cant = cantShape.safeParse(input);
       if (!cant.success) return { isError: true, text: z.prettifyError(cant.error) };
+      const wrong = tellsWell(cant.data);
+      if (wrong.length) return { isError: true, text: wrong.join('\n') };
       report.plan = { decision: 'offer_alternative', assumptions: options.plan!.assumptions, ...cant.data };
       planned.abort();
       return { text: 'The person will be asked. Stop here.' };
@@ -323,6 +329,26 @@ export async function runBuilder(options: RunOptions): Promise<Report> {
     await rm(folder, { recursive: true, force: true });
   }
   return report;
+}
+
+/** What the app uses and what the person agreed to are the same, word for word as they read it. */
+export function notAgreed(plan: Pick<Plan, 'uses'> | undefined, source: Source): Problem[] {
+  if (!plan) return [];
+  let access: unknown;
+  try {
+    access = (JSON.parse(source.get('app.json')?.toString() ?? '') as { access?: unknown }).access ?? [];
+  } catch {
+    return []; // The checker says what is wrong with the file.
+  }
+  const items = z.array(outsideShape).safeParse(access);
+  if (!items.success || outsideProblems(items.data).length) return [];
+  const agreed = usesOf(asOutside(plan.uses ?? {})), asked = usesOf(items.data);
+  const [more, less] = [asked.filter((a) => !agreed.includes(a)), agreed.filter((a) => !asked.includes(a))];
+  const problem = (message: string): Problem => ({ group: 'rules', message: `app.json access: ${message}` });
+  return [
+    ...(more.length ? [problem(`It asks for ${listed(more)}, and the list the person agreed to ${agreed.length ? `says ${listed(agreed)}` : 'names nothing of the kind'}. Ask for exactly what was agreed.`)] : []),
+    ...(less.length ? [problem(`The person agreed that the app uses ${listed(less)}, and app.json doesn't ask for that. Name the block, the same operations and the same days, or the address.`)] : []),
+  ];
 }
 
 const UNCHANGED: Problem = { group: 'build', message: 'Nothing in the app has been changed yet. Write the app that the plan describes, then call check_app.' };

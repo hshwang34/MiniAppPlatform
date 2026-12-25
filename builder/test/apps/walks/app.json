@@ -1,0 +1,35 @@
+{
+  "name": "Stride",
+  "about": "Your walks, next to your steps, your sleep and the weather.",
+  "recordsReason": "To keep your list of walks",
+  "access": [
+    { "capability": "block", "name": "weather", "operations": ["forecast"], "reason": "Shows whether tomorrow is a day for a walk." },
+    { "capability": "block", "name": "health", "operations": ["steps", "sleep"], "days": 7, "reason": "Shows the steps and the sleep of your week." }
+  ],
+  "dataTypes": [
+    {
+      "name": "walk", "title": "Walk", "alsoCalled": ["stroll"],
+      "search": {
+        "find": { "when": "Looking up where the walks went.", "asks": ["Where did I walk last week?", "Show my walks", "Did I walk to the lake?"] },
+        "add": { "when": "Writing down a walk.", "asks": ["I walked to the lake", "Add a walk along the river", "Note a walk for today"] },
+        "change": { "when": "Correcting a walk.", "asks": ["Change my last walk to the park", "Fix the day of the walk", "Rename a walk"] },
+        "delete": { "when": "Taking a walk off the list.", "asks": ["Delete my last walk", "Remove the walk to the lake", "Take a walk off the list"] }
+      },
+      "schema": {
+        "type": "object", "additionalProperties": false, "required": ["note", "day"],
+        "properties": {
+          "note": { "type": "string", "title": "Where to", "minLength": 1, "maxLength": 200 },
+          "day": { "type": "string", "title": "Day", "format": "date" }
+        }
+      }
+    }
+  ],
+  "tools": [],
+  "examples": {
+    "walk": [
+      { "note": "Along the old canal", "day": "2026-07-13" },
+      { "note": "Up to the water tower", "day": "2026-07-14" },
+      { "note": "Round the big lake", "day": "2026-07-15" }
+    ]
+  }
+}

@@ -2,6 +2,7 @@
 // writes it as listing.json in the same run. It is text from an AI, so it is only ever data: every part has a length
 // limit, nothing unseen may be in it, and it never decides what an app may do.
 import { z } from 'zod';
+import { usesOf } from './catalog.ts';
 import { cardProblems, wishShape, type Card } from './playground/card.ts';
 import { sameWords, UNSEEN, type BasicAction, type JsonObject, type Manifest, type SearchWords } from './manifest.ts';
 import { wordFields } from './samples.ts';
@@ -19,7 +20,11 @@ export interface Listing {
   wish: string;
   /** Three things to ask the assistant, each naming the app. */
   asks: Ask[];
+  /** What the app uses besides saving, for people to read. It comes from the manifest and is never written by the AI. */
+  uses?: string[];
 }
+/** The file as the AI writes it, for the next change to start from. */
+export const listingFile = ({ uses: _, ...listing }: Listing) => JSON.stringify(listing, null, 2) + '\n';
 /** What the listing is checked against. `said` is what the person wrote, which must not come back in it. */
 export interface Known { examples: Record<string, JsonObject[]>; said: string[] }
 
@@ -180,7 +185,7 @@ export function readListing(text: string | undefined, manifest: Manifest, known:
   }
   const read = shape.safeParse(raw);
   if (!read.success) return { problems: read.error.issues.map((i) => `${LISTING}${i.path.length ? ` ${i.path.join('.')}` : ''}: ${i.message}`) };
-  const listing = read.data;
+  const listing: Listing = read.data, uses = usesOf(manifest.access);
 
   const problems: string[] = [];
   const tagline = plain('tagline', listing.tagline);
@@ -188,5 +193,5 @@ export function readListing(text: string | undefined, manifest: Manifest, known:
   else if (sameWords(listing.tagline) === sameWords(manifest.name)) problems.push('tagline is the name of the app. Say what kind of app it is, such as "Sleep tracking".');
   else if (count(listing.tagline) > TAGLINE.words || listing.tagline.length > TAGLINE.letters) problems.push(`tagline has ${count(listing.tagline)} words. Say what kind of app it is in two or three words, such as "Sleep tracking".`);
   problems.push(...cardProblems(listing.card, manifest), ...wishProblems(listing.wish, known.said), ...askProblems(listing.asks, manifest, known), ...privateProblems(listing, manifest, known.said));
-  return problems.length ? { problems: problems.map((p) => `${LISTING}: ${p}`) } : { listing, problems };
+  return problems.length ? { problems: problems.map((p) => `${LISTING}: ${p}`) } : { listing: { ...listing, ...(uses.length ? { uses } : {}) }, problems };
 }
