@@ -1,9 +1,11 @@
 {
+  "ownAddresses": false,
   "blocks": [
     {
       "name": "weather", "kind": "service", "title": "Weather",
       "service": "Open-Meteo", "hosts": ["api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "auth": "none",
       "private": false, "consent": 1,
+      "released": true,
       "operations": [
         {
           "name": "forecast", "title": "Forecast",
@@ -81,6 +83,7 @@
     {
       "name": "health", "kind": "phone", "title": "Health",
       "private": true, "consent": 1, "maxDays": 30,
+      "released": false,
       "operations": [
         {
           "name": "steps", "title": "Steps",

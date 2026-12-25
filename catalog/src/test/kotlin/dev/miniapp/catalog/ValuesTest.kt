@@ -12,7 +12,7 @@ import org.junit.Test
 
 class ValuesTest {
     private val forecast = Catalog.standard.operation("weather", "forecast")!!
-    private val steps = Catalog.standard.operation("health", "steps")!!
+    private val steps = everything.operation("health", "steps")!!
     private val day = """{"day":"2026-07-16","sky":"rain","high":19.2,"low":13.5,"rain":6.4,"rainChance":80}"""
 
     @Test

@@ -16,6 +16,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** Every block released and own addresses on, for the rules of what is not released yet. */
+internal val everything = Catalog.standard.withEverythingReleased()
+
 class CatalogTest {
     private val file = File("../schema/catalog.json").readText()
     private val root = json.parseToJsonElement(file).jsonObject
@@ -23,19 +26,57 @@ class CatalogTest {
     @Test
     fun `the catalog that is packed is the file at the root, and it is valid`() {
         assertEquals(Catalog.parse(file).blocks, Catalog.standard.blocks)
-        assertEquals(listOf("weather", "health"), Catalog.standard.blocks.map { it.name })
+        assertEquals(listOf("weather"), Catalog.standard.blocks.map { it.name })
+        assertEquals(listOf("weather", "health"), everything.blocks.map { it.name })
+    }
+
+    @Test
+    fun `a block that is not released is not there`() {
+        val catalog = Catalog.standard
+        assertNull(catalog.block("health"))
+        assertNull(catalog.operation("health", "steps"))
+        assertFalse(catalog.blocks.any { it.name == "health" })
+        assertTrue(catalog.blocks.all { it.released })
+        assertFalse(catalog.ownAddresses)
+    }
+
+    @Test
+    fun `a test can switch everything on, and the standard catalog stays as it is`() {
+        assertEquals("Health", everything.block("health")!!.title)
+        assertTrue(everything.blocks.all { it.released })
+        assertTrue(everything.ownAddresses)
+        assertNull(Catalog.standard.block("health"))
+        assertFalse(Catalog.standard.ownAddresses)
+    }
+
+    @Test
+    fun `switching a block on in the file is all it takes`() {
+        val on = Catalog.parse(block("health") { it.with("released", JsonPrimitive(true)) })
+        assertEquals(listOf("weather", "health"), on.blocks.map { it.name })
+        val off = Catalog.parse(block("weather") { it.with("released", JsonPrimitive(false)) })
+        assertEquals(emptyList<String>(), off.blocks.map { it.name })
+        assertTrue(Catalog.parse(JsonObject(root + ("ownAddresses" to JsonPrimitive(true))).toString()).ownAddresses)
+    }
+
+    /** Or switching it on later could bring in a mistake that nobody saw. */
+    @Test
+    fun `what is not released is checked like the rest`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Catalog.parse(operation("health", "steps") { it.with("positions", json.parseToJsonElement("""{"from":2}""")) })
+        }
+        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(block("health") { it.with("title", JsonPrimitive("weather")) }) }
     }
 
     @Test
     fun `names are unique`() {
-        val blocks = Catalog.standard.blocks
+        val blocks = everything.blocks
         assertEquals(blocks.size, blocks.map { it.name }.toSet().size)
         for (block in blocks) assertEquals(block.name, block.operations.size, block.operations.map { it.name }.toSet().size)
     }
 
     @Test
     fun `finds a block and an operation, and nothing that is not there`() {
-        val catalog = Catalog.standard
+        val catalog = everything
         assertEquals("Weather", catalog.block("weather")!!.title)
         assertEquals("Heart rate", catalog.operation("health", "heart_rate")!!.title)
         assertNull(catalog.block("location"))
@@ -62,7 +103,7 @@ class CatalogTest {
 
     @Test
     fun `says what a phone block is`() {
-        val health = Catalog.standard.block("health")!!
+        val health = everything.block("health")!!
         assertEquals(BlockKind.PHONE, health.kind)
         assertTrue(health.isPrivate)
         assertEquals(30, health.maxDays)
@@ -75,7 +116,7 @@ class CatalogTest {
 
     @Test
     fun `nothing in it returns text or keeps sending yet`() {
-        for (block in Catalog.standard.blocks) for (operation in block.operations) {
+        for (block in everything.blocks) for (operation in block.operations) {
             assertFalse(operation.name, operation.text)
             assertFalse(operation.name, operation.live)
         }
@@ -86,7 +127,7 @@ class CatalogTest {
     fun `holds no address`() {
         assertFalse(file.contains("://"))
         assertFalse(file.contains("www."))
-        for (host in Catalog.standard.blocks.flatMap { it.hosts }) assertFalse(host, host.contains("/") || host.contains(":"))
+        for (host in everything.blocks.flatMap { it.hosts }) assertFalse(host, host.contains("/") || host.contains(":"))
     }
 
     @Test
@@ -98,7 +139,9 @@ class CatalogTest {
             "not JSON" to "hello",
             "no blocks" to "{}",
             "an unknown field" to JsonObject(root + ("url" to JsonPrimitive("x"))).toString(),
-            "a block twice" to JsonObject(mapOf("blocks" to JsonArray(root.blocks() + root.blocks()))).toString(),
+            "a block twice" to JsonObject(root + ("blocks" to JsonArray(root.blocks() + root.blocks()))).toString(),
+            "not said whether own addresses are on" to JsonObject(root - "ownAddresses").toString(),
+            "not said whether it is released" to block("health") { it.with("released", null) },
             "a name that means something else" to block("weather") { it.with("name", JsonPrimitive("web")) },
             "a title twice" to block("health") { it.with("title", JsonPrimitive("weather")) },
             "a service without hosts" to block("weather") { it.with("hosts", null) },
@@ -158,7 +201,7 @@ class CatalogTest {
 
     /** The catalog with one block changed. */
     private fun block(name: String, change: (JsonObject) -> JsonObject): String =
-        JsonObject(mapOf("blocks" to JsonArray(root.blocks().map(named(name, change))))).toString()
+        JsonObject(root + ("blocks" to JsonArray(root.blocks().map(named(name, change))))).toString()
 
     private fun operation(block: String, name: String, change: (JsonObject) -> JsonObject): String =
         block(block) { it.with("operations", JsonArray(it.operations().map(named(name, change)))) }

@@ -27,11 +27,22 @@ export interface Block {
   /** Health, location and other things that belong to the person. */
   private: boolean;
   consent: number; maxDays?: number;
+  /** False until it is finished and tested. `CATALOG` leaves it out until then. */
+  released?: boolean;
   operations: Operation[];
 }
 
 const SCHEMAS = join(import.meta.dirname, '../../schema');
-export const CATALOG = (JSON.parse(readFileSync(join(SCHEMAS, 'catalog.json'), 'utf8')) as { blocks: Block[] }).blocks;
+const FILE = JSON.parse(readFileSync(join(SCHEMAS, 'catalog.json'), 'utf8')) as { ownAddresses: boolean; blocks: Block[] };
+/**
+ * Only tests set this, see `test/everything.ts`. It switches on what the catalog holds back, so that the rules for it
+ * stay tested. It reaches no phone: the platform reads the catalog itself and refuses what is not released.
+ */
+const EVERYTHING = process.env.MINIAPP_CATALOG === 'everything';
+/** The blocks that are released. One that is not is, for the designer, the builder and every check, not there. */
+export const CATALOG = FILE.blocks.filter((b) => EVERYTHING || b.released);
+/** Whether an app may have a web address of its own. While not, none is offered, accepted or named anywhere. */
+export const OWN_ADDRESSES = EVERYTHING || FILE.ownAddresses;
 
 export interface BlockAccess { capability: 'block'; name: string; operations: string[]; days?: number; reason: string }
 export interface WebAccess { capability: 'web'; addresses: string[]; reason: string }
@@ -50,6 +61,11 @@ export function usesFrom(access: Outside[] = []): Uses {
   return { ...(blocks.length ? { blocks } : {}), ...(addresses.length ? { addresses } : {}) };
 }
 export const isOutside = (item: { capability: string }): item is Outside => item.capability !== 'records';
+
+/** For a sentence to an agent about an app that uses nothing outside. It names an address only while there can be one. */
+export const NOTHING_OUTSIDE = OWN_ADDRESSES ? 'no block and no web address' : 'no block';
+/** The end of a list of what an agent can name. */
+export const OR_ADDRESS = OWN_ADDRESSES ? ' or the address' : '';
 
 /** "a", "a and b", "a, b and c". */
 export const listed = (words: string[]) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`);
@@ -102,8 +118,9 @@ export function addressProblem(address: string): string | undefined {
 }
 
 /** What the platform would refuse in a list of blocks and addresses. The reasons are checked with the manifest. */
-export function outsideProblems(items: Outside[], catalog = CATALOG): string[] {
+export function outsideProblems(items: Outside[], catalog = CATALOG, ownAddresses = OWN_ADDRESSES): string[] {
   const problems: string[] = [];
+  if (!ownAddresses && items.some((i) => i.capability === 'web')) return ['An app can\'t use "web". It can use only what your instructions name.'];
   const blocks = items.filter((i) => i.capability === 'block');
   const twice = (values: string[]) => values.find((v, i) => values.indexOf(v) !== i);
   const again = twice(blocks.map((b) => b.name));
@@ -200,9 +217,9 @@ export function questionAboutSending(app: Asking, about: string, catalog = CATAL
 }
 
 export type StandInCase = { data: JsonObject } | { refusal: string; retryAfterSeconds?: number };
-const STAND_INS = new Map(readdirSync(join(SCHEMAS, 'stand-ins')).filter((f) => f.endsWith('.json')).map((file) => {
+const STAND_INS = new Map(readdirSync(join(SCHEMAS, 'stand-ins')).filter((f) => f.endsWith('.json')).flatMap((file) => {
   const { block, operation, cases } = JSON.parse(readFileSync(join(SCHEMAS, 'stand-ins', file), 'utf8')) as { block: string; operation: string; cases: Record<string, StandInCase> };
-  return [operationKey(block, operation), cases] as const;
+  return CATALOG.some((b) => b.name === block) ? [[operationKey(block, operation), cases] as const] : [];
 }));
 /** The usual answer with one day of it. A phone often holds fewer days than an app asks for. */
 export const SHORT = 'short';

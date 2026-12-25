@@ -112,7 +112,10 @@ data class Manifest(
             JsonSchema.fromDefinition(stream.use { it.readBytes().decodeToString() })
         }
 
-        /** @param catalog the blocks this platform knows. An app that names another one is refused. */
+        /**
+         * @param catalog the blocks this platform knows. An app that names another one is refused, and so is one with
+         * an address of its own while the catalog has those switched off.
+         */
         fun parse(text: String, catalog: Catalog = Catalog.standard): Manifest {
             val element = SafeJson.parseObject(text, MAX_CHARS) ?: invalid("it is not readable JSON")
             firstProblem(format, element)?.let { invalid(it) }
@@ -176,6 +179,8 @@ data class Manifest(
                 if (asked.days != null && longest == null) invalid("$name has no period, so it can't have days")
                 if (asked.days != null && longest != null && asked.days > longest) invalid("$name allows $longest days at most")
             }
+            // Switched off in the catalog until it is finished and tested. It is refused like a block that isn't there.
+            if (!catalog.ownAddresses && access.any { it.capability == WEB }) tooNew(WEB)
             for (web in access.filter { it.capability == WEB }) {
                 web.addresses.forEach { address -> webAddressProblem(address)?.let { invalid("the address $address $it") } }
             }
