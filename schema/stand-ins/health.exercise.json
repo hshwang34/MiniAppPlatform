@@ -1,0 +1,29 @@
+{
+  "block": "health", "operation": "exercise",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "sessions": [
+      { "kind": "run", "start": "$today-5T07:10:00+02:00", "minutes": 34, "distanceMeters": 5230 },
+      { "kind": "strength", "start": "$today-4T18:30:00+02:00", "minutes": 45 },
+      { "kind": "bike", "start": "$today-2T17:45:00+02:00", "minutes": 62, "distanceMeters": 21400 },
+      { "kind": "run", "start": "$today-1T07:05:00+02:00", "minutes": 41, "distanceMeters": 6480 },
+      { "kind": "walk", "start": "$todayT12:20:00+02:00", "minutes": 25, "distanceMeters": 1900 }
+    ] } },
+    "empty": { "data": { "sessions": [] } },
+    "offline": { "data": { "sessions": [
+      { "kind": "run", "start": "$today-5T07:10:00+02:00", "minutes": 34, "distanceMeters": 5230 },
+      { "kind": "strength", "start": "$today-4T18:30:00+02:00", "minutes": 45 },
+      { "kind": "bike", "start": "$today-2T17:45:00+02:00", "minutes": 62, "distanceMeters": 21400 },
+      { "kind": "run", "start": "$today-1T07:05:00+02:00", "minutes": 41, "distanceMeters": 6480 },
+      { "kind": "walk", "start": "$todayT12:20:00+02:00", "minutes": 25, "distanceMeters": 1900 }
+    ] } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "sessions": [
+      { "kind": "strength", "start": "$today-1T23:59:59.999-12:00", "minutes": 1440, "distanceMeters": 1000000 },
+      { "kind": "other", "start": "$todayT00:00:00+14:00", "minutes": 0, "distanceMeters": 0 },
+      { "kind": "strength", "start": "$todayT00:00:00+14:00", "minutes": 1439 }
+    ] } }
+  }
+}

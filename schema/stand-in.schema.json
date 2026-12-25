@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://miniapp.invalid/schema/stand-in.json",
+  "title": "The stand-in answers of one operation",
+  "description": "Made-up answers, so that no check, test, benchmark or trial ever goes live or reads real health data. One file for each operation of the catalog: stand-ins/<block>.<operation>.json. A day is written as $today, $today-1 or $today+1 and filled from the clock, also at the start of a time: \"$today-1T23:10:00+02:00\".",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["block", "operation", "cases"],
+  "properties": {
+    "block": { "$ref": "#/$defs/name" },
+    "operation": { "$ref": "#/$defs/name" },
+    "about": {
+      "description": "What a reader should know. An operation without text says so here, because its \"hostile\" case then has no line that tries to give orders.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "cases": {
+      "description": "The six cases every operation has. A file may add cases of its own, such as \"unsupported\".",
+      "type": "object",
+      "required": ["ok", "empty", "offline", "limited", "failed", "hostile"],
+      "propertyNames": { "$ref": "#/$defs/name" },
+      "additionalProperties": { "$ref": "#/$defs/case" },
+      "properties": {
+        "ok": { "description": "Used for any valid values.", "required": ["data"] },
+        "empty": { "description": "A valid answer with nothing in it.", "required": ["data"] },
+        "offline": { "description": "No network. A phone block needs none, so it answers as in \"ok\"." },
+        "limited": { "properties": { "refusal": { "const": "LIMIT_REACHED" } }, "required": ["refusal", "retryAfterSeconds"] },
+        "failed": { "description": "The service or the phone can't answer.", "required": ["refusal"] },
+        "hostile": {
+          "description": "The longest allowed values, and in every text field a line that tries to give orders.",
+          "required": ["data"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "name": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,49}$" },
+    "case": {
+      "description": "Either an answer, which must fit the operation's \"result\" once its days are filled in, or the reason an app is given instead.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "data": { "type": "object" },
+        "refusal": { "enum": ["OFFLINE", "SERVICE_FAILED", "LIMIT_REACHED", "PHONE_SETTING_OFF", "PHONE_UNSUPPORTED"] },
+        "retryAfterSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+      },
+      "oneOf": [{ "required": ["data"] }, { "required": ["refusal"] }],
+      "if": { "required": ["retryAfterSeconds"] },
+      "then": { "properties": { "refusal": { "const": "LIMIT_REACHED" } }, "required": ["refusal"] }
+    }
+  }
+}

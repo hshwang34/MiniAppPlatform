@@ -1,0 +1,26 @@
+{
+  "block": "health", "operation": "heart_rate",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "days": [
+      { "day": "$today-6", "lowest": 52, "average": 68, "highest": 131 }, { "day": "$today-5", "lowest": 54, "average": 71, "highest": 158 },
+      { "day": "$today-4", "lowest": 51, "average": 66, "highest": 112 }, { "day": "$today-3", "lowest": 53, "average": 73, "highest": 164 },
+      { "day": "$today-2", "lowest": 55, "average": 69, "highest": 127 }, { "day": "$today-1", "lowest": 50, "average": 67, "highest": 119 },
+      { "day": "$today", "lowest": 56, "average": 70, "highest": 104 }
+    ] } },
+    "empty": { "data": { "days": [] } },
+    "offline": { "data": { "days": [
+      { "day": "$today-6", "lowest": 52, "average": 68, "highest": 131 }, { "day": "$today-5", "lowest": 54, "average": 71, "highest": 158 },
+      { "day": "$today-4", "lowest": 51, "average": 66, "highest": 112 }, { "day": "$today-3", "lowest": 53, "average": 73, "highest": 164 },
+      { "day": "$today-2", "lowest": 55, "average": 69, "highest": 127 }, { "day": "$today-1", "lowest": 50, "average": 67, "highest": 119 },
+      { "day": "$today", "lowest": 56, "average": 70, "highest": 104 }
+    ] } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "days": [
+      { "day": "$today-2", "lowest": 300, "average": 300, "highest": 300 }, { "day": "$today-1", "lowest": 20, "average": 20, "highest": 20 },
+      { "day": "$today", "lowest": 20, "average": 299, "highest": 300 }
+    ] } }
+  }
+}

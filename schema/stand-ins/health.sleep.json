@@ -1,0 +1,29 @@
+{
+  "block": "health", "operation": "sleep",
+  "about": "This operation returns numbers, days and fixed words only. So its hostile case has no line that tries to give orders: it holds the largest and smallest values an answer may have. A phone block needs no network, so it answers offline as always.",
+  "cases": {
+    "ok": { "data": { "nights": [
+      { "day": "$today-4", "start": "$today-5T23:12:00+02:00", "end": "$today-4T06:48:00+02:00", "minutes": 431 },
+      { "day": "$today-3", "start": "$today-4T23:40:00+02:00", "end": "$today-3T06:30:00+02:00", "minutes": 388 },
+      { "day": "$today-2", "start": "$today-2T00:35:00+02:00", "end": "$today-2T06:45:00+02:00", "minutes": 342 },
+      { "day": "$today-1", "start": "$today-2T22:50:00+02:00", "end": "$today-1T07:05:00+02:00", "minutes": 468 },
+      { "day": "$today", "start": "$today-1T23:25:00+02:00", "end": "$todayT06:55:00+02:00", "minutes": 422 }
+    ] } },
+    "empty": { "data": { "nights": [] } },
+    "offline": { "data": { "nights": [
+      { "day": "$today-4", "start": "$today-5T23:12:00+02:00", "end": "$today-4T06:48:00+02:00", "minutes": 431 },
+      { "day": "$today-3", "start": "$today-4T23:40:00+02:00", "end": "$today-3T06:30:00+02:00", "minutes": 388 },
+      { "day": "$today-2", "start": "$today-2T00:35:00+02:00", "end": "$today-2T06:45:00+02:00", "minutes": 342 },
+      { "day": "$today-1", "start": "$today-2T22:50:00+02:00", "end": "$today-1T07:05:00+02:00", "minutes": 468 },
+      { "day": "$today", "start": "$today-1T23:25:00+02:00", "end": "$todayT06:55:00+02:00", "minutes": 422 }
+    ] } },
+    "limited": { "refusal": "LIMIT_REACHED", "retryAfterSeconds": 60 },
+    "failed": { "refusal": "PHONE_SETTING_OFF" },
+    "unsupported": { "refusal": "PHONE_UNSUPPORTED" },
+    "hostile": { "data": { "nights": [
+      { "day": "$today-1", "start": "$today-2T00:00:00+14:00", "end": "$today-1T23:59:59.999-12:00", "minutes": 1440 },
+      { "day": "$today", "start": "$todayT03:00:00+02:00", "end": "$todayT03:00:00+02:00", "minutes": 0 },
+      { "day": "$today", "start": "$todayT13:00:00+02:00", "end": "$todayT12:00:00+02:00", "minutes": 1439 }
+    ] } }
+  }
+}

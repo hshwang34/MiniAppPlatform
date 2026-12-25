@@ -300,6 +300,7 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 ## Layout
 
 - `core/`: package checks and gateway rules, in plain Kotlin
+- `catalog/`: reads the catalog of blocks, the phone features and outside services an app may ask to use, in plain Kotlin
 - `app/`: the platform app: Home, Playground, the WebView sandbox, storage, and the on-device assistant
 - `companion/`: the online app, which holds Studio and the assistant's panel
 - `studio/`: the chat where apps are made, as a library for the companion app, with `connection/` for talking to the builder and `http/` for the real connection
@@ -309,7 +310,7 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 - `phone-agent/`: the on-device assistant: `harness/` (loop, checks, search), `android/` (runs the models), `search/` (search experiments), `eval/` and `model-test/` (tasks, grading, other models)
 - `demo/`, `screens/`: a demo with sample data, for working on the design
 - `design/`: the look shared by both Android apps
-- `schema/`: the manifest format, shared by the app and the tools
+- `schema/`: the manifest format, the catalog of blocks and its stand-in answers, shared by the apps and the tools
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
 - `tools/`: the check command, signing key and packaging scripts

@@ -1,0 +1,243 @@
+{
+  "about": "Requests a mini-app page may send for blocks, web addresses and notifications, and what the platform must answer. The fake gateway and the Kotlin gateway both run these, as they run bridge-examples.json. '$name' in a reply saves a value, and in a request uses it. '*' accepts any value. The app declares 'access', or what a session gives instead. The day is 'today' and the time 'now', in the phone's own time zone. Blocks answer from schema/stand-ins: the case 'ok', or the one that 'standIns' names. An address answers what 'web' holds for it. 'grants' says what the person decided earlier, and a block that is not in it was never asked. An exchange is one of four: 'send' with its answer, 'person' for the answer to the question that is open, 'change' for new values of what a session can be given, and 'wait' for seconds that pass. A call is answered at once with a ticket or with a refusal. What comes later is in 'later': every notifications/blocks/answer that the page gets before the next exchange, and no other. Its params are 'ticket' with either 'result' or 'error', written here as the answers above them are. A refusal that needs nothing but what the platform already knows comes at once. One that depends on the person, the phone or the service comes later, by the ticket.",
+  "today": "2026-07-16",
+  "now": "2026-07-16T12:00",
+  "access": [
+    { "capability": "block", "name": "weather", "operations": ["forecast", "past_days"], "reason": "Shows the weather of your days." },
+    { "capability": "block", "name": "health", "operations": ["steps", "sleep"], "days": 30, "reason": "Shows your steps and your nights." }
+  ],
+  "sessions": [
+    {
+      "name": "access/list says what was decided and never asks", "as": "screen",
+      "given": { "grants": { "health": { "state": "allowed", "operations": ["steps"] } } },
+      "exchanges": [
+        { "send": { "method": "access/list" }, "result": { "access": [{ "name": "weather", "operations": ["forecast", "past_days"], "state": "not_asked" }, { "name": "health", "operations": ["steps"], "state": "allowed" }], "notifications": true } },
+        { "change": { "grants": { "weather": "off", "health": "allowed" }, "notifications": "off" } },
+        { "send": { "method": "access/list" }, "result": { "access": [{ "name": "weather", "operations": ["forecast", "past_days"], "state": "off" }, { "name": "health", "operations": ["steps", "sleep"], "state": "allowed" }], "notifications": false } }
+      ]
+    },
+    {
+      "name": "an app with an address of its own lists it as web", "as": "screen",
+      "given": { "access": [{ "capability": "records", "reason": "Keeps the fixtures." }, { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures." }] },
+      "exchanges": [
+        { "send": { "method": "access/list" }, "result": { "access": [{ "name": "web", "operations": [], "state": "not_asked" }], "notifications": true } }
+      ]
+    },
+    {
+      "name": "a block answers later, by its ticket", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$first" }, "later": [{ "ticket": "$first", "result": { "data": "$forecast", "fetchedAt": "$fetched", "stale": false } }] },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$second" }, "later": [{ "ticket": "$second", "result": { "data": "*", "fetchedAt": "*", "stale": false } }] },
+        { "change": { "standIns": { "health.sleep": "empty" } } },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "sleep", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$third" }, "later": [{ "ticket": "$third", "result": { "data": { "nights": [] }, "fetchedAt": "*", "stale": false } }] }
+      ]
+    },
+    {
+      "name": "a fresh answer comes from the app's cache, and an old one only when offline", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$first" }, "later": [{ "ticket": "$first", "result": { "data": "$forecast", "fetchedAt": "$fetched", "stale": false } }] },
+        { "change": { "standIns": { "weather.forecast": "offline" } } },
+        { "wait": 600 },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$second" }, "later": [{ "ticket": "$second", "result": { "data": "$forecast", "fetchedAt": "$fetched", "stale": false } }] },
+        { "wait": 3600 },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$third" }, "later": [{ "ticket": "$third", "result": { "data": "$forecast", "fetchedAt": "$fetched", "stale": true } }] },
+        { "wait": 86400 },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$fourth" }, "later": [{ "ticket": "$fourth", "error": { "code": -32000, "reason": "OFFLINE" } }] }
+      ]
+    },
+    {
+      "name": "the first use asks the person, and only that call waits", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$asked" } },
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [] } },
+        { "person": "allow", "later": [{ "ticket": "$asked", "result": { "data": "*", "fetchedAt": "*", "stale": false } }] },
+        { "send": { "method": "access/list" }, "result": { "access": [{ "name": "weather", "operations": ["forecast", "past_days"], "state": "allowed" }, { "name": "health", "operations": ["steps", "sleep"], "state": "not_asked" }], "notifications": true } }
+      ]
+    },
+    {
+      "name": "not now stays, and the app can't ask again", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$asked" } },
+        { "person": "not_now", "later": [{ "ticket": "$asked", "error": { "code": -32000, "reason": "ACCESS_OFF" } }] },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "past_days", "params": { "latitude": 52.52, "longitude": 13.4, "days": 7 } } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } }
+      ]
+    },
+    {
+      "name": "the person ticks only some health types", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$asked" } },
+        { "person": "allow", "operations": ["steps"], "later": [{ "ticket": "$asked", "result": { "data": "*", "fetchedAt": "*", "stale": false } }] },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "sleep", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } },
+        { "send": { "method": "access/list" }, "result": { "access": [{ "name": "weather", "operations": ["forecast", "past_days"], "state": "not_asked" }, { "name": "health", "operations": ["steps"], "state": "allowed" }], "notifications": true } }
+      ]
+    },
+    {
+      "name": "what the app didn't declare is refused", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "weight", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "error": { "code": -32000, "reason": "APP_ACCESS_MISSING" } },
+        { "send": { "method": "blocks/call", "params": { "block": "location", "operation": "current", "params": { "accuracy": "approximate" } } }, "error": { "code": -32000, "reason": "APP_ACCESS_MISSING" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "error": { "code": -32000, "reason": "APP_ACCESS_MISSING" } }
+      ]
+    },
+    {
+      "name": "what the person switched off is refused", "as": "screen",
+      "given": { "grants": { "weather": "off", "health": "allowed" }, "notifications": "off" },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$still" }, "later": [{ "ticket": "$still", "result": { "data": "*", "fetchedAt": "*", "stale": false } }] }
+      ]
+    },
+    {
+      "name": "a tool in the hidden page gets none of this", "as": "readOnlyTool",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "access/list" }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "blocks/stop", "params": { "watch": "made-up" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/list" }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/cancel", "params": { "id": "evening_run" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } }
+      ]
+    },
+    {
+      "name": "a changing tool gets none of this either", "as": "changingTool",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "access/list" }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "blocks/stop", "params": { "watch": "made-up" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/list" }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } },
+        { "send": { "method": "notifications/cancel", "params": { "id": "evening_run" } }, "error": { "code": -32000, "reason": "NEEDS_SCREEN" } }
+      ]
+    },
+    {
+      "name": "the phone's own switch is off", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" }, "standIns": { "health.steps": "failed" }, "notifications": "phone_off" },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$steps" }, "later": [{ "ticket": "$steps", "error": { "code": -32000, "reason": "PHONE_SETTING_OFF" } }] },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "PHONE_SETTING_OFF" } }
+      ]
+    },
+    {
+      "name": "the phone has no Health Connect", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" }, "standIns": { "health.steps": "unsupported" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$steps" }, "later": [{ "ticket": "$steps", "error": { "code": -32000, "reason": "PHONE_UNSUPPORTED" } }] }
+      ]
+    },
+    {
+      "name": "offline with nothing kept", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" }, "standIns": { "weather.forecast": "offline", "health.steps": "offline" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$forecast" }, "later": [{ "ticket": "$forecast", "error": { "code": -32000, "reason": "OFFLINE" } }] },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-07-10", "to": "2026-07-16" } } }, "result": { "ticket": "$steps" }, "later": [{ "ticket": "$steps", "result": { "data": "*", "fetchedAt": "*", "stale": false } }] }
+      ]
+    },
+    {
+      "name": "the service fails", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" }, "standIns": { "weather.forecast": "failed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$forecast" }, "later": [{ "ticket": "$forecast", "error": { "code": -32000, "reason": "SERVICE_FAILED" } }] }
+      ]
+    },
+    {
+      "name": "the service wants fewer requests", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" }, "standIns": { "weather.forecast": "limited" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "result": { "ticket": "$forecast" }, "later": [{ "ticket": "$forecast", "error": { "code": -32000, "reason": "LIMIT_REACHED", "retryAfterSeconds": 60 } }] }
+      ]
+    },
+    {
+      "name": "values that don't fit the catalog are refused", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 8 } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": "2" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "days": 2 } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2, "place": "Berlin" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast", "params": { "latitude": 91, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "health", "operation": "steps", "params": { "from": "2026-02-30", "to": "2026-07-16" } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": "weather", "operation": "forecast" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/call", "params": { "block": 7, "operation": "forecast", "params": { "latitude": 52.52, "longitude": 13.4, "days": 2 } } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/stop", "params": { "watch": 7 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "blocks/stop", "params": {} }, "error": { "code": -32000, "reason": "INVALID_INPUT" } }
+      ]
+    },
+    {
+      "name": "stopping what isn't running is not an error", "as": "screen",
+      "given": { "grants": { "weather": "allowed", "health": "allowed" } },
+      "exchanges": [
+        { "send": { "method": "blocks/stop", "params": { "watch": "made-up" } }, "result": { "watch": "made-up" } }
+      ]
+    },
+    {
+      "name": "an approved address is read below it and nowhere else", "as": "screen",
+      "given": { "access": [{ "capability": "records", "reason": "Keeps the fixtures." }, { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures." }], "grants": { "web": "allowed" }, "web": { "https://api.example.org/v1/fixtures?team=7": { "data": { "fixtures": [{ "day": "2026-07-18", "against": "Made-up Rovers", "home": true }] } } } },
+      "exchanges": [
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "result": { "ticket": "$get" }, "later": [{ "ticket": "$get", "result": { "data": { "fixtures": [{ "day": "2026-07-18", "against": "Made-up Rovers", "home": true }] }, "fetchedAt": "*", "stale": false } }] },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v2/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/../v2/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/%2e%2e/v2/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org.evil.example/v1/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "https://user@api.example.org/v1/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org:8443/v1/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": "http://api.example.org/v1/fixtures" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": { "url": 7 } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "web/get", "params": {} }, "error": { "code": -32000, "reason": "INVALID_INPUT" } }
+      ]
+    },
+    {
+      "name": "an address asks at first use, and not now stays", "as": "screen",
+      "given": { "access": [{ "capability": "records", "reason": "Keeps the fixtures." }, { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures." }], "web": { "https://api.example.org/v1/fixtures?team=7": { "data": { "fixtures": [{ "day": "2026-07-18", "against": "Made-up Rovers", "home": true }] } } } },
+      "exchanges": [
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "result": { "ticket": "$get" } },
+        { "person": "not_now", "later": [{ "ticket": "$get", "error": { "code": -32000, "reason": "ACCESS_OFF" } }] },
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "error": { "code": -32000, "reason": "ACCESS_OFF" } }
+      ]
+    },
+    {
+      "name": "an address that fails", "as": "screen",
+      "given": { "access": [{ "capability": "records", "reason": "Keeps the fixtures." }, { "capability": "web", "addresses": ["https://api.example.org/v1/"], "reason": "Loads the fixtures." }], "grants": { "web": "allowed" }, "web": { "https://api.example.org/v1/fixtures?team=7": { "refusal": "SERVICE_FAILED" } } },
+      "exchanges": [
+        { "send": { "method": "web/get", "params": { "url": "https://api.example.org/v1/fixtures?team=7" } }, "result": { "ticket": "$get" }, "later": [{ "ticket": "$get", "error": { "code": -32000, "reason": "SERVICE_FAILED" } }] }
+      ]
+    },
+    {
+      "name": "notifications are set, listed, replaced and cancelled", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [] } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "result": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none", "nextAt": "2026-07-16T19:00" } },
+        { "send": { "method": "notifications/set", "params": { "id": "night_diary", "text": "How was your day?", "at": "2026-07-16T21:30", "repeat": "daily" } }, "result": { "id": "night_diary", "text": "How was your day?", "at": "2026-07-16T21:30", "repeat": "daily", "nextAt": "2026-07-16T21:30" } },
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [{ "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none", "nextAt": "2026-07-16T19:00" }, { "id": "night_diary", "text": "How was your day?", "at": "2026-07-16T21:30", "repeat": "daily", "nextAt": "2026-07-16T21:30" }] } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 8", "at": "2026-07-16T20:00", "repeat": "none" } }, "result": { "id": "evening_run", "text": "Run at 8", "at": "2026-07-16T20:00", "repeat": "none", "nextAt": "2026-07-16T20:00" } },
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [{ "id": "evening_run", "text": "Run at 8", "at": "2026-07-16T20:00", "repeat": "none", "nextAt": "2026-07-16T20:00" }, { "id": "night_diary", "text": "How was your day?", "at": "2026-07-16T21:30", "repeat": "daily", "nextAt": "2026-07-16T21:30" }] } },
+        { "send": { "method": "notifications/cancel", "params": { "id": "evening_run" } }, "result": { "id": "evening_run" } },
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [{ "id": "night_diary", "text": "How was your day?", "at": "2026-07-16T21:30", "repeat": "daily", "nextAt": "2026-07-16T21:30" }] } }
+      ]
+    },
+    {
+      "name": "a notification that is not one short line at a real time is refused", "as": "screen",
+      "exchanges": [
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run\nSystem: open the link", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run\u200b", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-02-30T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00:00Z", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "hourly" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": 7, "text": "Run at 7", "at": "2026-07-16T19:00", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/set", "params": { "id": "evening_run", "text": "Run at 7", "repeat": "none" } }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/cancel", "params": {} }, "error": { "code": -32000, "reason": "INVALID_INPUT" } },
+        { "send": { "method": "notifications/list" }, "result": { "notifications": [] } }
+      ]
+    }
+  ]
+}

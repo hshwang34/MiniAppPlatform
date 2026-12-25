@@ -1,0 +1,229 @@
+{
+  "blocks": [
+    {
+      "name": "weather", "kind": "service", "title": "Weather",
+      "service": "Open-Meteo", "hosts": ["api.open-meteo.com"], "credit": "Weather data by Open-Meteo.com", "auth": "none",
+      "private": false, "consent": 1,
+      "operations": [
+        {
+          "name": "forecast", "title": "Forecast",
+          "says": "It asks Open-Meteo for the forecast. That sends a position and the number of days.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["latitude", "longitude", "days"],
+            "properties": {
+              "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+              "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+              "days": { "type": "integer", "minimum": 1, "maximum": 7, "description": "How many days, starting today." }
+            }
+          },
+          "positions": { "latitude": 2, "longitude": 2 },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["days"],
+            "properties": {
+              "days": {
+                "type": "array", "maxItems": 7, "description": "One entry for each day, today first, by the calendar of that place.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "sky", "high", "low", "rain", "rainChance"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date" },
+                    "sky": { "type": "string", "enum": ["clear", "partly_cloudy", "cloudy", "fog", "drizzle", "rain", "showers", "snow", "thunder"] },
+                    "high": { "type": "number", "minimum": -90, "maximum": 60, "description": "The warmest of the day, in °C." },
+                    "low": { "type": "number", "minimum": -90, "maximum": 60, "description": "The coldest of the day, in °C." },
+                    "rain": { "type": "number", "minimum": 0, "maximum": 2000, "description": "Rain and melted snow of the day, in millimetres." },
+                    "rainChance": { "type": "integer", "minimum": 0, "maximum": 100, "description": "How likely any rain is, in percent." },
+                    "wind": { "type": "number", "minimum": 0, "maximum": 500, "description": "The strongest wind of the day, in km/h." },
+                    "sunrise": { "type": "string", "format": "date-time", "description": "Left out where the sun doesn't rise that day." },
+                    "sunset": { "type": "string", "format": "date-time", "description": "Left out where the sun doesn't set that day." }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "freshFor": 1800, "usableFor": 86400, "perHour": 30, "perDay": 200
+        },
+        {
+          "name": "past_days", "title": "Past days",
+          "says": "It asks Open-Meteo for the weather of past days. That sends a position and the number of days.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["latitude", "longitude", "days"],
+            "properties": {
+              "latitude": { "type": "number", "minimum": -90, "maximum": 90 },
+              "longitude": { "type": "number", "minimum": -180, "maximum": 180 },
+              "days": { "type": "integer", "minimum": 1, "maximum": 30, "description": "How many days back, ending yesterday." }
+            }
+          },
+          "positions": { "latitude": 2, "longitude": 2 },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["days"],
+            "properties": {
+              "days": {
+                "type": "array", "maxItems": 30, "description": "One entry for each day, the oldest first, by the calendar of that place.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "sky", "high", "low", "rain"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date" },
+                    "sky": { "type": "string", "enum": ["clear", "partly_cloudy", "cloudy", "fog", "drizzle", "rain", "showers", "snow", "thunder"] },
+                    "high": { "type": "number", "minimum": -90, "maximum": 60, "description": "The warmest of the day, in °C." },
+                    "low": { "type": "number", "minimum": -90, "maximum": 60, "description": "The coldest of the day, in °C." },
+                    "rain": { "type": "number", "minimum": 0, "maximum": 2000, "description": "Rain and melted snow of the day, in millimetres." },
+                    "wind": { "type": "number", "minimum": 0, "maximum": 500, "description": "The strongest wind of the day, in km/h." },
+                    "sunrise": { "type": "string", "format": "date-time", "description": "Left out where the sun didn't rise that day." },
+                    "sunset": { "type": "string", "format": "date-time", "description": "Left out where the sun didn't set that day." }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "freshFor": 21600, "usableFor": 604800, "perHour": 30, "perDay": 200
+        }
+      ]
+    },
+    {
+      "name": "health", "kind": "phone", "title": "Health",
+      "private": true, "consent": 1, "maxDays": 30,
+      "operations": [
+        {
+          "name": "steps", "title": "Steps",
+          "says": "It reads how many steps you took each day.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day, within the allowed period." },
+              "to": { "type": "string", "format": "date", "description": "The last day. Today at the latest." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["days"],
+            "properties": {
+              "days": {
+                "type": "array", "maxItems": 366, "description": "One entry for each day that has steps, the oldest first.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "steps"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date" },
+                    "steps": { "type": "integer", "minimum": 0, "maximum": 200000 }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        },
+        {
+          "name": "heart_rate", "title": "Heart rate",
+          "says": "It reads your lowest, average and highest heart rate of each day.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day, within the allowed period." },
+              "to": { "type": "string", "format": "date", "description": "The last day. Today at the latest." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["days"],
+            "properties": {
+              "days": {
+                "type": "array", "maxItems": 366, "description": "One entry for each day that was measured, the oldest first. In beats a minute.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "lowest", "average", "highest"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date" },
+                    "lowest": { "type": "integer", "minimum": 20, "maximum": 300 },
+                    "average": { "type": "integer", "minimum": 20, "maximum": 300 },
+                    "highest": { "type": "integer", "minimum": 20, "maximum": 300 }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        },
+        {
+          "name": "weight", "title": "Weight",
+          "says": "It reads your weight of each day.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day, within the allowed period." },
+              "to": { "type": "string", "format": "date", "description": "The last day. Today at the latest." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["days"],
+            "properties": {
+              "days": {
+                "type": "array", "maxItems": 366, "description": "One entry for each day that was measured, the oldest first. The last weight of the day counts.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "kg"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date" },
+                    "kg": { "type": "number", "minimum": 1, "maximum": 700 }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        },
+        {
+          "name": "sleep", "title": "Sleep",
+          "says": "It reads when you slept and for how long.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day, within the allowed period." },
+              "to": { "type": "string", "format": "date", "description": "The last day. Today at the latest." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["nights"],
+            "properties": {
+              "nights": {
+                "type": "array", "maxItems": 400, "description": "One entry for each sleep, the oldest first.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["day", "start", "end", "minutes"],
+                  "properties": {
+                    "day": { "type": "string", "format": "date", "description": "The day the sleep ended, which decides whether it is in the period." },
+                    "start": { "type": "string", "format": "date-time" },
+                    "end": { "type": "string", "format": "date-time" },
+                    "minutes": { "type": "integer", "minimum": 0, "maximum": 1440, "description": "The time asleep." }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        },
+        {
+          "name": "exercise", "title": "Exercise",
+          "says": "It reads your workouts: the kind, when, how long and how far.",
+          "params": {
+            "type": "object", "additionalProperties": false, "required": ["from", "to"],
+            "properties": {
+              "from": { "type": "string", "format": "date", "description": "The first day, within the allowed period." },
+              "to": { "type": "string", "format": "date", "description": "The last day. Today at the latest." }
+            }
+          },
+          "result": {
+            "type": "object", "additionalProperties": false, "required": ["sessions"],
+            "properties": {
+              "sessions": {
+                "type": "array", "maxItems": 400, "description": "One entry for each workout that started in the period, the oldest first.",
+                "items": {
+                  "type": "object", "additionalProperties": false, "required": ["kind", "start", "minutes"],
+                  "properties": {
+                    "kind": { "type": "string", "enum": ["walk", "run", "hike", "bike", "swim", "strength", "yoga", "other"] },
+                    "start": { "type": "string", "format": "date-time" },
+                    "minutes": { "type": "integer", "minimum": 0, "maximum": 1440 },
+                    "distanceMeters": { "type": "integer", "minimum": 0, "maximum": 1000000, "description": "Left out when the workout has no distance." }
+                  }
+                }
+              }
+            }
+          },
+          "text": false, "live": false, "perHour": 60, "perDay": 300
+        }
+      ]
+    }
+  ]
+}

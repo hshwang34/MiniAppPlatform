@@ -18,6 +18,10 @@ enum class RefusalCode {
     APP_NOT_FOUND,
     APP_UPDATED,
     APP_ACCESS_MISSING,
+    /** The person said "Not now" or switched it off: a block, a health type or this app's notifications. */
+    ACCESS_OFF,
+    /** Asked from a page that nobody sees, such as one that runs a tool. */
+    NEEDS_SCREEN,
     ASSISTANT_READ_OFF,
     ASSISTANT_CHANGE_OFF,
     ASSISTANT_ACCESS_CHANGED,
@@ -37,6 +41,12 @@ enum class RefusalCode {
     CHANGE_ALREADY_SAVED,
     UNDO_NOT_POSSIBLE,
     PHONE_UNSUPPORTED,
+    /** Android's own permission or switch is off, such as notifications or Health Connect access. */
+    PHONE_SETTING_OFF,
+    /** No network, and nothing in the app's cache that may still be shown. */
+    OFFLINE,
+    /** The companion app is missing or older, or the service gave an error or something unreadable. */
+    SERVICE_FAILED,
     /** The assistant changes nothing while nobody can see it. */
     PHONE_LOCKED,
 }

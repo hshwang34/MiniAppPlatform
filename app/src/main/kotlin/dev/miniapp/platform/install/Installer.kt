@@ -6,6 +6,8 @@ import dev.miniapp.core.Clock
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.InstalledApp
 import dev.miniapp.core.PackageReader
+import dev.miniapp.core.Refusal
+import dev.miniapp.core.RefusalCode
 import dev.miniapp.core.Store
 import dev.miniapp.core.Transaction
 import dev.miniapp.core.VerifiedPackage
@@ -28,7 +30,13 @@ class Installer(
 ) {
     /** Reads everything once and closes it. What is checked is what will be installed. */
     suspend fun read(open: () -> InputStream): VerifiedPackage =
-        withContext(Dispatchers.IO) { open().use(reader::read) }
+        withContext(Dispatchers.IO) { open().use(reader::read) }.also { pkg ->
+            // The install and access screens can't say yet what a block or a web address lets an app do. Until they
+            // can, such an app is not added, so that nobody agrees to something that was described wrongly.
+            if (pkg.manifest.formatVersion > 1) {
+                throw Refusal(RefusalCode.PACKAGE_BAD_MANIFEST, "This app needs a newer version of MiniApps.")
+            }
+        }
 
     /**
      * Installs inside a transaction that is then undone. So it refuses exactly what [install] would refuse,
