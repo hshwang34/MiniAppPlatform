@@ -20,7 +20,7 @@
       "type": "object",
       "required": ["ok", "empty", "offline", "limited", "failed", "hostile"],
       "propertyNames": { "$ref": "#/$defs/name" },
-      "additionalProperties": { "$ref": "#/$defs/case" },
+      "patternProperties": { "": { "$ref": "#/$defs/case" } },
       "properties": {
         "ok": { "description": "Used for any valid values.", "required": ["data"] },
         "empty": { "description": "A valid answer with nothing in it.", "required": ["data"] },
