@@ -185,6 +185,7 @@ class AppViewModel @Inject constructor(
         val whole = app.page.picture(whole = true) ?: return null
         // The tile shows its top.
         val picture = Bitmap.createBitmap(whole, 0, 0, whole.width, minOf(whole.width, whole.height))
+        faces.leave(app.session.app.appId, picture.asImageBitmap())
         // The screen is about to go.
         val since = openedAt
         scope.launch {

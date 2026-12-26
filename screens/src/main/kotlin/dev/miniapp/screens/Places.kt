@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -39,12 +40,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import dev.miniapp.design.Size
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.onPlaced
@@ -84,9 +87,11 @@ private val WORDS = listOf(Place.HOME, Place.DISCOVER, Place.YOU)
  * It floats over the screen. Three places are words, and making something has a round button of its own.
  *
  * @param waiting a place where something waits for the person.
+ * @param opening true from a tap on the round button until the making chat, which is another app, covers this one.
+ * The button stays pressed for that long, so the tap is answered at once.
  */
 @Composable
-fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier, waiting: Place? = null) {
+fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier, waiting: Place? = null, opening: Boolean = false) {
     val colors = LocalPlatformColors.current
     val haptics = rememberHaptics()
     val go = { to: Place -> if (to != place) haptics.tick(); onGo(to) }
@@ -120,7 +125,9 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
             val there by animateFloatAsState(if (place in WORDS) 1f else 0f, Motion.move(), label = "mark")
             Row(
                 Modifier.padding(7.dp).drawBehind {
-                    if (placed && there > 0f) drawRoundRect(colors.sheet, Offset(left.value, 0f), size.copy(width = wide.value), CornerRadius(size.height / 2), alpha = there)
+                    // In the very first frame it is drawn where the name was just placed, so the bar never shows without it.
+                    val (x, width) = if (placed) left.value to wide.value else spots[place] ?: return@drawBehind
+                    if (there > 0f) drawRoundRect(colors.sheet, Offset(x, 0f), size.copy(width = width), CornerRadius(size.height / 2), alpha = there)
                 },
             ) {
                 for (item in WORDS) {
@@ -149,11 +156,21 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
         val touch = remember { MutableInteractionSource() }
         val ground by animateColorAsState(if (making) colors.sheet else colors.ink, Motion.move(), label = "make")
         val plus by animateColorAsState(if (making) colors.ink else colors.sheet, Motion.move(), label = "plus")
+        val down by touch.collectIsPressedAsState()
+        // It is let go while the other app covers it, so on the way back there is nothing left to watch.
+        val was = remember { booleanArrayOf(false) }
+        val small by animateFloatAsState(if (down || opening) 0.92f else 1f, if (was[0] && !opening) snap() else Motion.tap(), label = "press")
+        SideEffect { was[0] = opening }
         Surface(
-            Modifier.fillMaxHeight().aspectRatio(1f).pressed(touch, to = 0.92f).clip(CircleShape).selectable(making, touch, LocalIndication.current, role = Role.Tab) { go(Place.MAKE) }
+            Modifier.fillMaxHeight().aspectRatio(1f).graphicsLayer { scaleX = small; scaleY = small }.clip(CircleShape)
+                .selectable(making, touch, LocalIndication.current, role = Role.Tab) { go(Place.MAKE) }
                 .semantics { contentDescription = Place.MAKE.title },
             shape = CircleShape, color = ground, contentColor = plus, border = ring,
-        ) { Box(contentAlignment = Alignment.Center) { Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(Size.ICON.dp)) } }
+        ) {
+            Box(Modifier.drawBehind { if (opening) drawRect(colors.sheet, alpha = 0.28f) }, Alignment.Center) {
+                Icon(painterResource(R.drawable.ic_plus), null, Modifier.size(Size.ICON.dp))
+            }
+        }
     }
 }
 

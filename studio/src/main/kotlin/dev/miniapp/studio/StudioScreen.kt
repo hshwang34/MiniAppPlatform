@@ -142,9 +142,12 @@ internal fun StudioChat(model: StudioModel, dictation: Dictation, onBack: () -> 
     val scripted = model.sync.scripted.collectAsStateWithLifecycle().value ?: (model.isOnPhone || project.scripted)
 
     val look = rememberLook(conversation.drafts.size)
-    val shown = look.at(conversation)
+    val picked = look.at(conversation)
     // Something to decide is never hidden behind the drawing.
-    val closer = look.isCloser && shown?.screen != null && conversation.open == null
+    val closer = look.isCloser && picked?.screen != null && conversation.open == null
+    // A part belongs to the large drawing. It is gone in the same frame, and is not there again the next time.
+    val shown = picked?.inView(closer)
+    LaunchedEffect(closer) { if (!closer) look.part = null }
     BackHandler(closer) { look.isCloser = false }
     Frame(
         // The same name as in the list of chats: the app's once it has one, and the person's first words until then.

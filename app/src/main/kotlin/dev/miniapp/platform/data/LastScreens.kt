@@ -95,18 +95,19 @@ const val NORMAL_TEXT = 100
 /**
  * A picture of what an app last showed.
  *
- * @property exact false for one that was taken in the other of light and dark, or at another text size. What it shows
- * is still true, but the app's page would not look like it now.
+ * @property exact false for one that was taken at another text size. What it shows is still true, but the app's page
+ * would not look like it now.
  */
 class LastScreen(val file: File, val dark: Boolean, val at: Long, val textSize: Int, val exact: Boolean = true)
 
 /**
  * Which of an app's pictures a tile shows. One from before the last change is never shown: what it shows may be gone.
- * One that only looks different, because light and dark or the text size has changed since, is still true and stays
- * until the app is opened again. Null means that the tile says in words what is saved.
+ * Nor is one from the other of light and dark, which would stand on the board as a block of the wrong color. One at
+ * another text size is still true and stays until the app is opened again. Null means that the tile says in words
+ * what is saved.
  */
 internal fun choose(pictures: List<LastScreen>, dark: Boolean, textSize: Int, changedAt: Long): LastScreen? {
-    val best = pictures.filter { it.at >= changedAt }
-        .maxWithOrNull(compareBy<LastScreen>({ it.dark == dark }, { it.textSize == textSize }, { it.at })) ?: return null
-    return LastScreen(best.file, best.dark, best.at, best.textSize, exact = best.dark == dark && best.textSize == textSize)
+    val best = pictures.filter { it.at >= changedAt && it.dark == dark }
+        .maxWithOrNull(compareBy<LastScreen>({ it.textSize == textSize }, { it.at })) ?: return null
+    return LastScreen(best.file, best.dark, best.at, best.textSize, exact = best.textSize == textSize)
 }

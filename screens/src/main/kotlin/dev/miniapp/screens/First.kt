@@ -86,10 +86,11 @@ enum class FirstStep {
  * @param words what the person said is missing.
  * @param near the app that comes forward in [FirstStep.FITS].
  * @param mine the person's own app in [FirstStep.JOIN]. It is checked while [checking] is true.
+ * @param making true from the tap on "Make it" until the making chat has taken over the screen.
  */
 data class FirstState(
     val step: FirstStep, val pieces: List<Piece>, val ideas: List<String>, val added: Boolean = false, val words: String = "", val near: Piece? = null,
-    val mine: String? = null, val checking: Boolean = false,
+    val mine: String? = null, val checking: Boolean = false, val making: Boolean = false,
 )
 
 class FirstActions(
@@ -169,14 +170,13 @@ fun FirstScreen(state: FirstState, actions: FirstActions, gallery: GalleryState,
                             Say(near.name)
                             // Blue alone never says that something is a draft.
                             Soft("An idea: “${near.words}”")
-                            Choices("Make it", actions.make, "Keep looking", actions.look)
+                            Choices("Make it", actions.make, "Keep looking", actions.look, !state.making)
                         }
                         FirstStep.GAP -> {
-                            // Nobody has looked whether someone made this, so nothing is said about it.
+                            // Nobody has looked whether someone made this, so nothing is said about it. Nor about what
+                            // comes next: that depends on whether a computer is connected.
                             Say("Let's make yours")
-                            // What they typed is the description already.
-                            Soft(if (state.words.isBlank()) "Describe it, then pick how it looks." else "Next, pick how it looks.")
-                            Choices("Make it", actions.make, "Keep looking", actions.look)
+                            Choices("Make it", actions.make, "Keep looking", actions.look, !state.making)
                         }
                         FirstStep.JOIN -> {
                             Say(if (state.checking) "We're checking it now" else "It's in the Playground")
@@ -197,9 +197,9 @@ private fun Say(text: String) = Heading(text, Modifier.semantics { liveRegion = 
 @Composable
 private fun Soft(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
 @Composable
-private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: () -> Unit) {
-    MainButton(main, onMain, Modifier.padding(top = Space.S.dp))
-    QuietButton(quiet, onQuiet)
+private fun Choices(main: String, onMain: () -> Unit, quiet: String, onQuiet: () -> Unit, enabled: Boolean = true) {
+    MainButton(main, onMain, Modifier.padding(top = Space.S.dp), enabled)
+    QuietButton(quiet, onQuiet, enabled = enabled)
 }
 
 @Composable

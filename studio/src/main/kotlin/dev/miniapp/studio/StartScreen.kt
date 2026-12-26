@@ -108,11 +108,13 @@ internal fun StartScreen(studio: Studio, onPlace: (Place) -> Unit, onPair: () ->
         projects?.find { it.key == removing }?.let { asked = it }
         AnimatedVisibility(removing != null && asked != null, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
             val project = asked ?: return@AnimatedVisibility
-            // Named, because the list behind it has several. One line of it, as in the list.
-            BottomPanel("Remove “${plainLine(project.title, REMOVED_TITLE)}”?", { removing = null }) {
+            // The title says that a chat goes, so it never reads like the question that removes an app.
+            BottomPanel("Remove this chat?", { removing = null }) {
                 Column(Modifier.padding(top = Space.S.dp), Arrangement.spacedBy(Space.S.dp)) {
-                    // What goes, and what doesn't. It can't be brought back, so the button has the color for deleting.
-                    Text(if (project.installed != null) "Its words and drawings go. The installed app stays." else "Its words and drawings go.")
+                    // Named, because the list behind it has several. One line of it, as in the list. Then what goes, and
+                    // what doesn't. It can't be brought back, so the button has the color for deleting.
+                    val named = "“${plainLine(project.title, REMOVED_TITLE)}”: its words and drawings go."
+                    Text(if (project.installed != null) "$named The installed app stays." else named)
                     RemoveButton("Remove", {
                         removing = null
                         scope.launch {

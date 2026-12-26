@@ -49,7 +49,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
@@ -82,6 +84,7 @@ import dev.miniapp.screens.Place
 import dev.miniapp.screens.PlacesBar
 import dev.miniapp.screens.barHeight
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -168,9 +171,29 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             navigation.navigate(LibraryRoute) { popUpTo(FirstRoute) { inclusive = true } }
         }
     }
+    // True from the tap that opens the making chat until that chat covers this screen. It is another app, and a cold
+    // one takes a second or two. Until then the button that was tapped stays pressed, and the first launch stays in
+    // place: Home in between would look as if the words were lost.
+    var opening by remember { mutableStateOf(false) }
     fun make(words: String?) {
-        // The making chat is in the companion. The first launch is over once it opens.
-        if (context.openStudio(words)) leaveFirst() else studioMissing = true
+        if (opening) return
+        // The making chat is in the companion. The first launch is over once it has opened.
+        if (context.openStudio(words)) opening = true else studioMissing = true
+    }
+    if (opening) {
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+            val wasFirst = navigation.isInFirstLaunch()
+            leaveFirst()
+            // Home is there at once when the person comes back, as a screen that was asked for.
+            if (wasFirst) direct = navigation.currentBackStackEntry?.id
+            opening = false
+        }
+        // Whatever goes wrong there, nothing here stays held.
+        LaunchedEffect(Unit) {
+            delay(OPENING_MILLIS)
+            leaveFirst()
+            opening = false
+        }
     }
     fun go(place: Place) {
         when (place) {
@@ -191,7 +214,7 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             val store = checkNotNull(LocalViewModelStoreOwner.current).viewModelStore
             val graph = remember(navigation) {
                 navigation.createGraph(startDestination = if (startsFirst) FirstRoute else LibraryRoute) {
-                    composable<FirstRoute> { FirstLaunch(first, onTry = { navigation.open(TryRoute(it)) }, onMake = ::make, onLeave = ::leaveFirst) }
+                    composable<FirstRoute> { FirstLaunch(first, opening, onTry = { navigation.open(TryRoute(it)) }, onMake = ::make, onLeave = ::leaveFirst) }
                     composable<LibraryRoute> {
                         val visible = this
                         if (it.id == direct) Asked(shown) { direct = null }
@@ -277,12 +300,17 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
         // The place it shows while it leaves.
         var last by remember { mutableStateOf(Place.HOME) }
         LaunchedEffect(place) { if (place != null) last = place }
-        AnimatedVisibility(
+        // With animations turned off it is there or gone in the same frame as its place. Even with nothing to play,
+        // the visibility below would take a frame longer.
+        if (still) {
+            if (place != null) PlacesBar(place, ::go, Modifier.align(Alignment.BottomCenter), opening = opening)
+        } else AnimatedVisibility(
             place != null, Modifier.align(Alignment.BottomCenter),
-            enter = slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
+            // With a screen that was asked for it is in its place at once.
+            enter = if (direct != null) EnterTransition.None else slideInVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
             // Under a screen that was asked for it is gone at once, like the place it belonged to.
             exit = if (direct != null) ExitTransition.None else slideOutVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
-        ) { PlacesBar(place ?: last, ::go) }
+        ) { PlacesBar(place ?: last, ::go, opening = opening) }
         AnimatedVisibility(studioMissing, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
             BottomPanel("Make an app", { studioMissing = false }) {
                 Text(
@@ -405,6 +433,9 @@ private fun NavBackStackEntry.depth() = destination.run {
         else -> Depth.INNER
     }
 }
+
+/** How long a button that opens the making chat stays pressed at most, if that chat never covers this screen. */
+private const val OPENING_MILLIS = 3000L
 
 /** How far a screen further in travels, as a part of the width. */
 private const val SHORT_WAY = 10

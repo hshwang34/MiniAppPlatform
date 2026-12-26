@@ -1,6 +1,7 @@
 package dev.miniapp.platform.ui
 
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import androidx.collection.LruCache
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -58,23 +59,55 @@ internal class TilePicture(val image: ImageBitmap, val exact: Boolean)
 @Singleton
 class TileFaces @Inject constructor() {
     private val pictures = HashMap<String, WeakReference<TilePicture>>()
+    private val readFor = HashMap<String, Any>()
     private val names = HashMap<String, String>()
 
-    /** @param picture null for a tile that says in words what is saved. */
-    internal fun show(appId: String, name: String, picture: TilePicture?) {
+    /**
+     * @param picture null for a tile that says in words what is saved.
+     * @param key everything the picture was read for. While none of it has changed, reading again gives the same one.
+     */
+    internal fun show(appId: String, name: String, picture: TilePicture?, key: Any? = null) {
         names[appId] = name
         if (picture == null) pictures.remove(appId) else pictures[appId] = WeakReference(picture)
+        if (picture == null || key == null) readFor.remove(appId) else readFor[appId] = key
     }
+
+    /**
+     * The picture that the tile showed last, if it is still here and nothing that it was read for has changed. A tile
+     * that comes back, from another place or with animations turned off, then has it in its first frame.
+     */
+    internal fun unchanged(appId: String, key: Any): TilePicture? = pictures[appId]?.get()?.takeIf { readFor[appId] == key }
 
     /** The picture on the app's tile, if the app's page will look just like it. Only that one can grow into the page. */
     internal fun exact(appId: String): ImageBitmap? = pictures[appId]?.get()?.takeIf { it.exact }?.image
     internal fun name(appId: String): String? = names[appId]
 
+    private var left: Triple<String, TilePicture, Long>? = null
+
+    /** What an app's page showed when its screen was left just now. */
+    internal fun leave(appId: String, picture: ImageBitmap) {
+        left = Triple(appId, TilePicture(picture, exact = true), SystemClock.uptimeMillis())
+    }
+
+    /**
+     * The picture for a tile to start on when its app was left a moment ago. The person has just seen it, so the tile
+     * is whole in its first frame, also with animations turned off. Whether it stays is decided by the kept one, which
+     * is read next. Given out once, and never an older one.
+     */
+    internal fun justLeft(appId: String): TilePicture? {
+        val (id, picture, at) = left ?: return null
+        left = null
+        return picture.takeIf { id == appId && SystemClock.uptimeMillis() - at < JUST_LEFT_MILLIS }
+    }
+
     internal fun keepOnly(appIds: Set<String>) {
         pictures.keys.retainAll(appIds)
+        readFor.keys.retainAll(appIds)
         names.keys.retainAll(appIds)
     }
 }
+
+private const val JUST_LEFT_MILLIS = 1000L
 
 /** Null if there is no picture, or if it can't be read. */
 internal suspend fun decode(open: suspend () -> InputStream?): ImageBitmap? = withContext(Dispatchers.IO) {

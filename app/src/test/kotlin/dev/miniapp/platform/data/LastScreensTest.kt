@@ -38,20 +38,19 @@ class LastScreensTest {
         keep("a", 10, "light")
         keep("a", 30, "dark", dark = true)
         assertEquals("light", find("a", changedAt = 10))
-        assertEquals("the older one is not shown in its place", "dark", find("a", changedAt = 11))
+        assertNull("neither the older one nor the one in the other look is shown in its place", find("a", changedAt = 11))
         assertEquals("dark", find("a", changedAt = 11, dark = true))
         assertNull(find("a", changedAt = 31))
         assertNull(find("a", changedAt = 31, dark = true))
         assertEquals("what was deleted doesn't stay in a file", 0, files())
     }
 
-    /** Switching to dark changes nothing in the app, so its tile doesn't lose its picture. */
+    /** A dark picture on a light board is a black block. The tile says in words what is saved until there is one in this look. */
     @Test
-    fun aPictureInTheOtherLookStaysUntilThereIsOneInThisLook() = runTest {
+    fun aPictureInTheOtherLookIsNotShownAndStaysForLater() = runTest {
         keep("a", 10, "light")
-        val other = screens.find("a", dark = true, changedAt = 0)
-        assertEquals("light", other?.file?.readText())
-        assertFalse("the page would not look like it", other!!.exact)
+        assertNull(find("a", dark = true))
+        assertEquals("it is still there for the look it was taken in", "light", find("a"))
         keep("a", 11, "dark", dark = true)
         assertEquals("light", find("a"))
         assertEquals("dark", find("a", dark = true))
@@ -80,12 +79,13 @@ class LastScreensTest {
         val dark = taken(true, 20)
         assertNull("no picture yet", choose(emptyList(), dark = false, textSize = 100, changedAt = 0))
         assertNull("undone in Activity, or changed by the assistant", choose(listOf(light, dark), false, 100, changedAt = 21))
-        assertEquals("only the newer one is still true", dark.file, choose(listOf(light, dark), false, 100, changedAt = 15)?.file)
-        // Only the look has changed: the old picture stays.
-        assertEquals(light.file, choose(listOf(light), dark = true, textSize = 100, changedAt = 10)?.file)
-        assertFalse(choose(listOf(light), dark = true, textSize = 100, changedAt = 10)!!.exact)
+        assertEquals("only the newer one is still true", dark.file, choose(listOf(light, dark), true, 100, changedAt = 15)?.file)
+        assertNull("and it is in the other look", choose(listOf(light, dark), false, 100, changedAt = 15))
+        assertNull("one from the other look is never shown", choose(listOf(light), dark = true, textSize = 100, changedAt = 10))
+        // Only the text size has changed: the old picture stays.
+        assertEquals(light.file, choose(listOf(light), dark = false, textSize = 130, changedAt = 10)?.file)
         assertFalse(choose(listOf(light), dark = false, textSize = 130, changedAt = 10)!!.exact)
-        // One in this look comes before a newer one in the other.
+        // One in this look is shown, however new the one in the other is.
         val mine = choose(listOf(light, dark), dark = false, textSize = 100, changedAt = 0)
         assertEquals(light.file, mine?.file)
         assertTrue(mine!!.exact)

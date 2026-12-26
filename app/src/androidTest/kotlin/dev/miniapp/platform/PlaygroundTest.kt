@@ -272,13 +272,13 @@ class PlaygroundTest {
         // First in its row, so it is in sight without scrolling.
         compose.onNode(hasContentDescription("Make an app from “count my walks”")).assertIsDisplayed()
         compose.onNode(field).performImeAction()
-        waitFor("Next, pick how it looks.")
+        waitFor("Let's make yours")
         assertEquals("no prepared idea takes the place of the words", 0, compose.onAllNodes(hasText("An idea:", substring = true)).size())
         click("Keep looking")
         waitFor("Tap one you like")
         compose.onNode(field).assertTextContains("count my walks")
         click("Go on")
-        waitFor("Next, pick how it looks.")
+        waitFor("Let's make yours")
         click("Skip")
         waitFor("Nothing here yet")
     }

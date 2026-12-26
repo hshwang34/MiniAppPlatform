@@ -97,6 +97,15 @@ internal fun rememberLook(drafts: Int): Look {
 internal data class Shown(val draft: Draft, val number: Int, val isNewest: Boolean, val screen: DraftScreen?, val part: DraftPart?) {
     /** @param closer true when only this one screen is in view. */
     fun about(closer: Boolean) = About(draft.version, screen?.id.takeIf { closer || part != null }, part?.id)
+
+    /**
+     * A part is picked in the large drawing, and the next words from there are about it. Once the large drawing is
+     * left without sending, or something to decide or the build has taken its place, no part is attached to the
+     * message box any more.
+     *
+     * @param closer whether the large drawing is in view.
+     */
+    fun inView(closer: Boolean) = if (closer || part == null) this else copy(part = null)
 }
 
 /** Falls back to what is there, because a newer drawing may no longer have the same screens and parts. */

@@ -296,6 +296,7 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
         // Where each tile was last placed, for the ones that leave.
         val places = remember { mutableMapOf<String, IntRect>() }
         val gone = leaving.toList()
+        val still = reducedMotion()
         Layout({
             val here = tiles.map { it.id }.toSet()
             for (item in tiles + gone) key(item.id) {
@@ -309,8 +310,10 @@ private fun Board(tiles: List<HomeTile>, modifier: Modifier, tile: @Composable (
                 // The same box in both cases, so a tile that leaves keeps its picture. Then it is only a picture of
                 // what was there: nothing in it can be tapped or read aloud.
                 // A tile that glides is done once it is within a pixel, so nothing creeps on after it looks still.
+                // With animations turned off it is in its new place at once: the glide would hold it back for a frame.
                 Box(
-                    if (!left) Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) })
+                    if (!left && still) Modifier
+                    else if (!left) Modifier.animateBounds(this@LookaheadScope, boundsTransform = { _, _ -> Motion.settle(Rect.VisibilityThreshold) })
                     else Modifier.graphicsLayer { alpha = shown.value }.clearAndSetSemantics { }.pointerInput(Unit) {
                         awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
                     },

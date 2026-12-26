@@ -19,6 +19,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -88,6 +89,16 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
     }
     val name = visibleText(plan.pkg.manifest.name)
     val verb = if (plan.replaces == null) "Install" else "Update"
+    val scope = rememberCoroutineScope()
+    // "Not now" and the close button lower the sheet before they answer, as pulling it down does. Otherwise it would
+    // be gone in one frame. Nothing can be installed on the way down.
+    var leaving by remember(plan) { mutableStateOf(false) }
+    val leave: () -> Unit = {
+        if (!leaving) {
+            leaving = true
+            scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = sheet,
@@ -106,22 +117,22 @@ internal fun InstallSheet(plan: InstallPlan, from: String, catalog: Catalog, onI
             Column(
                 Modifier.weight(1f, fill = false).verticalScroll(scroll).testTag("package"),
                 Arrangement.spacedBy(Space.L.dp),
-            ) { Contents(plan, from, catalog, name, verb, onClose) }
+            ) { Contents(plan, from, catalog, name, verb, leave) }
             if (settled && !seenAll) Support("Scroll to the end, then tap $verb.")
             val install = @Composable { modifier: Modifier ->
                 // The title names the app. The choice is felt here, and the new tile is felt when it lands.
                 MainButton(verb, onClick = {
                     haptics.tick()
                     onInstall()
-                }, modifier, enabled = settled && seenAll)
+                }, modifier, enabled = settled && seenAll && !leaving)
             }
             // On a phone on its side, the buttons beside each other leave more room for what there is to read.
             if (isShort()) Row(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
-                QuietButton("Not now", onClose, Modifier.weight(1f))
+                QuietButton("Not now", leave, Modifier.weight(1f))
                 install(Modifier.weight(1f))
             } else Column(Modifier.padding(bottom = Space.L.dp), Arrangement.spacedBy(Space.S.dp)) {
                 install(Modifier)
-                QuietButton("Not now", onClose)
+                QuietButton("Not now", leave)
             }
         }
     }

@@ -137,9 +137,11 @@ internal fun FirstState.back(): FirstStep? = when {
     else -> FirstStep.ARRIVE
 }
 
+/** @param making true once "Make it" was tapped. The screen stays as it is until the making chat has covered it. */
 @Composable
-fun FirstLaunch(model: FirstViewModel, onTry: (String) -> Unit, onMake: (String?) -> Unit, onLeave: () -> Unit) {
-    val state by model.state.collectAsStateWithLifecycle()
+fun FirstLaunch(model: FirstViewModel, making: Boolean, onTry: (String) -> Unit, onMake: (String?) -> Unit, onLeave: () -> Unit) {
+    val words by model.state.collectAsStateWithLifecycle()
+    val state = if (making) words.copy(making = true) else words
     val problem by model.problem.collectAsStateWithLifecycle()
     BackHandler(state.back() != null, model::back)
     Column {

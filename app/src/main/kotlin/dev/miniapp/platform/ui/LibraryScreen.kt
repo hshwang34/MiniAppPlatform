@@ -274,16 +274,22 @@ private fun TileArt(tile: BoardApp, model: LibraryViewModel, keep: Boolean, inWo
     val textSize = (LocalDensity.current.fontScale * NORMAL_TEXT).roundToInt()
     // While a new one is read, the old one stays.
     var known by remember { mutableStateOf(false) }
+    val key = listOf(tile.app, version, changes, dark, textSize)
+    // What the picture in [now] was read for.
+    var readFor by remember { mutableStateOf<Any?>(null) }
     val now by produceState<TilePicture?>(null, tile.app, version, changes, dark, textSize) {
         value = model.picture(tile.app, dark, textSize)
+        readFor = key
         known = true
     }
-    var last by remember { mutableStateOf<TilePicture?>(null) }
+    // Coming back from the app, the tile starts on what the app just showed, and coming back from another place on
+    // what it showed before, if that is still what would be read. So it is never blank on the way.
+    var last by remember { mutableStateOf(model.faces.justLeft(tile.app.appId) ?: model.faces.unchanged(tile.app.appId, key)) }
     LaunchedEffect(now) { now?.let { last = it } }
-    val face = face(known, now != null, last != null, keep)
+    val face = face(known, now != null, last != null, keep || !known)
     // Told as soon as it is known, so the app's screen opens on what this tile shows.
     if (known) SideEffect {
-        model.faces.show(tile.app.appId, tile.app.name, now)
+        model.faces.show(tile.app.appId, tile.app.name, now, readFor)
         inWords(face == Face.WORDS)
     }
     when (face) {
@@ -305,13 +311,7 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
     var last by remember { mutableStateOf(name.orEmpty()) }
     var wasUpdated by remember { mutableStateOf(updated) }
     if (name != null) { last = name; wasUpdated = updated }
-    AnimatedVisibility(
-        name != null,
-        enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
-        // Its room is given up at once, and it fades where it stood. The tiles glide up by themselves, so they are
-        // moved once, and not a second time by a card that shrinks slowly.
-        exit = shrinkVertically(snap(), clip = false) + fadeOut(Motion.tap()),
-    ) {
+    val card = @Composable {
         Panel(Modifier.padding(bottom = Space.XL.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.M.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -327,6 +327,17 @@ private fun NewAppCard(name: String?, updated: Boolean, onAccess: () -> Unit, on
             }
         }
     }
+    // With animations turned off it is there or gone in the same frame as the tiles below it, so they are never seen
+    // in another place first.
+    if (motionOff()) {
+        if (name != null) card()
+    } else AnimatedVisibility(
+        name != null,
+        enter = expandVertically(Motion.settle(IntSize.VisibilityThreshold)) + fadeIn(Motion.move()),
+        // Its room is given up at once, and it fades where it stood. The tiles glide up by themselves, so they are
+        // moved once, and not a second time by a card that shrinks slowly.
+        exit = shrinkVertically(snap(), clip = false) + fadeOut(Motion.tap()),
+    ) { card() }
 }
 
 /** When what an app shows may last have changed: by a save, by an undo or by a new version of it. */

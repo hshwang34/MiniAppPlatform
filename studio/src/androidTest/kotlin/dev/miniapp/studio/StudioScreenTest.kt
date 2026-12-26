@@ -277,11 +277,11 @@ class StudioScreenTest {
         waitFor("Not finished yet")
         val row = hasText("My year") and hasClickAction()
         compose.onNode(row).performTouchInput { longClick() }
-        waitFor("Remove “My year”?")
-        waitFor("Its words and drawings go.")
-        assertFalse("nothing was installed from it", shows("The installed app stays."))
+        waitFor("Remove this chat?")
+        waitFor("“My year”: its words and drawings go.")
+        assertFalse("nothing was installed from it", shows("“My year”: its words and drawings go. The installed app stays."))
         tap("Keep")
-        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove “My year”?") }
+        compose.waitUntil(StudioHost.TIMEOUT) { !shows("Remove this chat?") }
         assertEquals(1, projects().size)
 
         compose.onNode(row).performTouchInput { longClick() }
