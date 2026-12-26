@@ -1,4 +1,4 @@
-// Gets everything ready to try: a phone or emulator, both apps, and the builder on this computer.
+// Gets everything ready to try: a phone or emulator, MiniApps, and the builder on this computer.
 //   node tools/try.mjs                         with prepared answers, for free
 //   node tools/try.mjs --ai anthropic/claude-opus-5-6 --most 5     with real AI, which costs money
 //   add --place 48.86,2.35                     where the emulator thinks it is
@@ -58,11 +58,14 @@ if (!phone) {
 }
 const adb = (...args) => ['-s', phone, ...args];
 
-step('Building both apps', join(root, 'gradlew'), ['-q', '--console=plain', ':app:assembleDebug', ':companion:assembleDebug']);
-// The companion comes first, because it declares a permission that the platform app uses. An update keeps all data.
-for (const [name, folder] of [['MiniApps Assistant', 'companion'], ['MiniApps', 'app']]) {
-  step(`Installing ${name}`, adbPath, adb('install', '-r', join(root, `${folder}/build/outputs/apk/debug/${folder}-debug.apk`)),
-    'If Android says the signatures differ, this phone has a copy from another computer. Removing that copy also deletes its mini-apps.');
+step('Building MiniApps', join(root, 'gradlew'), ['-q', '--console=plain', ':app:assembleDebug']);
+// An update keeps all data.
+step('Installing MiniApps', adbPath, adb('install', '-r', join(root, 'app/build/outputs/apk/debug/app-debug.apk')),
+  'If Android says the signatures differ, this phone has a copy from another computer. Removing that copy also deletes its mini-apps.');
+// Until 2026-12-25 Studio and the assistant were an app of their own. Its chats don't move over, so only the person removes it.
+if (read(adbPath, adb('shell', 'pm', 'path', 'dev.miniapp.companion'))) {
+  console.log('\nThe old app "MiniApps Assistant" is still on this phone, and nothing uses it any more. Removing it deletes its unfinished Studio chats and its pairing. Your mini-apps stay.');
+  console.log(`  adb -s ${phone} uninstall dev.miniapp.companion`);
 }
 step('Connecting the phone to this computer', adbPath, adb('reverse', 'tcp:8737', 'tcp:8737'));
 // An emulator has no Wi-Fi or phone masts around it, so it never finds the approximate position that MiniApps asks for.

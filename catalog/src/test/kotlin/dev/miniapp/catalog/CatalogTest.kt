@@ -152,7 +152,7 @@ class CatalogTest {
         for ((reason, answer) in wrong) assertNotNull(reason, search.problemWithAnswer(answer))
     }
 
-    /** The request is code in the companion. A catalog that could say where to ask would be a way to ask anywhere. */
+    /** The request is code in the online part. A catalog that could say where to ask would be a way to ask anywhere. */
     @Test
     fun `holds no address`() {
         // Except the link of a credit, which a person may tap on the access screen and nothing ever asks.

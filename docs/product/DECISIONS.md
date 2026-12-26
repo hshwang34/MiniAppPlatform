@@ -388,7 +388,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 ## D-033: Keep the internet in a second Android app
 
-**Status:** Proposed · **Date:** 2026-12-22
+**Status:** Superseded · **Date:** 2026-12-22
 
 **Context:** Voice and Studio need internet access, and today mini-apps are blocked because the platform has none.
 
@@ -396,7 +396,7 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 - One app that denies internet to the mini-app process: Only one app to install, but the block sits inside the process it protects
 - One app, with mini-app traffic blocked by our own code: Simpler to install, but one mistake could let a mini-app send saved data out
 
-**Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app.
+**Why:** In two emulator runs, nothing a mini-app page tried got out with a separate app, even with our own guards removed: web requests, WebRTC, media or DNS. A second process in one app leaked everything. One app that denies internet to a single process also held, and stays the second choice, but Android's kernel would still allow that app. Superseded by D-096: the owner wants one app to install.
 
 ## D-034: Pair the phone with the builder through an encrypted connection
 
@@ -1150,3 +1150,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 **Why:** Removing a chat never removes the installed app, and the question says so. The card changes no permission: access still starts off and is given in Access only.
 
 **Evidence:** [Design system](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/design/DESIGN-SYSTEM.md)
+
+## D-096: One app to install, with the internet denied to the process that runs mini-apps
+
+**Status:** Accepted · **Date:** 2026-12-25
+
+**Context:** The owner wants people to install one app. D-033 split MiniApps in two so that Android itself keeps mini-apps offline.
+
+- **One app with an offline main process and an online process** (chosen): One install, and on Android 12 and 17 emulators Android still stopped everything a page tried. A mini-app that also breaks out of the WebView could probably get past it, and only our code keeps the online part away from saved data
+- Keep two apps: The strongest wall, but two installs that must match in version and signature
+- One app, with mini-app traffic blocked by our own code: Simplest to build, but one gap in a script could let a mini-app send saved data out
+
+**Why:** The owner chose the single install. It keeps a block that doesn't depend on our own guards: Android refuses the internet to the process that runs mini-apps, the build fails if that changes, and no mini-app opens if Android hands out a network socket anyway. It has not run on a real phone. It replaces D-033.
+
+**Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)

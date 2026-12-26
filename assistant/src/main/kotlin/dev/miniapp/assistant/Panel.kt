@@ -75,7 +75,6 @@ interface PanelActions {
     fun close()
     fun retry()
     fun openSetUp()
-    fun openPlatform()
 
     /** Where the person says what the assistant may do with each app. */
     fun openAccess()
@@ -133,9 +132,7 @@ internal fun stageName(stage: Stage, problem: Problem?, listens: Boolean = true,
         Problem.LOCKED -> "Unlock your phone first"
         Problem.NOT_SET_UP -> "Almost ready"
         Problem.NO_MODEL -> "I can't answer on this phone yet"
-        Problem.PLATFORM_MISSING -> "MiniApps didn't answer"
-        Problem.OTHER_PLATFORM -> "I can't use this MiniApps app"
-        Problem.OUTDATED -> "One app needs an update"
+        Problem.NO_ANSWER -> "Your apps didn't answer"
         Problem.NO_APPS -> "No app allows me yet"
         Problem.NO_CONNECTION -> "No connection"
         Problem.CONNECTION_LOST, null -> "Connection lost"
@@ -300,9 +297,7 @@ private fun ProblemHelp(problem: Problem, actions: PanelActions) {
         Problem.LOCKED -> Triple("I can't read or save anything while the phone is locked.", null) {}
         Problem.NOT_SET_UP -> Triple("Choose who answers: this phone or your computer.", "Set up", actions::openSetUp)
         Problem.NO_MODEL -> Triple("This phone can't answer yet. The files it needs are missing or broken. Your computer can answer for now.", "Choose who answers", actions::openSetUp)
-        Problem.PLATFORM_MISSING -> Triple("I need the MiniApps app on this phone.", "Try again", actions::retry)
-        Problem.OTHER_PLATFORM -> Triple("It comes from someone else, so I won't connect to it.", null) {}
-        Problem.OUTDATED -> Triple("Update MiniApps and MiniApps Assistant to the same version.", "Open MiniApps", actions::openPlatform)
+        Problem.NO_ANSWER -> Triple("I couldn't reach your apps. Nothing was changed.", "Try again", actions::retry)
         Problem.NO_APPS -> Triple("I can't use any of your apps yet. Choose what I may read and change.", "Choose access", actions::openAccess)
         Problem.NO_CONNECTION -> Triple("I can't reach your computer. Check that the assistant is running there and that you are online.", "Try again", actions::retry)
         Problem.CONNECTION_LOST -> Triple("I lost the connection to your computer. Nothing changes by itself.", "Try again", actions::retry)

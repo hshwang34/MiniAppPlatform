@@ -103,7 +103,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class AppRoute(val appId: String)
 @Serializable data class AccessRoute(val appId: String)
 
-/** What the companion may ask for: one of the platform's main places. */
+/** What the online part may ask for: one of the platform's main places. */
 internal fun routeOf(place: String?): Any? = when (place) {
     Place.HOME.name -> LibraryRoute
     Place.DISCOVER.name -> PlaygroundRoute
@@ -112,7 +112,7 @@ internal fun routeOf(place: String?): Any? = when (place) {
 }
 
 /**
- * @param requestedRoute a screen to open once, from a shortcut, a notice or the companion.
+ * @param requestedRoute a screen to open once, from a shortcut, a notice or the online part.
  * @param onReady called once it is known which screen comes first. Until then there is nothing to draw.
  * @param onRequestShown called once a screen that was asked for later is the one to draw.
  */
@@ -156,7 +156,6 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
     var direct by remember { mutableStateOf<String?>(null) }
     val shown by rememberUpdatedState(onRequestShown)
     var arranging by rememberSaveable { mutableStateOf(false) }
-    var studioMissing by rememberSaveable { mutableStateOf(false) }
     // What just happened, in a few words. It is told above the bar, whichever screen is left to tell it.
     var notice by rememberSaveable { mutableStateOf<String?>(null) }
     val still = motionOff()
@@ -171,14 +170,15 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             navigation.navigate(LibraryRoute) { popUpTo(FirstRoute) { inclusive = true } }
         }
     }
-    // True from the tap that opens the making chat until that chat covers this screen. It is another app, and a cold
-    // one takes a second or two. Until then the button that was tapped stays pressed, and the first launch stays in
+    // True from the tap that opens the making chat until that chat covers this screen. It runs in another process, and a
+    // cold one takes a second or two. Until then the button that was tapped stays pressed, and the first launch stays in
     // place: Home in between would look as if the words were lost.
     var opening by remember { mutableStateOf(false) }
     fun make(words: String?) {
         if (opening) return
-        // The making chat is in the companion. The first launch is over once it has opened.
-        if (context.openStudio(words)) opening = true else studioMissing = true
+        // The first launch is over once the making chat has opened.
+        context.openStudio(words)
+        opening = true
     }
     if (opening) {
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
@@ -311,18 +311,6 @@ private fun Screens(requestedRoute: MutableStateFlow<Any?>, startsFirst: Boolean
             // Under a screen that was asked for it is gone at once, like the place it belonged to.
             exit = if (direct != null) ExitTransition.None else slideOutVertically(Motion.settle(IntOffset.VisibilityThreshold)) { it },
         ) { PlacesBar(place ?: last, ::go, opening = opening) }
-        AnimatedVisibility(studioMissing, enter = fadeIn(Motion.move()), exit = fadeOut(Motion.move())) {
-            BottomPanel("Make an app", { studioMissing = false }) {
-                Text(
-                    "Making needs MiniApps Assistant, which isn't on this phone. You can try the apps that are ready.",
-                    Modifier.padding(vertical = Space.S.dp),
-                )
-                MainButton("Look around", {
-                    studioMissing = false
-                    if (navigation.isInFirstLaunch()) first.look() else go(Place.DISCOVER)
-                }, Modifier.padding(top = Space.S.dp))
-            }
-        }
         val picked = IDEAS.find { it.idea.id == idea }
         // The one it shows while it leaves.
         var lastIdea by remember { mutableStateOf(picked) }

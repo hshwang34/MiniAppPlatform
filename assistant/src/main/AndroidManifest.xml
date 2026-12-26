@@ -1,30 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The assistant's own screens and services. The companion app that holds them asks for the permissions. -->
+<!-- The assistant's own screens and services, all in the online process. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <!-- In a task of its own when the panel opens it. In the task of Home, the icon of MiniApps would bring back this
+             screen and not Home. From the app's own screens it opens on top of them. -->
         <activity
             android:name=".SetUpActivity"
             android:exported="true"
             android:launchMode="singleTop"
+            android:process=":online"
+            android:taskAffinity="${applicationId}.assistant"
+            android:theme="@android:style/Theme.DeviceDefault.DayNight"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- Android lists an app as a possible assistant only with this. -->
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <activity
-            android:name=".LicensesActivity"
-            android:exported="false" />
 
         <service
             android:name=".AssistantService"
             android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:process=":online">
             <intent-filter>
                 <action android:name="android.service.voice.VoiceInteractionService" />
             </intent-filter>
@@ -35,10 +34,12 @@
         <service
             android:name=".PanelService"
             android:exported="true"
-            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+            android:permission="android.permission.BIND_VOICE_INTERACTION"
+            android:process=":online" />
         <service
             android:name=".NoRecognizer"
-            android:exported="true">
+            android:exported="true"
+            android:process=":online">
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>

@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-// Nothing from Android, so the platform, the companion and plain unit tests can all read the same catalog.
+// Nothing from Android, so the platform, the online part and plain unit tests can all read the same catalog.
 kotlin {
     compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }
 }

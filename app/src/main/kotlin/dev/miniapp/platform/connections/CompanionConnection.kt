@@ -8,28 +8,16 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import dev.miniapp.assistant.door.Door
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.connections.door.ConnectionsDoor
 import dev.miniapp.connections.door.IConnectionReply
 import dev.miniapp.connections.door.IConnectionsDoor
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** The companion's door with the one question that is asked before anything is sent through it. */
-internal interface CompanionDoor : ConnectionsPort {
-    /** May fail as a call between two apps does. */
-    fun version(): Int
-}
-
-/**
- * Android's part of connecting to a service of another app. Apart from this, everything that decides whom this app
- * talks to is in [CompanionConnection], where a test can take each defense away and see it missed.
- */
+/** Android's part of connecting to a service in another process. The rest is in [CompanionConnection], and tested there. */
 internal interface CompanionBinding {
     /**
      * Asks Android for the one service with this class in this package, and for no other.
@@ -42,9 +30,9 @@ internal interface CompanionBinding {
 
     interface Link {
         /** @param door null when the service gave nothing to talk to. */
-        fun connected(door: CompanionDoor?)
+        fun connected(door: ConnectionsPort?)
 
-        /** The other app stopped, was updated or was taken away. */
+        /** The other process stopped. */
         fun gone()
     }
 }
@@ -56,24 +44,20 @@ internal interface IdleTimer {
 }
 
 /**
- * The connection to the companion's service for outside requests. It is made at the first request, only to the one
- * named class in the companion's package, and only after the companion was found to be signed like this app. The
- * signature is looked at again for every request, because the app under that name can be replaced at any time.
- *
- * The connection is given up a while after the last request, so the companion doesn't stay awake for nothing.
+ * The connection from the main process, which has no internet, to the service for outside requests in the online one. It
+ * is made at the first request, and given up a while after the last, so that process doesn't stay awake for nothing.
  */
 internal class CompanionConnection(
     private val binding: CompanionBinding,
-    private val trusted: () -> OtherApp,
     private val timer: IdleTimer = MainThreadTimer(),
 ) {
-    constructor(context: Context) : this(AndroidBinding(context), { OtherApp.find(context, Door.COMPANION_PACKAGE) })
+    constructor(context: Context) : this(AndroidBinding(context))
 
     private val lock = Mutex()
     private var bound: Bound? = null
     private var underWay = 0
 
-    private class Bound(val link: CompanionBinding.Link, val found: CompletableDeferred<CompanionDoor?>) {
+    private class Bound(val link: CompanionBinding.Link, val found: CompletableDeferred<ConnectionsPort?>) {
         @Volatile var ready: Found? = null
     }
 
@@ -81,12 +65,6 @@ internal class CompanionConnection(
         synchronized(this) {
             underWay++
             timer.clear()
-        }
-        when (trusted()) {
-            OtherApp.TRUSTED -> Unit
-            // Also when a connection is open: it was made to the app that was there before.
-            OtherApp.MISSING -> return Found.Missing.also { release() }
-            OtherApp.OTHER_SIGNER -> return Found.OtherSigner.also { release() }
         }
         return lock.withLock { synchronized(this) { bound?.ready } ?: connect() }
     }
@@ -108,21 +86,21 @@ internal class CompanionConnection(
 
     private suspend fun connect(): Found {
         release()
-        val found = CompletableDeferred<CompanionDoor?>()
+        val found = CompletableDeferred<ConnectionsPort?>()
         val link = object : CompanionBinding.Link {
-            override fun connected(door: CompanionDoor?) {
+            override fun connected(door: ConnectionsPort?) {
                 found.complete(door)
             }
 
-            // The companion stopped or was updated. The next request connects again and asks for its version again.
+            // The online process stopped. The next request connects again.
             override fun gone() {
                 found.complete(null)
                 if (synchronized(this@CompanionConnection) { bound?.link === this }) release()
             }
         }
         val next = Bound(link, found)
-        // The class is named, so no other app can answer in the companion's place.
-        val started = binding.bind(Door.COMPANION_PACKAGE, ConnectionsDoor.SERVICE_CLASS, link)
+        // The class is named, so no other app can answer in the online part's place.
+        val started = binding.bind(Door.PACKAGE, ConnectionsDoor.SERVICE_CLASS, link)
         synchronized(this) { bound = next }
         if (!started) {
             release()
@@ -133,24 +111,10 @@ internal class CompanionConnection(
             release()
             return Found.Unreachable
         }
-        // Asked first and on another thread, because it waits for the other app.
-        val version = withContext(Dispatchers.IO) {
-            try {
-                door.version()
-            } catch (_: Exception) {
-                null
-            }
+        // Gone in the meantime: then the next request connects again.
+        return synchronized(this) {
+            if (bound === next) Found.Ready(door).also { next.ready = it } else Found.Unreachable
         }
-        val ready = when (version) {
-            ConnectionsDoor.VERSION -> Found.Ready(door)
-            // It refused to say, as it does to anyone it doesn't know.
-            null -> Found.Unreachable
-            else -> Found.OtherVersion
-        }
-        // Gone while it was asked: then what it said counts for nothing, and the next request connects again.
-        val still = synchronized(this) { bound === next }
-        if (ready is Found.Ready && still) next.ready = ready else release()
-        return if (ready is Found.Ready && !still) Found.Unreachable else ready
     }
 
     internal companion object {
@@ -197,8 +161,7 @@ private class AndroidBinding(private val context: Context) : CompanionBinding {
         }
     }
 
-    private class Port(private val door: IConnectionsDoor) : CompanionDoor {
-        override fun version(): Int = door.version()
+    private class Port(private val door: IConnectionsDoor) : ConnectionsPort {
         override fun call(requestId: String, request: String, reply: (String?) -> Unit) = door.call(requestId, request, stub(reply))
         override fun get(requestId: String, request: String, reply: (String?) -> Unit) = door.get(requestId, request, stub(reply))
         override fun cancel(requestId: String) = door.cancel(requestId)

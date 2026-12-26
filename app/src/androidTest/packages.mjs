@@ -12,7 +12,7 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 const folder = mkdtempSync(join(tmpdir(), 'miniapp-'));
 mkdirSync(join(folder, 'web'));
-writeFileSync(join(folder, 'web/index.html'), '<!doctype html><title>Test</title><p>Installed from the companion</p>');
+writeFileSync(join(folder, 'web/index.html'), '<!doctype html><title>Test</title><p>Installed from Studio</p>');
 for (const [app, versions] of Object.entries({ update: 3, leave: 1, stop: 1, swap: 2, open: 1 })) {
   for (let version = 1; version <= versions; version++) {
     const id = `dev.miniapp.test.${app}-${run}`;

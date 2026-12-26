@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- INTERNET is left out on purpose: without it no mini-app can open a network connection. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<!-- MiniApps is one app in two processes. The main one holds the mini-apps and what they save, and Android gives it no
+     internet. The other, ":online", holds Studio, the assistant and the outside services. See D-096. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- For the notice about what the assistant saved, with Undo, and for notifications that mini-apps scheduled. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -12,32 +14,15 @@
     <!-- Lets the install screen hide windows that other apps draw on top. -->
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
 
-    <!-- Only the companion app, signed with the same key, gets this. CallerCheck tests the caller again. -->
-    <permission
-        android:name="${applicationId}.permission.USE_ASSISTANT_DOOR"
-        android:protectionLevel="signature" />
-    <!-- The same for handing over a package and asking about one. -->
-    <permission
-        android:name="${applicationId}.permission.USE_STUDIO_DOOR"
-        android:protectionLevel="signature" />
-    <!-- Only this app may open Studio, which is in the companion. -->
-    <permission
-        android:name="${applicationId}.permission.OPEN_STUDIO"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="${applicationId}.permission.OPEN_STUDIO" />
-    <!-- For asking the companion's connections service, which has the internet. Only this app holds it, and the
-         companion checks the caller again. An app that defined this name first stops this app from being installed. -->
-    <permission
-        android:name="${applicationId}.permission.USE_CONNECTIONS"
-        android:protectionLevel="signature" />
-    <uses-permission android:name="${applicationId}.permission.USE_CONNECTIONS" />
+    <!-- LiveKit, for the assistant in the online process, asks for these for video calls, and for Bluetooth on Android
+         versions before this app's oldest. -->
+    <uses-permission android:name="android.permission.CAMERA" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
 
     <!-- Android forgets alarms at a restart. The notifications that mini-apps scheduled are set again from the saved rows. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-
-    <queries>
-        <package android:name="${companion}" />
-    </queries>
 
     <application
         android:name=".PlatformApp"
@@ -45,8 +30,26 @@
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security"
         android:supportsRtl="true"
         android:theme="@style/Theme.Platform">
+
+        <!-- Mini-apps run in the main process, and only there. Every process is refused the internet unless it is named
+             here, so a library that starts one of its own gets none. The build checks this (checkDebugHasNoInternet),
+             and OfflineCheck asks Android again before a mini-app opens. -->
+        <processes>
+            <deny-permission android:name="android.permission.INTERNET" />
+            <deny-permission android:name="android.permission.RECORD_AUDIO" />
+            <deny-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+            <process android:process="${applicationId}" />
+            <process android:process=":online">
+                <allow-permission android:name="android.permission.INTERNET" />
+                <allow-permission android:name="android.permission.RECORD_AUDIO" />
+                <allow-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+                <!-- Where the phone is stays with the offline part, which passes on a rounded place for one request. -->
+                <deny-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+            </process>
+        </processes>
 
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
@@ -72,8 +75,7 @@
 
         <service
             android:name=".assistant.AssistantDoorService"
-            android:exported="true"
-            android:permission="${applicationId}.permission.USE_ASSISTANT_DOOR" />
+            android:exported="false" />
 
         <!-- Undo on the notice about a change. -->
         <receiver
@@ -99,15 +101,18 @@
 
         <service
             android:name=".install.StudioDoorService"
-            android:exported="true"
-            android:permission="${applicationId}.permission.USE_STUDIO_DOOR" />
+            android:exported="false" />
 
         <!-- Opens over Studio and gives it an answer. It never handles a second request. -->
         <activity
             android:name=".install.InstallActivity"
             android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
-            android:exported="true"
-            android:permission="${applicationId}.permission.USE_STUDIO_DOOR"
+            android:exported="false"
             android:theme="@style/Theme.Platform.Question" />
+
+        <service
+            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
     </application>
 </manifest>

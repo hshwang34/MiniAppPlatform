@@ -37,7 +37,7 @@ class MainActivity : ComponentActivity() {
         toLauncher.isEnabled = overStudio
         if (savedInstanceState == null) requested.value = requestedScreen(intent)
         if (requested.value != null) {
-            // Started for one screen, so another app's task, Studio's as a rule, lies under this one.
+            // Started for one screen, so another task, Studio's as a rule, lies under this one.
             overStudio = true
             toLauncher.isEnabled = true
             arriveAtOnce()
@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    /** A screen that was asked for from another app takes that app's place without Android's own slide between them. */
+    /** A screen that was asked for from Studio or the assistant takes its place without Android's own slide between them. */
     private fun arriveAtOnce() {
         if (Build.VERSION.SDK_INT >= 34) overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
         else @Suppress("DEPRECATION") overridePendingTransition(0, 0)
@@ -125,14 +125,14 @@ class MainActivity : ComponentActivity() {
         }
         else Shortcuts.requestedAppId(intent)?.let(::AppRoute)
 
-    /** The making chat is in the companion, and the bar there leads back here. */
+    /** The making chat is in the online part, and the bar there leads back here. */
     companion object {
         const val ACTION_PLACE = Door.ACTION_PLACE
         const val EXTRA_PLACE = Door.EXTRA_PLACE
         private const val MAX_WAIT_MILLIS = 2000L
         private const val MAX_SWITCH_MILLIS = 500L
 
-        /** True once another app's bar has brought this one to the front. It stays so while the process lives. */
+        /** True once Studio's bar has brought this one to the front. It stays so while the process lives. */
         private var overStudio = false
 
         /** A test starts as a fresh process would, whatever ran before it. */

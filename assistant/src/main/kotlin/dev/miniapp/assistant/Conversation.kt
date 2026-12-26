@@ -30,7 +30,7 @@ data class Words(val id: String, val mine: Boolean, val text: String, val settle
 enum class Stage { CONNECTING, LOADING, LISTENING, THINKING, SPEAKING, DONE, FAILED, STOPPED }
 
 /** Why there is no conversation. Each has one thing to do about it. */
-enum class Problem { LOCKED, NOT_SET_UP, NO_MODEL, PLATFORM_MISSING, OTHER_PLATFORM, OUTDATED, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
+enum class Problem { LOCKED, NOT_SET_UP, NO_MODEL, NO_ANSWER, NO_APPS, NO_CONNECTION, CONNECTION_LOST }
 
 data class PanelState(
     val stage: Stage = Stage.CONNECTING,
@@ -117,14 +117,8 @@ class Conversation(
                 connect(talk, with)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: DoorClosed) {
-                stop(
-                    when (e.why) {
-                        DoorClosed.Why.OUTDATED -> Problem.OUTDATED
-                        DoorClosed.Why.OTHER_SIGNER -> Problem.OTHER_PLATFORM
-                        else -> Problem.PLATFORM_MISSING
-                    },
-                )
+            } catch (_: DoorClosed) {
+                stop(Problem.NO_ANSWER)
             } catch (_: Exception) {
                 stop(Problem.NO_CONNECTION)
             }

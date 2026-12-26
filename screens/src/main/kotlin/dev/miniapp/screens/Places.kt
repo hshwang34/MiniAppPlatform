@@ -87,7 +87,7 @@ private val WORDS = listOf(Place.HOME, Place.DISCOVER, Place.YOU)
  * It floats over the screen. Three places are words, and making something has a round button of its own.
  *
  * @param waiting a place where something waits for the person.
- * @param opening true from a tap on the round button until the making chat, which is another app, covers this one.
+ * @param opening true from a tap on the round button until the making chat, which is another task, covers this one.
  * The button stays pressed for that long, so the tap is answered at once.
  */
 @Composable
@@ -157,7 +157,7 @@ fun PlacesBar(place: Place, onGo: (Place) -> Unit, modifier: Modifier = Modifier
         val ground by animateColorAsState(if (making) colors.sheet else colors.ink, Motion.move(), label = "make")
         val plus by animateColorAsState(if (making) colors.ink else colors.sheet, Motion.move(), label = "plus")
         val down by touch.collectIsPressedAsState()
-        // It is let go while the other app covers it, so on the way back there is nothing left to watch.
+        // It is let go while the other task covers it, so on the way back there is nothing left to watch.
         val was = remember { booleanArrayOf(false) }
         val small by animateFloatAsState(if (down || opening) 0.92f else 1f, if (was[0] && !opening) snap() else Motion.tap(), label = "press")
         SideEffect { was[0] = opening }

@@ -83,7 +83,6 @@ import dev.miniapp.design.PlatformTheme
 import dev.miniapp.platform.data.RoomStore
 import dev.miniapp.platform.ui.ChangeWords
 import dev.miniapp.platform.ui.ConfirmSheet
-import dev.miniapp.platform.ui.studioIntent
 import dev.miniapp.screens.Licenses
 import java.io.File
 import java.time.LocalDate
@@ -97,7 +96,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -126,22 +124,6 @@ class ScreenTest {
     fun close() {
         scenario?.close()
         fixtures.close()
-    }
-
-    @Test
-    fun withoutTheCompanionMakingAnAppSaysWhatIsMissing() = runBlocking<Unit> {
-        assumeTrue("The companion is installed", context.packageManager.resolveActivity(studioIntent(), 0) == null)
-        // The message must be seen above apps that are already on the screen.
-        install("quick-log")
-        launch()
-        waitFor("Quick Log")
-        click("Make")
-        val missing = "Making needs MiniApps Assistant, which isn't on this phone. You can try the apps that are ready."
-        waitFor(missing)
-        compose.onNodeWithText(missing).assertIsDisplayed()
-        click("Look around")
-        waitFor("Ideas to make")
-        assertEquals(0, compose.onAllNodesWithText(missing).size())
     }
 
     /** Opens every license text that the app carries, also those with 2 MB. */

@@ -1,6 +1,6 @@
 # The assistant
 
-The panel that opens over any app, and its set-up. It is a library inside the [companion app](../companion/README.md),
+The panel that opens over any app, and its set-up. It is a library in the [online part](../companion/README.md) of MiniApps,
 which explains how to try it. It talks to the platform only through [the door](door/).
 
 | Part | What it does |

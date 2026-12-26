@@ -364,7 +364,7 @@ internal class StudioModel(
     /** Opens an app that this project didn't make. Returns false when that failed. */
     suspend fun openOther(packageId: String): Boolean = askPlatform { studio.installer.open(packageId) } == true
 
-    /** Null when it failed. The platform is another app, so anything can go wrong on the way. */
+    /** Null when it failed. The platform runs in another process, so anything can go wrong on the way. */
     private suspend fun <T> askPlatform(call: suspend () -> T): T? = try {
         call()
     } catch (e: CancellationException) {

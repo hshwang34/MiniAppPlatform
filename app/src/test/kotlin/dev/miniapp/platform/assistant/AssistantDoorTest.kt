@@ -183,7 +183,7 @@ class AssistantDoorTest {
     fun `the assistant's side offers only these`() {
         val methods = IAssistantDoor::class.java.declaredMethods.map { it.name }.toSet()
         val phone = setOf("phoneState", "newPhoneConversation", "askPhone", "stopAsking")
-        assertEquals(setOf("version", "listApps", "listTools", "callTool", "undoLast", "undoShown") + phone, methods)
+        assertEquals(setOf("listApps", "listTools", "callTool", "undoLast", "undoShown") + phone, methods)
     }
 
     @Test

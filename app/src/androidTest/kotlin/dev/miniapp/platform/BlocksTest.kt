@@ -51,7 +51,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Blocks and notifications with the real gateway, database, page and notifier. Only the companion is a fake, because
+ * Blocks and notifications with the real gateway, database, page and notifier. Only the online part is a fake, because
  * this app has no internet and the tests must not need any. The questions are answered here as the sheet would. How the
  * sheet guards its buttons is in [QuestionSheetTest].
  */
@@ -223,7 +223,7 @@ class BlocksTest {
         assertTrue(broker.calls.isEmpty())
     }
 
-    // The companion
+    // The online part
 
     @Test
     fun withoutANetworkOrWithABusyServiceTheAppIsToldWhich() = runBlocking<Unit> {
@@ -241,19 +241,6 @@ class BlocksTest {
         // The log says what happened, without the answer.
         val log = gateway.appAccess(app.appId).log
         assertEquals(2, log.size)
-        page.close()
-    }
-
-    @Test
-    fun aMissingCompanionIsSaidInThePlatformsWords() = runBlocking<Unit> {
-        val app = install(WEATHER)
-        gateway.setBlockAccess(app.appId, "weather", on = true)
-        val page = platform.open(app).also { it.ready() }
-        broker.call = { _, _, _ -> Reply.Unavailable("This needs the MiniApps Assistant app, which isn't on this phone.") }
-        page.send("blocks/call", FORECAST)
-        val late = page.late().single()
-        assertEquals("SERVICE_FAILED", late.reason())
-        assertTrue(late.toString(), "needs the MiniApps Assistant app" in late.toString())
         page.close()
     }
 

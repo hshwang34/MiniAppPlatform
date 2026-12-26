@@ -22,7 +22,6 @@ import dev.miniapp.core.Actor
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.ReceiptSummary
-import dev.miniapp.assistant.door.OtherApp
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.Support
 import dev.miniapp.platform.BuildConfig
@@ -97,9 +96,7 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
     }
     val checking by add.checking.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var canSetUp by remember { mutableStateOf(context.companion() == OtherApp.TRUSTED) }
     LifecycleResumeEffect(Unit) {
-        canSetUp = context.companion() == OtherApp.TRUSTED
         model.load()
         onPauseOrDispose {}
     }
@@ -108,7 +105,7 @@ fun YouPlace(navigation: NavController, add: AddViewModel, model: YouViewModel =
         now,
         MineActions(
             history = { navigation.open(ActivityRoute) }, access = { navigation.open(AccessRoute(it)) },
-            setUp = if (canSetUp) ({ if (!context.openAssistantSetUp()) canSetUp = false }) else null,
+            setUp = { context.openAssistantSetUp() },
             licenses = { navigation.open(LicensesRoute) },
             // A person has no use for either.
             install = if (BuildConfig.DEBUG) ({ picker.launch(arrayOf("*/*")) }) else null,

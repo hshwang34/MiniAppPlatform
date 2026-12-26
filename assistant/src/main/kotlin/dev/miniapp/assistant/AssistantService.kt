@@ -104,7 +104,7 @@ class PanelSession(private val service: PanelService) :
         override fun dismiss() = notices.dismiss()
         override fun hold(yes: Boolean) = notices.hold(yes)
         override fun openHistory() {
-            leaveFor(Intent(Door.ACTION_ACTIVITY).setClassName(Door.PLATFORM_PACKAGE, Door.MAIN_CLASS))
+            leaveFor(Intent(Door.ACTION_ACTIVITY).setClassName(Door.PACKAGE, Door.MAIN_CLASS))
             notices.dismiss()
         }
     }
@@ -272,12 +272,8 @@ class PanelSession(private val service: PanelService) :
 
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))
 
-    override fun openPlatform() {
-        service.packageManager.getLaunchIntentForPackage(Door.PLATFORM_PACKAGE)?.let(::leaveFor)
-    }
-
     override fun openAccess() = leaveFor(
-        Intent(Door.ACTION_PLACE).setClassName(Door.PLATFORM_PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, Place.YOU.name),
+        Intent(Door.ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, Place.YOU.name),
     )
 
     private fun leaveFor(intent: Intent) {

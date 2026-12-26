@@ -118,6 +118,8 @@ class MiniAppPage private constructor(
     val view: WebView
 
     init {
+        // Every mini-app's page is made here: on the screen, for a tool, for a trial.
+        if (MUST_BE_OFFLINE) OfflineCheck.ofThisProcess.requireOffline()
         WebViewSupport.requireSupported(context)
         view = PersonsWebView(context, history)
         // Without this the page's own height is unknown to it: 100vh is 0, and what belongs at the bottom sits in the middle.

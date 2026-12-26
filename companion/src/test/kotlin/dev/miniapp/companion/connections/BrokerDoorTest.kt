@@ -15,7 +15,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,8 +22,8 @@ class BrokerDoorTest {
     private val platform = 20
     private val stranger = 30
 
-    /** Holds the platform's permission and its package name, but another signer made it. */
-    private val impostor = 40
+    /** The ID that Android draws web pages under. */
+    private val page = 99_001
     private val workers = Later()
     private val timer = Alarm()
     private val broker = Scripted()
@@ -33,16 +32,7 @@ class BrokerDoorTest {
     private var clock = 1_000L
     private val pauses = mutableListOf<Long>()
     private val door = BrokerDoor(
-        Callers(
-            object : InstalledApps {
-                override val ownUid = 10
-
-                override fun signedLikeThisApp(uid: Int) = uid == platform
-
-                override fun packagesOf(uid: Int) = listOf(if (uid == stranger) "a.stranger" else "the.platform")
-            },
-            "the.platform",
-        ),
+        { it == platform },
         broker,
         workers,
         timer,
@@ -60,14 +50,8 @@ class BrokerDoorTest {
     private val failed = """{"status":"failed"}"""
 
     @Test
-    fun `the platform is told the version`() {
-        assertEquals(ConnectionsDoor.VERSION, door.version(platform))
-    }
-
-    @Test
-    fun `a stranger and a wrong signer are told nothing, and nothing is asked for them`() {
-        for (caller in listOf(stranger, impostor)) {
-            assertThrows(SecurityException::class.java) { door.version(caller) }
+    fun `a stranger and a web page are told nothing, and nothing is asked for them`() {
+        for (caller in listOf(stranger, page)) {
             door.call(caller, "1", weather, reply)
             door.get(caller, "2", address, reply)
         }
@@ -79,7 +63,7 @@ class BrokerDoorTest {
     @Test
     fun `the caller is checked again on every call`() {
         door.call(platform, "1", weather, reply)
-        door.call(impostor, "2", weather, reply)
+        door.call(page, "2", weather, reply)
         door.call(platform, "3", weather, reply)
         workers.runAll()
         assertEquals(2, broker.asked.size)

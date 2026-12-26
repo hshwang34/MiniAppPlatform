@@ -127,20 +127,6 @@ class BlockAnswersTest {
     // Answers
 
     @Test
-    fun `a companion that can't be asked fails with words about what to do`() = runTest {
-        val phone = Phone(backgroundScope)
-        val (app, page) = weatherApp(phone)
-        phone.broker.call = { _, _, _ -> Reply.Unavailable("Update MiniApps and MiniApps Assistant to the same version.") }
-        val ticket = page.ticket()
-        runCurrent()
-        val late = page.answer(ticket)
-        assertEquals("SERVICE_FAILED", late.reason)
-        assertNull(late.data)
-        assertTrue("same version" in late.error.toString())
-        assertEquals(listOf(Outcome.FAILED), phone.log(app).map { it.outcome })
-    }
-
-    @Test
     fun `an answer that doesn't fit the catalog is refused whole, and nothing of it is kept`() = runTest {
         val phone = Phone(backgroundScope)
         val (app, page) = weatherApp(phone)
@@ -178,7 +164,7 @@ class BlockAnswersTest {
     fun `a service that breaks is a failed call, not a broken page`() = runTest {
         val phone = Phone(backgroundScope)
         val (_, page) = weatherApp(phone)
-        phone.broker.call = { _, _, _ -> error("The companion is gone") }
+        phone.broker.call = { _, _, _ -> error("The online part is gone") }
         val ticket = page.ticket()
         runCurrent()
         val late = page.answer(ticket)

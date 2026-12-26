@@ -40,7 +40,7 @@ import dev.miniapp.design.WideButton
 import dev.miniapp.design.buttonColors
 import kotlinx.coroutines.delay
 
-// What stands for a decision stays in the platform, and out of the design module that the companion app uses too.
+// What stands for a decision stays in the platform, and out of the design module that the online part uses too.
 
 /** Approves a change the assistant suggested. Nothing else on a screen may be filled with blue. */
 @Composable

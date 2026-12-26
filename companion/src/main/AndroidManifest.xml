@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- This app may use the internet and the microphone. It never runs a mini-app and never saves what one says. -->
+<!-- The online part of MiniApps, in a process of its own that may use the internet and the microphone (D-096). It never
+     runs a mini-app and never saves what one says. The app's manifest says what each process may do. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -10,43 +11,16 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- From Android 17 on, needed to reach the computer that runs the voice agent. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <uses-permission android:name="${platform}.permission.USE_ASSISTANT_DOOR" />
-    <uses-permission android:name="${platform}.permission.USE_STUDIO_DOOR" />
 
-    <!-- LiveKit asks for these for video calls, and for Bluetooth on Android versions before this app's oldest. -->
-    <uses-permission android:name="android.permission.CAMERA" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" tools:node="remove" />
-    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
-
-    <queries>
-        <package android:name="${platform}" />
-    </queries>
-
-    <application
-        android:name=".CompanionApp"
-        android:allowBackup="false"
-        android:dataExtractionRules="@xml/data_extraction_rules"
-        android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
-        android:networkSecurityConfig="@xml/network_security"
-        android:supportsRtl="true"
-        android:theme="@style/Theme.Companion">
-
-        <!-- The platform defines this permission and is the only one that has it. -->
+    <application>
         <activity
             android:name=".StudioActivity"
-            android:exported="true"
+            android:exported="false"
             android:launchMode="singleTask"
-            android:permission="${platform}.permission.OPEN_STUDIO"
+            android:process=":online"
             android:taskAffinity="${applicationId}.studio"
             android:theme="@style/Theme.Companion.Studio"
-            android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="dev.miniapp.action.STUDIO" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Lets the platform read one finished package, and only while it asks the person about it. -->
         <provider
@@ -59,16 +33,11 @@
                 android:resource="@xml/packages" />
         </provider>
 
-        <!-- The platform has no internet, so it asks here for a listed service or an approved address. It defines this
-             permission and is the only app that holds it. The service checks who calls again, on every call. -->
+        <!-- The main process has no internet, so it asks here for a listed service or an approved address. The service
+             checks who calls again, on every call. -->
         <service
             android:name=".connections.ConnectionsService"
-            android:exported="true"
-            android:permission="${platform}.permission.USE_CONNECTIONS" />
-
-        <service
-            android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"
-            tools:ignore="MissingClass"
-            tools:node="remove" />
+            android:exported="false"
+            android:process=":online" />
     </application>
 </manifest>

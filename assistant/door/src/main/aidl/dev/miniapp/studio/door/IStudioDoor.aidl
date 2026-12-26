@@ -7,9 +7,6 @@ import android.app.PendingIntent;
  * that nothing the assistant can call leads to installing. Installing itself is a screen, see StudioDoor.kt.
  */
 interface IStudioDoor {
-    /** StudioDoor.VERSION of the platform. Never change or remove this method. */
-    int version();
-
     /** A KnownApp, or null for any ID that is not on this phone. */
     @nullable String installed(String packageId);
 

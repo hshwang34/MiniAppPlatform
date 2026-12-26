@@ -1,20 +1,22 @@
 package dev.miniapp.assistant.door
 
+import android.os.Process
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
-/** Names and limits that both apps have to agree on. */
-object Door {
-    /** Goes up when either side could misunderstand the other. */
-    const val VERSION = 4
+/**
+ * Whether a call comes from MiniApps itself. Android gives the online part and the offline part one user ID, and every
+ * other app another one. A web page is drawn under an ID of its own, so a page that took over its browser is refused.
+ */
+fun isOwnApp(caller: Int, own: Int = Process.myUid()): Boolean = caller == own
 
-    // Test builds of the two apps know only each other. These are not constants, because the compiler would copy
-    // a constant's value into libraries that have no test build of their own.
-    val PLATFORM_PACKAGE = "dev.miniapp.platform" + BuildConfig.TEST_SUFFIX
-    val COMPANION_PACKAGE = "dev.miniapp.companion" + BuildConfig.TEST_SUFFIX
+/** Names and limits that the online and the offline part of MiniApps have to agree on. */
+object Door {
+    // Not a constant, because the compiler would copy its value into libraries that have no test build of their own.
+    val PACKAGE = "dev.miniapp.platform" + BuildConfig.TEST_SUFFIX
     const val SERVICE_CLASS = "dev.miniapp.platform.assistant.AssistantDoorService"
 
     /** Opens the list of changes. Any app may do that. */
@@ -25,8 +27,11 @@ object Door {
     const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
     const val EXTRA_PLACE = "place"
 
-    /** The assistant's set-up, in the companion. */
+    /** The assistant's set-up, in the online part. */
     const val SET_UP_CLASS = "dev.miniapp.assistant.SetUpActivity"
+
+    /** Studio, in the online part. */
+    const val STUDIO_CLASS = "dev.miniapp.companion.StudioActivity"
 
     /** Longer inputs and answers are refused, because Android limits what fits through the door at once. */
     const val MAX_TEXT = 100_000
@@ -110,7 +115,7 @@ enum class PhoneStep {
 }
 
 /**
- * What the phone's own assistant tells the panel. The companion has internet access, so what the assistant looked up
+ * What the phone's own assistant tells the panel. The online part has internet access, so what the assistant looked up
  * is never in here, apart from what its answer says.
  *
  * @property text what to show as the answer.

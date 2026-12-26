@@ -7,23 +7,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Names and limits that both apps have to agree on for outside services. The platform has no internet, so it asks the
- * companion, and binds only to [SERVICE_CLASS] in the package [Door.COMPANION_PACKAGE]. Texts are read with [Door.json].
+ * Names and limits for outside services that both parts of MiniApps have to agree on. The main process has no
+ * internet, so it asks the online one, and binds only to [SERVICE_CLASS]. Texts are read with [Door.json].
  *
  * A request never says which mini-app asked.
  */
 object ConnectionsDoor {
-    /** Goes up when either side could misunderstand the other. With a different number nothing is asked. */
-    const val VERSION = 1
-
-    /** In the companion. */
+    /** In the online process. */
     const val SERVICE_CLASS = "dev.miniapp.companion.connections.ConnectionsService"
-
-    /**
-     * What follows the platform's package name in the permission that the service requires. The platform defines the
-     * permission and is the only app that holds it.
-     */
-    const val PERMISSION_SUFFIX = ".permission.USE_CONNECTIONS"
 
     /** The most characters of a `call`, each way. Longer texts are refused, not cut. */
     const val MAX_CALL = 64 * 1024
@@ -32,7 +23,7 @@ object ConnectionsDoor {
     const val MAX_GET_ANSWER = Door.MAX_TEXT
 }
 
-/** What `call` is given: one operation of the catalog. The companion checks the values against its own catalog again. */
+/** What `call` is given: one operation of the catalog. The online part checks the values against its own catalog again. */
 @Serializable
 data class BlockRequest(val block: String, val operation: String, val params: JsonObject)
 

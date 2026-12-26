@@ -1,4 +1,4 @@
-package dev.miniapp.companion
+package dev.miniapp.platform
 
 import android.content.Intent
 import android.os.ParcelFileDescriptor
@@ -6,7 +6,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import dev.miniapp.assistant.door.Door
+import dev.miniapp.companion.OnlineParts
+import dev.miniapp.companion.StudioActivity
+import dev.miniapp.platform.install.InstallActivity
 import dev.miniapp.studio.door.InstallResult
 import dev.miniapp.studio.door.StudioAnswer
 import java.io.File
@@ -22,31 +27,28 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
-import org.junit.Assert.fail
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The companion hands packages to the platform. Both are test builds with names of their own, so the real library
- * is never touched. Run `./gradlew :app:installIsolation` first, then `./gradlew :companion:connectedIsolationAndroidTest`.
- * In one command the tests can start before the platform is there, and are then skipped.
+ * Studio hands packages to the platform. A test can't start a screen in another process, so in the test build Studio is
+ * in the main one, and this tests the hand-over and not the two processes. The names are the test build's own, so the
+ * real library is never touched.
  */
 @RunWith(AndroidJUnit4::class)
 class HandOverTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
-    private val link = (context.applicationContext as CompanionApp).platform
+    private val link = OnlineParts.platform(context)
     private lateinit var studio: ActivityScenario<StudioActivity>
     private val run = asset("run.txt").decodeToString()
 
     @Before
     fun open() {
         // The real library holds what a person saved.
-        assertEquals("dev.miniapp.platform.isolation", Door.PLATFORM_PACKAGE)
+        assertEquals("dev.miniapp.platform.isolation", Door.PACKAGE)
         studio = ActivityScenario.launch(StudioActivity::class.java)
-        runBlocking { assumeTrue("Install the platform's test build first", link.problem() == null) }
     }
 
     @After
@@ -85,7 +87,7 @@ class HandOverTest {
             leave()
             // After Home, Android passes the answer on once Studio is on the screen again. Coming back at once
             // would close the platform's screen before it could answer.
-            delay(2_000)
+            withTimeout(15_000) { while (questionIsOpen()) delay(50) }
             context.startActivity(Intent(context, StudioActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             assertEquals(InstallResult.DECLINED, answer.await().result)
             assertNull(link.installed(app))
@@ -105,20 +107,6 @@ class HandOverTest {
         handedOver().single().delete()
         tap("Update")
         assertEquals(2, second.await().app!!.version)
-    }
-
-    @Test
-    fun thePlatformStoppingMidwayIsNotTakenForAnAnswer() = test("stop") { app ->
-        val answer = handOver(app, 1)
-        waitFor("Install Test stop $run?")
-        shell("am force-stop ${Door.PLATFORM_PACKAGE}")
-        try {
-            answer.await()
-            fail("There was no answer")
-        } catch (e: PlatformAway) {
-            assertEquals(PlatformProblem.STOPPED, e.problem)
-        }
-        assertNull("it can say so once it is back", link.installed(app))
     }
 
     @Test
@@ -145,7 +133,7 @@ class HandOverTest {
         tap("Install")
         answer.await()
         assertTrue(link.open(app))
-        waitFor("Installed from the companion")
+        waitFor("Installed from Studio")
     }
 
     private fun test(app: String, block: suspend (String) -> Unit) = runBlocking {
@@ -185,6 +173,17 @@ class HandOverTest {
             if (found == null) delay(100)
         }
         found
+    }
+
+    private fun questionIsOpen(): Boolean {
+        var open = false
+        instrumentation.runOnMainSync {
+            val monitor = ActivityLifecycleMonitorRegistry.getInstance()
+            open = Stage.entries.any { stage ->
+                stage != Stage.DESTROYED && monitor.getActivitiesInStage(stage).any { it is InstallActivity }
+            }
+        }
+        return open
     }
 
     private fun shell(command: String) {

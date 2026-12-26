@@ -31,7 +31,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** One answer from outside the saved data: from a service through the companion app, or from the phone itself. */
+/** One answer from outside the saved data: from a service through the online part, or from the phone itself. */
 sealed interface Reply {
     /**
      * @property data must fit the catalog, or all of it is refused. "Nothing yet", such as no position so far, is data
@@ -44,16 +44,8 @@ sealed interface Reply {
     /** No request was made, because there is no network. It doesn't count toward the app's limits. */
     data object Offline : Reply
 
-    /** The companion is missing or older, or the service gave an error, a redirect, too much or something unreadable. */
+    /** The online part gave no answer, or the service gave an error, a redirect, too much or something unreadable. */
     data object Failed : Reply
-
-    /**
-     * Nothing could be asked, and the person can do something about it: the companion app is missing, or the two
-     * apps are of different versions. It is a failure like [Failed], with [words] in place of "try again later".
-     *
-     * @property words the platform's own, never anything that came from outside.
-     */
-    data class Unavailable(val words: String) : Reply
 
     /** The service or the phone wants fewer requests. */
     data class Limited(val retryAfterSeconds: Int) : Reply
@@ -65,12 +57,12 @@ sealed interface Reply {
     data object Unsupported : Reply
 }
 
-/** Sends one request to the companion app, which has the internet. It is never told which app asked. */
+/** Sends one request to the online part, which has the internet. It is never told which app asked. */
 interface Broker {
     /** @param values already checked against the catalog, with every position rounded. */
     suspend fun call(block: String, operation: String, values: JsonObject): Reply
 
-    /** @param url already checked to lie below one of [addresses]. The companion checks that again. */
+    /** @param url already checked to lie below one of [addresses]. The online part checks that again. */
     suspend fun get(url: String, addresses: List<String>): Reply
 }
 
@@ -780,7 +772,6 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         }
         Reply.Offline -> No(Refusal(RefusalCode.OFFLINE, "There is no connection right now."))
         Reply.Failed -> No(failed())
-        is Reply.Unavailable -> No(Refusal(RefusalCode.SERVICE_FAILED, reply.words))
         is Reply.Limited -> No(limited(reply.retryAfterSeconds.toLong()))
         Reply.SettingOff -> No(Refusal(RefusalCode.PHONE_SETTING_OFF, "${if (plan.block == "location") "Location" else "This"} is turned off in the phone's settings."))
         Reply.Unsupported -> No(Refusal(RefusalCode.PHONE_UNSUPPORTED, "This phone can't do that."))
