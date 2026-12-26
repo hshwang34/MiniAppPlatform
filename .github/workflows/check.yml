@@ -1,10 +1,11 @@
-# The same checks as `node tools/check.mjs`, split over three machines. Needs no secrets.
+# The same checks as `node tools/check.mjs`, split over several machines. Needs no secrets.
+# They are about the platform. What is about one app, such as the build of Quick Log, runs only on a computer.
 name: Check
 
 on:
   pull_request:
   push:
-    branches: [develop, main]
+    branches: [develop, main, fix-github-checks]
 
 permissions:
   contents: read
@@ -35,7 +36,13 @@ jobs:
   builder:
     # The builder's sandbox is made for macOS. This image has Google Chrome.
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      # GitHub gives up on a machine that is not free within 15 minutes, so not all are asked for at once.
+      max-parallel: 2
+      matrix:
+        part: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,6 +57,8 @@ jobs:
             tools/package-lock.json
       - run: npm run setup --prefix builder
       - run: node tools/check.mjs builder
+        env:
+          PART: ${{ matrix.part }}
 
   other:
     runs-on: ubuntu-24.04
@@ -61,12 +70,9 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: builder/.nvmrc
-          cache: npm
-          cache-dependency-path: miniapps/quick-log/package-lock.json
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.11.9
           enable-cache: true
           cache-dependency-glob: voice-agent/uv.lock
-      - run: npm ci --prefix miniapps/quick-log
-      - run: node tools/check.mjs decisions quick-log voice-agent phone-agent
+      - run: node tools/check.mjs decisions voice-agent phone-agent

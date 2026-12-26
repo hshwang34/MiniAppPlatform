@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { chmod, writeFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { run } from '../src/process.ts';
 import { closeSandbox, prepareSandbox } from '../src/sandbox.ts';
 import { tempFolder } from './helpers.ts';
@@ -35,4 +36,18 @@ test('a sandboxed program cannot read another terminal, and has the devices it n
   const sandboxed = await prepareSandbox({ read: [dirname(dirname(process.execPath))], write: [folder] }, folder);
   const held = await run(sandboxed(command), { timeoutMs: 20_000 });
   assert.deepEqual(JSON.parse(held.output), { terminal: 'EPERM', list: 'EPERM', ...works });
+});
+
+test('a computer that is too busy to find bash in time is asked again', async (t) => {
+  const folder = await tempFolder(t);
+  // sandbox-runtime looks for bash with `which` and gives it one second. This one is late the first two times.
+  const count = join(folder, 'count');
+  await writeFile(join(folder, 'which'), `#!/bin/sh\necho x >> '${count}'\n[ "$(wc -l < '${count}')" -gt 2 ] || exec sleep 3\nexec /usr/bin/which "$@"\n`);
+  await chmod(join(folder, 'which'), 0o755);
+  const path = process.env.PATH;
+  t.after(() => { process.env.PATH = path; });
+  process.env.PATH = `${folder}:${path}`;
+  const sandboxed = await prepareSandbox({ read: [], write: [folder] }, folder);
+  const done = await run(sandboxed({ argv: ['/bin/echo', 'here'], cwd: folder, env: { PATH: '/usr/bin:/bin' } }), { timeoutMs: 20_000 });
+  assert.equal(done.output.trim(), 'here');
 });

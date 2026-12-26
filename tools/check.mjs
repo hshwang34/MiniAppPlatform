@@ -12,6 +12,12 @@ const python = ['uv', 'run', '--no-project', '--python', '3.13'];
 const numpy = read('phone-agent/search/requirements.txt').match(/^numpy==.*$/m)[0];
 const voice = ['uv', 'run', '--locked', '--extra', 'typed'];
 
+// GitHub splits these over several machines, for example PART=2/4. Those are slow, and each test may start its own
+// Chrome, so they run one at a time there.
+const builderTests = ['builder', ...process.env.PART
+  ? ['node', '--test', '--test-reporter=spec', '--test-concurrency=1', `--test-shard=${process.env.PART}`, 'test/*.test.ts']
+  : ['npm', 'test']];
+
 const parts = {
   decisions: { run: decisions },
   android: {
@@ -22,7 +28,7 @@ const parts = {
       ':app:writeReleaseThirdPartyNotices', ':companion:writeReleaseThirdPartyNotices']],
     count: gradleTests,
   },
-  builder: { setup: ['builder/node_modules', 'npm run setup --prefix builder'], commands: [['builder', 'npm', 'run', 'types'], ['builder', 'npm', 'test']] },
+  builder: { setup: ['builder/node_modules', 'npm run setup --prefix builder'], commands: [['builder', 'npm', 'run', 'types'], builderTests] },
   'quick-log': { setup: ['miniapps/quick-log/node_modules', 'npm ci --prefix miniapps/quick-log'], commands: [['miniapps/quick-log', 'npm', 'run', 'build']] },
   'voice-agent': { commands: [['voice-agent', ...voice, 'pytest'], ['voice-agent', ...voice, 'ruff', 'check']] },
   'phone-agent': {
