@@ -41,8 +41,9 @@ internal fun webAddressProblem(address: String): String? {
     }
 }
 
-private val pathBelow = Regex("""([A-Za-z0-9._~-]+/)*[A-Za-z0-9._~-]*""")
-private val queryBelow = Regex("""([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*""")
+// `*+` never goes back. With `*` each character would take its own room on the stack, and a long address would crash.
+private val pathBelow = Regex("""([A-Za-z0-9._~-]++/)*+[A-Za-z0-9._~-]*+""")
+private val queryBelow = Regex("""([A-Za-z0-9._~!$&'()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*+""")
 internal const val MAX_BELOW_CHARS = 2048
 
 /**
