@@ -1,0 +1,29 @@
+name: Diagnose
+on:
+  push:
+    branches: [fix-github-checks]
+permissions:
+  contents: read
+jobs:
+  part:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        run:
+          - "--test-concurrency=1 test/conditions.test.ts test/claude.test.ts test/pi.test.ts"
+          - "--test-concurrency=3 --test-shard=1/4 test/*.test.ts"
+          - "--test-concurrency=3 --test-shard=2/4 test/*.test.ts"
+          - "--test-concurrency=3 --test-shard=3/4 test/*.test.ts"
+          - "--test-concurrency=3 --test-shard=4/4 test/*.test.ts"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: builder/.nvmrc
+      - run: npm run setup --prefix builder
+      - run: sysctl -n hw.ncpu hw.memsize; node --test --test-reporter=tap ${{ matrix.run }}
+        working-directory: builder
