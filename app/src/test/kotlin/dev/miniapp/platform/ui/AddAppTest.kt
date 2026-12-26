@@ -1,6 +1,7 @@
 package dev.miniapp.platform.ui
 
 import android.content.ContextWrapper
+import androidx.lifecycle.viewModelScope
 import dev.miniapp.core.AssistantAccess
 import dev.miniapp.core.Gateway
 import dev.miniapp.core.PackageReader
@@ -17,8 +18,10 @@ import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -62,13 +65,18 @@ class AddAppTest {
             override fun open(name: String) = mayRead.await().let { pack(version).inputStream() }
         }),
         CoroutineScope(Dispatchers.Default),
-    )
+    ).also { models += it }
+    private val models = mutableListOf<AddViewModel>()
 
     @Before
     fun setMain() = Dispatchers.setMain(Dispatchers.Default.limitedParallelism(1))
 
+    /** A model still at work would look for the main thread after it is gone, and fail whichever test runs next. */
     @After
-    fun resetMain() = Dispatchers.resetMain()
+    fun resetMain() {
+        runBlocking { models.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
+        Dispatchers.resetMain()
+    }
 
     private suspend fun <T> StateFlow<T>.waitFor(what: (T) -> Boolean) = withTimeout(5_000) { first(what) }
 
