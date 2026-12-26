@@ -109,6 +109,21 @@ class BlockAnswersTest {
         assertEquals("INVALID_INPUT", page.refused("blocks/call", long))
     }
 
+    @Test
+    fun `an answer from before midnight is asked for again, on the phone's clock`() = runTest {
+        // 23:50 in Berlin.
+        val phone = Phone(backgroundScope, now = "2026-07-14T21:50:00", zone = java.time.ZoneId.of("Europe/Berlin"))
+        val (_, page) = weatherApp(phone)
+        suspend fun ask() { page.ticket(); runCurrent() }
+        ask()
+        phone.clock.wall += 9 * 60_000L
+        ask()
+        assertEquals(1, phone.broker.calls.size)
+        phone.clock.wall += 2 * 60_000L
+        ask()
+        assertEquals(2, phone.broker.calls.size)
+    }
+
     // Answers
 
     @Test

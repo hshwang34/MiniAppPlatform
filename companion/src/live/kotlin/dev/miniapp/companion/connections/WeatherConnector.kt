@@ -1,6 +1,7 @@
 package dev.miniapp.companion.connections
 
 import java.time.DateTimeException
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
@@ -43,20 +44,26 @@ internal object WeatherConnector : Connector {
 
     private val withOffset = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")
 
-    override fun address(operation: String, values: JsonObject): HttpUrl {
+    override fun address(operation: String, values: JsonObject): HttpUrl = address(operation, values, LocalDate.now())
+
+    /**
+     * [today] is the phone's date, because an app looks for its own today in the answer. Counted from the place's
+     * date, the days would leave out today wherever the date has already changed.
+     */
+    fun address(operation: String, values: JsonObject, today: LocalDate): HttpUrl {
         if (operation == PlaceSearch.OPERATION) return PlaceSearch.address(values)
         val days = whole(values[DAYS]) ?: throw Refused("The days are not a whole number.")
         val address = HttpUrl.Builder().scheme("https").host(HOST).addPathSegments("v1/forecast")
             .addQueryParameter("latitude", position(values, "latitude"))
             .addQueryParameter("longitude", position(values, "longitude"))
-            // The days of that place, not of the phone.
+            // Each day and its times are on the clock of that place.
             .addQueryParameter("timezone", "auto")
         when (operation) {
-            FORECAST -> address.addQueryParameter("daily", coming.joinToString(",")).addQueryParameter("forecast_days", "$days")
-            // Open-Meteo counts past days back from today. Today is asked for too, so that it is certain which day
-            // is the last one, and left out of the result.
-            PAST_DAYS -> address.addQueryParameter("daily", past.joinToString(",")).addQueryParameter("past_days", "$days")
-                .addQueryParameter("forecast_days", "1")
+            FORECAST -> address.addQueryParameter("daily", coming.joinToString(","))
+                .addQueryParameter("start_date", "$today").addQueryParameter("end_date", "${today.plusDays(days - 1L)}")
+            // Today is asked for too, and left out of the result.
+            PAST_DAYS -> address.addQueryParameter("daily", past.joinToString(","))
+                .addQueryParameter("start_date", "${today.minusDays(days.toLong())}").addQueryParameter("end_date", "$today")
             else -> throw Refused("Not an operation of this block.")
         }
         return address.build()

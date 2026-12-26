@@ -8,7 +8,8 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 private val pathPart = Regex("""[A-Za-z0-9._~-]+""")
 
 // Nothing in a query can change where a request goes, so it may hold escaped characters. A path may not.
-private val queryText = Regex("""([A-Za-z0-9._~!$&()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*""")
+// `*+` never goes back. With `*` each character would take its own room on the stack, and a long address would crash.
+private val queryText = Regex("""([A-Za-z0-9._~!$&()*+,;=:@/?-]|%[0-9A-Fa-f]{2})*+""")
 private const val MAX_HOST = 253
 
 /** As many as an app may have. */

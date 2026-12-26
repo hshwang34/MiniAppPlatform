@@ -23,7 +23,7 @@
             "type": "object", "additionalProperties": false, "required": ["days"],
             "properties": {
               "days": {
-                "type": "array", "maxItems": 7, "description": "One entry for each day, today first, by the calendar of that place.",
+                "type": "array", "maxItems": 7, "description": "One entry for each day, the phone's today first. The times are on the clock of that place.",
                 "items": {
                   "type": "object", "additionalProperties": false, "required": ["day", "sky", "high", "low", "rain", "rainChance"],
                   "properties": {
@@ -59,7 +59,7 @@
             "type": "object", "additionalProperties": false, "required": ["days"],
             "properties": {
               "days": {
-                "type": "array", "maxItems": 30, "description": "One entry for each day, the oldest first, by the calendar of that place.",
+                "type": "array", "maxItems": 30, "description": "One entry for each day, the oldest first, ending the day before the phone's today. The times are on the clock of that place.",
                 "items": {
                   "type": "object", "additionalProperties": false, "required": ["day", "sky", "high", "low", "rain"],
                   "properties": {

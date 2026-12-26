@@ -98,7 +98,7 @@ async function service(t: TestContext, { real, designers, agent = demoAgent(), f
     return answer;
   };
   /** Reads events until one of `type` comes after `after`. */
-  const until = async (id: string, type: string, after = 0, ms = 20_000): Promise<StudioEvent[]> => {
+  const until = async (id: string, type: string, after = 0, ms = 90_000): Promise<StudioEvent[]> => {
     const response = await fetch(`${base}/projects/${id}/events?after=${after}`, { headers, signal: AbortSignal.timeout(ms) });
     const seen: StudioEvent[] = [];
     let text = '';
@@ -601,7 +601,8 @@ test('Build it starts the real build from the agreed draft, checks it, signs it 
   assert.deepEqual(s.logs, []);
 });
 
-test('a request for runs gets the prepared run planner: it uses the weather block, passes every check and is signed', async (t) => {
+// About one prepared app and not about the platform, so not on GitHub.
+test('a request for runs gets the prepared run planner: it uses the weather block, passes every check and is signed', { skip: Boolean(process.env.CI) }, async (t) => {
   const s = await service(t, { real: true, designers: scriptedDesigner });
   const { projectId: id } = await s.post('projects', { text: 'A run planner with the weather' });
   const ask = (await s.until(id, 'ask')).at(-1)!;

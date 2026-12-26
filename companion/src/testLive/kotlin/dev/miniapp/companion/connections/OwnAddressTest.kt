@@ -103,4 +103,16 @@ class OwnAddressTest {
         assertTrue(addressToRead(longest, approved) != null)
         assertFalse(addressToRead(longest + "x", approved) != null)
     }
+
+    @Test
+    fun `a long address needs no more room on the stack than a short one`() {
+        val below = "https://data.example.org/v1/"
+        val read = mutableListOf<Boolean>()
+        val thread = Thread(null, {
+            for (query in listOf("x".repeat(2000), "%41".repeat(600))) read += addressToRead("${below}items?q=$query", approved) != null
+        }, "small stack", 192 * 1024)
+        thread.start()
+        thread.join()
+        assertEquals(listOf(true, true), read)
+    }
 }

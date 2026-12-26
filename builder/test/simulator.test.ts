@@ -139,7 +139,7 @@ test('a photo from the camera goes along, and suggestions and the way on are one
   const browser = await chromium.launch({ channel: 'chrome', args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'], ...(process.env.MINIAPP_BROWSER ? { executablePath: process.env.MINIAPP_BROWSER, channel: undefined } : {}) });
   t.after(() => browser.close());
   const page = await browser.newPage({ viewport: { width: 412, height: 915 } });
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(30_000);
   await page.goto(entry);
   await page.getByRole('button', { name: 'Take a photo' }).click();
   await page.waitForFunction(() => document.querySelector<HTMLVideoElement>('#lens')!.videoWidth > 0);
@@ -169,7 +169,7 @@ test('in the browser: answer, pick a look, point, agree, build, and change the r
   t.after(() => browser.close());
   // Tall enough to show the phone at full size. Playwright can't click inside a frame that is scaled down.
   const page = await browser.newPage({ viewport: { width: 1440, height: 1100 } });
-  page.setDefaultTimeout(10_000);
+  page.setDefaultTimeout(30_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

@@ -456,7 +456,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
 
     /** The days of a period must be real days, end today at the latest and not before they start. */
     private fun requireDays(outside: Outside, values: JsonObject) {
-        val today = Instant.ofEpochMilli(screens.clock.wallMillis()).atZone(outside.zone()).toLocalDate()
+        val today = dayOf(screens.clock.wallMillis(), outside)
         val from = values.day("from")
         val to = values.day("to")
         if (to != null && to.isAfter(today) || from != null && to != null && from.isAfter(to)) {
@@ -474,7 +474,7 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         val longest = block.maxDays ?: return null
         val grant = rights.grant(tx, appId, block) ?: return null
         requireDays(outside, values)
-        val first = Instant.ofEpochMilli(grant.decidedAt(operation)).atZone(outside.zone()).toLocalDate()
+        val first = dayOf(grant.decidedAt(operation), outside)
             .minusDays((asked.days ?: longest).toLong())
         val from = values.day("from")
         if (from != null && from.isBefore(first)) {
@@ -687,8 +687,13 @@ internal class Calls(private val screens: Screens, private val scope: AppScope) 
         if (fresh(tx, plan, now) == null) requireCalm(tx, plan, now)
     }
 
+    /** What was kept on another day is not fresh: an answer about days, such as a forecast, may lack today. */
     private suspend fun fresh(tx: ReadTransaction, plan: Plan, now: Long): CachedAnswer? =
-        plan.key?.let { tx.cached(appId, it) }?.takeIf { now - it.fetchedAt in 0 until plan.freshFor * 1000L }
+        plan.key?.let { tx.cached(appId, it) }
+            ?.takeIf { now - it.fetchedAt in 0 until plan.freshFor * 1000L && dayOf(it.fetchedAt) == dayOf(now) }
+
+    private fun dayOf(millis: Long, outside: Outside = checkNotNull(screens.outside)): LocalDate =
+        Instant.ofEpochMilli(millis).atZone(outside.zone()).toLocalDate()
 
     /** @return the line of the request that is made now, or what was kept and is still fresh. */
     private suspend fun begin(plan: Plan): Pair<LoggedRequest?, CachedAnswer?> = store.transaction { tx ->
