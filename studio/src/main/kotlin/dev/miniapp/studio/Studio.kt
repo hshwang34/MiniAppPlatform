@@ -119,6 +119,21 @@ class Studio(
     internal val toStart = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /**
+     * The person chose Change for an app on Home. The chat it was made in opens, with nothing typed and nothing sent.
+     * An app that was not made in a chat on this phone has none: the start screen says so, see [noChat].
+     */
+    fun change(packageId: String, name: String) {
+        deciding = true
+        toChange.trySend(InstalledApp(packageId, name, 0))
+    }
+
+    /** Kept until the screen is there to hear it. Only the newest counts. */
+    internal val toChange = Channel<InstalledApp>(Channel.CONFLATED)
+
+    /** The name of an app that was to be changed and has no chat here, until the person has read it or moved on. */
+    internal val noChat = MutableStateFlow<String?>(null)
+
+    /**
      * The person asked for Make again while Studio was still open on a chat. A chat that is under way stays as they
      * left it. One whose app is finished and installed gives way to the start screen, where the next app begins.
      */

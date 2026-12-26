@@ -120,7 +120,7 @@ fun MakeStartScreen(
     Composer(chat, actions, "An app that…", tall = true)
     Scrolling {
         if (unfinished.isNotEmpty()) {
-            Heading("Not finished yet", Modifier.padding(top = Space.S.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
+            Heading("Drafts", Modifier.padding(top = Space.S.dp, bottom = Space.XS.dp), MaterialTheme.typography.titleSmall)
             for (item in unfinished) StartedRow(item.name, item.line, { onResume(item.id) }) { art(item.id) }
         }
         Surface(Modifier.fillMaxWidth().tappable("Combine two apps", onCombine), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {

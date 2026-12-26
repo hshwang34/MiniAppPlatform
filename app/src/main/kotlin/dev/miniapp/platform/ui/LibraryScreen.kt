@@ -159,6 +159,8 @@ fun LibraryScreen(
     onArranging: (Boolean) -> Unit,
     onMake: () -> Unit,
     onLookAround: () -> Unit,
+    /** Opens the chat an app was made in. Arranging ends first, so Home is as it was on the way back. */
+    onChange: (appId: String, name: String) -> Unit,
     model: LibraryViewModel = hiltViewModel(),
     removal: RemoveViewModel = hiltViewModel(),
     /** Lets a tile grow into its app. */
@@ -213,6 +215,9 @@ fun LibraryScreen(
             undoStep = { model.undo() },
             done = { moved = null; onArranging(false) },
             remove = { removal.ask(it) },
+            change = { id ->
+                apps.orEmpty().find { it.app.appId == id }?.let { onArranging(false); onChange(id, visibleText(it.app.name)) }
+            },
         ),
         top = {
             // Part of the board, so it is there when the person comes back and never rises over the way home.

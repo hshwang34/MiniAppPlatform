@@ -134,6 +134,8 @@ class HomeActions(
     val done: () -> Unit,
     /** Asks whether to remove an app. Without it, removing isn't offered. */
     val remove: ((String) -> Unit)? = null,
+    /** Opens the chat that the app was made in, to change it. Without it, changing isn't offered. */
+    val change: ((String) -> Unit)? = null,
 )
 
 /** @param widget draws an app's own picture of its current state, for a wide tile or a small one. */
@@ -224,6 +226,7 @@ fun HomeScreen(
                             if (place > 0) add("Move earlier" to { actions.move(tile.id, -1) })
                             if (place < shown.lastIndex) add("Move later" to { actions.move(tile.id, 1) })
                             if (canResize) add((if (tile.wide) "Make small" else "Make wide") to { actions.resize(tile.id, !tile.wide) })
+                            actions.change?.let { change -> add("Change" to { change(tile.id) }) }
                             actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
                         },
                         widget = { widget(tile.id, tile.wide || largeText) },
@@ -495,6 +498,8 @@ private fun ArrangeBar(state: HomeState, actions: HomeActions, canResize: Boolea
         }
         // Without opening the app, so that access can be turned off without running it.
         if (tile != null) SmallButton("Access", { actions.access(tile.id) }, "Access for ${tile.name}")
+        // Changing an app starts from the app. Make is only for new ones.
+        if (tile != null) actions.change?.let { change -> SmallButton("Change", { change(tile.id) }, "Change ${tile.name}") }
         if (tile != null) actions.remove?.let { remove -> SmallButton("Remove", { remove(tile.id) }, "Remove ${tile.name}") }
         if (state.canUndoStep) SmallButton("Undo", { haptics.tick(); actions.undoStep() })
     }

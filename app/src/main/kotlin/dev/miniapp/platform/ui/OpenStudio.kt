@@ -9,11 +9,16 @@ import dev.miniapp.assistant.door.Door
  * Studio runs in the online process, because it needs the internet and the process that runs mini-apps must not have it
  * (D-096). Only the words that the person typed or picked for a new app are sent along. Studio puts them in its idea box
  * and sends nothing before the person does.
+ *
+ * @param change an app on Home whose chat is opened instead, so the person can say what to change. Studio knows which
+ * chat made it. Only its ID and its name are sent.
  */
-internal fun Context.openStudio(words: String? = null) = openOnline(
-    studioIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        .apply { if (!words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
+internal fun Context.openStudio(words: String? = null, change: AppToChange? = null) = openOnline(
+    studioIntent(change).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        .apply { if (change == null && !words.isNullOrBlank()) putExtra(EXTRA_WORDS, words.take(MAX_WORDS)) },
 )
+
+internal data class AppToChange(val appId: String, val name: String)
 
 /** The assistant is in the online process as well, and so is choosing it and who answers. Back leads here again. */
 internal fun Context.openAssistantSetUp() = openOnline(Intent().setClassName(Door.PACKAGE, Door.SET_UP_CLASS))
@@ -26,9 +31,14 @@ private fun Context.openOnline(intent: Intent) = startActivity(
 
 // Never the same intent as the one Studio was last opened with. For that one, Android would first show the picture
 // it kept of Studio's last screen, which can be a chat that is over.
-internal fun studioIntent(): Intent =
-    Intent("dev.miniapp.action.STUDIO").setClassName(Door.PACKAGE, Door.STUDIO_CLASS).putExtra(EXTRA_MAKE, true)
+internal fun studioIntent(change: AppToChange? = null): Intent =
+    Intent("dev.miniapp.action.STUDIO").setClassName(Door.PACKAGE, Door.STUDIO_CLASS).putExtra(EXTRA_MAKE, true).apply {
+        if (change != null) putExtra(EXTRA_CHANGE, change.appId).putExtra(EXTRA_CHANGE_NAME, change.name.take(MAX_NAME))
+    }
 
 private const val EXTRA_WORDS = "words"
 private const val MAX_WORDS = 500
 private const val EXTRA_MAKE = "make"
+private const val EXTRA_CHANGE = "change"
+private const val EXTRA_CHANGE_NAME = "changeName"
+private const val MAX_NAME = 80

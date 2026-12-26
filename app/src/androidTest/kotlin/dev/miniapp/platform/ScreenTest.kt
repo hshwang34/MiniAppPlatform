@@ -562,7 +562,7 @@ class ScreenTest {
         waitFor("Sound Diary, 3 of 3, small")
         // The same node, so the screen reader is still on this tile and not on the one that took its place.
         assertEquals(id, node().id)
-        assertEquals(listOf("Access", "Move earlier", "Make wide", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
+        assertEquals(listOf("Access", "Move earlier", "Make wide", "Change", "Remove"), node().config[SemanticsActions.CustomActions].map { it.label })
         act("Make wide")
         waitFor("Sound Diary, 3 of 3, wide")
         assertEquals(listOf(BOARD[0], BOARD[2], "Sound Diary"), tiles().map { it.first })

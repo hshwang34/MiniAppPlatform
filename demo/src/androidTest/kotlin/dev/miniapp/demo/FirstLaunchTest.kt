@@ -86,7 +86,7 @@ class FirstLaunchTest {
         rule.runOnUiThread { first.look(); first.idea(1) }
         waitFor("Make it"); tap("Make it"); waitFor("On a shelf"); tap("Skip")
         rule.runOnIdle { assertNull(demo.first); assertEquals(1, demo.projects.size) }
-        rule.onNodeWithContentDescription("Make").performClick(); waitFor("Not finished yet")
+        rule.onNodeWithContentDescription("Make").performClick(); waitFor("Drafts")
         rule.onNodeWithText("Lent Out").assertIsDisplayed()
     }
 

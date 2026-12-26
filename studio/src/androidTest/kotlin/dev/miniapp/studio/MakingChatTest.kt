@@ -228,7 +228,7 @@ class MakingChatTest {
         suggest("Count my tea")
         waitForTyped("Count my tea")
         compose.onNode(hasSetTextAction()).performTextReplacement("")
-        waitFor("Not finished yet")
+        waitFor("Drafts")
         Unit
     }
 }

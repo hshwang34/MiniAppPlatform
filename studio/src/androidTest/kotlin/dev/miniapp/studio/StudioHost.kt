@@ -200,6 +200,12 @@ class StudioHost(
     /** As the online part does when the person taps Make in the platform while Studio is still open. */
     fun again() = compose.runOnUiThread { session.studio.again() }
 
+    /** As the companion app does when the person chooses Change for an app on Home. */
+    fun change(packageId: String, name: String) = compose.runOnUiThread { session.studio.change(packageId, name) }
+
+    /** What the platform has on the phone. */
+    val installedApps get() = installer.apps
+
     /** What Studio keeps for all projects. */
     internal fun projects() = runBlocking { session.studio.store.all.first() }
 

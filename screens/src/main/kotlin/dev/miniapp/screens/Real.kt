@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.miniapp.design.LocalPlatformColors
 import dev.miniapp.design.MainButton
+import dev.miniapp.design.Panel
 import dev.miniapp.design.ProblemCard
 import dev.miniapp.design.Space
 import dev.miniapp.design.Support
@@ -199,10 +200,14 @@ fun TryScreen(name: String, onHome: Boolean, isNewer: Boolean, onBack: () -> Uni
     },
 ) { Box(Modifier.weight(1f).fillMaxWidth()) { app() } }
 
-/** @param access what the assistant may do with it now. */
+/** @param access what the assistant may do with it now, in a word or two, such as "Reads and changes" or "Off". */
 data class MineApp(val id: String, val name: String, val access: String)
 
-data class MineState(val measures: List<Measure>, val apps: List<MineApp>)
+/**
+ * @param byYou how much the person saved in the last seven days, and [byAssistant] how much the assistant did.
+ * @param orMore true when the phone no longer keeps the whole week, so the counts are the least that is true.
+ */
+data class MineState(val byYou: Int, val byAssistant: Int, val apps: List<MineApp>, val orMore: Boolean = false)
 
 class MineActions(
     val history: () -> Unit, val access: (String) -> Unit,
@@ -213,37 +218,56 @@ class MineActions(
     val install: (() -> Unit)? = null, val command: (() -> Unit)? = null,
 )
 
-/** What the person and the assistant did this week, and what the assistant may do. There is no account yet. */
+/** The week in one sentence. The words between two stars stand out. */
+fun weekInWords(byYou: Int, byAssistant: Int, orMore: Boolean = false): String {
+    val all = byYou + byAssistant
+    val counted = "%,d".format(all) + if (orMore) "+" else ""
+    return if (all == 0) "A quiet week" else "*$counted ${if (all == 1 && !orMore) "change" else "changes"}* this week"
+}
+
+/** Who made them, only when it wasn't the person alone. */
+fun weekByWhom(byYou: Int, byAssistant: Int): String? = when {
+    byYou + byAssistant == 0 -> "Nothing was saved in your apps."
+    byAssistant == 0 -> null
+    byYou == 0 -> "All by the assistant."
+    else -> "%,d by you, %,d by the assistant.".format(byYou, byAssistant)
+}
+
+/**
+ * You, for someone who uses the phone and doesn't build it: the week in a sentence, then the assistant and what it may
+ * use, then the little that is about MiniApps itself. There is no account yet.
+ */
 @Composable
 fun MineScreen(state: MineState, actions: MineActions, top: @Composable () -> Unit = {}) = Frame(if (isShort()) "" else "You", bar = true) {
     Scrolling {
         top()
-        Section("Activity", first = true)
-        if (state.measures.isEmpty()) Text("No changes this week", color = MaterialTheme.colorScheme.onSurfaceVariant) else Measures(state.measures)
-        QuietButton("See every change", actions.history, Modifier.padding(top = Space.L.dp))
+        // One sentence in place of a chart. Activity has every change, and undo.
+        Column(Modifier.fillMaxWidth().padding(top = Space.S.dp)) {
+            Lead(weekInWords(state.byYou, state.byAssistant, state.orMore))
+            weekByWhom(state.byYou, state.byAssistant)?.let { Text(it, Modifier.padding(top = Space.XS.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        QuietButton("See activity", actions.history, Modifier.padding(top = Space.L.dp))
+
+        Section("The assistant")
+        Panel {
+            Text("Ask it from anywhere on the phone. It uses your apps for you.")
+            Box(Modifier.padding(top = Space.M.dp)) { SmallButton("Set up", actions.setUp, "Set up the assistant") }
+        }
         if (state.apps.isNotEmpty()) {
-            Section("What the assistant may do")
+            Support("What it may do in each app", Modifier.padding(top = Space.L.dp, bottom = Space.S.dp))
             Rows(state.apps) { app ->
-                Column(Modifier.fillMaxWidth().tappable("Change") { actions.access(app.id) }) {
-                    Text(app.name, style = MaterialTheme.typography.titleSmall)
+                Row(Modifier.fillMaxWidth().tappable("Change access") { actions.access(app.id) }, Arrangement.spacedBy(Space.M.dp), Alignment.CenterVertically) {
+                    Text(app.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Support(app.access)
                 }
             }
         }
-        Section("The assistant")
-        Support("It uses your apps when you ask, from anywhere on the phone.", Modifier.padding(bottom = Space.L.dp))
-        QuietButton("Set up the assistant", actions.setUp)
+
         Section("About")
-        Rows(listOf("Licenses")) { title ->
-            Column(Modifier.fillMaxWidth().tappable(onClick = actions.licenses)) {
-                Text(title, style = MaterialTheme.typography.titleSmall)
-                Support("Built with work that others share.")
-            }
-        }
-        val tests = listOf(Triple("Install an app", "From a file on this phone.", actions.install), Triple("Command", "Try the assistant's tools by hand.", actions.command))
+        val tests = listOf(Triple("Install an app", "From a file. For testing.", actions.install), Triple("Command", "The assistant's tools. For testing.", actions.command))
             .mapNotNull { (title, line, act) -> act?.let { Triple(title, line, it) } }
-        if (tests.isNotEmpty()) Section("Developer")
-        if (tests.isNotEmpty()) Rows(tests) { (title, line, act) ->
+        // Only in a test build, and after everything a person came for.
+        Rows(listOf(Triple("Licenses", "Built with work that others share.", actions.licenses)) + tests) { (title, line, act) ->
             Column(Modifier.fillMaxWidth().tappable(onClick = act)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Support(line)

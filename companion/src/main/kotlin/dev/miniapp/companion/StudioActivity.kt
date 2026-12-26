@@ -42,7 +42,7 @@ class StudioActivity : ComponentActivity(), StudioScreen {
             overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
         }
         // After Android made this screen again, the words have been handed over already.
-        if (savedInstanceState == null) suggest(intent)
+        if (savedInstanceState == null && !change(intent)) suggest(intent)
         // The person comes from the platform's screen, which stays in view until this window has drawn. So the first
         // picture waits for the screen that answers, and is never an empty one. Not for long: a slow start still shows
         // the ground and the bar.
@@ -55,9 +55,11 @@ class StudioActivity : ComponentActivity(), StudioScreen {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // The person tapped Make in the platform while a chat was still open here.
-        studio.again()
-        suggest(intent)
+        // The person chose Change for an app on Home, or tapped Make while a chat was still open here.
+        if (!change(intent)) {
+            studio.again()
+            suggest(intent)
+        }
         // Nothing is drawn until it is known which screen answers.
         hold()
     }
@@ -72,6 +74,14 @@ class StudioActivity : ComponentActivity(), StudioScreen {
         // apps. Those words were handed over once already.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         intent.getStringExtra(EXTRA_WORDS)?.let(studio::suggest)
+    }
+
+    /** An app on Home that the person wants to change. Its chat opens, and nothing is typed or sent for them. */
+    private fun change(intent: Intent): Boolean {
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return false
+        val id = intent.getStringExtra(EXTRA_CHANGE) ?: return false
+        studio.change(id, intent.getStringExtra(EXTRA_CHANGE_NAME).orEmpty())
+        return true
     }
 
     override fun onPause() {
@@ -100,6 +110,8 @@ class StudioActivity : ComponentActivity(), StudioScreen {
 
     private companion object {
         const val EXTRA_WORDS = "words"
+        const val EXTRA_CHANGE = "change"
+        const val EXTRA_CHANGE_NAME = "changeName"
         const val ACTION_PLACE = "dev.miniapp.platform.PLACE"
         const val EXTRA_PLACE = "place"
 
