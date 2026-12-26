@@ -914,7 +914,7 @@ class Trial {
     const same = pieces.filter((piece) => top.has(piece));
     if (same.length < 5 || same.length < pieces.length * 0.8) return undefined;
     return `Widget: it is the first screen made small. ${same.length} of its ${pieces.length} pieces of text are lines from the top of the app's first screen (${same.slice(0, 3).map((t) => `"${t.slice(0, 30)}"`).join(', ')}). `
-      + 'A widget is drawn for its tile: one small label, one large value or one small drawing, at most one line. It counts, sums or picks the next, and never lists.';
+      + 'A widget is a picture of its app, drawn for the tile: its ground, its object, one large reading, and at most one line. It counts, sums or picks the next, and never lists.';
   }
 
   private async shoot(app: AppPage, name: string) {

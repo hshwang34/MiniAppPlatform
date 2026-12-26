@@ -584,7 +584,7 @@ export class Studio {
         entry.project.step = 'building';
       }),
       onProgress: (text) => void this.report(id, text),
-      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started)); },
+      accept: async (app, made, shots) => { preview = await this.hold(run, app, shots, project.version, made.replaced, saidBy(started), !!made.withoutWidget); },
     });
     await this.paid(id, report.estimatedCostUsd);
     if (signal.aborted) return false;
@@ -615,7 +615,7 @@ export class Studio {
   }
 
   /** Keeps a checked app until the person decides. It is not a version yet, and it is not signed. */
-  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = [], said: string[] = []) {
+  private async hold(run: string, app: CheckedApp, shots: Shot[], delivered: number | null, replaced: { scenario: string; because: string }[] = [], said: string[] = [], noWidget = false) {
     await writeSource(app.source, join(run, 'source'));
     await writeWeb(app.web, join(run, 'web'));
     await mkdir(join(run, 'first'), { recursive: true });
@@ -636,6 +636,7 @@ export class Studio {
       for (const { scenario, because } of replaced) emit(entry, { type: 'said', from: 'agent', text: `The app no longer does this: ${shownText(scenario, 120)}. ${shownText(because, 300)}` });
       if (work.left?.length) emit(entry, { type: 'said', from: 'agent', text: `Left out, as you chose: ${work.left.slice(0, 5).map((part) => shownText(part, 120)).join('; ')}.` });
       delete work.left;
+      if (noWidget) emit(entry, { type: 'said', from: 'agent', text: 'The app works, but its widget didn’t turn out well, so it has none yet. Ask for a widget to try again.' });
       if (!listed.listing) emit(entry, { type: 'said', from: 'agent', text: unlistedText(listed.problems) });
       emit(entry, {
         type: 'preview', name: manifest.name, version: manifest.versionCode, pictures, ...abilities(manifest), ...(listed.listing ? { tagline: listed.listing.tagline } : {}),
@@ -698,7 +699,7 @@ export class Studio {
   /** The app the person approved. Any change to it since the preview is refused. */
   private async held(id: string, { held, appId }: Work): Promise<CheckedApp> {
     const run = join(this.store.home(id), 'runs', String(held!.run));
-    const { source } = await collect(join(run, 'source'));
+    const { source } = await collect(join(run, 'source'), false, false);
     const web = new Map(await Promise.all(Object.keys(held!.web).map(async (path) => [path, await readFile(join(run, 'web', path))] as const)));
     if (!same(hashes(source), held!.source) || !same(hashes(web), held!.web)) throw new Error('The app changed after its preview.');
     const { app, manifest } = describeApp(source.get('app.json')!.toString(), { id: appId!, versionCode: held!.version });
@@ -709,10 +710,10 @@ export class Studio {
   private async base({ project, work }: Entry, unfinished = true): Promise<Source> {
     const run = (n: number, name: string) => join(this.store.home(project.id), 'runs', String(n), name);
     if (unfinished && work.attempt) {
-      const { source, problems } = await collect(run(work.attempt, 'work')).catch(() => ({ source: new Map(), problems: [true] }));
+      const { source, problems } = await collect(run(work.attempt, 'work'), false, false).catch(() => ({ source: new Map(), problems: [true] }));
       if (!problems.length) return source;
     }
-    if (work.held) return (await collect(run(work.held.run, 'source'))).source;
+    if (work.held) return (await collect(run(work.held.run, 'source'), false, false)).source;
     return project.version ? (await this.options.versions.read(work.appId!, project.version)).source : this.options.template;
   }
 

@@ -19,7 +19,7 @@ import { Budget } from '../src/budget.ts';
 import type { Checked, Checker } from '../src/checks.ts';
 import { collect, type Source } from '../src/source.ts';
 import { closeSandbox } from '../src/sandbox.ts';
-import { tempFolder, template, withFiles } from './helpers.ts';
+import { forWidget, OWN_WIDGET, tempFolder, template, withFiles } from './helpers.ts';
 
 after(closeSandbox);
 const chores = BRIEFS.find((b) => b.id === 'chores')!;
@@ -106,7 +106,8 @@ test('the report shows both runs, why apps were sent back, and nothing an app wr
 const PLAN_ONLY = 'the code';
 const briefs: Brief[] = ['a', 'b', 'c'].map((id) => ({ ...chores, id }));
 const settings = async (folder: string, making: Run, act: (hands: Hands) => Promise<void> = async () => {}) => {
-  const agent = new ScriptedAgent(() => ({ costUsd: 0.5, act: async (h) => { await h.write({ 'src/App.tsx': PLAN_ONLY }); await act(h); } }));
+  const agent = new ScriptedAgent((job) => (forWidget(job) ? { act: (h) => h.write(OWN_WIDGET) } : { costUsd: 0.5, act: async (h) => { await h.write({ 'src/App.tsx': PLAN_ONLY }); await act(h); } }));
+  const apps = () => agent.jobs.filter((job) => !forWidget(job)).length;
   const app = await finished();
   const checker = async (): Promise<Checker> => ({
     check: async (source: Source) => (source.get('src/App.tsx')!.toString() === PLAN_ONLY
@@ -114,7 +115,7 @@ const settings = async (folder: string, making: Run, act: (hands: Hands) => Prom
       : { passed: false, problems: [{ group: 'types', message: 'Broken here.\nAnd there.' }], ran: ['types'], shots: [] }),
   });
   const said: string[] = [];
-  return { agent, said, options: { folder, run: making, briefs, agent: () => agent, instructions: 'Be good', template: await template(), checker, say: (s: string) => said.push(s) } };
+  return { agent, apps, said, options: { folder, run: making, briefs, agent: () => agent, instructions: 'Be good', template: await template(), checker, say: (s: string) => said.push(s) } };
 };
 let built: ReturnType<typeof build> | undefined;
 const finished = () => (built ??= GOOD.chores!().then(build));
@@ -132,7 +133,7 @@ test('the limit holds for the whole run, and it can go on later with more', asyn
   assert.deepEqual(later, making, 'everything is on the disk');
   const second = await settings(folder, { ...later, limitUsd: 4 });
   await makeApps(second.options);
-  assert.equal(second.agent.jobs.length, 1, 'only the missing app is made');
+  assert.equal(second.apps(), 1, 'only the missing app is made');
   assert.equal(second.options.run.results.length, 3);
   assert.deepEqual(await handedBy(folder)(briefs[0]!), await handOver(briefs[0]!));
 });
@@ -148,8 +149,8 @@ test('money that was set aside when the computer stopped counts as spent', async
 test('an app that was stopped in the middle is made again, and repairs are counted with their reason', async (t) => {
   const folder = await tempFolder(t), making = fresh(), stop = new AbortController();
   const first = await settings(folder, making, async (h) => {
-    if (first.agent.jobs.length === 2) stop.abort();
-    if (first.agent.jobs.length > 1) return;
+    if (first.apps() === 2) stop.abort();
+    if (first.apps() > 1) return;
     await h.write({ 'src/App.tsx': 'wrong' });
     await h.call('check_app');
     await h.write({ 'src/App.tsx': PLAN_ONLY });
@@ -157,7 +158,7 @@ test('an app that was stopped in the middle is made again, and repairs are count
   await makeApps({ ...first.options, signal: stop.signal });
   assert.deepEqual(making.results.map((r) => r.brief), ['a']);
   assert.deepEqual(making.results[0]!.sentBack, [{ final: false, group: 'types', why: 'Broken here.' }]);
-  assert.equal(making.results[0]!.checks, 2);
+  assert.equal(making.results[0]!.checks, 3, 'one that failed, the app and its widget');
   assert.match(first.said.at(-1)!, /b-1: stopped/);
 
   const second = await settings(folder, await readRun(folder));

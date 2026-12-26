@@ -22,7 +22,7 @@ import { closeSandbox } from '../src/sandbox.ts';
 import type { Source } from '../src/source.ts';
 import { readSteps, shares, summarize } from '../src/trace/read.ts';
 import { startTrace, Trace, type AnswerStep, type CheckStep, type RequestStep, type Setup, type Step, type ToolStep } from '../src/trace/trace.ts';
-import { tempFolder, template } from './helpers.ts';
+import { OWN_WIDGET, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 const KEY = 'made-up-key-"1234567890';
@@ -61,6 +61,9 @@ const RESPONSES = (): FauxResponseStep[] => [
   DONE,
   calls(['write_file', { path: 'src/App.tsx', content: 'right' }], ['check_app', {}]),
   DONE,
+  // Then its widget.
+  calls(['write_file', { path: 'src/Widget.tsx', content: OWN_WIDGET['src/Widget.tsx'] }]),
+  DONE,
 ];
 const making = (): Run => ({ label: 'x', at: 'now', agent: 'pi', model: 'one/m', code: 'c', limitUsd: 15, mostUsd: 3, briefs: ['chores'], rounds: 1, results: [] });
 async function benchmark(folder: string, run = making(), responses = RESPONSES(), more: { signal?: AbortSignal } = {}) {
@@ -80,12 +83,13 @@ test('every step of a build is written in order, with what it cost and nothing t
   assert.deepEqual(all.map((s) => s.n), all.map((_, i) => i + 1));
   assert.deepEqual(all.map((s) => (s.type === 'tool' ? s.tool : s.type)), [
     'start', 'request', 'answer', 'write_file', 'request', 'answer', 'request', 'answer', 'read_file', 'no_such_tool', 'check', 'check_app', 'request', 'answer', 'check',
-    'request', 'answer', 'write_file', 'check', 'check_app', 'request', 'answer', 'check', 'outcome']);
+    'request', 'answer', 'write_file', 'check', 'check_app', 'request', 'answer', 'check',
+    'request', 'answer', 'write_file', 'request', 'answer', 'check', 'outcome']);
 
   const requests = only<RequestStep>(all, 'request'), answers = only<AnswerStep>(all, 'answer'), tools = only<ToolStep>(all, 'tool'), checks = only<CheckStep>(all, 'check');
-  assert.deepEqual(requests.map((r) => r.purpose), ['first version', 'first version', 'first version', 'repair', 'repair', 'last touches']);
+  assert.deepEqual(requests.map((r) => r.purpose), ['first version', 'first version', 'first version', 'repair', 'repair', 'last touches', 'widget', 'widget']);
   assert.deepEqual(new Set(requests.map((r) => r.conversation)), new Set([2]), 'a repair goes on with the conversation');
-  assert.deepEqual(requests.map((r) => !!r.again), [false, false, true, false, false, false]);
+  assert.deepEqual(requests.map((r) => !!r.again), [false, false, true, false, false, false, false, false]);
   assert.deepEqual(requests[0]!.settings, { thinking: 'medium', maxReply: 16384 });
   // The instructions and tools are there once, and what was sent before is only counted.
   const text = await readFile(file, 'utf8');
@@ -97,12 +101,13 @@ test('every step of a build is written in order, with what it cost and nothing t
   assert.deepEqual(requests[1]!.messages, [{ role: 'toolResult', toolName: 'write_file', step: 4 }]);
 
   assert.deepEqual(answers[0]!.content.map((b) => b.type), ['thinking', 'text', 'toolCall']);
-  assert.deepEqual(answers.map((a) => a.stop), ['toolUse', 'error', 'toolUse', 'stop', 'toolUse', 'stop']);
+  assert.deepEqual(answers.map((a) => a.stop), ['toolUse', 'error', 'toolUse', 'stop', 'toolUse', 'stop', 'toolUse', 'stop']);
   assert.ok(answers.every((a) => a.seconds >= 0 && a.statuses.join() === '200'));
   assert.ok(Math.abs(answers.reduce((s, a) => s + a.usd, 0) - result.usd) < 1e-6, 'the parts add up to the whole');
-  assert.deepEqual(tools.map((x) => [x.failed, x.ran]), [[false, true], [true, true], [true, false], [true, true], [false, true], [false, true]]);
+  assert.deepEqual(tools.map((x) => [x.failed, x.ran]), [[false, true], [true, true], [true, false], [true, true], [false, true], [false, true], [false, true]]);
   assert.deepEqual([tools[4]!.input, tools[4]!.output], [{ path: 'src/App.tsx', content: 'right' }, [{ type: 'text', text: 'Saved.' }]]);
-  assert.deepEqual(checks.map((c) => [c.final, c.passed, c.repeated]), [[false, false, false], [true, false, false], [false, true, false], [true, true, true]]);
+  assert.deepEqual(checks.map((c) => [c.final, c.passed, c.repeated]), [[false, false, false], [true, false, false], [false, true, false], [true, true, true], [true, true, false]]);
+  assert.deepEqual(checks.map((c) => c.part), ['app', 'app', 'app', 'app', 'widget']);
   assert.ok(checks[0]!.problems[0]!.includes('Broken.'));
 
   // One picture is one file, however often it was sent.
@@ -166,7 +171,7 @@ test('what was written stays after a crash, and a later try is added to it', asy
   assert.ok(text.startsWith(before) && unread === 1);
   assert.equal(new Set(all.map((s) => s.n)).size, all.length, 'numbers stay unique');
   assert.equal(only(all, 'start').length, 2);
-  assert.equal(run.results[0]!.trace!.requests, 6, 'only the try that made the app counts');
+  assert.equal(run.results[0]!.trace!.requests, 8, 'only the try that made the app counts');
   const page = await readFile(file.replace('.jsonl', '.html'), 'utf8');
   assert.match(page, /1 line could not be read[\s\S]*Try 1 of 2[\s\S]*Try 2 of 2/);
 
@@ -199,14 +204,14 @@ test('a disk that fails stops no build, and is told once', async (t) => {
 test('the report and --compare show where time and money went', async (t) => {
   const folder = await tempFolder(t), { run, file } = await benchmark(folder), summary = run.results[0]!.trace!;
   assert.deepEqual((await readRun(folder)).results[0]!.trace, JSON.parse(JSON.stringify(summarize(await steps(file)))));
-  assert.deepEqual([summary.requests, summary.failedRequests, summary.sentBack], [6, 1, 2]);
-  assert.deepEqual(summary.tools.map((x) => [x.name, x.times, x.failed]), [['write_file', 2, 0], ['check_app', 2, 1], ['read_file', 1, 1], ['no_such_tool', 1, 1]]);
-  assert.deepEqual(summary.phases.map((p) => p.name), ['first version', 'repair', 'last touches', 'checks', 'other tools', 'the rest']);
+  assert.deepEqual([summary.requests, summary.failedRequests, summary.sentBack], [8, 1, 2]);
+  assert.deepEqual(summary.tools.map((x) => [x.name, x.times, x.failed]), [['write_file', 3, 0], ['check_app', 2, 1], ['read_file', 1, 1], ['no_such_tool', 1, 1]]);
+  assert.deepEqual(summary.phases.map((p) => p.name), ['first version', 'repair', 'last touches', 'widget', 'checks', 'other tools', 'the rest']);
   for (const what of ['usd', 'seconds'] as const) assert.ok(Math.abs(shares(summary, what).reduce((s, p) => s + p.share, 0) - 1) < 1e-9);
   const { trace: _, ...old } = run.results[0]!;
   const html = await readFile(await writeReport(folder, run, { ...run, label: 'before traces', results: [old] }), 'utf8');
   assert.match(html, /<a href="traces\/chores-1\.html">Every step<\/a>/);
-  assert.match(html, /write_file 2[\s\S]*Money: first version \d+%, repair \d+%/);
+  assert.match(html, /write_file 3[\s\S]*Money: first version \d+%, repair \d+%/);
   assert.match(html, /Tool calls that failed<\/td><td>–<\/td><td><b>3\.0/);
 });
 

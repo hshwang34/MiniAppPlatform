@@ -111,7 +111,7 @@ function widgetLook(large: boolean): WidgetLook {
   if (over[0]! > 1 || over[1]! > 1) {
     const out = [...root.querySelectorAll('*')].filter((e) => shown(e) && (e.getBoundingClientRect().right > W + 1 || e.getBoundingClientRect().bottom > H + 1)).at(-1);
     found.push(`It leaves its box of ${W} by ${H}: it is ${over[0]! > 1 ? `${Math.round(over[0]!)}px too wide` : `${Math.round(over[1]!)}px too high`}${out ? `, because of ${out.tagName.toLowerCase()} ${said(out.getAttribute('aria-label') ?? out.textContent ?? '')}` : ''}. `
-      + (large ? 'At twice the text size the drawing shrinks first, then the line under the hero goes. The label and the hero stay, whole.' : 'Show less: one label, one hero, at most one line.'));
+      + (large ? 'At twice the text size the drawing shrinks first, then the line goes. The one large reading stays, whole.' : 'Show less: the picture of the app, one large reading, at most one line.'));
   }
 
   // Every piece of text, also inside a drawing and where a screen reader is told to pass over it.

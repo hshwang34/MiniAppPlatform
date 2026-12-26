@@ -27,7 +27,7 @@ async function go(rounds: Round[], options: Partial<RunOptions> = {}) {
   const agent = new ScriptedAgent(rounds);
   const progress: string[] = [];
   const report = await runBuilder({
-    request: 'Make a list', agent, model: 'test', instructions: 'Be good', start: await template(), checker,
+    request: 'Make a list', agent, model: 'test', instructions: 'Be good', start: await template(), checker, widget: false,
     accept: async (app) => { accepted.push(app.source); }, onProgress: (text) => progress.push(text), ...options,
   });
   return { report, accepted, agent, progress };
@@ -287,4 +287,86 @@ test('progress says in plain words what is being fixed and what was tried', () =
   assert.equal(tried({ proven: [], looked: ['A full shelf'] }), 'Nothing was tried in the app. Only looked at: A full shelf.');
   const long = tried({ proven: Array.from({ length: 9 }, (_, i) => `${i} ${'x'.repeat(60)}`), looked: [] });
   assert.ok(long.length <= 300 && / And \d more\.$/.test(long), long);
+});
+
+// The app first, then its widget.
+const SHOT = new Uint8Array([0x89, 1]);
+/** Remembers what it was given. The widget is right when it says "good". */
+const chained = () => {
+  const seen: Source[] = [];
+  return { seen, checker: { check: async (source) => {
+    seen.push(source);
+    if (!source.get('src/App.tsx')!.includes('good')) return fail;
+    const widget = source.get('src/Widget.tsx');
+    if (widget && !widget.includes('good')) return { passed: false, problems: [{ group: 'widget', message: 'Blank.' }], ran: ['widget'], shots: [] };
+    return { ...pass(source), shots: [{ name: 'First screen, light', png: SHOT }] };
+  } } satisfies Checker };
+};
+const WIDGET = 'src/Widget.tsx';
+
+test('the app is made first, and then its widget from a picture of it', async () => {
+  const { seen, checker } = chained();
+  const { report, accepted, agent, progress } = await go([
+    { costUsd: 1, async act(h) {
+      await good(h);
+      await h.write({ [WIDGET]: 'too early' });
+      assert.ok(!(await h.call('check_app')).isError, 'the widget is left out while the app is made');
+    } },
+    { costUsd: 0.5, async act(h) {
+      assert.match((await h.call('check_app')).text, /Blank/);
+      await h.write({ [WIDGET]: 'good' });
+    } },
+  ], { checker, widget: undefined });
+  assert.equal(report.outcome, 'ready');
+  assert.deepEqual(seen.map((source) => source.has(WIDGET)), [false, true, true]);
+  assert.match(agent.jobs[1]!.request, /The app is done.*make its widget/);
+  assert.deepEqual(agent.jobs[1]!.photos, [SHOT]);
+  assert.equal(agent.jobs[1]!.resume, 'scripted', 'the same talk goes on');
+  assert.equal(accepted.length, 1, 'handed over once, with both');
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), 'good');
+  assert.equal(report.withoutWidget, undefined);
+  assert.equal(report.estimatedCostUsd, 1.5);
+  assert.ok(progress.includes('Making its widget'));
+});
+
+test('no widget is asked for before the app passes', async () => {
+  const { checker } = chained();
+  const { report, agent } = await go([{ async act(h) { await h.call('submit_plan', PLAN); await h.write({ 'src/App.tsx': 'bad', [WIDGET]: 'good' }); } }], { checker, widget: undefined });
+  assert.equal(report.outcome, 'checks-failed');
+  assert.ok(agent.jobs.every(({ request }) => !/The app is done/.test(request)));
+});
+
+test('a widget that never passes does not cost the app, and the app has none', async () => {
+  for (const [name, act] of [
+    ['wrong', async (h: Hands) => h.write({ [WIDGET]: 'bad' })],
+    ['never written', async () => {}],
+    ['breaks the app', async (h: Hands) => h.write({ 'src/App.tsx': 'bad' })],
+  ] as const) {
+    const { checker } = chained();
+    const { report, accepted, agent } = await go([{ act: good }, { act }], { checker, widget: undefined });
+    assert.equal(report.outcome, 'ready', name);
+    assert.equal(accepted.length, 1);
+    assert.ok(!accepted[0]!.has(WIDGET), name);
+    assert.equal(accepted[0]!.get('src/App.tsx')!.toString(), 'good', name);
+    assert.ok(report.withoutWidget!.length, name);
+    assert.equal(agent.jobs.length, 4, 'the app, the widget and its two repairs');
+  }
+});
+
+test('a limit while the widget is made hands over the app, and the person stopping hands over nothing', async () => {
+  const { report, accepted } = await go([{ costUsd: 1, act: good }, { costUsd: 9, reason: 'cost', async act() {} }], { checker: chained().checker, widget: undefined });
+  assert.equal(report.outcome, 'ready');
+  assert.ok(!accepted[0]!.has(WIDGET));
+  const stop = new AbortController();
+  const stopped = await go([{ act: good }, { async act() { stop.abort(); } }], { checker: chained().checker, widget: undefined, signal: stop.signal });
+  assert.equal(stopped.report.outcome, 'stopped');
+  assert.equal(stopped.accepted.length, 0);
+});
+
+test('when an app is changed, a widget that is still right may stay as it is', async () => {
+  const start = withFiles(await template(), { 'src/App.tsx': 'good before', [WIDGET]: 'good before' });
+  const { report, accepted, agent } = await go([{ act: good }, { async act() {} }], { checker: chained().checker, widget: undefined, start, hasEarlier: true });
+  assert.equal(report.outcome, 'ready');
+  assert.match(agent.jobs[1]!.request, /bring its widget up to date/);
+  assert.equal(accepted[0]!.get(WIDGET)!.toString(), 'good before');
 });

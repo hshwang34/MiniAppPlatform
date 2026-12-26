@@ -10,7 +10,7 @@ import { OUTSIDE_LIMITS } from './gateway/outside.ts';
  * the repository, so there is nothing that could be out of date.
  */
 export const KIT_BLOCKS = 'blocks.ts';
-const TEMPLATE = join(import.meta.dirname, '../template');
+export const TEMPLATE = join(import.meta.dirname, '../template');
 
 const note = (text: string | undefined) => (text ? `/** ${text.replaceAll('*/', '* /')} */ ` : '');
 const range = ({ minimum, maximum, maxLength, maxItems, format }: ValueSchema) => [

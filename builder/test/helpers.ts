@@ -16,6 +16,11 @@ export const template = async (): Promise<Source> => (await collect(join(import.
 export const withFiles = (source: Source, files: Record<string, string>): Source =>
   new Map([...source, ...Object.entries(files).map(([path, text]) => [path, Buffer.from(text)] as const)]);
 
+/** The second part of a build, which asks for nothing but the widget. */
+export const forWidget = (job: { request: string }) => job.request.startsWith('The app is done');
+/** Any widget but the one that every app starts with. */
+export const OWN_WIDGET = { 'src/Widget.tsx': 'export function Widget() { return <p>Own</p>; }' };
+
 const project = join(import.meta.dirname, '../..');
 
 /** A copy of the project's signing tools, so the real key is never touched. */

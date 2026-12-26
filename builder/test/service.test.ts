@@ -25,7 +25,7 @@ import { startServer } from '../src/service/server.ts';
 import { Store } from '../src/service/store.ts';
 import { Studio } from '../src/service/studio.ts';
 import { Versions, type Version } from '../src/versions.ts';
-import { signingTools, tempFolder, template } from './helpers.ts';
+import { forWidget, signingTools, tempFolder, template } from './helpers.ts';
 
 after(closeSandbox);
 
@@ -48,7 +48,7 @@ const quick = (versions: Versions, compared: (number | null)[]) => async (id: st
       if (source.get('src/App.tsx')!.includes('data-crash')) throw new Error('ENOENT /Users/someone/private');
       if (source.get('src/App.tsx')!.includes('data-broken')) return { passed: false, ran: ['types'], shots: [], problems: [{ group: versionCode > 1 ? 'data' : 'types', message: 'missing is not defined' }] };
       const web = new Map([['index.html', Buffer.from(`<p>${versionCode}</p>`)]]);
-      return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First screen', png: Buffer.from(PNG, 'base64') }], app: { source, description: app!, manifest: manifest!, web } };
+      return { passed: true, problems: [], ran: ['rules'], shots: [{ name: 'First screen, light', png: Buffer.from(PNG, 'base64') }], app: { source, description: app!, manifest: manifest!, web } };
     },
   };
 };
@@ -184,7 +184,8 @@ test('photos and earlier words reach the coding agent, and a message asks for ot
   assert.ok(again[0]!.type === 'answered' && again[0]!.eventId === first.id && again[0]!.choice === null);
   await s.post(`projects/${id}/choices`, { eventId: again.at(-1)!.id, choice: 'layout-1' });
   await s.until(id, 'preview', again.at(-1)!.id);
-  assert.deepEqual(agent.jobs.map((job) => job.photos.length), [1, 1, 1]);
+  assert.deepEqual(agent.jobs.map((job) => job.photos.length), [1, 1, 1, 1]);
+  assert.ok(forWidget(agent.jobs[3]!) && Buffer.from(agent.jobs[3]!.photos[0]!).equals(Buffer.from(PNG, 'base64')), 'the widget is made from the app\'s first screen, not from the photo');
   assert.ok(Buffer.from(agent.jobs[0]!.photos[0]!).subarray(0, 2).equals(Buffer.from([0xff, 0xd8])), 'the agent gets the new drawing');
   assert.match(agent.jobs[1]!.request, /1\. A list\n2\. Something calmer/);
   assert.match(agent.jobs[2]!.request, /picked the layout "List first"[\s\S]*Must be true: You can add a book/);
@@ -473,6 +474,7 @@ test('a version that could not be signed is not what the next one is compared wi
   let broken = false;
   // "[shelf]" adds a field, which turns off the assistant's access.
   const agent = new ScriptedAgent((job) => ({ act: async (hands) => {
+    if (forWidget(job)) return; // The files already hold one.
     if (job.tools.some((tool) => tool.name === 'submit_plan')) await hands.call('submit_plan', { decision: 'build', summary: 's', assumptions: ['a'], statements: ['One', 'Two', 'Three'] });
     const files = await prepared('books');
     const app = JSON.parse(String(files['app.json']));
@@ -530,7 +532,7 @@ test('what the person turned down is not asked for again', async (t) => {
     await choose(picked, 'stopped');
     await s.post(`projects/${id}/messages`, { text: 'Bigger titles' });
     last = (await s.until(id, 'preview', last.id)).at(-1)!;
-    const job = agent.jobs.at(-1)!;
+    const job = agent.jobs.filter((made) => !forWidget(made)).at(-1)!;
     assert.ok(job.request.includes('Bigger titles') && !job.request.includes(text), job.request);
     assert.equal(job.photos.length, 0);
     await choose('discard', 'stopped');

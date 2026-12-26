@@ -7,7 +7,7 @@ import { createSdkMcpServer, query, tool, type SDKMessage, type SDKUserMessage, 
 import { end, start } from '../process.ts';
 import { claudeApi, MAX_TOKENS, startRelay, type Upstream } from '../relay.ts';
 import { prepareSandbox } from '../sandbox.ts';
-import type { AgentEvent, AgentJob, CodingAgent, HostTool } from './types.ts';
+import { imageType, type AgentEvent, type AgentJob, type CodingAgent, type HostTool } from './types.ts';
 import { working } from './working.ts';
 
 export const CLAUDE_MODEL = 'claude-opus-5-6';
@@ -144,7 +144,7 @@ async function* once({ request, photos }: AgentJob): AsyncIterable<SDKUserMessag
     message: {
       role: 'user',
       content: [
-        ...photos.map((jpeg) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: Buffer.from(jpeg).toString('base64') } })),
+        ...photos.map((jpeg) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: imageType(jpeg), data: Buffer.from(jpeg).toString('base64') } })),
         { type: 'text', text: request },
       ],
     },

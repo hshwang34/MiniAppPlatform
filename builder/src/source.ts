@@ -31,7 +31,7 @@ export const isAppFile = (path: string) => APP_FILES.includes(path) || path === 
  * Reads a folder that a running agent may still change. The agent could swap a folder for a link between any
  * two steps, so a sandboxed copy is made first by a program that can read nothing else.
  */
-export async function collectLive(folder: string, signal?: AbortSignal): Promise<{ source: Source; problems: Problem[] }> {
+export async function collectLive(folder: string, signal?: AbortSignal, needsWidget = true): Promise<{ source: Source; problems: Problem[] }> {
   const safe = await mkdtemp(join(await realpath(tmpdir()), 'miniapp-copy-'));
   try {
     const copy = join(safe, 'copy'), tmp = join(safe, 'tmp');
@@ -40,14 +40,14 @@ export async function collectLive(folder: string, signal?: AbortSignal): Promise
     const sandboxed = await prepareSandbox({ read: [folder], write: [copy, tmp] }, tmp);
     const done = await run(sandboxed({ argv: ['/bin/cp', '-RP', `${folder}/.`, copy], cwd: copy, env: { PATH: '/usr/bin:/bin' } }), { timeoutMs: 20_000, signal });
     if (done.code !== 0) return { source: new Map(), problems: [{ group: 'rules', message: 'The app folder could not be read. Wait until every file is written, then check again.' }] };
-    return await collect(copy);
+    return await collect(copy, false, needsWidget);
   } finally {
     await rm(safe, { recursive: true, force: true });
   }
 }
 
 /** Reads an app folder that nothing is changing. It follows no links and reads nothing outside `folder`. */
-export async function collect(folder: string, stored = false): Promise<{ source: Source; problems: Problem[] }> {
+export async function collect(folder: string, stored = false, needsWidget = !stored): Promise<{ source: Source; problems: Problem[] }> {
   const root = await realpath(folder);
   const source: Source = new Map();
   const problems: Problem[] = [];
@@ -89,8 +89,9 @@ export async function collect(folder: string, stored = false): Promise<{ source:
   for (const path of [...APP_FILES, 'src/App.tsx', 'src/tools.ts']) {
     if (!source.has(path)) refuse(`${path} is missing.`);
   }
-  // Every app that is written now has a widget. A version from before there were widgets stays readable without one.
-  if (!stored && !source.has(WIDGET)) refuse(`${WIDGET} is missing. Every app has a widget for Home: export \`load\` and \`Widget\` from it, as "The widget" in your instructions says.`);
+  // Every app that is written now has a widget. A version without one stays readable: from before there were widgets,
+  // or one whose widget never passed.
+  if (needsWidget && !source.has(WIDGET)) refuse(`${WIDGET} is missing. Every app has a widget for Home: export \`load\` and \`Widget\` from it, as "The widget" in your instructions says.`);
   // The rules for how code is written hold for what an agent has just written. A version that passed the checks of
   // its day is read as it is, or a new rule would make every older app unreadable for good.
   for (const [path, content] of stored ? [] : source) {

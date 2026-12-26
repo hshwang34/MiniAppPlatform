@@ -1165,17 +1165,17 @@ Generated from `index.html` by `export-decisions.mjs`. Edit the data there.
 
 **Evidence:** [Plan](https://github.com/hshwang34/MiniAppPlatform/blob/develop/docs/product/plans/010-one-app.md), [Isolation probe](https://github.com/hshwang34/MiniAppPlatform/blob/develop/spikes/internet-isolation/README.md)
 
-## D-097: A widget is its own small design, written and checked with every app
+## D-097: The app is made first, then a widget that is recognizably that app
 
-**Status:** Proposed · **Date:** 2026-12-26
+**Status:** Accepted · **Date:** 2026-12-26
 
 **Context:** The owner turned down tiles that show a cut-out of the app's screen, and asked that the builder makes a real widget with each app, with design rules of its own. D-060 said how a widget is drawn, and described it as the drawing from the app's first screen.
 
-- **The coding agent writes src/Widget.tsx for the tile, by rules in WIDGET.md, and the build checks it** (recommended): One answer said large, at two sizes that differ. Costs the agent a file and the build about a dozen page loads
+- **After the app passes its checks, the coding agent writes src/Widget.tsx for the tile from a picture of the app, by rules in WIDGET.md, and the build checks it** (chosen): The app's own ground, object, colors and type, saying one thing, at two sizes that differ. A widget that never passes doesn't cost the app. Costs a second round with the agent and about a dozen page loads
 - Reuse a drawing from the app's first screen: Can't disagree with the app, but it is laid out for a screen, not for a tile
 - The app describes a picture and the platform draws it: Safe and light, but only shapes the platform knows
 
-**Why:** Decided by the lead under the owner's delegation, so it stays proposed. The rules take one hero value, a small label and much empty room from the house style, and the rest from Apple's and Android's widget guidance. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, has a control, saves, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
+**Why:** The owner confirmed the order, app first and then widget, and turned down a first set of widgets that all looked the same: a widget has to reflect its app. So the rules ask for the app's own ground, object, colors and type, and take one reading, much empty room and the rest from Apple's and Android's widget guidance. Code can't check the likeness; the agent compares the pictures. The build draws the widget small and wide, empty and with examples, light and dark and at twice the text size, and refuses one that is blank, cut off, has a control, saves, has no spoken words, reads nothing saved, or is the small one stretched. An app has a widget exactly when its package holds widget.html, so the manifest did not change and older packages stay valid. This changes one sentence of D-060: the widget is no longer the first screen's drawing.
 
 **Evidence:** [Widget rules](https://github.com/hshwang34/MiniAppPlatform/blob/develop/builder/template/WIDGET.md), [Apple: Widgets](https://developer.apple.com/design/human-interface-guidelines/widgets), [Android: Widget quality](https://developer.android.com/docs/quality-guidelines/widget-quality)
 

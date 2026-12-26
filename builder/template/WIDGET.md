@@ -137,7 +137,7 @@ serif number:
 
 - **Small.** The pale green ground. Water fills the box from the bottom to five eighths, running off both sides.
   The serif `5` stands in it at the bottom left, with `of 8` small beside it. Aloud: "5 of 8 glasses today".
-- **Wide.** The same water across the whole width, and the same `5 of 8`. On the right, above the water, seven
-  small drops for the week, each filled as far as that day went, today's at the end. Aloud: "5 of 8 glasses
-  today. 41 this week."
+- **Wide.** The same water, and the same `5 of 8`. The picture has grown sideways: the water's surface now runs
+  through the week, high on a good day and low on a dry one, with a dot for each day and a larger one for today.
+  No chart was added. Aloud: "5 of 8 glasses today. 41 this week."
 - **Nothing saved.** The ground, a thin line of water at the bottom, `0 of 8`.
