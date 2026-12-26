@@ -63,7 +63,7 @@ flowchart LR
     gateway <--> data
 ```
 
-**You install one app, MiniApps.** You make, try and use mini-apps in it, and everything you save in them stays on the phone. Inside, it is split into two parts that run as separate Android processes:
+**You install one app, MiniApps.** You make, try and use mini-apps in it, and what you save in them is stored only on the phone. Inside, it is split into two parts that run as separate Android processes:
 
 - **The offline part** has Home, the Playground and Activity. It runs the mini-apps, the gateway and the assistant's model, and it opens your saved data.
 - **The online part** has what needs the internet: **Studio**, the chat where you make a mini-app with the builder on your computer; the **assistant's panel**, which opens over any screen; and **fetching information**, such as the weather, when a mini-app asks for it and you allowed it.

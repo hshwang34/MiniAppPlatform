@@ -75,7 +75,6 @@ interface PanelActions {
     fun close()
     fun retry()
     fun openSetUp()
-    fun openPlatform()
 
     /** Where the person says what the assistant may do with each app. */
     fun openAccess()

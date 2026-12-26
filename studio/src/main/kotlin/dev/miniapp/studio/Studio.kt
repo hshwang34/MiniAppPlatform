@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.serialization.Serializable
 
 /**
- * What the platform does for Studio, which lives in another app. The signature check, the package rules, the
+ * What the platform does for Studio, which runs in another process. The signature check, the package rules, the
  * question to the person and installing all belong to the platform. Studio only hands over a package and hears
  * what became of it.
  */

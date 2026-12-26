@@ -98,7 +98,13 @@ abstract class CheckNoInternet : DefaultTask() {
         need(!application.hasAttributeNS(android, "process"), "The application names a process for everything in it.")
         val processes = application.named("processes")
         need(processes.size == 1, "The merged manifest has ${processes.size} lists of processes instead of one.")
-        need(processes.single().internet("deny-permission"), "A process that the manifest doesn't name would get the internet.")
+        // Android reads the list from top to bottom: a process is refused only what stands above it.
+        val general = processes.single().children().takeWhile { it.tagName != "process" }
+        need(
+            general.any { it.tagName == "deny-permission" && it.android("name") == "android.permission.INTERNET" },
+            "A process that the manifest doesn't name would get the internet.",
+        )
+        need(!processes.single().internet("allow-permission"), "The internet is allowed to every process.")
         val listed = processes.single().named("process").associateBy { short(it.android("process")) }
         need(listed.keys == setOf("main", ":online"), "The processes are ${listed.keys} instead of the main one and :online.")
         need(!listed.getValue("main").internet("allow-permission"), "The main process is allowed the internet.")

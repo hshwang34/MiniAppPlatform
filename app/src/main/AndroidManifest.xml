@@ -46,6 +46,8 @@
                 <allow-permission android:name="android.permission.INTERNET" />
                 <allow-permission android:name="android.permission.RECORD_AUDIO" />
                 <allow-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+                <!-- Where the phone is stays with the offline part, which passes on a rounded place for one request. -->
+                <deny-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
             </process>
         </processes>
 

@@ -272,10 +272,6 @@ class PanelSession(private val service: PanelService) :
 
     override fun openSetUp() = leaveFor(Intent(service, SetUpActivity::class.java))
 
-    override fun openPlatform() {
-        service.packageManager.getLaunchIntentForPackage(Door.PACKAGE)?.let(::leaveFor)
-    }
-
     override fun openAccess() = leaveFor(
         Intent(Door.ACTION_PLACE).setClassName(Door.PACKAGE, Door.MAIN_CLASS).putExtra(Door.EXTRA_PLACE, Place.YOU.name),
     )
