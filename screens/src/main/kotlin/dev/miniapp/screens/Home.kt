@@ -171,7 +171,13 @@ fun HomeScreen(
         // A new app is last. It is in view before its drawing arrives from the screen where it was made.
         val new = state.show != null && tiles?.lastOrNull()?.id == state.show
         LaunchedEffect(state.show, new) { if (new) { snapshotFlow { scroll.maxValue }.first { it in 1..<Int.MAX_VALUE }; scroll.scrollTo(scroll.maxValue) } }
-        LaunchedEffect(state.told) { if (state.told != null) scroll.animateScrollTo(0) }
+        // A notice that is new is brought into view once. Coming back from an app keeps the place Home was left at.
+        var toldSeen by rememberSaveable { mutableStateOf<String?>(null) }
+        LaunchedEffect(state.told) {
+            val told = state.told?.toString()
+            if (told != null && told != toldSeen) scroll.animateScrollTo(0)
+            toldSeen = told
+        }
         // Outside what scrolls, so it is told wherever the tile is.
         state.whereabouts(state.moved, canResize)?.let { Text(it, Modifier.padding(horizontal = Space.L.dp).semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall) }
         // The last tile fades where it was. Only then the empty place says what to do.
@@ -264,7 +270,7 @@ private fun EmptyBoard(actions: HomeActions) {
 }
 
 /** How far up from its lower edge a tile's picture fades into the tile. */
-private val PICTURE_FADE = 24.dp
+private val PICTURE_FADE = 8.dp
 
 /** The narrowest a small tile gets while another fits beside it. */
 private val SMALL_TILE = 150.dp

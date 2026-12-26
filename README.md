@@ -15,13 +15,13 @@ Between them sits the **gateway**, plain Kotlin code that owns the data and deci
   <tr>
     <td width="25%"><img src="docs/images/playground.webp" alt="Screenshot: the Playground with ideas to make, each a blue drawing with a name"></td>
     <td width="25%"><img src="docs/images/making.webp" alt="Screenshot: the making chat for a mood diary, with two drawings of a year of colored days, answered by the demo"></td>
-    <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: Home with the tile of an app the demo made, showing its last screen"></td>
+    <td width="25%"><img src="docs/images/home.webp" alt="Screenshot: Home with tiles of seven small apps, among them a year of moods, a glass counter and a run planner"></td>
     <td width="25%"><img src="docs/images/activity.webp" alt="Screenshot: Activity with three changes to one app, one of them undone, and an Undo button for the others"></td>
   </tr>
   <tr>
     <td valign="top"><b>Playground</b><br>Signed apps to try. Trying one keeps no data.</td>
     <td valign="top"><b>Studio</b><br>Drafts first, code only after "Build it". This one is the demo with prepared answers.</td>
-    <td valign="top"><b>Home</b><br>Each tile is the app's last screen.</td>
+    <td valign="top"><b>Home</b><br>Each tile shows its app's last screen, or what is saved. These are test apps in the emulator.</td>
     <td valign="top"><b>Activity</b><br>Every change is recorded, with Undo.</td>
   </tr>
 </table>
