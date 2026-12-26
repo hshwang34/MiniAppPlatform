@@ -26,6 +26,23 @@ Between them sits the **gateway**, plain Kotlin code that owns the data and deci
   </tr>
 </table>
 
+**Made by describing them.** Real AI made these three in Studio, each from one short request. They run in the emulator:
+
+<table>
+  <tr>
+    <td width="25%"><img src="docs/images/building.webp" alt="Screenshot: Studio while it builds a packing list, with the steps done so far and a Stop button"></td>
+    <td width="25%"><img src="docs/images/suitcase.webp" alt="Screenshot: a packing list drawn as a suitcase that fills with blocks, 1 of 3 things is in"></td>
+    <td width="25%"><img src="docs/images/go-or-wait.webp" alt="Screenshot: a dark run planner with 13 degrees and a cloud in large dots, wind and sunset"></td>
+    <td width="25%"><img src="docs/images/jacket.webp" alt="Screenshot: the question Do you need a jacket, a large Yes, and a rain cloud drawn in dots"></td>
+  </tr>
+  <tr>
+    <td valign="top"><b>Building</b><br>Studio lists the steps that are really done. You can leave meanwhile.</td>
+    <td valign="top"><b>Suitcase</b><br>A packing list. The build took about 4 minutes, and the app cost $0.94 with its drafts.</td>
+    <td valign="top"><b>Go or Wait</b><br>Plans runs around the live forecast, and reminds you.</td>
+    <td valign="top"><b>Jacket</b><br>Uses the forecast for where you are, here a made-up place.</td>
+  </tr>
+</table>
+
 **Contents:** [Architecture](#architecture) · [Mini-apps](#mini-apps) · [The gateway](#the-gateway) · [The assistant](#the-assistant) · [The builder](#the-builder) · [Where it stands](#where-it-stands) · [Build and run](#build-and-run) · [Test](#test) · [Layout](#layout)
 
 ## Architecture
@@ -236,18 +253,19 @@ A TypeScript service on your computer. Writing and designing apps needs a strong
 - **The phone pairs once** with a code, and then accepts only that computer's certificate.
 - **Without a key** a prepared agent answers, so the whole path can be tried for free.
 
-The four apps in the pictures cost $0.71 to $1.30 each. [More about the builder](builder/README.md).
+Four apps made in Studio cost $0.94 to $4.13 each, with their drafts and later changes. Four earlier ones made from the computer cost $0.71 to $1.30. [More about the builder](builder/README.md).
 
 ## Where it stands
 
 | | Status |
 | --- | --- |
 | Sandbox, gateway, history, Undo | Works, with automated tests |
-| Making an app from the phone | Works in the emulator with real Claude: ideas, draft, build, install, then an update that kept the data. One app so far, for $1.21 with its update |
+| One app to install, with mini-apps kept offline | Built, with automated tests. Android stopped everything a page tried, on Android 12 and 17 emulators |
+| Making an app in Studio | Works in the emulator with real Claude: ideas, drafts, build, install, and updates that keep the data. Four apps so far |
 | Making an app from a computer | Works with real Claude. The four Playground apps were made this way |
 | Looking for a similar app before making a new one | Built and tested with a stand-in AI. Not tried with real Claude yet |
 | Removing an app, with its data | Works, with automated tests |
-| Blocks (weather with place search, approximate location) and notifications | Built, with automated tests. A run planner that real AI made in Studio showed a live forecast in the emulator and set its reminder. Not tried on a real phone |
+| Blocks (weather with place search, approximate location) and notifications | Work in the emulator, with automated tests. Go or Wait and Jacket show the live forecast, and Go or Wait set a reminder |
 | On-device assistant | Runs in the emulator with the real model, by typing. Not reliable enough, and slow: 16 to 53 seconds for a request |
 | Cloud assistant | Typing works with real Claude. Voice has only run with a scripted voice |
 | Getting the model files onto a phone | Developers copy them with a script. LFM3 is 1.44 GB and the search model 0.37 GB |
@@ -283,7 +301,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb push build/packages/dev.miniapp.quick-log-2.miniapp /sdcard/Download/
 ```
 
-Open MiniApps, go to **You**, tap **Install a mini-app** and choose the package from Downloads. The app asks before it installs anything. **Command** is there too. To let it use Quick Log, turn on the app's assistant access in **You**, or hold its tile on **Home** and tap **Access**.
+Open MiniApps and go to **You**. Under **Developer**, tap **Install an app** and choose the package from Downloads. MiniApps asks before it installs anything. **Command**, also under **Developer**, lets you try the assistant's tools by hand. To let the assistant use Quick Log, tap the app in **You**, or hold its tile on **Home** and tap **Access**.
 
 The **Playground** shows ideas to make, and any signed app you put in [`gallery/`](gallery/README.md) to try first. Trying an app keeps nothing.
 
@@ -327,7 +345,7 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
 | `phone-agent` | How the assistant is graded, its test set, and the search in Python |
 
-A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every change. The builder's part needs a Mac and is split over four of them. What is about one app, such as `quick-log`, runs only on your computer.
+A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop`. `main` only gets what passed there. The builder's part needs a Mac and is split over four of them. What is about one app, such as `quick-log`, runs only on your computer.
 
 These need an emulator or a running service, so they are not part of it:
 
@@ -359,6 +377,8 @@ To run the assistant with the real model, see [the harness](phone-agent/harness/
 - `miniapps/quick-log/`: the test mini-app
 - `docs/design/`: the design system. The build turns its `tokens.json` into the app's colors, type and spacing
 - `tools/`: the check command, signing key and packaging scripts
+- `supabase/`: the database for finding a similar app in the Playground
+- `keys/`: the project's public key. Private keys are never in the repository
 - `licenses/`: license texts of libraries, which the build packs into the app
 - `gallery/`: signed apps for the Playground of your own debug build
 - `architecture/`: the architecture page and the data of the decision log
