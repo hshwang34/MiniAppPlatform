@@ -5,7 +5,8 @@ name: Check
 on:
   pull_request:
   push:
-    branches: [develop, main]
+    # main only gets commits that passed here on develop, so it doesn't check them again.
+    branches: [develop]
 
 permissions:
   contents: read

@@ -345,7 +345,7 @@ It ends with one line for each part, and fails if any part fails. To run only so
 | `voice-agent` | Tests and lint of the older cloud assistant, without its AI |
 | `phone-agent` | How the assistant is graded, its test set, and the search in Python |
 
-A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop` and `main`. The builder's part needs a Mac and is split over four of them. What is about one app, such as `quick-log`, runs only on your computer.
+A [workflow](.github/workflows/check.yml) for GitHub Actions runs the parts that are about the platform, on every pull request and on every push to `develop`. `main` only gets what passed there. The builder's part needs a Mac and is split over four of them. What is about one app, such as `quick-log`, runs only on your computer.
 
 These need an emulator or a running service, so they are not part of it:
 
