@@ -169,11 +169,15 @@ The platform opens the widget in a page of its own, without the app, each time s
 - Its outermost element has `role="img"` and an `aria-label` that says in words what the picture shows.
 - That page loads only what `src/Widget.tsx` imports. If `src/design.css` holds the design, import it there too, and any `.css` file of your own that the widget needs.
 
-`src/kit/widget.css` is loaded for you. Its classes already meet the checks, as the controls in `src/kit/ui.tsx` do for the screen: `widget` for the outermost element, `widget-part` for a column, `widget-label`, `widget-hero` with `widget-unit`, `widget-words`, `widget-line`, and `widget-dots` with `widget-dot`. At twice the text size, what no longer fits in a `widget-part` goes whole, the last thing first, so nothing is cut through. You may draw with your own elements and SVG instead.
+**The widget is this app's own picture.** Draw the app's object once, in a file of its own such as `src/Picture.tsx`, and use it both on the app's first screen and in the widget, so the two can't disagree. The widget has the app's ground from edge to edge, its colors and its type. A widget that could belong to any app, a gray label over a number on white, is not finished. Lay the picture out for each box. Don't shrink a square picture into it.
+
+`src/kit/widget.css` is loaded for you. Its classes help with the words and already meet the checks: `widget` for the outermost element, `widget-part` for a column, `widget-label`, `widget-hero` with `widget-unit`, `widget-words`, `widget-line`, and `widget-dots` with `widget-dot`. At twice the text size, what no longer fits in a `widget-part` goes whole, the last thing first, so nothing is cut through. Set the ground and the colors yourself, and draw the picture with your own elements and SVG.
 
 ```tsx
 import { format } from 'date-fns';
+import './widget-own.css';
 import { records, type WidgetProps } from './kit/host';
+import { Water } from './Picture';
 
 interface Day { day: string; glasses: number }
 const GOAL = 8;
@@ -182,26 +186,22 @@ export async function load() {
   return { days: await records.all<Day>('day') };
 }
 
-/** The largest size at which the value still fits its column when the phone shows text twice as large. */
-const fit = (value: string, most: number) => Math.max(18, Math.min(most, Math.floor(140 / (1.3 * value.length))));
-
 export function Widget({ data, size, now }: WidgetProps<typeof load>) {
   const today = format(now, 'yyyy-MM-dd');
   const glasses = data.days.find((d) => d.data.day === today)?.data.glasses ?? 0;
-  const large = { fontSize: fit(String(glasses), size === 'wide' ? 56 : 44) };
   return (
-    <div className="widget" role="img" aria-label={`${glasses} of ${GOAL} glasses today`}>
-      <div className="widget-part">
-        <div className="widget-label">Today</div>
-        <div className="widget-hero" style={large}>
+    // .glasses in widget-own.css sets the app's pale green ground and its dark green ink, for light and for dark.
+    <div className="widget glasses" role="img" aria-label={`${glasses} of ${GOAL} glasses today`}>
+      {/* The same water as on the app's first screen, behind the words and as wide as the box. */}
+      <Water level={glasses / GOAL} aria-hidden="true" />
+      <div className="widget-part" aria-hidden="true">
+        <div className="widget-hero" style={{ fontSize: size === 'wide' ? 56 : 44, fontFamily: 'var(--title)' }}>
           <span>{glasses}</span>
           <span className="widget-unit">{`of ${GOAL}`}</span>
         </div>
-        <div className="widget-line">{glasses < GOAL ? `${GOAL - glasses} to go` : 'Done for today'}</div>
       </div>
       {size === 'wide' && (
-        <div className="widget-part widget-more">
-          <div className="widget-label">Glasses</div>
+        <div className="widget-part" aria-hidden="true">
           <div className="widget-dots">
             {Array.from({ length: GOAL }, (_, i) => <i key={i} className={i < glasses ? 'widget-dot on' : 'widget-dot'} />)}
           </div>
