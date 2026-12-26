@@ -69,7 +69,12 @@ class MiniAppPage private constructor(
     private val handler: MessageHandler,
     private val onStopped: (String) -> Unit,
     private val onLoadEnded: (PageLoad) -> Unit,
+    /** Null for an app's page. For a page that only draws the app's tile, the size of the tile: "small" or "wide". */
+    private val widgetSize: String? = null,
+    private val onEnded: (PageStop) -> Unit = {},
 ) {
+    /** The only document this page may show. An app's page never gets the widget's, and a widget's page never the app's. */
+    private val mainPath = if (widgetSize == null) INDEX_PATH else WIDGET_PATH
     // ".invalid" never exists on the internet, and a name directly under it cannot share cookies.
     private val host = "$hostLabel.invalid"
     val origin = "https://$host"
@@ -163,7 +168,7 @@ class MiniAppPage private constructor(
     }
 
     fun load() = NetworkGuard.whenBlocked(view.context) {
-        if (!closed) view.loadUrl(origin + INDEX_PATH)
+        if (!closed) view.loadUrl(origin + mainPath + if (widgetSize == null) "" else "?size=$widgetSize")
     }
 
     /** Goes to the app's screen before this one. */
@@ -225,7 +230,10 @@ class MiniAppPage private constructor(
 
     private fun finish() {
         if (gone.isCompleted) return
-        if (live === this) live = null
+        if (live === this) {
+            live = null
+            _free.value = true
+        }
         view.destroy()
         BrowserStorage.delete(storage, origin)
         // Last, because a waiting open() continues inside this call and must not find this page still live.
@@ -249,7 +257,7 @@ class MiniAppPage private constructor(
             endLoad()
             current = it
         }
-        if (!inbox.offer(text, load)) stop("This app sent too many requests and was stopped.")
+        if (!inbox.offer(text, load)) stop("This app sent too many requests and was stopped.", PageStop.STOPPED)
     }
 
     /** Tells the session at once, so that what the load waited for and followed ends before the next one asks. */
@@ -260,9 +268,10 @@ class MiniAppPage private constructor(
         onLoadEnded(load)
     }
 
-    private fun stop(reason: String) {
+    private fun stop(reason: String, why: PageStop) {
         if (closed) return
         close()
+        onEnded(why)
         onStopped(reason)
     }
 
@@ -272,7 +281,7 @@ class MiniAppPage private constructor(
             // Other packaged pages were not checked for frames at install, so only this one may open. A
             // reload after history.pushState asks for another one without calling the method below.
             val allowed = request.method == "GET" &&
-                (!request.isForMainFrame || request.url.encodedPath == INDEX_PATH)
+                (!request.isForMainFrame || request.url.encodedPath == mainPath)
             // The document is asked for again, so the load that is there ends. Its first load has none to end.
             if (request.isForMainFrame) main.post { if (!closed) endLoad() }
             val file = if (allowed) assets.shouldInterceptRequest(request.url) else null
@@ -304,6 +313,7 @@ class MiniAppPage private constructor(
                 scope.cancel()
                 inbox.close()
                 endLoad()
+                onEnded(PageStop.CRASHED)
                 onStopped(if (detail.didCrash()) "This app crashed." else "This app was stopped.")
             }
             finish()
@@ -351,9 +361,18 @@ class MiniAppPage private constructor(
         }
     }
 
+    /** Like [close], and then waits until the process that ran the page has ended and another page can be made. */
+    suspend fun closeAndWait() {
+        close()
+        gone.await()
+    }
+
     companion object {
         const val BRIDGE_NAME = "miniappHost"
         private const val INDEX_PATH = "/index.html"
+        private const val WIDGET_PATH = "/widget.html"
+        /** The file that makes an app's tile a widget. An app has one exactly when its package holds this. */
+        const val WIDGET_FILE = "widget.html"
         private const val MAX_ENDING_MILLIS = 2_000L
         /** Enough for the widest tile. */
         private const val PICTURE_WIDTH = 1080f
@@ -368,6 +387,11 @@ class MiniAppPage private constructor(
         // Every page is closed by its owner, and that clears this, so no view is kept.
         @SuppressLint("StaticFieldLeak")
         private var live: MiniAppPage? = null
+
+        private val _free = MutableStateFlow(true)
+
+        /** False while a page exists: an app's, a tool's or a widget's, until the process that ran it has ended. */
+        val free: StateFlow<Boolean> = _free.asStateFlow()
 
         /**
          * Makes a page once the previous one has ended, stopping that one if it is still open.
@@ -388,11 +412,38 @@ class MiniAppPage private constructor(
         ): MiniAppPage {
             while (true) {
                 val previous = live ?: break
-                previous.stop("This app was paused because another one started.")
+                previous.stop("This app was paused because another one started.", PageStop.GAVE_WAY)
                 previous.gone.await()
             }
             // No suspension from here on, so two callers can't both get through.
-            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped, onLoadEnded).also { live = it }
+            return MiniAppPage(context, appId, folder, hostLabel, handler, onStopped, onLoadEnded).also { taken(it) }
+        }
+
+        /**
+         * Makes a page that only draws an app's tile, and only if no page exists now. It never stops another page:
+         * what a person or the assistant is using always goes first, and [open] stops this one at once.
+         *
+         * @param size the tile's size as the page is told it: "small" or "wide".
+         * @param onEnded called when the page ends by itself, with the reason. Not called for [close].
+         * @return null if another page exists. Whoever asked waits for [free] and asks again.
+         */
+        @MainThread
+        fun openWidget(
+            context: Context,
+            appId: String,
+            folder: File,
+            hostLabel: String,
+            handler: MessageHandler,
+            size: String,
+            onEnded: (PageStop) -> Unit,
+        ): MiniAppPage? {
+            if (live != null) return null
+            return MiniAppPage(context, appId, folder, hostLabel, handler, {}, {}, size, onEnded).also { taken(it) }
+        }
+
+        private fun taken(page: MiniAppPage) {
+            live = page
+            _free.value = false
         }
 
         /**
@@ -403,7 +454,7 @@ class MiniAppPage private constructor(
         @MainThread
         suspend fun forget(appId: String): Boolean {
             live?.takeIf { it.appId == appId }?.let { page ->
-                page.stop("This app was removed.")
+                page.stop("This app was removed.", PageStop.REMOVED)
                 page.gone.await()
             }
             if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) return true
@@ -421,4 +472,16 @@ class MiniAppPage private constructor(
             "text/plain", "utf-8", 403, "Blocked", PageGuard.headers, ByteArrayInputStream(ByteArray(0)),
         )
     }
+}
+
+/** Why a page ended without being closed by its owner. */
+enum class PageStop {
+    /** Another page started. Nothing was wrong with this one. */
+    GAVE_WAY,
+    /** Its app was removed. */
+    REMOVED,
+    /** The platform stopped it for what it did. */
+    STOPPED,
+    /** The process that ran it ended, by a crash or because Android needed the memory. */
+    CRASHED,
 }

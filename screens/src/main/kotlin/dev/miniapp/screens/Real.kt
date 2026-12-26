@@ -181,6 +181,13 @@ private fun ReadyCard(app: ReadyApp, modifier: Modifier, onOpen: () -> Unit, art
 fun AppPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize(), Alignment.TopCenter, ContentScale.FillWidth)
 
 /**
+ * An app's own picture of its state, drawn for exactly this place, so it fills it edge to edge. One that was drawn for
+ * another size, shown while a new one is made, is cut and never squeezed.
+ */
+@Composable
+fun WidgetPicture(picture: ImageBitmap) = Image(picture, null, Modifier.fillMaxSize(), Alignment.TopStart, ContentScale.Crop)
+
+/**
  * The app itself, before it is on the homepage. Everything between the bar and the buttons belongs to the app.
  *
  * @param isNewer true if the one on the homepage is older. Adding it is an update then, and asks as well.

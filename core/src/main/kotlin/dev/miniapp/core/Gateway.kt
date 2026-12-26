@@ -401,6 +401,15 @@ class Gateway(
         return AppSession(scope, RecordReader(scope, store.readOnly), writer = null)
     }
 
+    /**
+     * Differs after every save and undo in this app, whoever made it. A picture of the app's tile is true only as
+     * long as this stays the same. It says nothing about what is saved.
+     */
+    suspend fun tileStamp(appId: String): String = store.read { tx ->
+        tx.requireApp(appId)
+        tx.recordStamp(appId)
+    }
+
     // Blocks, own addresses and notifications: what the person sees and decides
 
     /** Everything the access screen of one app shows. It never asks. */

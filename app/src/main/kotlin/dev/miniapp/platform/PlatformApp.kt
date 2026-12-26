@@ -34,6 +34,7 @@ import dev.miniapp.platform.data.LastScreens
 import dev.miniapp.platform.data.LeftToDelete
 import dev.miniapp.platform.data.PlatformDatabase
 import dev.miniapp.platform.data.RoomStore
+import dev.miniapp.platform.data.WidgetPictures
 import dev.miniapp.platform.install.Installer
 import dev.miniapp.platform.install.NewApps
 import dev.miniapp.platform.install.Remover
@@ -129,14 +130,14 @@ object PlatformModule {
     @Singleton
     fun remover(
         @ApplicationContext context: Context, gateway: Gateway, searchWords: VectorStore, pictures: LastScreens,
-        notifier: AppNotifier,
+        notifier: AppNotifier, widgets: WidgetPictures,
     ): Remover {
         fun left(name: String, delete: suspend (String) -> Boolean) =
             LeftToDelete(File(context.noBackupFilesDir, "left-to-delete/$name"), delete)
         return Remover(
             gateway,
             listOf(
-                pictures, Shortcuts.Icons(context),
+                pictures, widgets, Shortcuts.Icons(context),
                 // Alarms, shown notifications and the channel. The gateway takes them too, and this is for a removal
                 // that was cut off in between.
                 notifier,

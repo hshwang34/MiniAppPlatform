@@ -66,6 +66,25 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.roundToInt
 import javax.inject.Inject
+import java.io.File
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalDateTime
+import androidx.compose.runtime.key
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.miniapp.core.Refusal
+import dev.miniapp.platform.data.WidgetKey
+import dev.miniapp.platform.data.WidgetPictures
+import dev.miniapp.platform.web.WidgetPainter
+import dev.miniapp.screens.TileStatus
+import dev.miniapp.screens.WidgetPicture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -77,6 +96,8 @@ class LibraryViewModel @Inject constructor(
     private val gateway: Gateway,
     private val screens: LastScreens,
     internal val faces: TileFaces,
+    private val widgets: WidgetPictures,
+    private val painter: WidgetPainter,
 ) : PlatformViewModel() {
     /** Changes with every new picture. */
     val pictures = screens.version
@@ -92,6 +113,16 @@ class LibraryViewModel @Inject constructor(
     val steps = MutableStateFlow<List<Step>>(emptyList())
     private val oneAtATime = Mutex()
 
+    /** Which apps have a widget, by app and version. Read once from the app's files. */
+    private val withWidget = mutableStateMapOf<String, Boolean>()
+    /** What each widget's tile shows now. The tiles read this, so a tile that comes back has its picture at once. */
+    internal val widgetFaces = mutableStateMapOf<String, WidgetFace>()
+    /** How each widget's tile looks on the screen now. Without it nothing can be drawn for it. */
+    private val looks = HashMap<String, WidgetLook>()
+    /** The last stamp seen for each app, to tell what the person just changed from what only got old. */
+    private val stamps = HashMap<String, String>()
+    private val oneWidgetAtATime = Mutex()
+
     init {
         gateway.version.onEach {
             attempt {
@@ -99,11 +130,76 @@ class LibraryViewModel @Inject constructor(
                 val board = gateway.board()
                 // The places in the steps were counted with an app that is gone.
                 if (apps.value.orEmpty().any { old -> board.none { it.app.appId == old.app.appId } }) forgetSteps()
+                // Known before the tiles are shown, so none shows the app's last screen where its widget belongs.
+                for (tile in board) isWidget(tile.app)
                 apps.value = board
-                screens.keepOnly(board.map { it.app.appId }.toSet())
-                faces.keepOnly(board.map { it.app.appId }.toSet())
+                val here = board.map { it.app.appId }.toSet()
+                screens.keepOnly(here)
+                faces.keepOnly(here)
+                widgets.keepOnly(here)
+                painter.keepOnly(here)
+                looks.keys.retainAll(here)
+                // One app's save changes only that app's stamp, so only its widget is drawn again.
+                for (tile in board) refresh(tile.app)
             }
          }.launchIn(viewModelScope)
+        // A new picture, or a widget that was stopped or may be tried again.
+        merge(widgets.version.drop(1), painter.stopped.drop(1)).onEach {
+            attempt { for (tile in apps.value.orEmpty()) refresh(tile.app) }
+        }.launchIn(viewModelScope)
+    }
+
+    /** Null until it is known. */
+    internal fun hasWidget(app: InstalledApp): Boolean? = withWidget[app.appId + "/" + app.revision]
+
+    private suspend fun isWidget(app: InstalledApp): Boolean = hasWidget(app)
+        ?: withContext(Dispatchers.IO) { painter.hasWidget(app) }.also { withWidget[app.appId + "/" + app.revision] = it }
+
+    /** Says how an app's tile looks now. If the app has a widget, its picture for exactly that is found or drawn. */
+    internal fun look(app: InstalledApp, look: WidgetLook) {
+        if (looks.put(app.appId, look) == look && app.appId in widgetFaces) return
+        viewModelScope.launch {
+            try {
+                refresh(app)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The tile stays as it is, and is looked at again with the next change.
+            }
+        }
+    }
+
+    /**
+     * What the tile of an app with a widget shows: its picture if one is kept for exactly the app's data and version,
+     * the day, light or dark, the text size and the tile's size. Otherwise a new one is asked for, and until it comes
+     * the old one may be shown dimmed, never as current.
+     */
+    private suspend fun refresh(app: InstalledApp) = oneWidgetAtATime.withLock {
+        val look = looks[app.appId] ?: return@withLock
+        if (!isWidget(app)) {
+            widgetFaces.remove(app.appId)
+            return@withLock
+        }
+        val stamp = try {
+            gateway.tileStamp(app.appId)
+        } catch (_: Refusal) {
+            // Removed in between. Its tile is on its way out.
+            return@withLock
+        }
+        val key = WidgetKey(app.appId, app.revision, stamp, look.day, look.dark, look.textSize, look.wide, look.width, look.height)
+        val changed = stamps.put(app.appId, stamp).let { it != null && it != stamp }
+        val before = widgetFaces[app.appId]
+        val kept = widgets.find(key)
+        // The same file is the same picture, so it is not read a second time.
+        val picture = if (kept == null) null else before?.takeIf { it.file == kept.file }?.picture ?: decode { kept.open() }
+        widgetFaces[app.appId] = when {
+            kept != null && kept.current && picture != null -> WidgetFace(TileStatus.READY, picture, kept.label, kept.file)
+            painter.isStopped(key) -> WidgetFace(TileStatus.STOPPED)
+            else -> {
+                painter.request(key, first = changed)
+                if (picture != null) WidgetFace(TileStatus.UPDATING, picture, file = kept?.file) else WidgetFace(TileStatus.STARTING)
+            }
+        }
     }
 
     /** What the app last showed, or null if something in it has changed since. An old picture never looks current. */
@@ -150,7 +246,18 @@ class LibraryViewModel @Inject constructor(
     data class Step(val appId: String, val place: Int, val size: TileSize)
 }
 
-/** Home, with a tile for each app. A tile shows the app's last screen, because no app can draw its own tile yet. */
+/** How a tile looks on the screen now: everything besides the app's own data that its widget's picture depends on. */
+internal data class WidgetLook(val day: String, val dark: Boolean, val textSize: Int, val wide: Boolean, val width: Int, val height: Int)
+
+/**
+ * What the tile of an app with a widget shows.
+ *
+ * @property picture null while there is none to show. With [TileStatus.UPDATING] it is an old one.
+ * @property label what the widget says its picture shows, for a screen reader.
+ */
+internal class WidgetFace(val status: TileStatus, val picture: ImageBitmap? = null, val label: String? = null, val file: File? = null)
+
+/** Home, with a tile for each app. A tile shows the app's widget, or without one the app's last screen. */
 @Composable
 fun LibraryScreen(
     navigation: NavController,
@@ -187,12 +294,38 @@ fun LibraryScreen(
     val inWords = remember { mutableStateMapOf<String, Boolean>() }
     val unknown by add.new.collectAsStateWithLifecycle()
     val turnedOff by add.turnedOff.collectAsStateWithLifecycle()
+    // How large each tile's picture is on this screen, and whether the tile is told that it is wide.
+    val areas = remember { mutableStateMapOf<String, Pair<Boolean, IntSize>>() }
+    val day = today()
+    val dark = isSystemInDarkTheme()
+    val textSize = (LocalDensity.current.fontScale * NORMAL_TEXT).roundToInt()
+    board?.forEach { tile ->
+        key(tile.app.appId) {
+            val area = areas[tile.app.appId]
+            WidgetWatch(tile.app, model, area?.let { (wide, size) -> WidgetLook(day, dark, textSize, wide, size.width, size.height) })
+            // An app never opens on its widget's picture as if that were its screen, and its tile never says in
+            // large words what its widget shows.
+            if (model.widgetFaces[tile.app.appId] != null) SideEffect {
+                model.faces.show(tile.app.appId, tile.app.name, null)
+                inWords.remove(tile.app.appId)
+            }
+        }
+    }
     // It has been seen once the person leaves.
     DisposableEffect(new) { onDispose { if (new != null) add.shown() } }
 
     HomeScreen(
         HomeState(
-            tiles = board?.map { HomeTile(it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE, lineAbove = inWords[it.app.appId] == true) },
+            tiles = board?.map {
+                val widget = model.widgetFaces[it.app.appId]
+                HomeTile(
+                    it.app.appId, it.app.name, saved(it.savedItems), wide = it.size == TileSize.WIDE,
+                    status = widget?.status ?: TileStatus.READY,
+                    lineAbove = widget == null && inWords[it.app.appId] == true,
+                    says = widget?.label,
+                    whole = widget != null,
+                )
+            },
             arranging = arranging,
             selected = selected,
             canUndoStep = steps.isNotEmpty(),
@@ -240,13 +373,60 @@ fun LibraryScreen(
             }
         },
         tileMotion = tileMotion,
+        pictureArea = { id, wide, size -> if (size.width > 0 && size.height > 0) areas[id] = wide to size },
     ) { id, _ ->
         val here = board.orEmpty().find { it.app.appId == id }
-        (here ?: known[id])?.let { TileArt(it, model, keep = arranging || here == null) { words -> if (words) inWords[id] = true else inWords.remove(id) } }
+        val tile = here ?: known[id] ?: return@HomeScreen
+        val widget = model.widgetFaces[id]
+        when {
+            // Its widget, also while the tile fades after its app was removed.
+            widget != null -> widget.picture?.let { WidgetPicture(it) }
+            // Until it is known which it is, nothing takes the place for a moment: never the last screen of an app
+            // that has a widget.
+            model.hasWidget(tile.app) == false ->
+                TileArt(tile, model, keep = arranging || here == null) { words -> if (words) inWords[id] = true else inWords.remove(id) }
+        }
     }
     Removing(removal) { selected = null }
     // Without a tile there is nothing to arrange.
     LaunchedEffect(board?.isEmpty()) { if (board?.isEmpty() == true) onArranging(false) }
+}
+
+/**
+ * Tells the model how an app's tile looks now, so the widget's picture is found or drawn for exactly that. It shows
+ * nothing itself: a tile that has no picture yet still has to ask for one.
+ */
+@Composable
+private fun WidgetWatch(app: InstalledApp, model: LibraryViewModel, look: WidgetLook?) {
+    var settled by remember { mutableStateOf<WidgetLook?>(null) }
+    LaunchedEffect(app, look) {
+        if (look == null) return@LaunchedEffect
+        // A tile that glides or grows has a new size with every frame. Only the size it comes to rest at is drawn.
+        if (settled != null && settled != look) delay(SETTLED_MILLIS)
+        settled = look
+        model.look(app, look)
+    }
+}
+
+private const val SETTLED_MILLIS = 150L
+
+/** The local day, which changes at midnight and is read again whenever the screen comes back. */
+@Composable
+private fun today(): String {
+    var day by remember { mutableStateOf(LocalDate.now().toString()) }
+    LifecycleResumeEffect(Unit) {
+        day = LocalDate.now().toString()
+        onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            val now = LocalDateTime.now()
+            // A little past midnight, so the day has changed for sure.
+            delay(Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay()).toMillis() + 1_000)
+            day = LocalDate.now().toString()
+        }
+    }
+    return day
 }
 
 /** What a tile shows where an app would draw its own. */

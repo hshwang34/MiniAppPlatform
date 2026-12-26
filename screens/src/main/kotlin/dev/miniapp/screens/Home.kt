@@ -69,6 +69,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntRect
@@ -95,6 +98,13 @@ data class HomeTile(
     val status: TileStatus = TileStatus.READY,
     /** True while the tile says [line] where its picture would be. It is then not said a second time under the name. */
     val lineAbove: Boolean = false,
+    /**
+     * What the app's own picture of its state shows, in the app's words, for a screen reader. It is said after the
+     * name and the line. Only for a picture that is up to date.
+     */
+    val says: String? = null,
+    /** True if the picture was drawn for exactly this tile, edge to edge. Nothing of it is cut, so nothing fades. */
+    val whole: Boolean = false,
 )
 
 /**
@@ -147,6 +157,8 @@ fun HomeScreen(
     top: @Composable ColumnScope.() -> Unit = {},
     /** Lets a tile grow into its app when it opens. */
     tileMotion: @Composable (id: String) -> Modifier = { Modifier },
+    /** Told how large each tile's picture is on this screen, in pixels, also for a tile that shows none yet. */
+    pictureArea: (id: String, wide: Boolean, size: IntSize) -> Unit = { _, _, _ -> },
     widget: @Composable (id: String, wide: Boolean) -> Unit,
 ) {
     val tiles = state.tiles
@@ -229,6 +241,7 @@ fun HomeScreen(
                             actions.change?.let { change -> add("Change" to { change(tile.id) }) }
                             actions.remove?.let { remove -> add("Remove" to { remove(tile.id) }) }
                         },
+                        pictureArea = { pictureArea(tile.id, tile.wide || largeText, it) },
                         widget = { widget(tile.id, tile.wide || largeText) },
                     )
                 }
@@ -378,6 +391,7 @@ private fun Tile(
     /** True for an app that was just installed. It lands once. */
     arrives: Boolean = false,
     haptics: Haptics? = null,
+    pictureArea: (IntSize) -> Unit = {},
     widget: @Composable () -> Unit,
 ) {
     val colors = LocalPlatformColors.current
@@ -435,10 +449,11 @@ private fun Tile(
         Column {
             Box(
                 Modifier.fillMaxWidth().height(if (largeText) 186.dp else if (tile.wide) 176.dp else 136.dp)
+                    .onSizeChanged(pictureArea)
                     .background(if (draft) Color.Transparent else colors.sheetInset)
                     // A picture is cut where the tile ends. It fades into the tile there, so that a button or a line
                     // of words that is cut through never looks broken.
-                    .then(if (draft) Modifier else Modifier.drawWithContent {
+                    .then(if (draft || tile.whole) Modifier else Modifier.drawWithContent {
                         drawContent()
                         val fade = PICTURE_FADE.toPx()
                         drawRect(Brush.verticalGradient(listOf(Color.Transparent, colors.sheet), size.height - fade, size.height), Offset(0f, size.height - fade), size.copy(height = fade))
@@ -473,6 +488,10 @@ private fun Tile(
                     color = if (draft) colors.draftText else colors.inkSoft,
                     maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
+                // As words and not as a description, which a screen reader would say in place of the name.
+                tile.says?.takeIf { it.isNotBlank() && tile.status == TileStatus.READY }?.let { says ->
+                    Box(Modifier.semantics { text = AnnotatedString(says) })
+                }
             }
         }
     }
