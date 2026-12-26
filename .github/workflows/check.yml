@@ -5,7 +5,7 @@ name: Check
 on:
   pull_request:
   push:
-    branches: [develop, main, fix-github-checks]
+    branches: [develop, main]
 
 permissions:
   contents: read
